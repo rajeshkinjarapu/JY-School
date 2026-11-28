@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
-import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../hooks/useAuth';
 import { GatePassPrint, printGatePassSlip } from '../../components/gate-pass/GatePassPrint';
 import type { GatePassPrintData, SchoolSettingsData } from '../../components/gate-pass/GatePassPrint';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
@@ -159,7 +159,7 @@ const getStatusBadgeConfig = (status: string) => {
 };
 
 export const GatePassPage: React.FC = () => {
-  const { user } = useAuthStore();
+  const { user } = useAuth();
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
   const isSecurity = user?.role === 'SECURITY';
   const canManage = isAdmin || isSecurity;
@@ -218,8 +218,8 @@ export const GatePassPage: React.FC = () => {
 
     try {
       const [passesRes, statsRes] = await Promise.all([
-        api.get('/gate-pass?limit=250'),
-        api.get('/gate-pass/stats').catch(() => null),
+        api.get('/api/gate-pass?limit=250'),
+        api.get('/api/gate-pass/stats').catch(() => null),
       ]);
 
       const rawPasses = passesRes?.data;
@@ -255,11 +255,11 @@ export const GatePassPage: React.FC = () => {
   const loadSupportingData = async () => {
     try {
       const requests: Promise<any>[] = [
-        api.get('/settings').catch(() => null),
-        api.get('/students?limit=500').catch(() => null),
+        api.get('/api/settings').catch(() => null),
+        api.get('/api/students?limit=500').catch(() => null),
       ];
       if (isAdmin) {
-        requests.push(api.get('/teachers?limit=500').catch(() => null));
+        requests.push(api.get('/api/teachers?limit=500').catch(() => null));
       }
 
       const [settingsRes, studentsRes, teachersRes] = await Promise.all(requests);
@@ -484,7 +484,7 @@ export const GatePassPage: React.FC = () => {
         payload.staffId = selectedStaffUserId;
       }
 
-      await api.post('/gate-pass', payload);
+      await api.post('/api/gate-pass', payload);
       toast.success(
         isAdmin
           ? 'Gate pass issued & auto-approved successfully!'
@@ -507,7 +507,7 @@ export const GatePassPage: React.FC = () => {
   ) => {
     setActionBusyId(item.id);
     try {
-      await api.patch(`/gate-pass/${item.id}`, {
+      await api.patch(`/api/gate-pass/${item.id}`, {
         status,
         ...(reasonText ? { rejectionReason: reasonText } : {}),
       });
@@ -532,7 +532,7 @@ export const GatePassPage: React.FC = () => {
     if (!deleteConfirmItem) return;
     setActionBusyId(deleteConfirmItem.id);
     try {
-      await api.delete(`/gate-pass/${deleteConfirmItem.id}`);
+      await api.delete(`/api/gate-pass/${deleteConfirmItem.id}`);
       toast.success('Gate pass deleted');
       setDeleteConfirmItem(null);
       await loadGatePasses(true);
