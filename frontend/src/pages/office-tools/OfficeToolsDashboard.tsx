@@ -38,7 +38,7 @@ export const OfficeToolsDashboard = () => {
   ];
 
   return (
-    <div className="flex-1 overflow-auto bg-gray-50/50" style={{ minHeight: 'calc(100vh - 64px)' }}>
+    <div className="flex-1 overflow-auto bg-[#F4F7FC]" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <PageHeader 
         title="Office Tools" 
         icon={<Briefcase className="w-5 h-5" />} 
@@ -65,7 +65,7 @@ export const OfficeToolsDashboard = () => {
                     navigate('/hr/salary');
                   }
                 }}
-                className="group relative bg-white border border-slate-200/80 p-6 rounded-3xl shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all duration-300 hover:-translate-y-1 cursor-pointer overflow-hidden flex flex-col items-start gap-4 animate-fade-in-up"
+                className="group relative bg-white border border-[#DDD7F3] p-6 rounded-3xl shadow-sm hover:shadow-xl hover:border-[#C4B5FD] transition-all duration-300 hover:-translate-y-1 cursor-pointer overflow-hidden flex flex-col items-start gap-4 animate-fade-in-up"
                 style={{ animationDelay: `${index * 50}ms` }}
               >
                 {/* Top accent */}

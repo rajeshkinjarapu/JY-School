@@ -326,15 +326,15 @@ export const TransportDashboard: React.FC = () => {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full student-grid-table text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50/90 border-b border-slate-200/80 text-[10px] font-black uppercase tracking-wider text-slate-500">
-                    <th className="py-3.5 px-5">Route &amp; Stops</th>
-                    <th className="py-3.5 px-4">Bus Number</th>
-                    <th className="py-3.5 px-4">Driver &amp; Phone</th>
-                    <th className="py-3.5 px-4">Students / Capacity</th>
-                    <th className="py-3.5 px-4">Monthly Fee</th>
-                    <th className="py-3.5 px-5 text-right">Action</th>
+                  <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white text-[11px] font-black uppercase tracking-wider">
+                    <th className="py-3.5 px-5 !text-white">Route &amp; Stops</th>
+                    <th className="py-3.5 px-4 !text-white">Bus Number</th>
+                    <th className="py-3.5 px-4 !text-white">Driver &amp; Phone</th>
+                    <th className="py-3.5 px-4 !text-white">Students / Capacity</th>
+                    <th className="py-3.5 px-4 !text-white">Monthly Fee</th>
+                    <th className="py-3.5 px-5 text-right !text-white">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">

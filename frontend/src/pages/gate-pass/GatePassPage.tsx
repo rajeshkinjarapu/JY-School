@@ -226,8 +226,8 @@ export const GatePassPage: React.FC = () => {
       const passesData = Array.isArray(rawPasses)
         ? rawPasses
         : Array.isArray(rawPasses?.data)
-        ? rawPasses.data
-        : [];
+          ? rawPasses.data
+          : [];
       setItems(passesData);
 
       if (statsRes?.data) {
@@ -577,8 +577,8 @@ export const GatePassPage: React.FC = () => {
       const classOrRole = isTeacher
         ? item.requester?.designation || item.requester?.role || 'Staff'
         : item.student?.class
-        ? `${item.student.class.name} ${item.student.class.section || ''}`.trim()
-        : '—';
+          ? `${item.student.class.name} ${item.student.class.section || ''}`.trim()
+          : '—';
       const identity = isTeacher
         ? item.requester?.phone || '—'
         : `${item.student?.rollNo || '—'} / ${item.student?.mobileNumber || item.student?.user?.phone || '—'}`;
@@ -624,8 +624,7 @@ export const GatePassPage: React.FC = () => {
     <div className="min-h-screen bg-[#F4F7FC] pb-12">
       <PageHeader
         title="Gate Pass Command Center"
-        subtitle="Real-time campus movement tracking, approvals, and dual-copy security slip printing"
-        icon={ShieldCheck}
+        icon={<ShieldCheck className="w-5 h-5" />}
         action={
           <div className="flex flex-wrap items-center gap-2.5">
             <button
@@ -669,11 +668,10 @@ export const GatePassPage: React.FC = () => {
               setDateFilter(dateFilter === 'TODAY' ? 'ALL' : 'TODAY');
               setStatusFilter('ALL');
             }}
-            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#EDE9FE] via-[#F5F3FF] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${
-              dateFilter === 'TODAY' && statusFilter === 'ALL'
-                ? 'border-[#7C3AED] ring-2 ring-[#7C3AED]/25'
-                : 'border-[#DDD6FE]'
-            }`}
+            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#EDE9FE] via-[#F5F3FF] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${dateFilter === 'TODAY' && statusFilter === 'ALL'
+              ? 'border-[#7C3AED] ring-2 ring-[#7C3AED]/25'
+              : 'border-[#DDD6FE]'
+              }`}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -702,11 +700,10 @@ export const GatePassPage: React.FC = () => {
               setDateFilter('ALL');
               setStatusFilter(statusFilter === 'OUTSIDE' ? 'ALL' : 'OUTSIDE');
             }}
-            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#FEF3C7] via-[#FFFBEB] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${
-              statusFilter === 'OUTSIDE'
-                ? 'border-[#D97706] ring-2 ring-[#D97706]/25'
-                : 'border-[#FDE68A]'
-            }`}
+            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#FEF3C7] via-[#FFFBEB] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${statusFilter === 'OUTSIDE'
+              ? 'border-[#D97706] ring-2 ring-[#D97706]/25'
+              : 'border-[#FDE68A]'
+              }`}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -735,11 +732,10 @@ export const GatePassPage: React.FC = () => {
               setDateFilter('ALL');
               setStatusFilter(statusFilter === 'PENDING' ? 'ALL' : 'PENDING');
             }}
-            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#FCE7F3] via-[#FDF2F8] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${
-              statusFilter === 'PENDING'
-                ? 'border-[#DB2777] ring-2 ring-[#DB2777]/25'
-                : 'border-[#FBCFE8]'
-            }`}
+            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#FCE7F3] via-[#FDF2F8] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${statusFilter === 'PENDING'
+              ? 'border-[#DB2777] ring-2 ring-[#DB2777]/25'
+              : 'border-[#FBCFE8]'
+              }`}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -766,11 +762,10 @@ export const GatePassPage: React.FC = () => {
               setDateFilter('ALL');
               setStatusFilter(statusFilter === 'COMPLETED' ? 'ALL' : 'COMPLETED');
             }}
-            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#D1FAE5] via-[#ECFDF5] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${
-              statusFilter === 'COMPLETED'
-                ? 'border-[#059669] ring-2 ring-[#059669]/25'
-                : 'border-[#A7F3D0]'
-            }`}
+            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#D1FAE5] via-[#ECFDF5] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${statusFilter === 'COMPLETED'
+              ? 'border-[#059669] ring-2 ring-[#059669]/25'
+              : 'border-[#A7F3D0]'
+              }`}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -853,22 +848,20 @@ export const GatePassPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDateFilter('ALL')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    dateFilter === 'ALL'
-                      ? 'bg-[#6D38EA] text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${dateFilter === 'ALL'
+                    ? 'bg-[#6D38EA] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   All Records
                 </button>
                 <button
                   type="button"
                   onClick={() => setDateFilter('TODAY')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    dateFilter === 'TODAY'
-                      ? 'bg-[#6D38EA] text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${dateFilter === 'TODAY'
+                    ? 'bg-[#6D38EA] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   Today
                 </button>
@@ -895,17 +888,15 @@ export const GatePassPage: React.FC = () => {
                     key={pill.key}
                     type="button"
                     onClick={() => setStatusFilter(pill.key)}
-                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
-                      active
-                        ? 'bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] text-white border-transparent shadow-sm'
-                        : 'bg-[#F8FAFC] text-slate-600 border-[#E2E8F0] hover:bg-[#F5F3FF] hover:border-[#DDD6FE] hover:text-[#5B21B6]'
-                    }`}
+                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${active
+                      ? 'bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] text-white border-transparent shadow-sm'
+                      : 'bg-[#F8FAFC] text-slate-600 border-[#E2E8F0] hover:bg-[#F5F3FF] hover:border-[#DDD6FE] hover:text-[#5B21B6]'
+                      }`}
                   >
                     <span>{pill.label}</span>
                     <span
-                      className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold ${
-                        active ? 'bg-white/20 text-white' : 'bg-white text-slate-700 border border-slate-200'
-                      }`}
+                      className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold ${active ? 'bg-white/20 text-white' : 'bg-white text-slate-700 border border-slate-200'
+                        }`}
                     >
                       {pill.count}
                     </span>
@@ -1034,11 +1025,10 @@ export const GatePassPage: React.FC = () => {
                                     {personName}
                                   </span>
                                   <span
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${
-                                      isTeacher
-                                        ? 'bg-sky-50 text-sky-700 border border-sky-200'
-                                        : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
-                                    }`}
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${isTeacher
+                                      ? 'bg-sky-50 text-sky-700 border border-sky-200'
+                                      : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                      }`}
                                   >
                                     {isTeacher ? (
                                       <>
@@ -1069,9 +1059,8 @@ export const GatePassPage: React.FC = () => {
                                     <>
                                       <span className="font-semibold text-slate-700">
                                         {item.student?.class
-                                          ? `${item.student.class.name}${
-                                              item.student.class.section ? ` - ${item.student.class.section}` : ''
-                                            }`
+                                          ? `${item.student.class.name}${item.student.class.section ? ` - ${item.student.class.section}` : ''
+                                          }`
                                           : 'No Class'}
                                       </span>
                                       {item.student?.rollNo && <span>Roll: {item.student.rollNo}</span>}
@@ -1274,9 +1263,8 @@ export const GatePassPage: React.FC = () => {
                         <p className="text-xs text-slate-500">
                           {isTeacher
                             ? item.requester?.designation || 'Staff Member'
-                            : `${item.student?.class?.name || 'No Class'}${
-                                item.student?.class?.section ? ` - ${item.student.class.section}` : ''
-                              }${item.student?.rollNo ? ` • Roll: ${item.student.rollNo}` : ''}`}
+                            : `${item.student?.class?.name || 'No Class'}${item.student?.class?.section ? ` - ${item.student.class.section}` : ''
+                            }${item.student?.rollNo ? ` • Roll: ${item.student.rollNo}` : ''}`}
                         </p>
                       </div>
                     </div>
@@ -1409,11 +1397,10 @@ export const GatePassPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFormType('STUDENT')}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${
-                    formType === 'STUDENT'
-                      ? 'bg-[#F5F3FF] border-[#7C3AED] text-[#5B21B6] shadow-sm'
-                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
+                  className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${formType === 'STUDENT'
+                    ? 'bg-[#F5F3FF] border-[#7C3AED] text-[#5B21B6] shadow-sm'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
                 >
                   <GraduationCap className="w-4 h-4" />
                   <span>Student Gate Pass</span>
@@ -1421,11 +1408,10 @@ export const GatePassPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFormType('TEACHER')}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${
-                    formType === 'TEACHER'
-                      ? 'bg-[#F5F3FF] border-[#7C3AED] text-[#5B21B6] shadow-sm'
-                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
+                  className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${formType === 'TEACHER'
+                    ? 'bg-[#F5F3FF] border-[#7C3AED] text-[#5B21B6] shadow-sm'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
                 >
                   <Users className="w-4 h-4" />
                   <span>Teacher / Staff Pass</span>
@@ -1574,11 +1560,10 @@ export const GatePassPage: React.FC = () => {
                       key={preset}
                       type="button"
                       onClick={() => setReason(preset)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
-                        reason === preset
-                          ? 'bg-[#EDE9FE] border-[#7C3AED] text-[#5B21B6]'
-                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-[#F5F3FF]'
-                      }`}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${reason === preset
+                        ? 'bg-[#EDE9FE] border-[#7C3AED] text-[#5B21B6]'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-[#F5F3FF]'
+                        }`}
                     >
                       {preset}
                     </button>

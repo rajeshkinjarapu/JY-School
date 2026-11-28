@@ -440,7 +440,7 @@ export const SalaryPage: React.FC = () => {
     <div className="flex flex-col min-h-screen bg-slate-50/60 pb-16 font-sans">
       <PageHeader
         title="HR & Staff Payroll Velocity"
-        icon={<DollarSign className="w-5 h-5 text-indigo-600" />}
+        icon={<DollarSign className="w-5 h-5" />}
         action={
           <div className="flex items-center gap-2.5">
             {isAdmin && (
@@ -763,17 +763,17 @@ export const SalaryPage: React.FC = () => {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full student-grid-table text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50/80 border-b border-slate-100 text-[11px] font-black uppercase tracking-wider text-slate-500">
-                    <th className="py-4 px-5">Employee</th>
-                    <th className="py-4 px-4">Role / Dept</th>
-                    <th className="py-4 px-4">Basic Pay</th>
-                    <th className="py-4 px-4">Allowances</th>
-                    <th className="py-4 px-4">Deductions</th>
-                    <th className="py-4 px-4">Net Salary</th>
-                    <th className="py-4 px-4">Status</th>
-                    <th className="py-4 px-5 text-right">Actions</th>
+                  <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white text-[11px] font-black uppercase tracking-wider">
+                    <th className="py-4 px-5 !text-white">Employee</th>
+                    <th className="py-4 px-4 !text-white">Role / Dept</th>
+                    <th className="py-4 px-4 !text-white">Basic Pay</th>
+                    <th className="py-4 px-4 !text-white">Allowances</th>
+                    <th className="py-4 px-4 !text-white">Deductions</th>
+                    <th className="py-4 px-4 !text-white">Net Salary</th>
+                    <th className="py-4 px-4 !text-white">Status</th>
+                    <th className="py-4 px-5 text-right !text-white">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
@@ -906,7 +906,7 @@ export const SalaryPage: React.FC = () => {
 
       {/* ── Modal: Process Payroll Automatically ── */}
       {showProcessModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2E1065]/35 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -982,7 +982,7 @@ export const SalaryPage: React.FC = () => {
 
       {/* ── Modal: Add / Edit Single Record ── */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2E1065]/35 backdrop-blur-sm animate-in fade-in duration-200">
           <form onSubmit={handleSaveSalary} className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900">Add Salary Record</h3>
@@ -1103,9 +1103,9 @@ export const SalaryPage: React.FC = () => {
 
       {/* ── Modal: View Payslip Digital Preview ── */}
       {viewPayslipRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-6 bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2E1065]/35 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-[#DDD7F3] overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-6 bg-gradient-to-r from-[#5B21B6] via-[#6D38EA] to-[#7C3AED] text-white flex items-center justify-between">
               <div>
                 <h3 className="text-base font-black tracking-tight">Digital Salary Payslip</h3>
                 <p className="text-xs text-indigo-200">
