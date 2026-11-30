@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - UI లో English-Only టెక్స్ట్ & AGENTS.md Rule Book అప్‌డేట్ (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** అప్లికేషన్ UI లోపల ఎక్కడా తెలుగు టెక్స్ట్ ఉండకూడదని గుర్తు చేస్తూ, దానిని [.agents/AGENTS.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.agents/AGENTS.md) rule book లో శాశ్వత నియమంగా సేవ్ చేయమని చెప్పారు.
+- **చేసిన మార్పులు:**
+  1. [NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx) లో `Fast Editing Tips` బాక్స్‌లో ఉన్న తెలుగు వాక్యాలను ఇంగ్లీష్‌లోకి మార్చాము.
+  2. [.agents/AGENTS.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.agents/AGENTS.md) లో **`English-Only App UI & Source Code Rule (Strict Order — NO EXCEPTIONS)`** నియమాన్ని జతచేశాము.
+
 ## చివరి సంభాషణ - Left AI Box వెడల్పు పెంపు & Live Preview Padding తగ్గింపు (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** Live Preview చుట్టూ అనవసరమైన గ్రే ప్యాడింగ్ తగ్గించి, ఎడమవైపు ఉన్న Build Paper బాక్స్ వెడల్పు & సైజు పెంచమని కోరారు.
 - **చేసిన మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** ఎడమ ప్యానెల్‌ను `lg:w-[47%] xl:w-[48%] lg:max-w-[660px]` కు పెంచి `textarea` సైజు (`rows={7}`/`12`) పెంచాము; కుడివైపు Live Preview ప్యాడింగ్‌ను `px-2 py-2.5` కు తగ్గించి (`previewZoom: 0.80`) పేపర్ చుట్టూ నీట్‌గా కొద్దిపాటి స్పేస్ మాత్రమే ఉండేలా సర్దాము.
