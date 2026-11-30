@@ -1,5 +1,15 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Sticky Preview Header Scroll Overlap Fix, Full-Width Settings & Editable School Header (November 30, 2026)
+- **యూజర్ అభ్యర్థన:**
+  1. Right A4 Preview స్క్రోల్ చేసినప్పుడు పేపర్ పైన ఉన్న `LIVE A4 PRINT PREVIEW | Fit Screen` బార్ పైకి ఎక్కిపోతోంది.
+  2. Dedicated Settings పేజీ (`?view=settings`) లో ఇరువైపులా ఖాళీ స్థలం లేకుండా పేజీ వెడల్పుకి పూర్తిగా ఫిట్ కావాలి.
+  3. School Name ఎడిట్ చేసుకునే ఆప్షన్ కూడా ఉండాలి.
+- **చేసిన మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+  1. **Zero Header Overlap:** `<main>` ను `flex flex-col overflow-hidden` గా మార్చి, `LIVE A4 PRINT PREVIEW` హెడర్ బార్‌ను scroll container బయట (`flex-shrink-0 z-20`) ఉంచి, దాని కింద ఉన్న `overflow-y-auto` కంటైనర్‌లో మాత్రమే పేపర్ స్క్రోల్ అయ్యేలా సరిదిద్దాము.
+  2. **100% Full-Width Settings Page:** `?view=settings` లో `max-w-6xl mx-auto` స్థానంలో `w-full` పెట్టి ఇరువైపులా ఖాళీ గ్యాప్స్ లేకుండా పూర్తి విడ్త్ డిజైన్ ఇచ్చాము.
+  3. **Editable School Header + Global Sync:** `School Name`, `Subtitle`, `Address`, `Logo` ఎడిట్ చేసుకునే కార్డును `Sync from School Settings` బటన్‌తో పాటు తిరిగి జోడించాము (`qpg_school_customized` flag ద్వారా కస్టమ్ పేరు ఓవర్‌రైట్ కాకుండా రక్షించాము).
+
 ## చివరి సంభాషణ - Section A/B/C Underline Only, Roman Numeral Sub-headings, Delete Question, Yellow Answer Key Removal & Dedicated Settings Page (November 30, 2026)
 - **యూజర్ అభ్యర్థనలు:**
   1. సెట్టింగ్స్ అన్నీ సెపరేట్ డెడికేటెడ్ పేజీలో ప్రొఫెషనల్‌గా ఇంకా అదనపు ఎగ్జామ్ వివరాలతో డిజైన్ చేయాలి.
