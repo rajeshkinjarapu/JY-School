@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - ప్రశ్నల చివర Marks తొలగింపు & రోమన్ లైన్ చివర `5 × 2 = 10 Marks` ఫార్మాట్ (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** ప్రతి ప్రశ్న చివర `[2M] / [4M]` అని మార్క్స్ ఉండకూడదు; బదులుగా రోమన్ సంఖ్య (`I.`, `II.`, `III.`) ఇన్‌స్ట్రక్షన్ లైన్ చివరన కుడివైపు `2 × 5 = 10 Marks` / `5 × 2 = 10 Marks` రూపంలో మార్క్స్ ఫార్ములా ఉండాలి.
+- **చేసిన మార్పులు ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+  1. **Per-Question `[2M]` Badges Hidden by Default:** `hideQuestionMarksBadge` డిఫాల్ట్ `true` చేశాము — కాబట్టి ఇకపై ఏ ప్రశ్న చివరా మార్క్స్ బ్యాడ్జ్ రాదు.
+  2. **Roman Instruction Marks Formula & Live Edit:** `I. ...` రోమన్ ఇన్‌స్ట్రక్షన్ లైన్ కుడి చివర బోల్డ్‌గా `5 × 2 = 10 Marks` చూపించి, సెక్షన్ హెడ్డింగ్‌పై `✏️ Edit Section / Marks` తో ప్రశ్నల సంఖ్య/మార్కులను నేరుగా మార్చుకునేలా అమర్చాము.
+  3. **Legacy Saved Paper Design Upgrade (`designVersion: 2`):** పాత సేవ్ చేసిన పేపర్ ఓపెన్ చేసినా కొత్త `SECTION - A, B, C` & క్లీన్ ఫార్మాట్ లోడ్ అయ్యేలా `designVersion: 2` జతచేశాము.
+
 ## చివరి సంభాషణ - మాన్యువల్ Class/Subject/Marks ఎంట్రీ & సేవ్ చేసిన పేపర్ టెంప్లేట్ సిస్టమ్ (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** Class, Subject, Target Marks డేటాబేస్ నుండి కాకుండా మాన్యువల్‌గా ఎంటర్ చేసుకునేలా ఉండాలి, మరియు సేవ్ చేసిన పేపర్ సెట్టింగ్స్‌తో Reusable Templates క్రియేట్ చేసుకునేలా ప్రొఫెషనల్‌గా డిజైన్ చేయాలి.
 - **చేసిన పూర్తి మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**

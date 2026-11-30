@@ -255,7 +255,7 @@ export const NavodayaPaperGeneratorPage = () => {
     () => localStorage.getItem('qpg_footer_text') || '*** ALL THE BEST ***',
   );
   const [hideQuestionMarksBadge, setHideQuestionMarksBadge] = useState<boolean>(
-    () => localStorage.getItem('qpg_hide_marks_badge') === 'true',
+    () => localStorage.getItem('qpg_hide_marks_badge_v2') !== 'false',
   );
   const [showPageBorder, setShowPageBorder] = useState<boolean>(
     () => localStorage.getItem('qpg_show_border') === 'true',
@@ -333,6 +333,15 @@ export const NavodayaPaperGeneratorPage = () => {
     sectionId: string;
     originalBlock: string;
     draftText: string;
+  } | null>(null);
+
+  // Inline Section Heading, Instruction & Marks Formula Editor Modal
+  const [editingSectionMeta, setEditingSectionMeta] = useState<{
+    sectionId: string;
+    name: string;
+    instructions: string;
+    attemptCount: string;
+    marksPerQuestion: string;
   } | null>(null);
 
   // Raw Code Drawer Draft
@@ -470,7 +479,7 @@ export const NavodayaPaperGeneratorPage = () => {
     localStorage.setItem('qpg_show_instructions', String(showInstructionsBox));
     localStorage.setItem('qpg_show_footer', String(showFooterMessage));
     localStorage.setItem('qpg_footer_text', footerText);
-    localStorage.setItem('qpg_hide_marks_badge', String(hideQuestionMarksBadge));
+    localStorage.setItem('qpg_hide_marks_badge_v2', String(hideQuestionMarksBadge));
     localStorage.setItem('qpg_show_border', String(showPageBorder));
     localStorage.setItem('qpg_border_padding', pageBorderPadding);
     localStorage.setItem('qpg_border_thickness', pageBorderThickness);
@@ -509,7 +518,7 @@ export const NavodayaPaperGeneratorPage = () => {
     setShowInstructionsBox(true);
     setShowFooterMessage(true);
     setFooterText('*** ALL THE BEST ***');
-    setHideQuestionMarksBadge(false);
+    setHideQuestionMarksBadge(true);
     setShowPageBorder(false);
     setPageBorderPadding('medium');
     setPageBorderThickness('medium');
@@ -574,7 +583,13 @@ export const NavodayaPaperGeneratorPage = () => {
             if (typeof parsed.showInstructionsBox === 'boolean') setShowInstructionsBox(parsed.showInstructionsBox);
             if (typeof parsed.showFooterMessage === 'boolean') setShowFooterMessage(parsed.showFooterMessage);
             if (parsed.footerText !== undefined) setFooterText(parsed.footerText);
-            if (typeof parsed.hideQuestionMarksBadge === 'boolean') setHideQuestionMarksBadge(parsed.hideQuestionMarksBadge);
+            if (Number(parsed.designVersion || 1) >= 2) {
+              if (typeof parsed.hideQuestionMarksBadge === 'boolean') setHideQuestionMarksBadge(parsed.hideQuestionMarksBadge);
+              if (parsed.sectionHeadingStyle) setSectionHeadingStyle(parsed.sectionHeadingStyle);
+              if (typeof parsed.sectionHeaderBoxed === 'boolean') setSectionHeaderBoxed(parsed.sectionHeaderBoxed);
+              if (typeof parsed.showSectionMarks === 'boolean') setShowSectionMarks(parsed.showSectionMarks);
+              if (typeof parsed.sectionInstructionRoman === 'boolean') setSectionInstructionRoman(parsed.sectionInstructionRoman);
+            }
             if (typeof parsed.showPageBorder === 'boolean') {
               setShowPageBorder(parsed.showPageBorder);
             }
@@ -583,10 +598,6 @@ export const NavodayaPaperGeneratorPage = () => {
             if (parsed.pageBorderStyle) setPageBorderStyle(parsed.pageBorderStyle);
             if (parsed.watermarkText !== undefined) setWatermarkText(parsed.watermarkText);
             if (typeof parsed.watermarkOpacity === 'number') setWatermarkOpacity(parsed.watermarkOpacity);
-            if (parsed.sectionHeadingStyle) setSectionHeadingStyle(parsed.sectionHeadingStyle);
-            if (typeof parsed.sectionHeaderBoxed === 'boolean') setSectionHeaderBoxed(parsed.sectionHeaderBoxed);
-            if (typeof parsed.showSectionMarks === 'boolean') setShowSectionMarks(parsed.showSectionMarks);
-            if (typeof parsed.sectionInstructionRoman === 'boolean') setSectionInstructionRoman(parsed.sectionInstructionRoman);
             if (parsed.paperCode !== undefined) setPaperCode(parsed.paperCode);
             if (parsed.academicYear !== undefined) setAcademicYear(parsed.academicYear);
             if (parsed.difficultyLevel) setDifficultyLevel(parsed.difficultyLevel);
@@ -1531,6 +1542,7 @@ export const NavodayaPaperGeneratorPage = () => {
   // Save / Update Paper
   const serializePaperContent = (): string => {
     const payload = {
+      designVersion: 2,
       previewSource,
       sections: previewSource === 'ai-sections' ? sections : undefined,
       latexText: previewSource === 'latex' ? rawLatexFallback : sectionsToReadableLatex(sections),
@@ -3020,6 +3032,17 @@ export const NavodayaPaperGeneratorPage = () => {
                   }
                   onRegenerateQuestion={handleRegenerateSingleQuestion}
                   onDeleteQuestion={handleDeleteSingleQuestion}
+                  onEditSectionHeader={(secId) => {
+                    const found = sections.find((s) => s.id === secId);
+                    if (!found) return;
+                    setEditingSectionMeta({
+                      sectionId: secId,
+                      name: found.name,
+                      instructions: (found.instructions || '').replace(/^\s*Note\s*:\s*/i, ''),
+                      attemptCount: String(found.attemptCount || found.totalQuestions || '1'),
+                      marksPerQuestion: String(found.marksPerQuestion || '1'),
+                    });
+                  }}
                   sections={previewSource === 'ai-sections' ? sections : undefined}
                   content={previewSource === 'latex' ? rawLatexFallback : undefined}
                   examName={examName}
@@ -3303,6 +3326,137 @@ export const NavodayaPaperGeneratorPage = () => {
                 className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white shadow-sm cursor-pointer"
               >
                 Convert with AI to Click-Editable Paper
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* INLINE SECTION HEADER, INSTRUCTION & MARKS FORMULA MODAL */}
+      {editingSectionMeta && (
+        <div className="fixed inset-0 z-[200] bg-slate-500/25 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+            <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+              <h3 className="font-extrabold text-sm text-slate-800 flex items-center gap-2">
+                <Layers className="w-4 h-4 text-indigo-600" />
+                <span>Edit Section Instruction &amp; Marks</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingSectionMeta(null)}
+                className="p-1.5 rounded-full hover:bg-slate-200 text-slate-500 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Section Heading (e.g. SECTION - A)
+                </label>
+                <input
+                  type="text"
+                  value={editingSectionMeta.name}
+                  onChange={(e) =>
+                    setEditingSectionMeta((prev) =>
+                      prev ? { ...prev, name: e.target.value } : null,
+                    )
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Roman Row Instruction (No &quot;Note:&quot; needed)
+                </label>
+                <input
+                  type="text"
+                  value={editingSectionMeta.instructions}
+                  onChange={(e) =>
+                    setEditingSectionMeta((prev) =>
+                      prev ? { ...prev, instructions: e.target.value } : null,
+                    )
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Questions to Answer (e.g. 5)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={editingSectionMeta.attemptCount}
+                    onChange={(e) =>
+                      setEditingSectionMeta((prev) =>
+                        prev ? { ...prev, attemptCount: e.target.value } : null,
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Marks Per Question (e.g. 2)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    step={0.5}
+                    value={editingSectionMeta.marksPerQuestion}
+                    onChange={(e) =>
+                      setEditingSectionMeta((prev) =>
+                        prev ? { ...prev, marksPerQuestion: e.target.value } : null,
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+              <div className="rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2 text-xs font-bold text-indigo-800 flex items-center justify-between">
+                <span>Preview at end of Roman row:</span>
+                <span>
+                  {Number(editingSectionMeta.attemptCount || 0)} ×{' '}
+                  {Number(editingSectionMeta.marksPerQuestion || 0)} ={' '}
+                  {Number(editingSectionMeta.attemptCount || 0) *
+                    Number(editingSectionMeta.marksPerQuestion || 0)}{' '}
+                  Marks
+                </span>
+              </div>
+            </div>
+            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingSectionMeta(null)}
+                className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!editingSectionMeta) return;
+                  setSections((prev) =>
+                    prev.map((sec) =>
+                      sec.id === editingSectionMeta.sectionId
+                        ? {
+                            ...sec,
+                            name: editingSectionMeta.name,
+                            instructions: editingSectionMeta.instructions,
+                            attemptCount: editingSectionMeta.attemptCount,
+                            marksPerQuestion: editingSectionMeta.marksPerQuestion,
+                          }
+                        : sec,
+                    ),
+                  );
+                  setEditingSectionMeta(null);
+                  toast.success('Section instruction & marks updated!');
+                }}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white shadow-sm cursor-pointer"
+              >
+                Apply Changes
               </button>
             </div>
           </div>

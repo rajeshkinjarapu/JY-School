@@ -62,6 +62,7 @@ export interface LiveLatexPreviewProps {
   onEditQuestion?: (sectionId: string, rawBlockText: string) => void;
   onRegenerateQuestion?: (sectionId: string, rawBlockText: string) => void;
   onDeleteQuestion?: (sectionId: string, rawBlockText: string) => void;
+  onEditSectionHeader?: (sectionId: string) => void;
   onPageMetricsChange?: (pageCount: number, heightMm: number) => void;
   schoolName?: string;
   schoolSubtitle?: string;
@@ -119,6 +120,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   onEditQuestion,
   onRegenerateQuestion,
   onDeleteQuestion,
+  onEditSectionHeader,
   onPageMetricsChange,
   schoolName = 'SRI VENKATESWARA JY SCHOOL',
   schoolSubtitle = '(IIT-JEE/NEET Foundation – Olympiads)',
@@ -131,7 +133,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   footerText = '*** ALL THE BEST ***',
   watermarkText = '',
   watermarkOpacity = 0.06,
-  hideQuestionMarksBadge = false,
+  hideQuestionMarksBadge,
   previewScale = 1,
   sectionHeadingStyle = 'alpha',
   sectionHeaderBoxed = false,
@@ -539,7 +541,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   };
 
   const formatMarksLabel = (rawMarks?: string | null): string | null => {
-    if (hideQuestionMarksBadge || !rawMarks) return null;
+    const resolvedHideMarks = hideQuestionMarksBadge ?? paperStyle === 'academic';
+    if (resolvedHideMarks || !rawMarks) return null;
     const cleaned = rawMarks.trim();
     if (!cleaned) return null;
     return /(?:m|marks?)$/i.test(cleaned) ? `[${cleaned}]` : `[${cleaned}M]`;
@@ -1099,7 +1102,22 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         elements.push(
           <div key={`section-wrap-${section.id}`} className="w-full mb-3.5">
             {paperStyle === 'academic' ? (
-              <div data-mcq-block="true" className="section-header w-full mt-3.5 mb-2 break-inside-avoid">
+              <div
+                data-mcq-block="true"
+                className={`section-header w-full mt-3.5 mb-2 break-inside-avoid relative ${
+                  interactiveMode && onEditSectionHeader ? 'group rounded-md transition-colors hover:bg-indigo-50/35' : ''
+                }`}
+              >
+                {interactiveMode && onEditSectionHeader && (
+                  <button
+                    type="button"
+                    onClick={() => onEditSectionHeader(section.id)}
+                    className="print:hidden opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 right-0 z-20 px-2 py-0.5 rounded-full bg-white/95 border border-indigo-200 shadow-sm text-[9.5px] font-sans font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
+                    title="Edit Section Heading, Instruction & Marks Formula"
+                  >
+                    ✏️ Edit Section / Marks
+                  </button>
+                )}
                 {sectionHeaderBoxed ? (
                   <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">
                     <div className="w-20 hidden sm:block" />
@@ -1107,7 +1125,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                       {displaySectionTitle}
                     </h3>
                     <div className="text-right font-bold text-[9.5pt] whitespace-nowrap min-w-[80px]">
-                      {showSectionMarks && marksText ? `[${marksText}]` : ''}
+                      {showSectionMarks && marksText ? marksText : ''}
                     </div>
                   </div>
                 ) : (
@@ -1117,22 +1135,36 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                     </h3>
                     {showSectionMarks && marksText && (
                       <span className="font-bold text-[9.5pt] whitespace-nowrap absolute right-0">
-                        [{marksText}]
+                        {marksText}
                       </span>
                     )}
                   </div>
                 )}
-                {cleanSectionInstr && (
+                {(cleanSectionInstr || (sectionInstructionRoman && marksText)) && (
                   sectionInstructionRoman ? (
-                    <div className="flex items-baseline mt-1.5 text-[10pt] font-bold leading-snug text-black">
-                      <span className="flex-shrink-0 w-9 text-left font-bold">
-                        {toRoman(secIdx + 1)}.
-                      </span>
-                      <div className="flex-1 min-w-0 whitespace-pre-wrap">{cleanSectionInstr}</div>
+                    <div className="flex items-baseline justify-between gap-4 mt-1.5 text-[10pt] font-bold leading-snug text-black">
+                      <div className="flex items-baseline flex-1 min-w-0">
+                        <span className="flex-shrink-0 w-9 text-left font-bold">
+                          {toRoman(secIdx + 1)}.
+                        </span>
+                        <div className="flex-1 min-w-0 whitespace-pre-wrap">
+                          {cleanSectionInstr || 'Answer the following questions.'}
+                        </div>
+                      </div>
+                      {!showSectionMarks && marksText && (
+                        <div className="flex-shrink-0 font-bold text-[10pt] whitespace-nowrap text-right">
+                          {marksText}
+                        </div>
+                      )}
                     </div>
                   ) : (
-                    <div className="text-left mt-1.5 text-[10pt] font-bold leading-snug whitespace-pre-wrap text-black">
-                      {cleanSectionInstr}
+                    <div className="flex items-baseline justify-between gap-4 mt-1.5 text-[10pt] font-bold leading-snug text-black">
+                      <div className="flex-1 min-w-0 whitespace-pre-wrap">{cleanSectionInstr}</div>
+                      {!showSectionMarks && marksText && (
+                        <div className="flex-shrink-0 font-bold text-[10pt] whitespace-nowrap text-right">
+                          {marksText}
+                        </div>
+                      )}
                     </div>
                   )
                 )}
