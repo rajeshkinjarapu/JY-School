@@ -16,8 +16,8 @@ import {
   Save,
   Send,
   Settings,
-  SlidersHorizontal,
   Sparkles,
+  Upload,
   Wand2,
   X,
   ZoomIn,
@@ -143,13 +143,12 @@ export const NavodayaPaperGeneratorPage = () => {
   const [inlineImages, setInlineImages] = useState<Record<string, FloatingImage>>({});
 
   // Canvas & Page Metrics
-  const [previewZoom, setPreviewZoom] = useState<number>(0.86);
+  const [previewZoom, setPreviewZoom] = useState<number>(0.78);
   const [pageCount, setPageCount] = useState<number>(1);
   const [showPageGuides, setShowPageGuides] = useState<boolean>(true);
 
-  // AI Command Bar State
+  // AI Studio Panel State
   const [commandMode, setCommandMode] = useState<CommandBarMode>('new');
-  const [showTypeSelector, setShowTypeSelector] = useState<boolean>(false);
   const [selectedQuestionTypes, setSelectedQuestionTypes] = useState<string[]>([
     'MCQs (1M)',
     'Assertion & Reason (1M)',
@@ -1235,276 +1234,240 @@ export const NavodayaPaperGeneratorPage = () => {
         </div>
       </div>
 
-      {/* Main Full-Screen Airy Studio Canvas */}
-      <div className="flex-1 overflow-y-auto bg-[#EEF2F7] print:bg-white print:overflow-visible pb-44 print:pb-0 custom-scrollbar">
-        {/* 1-Click Preset Strip & Helpful Tip Bar */}
-        <div className="max-w-5xl mx-auto px-4 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2 print:hidden">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">
-              1-Click AI Papers:
-            </span>
+      {/* Main Two-Pane Studio: LEFT = Build Paper Box, RIGHT = Unobstructed Live A4 Preview */}
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden print:overflow-visible lg:h-[calc(100vh-124px)] print:h-auto print:block">
+        {/* LEFT SIDE: Clean Light-Theme AI Build Paper Box */}
+        <aside className="w-full lg:w-[410px] xl:w-[445px] flex-shrink-0 bg-[#F8FAFC] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 overflow-y-auto custom-scrollbar print:hidden space-y-3.5">
+          {/* Mode Tabs */}
+          <div className="grid grid-cols-3 p-1 bg-white rounded-xl border border-slate-200 shadow-sm">
             <button
               type="button"
-              disabled={isGenerating}
-              onClick={() =>
-                runParallelPaperBuilder({
-                  targetMarksOverride: '80',
-                  starterSections: BLUEPRINT_STARTERS[0].sections,
-                  starterExamName: BLUEPRINT_STARTERS[0].examName,
-                  starterTime: BLUEPRINT_STARTERS[0].time,
-                  starterInstructions: BLUEPRINT_STARTERS[0].instructions,
-                  promptOverride: aiPrompt || `Generate a complete 80M ${examClass} ${examSubject} Board Exam Paper with MCQs, Assertion-Reason, Blanks, 2M, 4M (including SVG Diagrams), and 8M [OR] choices.`,
-                })
-              }
-              className="px-3 py-1 rounded-full bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              onClick={() => setCommandMode('new')}
+              className={`py-2 px-2 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+                commandMode === 'new'
+                  ? 'bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
-              ⚡ 80M Full Board Paper
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Build Paper</span>
             </button>
             <button
               type="button"
-              disabled={isGenerating}
-              onClick={() =>
-                runParallelPaperBuilder({
-                  targetMarksOverride: '100',
-                  starterSections: BLUEPRINT_STARTERS[1].sections,
-                  starterExamName: BLUEPRINT_STARTERS[1].examName,
-                  starterTime: BLUEPRINT_STARTERS[1].time,
-                  starterInstructions: BLUEPRINT_STARTERS[1].instructions,
-                  promptOverride: aiPrompt || `Generate a complete 100M ${examClass} ${examSubject} Grand Test Paper covering all sections with SVG diagrams where needed.`,
-                })
-              }
-              className="px-3 py-1 rounded-full bg-white hover:bg-violet-50 border border-violet-200 text-violet-700 text-[11px] font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              onClick={() => setCommandMode('edit')}
+              className={`py-2 px-2 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+                commandMode === 'edit'
+                  ? 'bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
-              ⚡ 100M Grand Test
+              <Wand2 className="w-3.5 h-3.5" />
+              <span>AI Edit</span>
             </button>
             <button
               type="button"
-              disabled={isGenerating}
-              onClick={() =>
-                runParallelPaperBuilder({
-                  targetMarksOverride: '50',
-                  starterSections: BLUEPRINT_STARTERS[2].sections,
-                  starterExamName: BLUEPRINT_STARTERS[2].examName,
-                  starterTime: BLUEPRINT_STARTERS[2].time,
-                  starterInstructions: BLUEPRINT_STARTERS[2].instructions,
-                  promptOverride: aiPrompt || `Generate a 50M ${examClass} ${examSubject} Unit Assessment Paper.`,
-                })
-              }
-              className="px-3 py-1 rounded-full bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              onClick={() => setCommandMode('paste')}
+              className={`py-2 px-2 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+                commandMode === 'paste'
+                  ? 'bg-gradient-to-r from-[#059669] to-[#10B981] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
-              ⚡ 50M Unit Test
+              <FileText className="w-3.5 h-3.5" />
+              <span>Paste / File</span>
             </button>
           </div>
 
-          <div className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
-            {isGenerating && generationStatus ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold animate-pulse">
-                <RefreshCw className="w-3 h-3 animate-spin" />
-                {generationStatus}
+          {/* 1-Click Preset Papers Card */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                1-Click Instant AI Papers
               </span>
-            ) : (
-              <span>💡 Tip: Hover any question on the paper to Edit or Swap AI instantly</span>
-            )}
-          </div>
-        </div>
-
-        {/* Full-Screen Centered A4 Paper Sheet */}
-        <div className="flex justify-center px-4 py-3 print:p-0 print:block">
-          <div
-            style={{ zoom: previewZoom }}
-            className="origin-top transition-all print:!transform-none"
-          >
-            <LiveLatexPreview
-              paperStyle="academic"
-              interactiveMode={previewSource === 'ai-sections'}
-              showPageGuides={showPageGuides}
-              generatingSectionIds={generatingSectionIds}
-              onPageMetricsChange={(count) => setPageCount(count)}
-              onEditQuestion={(sectionId, rawBlock) =>
-                setEditingTarget({
-                  sectionId,
-                  originalBlock: rawBlock,
-                  draftText: rawBlock,
-                })
-              }
-              onRegenerateQuestion={handleRegenerateSingleQuestion}
-              sections={previewSource === 'ai-sections' ? sections : undefined}
-              content={previewSource === 'latex' ? rawLatexFallback : undefined}
-              examName={examName}
-              examDate={examDate}
-              examClass={examClass}
-              examSubject={examSubject}
-              realSubject={examSubject}
-              logoBase64={logoBase64}
-              maxMarks={String(computedTotalMarks || maxMarks)}
-              time={time}
-              instructions={instructions.split('\n').filter((i) => i.trim() !== '')}
-              inlineImages={inlineImages}
-              fontSize={fontSize}
-              questionSpacing={questionSpacing}
-              showPageBorder={showPageBorder}
-              onImageUpdate={(id, updates) =>
-                setInlineImages((prev) => ({ ...prev, [id]: { ...prev[id], ...updates } }))
-              }
-              onImageDelete={(id) =>
-                setInlineImages((prev) => {
-                  const copy = { ...prev };
-                  delete copy[id];
-                  return copy;
-                })
-              }
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* FLOATING BOTTOM SMART AI COMMAND BAR (ChatGPT / Canva Style, Light Glassmorphism) */}
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[95%] max-w-4xl z-40 print:hidden">
-        <div className="bg-white/95 backdrop-blur-md border border-indigo-200 shadow-2xl rounded-2xl p-2.5 sm:p-3 space-y-2">
-          {/* Expandable Section Types Row */}
-          {showTypeSelector && (
-            <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100">
-              <span className="text-[10px] font-extrabold uppercase text-slate-400 mr-1">
-                Include:
+              <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
+                Parallel Fast AI
               </span>
-              {QUESTION_TYPE_PILLS.map((pill) => {
-                const active = selectedQuestionTypes.includes(pill.id);
-                return (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    onClick={() => toggleQuestionTypePill(pill.id)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
-                      active
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {active ? '✓ ' : '+ '}
-                    {pill.label}
-                  </button>
-                );
-              })}
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                disabled={isGenerating}
+                onClick={() =>
+                  runParallelPaperBuilder({
+                    targetMarksOverride: '80',
+                    starterSections: BLUEPRINT_STARTERS[0].sections,
+                    starterExamName: BLUEPRINT_STARTERS[0].examName,
+                    starterTime: BLUEPRINT_STARTERS[0].time,
+                    starterInstructions: BLUEPRINT_STARTERS[0].instructions,
+                    promptOverride:
+                      aiPrompt ||
+                      `Generate a complete 80M ${examClass} ${examSubject} Board Exam Paper with MCQs, Assertion-Reason, Blanks, 2M, 4M (including SVG Diagrams), and 8M [OR] choices.`,
+                  })
+                }
+                className="py-2 px-2 rounded-xl bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-extrabold text-center transition-all cursor-pointer disabled:opacity-50"
+              >
+                ⚡ 80M Board
+              </button>
+              <button
+                type="button"
+                disabled={isGenerating}
+                onClick={() =>
+                  runParallelPaperBuilder({
+                    targetMarksOverride: '100',
+                    starterSections: BLUEPRINT_STARTERS[1].sections,
+                    starterExamName: BLUEPRINT_STARTERS[1].examName,
+                    starterTime: BLUEPRINT_STARTERS[1].time,
+                    starterInstructions: BLUEPRINT_STARTERS[1].instructions,
+                    promptOverride:
+                      aiPrompt ||
+                      `Generate a complete 100M ${examClass} ${examSubject} Grand Test Paper covering all sections with SVG diagrams where needed.`,
+                  })
+                }
+                className="py-2 px-2 rounded-xl bg-violet-50/70 hover:bg-violet-100 border border-violet-200 text-violet-800 text-[11px] font-extrabold text-center transition-all cursor-pointer disabled:opacity-50"
+              >
+                ⚡ 100M Grand
+              </button>
+              <button
+                type="button"
+                disabled={isGenerating}
+                onClick={() =>
+                  runParallelPaperBuilder({
+                    targetMarksOverride: '50',
+                    starterSections: BLUEPRINT_STARTERS[2].sections,
+                    starterExamName: BLUEPRINT_STARTERS[2].examName,
+                    starterTime: BLUEPRINT_STARTERS[2].time,
+                    starterInstructions: BLUEPRINT_STARTERS[2].instructions,
+                    promptOverride:
+                      aiPrompt || `Generate a 50M ${examClass} ${examSubject} Unit Assessment Paper.`,
+                  })
+                }
+                className="py-2 px-2 rounded-xl bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold text-center transition-all cursor-pointer disabled:opacity-50"
+              >
+                ⚡ 50M Unit
+              </button>
+            </div>
+          </div>
+
+          {/* Question Types Selector (Only in Build mode so UI stays super clean) */}
+          {commandMode === 'new' && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                  Question Types to Include
+                </span>
+                <span className="text-[10px] font-bold text-slate-500">
+                  {selectedQuestionTypes.length} selected
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {QUESTION_TYPE_PILLS.map((pill) => {
+                  const active = selectedQuestionTypes.includes(pill.id);
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => toggleQuestionTypePill(pill.id)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                        active
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {active ? '✓ ' : '+ '}
+                      {pill.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
-          {/* Top Pills Row inside Command Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center p-0.5 bg-slate-100 rounded-xl border border-slate-200">
+          {/* Main AI Prompt / Upload / Paste Box */}
+          <div className="bg-white rounded-2xl border border-indigo-200/80 p-4 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                {commandMode === 'new' ? (
+                  <>
+                    <Sparkles className="w-4 h-4 text-indigo-600" />
+                    <span>Syllabus, Topics or Instructions</span>
+                  </>
+                ) : commandMode === 'edit' ? (
+                  <>
+                    <Wand2 className="w-4 h-4 text-violet-600" />
+                    <span>Tell AI What to Modify</span>
+                  </>
+                ) : (
+                  <>
+                    <FileText className="w-4 h-4 text-emerald-600" />
+                    <span>Paste Paper Text, LaTeX or File</span>
+                  </>
+                )}
+              </span>
+
               <button
                 type="button"
-                onClick={() => setCommandMode('new')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold flex items-center gap-1 cursor-pointer transition-all ${
-                  commandMode === 'new'
-                    ? 'bg-white text-indigo-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                onClick={() => aiFileInputRef.current?.click()}
+                className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                title="Upload Word (.docx), PDF, Photo, or .tex file"
               >
-                <Sparkles className="w-3 h-3" />
-                <span>Build New Paper</span>
+                <Upload className="w-3 h-3" />
+                <span>PDF / Word / Photo</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setCommandMode('edit')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold flex items-center gap-1 cursor-pointer transition-all ${
-                  commandMode === 'edit'
-                    ? 'bg-white text-violet-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Wand2 className="w-3 h-3" />
-                <span>Edit Current Paper</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setCommandMode('paste')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold flex items-center gap-1 cursor-pointer transition-all ${
-                  commandMode === 'paste'
-                    ? 'bg-white text-emerald-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <FileText className="w-3 h-3" />
-                <span>Paste Text / LaTeX</span>
-              </button>
+              <input
+                ref={aiFileInputRef}
+                type="file"
+                accept="image/*,.pdf,.docx,.tex,.txt"
+                onChange={handleFileAttached}
+                className="hidden"
+              />
             </div>
 
-            <div className="flex items-center gap-1.5">
-              {attachedFileName && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
-                  📎 {attachedFileName}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAiImageBase64('');
-                      setAiImageMimeType('');
-                      setAttachedFileName('');
-                    }}
-                    className="ml-0.5 hover:text-rose-600 cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
+            {attachedFileName && (
+              <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                <span className="truncate flex items-center gap-1.5">
+                  <Paperclip className="w-3.5 h-3.5 flex-shrink-0" />
+                  {attachedFileName}
                 </span>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowTypeSelector((v) => !v)}
-                className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
-                  showTypeSelector
-                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <SlidersHorizontal className="w-3 h-3" />
-                <span>Types ({selectedQuestionTypes.length})</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Input + Upload + Send Action Row */}
-          <div className="flex items-end gap-2">
-            <button
-              type="button"
-              onClick={() => aiFileInputRef.current?.click()}
-              className="p-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 flex-shrink-0 cursor-pointer transition-colors"
-              title="Upload Word (.docx), PDF, Photo, or .tex file"
-            >
-              <Paperclip className="w-4 h-4" />
-            </button>
-            <input
-              ref={aiFileInputRef}
-              type="file"
-              accept="image/*,.pdf,.docx,.tex,.txt"
-              onChange={handleFileAttached}
-              className="hidden"
-            />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAiImageBase64('');
+                    setAiImageMimeType('');
+                    setAttachedFileName('');
+                  }}
+                  className="p-0.5 hover:text-rose-600 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             <textarea
-              rows={commandMode === 'paste' ? 3 : 2}
+              rows={commandMode === 'paste' ? 10 : 5}
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
               onPaste={handleCommandBarPaste}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && commandMode !== 'paste') {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
                   handleCommandBarSubmit();
                 }
               }}
               placeholder={
                 commandMode === 'new'
-                  ? `Ask AI (e.g., "Chapters: Light, Electricity, Metals — include ray & circuit SVG diagrams" or Ctrl+V screenshot)...`
+                  ? `Example:\n"Class 10 Science 80M — Chapters: Light, Electricity, Metals & Non-Metals. Include ray & circuit SVG diagrams and NCERT level HOTS questions."\n\n(You can also press Ctrl+V to paste a pattern photo or upload PDF/Word above!)`
                   : commandMode === 'edit'
-                    ? `Tell AI what to change (e.g., "Make Section D harder", "Translate Section A to Telugu", "Add a triangle SVG question")...`
-                    : `Paste any copied exam paper text OR LaTeX code here — AI will auto-format it onto the clean A4 sheet...`
+                    ? `Example:\n"Make Section D questions more challenging" OR "Translate Section A into Telugu" OR "Add 1 triangle SVG diagram question in Section C"`
+                    : `Paste any copied exam paper text OR raw LaTeX code here — AI will automatically structure every section, equation, option, and mark onto the clean A4 sheet on the right.`
               }
-              className="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 resize-none"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/80 focus:bg-white p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 leading-relaxed"
             />
 
             <button
               type="button"
               onClick={handleCommandBarSubmit}
               disabled={isGenerating}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] hover:from-[#4C1D95] hover:to-[#4338CA] text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-md flex-shrink-0 disabled:opacity-60 cursor-pointer transition-all"
+              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] hover:from-[#4C1D95] hover:to-[#4338CA] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer transition-all"
             >
               {isGenerating ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
@@ -1513,16 +1476,98 @@ export const NavodayaPaperGeneratorPage = () => {
               )}
               <span>
                 {isGenerating
-                  ? 'Working...'
+                  ? generationStatus || 'Working...'
                   : commandMode === 'new'
-                    ? 'Build Paper'
+                    ? `Build ${maxMarks || '80'}M Paper with AI`
                     : commandMode === 'edit'
-                      ? 'Apply Edit'
-                      : 'Build from Paste'}
+                      ? 'Apply AI Edit to Paper'
+                      : 'Build Paper from Paste'}
               </span>
             </button>
+
+            {isGenerating && generationStatus && (
+              <div className="px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold flex items-center gap-2 animate-pulse">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin flex-shrink-0" />
+                <span>{generationStatus}</span>
+              </div>
+            )}
           </div>
-        </div>
+
+          {/* Direct Edit & Diagram Help Pill */}
+          <div className="bg-indigo-50/60 rounded-2xl border border-indigo-100 p-3 text-[11px] text-slate-600 leading-relaxed space-y-1">
+            <div className="font-extrabold text-indigo-800">⚡ Fast Editing Tips:</div>
+            <p>
+              • కుడివైపు A4 పేపర్‌లో ఏ ప్రశ్నపైనైనా మౌస్ ఉంచి <strong>✏️ Edit</strong> లేదా{' '}
+              <strong>↻ Swap AI</strong> నొక్కి ఆ ఒక్క ప్రశ్ననే క్షణాల్లో మార్చుకోవచ్చు.
+            </p>
+            <p>
+              • <strong>Tight Fit</strong> బటన్‌తో పేజీలు ఆదా చేయవచ్చు; <strong>Print A4</strong>{' '}
+              తో నేరుగా ప్రింట్ తీయవచ్చు.
+            </p>
+          </div>
+        </aside>
+
+        {/* RIGHT SIDE: Unobstructed Full-Height Live A4 Paper Preview */}
+        <main className="flex-1 overflow-y-auto bg-[#EEF2F7] print:bg-white print:overflow-visible custom-scrollbar">
+          <div className="sticky top-0 z-10 bg-white/90 backdrop-blur-sm border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-indigo-600" />
+              Live A4 Print Preview ({pageCount} {pageCount === 1 ? 'Page' : 'Pages'} • {sheetCount}{' '}
+              {sheetCount === 1 ? 'Sheet' : 'Sheets'})
+            </span>
+            <span className="text-[11px] font-semibold text-slate-500">
+              Hover any question on the sheet to Edit or Swap AI
+            </span>
+          </div>
+
+          <div className="flex justify-center px-4 py-5 print:p-0 print:block">
+            <div
+              style={{ zoom: previewZoom }}
+              className="origin-top transition-all print:!transform-none"
+            >
+              <LiveLatexPreview
+                paperStyle="academic"
+                interactiveMode={previewSource === 'ai-sections'}
+                showPageGuides={showPageGuides}
+                generatingSectionIds={generatingSectionIds}
+                onPageMetricsChange={(count) => setPageCount(count)}
+                onEditQuestion={(sectionId, rawBlock) =>
+                  setEditingTarget({
+                    sectionId,
+                    originalBlock: rawBlock,
+                    draftText: rawBlock,
+                  })
+                }
+                onRegenerateQuestion={handleRegenerateSingleQuestion}
+                sections={previewSource === 'ai-sections' ? sections : undefined}
+                content={previewSource === 'latex' ? rawLatexFallback : undefined}
+                examName={examName}
+                examDate={examDate}
+                examClass={examClass}
+                examSubject={examSubject}
+                realSubject={examSubject}
+                logoBase64={logoBase64}
+                maxMarks={String(computedTotalMarks || maxMarks)}
+                time={time}
+                instructions={instructions.split('\n').filter((i) => i.trim() !== '')}
+                inlineImages={inlineImages}
+                fontSize={fontSize}
+                questionSpacing={questionSpacing}
+                showPageBorder={showPageBorder}
+                onImageUpdate={(id, updates) =>
+                  setInlineImages((prev) => ({ ...prev, [id]: { ...prev[id], ...updates } }))
+                }
+                onImageDelete={(id) =>
+                  setInlineImages((prev) => {
+                    const copy = { ...prev };
+                    delete copy[id];
+                    return copy;
+                  })
+                }
+              />
+            </div>
+          </div>
+        </main>
       </div>
 
       {/* INLINE SINGLE QUESTION EDITOR MODAL */}

@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Left AI Box + Right Live A4 Preview Studio లేఅవుట్ (November 30, 2026)
+- **యూజర్ ఫీడ్‌బ్యాక్:** స్టూడియో బాగుందని, కానీ బాటమ్‌లో ఫ్లోటింగ్ బార్ బదులు **ఎడమవైపు (Left Side) Build Paper బాక్స్**, **కుడివైపు (Right Side) పూర్తి Live A4 Preview** ఉండేలా మార్చమని కోరారు.
+- **చేసిన మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+  1. **Left AI Studio Box (`w-full lg:w-[410px] xl:w-[445px]` Light Theme):** మోడ్ ట్యాబ్స్ (`Build Paper`, `AI Edit`, `Paste / File`), `⚡ 80M / 100M / 50M` 1-Click Instant Papers, Question Types Multi-Select, Word/PDF/Photo/Screenshot అప్‌లోడ్, మరియు Prompt/Paste బాక్స్ అన్నీ ఎడమవైపు క్లీన్ కార్డులుగా అమర్చాము.
+  2. **Right Unobstructed A4 Preview (`flex-1`):** కుడివైపు ఎలాంటి అడ్డంకి లేకుండా పూర్తి నిడివి Live A4 Preview, లైవ్ Page Count & Page Lines గైడ్‌లు, SVG Diagrams, మరియు ప్రశ్నపై హోవర్ చేసినప్పుడు `✏️ Edit` / `↻ Swap AI` బటన్లు ఉండేలా చేశాము. ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% యథాతథంగా ఉంచాము).
+
 ## చివరి సంభాషణ - Next-Gen Full-Screen Direct A4 Question Paper Studio నిర్మాణం (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** పాత స్ప్లిట్-స్క్రీన్ & కోడ్ ఎడిటర్ డిజైన్ స్థానంలో ప్రొఫెషనల్, వేగవంతమైన, అందమైన **Canva / ChatGPT Canvas** తరహా Question Paper Studio ను నిర్మించమని కోరారు.
 - **పూర్తి చేసిన మార్పులు ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితంగా ఉంచుతూ):**
