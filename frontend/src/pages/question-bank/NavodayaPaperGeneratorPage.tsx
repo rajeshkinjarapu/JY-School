@@ -3125,36 +3125,49 @@ export const NavodayaPaperGeneratorPage = () => {
                     </button>
                   ))}
                 </div>
-                <input
-                  type="password"
-                  value={
-                    activeAiModel === 'gemini'
-                      ? geminiApiKey
-                      : activeAiModel === 'chatgpt'
+                {activeAiModel === 'gemini' ? (
+                  <div className="space-y-1.5">
+                    <textarea
+                      rows={3}
+                      value={geminiApiKey}
+                      onChange={(e) => {
+                        setGeminiApiKey(e.target.value);
+                        localStorage.setItem('jy_gemini_api_key', e.target.value);
+                      }}
+                      placeholder="Optional extra Gemini API keys (comma or newline separated — leave blank to use server key pool automatically)"
+                      className="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2 text-xs font-mono text-slate-700 focus:outline-none focus:border-indigo-500"
+                    />
+                    <p className="text-[11px] font-semibold text-indigo-700">
+                      Server key pool auto-rotates automatically when any key hits Free Tier quota.
+                    </p>
+                  </div>
+                ) : (
+                  <input
+                    type="password"
+                    value={
+                      activeAiModel === 'chatgpt'
                         ? chatgptApiKey
                         : activeAiModel === 'claude'
                           ? claudeApiKey
                           : deepseekApiKey
-                  }
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (activeAiModel === 'gemini') {
-                      setGeminiApiKey(val);
-                      localStorage.setItem('jy_gemini_api_key', val);
-                    } else if (activeAiModel === 'chatgpt') {
-                      setChatgptApiKey(val);
-                      localStorage.setItem('jy_chatgpt_api_key', val);
-                    } else if (activeAiModel === 'claude') {
-                      setClaudeApiKey(val);
-                      localStorage.setItem('jy_claude_api_key', val);
-                    } else {
-                      setDeepseekApiKey(val);
-                      localStorage.setItem('jy_deepseek_api_key', val);
                     }
-                  }}
-                  placeholder={`Optional ${activeAiModel.toUpperCase()} API Key Override`}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
-                />
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (activeAiModel === 'chatgpt') {
+                        setChatgptApiKey(val);
+                        localStorage.setItem('jy_chatgpt_api_key', val);
+                      } else if (activeAiModel === 'claude') {
+                        setClaudeApiKey(val);
+                        localStorage.setItem('jy_claude_api_key', val);
+                      } else {
+                        setDeepseekApiKey(val);
+                        localStorage.setItem('jy_deepseek_api_key', val);
+                      }
+                    }}
+                    placeholder={`Optional ${activeAiModel.toUpperCase()} API Key Override`}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
+                  />
+                )}
               </div>
             </div>
           </div>

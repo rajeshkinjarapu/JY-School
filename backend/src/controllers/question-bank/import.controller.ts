@@ -1,9 +1,11 @@
 import { Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
-import { GoogleGenAI } from '@google/genai';
 import axios from 'axios';
-import { generateGeminiContentWithFallback } from '../../utils/gemini';
+import {
+  executeGeminiWithKeyRotation,
+  generateGeminiContentWithFallback,
+} from '../../utils/gemini';
 
 // Helper to parse standard question structures from raw text
 const parseQuestionFromText = (text: string) => {
@@ -100,10 +102,6 @@ ${text || ''}`;
     let parsed = null;
 
     if (provider === 'gemini') {
-      const activeKey = apiKey || process.env.GEMINI_API_KEY;
-      if (!activeKey) throw new Error("Gemini API key is missing");
-      const ai = new GoogleGenAI({ apiKey: activeKey });
-      
       let contents: any = promptText;
       if (imageBase64) {
         contents = [
@@ -112,7 +110,7 @@ ${text || ''}`;
         ];
       }
 
-      const response = await generateGeminiContentWithFallback(ai, {
+      const response = await generateGeminiContentWithFallback(apiKey, {
         contents: contents,
         config: {
           responseMimeType: 'application/json',
@@ -187,28 +185,26 @@ export const parseDocxWithGemini = async (req: Request, res: Response) => {
     }
 
     filePath = req.file.path;
+    const localDocxPath = filePath;
+    const originalFileName = req.file.originalname;
     const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-    const activeKey = apiKey || process.env.GEMINI_API_KEY;
-    if (!activeKey) throw new Error('Gemini API key is missing');
+    const resultPayload = await executeGeminiWithKeyRotation(apiKey, async (ai) => {
+      const uploadedFile = await ai.files.upload({
+        file: localDocxPath,
+        mimeType,
+        name: path.basename(localDocxPath),
+        displayName: originalFileName,
+      } as any);
 
-    const ai = new GoogleGenAI({ apiKey: activeKey });
+      const fileUri = uploadedFile.uri;
+      if (!fileUri) throw new Error('File upload to Gemini failed — no URI returned.');
 
-    // Step 1: Upload the file to Gemini Files API
-    const uploadedFile = await ai.files.upload({
-      file: filePath,
-      mimeType,
-      name: path.basename(filePath),
-      displayName: req.file.originalname,
-    } as any);
-
-    const fileUri = uploadedFile.uri;
-    if (!fileUri) throw new Error('File upload to Gemini failed — no URI returned.');
-
-    if (outputMode === 'academic-sections' || outputMode === 'academic-latex') {
-      const isSectionsMode = outputMode === 'academic-sections';
-      const academicPrompt = isSectionsMode
-        ? `You are an expert Indian school exam paper parser. Read the ENTIRE uploaded Word document (.docx) carefully — preserve EVERY section and EVERY question verbatim (fixing only math equations into $...$ / $$...$$ KaTeX LaTeX, options into (A)-(D), blanks into _____, tables into "Col A | Col B" pipe rows, internal choices with [OR], and marks badges as [MARKS:X]). Do NOT drop any question!
+      try {
+        if (outputMode === 'academic-sections' || outputMode === 'academic-latex') {
+          const isSectionsMode = outputMode === 'academic-sections';
+          const academicPrompt = isSectionsMode
+            ? `You are an expert Indian school exam paper parser. Read the ENTIRE uploaded Word document (.docx) carefully — preserve EVERY section and EVERY question verbatim (fixing only math equations into $...$ / $$...$$ KaTeX LaTeX, options into (A)-(D), blanks into _____, tables into "Col A | Col B" pipe rows, internal choices with [OR], and marks badges as [MARKS:X]). Do NOT drop any question!
 
 Return ONLY raw JSON (no markdown fences) matching this exact object:
 {
@@ -233,7 +229,7 @@ Return ONLY raw JSON (no markdown fences) matching this exact object:
   ],
   "answerKey": "Brief answer key if answers/solutions exist in the document"
 }`
-        : `You are an expert Indian school exam paper typesetter. Read the ENTIRE uploaded Word document (.docx) carefully — preserve EVERY section, EVERY question (MCQs, Assertion-Reason, Fill in the Blanks with \\underline{\\hspace{2.5cm}}, Match the Following with tabular, 2M/4M/8M descriptive questions, internal [OR] choices, and mathematical equations in $...$ / $$...$$).
+            : `You are an expert Indian school exam paper typesetter. Read the ENTIRE uploaded Word document (.docx) carefully — preserve EVERY section, EVERY question (MCQs, Assertion-Reason, Fill in the Blanks with \\underline{\\hspace{2.5cm}}, Match the Following with tabular, 2M/4M/8M descriptive questions, internal [OR] choices, and mathematical equations in $...$ / $$...$$).
 
 Return ONLY raw JSON (no markdown fences) matching this exact object:
 {
@@ -246,29 +242,27 @@ Return ONLY raw JSON (no markdown fences) matching this exact object:
   "answerKey": "Brief answer key if answers/solutions exist in the document"
 }`;
 
-      const response = await generateGeminiContentWithFallback(ai, {
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: academicPrompt },
-              { fileData: { mimeType, fileUri } },
+          const response = await generateGeminiContentWithFallback(ai, {
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  { text: academicPrompt },
+                  { fileData: { mimeType, fileUri } },
+                ],
+              },
             ],
-          },
-        ],
-        config: {
-          responseMimeType: 'application/json',
-          maxOutputTokens: 16384,
-        },
-      });
+            config: {
+              responseMimeType: 'application/json',
+              maxOutputTokens: 16384,
+            },
+          });
 
-      try { await ai.files.delete({ name: uploadedFile.name! }); } catch (_) {}
-      const parsedObj = response.text ? JSON.parse(response.text.replace(/```json\n?|```/gi, '').trim()) : {};
-      return res.status(200).json(parsedObj);
-    }
+          const parsedObj = response.text ? JSON.parse(response.text.replace(/```json\n?|```/gi, '').trim()) : {};
+          return { mode: 'academic', body: parsedObj };
+        }
 
-    // Step 2: Ask Gemini to read the uploaded doc and extract questions
-    const prompt = `You are an expert exam question extractor. You are given a Word document (.docx) that may contain exam questions, mathematical equations (in OMML / MathML format), symbols, and tables.
+        const prompt = `You are an expert exam question extractor. You are given a Word document (.docx) that may contain exam questions, mathematical equations (in OMML / MathML format), symbols, and tables.
 
 Your job:
 - Read every question in the document carefully.
@@ -301,29 +295,31 @@ Return ONLY a raw JSON array (no markdown code blocks) where each element has:
   "negativeMarks": 0
 }`;
 
-    const response = await generateGeminiContentWithFallback(ai, {
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            { text: prompt },
-            { fileData: { mimeType, fileUri } },
+        const response = await generateGeminiContentWithFallback(ai, {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { fileData: { mimeType, fileUri } },
+              ],
+            },
           ],
-        },
-      ],
-      config: { responseMimeType: 'application/json' },
+          config: { responseMimeType: 'application/json' },
+        });
+
+        let parsed = null;
+        if (response.text) {
+          parsed = JSON.parse(response.text.replace(/```json\n?|```/g, ''));
+        }
+        if (!Array.isArray(parsed)) parsed = parsed ? [parsed] : [];
+        return { mode: 'mcq', body: { questions: parsed } };
+      } finally {
+        try { await ai.files.delete({ name: uploadedFile.name! }); } catch (_) {}
+      }
     });
 
-    // Step 3: Delete the uploaded file from Gemini to save quota
-    try { await ai.files.delete({ name: uploadedFile.name! }); } catch (_) {}
-
-    let parsed = null;
-    if (response.text) {
-      parsed = JSON.parse(response.text.replace(/```json\n?|```/g, ''));
-    }
-
-    if (!Array.isArray(parsed)) parsed = parsed ? [parsed] : [];
-    return res.status(200).json({ questions: parsed });
+    return res.status(200).json(resultPayload.body);
   } catch (error: any) {
     console.error('DOCX parse error:', error);
     return res.status(500).json({ message: error.message || 'Failed to parse document.' });
@@ -373,10 +369,7 @@ ${JSON.stringify(subjectContents)}
     let responseText = '';
 
     if (provider === 'gemini') {
-      const activeKey = apiKey || process.env.GEMINI_API_KEY;
-      if (!activeKey) throw new Error('Gemini API key is missing');
-      const ai = new GoogleGenAI({ apiKey: activeKey });
-      const response = await generateGeminiContentWithFallback(ai, {
+      const response = await generateGeminiContentWithFallback(apiKey, {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         config: { responseMimeType: 'application/json' },
       });
@@ -451,16 +444,13 @@ async function invokeAcademicLLM(params: {
   const activeProvider = (provider || 'gemini').toLowerCase();
 
   if (activeProvider === 'gemini') {
-    const activeKey = apiKey || process.env.GEMINI_API_KEY;
-    if (!activeKey) throw new Error('Gemini API key is missing');
-    const ai = new GoogleGenAI({ apiKey: activeKey });
     const contents: any = imageBase64
       ? [
           { text: prompt },
           { inlineData: { data: imageBase64, mimeType: imageMimeType || 'image/jpeg' } },
         ]
       : prompt;
-    const response = await generateGeminiContentWithFallback(ai, {
+    const response = await generateGeminiContentWithFallback(apiKey, {
       contents,
       config: {
         responseMimeType: 'application/json',

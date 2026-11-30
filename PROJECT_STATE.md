@@ -1,5 +1,14 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Multi-Key Gemini API Auto-Rotation & Pool Configuration (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** యూజర్ ఇచ్చిన 6 Gemini API Keys (`AIzaSy...` మరియు కొత్త Google AI `AQ.Ab8RN6...` కీలు) అన్నీ యాడ్ చేసి, ఒక కీ లిమిట్ అయినప్పుడు ఆటోమేటిక్‌గా తర్వాతి కీ వాడేలా సెట్ చేయాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Multi-Key Pool & Auto-Rotation ([gemini.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/gemini.ts), [import.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/question-bank/import.controller.ts)):**
+     - `resolveGeminiApiKeys`, `executeGeminiWithKeyRotation` జోడించి, రౌండ్-రాబిన్ + కూల్‌డౌన్ ఆధారిత ఆటో-రొటేషన్ అమర్చాము — ఏ కీ అయినా `429 (Quota exceeded)` లేదా `401/403` వస్తే ఆటోమేటిక్‌గా తర్వాతి ఆరోగ్యకరమైన కీకి మారిపోతుంది (`parseFileWithGemini`, `parseDocxWithGemini`, `generateAnswerKeyWithGemini`, `invokeAcademicLLM`, `generateQuizQuestions`, `parseRawExamTextToMCQs`).
+  2. **Secure Storage in `.gitignore`d `.env` ([backend/.env](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/.env)):**
+     - GitHub Secret Scanning బ్లాక్ కాకుండా & కీలు సురక్షితంగా ఉండటానికి అన్ని కీలను `.ts/.tsx` లో హార్డ్‌కోడ్ చేయకుండా `backend/.env` లో `GEMINI_API_KEYS` గా సేవ్ చేశాము (మరియు VPS `.env` అప్‌డేట్ కమాండ్ ఇచ్చాము).
+  3. **UI Multi-Key Support ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** Settings → `AI Engine & Key Override` లో కామా/లైన్ వారీగా పలు Gemini కీలను కూడా పేస్ట్ చేసుకునే textarea ఇచ్చాము ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితం).
+
 ## చివరి సంభాషణ - Section-by-Section Incremental AI Builder (`+ Section` Mode) (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** మొత్తం పేపర్ ఒకేసారి జనరేట్ చేయడంతో పాటు, ఒక్కొక్క సెక్షన్ ఎంచుకుని దానికి సంబంధించిన ప్రశ్నలు జనరేట్ చేసిన తర్వాత, మరో సెక్షన్ ఎంచుకుని ఇంకొన్ని ప్రశ్నలు జతచేసుకునే (`+ Section` step-by-step) సౌకర్యం కావాలని కోరారు.
 - **చేసిన పూర్తి మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
