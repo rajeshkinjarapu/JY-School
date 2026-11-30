@@ -9,7 +9,6 @@ import {
   Cpu,
   FileText,
   ImagePlus,
-  Key,
   Layers,
   Maximize,
   Palette,
@@ -21,6 +20,7 @@ import {
   Send,
   Settings,
   Sparkles,
+  Trash2,
   Upload,
   Wand2,
   X,
@@ -110,7 +110,6 @@ export const NavodayaPaperGeneratorPage = () => {
     next.delete('view');
     setSearchParams(next);
   };
-  const [isAnswerKeyOpen, setIsAnswerKeyOpen] = useState(false);
   const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
 
   const [schoolName, setSchoolName] = useState<string>(
@@ -136,6 +135,12 @@ export const NavodayaPaperGeneratorPage = () => {
   const [examDate, setExamDate] = useState<string>(
     () => localStorage.getItem('qpg_exam_date') || '',
   );
+  const [paperCode, setPaperCode] = useState<string>(
+    () => localStorage.getItem('qpg_paper_code') || '',
+  );
+  const [academicYear, setAcademicYear] = useState<string>(
+    () => localStorage.getItem('qpg_academic_year') || '',
+  );
   const [maxMarks, setMaxMarks] = useState<string>(
     () => localStorage.getItem('qpg_max_marks') || '80',
   );
@@ -144,6 +149,12 @@ export const NavodayaPaperGeneratorPage = () => {
   );
   const [instructions, setInstructions] = useState<string>(
     () => localStorage.getItem('qpg_exam_instructions') || BLUEPRINT_STARTERS[0].instructions,
+  );
+  const [difficultyLevel, setDifficultyLevel] = useState<string>(
+    () => localStorage.getItem('qpg_difficulty') || 'Balanced Board Standard',
+  );
+  const [paperLanguage, setPaperLanguage] = useState<string>(
+    () => localStorage.getItem('qpg_language') || 'English',
   );
   const [logoBase64, setLogoBase64] = useState<string>(
     () => localStorage.getItem('jy_school_logo') || '',
@@ -177,8 +188,17 @@ export const NavodayaPaperGeneratorPage = () => {
   );
   const [sectionHeadingStyle, setSectionHeadingStyle] = useState<'roman' | 'alpha' | 'custom'>(
     () =>
-      (localStorage.getItem('qpg_section_heading_style') as 'roman' | 'alpha' | 'custom') ||
-      'roman',
+      (localStorage.getItem('qpg_section_heading_style_v2') as 'roman' | 'alpha' | 'custom') ||
+      'alpha',
+  );
+  const [sectionHeaderBoxed, setSectionHeaderBoxed] = useState<boolean>(
+    () => localStorage.getItem('qpg_section_header_boxed') === 'true',
+  );
+  const [showSectionMarks, setShowSectionMarks] = useState<boolean>(
+    () => localStorage.getItem('qpg_show_section_marks') === 'true',
+  );
+  const [sectionInstructionRoman, setSectionInstructionRoman] = useState<boolean>(
+    () => localStorage.getItem('qpg_section_instr_roman') !== 'false',
   );
   const [diagramAlignChoice, setDiagramAlignChoice] = useState<'center' | 'float-right' | 'float-left'>('center');
   const questionDiagramInputRef = useRef<HTMLInputElement>(null);
@@ -313,8 +333,36 @@ export const NavodayaPaperGeneratorPage = () => {
     }
   };
 
-  // Auto-sync School Header details directly from JY School Global /api/settings (no duplicate setup needed)
+  const syncSchoolFromGlobalSettings = async (showToast = true) => {
+    try {
+      const res = await api.get('/api/settings');
+      const s = res.data?.data ?? res.data;
+      if (s?.schoolName) {
+        setSchoolName(s.schoolName);
+        localStorage.setItem('qpg_school_name', s.schoolName);
+      }
+      if (s?.schoolSubtitle) {
+        setSchoolSubtitle(s.schoolSubtitle);
+        localStorage.setItem('qpg_school_subtitle', s.schoolSubtitle);
+      }
+      if (s?.address) {
+        setSchoolAddress(s.address);
+        localStorage.setItem('qpg_school_address', s.address);
+      }
+      if (s?.logoUrl) {
+        setLogoBase64(s.logoUrl);
+        localStorage.setItem('jy_school_logo', s.logoUrl);
+      }
+      localStorage.removeItem('qpg_school_customized');
+      if (showToast) toast.success('Synced school details from Global Settings!');
+    } catch {
+      if (showToast) toast.error('Could not fetch global school settings.');
+    }
+  };
+
+  // Auto-sync School Header details from JY School Global /api/settings unless customized locally
   useEffect(() => {
+    if (localStorage.getItem('qpg_school_customized') === 'true') return;
     api
       .get('/api/settings')
       .then((res) => {
@@ -373,7 +421,14 @@ export const NavodayaPaperGeneratorPage = () => {
     localStorage.setItem('qpg_watermark_text', watermarkText);
     localStorage.setItem('qpg_watermark_opacity', String(watermarkOpacity));
     localStorage.setItem('qpg_show_page_guides', String(showPageGuides));
-    localStorage.setItem('qpg_section_heading_style', sectionHeadingStyle);
+    localStorage.setItem('qpg_section_heading_style_v2', sectionHeadingStyle);
+    localStorage.setItem('qpg_section_header_boxed', String(sectionHeaderBoxed));
+    localStorage.setItem('qpg_show_section_marks', String(showSectionMarks));
+    localStorage.setItem('qpg_section_instr_roman', String(sectionInstructionRoman));
+    localStorage.setItem('qpg_paper_code', paperCode);
+    localStorage.setItem('qpg_academic_year', academicYear);
+    localStorage.setItem('qpg_difficulty', difficultyLevel);
+    localStorage.setItem('qpg_language', paperLanguage);
   };
 
   const resetDesignDefaults = () => {
@@ -387,7 +442,14 @@ export const NavodayaPaperGeneratorPage = () => {
     setContentPaddingMm('standard');
     setShowHeader(true);
     setShowCandidateBox(false);
-    setSectionHeadingStyle('roman');
+    setSectionHeadingStyle('alpha');
+    setSectionHeaderBoxed(false);
+    setShowSectionMarks(false);
+    setSectionInstructionRoman(true);
+    setPaperCode('');
+    setAcademicYear('');
+    setDifficultyLevel('Balanced Board Standard');
+    setPaperLanguage('English');
     setShowInstructionsBox(true);
     setShowFooterMessage(true);
     setFooterText('*** ALL THE BEST ***');
@@ -499,9 +561,9 @@ export const NavodayaPaperGeneratorPage = () => {
   const normalizeAiSections = (rawSections: any[]): PaperSection[] => {
     return rawSections.map((s: any, idx: number) => ({
       id: s.id || `sec-${Date.now()}-${idx}`,
-      name: s.name || `SECTION - ${idx + 1}`,
+      name: s.name || `SECTION - ${String.fromCharCode(65 + idx)}`,
       sectionType: s.sectionType || 'MIXED',
-      instructions: s.instructions || 'Answer all questions.',
+      instructions: (s.instructions || 'Answer all questions.').replace(/^\s*Note\s*:\s*/i, ''),
       marksPerQuestion: String(s.marksPerQuestion || '1'),
       totalQuestions: String(s.totalQuestions || '5'),
       attemptCount: String(s.attemptCount || s.totalQuestions || '5'),
@@ -544,6 +606,7 @@ export const NavodayaPaperGeneratorPage = () => {
 
       const fullPrompt = [
         typesText,
+        `Difficulty Level: ${difficultyLevel}. Paper Language / Medium: ${paperLanguage}.`,
         promptVal
           ? `Teacher Instructions / Syllabus / Topics:\n${promptVal}`
           : `Create an authentic complete ${targetMarks}M paper covering core syllabus of ${examClass} ${examSubject}.`,
@@ -870,21 +933,69 @@ export const NavodayaPaperGeneratorPage = () => {
     }
   };
 
-  const handleSaveInlineQuestionEdit = () => {
-    if (!editingTarget) return;
-    const { sectionId, originalBlock, draftText } = editingTarget;
+  const renumberPaperSections = (secs: PaperSection[]): PaperSection[] => {
+    let runningNum = 0;
+    return secs
+      .map((sec, sIdx) => {
+        if (sIdx === 0 || sec.numberingMode === 'restart') {
+          runningNum = 0;
+        }
+        const blocks = (sec.content || '')
+          .split(/\n{2,}/)
+          .map((b) => b.trim())
+          .filter(Boolean);
+        const renumberedBlocks = blocks.map((blk) => {
+          if (/^\d+\.\s+/.test(blk)) {
+            runningNum += 1;
+            return blk.replace(/^\d+\.\s+/, `${runningNum}. `);
+          }
+          return blk;
+        });
+        return {
+          ...sec,
+          totalQuestions: String(renumberedBlocks.length || sec.totalQuestions || '0'),
+          attemptCount: String(
+            Math.min(
+              Number(sec.attemptCount || renumberedBlocks.length || 0),
+              renumberedBlocks.length,
+            ) || renumberedBlocks.length,
+          ),
+          content: renumberedBlocks.join('\n\n'),
+        };
+      })
+      .filter((sec) => sec.content.trim().length > 0);
+  };
+
+  const handleDeleteSingleQuestion = (sectionId: string, originalBlock: string) => {
     setSections((prev) =>
-      prev.map((sec) => {
-        if (sec.id !== sectionId) return sec;
-        const cleanDraft = draftText.trim();
-        if (!cleanDraft) {
-          // Delete block if emptied
+      renumberPaperSections(
+        prev.map((sec) => {
+          if (sec.id !== sectionId) return sec;
           const updated = sec.content
             .replace(originalBlock, '')
             .replace(/\n{3,}/g, '\n\n')
             .trim();
           return { ...sec, content: updated };
-        }
+        }),
+      ),
+    );
+    if (editingTarget?.originalBlock === originalBlock && editingTarget?.sectionId === sectionId) {
+      setEditingTarget(null);
+    }
+    toast.success('Question removed & paper renumbered!');
+  };
+
+  const handleSaveInlineQuestionEdit = () => {
+    if (!editingTarget) return;
+    const { sectionId, originalBlock, draftText } = editingTarget;
+    const cleanDraft = draftText.trim();
+    if (!cleanDraft) {
+      handleDeleteSingleQuestion(sectionId, originalBlock);
+      return;
+    }
+    setSections((prev) =>
+      prev.map((sec) => {
+        if (sec.id !== sectionId) return sec;
         const updatedContent = sec.content.includes(originalBlock)
           ? sec.content.replace(originalBlock, cleanDraft)
           : `${sec.content}\n\n${cleanDraft}`;
@@ -1249,10 +1360,112 @@ export const NavodayaPaperGeneratorPage = () => {
           className="hidden"
         />
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8">
-          <div className="max-w-6xl mx-auto space-y-6">
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-4 lg:p-5">
+          <div className="w-full space-y-5">
+            {/* SCHOOL HEADER & BRANDING BAR (Editable + 1-Click Global Sync) */}
+            <div className="rounded-3xl p-5 bg-gradient-to-r from-[#EEF2FF] via-white to-[#ECFDF5] border border-[#C7D2FE] shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#2563EB] text-white flex items-center justify-center shadow-md">
+                    <Building2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-extrabold text-slate-800">
+                      School Header &amp; Branding
+                    </h2>
+                    <p className="text-xs font-semibold text-indigo-700">
+                      Pre-filled from Global Settings — customize School Name, Subtitle, Address or Logo anytime
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => syncSchoolFromGlobalSettings(true)}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Sync from School Settings</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-end">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    School Name (Shown on Paper)
+                  </label>
+                  <input
+                    type="text"
+                    value={schoolName}
+                    onChange={(e) => {
+                      setSchoolName(e.target.value);
+                      localStorage.setItem('qpg_school_name', e.target.value);
+                      localStorage.setItem('qpg_school_customized', 'true');
+                    }}
+                    className="w-full px-3.5 py-2 rounded-xl border border-indigo-200 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    School Tagline / Subtitle
+                  </label>
+                  <input
+                    type="text"
+                    value={schoolSubtitle}
+                    onChange={(e) => {
+                      setSchoolSubtitle(e.target.value);
+                      localStorage.setItem('qpg_school_subtitle', e.target.value);
+                      localStorage.setItem('qpg_school_customized', 'true');
+                    }}
+                    className="w-full px-3.5 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    School Address / Campus
+                  </label>
+                  <input
+                    type="text"
+                    value={schoolAddress}
+                    onChange={(e) => {
+                      setSchoolAddress(e.target.value);
+                      localStorage.setItem('qpg_school_address', e.target.value);
+                      localStorage.setItem('qpg_school_customized', 'true');
+                    }}
+                    className="w-full px-3.5 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    School Logo Override
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                          const dataUrl = ev.target?.result;
+                          if (typeof dataUrl === 'string') {
+                            setLogoBase64(dataUrl);
+                            localStorage.setItem('jy_school_logo', dataUrl);
+                            localStorage.setItem('qpg_school_customized', 'true');
+                            toast.success('School logo updated!');
+                          }
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                      className="w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* TOP ROW: Card 1 (Exam Setup & Quick Build) + Card 2 (Question Types & Tools) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {/* CARD 1: Exam Setup & 1-Click Quick AI Launchers */}
               <div className="rounded-3xl p-6 bg-gradient-to-br from-[#EDE9FE] via-[#F5F3FF] to-white border border-[#DDD6FE] shadow-sm space-y-4">
                 <div className="flex items-center justify-between gap-3">
@@ -1329,9 +1542,33 @@ export const NavodayaPaperGeneratorPage = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-3">
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Examination Title
-                    </label>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                      <label className="text-[11px] font-bold text-slate-600">
+                        Examination Title
+                      </label>
+                      <div className="flex flex-wrap gap-1">
+                        {[
+                          'UNIT TEST',
+                          'MID-TERM EXAMINATION',
+                          'SUMMATIVE ASSESSMENT - I',
+                          'SUMMATIVE ASSESSMENT - II',
+                          'PRE-BOARD EXAMINATION',
+                        ].map((presetTitle) => (
+                          <button
+                            key={presetTitle}
+                            type="button"
+                            onClick={() => setExamName(presetTitle)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer transition-colors ${
+                              examName === presetTitle
+                                ? 'bg-violet-600 text-white border-violet-600'
+                                : 'bg-white text-violet-700 border-violet-200 hover:bg-violet-50'
+                            }`}
+                          >
+                            {presetTitle.replace(' EXAMINATION', '').replace('SUMMATIVE ASSESSMENT', 'SA')}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                     <input
                       type="text"
                       value={examName}
@@ -1351,7 +1588,7 @@ export const NavodayaPaperGeneratorPage = () => {
                       className="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs font-semibold focus:outline-none focus:border-violet-500"
                     />
                   </div>
-                  <div className="sm:col-span-2">
+                  <div>
                     <label className="block text-[11px] font-bold text-slate-600 mb-1">
                       Time Allowed
                     </label>
@@ -1360,6 +1597,34 @@ export const NavodayaPaperGeneratorPage = () => {
                       value={time}
                       onChange={(e) => setTime(e.target.value)}
                       placeholder="e.g. 3 Hours"
+                      className="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs font-semibold focus:outline-none focus:border-violet-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Paper Set / Code (Optional)
+                    </label>
+                    <select
+                      value={paperCode}
+                      onChange={(e) => setPaperCode(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-violet-500"
+                    >
+                      <option value="">None</option>
+                      <option value="SET - A">SET - A</option>
+                      <option value="SET - B">SET - B</option>
+                      <option value="SET - C">SET - C</option>
+                      <option value="SET - D">SET - D</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Academic Year (Optional — shown on header if filled)
+                    </label>
+                    <input
+                      type="text"
+                      value={academicYear}
+                      onChange={(e) => setAcademicYear(e.target.value)}
+                      placeholder="e.g. 2025-26"
                       className="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs font-semibold focus:outline-none focus:border-violet-500"
                     />
                   </div>
@@ -1478,6 +1743,40 @@ export const NavodayaPaperGeneratorPage = () => {
                   </div>
                 </div>
 
+                {/* Difficulty & Medium Controls for AI Builder */}
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-sky-200/80">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Difficulty Standard
+                    </label>
+                    <select
+                      value={difficultyLevel}
+                      onChange={(e) => setDifficultyLevel(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-sky-500"
+                    >
+                      <option value="Easy / Foundational">Easy / Foundational</option>
+                      <option value="Balanced Board Standard">Balanced Board Standard</option>
+                      <option value="Conceptual & HOTS">Conceptual &amp; HOTS</option>
+                      <option value="IIT / NEET Olympiad">IIT / NEET Olympiad</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Paper Language
+                    </label>
+                    <select
+                      value={paperLanguage}
+                      onChange={(e) => setPaperLanguage(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-sky-500"
+                    >
+                      <option value="English">English Medium</option>
+                      <option value="Telugu">Telugu Medium</option>
+                      <option value="Hindi">Hindi Medium</option>
+                      <option value="Bilingual (English + Telugu)">Bilingual (Eng + Tel)</option>
+                    </select>
+                  </div>
+                </div>
+
                 {/* Dedicated Tools Row */}
                 <div className="pt-3 border-t border-sky-200/80 space-y-2">
                   <div className="text-[11px] font-extrabold uppercase tracking-wider text-sky-800">
@@ -1529,7 +1828,7 @@ export const NavodayaPaperGeneratorPage = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-xs font-extrabold text-slate-600 mb-1.5">
                     Section Heading Format
@@ -1541,9 +1840,23 @@ export const NavodayaPaperGeneratorPage = () => {
                     }
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800"
                   >
-                    <option value="roman">SECTION - I, II, III (Simple Roman)</option>
-                    <option value="alpha">SECTION - A, B, C (Letters Only)</option>
+                    <option value="alpha">SECTION - A, B, C (Recommended)</option>
+                    <option value="roman">SECTION - I, II, III</option>
                     <option value="custom">Custom Section Headings</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-600 mb-1.5">
+                    Section Title Appearance
+                  </label>
+                  <select
+                    value={sectionHeaderBoxed ? 'boxed' : 'underline'}
+                    onChange={(e) => setSectionHeaderBoxed(e.target.value === 'boxed')}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800"
+                  >
+                    <option value="underline">Bold &amp; Underline Only (No Box)</option>
+                    <option value="boxed">Bordered Banner Box</option>
                   </select>
                 </div>
 
@@ -1705,6 +2018,24 @@ export const NavodayaPaperGeneratorPage = () => {
                     className="w-4 h-4 text-indigo-600 rounded"
                   />
                   <span>Hide per-question [Marks] badges</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={sectionInstructionRoman}
+                    onChange={(e) => setSectionInstructionRoman(e.target.checked)}
+                    className="w-4 h-4 text-indigo-600 rounded"
+                  />
+                  <span>Roman Numerals (I, II, III) Instead of &quot;Note:&quot;</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showSectionMarks}
+                    onChange={(e) => setShowSectionMarks(e.target.checked)}
+                    className="w-4 h-4 text-indigo-600 rounded"
+                  />
+                  <span>Show Marks at Right of Section Heading</span>
                 </label>
               </div>
 
@@ -1916,15 +2247,6 @@ export const NavodayaPaperGeneratorPage = () => {
             >
               <Settings className="w-3.5 h-3.5" />
               <span>Setup, Types &amp; Settings</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsAnswerKeyOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-amber-950 text-xs font-extrabold shadow-sm cursor-pointer transition-all"
-            >
-              <Key className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Answer Key</span>
             </button>
 
             <button
@@ -2146,11 +2468,9 @@ export const NavodayaPaperGeneratorPage = () => {
         </aside>
 
         {/* RIGHT SIDE: Auto-Fitted Full-Height Live A4 Paper Preview */}
-        <main
-          ref={previewPaneRef}
-          className="flex-1 min-h-0 overflow-y-auto bg-[#EEF2F7] print:bg-white print:overflow-visible custom-scrollbar"
-        >
-          <div className="sticky top-0 z-10 bg-gradient-to-r from-[#EEF2FF] via-white to-[#ECFDF5] backdrop-blur-sm border-b border-indigo-200/80 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <main className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#EEF2F7] print:bg-white print:overflow-visible print:block">
+          {/* Fixed non-overlapping Preview Bar (sits above scroll container) */}
+          <div className="flex-shrink-0 z-20 bg-gradient-to-r from-[#EEF2FF] via-white to-[#ECFDF5] border-b border-indigo-200/80 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 print:hidden">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-indigo-600" />
               Live A4 Print Preview ({pageCount} {pageCount === 1 ? 'Page' : 'Pages'} • {sheetCount}{' '}
@@ -2212,74 +2532,85 @@ export const NavodayaPaperGeneratorPage = () => {
             </div>
           </div>
 
-          <div className="flex justify-center px-2 py-2.5 print:p-0 print:block">
-            <div
-              style={{ zoom: previewZoom }}
-              className="origin-top transition-all print:!transform-none"
-            >
-              <LiveLatexPreview
-                paperStyle="academic"
-                interactiveMode={previewSource === 'ai-sections'}
-                showPageGuides={showPageGuides}
-                generatingSectionIds={generatingSectionIds}
-                onPageMetricsChange={(count) => setPageCount(count)}
-                onEditQuestion={(sectionId, rawBlock) =>
-                  setEditingTarget({
-                    sectionId,
-                    originalBlock: rawBlock,
-                    draftText: rawBlock,
-                  })
-                }
-                onRegenerateQuestion={handleRegenerateSingleQuestion}
-                sections={previewSource === 'ai-sections' ? sections : undefined}
-                content={previewSource === 'latex' ? rawLatexFallback : undefined}
-                examName={examName}
-                examDate={examDate}
-                examClass={examClass}
-                examSubject={examSubject}
-                realSubject={examSubject}
-                logoBase64={logoBase64}
-                maxMarks={String(computedTotalMarks || maxMarks)}
-                time={time}
-                instructions={instructions.split('\n').filter((i) => i.trim() !== '')}
-                inlineImages={inlineImages}
-                fontSize={fontSize}
-                questionSpacing={questionSpacing}
-                showHeader={showHeader}
-                schoolName={schoolName}
-                schoolSubtitle={schoolSubtitle}
-                schoolAddress={schoolAddress}
-                academicThemeVariant={academicThemeVariant}
-                fontFamilyPreset={fontFamilyPreset}
-                contentPaddingMm={contentPaddingMm}
-                showCandidateBox={showCandidateBox}
-                showInstructionsBox={showInstructionsBox}
-                showFooterMessage={showFooterMessage}
-                footerText={footerText}
-                hideQuestionMarksBadge={hideQuestionMarksBadge}
-                showPageBorder={showPageBorder}
-                pageBorderPadding={pageBorderPadding}
-                pageBorderThickness={pageBorderThickness}
-                pageBorderStyle={pageBorderStyle}
-                watermarkText={watermarkText}
-                watermarkOpacity={watermarkOpacity}
-                previewScale={previewZoom}
-                sectionHeadingStyle={sectionHeadingStyle}
-                onImageUpdate={(id, updates) =>
-                  setInlineImages((prev) => {
-                    const existing = prev[id];
-                    if (!existing || typeof existing === 'string') return prev;
-                    return { ...prev, [id]: { ...existing, ...updates } };
-                  })
-                }
-                onImageDelete={(id) =>
-                  setInlineImages((prev) => {
-                    const copy = { ...prev };
-                    delete copy[id];
-                    return copy;
-                  })
-                }
-              />
+          <div
+            ref={previewPaneRef}
+            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar print:overflow-visible"
+          >
+            <div className="flex justify-center px-2 py-2.5 print:p-0 print:block">
+              <div
+                style={{ zoom: previewZoom }}
+                className="origin-top transition-all print:!transform-none"
+              >
+                <LiveLatexPreview
+                  paperStyle="academic"
+                  interactiveMode={previewSource === 'ai-sections'}
+                  showPageGuides={showPageGuides}
+                  generatingSectionIds={generatingSectionIds}
+                  onPageMetricsChange={(count) => setPageCount(count)}
+                  onEditQuestion={(sectionId, rawBlock) =>
+                    setEditingTarget({
+                      sectionId,
+                      originalBlock: rawBlock,
+                      draftText: rawBlock,
+                    })
+                  }
+                  onRegenerateQuestion={handleRegenerateSingleQuestion}
+                  onDeleteQuestion={handleDeleteSingleQuestion}
+                  sections={previewSource === 'ai-sections' ? sections : undefined}
+                  content={previewSource === 'latex' ? rawLatexFallback : undefined}
+                  examName={examName}
+                  examDate={examDate}
+                  examClass={examClass}
+                  examSubject={examSubject}
+                  realSubject={examSubject}
+                  logoBase64={logoBase64}
+                  maxMarks={String(computedTotalMarks || maxMarks)}
+                  time={time}
+                  instructions={instructions.split('\n').filter((i) => i.trim() !== '')}
+                  inlineImages={inlineImages}
+                  fontSize={fontSize}
+                  questionSpacing={questionSpacing}
+                  showHeader={showHeader}
+                  schoolName={schoolName}
+                  schoolSubtitle={schoolSubtitle}
+                  schoolAddress={schoolAddress}
+                  academicThemeVariant={academicThemeVariant}
+                  fontFamilyPreset={fontFamilyPreset}
+                  contentPaddingMm={contentPaddingMm}
+                  showCandidateBox={showCandidateBox}
+                  showInstructionsBox={showInstructionsBox}
+                  showFooterMessage={showFooterMessage}
+                  footerText={footerText}
+                  hideQuestionMarksBadge={hideQuestionMarksBadge}
+                  showPageBorder={showPageBorder}
+                  pageBorderPadding={pageBorderPadding}
+                  pageBorderThickness={pageBorderThickness}
+                  pageBorderStyle={pageBorderStyle}
+                  watermarkText={watermarkText}
+                  watermarkOpacity={watermarkOpacity}
+                  previewScale={previewZoom}
+                  sectionHeadingStyle={sectionHeadingStyle}
+                  sectionHeaderBoxed={sectionHeaderBoxed}
+                  showSectionMarks={showSectionMarks}
+                  sectionInstructionRoman={sectionInstructionRoman}
+                  paperCode={paperCode}
+                  academicYear={academicYear}
+                  onImageUpdate={(id, updates) =>
+                    setInlineImages((prev) => {
+                      const existing = prev[id];
+                      if (!existing || typeof existing === 'string') return prev;
+                      return { ...prev, [id]: { ...existing, ...updates } };
+                    })
+                  }
+                  onImageDelete={(id) =>
+                    setInlineImages((prev) => {
+                      const copy = { ...prev };
+                      delete copy[id];
+                      return copy;
+                    })
+                  }
+                />
+              </div>
             </div>
           </div>
         </main>
@@ -2411,21 +2742,38 @@ export const NavodayaPaperGeneratorPage = () => {
                 Leave empty and save to delete this question. Math formulas use $...$.
               </p>
             </div>
-            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => setEditingTarget(null)}
-                className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                onClick={() => {
+                  if (editingTarget) {
+                    handleDeleteSingleQuestion(
+                      editingTarget.sectionId,
+                      editingTarget.originalBlock,
+                    );
+                  }
+                }}
+                className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-bold text-rose-700 flex items-center gap-1.5 cursor-pointer transition-colors"
               >
-                Cancel
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Question</span>
               </button>
-              <button
-                type="button"
-                onClick={handleSaveInlineQuestionEdit}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white shadow-sm cursor-pointer"
-              >
-                Update Question
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingTarget(null)}
+                  className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveInlineQuestionEdit}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white shadow-sm cursor-pointer"
+                >
+                  Update Question
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2493,63 +2841,6 @@ export const NavodayaPaperGeneratorPage = () => {
               >
                 Convert with AI to Click-Editable Paper
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ANSWER KEY MODAL */}
-      {isAnswerKeyOpen && (
-        <div className="fixed inset-0 z-[200] bg-slate-500/25 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 bg-gradient-to-r from-[#D97706] to-[#F59E0B] text-white flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <Key className="w-5 h-5" />
-                <h2 className="font-bold text-base">Answer Key &amp; Marking Scheme</h2>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handlePrintElement('a4-answer-key-sheet', `${examName} - Answer Key`)
-                  }
-                  className="px-3 py-1.5 rounded-xl bg-white text-amber-800 text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Key</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsAnswerKeyOpen(false)}
-                  className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-4 custom-scrollbar">
-              <textarea
-                value={answerKeyText}
-                onChange={(e) => setAnswerKeyText(e.target.value)}
-                rows={8}
-                className="w-full rounded-xl border border-slate-200 p-4 font-mono text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-500"
-                placeholder="AI-generated Answer Key & Marking Scheme appears here..."
-              />
-              <div
-                id="a4-answer-key-sheet"
-                className="p-6 border border-slate-200 rounded-xl bg-white text-black text-sm whitespace-pre-wrap leading-relaxed"
-              >
-                <div className="text-center border-b-2 border-black pb-2 mb-4">
-                  <h2 className="font-bold text-base uppercase">
-                    {examName} — ANSWER KEY &amp; MARKING SCHEME
-                  </h2>
-                  <p className="text-xs font-semibold mt-0.5">
-                    {examClass} • {examSubject} • Max Marks: {computedTotalMarks || maxMarks}
-                  </p>
-                </div>
-                {answerKeyText || 'Generate a paper with AI to auto-create the Answer Key.'}
-              </div>
             </div>
           </div>
         </div>

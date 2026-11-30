@@ -1,5 +1,22 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Section A/B/C Underline Only, Roman Numeral Sub-headings, Delete Question, Yellow Answer Key Removal & Dedicated Settings Page (November 30, 2026)
+- **యూజర్ అభ్యర్థనలు:**
+  1. సెట్టింగ్స్ అన్నీ సెపరేట్ డెడికేటెడ్ పేజీలో ప్రొఫెషనల్‌గా ఇంకా అదనపు ఎగ్జామ్ వివరాలతో డిజైన్ చేయాలి.
+  2. టాప్ హెడర్‌లో పసుపు రంగు (`Answer Key`) బటన్ తొలగించాలి.
+  3. సెక్షన్లు `I, II, III` కాకుండా **`SECTION - A, SECTION - B, SECTION - C`** లాగా ఉండాలి; సెక్షన్ చివర మార్క్స్ ఉండకూడదు; సెక్షన్‌కు బాక్స్ లేకుండా కేవలం **Bold + Underline** మాత్రమే ఉండాలి.
+  4. `"Note:"` అని ఉండకూడదు — ఆ స్థానంలో **`I, II, III`** రోమన్ సంఖ్యలతో మొదలవ్వాలి.
+  5. అవసరం లేని ఏ ప్రశ్ననైనా సులభంగా **Delete** చేసే ఆప్షన్ ఉండాలి.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Clean Bold+Underline Sections & Roman Instructions ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [academicPaperPresets.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/academicPaperPresets.ts), [import.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/question-bank/import.controller.ts)):**
+     - డిఫాల్ట్ సెక్షన్లు **`SECTION - A`, `SECTION - B`, `SECTION - C`** గా మార్చాము; బాక్స్ బార్డర్ మరియు కుడివైపు మార్క్స్ బ్యాడ్జ్ తొలగించి కేవలం **Bold Underline** హెడ్డింగ్ మాత్రమే ఉంచాము (`showSectionMarks: false`, `sectionHeaderBoxed: false` defaults).
+     - `"Note:"` ను తొలగించి ఆ ప్లేస్‌లో **`I.`, `II.`, `III.`** రోమన్ సంఖ్యలు జతచేశాము (`sectionInstructionRoman: true` default).
+  2. **Delete Question + Auto-Renumbering ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+     - పేపర్ మీద ఏ ప్రశ్నపైనైనా మౌస్ పెట్టినప్పుడు **`🗑 Delete`** బటన్, మరియు `Direct Question Editor` లో **`Delete Question`** బటన్ జతచేశాము; డిలీట్ చేసిన తర్వాత ప్రశ్నల నంబర్లు ఆటోమేటిక్‌గా `1, 2, 3...` అని సర్దుబాటు అవుతాయి.
+  3. **Yellow Answer Key Button Removal & Rich Dedicated Settings Page (`?view=settings`):**
+     - హెడర్ నుండి పసుపు **`Answer Key`** బటన్ & మోడల్ తొలగించాము.
+     - Dedicated Full-Screen `?view=settings` పేజీలో **Exam Type Quick Chips (`SA-1/2`, `Mid-Term`, `Unit Test`), Paper Set/Code (`SET - A/B/C/D`), Academic Year, Difficulty Standard (`Easy / Board / HOTS / Olympiad`), Paper Language (`English / Telugu / Hindi / Bilingual`), Section Appearance (Bold Underline vs Box), Roman `I/II/III` టోగుల్** అన్నీ అమర్చాము ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితం).
+
 ## చివరి సంభాషణ - క్లీన్ AI స్టూడియో + Full-Screen Setup, Question Types & Settings పేజీ (`?view=settings`) (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** Left Studio లో ఉన్న `Exam Setup & Quick Build` మరియు `Question Types & Tools` కార్డులను అక్కడ నుండి తొలగించి, Settings బటన్ (`Setup, Types & Settings`) ద్వారా **పూర్తి స్క్రీన్‌లో కొత్త పేజీ ఓపెన్ అయినట్టు (`?view=settings`)** వాటిని ప్రొఫెషనల్‌గా అమర్చాలని కోరారు.
 - **చేసిన మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**

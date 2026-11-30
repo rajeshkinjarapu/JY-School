@@ -158,7 +158,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
     sections: [
       {
         id: 'sec-a',
-        name: 'SECTION - I',
+        name: 'SECTION - A',
         sectionType: 'MCQ',
         instructions: 'Choose the correct option. Each question carries 1 Mark.',
         totalQuestions: '16',
@@ -172,7 +172,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-b',
-        name: 'SECTION - II',
+        name: 'SECTION - B',
         sectionType: 'ASSERTION_REASON',
         instructions: 'Read Assertion (A) and Reason (R) carefully and choose the correct option.',
         totalQuestions: '4',
@@ -186,7 +186,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-c',
-        name: 'SECTION - III',
+        name: 'SECTION - C',
         sectionType: 'FILL_BLANKS',
         instructions: 'Fill in the blanks with suitable terms. Each carries 1 Mark.',
         totalQuestions: '4',
@@ -200,7 +200,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-d',
-        name: 'SECTION - IV',
+        name: 'SECTION - D',
         sectionType: 'VSA_2M',
         instructions: 'Answer all the following questions in 2–3 sentences.',
         totalQuestions: '6',
@@ -214,7 +214,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-e',
-        name: 'SECTION - V',
+        name: 'SECTION - E',
         sectionType: 'SA_4M',
         instructions: 'Answer any FIVE (5) of the following six questions.',
         totalQuestions: '6',
@@ -228,7 +228,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-f',
-        name: 'SECTION - VI',
+        name: 'SECTION - F',
         sectionType: 'LA_8M',
         instructions: 'Answer ALL questions. Internal choice (OR) is given in each question.',
         totalQuestions: '3',
@@ -253,7 +253,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
     sections: [
       {
         id: 'sec-50-a',
-        name: 'SECTION - I',
+        name: 'SECTION - A',
         sectionType: 'MCQ',
         instructions: 'Answer ALL questions. Each carries 1 Mark.',
         totalQuestions: '10',
@@ -267,7 +267,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-50-b',
-        name: 'SECTION - II',
+        name: 'SECTION - B',
         sectionType: 'VSA_2M',
         instructions: 'Answer any SIX (6) questions.',
         totalQuestions: '7',
@@ -280,7 +280,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-50-c',
-        name: 'SECTION - III',
+        name: 'SECTION - C',
         sectionType: 'SA_4M',
         instructions: 'Answer all FIVE (5) questions.',
         totalQuestions: '5',
@@ -293,7 +293,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-50-d',
-        name: 'SECTION - IV',
+        name: 'SECTION - D',
         sectionType: 'LA_8M',
         instructions: 'Answer ONE question (Internal choice provided).',
         totalQuestions: '1',
@@ -318,7 +318,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
     sections: [
       {
         id: 'sec-40-a',
-        name: 'SECTION - I',
+        name: 'SECTION - A',
         sectionType: 'MIXED',
         instructions: 'Answer all 10 objective questions.',
         totalQuestions: '10',
@@ -332,7 +332,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-40-b',
-        name: 'SECTION - II',
+        name: 'SECTION - B',
         sectionType: 'VSA_2M',
         instructions: 'Answer all 5 questions.',
         totalQuestions: '5',
@@ -345,7 +345,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-40-c',
-        name: 'SECTION - III',
+        name: 'SECTION - C',
         sectionType: 'SA_4M',
         instructions: 'Answer any THREE (3) out of 4 questions.',
         totalQuestions: '4',
@@ -358,7 +358,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
       },
       {
         id: 'sec-40-d',
-        name: 'SECTION - IV',
+        name: 'SECTION - D',
         sectionType: 'LA_8M',
         instructions: 'Answer ONE question.',
         totalQuestions: '1',
@@ -383,9 +383,9 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
     sections: [
       {
         id: 'sec-nav-1',
-        name: 'SECTION - I',
+        name: 'SECTION - A',
         sectionType: 'MCQ',
-        instructions: 'Note: (i) Answer ALL the following questions.\n(ii) Each question carries 1 Mark.',
+        instructions: 'Answer ALL the following questions. Each question carries 1 Mark.',
         totalQuestions: '20',
         attemptCount: '20',
         marksPerQuestion: '1',
@@ -408,7 +408,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
     sections: [
       {
         id: 'sec-blank-1',
-        name: 'SECTION - I',
+        name: 'SECTION - A',
         sectionType: 'MIXED',
         instructions: 'Answer ALL questions.',
         totalQuestions: '5',

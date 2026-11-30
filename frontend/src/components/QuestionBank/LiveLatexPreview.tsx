@@ -61,6 +61,7 @@ export interface LiveLatexPreviewProps {
   generatingSectionIds?: string[];
   onEditQuestion?: (sectionId: string, rawBlockText: string) => void;
   onRegenerateQuestion?: (sectionId: string, rawBlockText: string) => void;
+  onDeleteQuestion?: (sectionId: string, rawBlockText: string) => void;
   onPageMetricsChange?: (pageCount: number, heightMm: number) => void;
   schoolName?: string;
   schoolSubtitle?: string;
@@ -77,6 +78,11 @@ export interface LiveLatexPreviewProps {
   hideQuestionMarksBadge?: boolean;
   previewScale?: number;
   sectionHeadingStyle?: 'roman' | 'alpha' | 'custom';
+  sectionHeaderBoxed?: boolean;
+  showSectionMarks?: boolean;
+  sectionInstructionRoman?: boolean;
+  paperCode?: string;
+  academicYear?: string;
 }
 
 export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
@@ -113,6 +119,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   generatingSectionIds = [],
   onEditQuestion,
   onRegenerateQuestion,
+  onDeleteQuestion,
   onPageMetricsChange,
   schoolName = 'SRI VENKATESWARA JY SCHOOL',
   schoolSubtitle = '(IIT-JEE/NEET Foundation – Olympiads)',
@@ -128,7 +135,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   watermarkOpacity = 0.06,
   hideQuestionMarksBadge = false,
   previewScale = 1,
-  sectionHeadingStyle = 'roman',
+  sectionHeadingStyle = 'alpha',
+  sectionHeaderBoxed = false,
+  showSectionMarks = false,
+  sectionInstructionRoman = true,
+  paperCode = '',
+  academicYear = '',
 }) => {
   const paperRootRef = useRef<HTMLDivElement>(null);
   const [pageBreakOffsetsPx, setPageBreakOffsetsPx] = useState<number[]>([]);
@@ -996,6 +1008,19 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   ↻ Swap AI
                 </button>
               )}
+              {onDeleteQuestion && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteQuestion(sectionId, capturedBlockText);
+                  }}
+                  className="px-2 py-0.5 rounded-full text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  title="Delete this question"
+                >
+                  🗑 Delete
+                </button>
+              )}
             </div>
           )}
           {blockContent}
@@ -1068,22 +1093,40 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 ? `SECTION - ${String.fromCharCode(65 + secIdx)}`
                 : strippedTitle;
 
+        const cleanSectionInstr = (section.instructions || '')
+          .replace(/^\s*(?:Note\s*:\s*)+/i, '')
+          .replace(/^\s*(?:\([ivx]+\)|[IVX]+\.)\s+/i, '')
+          .trim();
+
         elements.push(
           <div key={`section-wrap-${section.id}`} className="w-full mb-3.5">
             {paperStyle === 'academic' ? (
-              <div data-mcq-block="true" className="section-header w-full mt-3 mb-2 break-inside-avoid">
-                <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">
-                  <div className="w-20 hidden sm:block" />
-                  <h3 className="font-bold text-[11pt] uppercase tracking-widest flex-1 text-center">
-                    {displaySectionTitle}
-                  </h3>
-                  <div className="text-right font-bold text-[9.5pt] whitespace-nowrap min-w-[80px]">
-                    {marksText ? `[${marksText}]` : ''}
+              <div data-mcq-block="true" className="section-header w-full mt-3.5 mb-2 break-inside-avoid">
+                {sectionHeaderBoxed ? (
+                  <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">
+                    <div className="w-20 hidden sm:block" />
+                    <h3 className="font-bold text-[11pt] uppercase tracking-widest flex-1 text-center">
+                      {displaySectionTitle}
+                    </h3>
+                    <div className="text-right font-bold text-[9.5pt] whitespace-nowrap min-w-[80px]">
+                      {showSectionMarks && marksText ? `[${marksText}]` : ''}
+                    </div>
                   </div>
-                </div>
-                {section.instructions && (
-                  <div className="text-left mt-1 px-1 text-[9.5pt] italic font-medium leading-snug whitespace-pre-wrap text-slate-900">
-                    Note: {section.instructions}
+                ) : (
+                  <div className="flex items-center justify-center gap-2 relative">
+                    <h3 className="inline-block font-bold text-[11.5pt] uppercase tracking-wider underline underline-offset-4 decoration-2 text-center">
+                      {displaySectionTitle}
+                    </h3>
+                    {showSectionMarks && marksText && (
+                      <span className="font-bold text-[9.5pt] whitespace-nowrap absolute right-0">
+                        [{marksText}]
+                      </span>
+                    )}
+                  </div>
+                )}
+                {cleanSectionInstr && (
+                  <div className="text-left mt-1.5 px-0.5 text-[10pt] font-bold leading-snug whitespace-pre-wrap text-black">
+                    {sectionInstructionRoman ? `${toRoman(secIdx + 1)}. ` : ''}{cleanSectionInstr}
                   </div>
                 )}
               </div>
@@ -1388,7 +1431,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               <div>
                 <span className="font-bold">Date:</span> {examDate || '___/___/20__'}
               </div>
-              <div className="text-center" />
+              <div className="text-center">
+                {paperCode ? (
+                  <span><span className="font-bold">Set / Code:</span> {paperCode}</span>
+                ) : academicYear ? (
+                  <span><span className="font-bold">Year:</span> {academicYear}</span>
+                ) : null}
+              </div>
               <div className="text-right">
                 <span className="font-bold">Time:</span> {time || '3 Hours'}
               </div>

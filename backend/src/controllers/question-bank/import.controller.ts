@@ -605,7 +605,8 @@ ${promptText || `Balanced ${totalMarks || '80'}M academic examination paper.`}
 
 CRITICAL MATH CHECK: Sum of (attemptCount * marksPerQuestion) across ALL sections MUST EQUAL ${totalMarks || '80'} Marks!
 Keep total sections concise and realistic (typically 3 to 6 sections depending on total marks).
-SECTION NAMING RULE: Name sections cleanly using Roman numerals ONLY like "SECTION - I", "SECTION - II", "SECTION - III", "SECTION - IV", WITHOUT adding descriptive words in brackets like "(MCQs)" or "(VERY SHORT ANSWER)".
+SECTION NAMING RULE: Name sections cleanly using capital letters ONLY like "SECTION - A", "SECTION - B", "SECTION - C", "SECTION - D", WITHOUT adding descriptive words in brackets like "(MCQs)" or "(VERY SHORT ANSWER)".
+Do NOT start section instructions with "Note:" — write clean instruction sentences directly.
 Allowed sectionType values: "MCQ", "ASSERTION_REASON", "FILL_BLANKS", "MATCH", "VSA_2M", "SA_4M", "LA_8M", "DIAGRAM", "MIXED".
 ALWAYS set layout to "1-col" for EVERY section so all questions appear cleanly one by one vertically (never side-by-side).
 
@@ -619,7 +620,7 @@ Return ONLY raw JSON (no markdown fences):
   "instructions": "All questions are compulsory unless internal choice is given.\\nMarks allotted to each question are indicated on the right.\\nDraw neat and labelled diagrams wherever necessary.",
   "blueprint": [
     {
-      "name": "SECTION - I",
+      "name": "SECTION - A",
       "sectionType": "MCQ",
       "instructions": "Choose the correct option. Each question carries 1 Mark.",
       "marksPerQuestion": "1",
