@@ -5,8 +5,6 @@ import {
   ChevronRight,
   Database,
   FileText,
-  FileUp,
-  Key,
   List,
   Sparkles,
 } from 'lucide-react';
@@ -16,26 +14,6 @@ export const QuestionBankDashboard = () => {
   const navigate = useNavigate();
 
   const tools = [
-    {
-      title: 'Master Question Bank',
-      description: 'Centralized repository of class-wise and subject-wise curated questions.',
-      badge: 'Repository',
-      icon: Database,
-      route: '/question-bank/master-bank',
-      cardBg: 'from-[#EDE9FE] via-[#F5F3FF] to-white border-[#DDD6FE]',
-      iconBg: 'from-[#7C3AED] to-[#5B21B6]',
-      badgeCls: 'bg-[#EDE9FE] text-[#5B21B6] border-[#DDD6FE]',
-    },
-    {
-      title: 'AI Paper Generator',
-      description: 'Dual-layout smart examination paper creator powered by syllabus tags.',
-      badge: 'AI Studio',
-      icon: FileUp,
-      route: '/question-bank/generator',
-      cardBg: 'from-[#E0E7FF] via-[#EEF2FF] to-white border-[#C7D2FE]',
-      iconBg: 'from-[#4F46E5] to-[#4338CA]',
-      badgeCls: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    },
     {
       title: 'Saved AI Papers',
       description: 'Browse, edit, re-export, and print previously saved examination papers.',
@@ -65,16 +43,6 @@ export const QuestionBankDashboard = () => {
       cardBg: 'from-[#D1FAE5] via-[#ECFDF5] to-white border-[#A7F3D0]',
       iconBg: 'from-[#10B981] to-[#059669]',
       badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    },
-    {
-      title: 'Answer Key Studio',
-      description: 'Manage, verify, and print synchronized answer keys for all exam sets.',
-      badge: 'Solutions',
-      icon: Key,
-      route: '/answer-key',
-      cardBg: 'from-[#FCE7F3] via-[#FDF2F8] to-white border-[#FBCFE8]',
-      iconBg: 'from-[#EC4899] to-[#BE185D]',
-      badgeCls: 'bg-rose-50 text-rose-700 border-rose-200',
     },
   ];
 

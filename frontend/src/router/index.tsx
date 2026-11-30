@@ -116,12 +116,9 @@ const AdmissionsManagementPage = lazy(() => import('../pages/admissions/Admissio
 const AdmissionRegistrationPage = lazy(() => import('../pages/admissions/AdmissionRegistrationPage').then(m => ({ default: m.default || m.AdmissionRegistrationPage })));
 const FeeReminderPage = lazy(() => import('../pages/fees/FeeReminderPage'));
 const QuestionBankDashboard = lazy(routeImports['/question-bank']);
-const QuestionPaperGeneratorPage = lazy(() => import('../pages/question-bank/QuestionPaperGeneratorPage'));
 const NavodayaPaperGeneratorPage = lazy(() => import('../pages/question-bank/NavodayaPaperGeneratorPage'));
 const MCQPaperGeneratorPage = lazy(() => import('../pages/question-bank/MCQPaperGeneratorPage'));
 const SavedPapersPage = lazy(() => import('../pages/question-bank/SavedPapersPage'));
-const MasterQuestionBankPage = lazy(() => import('../pages/question-bank/MasterQuestionBankPage'));
-const AddMasterQuestionPage = lazy(() => import('../pages/question-bank/AddMasterQuestionPage'));
 const TransportDashboard = lazy(routeImports['/transport']);
 const TransportRoutesPage = lazy(() => import('../pages/transport/RoutesPage'));
 const TransportVehiclesPage = lazy(() => import('../pages/transport/VehiclesPage'));
@@ -130,7 +127,7 @@ const TransportFuelLogsPage = lazy(() => import('../pages/transport/FuelLogsPage
 const TransportMaintenanceLogsPage = lazy(() => import('../pages/transport/MaintenanceLogsPage'));
 const TransportCrewPage = lazy(() => import('../pages/transport/DriversCrewPage'));
 const TransportTripsPage = lazy(() => import('../pages/transport/TripLogsPage'));
-const AnswerKeyPage = lazy(() => import('../pages/question-bank/AnswerKeyPage'));
+
 const IdCardDashboard = lazy(() => import('../pages/idcards/IdCardDashboard'));
 const IdCardGeneratorPage = lazy(() => import('../pages/idcards/IdCardGeneratorPage'));
 const PendingFeeApprovalsPage = lazy(() => import('../pages/fees/PendingFeeApprovals').then(m => ({ default: m.PendingFeeApprovals })));
@@ -681,14 +678,6 @@ export const router = createBrowserRouter([
         element: withSuspense(<StudentAdmitCardViewPage />),
       },
       {
-        path: 'question-bank/generator',
-        element: (
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
-            <QuestionPaperGeneratorPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
         path: 'question-bank/navodaya-generator',
         element: (
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
@@ -806,14 +795,6 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: 'question-bank/generator',
-        element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-            <QuestionPaperGeneratorPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
         path: 'question-bank/navodaya-generator',
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
@@ -826,22 +807,6 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
             <MCQPaperGeneratorPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'question-bank/master-bank',
-        element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
-            <MasterQuestionBankPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'question-bank/master-bank/new',
-        element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
-            <AddMasterQuestionPage />
           </ProtectedRoute>
         ),
       },
@@ -1034,14 +999,6 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <FeeReminderPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'answer-key',
-        element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
-            <AnswerKeyPage />
           </ProtectedRoute>
         ),
       },

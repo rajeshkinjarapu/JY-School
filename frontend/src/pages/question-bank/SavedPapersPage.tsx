@@ -95,10 +95,7 @@ const SavedPapersPage = () => {
     if (paper?.content?.startsWith('<!--MCQ_DATA_V2-->')) {
       return `/question-bank/mcq-generator?id=${paper.id}`;
     }
-    if (paper?.content?.startsWith('<!--BOARD_EXAM_JSON:')) {
-      return `/question-bank/navodaya-generator?id=${paper.id}`;
-    }
-    return `/question-bank/generator?id=${paper.id}`;
+    return `/question-bank/navodaya-generator?id=${paper.id}`;
   };
 
   const handleDelete = async () => {
@@ -183,11 +180,11 @@ const SavedPapersPage = () => {
                 <div className="fixed inset-0 z-10" onClick={() => setIsDropdownOpen(false)} />
                 <div className="absolute right-0 mt-2 w-60 bg-white border border-slate-200 rounded-2xl shadow-xl z-20 py-2 animate-in fade-in slide-in-from-top-2 duration-200">
                   <button
-                    onClick={() => { setIsDropdownOpen(false); navigate('/question-bank/generator'); }}
+                    onClick={() => { setIsDropdownOpen(false); navigate('/question-bank/navodaya-generator'); }}
                     className="w-full text-left px-4 py-3 hover:bg-slate-50 flex flex-col transition-all"
                   >
-                    <span className="font-black text-sm text-slate-800">AI Paper Generator</span>
-                    <span className="text-[11px] text-slate-400 font-bold mt-0.5">Dual-layout paper creator</span>
+                    <span className="font-black text-sm text-slate-800">Question Paper Generator</span>
+                    <span className="text-[11px] text-slate-400 font-bold mt-0.5">AI &amp; Board Exam Paper Studio</span>
                   </button>
                   <button
                     onClick={() => { setIsDropdownOpen(false); navigate('/question-bank/mcq-generator'); }}
@@ -195,13 +192,6 @@ const SavedPapersPage = () => {
                   >
                     <span className="font-black text-sm text-slate-800">MCQ Paper Generator</span>
                     <span className="text-[11px] text-slate-400 font-bold mt-0.5">Custom MCQ papers creator</span>
-                  </button>
-                  <button
-                    onClick={() => { setIsDropdownOpen(false); navigate('/question-bank/navodaya-generator'); }}
-                    className="w-full text-left px-4 py-3 hover:bg-slate-50 flex flex-col border-t border-slate-100 transition-all"
-                  >
-                    <span className="font-black text-sm text-slate-800">Navodaya Paper Generator</span>
-                    <span className="text-[11px] text-slate-400 font-bold mt-0.5">Navodaya Mathematics creator</span>
                   </button>
                 </div>
               </>

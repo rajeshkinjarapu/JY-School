@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
   CalendarCheck, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
-  Shield, FileText, UserCheck, X, ChevronDown, ChevronRight, Smartphone, MapPin, Target, Briefcase, Bus, Database, Key, IdCard, UserPlus, Cake, Crown
+  Shield, FileText, UserCheck, X, ChevronDown, ChevronRight, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown
 } from 'lucide-react';
 import { usePWA } from '../../hooks/usePWA';
 import { getPhotoUrl } from '../../utils/photo';
@@ -38,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   useEffect(() => {
     setForceDesktopCollapse(
       location.pathname.includes('/question-bank/mcq-generator') ||
+      location.pathname.includes('/question-bank/navodaya-generator') ||
       location.pathname.includes('/question-bank/exam-generator') ||
       location.pathname.includes('/students/custom-report') ||
       location.pathname.includes('/students/report')
@@ -130,7 +131,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         { to: '/exams', label: 'Examination', icon: ClipboardList },
         { to: '/competitive-exams', label: 'Online Exam Module', icon: PenTool },
         { to: '/timetable', label: 'Timetable', icon: Calendar },
-        ...(role === 'TEACHER' ? [{ to: '/answer-key', label: 'Answer Key', icon: Key }] : []),
         ...(role !== 'TEACHER' ? [{ to: '/reports', label: 'Reports', icon: BarChart3 }] : []),
       );
     }

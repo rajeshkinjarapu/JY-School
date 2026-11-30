@@ -1,5 +1,17 @@
 # JY School Project State
 
+## చివరి సంభాషణ - 3 మాడ్యూల్స్ తొలగింపు (`Master Question Bank`, `AI Paper Generator`, `Answer Key Studio`) (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** మిగిలిన 3 మాడ్యూల్స్ (`Saved AI Papers`, `Question Paper Generator`, `MCQ Paper Generator`) కు ఎలాంటి ఇబ్బంది లేకుండా **Master Question Bank**, **AI Paper Generator**, మరియు **Answer Key Studio** లను పూర్తిగా తొలగించమని కోరారు.
+- **చేసిన మార్పులు:**
+  1. [QuestionBankDashboard.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/QuestionBankDashboard.tsx) నుండి ఈ 3 కార్డులను తీసివేసి, కేవలం 3 యాక్టివ్ మాడ్యూల్స్ మాత్రమే ఉంచాము.
+  2. [index.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/router/index.tsx) నుండి వాటి lazy imports & routes తొలగించాము.
+  3. [Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx) నుండి Teacher `/answer-key` లింక్ తొలగించాము.
+  4. [SavedPapersPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/SavedPapersPage.tsx) లోని డెడ్ `/question-bank/generator` లింకులను `/question-bank/navodaya-generator` కు మార్చాము.
+
+## చివరి సంభాషణ - Question Paper Studio లో Sidebar Auto-Hide (MCQ Paper Generator లాగా) (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** `MCQ Paper Generator` ఓపెన్ చేసినప్పుడు సైడ్‌బార్ హైడ్ అయినట్టే, ఈ Question Paper Studio (`/question-bank/navodaya-generator`) ఓపెన్ చేసినప్పుడు కూడా సైడ్‌బార్ హైడ్ అవ్వాలని కోరారు.
+- **చేసిన మార్పు ([Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx)):** `forceDesktopCollapse` లో `location.pathname.includes('/question-bank/navodaya-generator')` జతచేశాము, కాబట్టి పేజీ తెరిచిన వెంటనే సైడ్‌బార్ ఆటోమేటిక్‌గా హైడ్ అవుతుంది.
+
 ## చివరి సంభాషణ - Questions Strictly One-by-One Vertical Layout (`1-col`) (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** క్వశ్చన్ పేపర్‌లో ప్రశ్నలు పక్కపక్కన (2-column side-by-side) కాకుండా **కేవలం ఒకదాని తర్వాత ఒకటి వరుసగా (One-by-One)** మాత్రమే రావాలని కోరారు.
 - **చేసిన మార్పులు:** [academicPaperPresets.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/academicPaperPresets.ts), [import.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/question-bank/import.controller.ts), [NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx), మరియు [LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx) లలో `paperStyle === 'academic'` కోసం ఖచ్చితంగా `1-col` వర్టికల్ లేఅవుట్ మాత్రమే ఉండేలా చేశాము ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితంగా ఉంది).
