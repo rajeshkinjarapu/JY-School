@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   Code2,
+  Copy,
   FileText,
   ImagePlus,
   Key,
@@ -184,6 +185,8 @@ export const NavodayaPaperGeneratorPage = () => {
   const [aiImageBase64, setAiImageBase64] = useState('');
   const [aiImageMimeType, setAiImageMimeType] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [showInlineAiBar, setShowInlineAiBar] = useState(false);
+  const [pendingPastedDataUrl, setPendingPastedDataUrl] = useState<string | null>(null);
 
   // AI Provider Keys
   const [activeAiModel, setActiveAiModel] = useState<string>(
@@ -360,52 +363,57 @@ export const NavodayaPaperGeneratorPage = () => {
     }
   };
 
-  const handleAiFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAiFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    autoRunAi = false,
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 15 * 1024 * 1024) {
       toast.error('File too large! Max 15MB.');
+      e.target.value = '';
       return;
     }
 
     const ext = '.' + (file.name.split('.').pop()?.toLowerCase() || '');
     if (ext === '.doc') {
       toast.error('Old .doc files are not supported. Save as .docx first.');
+      e.target.value = '';
       return;
     }
 
     if (ext === '.docx') {
-      const toastId = toast.loading('AI is reading Word document and building your paper...');
+      const toastId = toast.loading('AI is reading Word document and generating LaTeX paper...');
+      setIsGenerating(true);
       try {
         const formData = new FormData();
         formData.append('file', file);
         formData.append('subject', examSubject);
+        formData.append('outputMode', 'academic-latex');
         if (activeAiModel === 'gemini' && geminiApiKey) formData.append('apiKey', geminiApiKey);
 
         const response = await api.post('/api/questions/import-docx', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
-          timeout: 120000,
+          timeout: 180000,
         });
-        const questions = response.data.questions || [];
-        if (questions.length === 0) {
-          toast.error('No questions found in document.', { id: toastId });
-          return;
+        const data = response.data;
+        if (data?.latexCode) {
+          setLatexText(data.latexCode);
+          setPreviewSource('latex');
+          setActiveTab('latex');
+          if (data.examName) setExamName(data.examName);
+          if (data.maxMarks) setMaxMarks(String(data.maxMarks));
+          if (data.time) setTime(data.time);
+          if (data.instructions) setInstructions(data.instructions);
+          if (data.answerKey) setAnswerKeyText(data.answerKey);
+          toast.success('Generated full LaTeX paper from Word document!', { id: toastId });
+        } else {
+          toast.error('No questions found in Word document.', { id: toastId });
         }
-        let docText = '';
-        questions.forEach((q: any, idx: number) => {
-          docText += `${idx + 1}. ${q.questionText}${q.marks ? ` [MARKS:${q.marks}]` : ''}\n`;
-          if (q.optionA) docText += `(A) ${q.optionA}\n`;
-          if (q.optionB) docText += `(B) ${q.optionB}\n`;
-          if (q.optionC) docText += `(C) ${q.optionC}\n`;
-          if (q.optionD) docText += `(D) ${q.optionD}\n`;
-          docText += '\n';
-        });
-        setLatexText(docText.trim());
-        setPreviewSource('latex');
-        setActiveTab('latex');
-        toast.success(`Built paper from ${questions.length} Word questions!`, { id: toastId });
       } catch (err: any) {
         toast.error(err?.response?.data?.message || 'Word extraction failed.', { id: toastId });
+      } finally {
+        setIsGenerating(false);
       }
       e.target.value = '';
       return;
@@ -425,24 +433,39 @@ export const NavodayaPaperGeneratorPage = () => {
       return;
     }
 
+    // PDF or Image -> read as base64; if autoRunAi is true, immediately generate LaTeX code!
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = async (ev) => {
       const result = ev.target?.result as string;
       const [prefix, base64] = result.split(',');
       const mime = prefix.split(':')[1]?.split(';')[0] || 'image/jpeg';
-      setAiImageBase64(base64);
-      setAiImageMimeType(mime);
-      toast.success(`${file.name} attached! Click "Build Complete Paper with AI".`);
+      if (autoRunAi) {
+        await runAiLatexGeneration({
+          promptOverride:
+            'Extract and convert EVERY section, question, option, blank, table, equation, and mark from this uploaded PDF/image into complete clean LaTeX code.',
+          imgBase64: base64,
+          imgMime: mime,
+        });
+      } else {
+        setAiImageBase64(base64);
+        setAiImageMimeType(mime);
+        toast.success(`${file.name} attached! Click "Build Paper & Generate LaTeX Code".`);
+      }
     };
     reader.readAsDataURL(file);
     e.target.value = '';
   };
 
-  // Build Full Paper with AI
-  const handleBuildPaperWithAI = async () => {
+  // Unified AI LaTeX Paper Generator (handles prompt, copied text, PDF, and pasted image)
+  const runAiLatexGeneration = async (opts?: {
+    promptOverride?: string;
+    imgBase64?: string;
+    imgMime?: string;
+    switchToCodeTab?: boolean;
+  }) => {
     setIsGenerating(true);
     toast.loading(
-      `AI is building your complete ${maxMarks || '80'}-mark ${examSubject} paper...`,
+      `AI is generating LaTeX code & building your ${maxMarks || '80'}M paper...`,
       { id: 'ai-full-paper' },
     );
 
@@ -452,18 +475,19 @@ export const NavodayaPaperGeneratorPage = () => {
           ? `Include these question types across clear sections: ${selectedQuestionTypes.join(', ')}.`
           : 'Design a balanced academic mix of sections (MCQs, Assertion-Reason, Fill in the Blanks, 2M, 4M, and 8M with OR choices).';
 
+      const sourcePrompt = opts?.promptOverride ?? aiPrompt;
       const combinedPrompt = [
         typesInstruction,
         aiDifficultyNote.trim() ? `Instructions / Difficulty: ${aiDifficultyNote.trim()}` : '',
-        aiPrompt.trim()
-          ? `Syllabus / Topics / Pattern:\n${aiPrompt.trim()}`
+        sourcePrompt.trim()
+          ? `Source Content / Syllabus / Copied Text:\n${sourcePrompt.trim()}`
           : `Cover core syllabus chapters of ${examClass} ${examSubject}.`,
       ]
         .filter(Boolean)
         .join('\n\n');
 
       const payload: any = {
-        mode: 'auto-blueprint',
+        mode: 'generate-latex',
         promptText: combinedPrompt,
         subject: examSubject,
         examClass,
@@ -472,9 +496,11 @@ export const NavodayaPaperGeneratorPage = () => {
         apiKey: getSelectedApiKey(),
       };
 
-      if (aiImageBase64) {
-        payload.imageBase64 = aiImageBase64;
-        payload.imageMimeType = aiImageMimeType;
+      const useImg64 = opts?.imgBase64 ?? aiImageBase64;
+      const useImgMime = opts?.imgMime ?? aiImageMimeType;
+      if (useImg64) {
+        payload.imageBase64 = useImg64;
+        payload.imageMimeType = useImgMime || 'image/jpeg';
       }
 
       const res = await api.post('/api/questions/generate-academic-paper', payload, {
@@ -482,27 +508,31 @@ export const NavodayaPaperGeneratorPage = () => {
       });
       const data = res.data;
 
-      if (!Array.isArray(data.sections) || data.sections.length === 0) {
-        throw new Error('AI returned an empty paper structure. Please try again.');
+      if (data.latexCode) {
+        setLatexText(data.latexCode);
+        setPreviewSource('latex');
+        if (opts?.switchToCodeTab) setActiveTab('latex');
+      } else if (Array.isArray(data.sections) && data.sections.length > 0) {
+        const generatedSections: PaperSection[] = data.sections.map((s: any, idx: number) => ({
+          id: `sec-ai-${Date.now()}-${idx}`,
+          name: s.name || `SECTION - ${idx + 1}`,
+          sectionType: s.sectionType || 'MIXED',
+          instructions: s.instructions || 'Answer all questions.',
+          marksPerQuestion: String(s.marksPerQuestion || '1'),
+          totalQuestions: String(s.totalQuestions || '5'),
+          attemptCount: String(s.attemptCount || s.totalQuestions || '5'),
+          layout: s.layout === '2-col' ? '2-col' : '1-col',
+          numberingMode: idx === 0 ? 'restart' : s.numberingMode || 'continue',
+          marksMode: s.marksMode || 'uniform',
+          content: s.content || '',
+        }));
+        setSections(generatedSections);
+        setLatexText(sectionsToReadableLatex(generatedSections));
+        setPreviewSource('ai-sections');
+      } else {
+        throw new Error('AI returned empty output. Please try again.');
       }
 
-      const generatedSections: PaperSection[] = data.sections.map((s: any, idx: number) => ({
-        id: `sec-ai-${Date.now()}-${idx}`,
-        name: s.name || `SECTION - ${idx + 1}`,
-        sectionType: s.sectionType || 'MIXED',
-        instructions: s.instructions || 'Answer all questions.',
-        marksPerQuestion: String(s.marksPerQuestion || '1'),
-        totalQuestions: String(s.totalQuestions || '5'),
-        attemptCount: String(s.attemptCount || s.totalQuestions || '5'),
-        layout: s.layout === '2-col' ? '2-col' : '1-col',
-        numberingMode: idx === 0 ? 'restart' : s.numberingMode || 'continue',
-        marksMode: s.marksMode || 'uniform',
-        content: s.content || '',
-      }));
-
-      setSections(generatedSections);
-      setLatexText(sectionsToReadableLatex(generatedSections));
-      setPreviewSource('ai-sections');
       if (data.examName) setExamName(data.examName);
       if (data.maxMarks) setMaxMarks(String(data.maxMarks));
       if (data.time) setTime(data.time);
@@ -511,8 +541,10 @@ export const NavodayaPaperGeneratorPage = () => {
 
       setAiImageBase64('');
       setAiImageMimeType('');
+      setPendingPastedDataUrl(null);
+      setShowInlineAiBar(false);
       toast.success(
-        `Built complete ${generatedSections.length}-section paper (${data.maxMarks || maxMarks}M) + Answer Key!`,
+        `Generated ${data.maxMarks || maxMarks}M LaTeX Paper + Answer Key!`,
         { id: 'ai-full-paper' },
       );
     } catch (err: any) {
@@ -524,61 +556,18 @@ export const NavodayaPaperGeneratorPage = () => {
     }
   };
 
-  // Convert / Clean whatever LaTeX or text is in the LaTeX Box using AI
+  const handleBuildPaperWithAI = () => runAiLatexGeneration();
+
+  // Convert / Clean whatever LaTeX or copied text is currently inside the LaTeX Box using AI
   const handleAiCleanLatexBox = async () => {
     if (!latexText.trim()) {
-      toast.error('Please paste your LaTeX code or paper text first.');
+      toast.error('Please paste your copied text or LaTeX code first.');
       return;
     }
-    setIsGenerating(true);
-    toast.loading('AI is structuring your LaTeX / paper text cleanly...', { id: 'ai-clean-tex' });
-    try {
-      const res = await api.post(
-        '/api/questions/generate-academic-paper',
-        {
-          mode: 'parse-pasted-paper',
-          promptText: latexText,
-          subject: examSubject,
-          examClass,
-          totalMarks: maxMarks || '80',
-          provider: activeAiModel,
-          apiKey: getSelectedApiKey(),
-        },
-        { timeout: 180000 },
-      );
-      const data = res.data;
-      if (!Array.isArray(data.sections) || data.sections.length === 0) {
-        throw new Error('Could not structure sections.');
-      }
-      const generatedSections: PaperSection[] = data.sections.map((s: any, idx: number) => ({
-        id: `sec-clean-${Date.now()}-${idx}`,
-        name: s.name || `SECTION - ${idx + 1}`,
-        sectionType: s.sectionType || 'MIXED',
-        instructions: s.instructions || 'Answer all questions.',
-        marksPerQuestion: String(s.marksPerQuestion || '1'),
-        totalQuestions: String(s.totalQuestions || '5'),
-        attemptCount: String(s.attemptCount || s.totalQuestions || '5'),
-        layout: s.layout === '2-col' ? '2-col' : '1-col',
-        numberingMode: idx === 0 ? 'restart' : s.numberingMode || 'continue',
-        marksMode: s.marksMode || 'uniform',
-        content: s.content || '',
-      }));
-      setSections(generatedSections);
-      setLatexText(sectionsToReadableLatex(generatedSections));
-      setPreviewSource('ai-sections');
-      if (data.examName) setExamName(data.examName);
-      if (data.maxMarks) setMaxMarks(String(data.maxMarks));
-      if (data.time) setTime(data.time);
-      if (data.instructions) setInstructions(data.instructions);
-      if (data.answerKey) setAnswerKeyText(data.answerKey);
-      toast.success('Structured & formatted paper with AI!', { id: 'ai-clean-tex' });
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || err?.message || 'AI structuring failed.', {
-        id: 'ai-clean-tex',
-      });
-    } finally {
-      setIsGenerating(false);
-    }
+    await runAiLatexGeneration({
+      promptOverride: `Clean, structure, and format all questions below into a complete valid LaTeX question paper preserving every question:\n\n${latexText}`,
+      switchToCodeTab: true,
+    });
   };
 
   // Insert Diagram into LaTeX Box
@@ -613,7 +602,8 @@ export const NavodayaPaperGeneratorPage = () => {
           const reader = new FileReader();
           reader.onload = (ev) => {
             if (typeof ev.target?.result === 'string') {
-              insertDiagramIntoLatexBox(ev.target.result);
+              setPendingPastedDataUrl(ev.target.result);
+              toast.success('Image pasted! Choose AI Extract to LaTeX or Insert as Diagram.');
             }
           };
           reader.readAsDataURL(blob);
@@ -1095,57 +1085,213 @@ export const NavodayaPaperGeneratorPage = () => {
               </div>
             </div>
           ) : (
-            /* TAB 2: DIRECT LATEX & RAW CODE BOX */
+            /* TAB 2: DIRECT LATEX & AI CODE GENERATOR BOX */
             <div className="flex flex-col flex-1 gap-2.5 min-h-0">
-              <div className="bg-white rounded-2xl border border-[#DDD7F3] p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-xs font-extrabold text-indigo-950">
-                    Direct LaTeX Code &amp; Paper Editor
+              <div className="bg-white rounded-2xl border border-[#DDD7F3] p-3 shadow-sm space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-extrabold text-indigo-950">
+                      AI LaTeX Code Generator &amp; Direct Editor
+                    </div>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Generate LaTeX code with AI from prompt, copied text, PDF, Word (.docx), or pasted photo (`Ctrl+V`).
+                    </p>
                   </div>
-                  <p className="text-[11px] font-medium text-slate-500">
-                    Paste any LaTeX code (\documentclass, \section*, \begin{'{'}enumerate{'}'}, $math$) — builds live on the A4 preview!
-                  </p>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowInlineAiBar(!showInlineAiBar)}
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 cursor-pointer border transition-all ${
+                        showInlineAiBar
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
+                      }`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>AI Generate Code</span>
+                    </button>
+
+                    <label className="px-2.5 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs font-bold flex items-center gap-1 cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>PDF / Word / Photo → AI</span>
+                      <input
+                        type="file"
+                        accept="image/*,application/pdf,.docx,.tex,.txt,.md"
+                        onChange={(e) => handleAiFileUpload(e, true)}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(latexText);
+                        toast.success('LaTeX code copied!');
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                      title="Copy LaTeX Code"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy</span>
+                    </button>
+
+                    <input
+                      type="file"
+                      ref={diagramInputRef}
+                      accept="image/*"
+                      onChange={handleDiagramUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => diagramInputRef.current?.click()}
+                      className="px-2.5 py-1.5 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <ImagePlus className="w-3.5 h-3.5" />
+                      <span>Diagram</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isGenerating}
+                      onClick={handleAiCleanLatexBox}
+                      className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white text-xs font-bold flex items-center gap-1 shadow-sm cursor-pointer disabled:opacity-60"
+                      title="Convert pasted plain/messy text inside box into clean LaTeX with AI"
+                    >
+                      <Wand2 className="w-3.5 h-3.5" />
+                      <span>AI Format</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLatexText('');
+                        setPreviewSource('latex');
+                      }}
+                      className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 cursor-pointer"
+                      title="Clear Editor Box"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <input
-                    type="file"
-                    ref={diagramInputRef}
-                    accept="image/*"
-                    onChange={handleDiagramUpload}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => diagramInputRef.current?.click()}
-                    className="px-2.5 py-1.5 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
-                  >
-                    <ImagePlus className="w-3.5 h-3.5" />
-                    <span>Insert Diagram</span>
-                  </button>
+                {/* Inline AI LaTeX Code Generator Strip */}
+                {showInlineAiBar && (
+                  <div className="pt-2.5 border-t border-slate-100 space-y-2 bg-indigo-50/40 rounded-xl p-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-bold text-indigo-800 mr-1">Marks:</span>
+                      {['40', '50', '80', '100'].map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setMaxMarks(m)}
+                          className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold border cursor-pointer ${
+                            maxMarks === m
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-white text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          {m}M
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={aiPrompt}
+                      onChange={(e) => setAiPrompt(e.target.value)}
+                      onPaste={handleAiImagePaste}
+                      placeholder="Type topic/prompt, paste copied questions, or Ctrl+V paste a paper photo to generate complete LaTeX code..."
+                      className="w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500 resize-none"
+                    />
+                    {aiImageBase64 && (
+                      <div className="relative inline-block">
+                        <img
+                          src={`data:${aiImageMimeType};base64,${aiImageBase64}`}
+                          alt="Attached"
+                          className="h-16 rounded-lg border border-indigo-200 bg-white p-0.5 object-contain"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAiImageBase64('');
+                            setAiImageMimeType('');
+                          }}
+                          className="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full p-0.5 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        disabled={isGenerating}
+                        onClick={() => runAiLatexGeneration({ switchToCodeTab: true })}
+                        className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>
+                          {isGenerating ? 'Generating LaTeX...' : `Generate ${maxMarks || '80'}M LaTeX Code`}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
-                  <button
-                    type="button"
-                    disabled={isGenerating}
-                    onClick={handleAiCleanLatexBox}
-                    className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white text-xs font-bold flex items-center gap-1 shadow-sm cursor-pointer disabled:opacity-60"
-                  >
-                    <Wand2 className="w-3.5 h-3.5" />
-                    <span>AI Format / Build</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLatexText('');
-                      setPreviewSource('latex');
-                    }}
-                    className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 cursor-pointer"
-                    title="Clear Editor Box"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                {/* Smart Banner when User Pastes Screenshot/Image Directly into Editor Box */}
+                {pendingPastedDataUrl && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <img
+                        src={pendingPastedDataUrl}
+                        alt="Pasted"
+                        className="h-10 w-14 object-contain bg-white rounded border border-amber-200"
+                      />
+                      <span className="text-xs font-bold text-amber-900">
+                        Image pasted! Extract questions to LaTeX or insert as Diagram?
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isGenerating}
+                        onClick={() => {
+                          const [prefix, b64] = pendingPastedDataUrl.split(',');
+                          const mime = prefix.split(':')[1]?.split(';')[0] || 'image/png';
+                          runAiLatexGeneration({
+                            promptOverride:
+                              'Extract all questions, options, equations, and marks from this pasted paper image into clean valid LaTeX code.',
+                            imgBase64: b64,
+                            imgMime: mime,
+                            switchToCodeTab: true,
+                          });
+                        }}
+                        className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer"
+                      >
+                        ✨ AI Extract to LaTeX
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          insertDiagramIntoLatexBox(pendingPastedDataUrl);
+                          setPendingPastedDataUrl(null);
+                        }}
+                        className="px-3 py-1 rounded-lg bg-fuchsia-600 text-white text-xs font-bold cursor-pointer"
+                      >
+                        🖼️ Insert Diagram
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingPastedDataUrl(null)}
+                        className="p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <textarea
@@ -1157,7 +1303,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   setPreviewSource('latex');
                 }}
                 className="flex-1 w-full rounded-2xl border border-slate-200 bg-white p-4 font-mono text-xs leading-relaxed text-slate-800 focus:outline-none focus:border-indigo-500 resize-none min-h-[400px] shadow-sm"
-                placeholder="Paste your LaTeX code (from ChatGPT / Gemini / Overleaf) or plain paper text here... The A4 paper builds automatically on the right!"
+                placeholder="Paste LaTeX code, copied text, or Ctrl+V a paper screenshot here... Or click 'AI Generate Code' / 'PDF / Word / Photo → AI' above!"
               />
             </div>
           )}

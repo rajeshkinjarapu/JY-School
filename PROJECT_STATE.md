@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - AI LaTeX Code Generator & PDF/Word/Image Auto-Build (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** AI ద్వారా నేరుగా LaTeX కోడ్ జనరేట్ చేసే ఆప్షన్ కావాలని, అలాగే టెక్స్ట్ కాపీ చేసి పేస్ట్ చేసినా, PDF/Word అప్‌లోడ్ చేసినా, లేదా ఇమేజ్ పేస్ట్ చేసినా AI తో పేపర్ & కోడ్ బిల్డ్ అయ్యేలా ఉండాలని కోరారు (`[1 Mark]` లైన్ అలైన్‌మెంట్ స్క్రీన్‌షాట్‌తో సహా).
+- **చేసిన మార్పులు:**
+  1. **Marks Baseline Alignment Fix ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** `paperStyle === 'academic'` బ్లాక్ ట్రిమ్ ద్వారా `[1 Mark]` ప్రశ్న మొదటి లైన్‌తో కచ్చితంగా అలైన్ అయ్యేలా సరిదిద్దాము.
+  2. **Backend `generate-latex` & Full Word `.docx` Mode ([import.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/question-bank/import.controller.ts)):** `generateAcademicPaperWithGemini` లో `mode: 'generate-latex'` మరియు `parseDocxWithGemini` లో `outputMode: 'academic-latex'` జతచేసి పూర్తి LaTeX కోడ్ + Answer Key జనరేట్ అయ్యేలా చేశాము.
+  3. **AI Code Gen + Smart Paste UI ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** `LaTeX / Code Box` లో `AI Generate Code` స్ట్రిప్, `PDF / Word / Photo → AI` ఆటో-బిల్డ్ బటన్, `Copy` కోడ్ బటన్, `AI Format`, మరియు ఎడిటర్‌లోనే `Ctrl+V` ఫోటో పేస్ట్ చేస్తే **`AI Extract to LaTeX`** vs **`Insert Diagram`** ఎంచుకునే స్మార్ట్ బ్యానర్ జతచేశాము.
+
 ## చివరి సంభాషణ - Pure AI + Direct LaTeX Code Question Paper Studio (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** మాన్యువల్‌గా ఒకొక్క ప్రశ్న టైప్ చేసే UI మొత్తం పూర్తిగా తొలగించి, కేవలం **AI ద్వారా మాత్రమే** 40M/50M/80M/100M పూర్తి పేపర్ బిల్డ్ అయ్యేలా, అలాగే టెక్స్ట్ ఎడిటర్ బాక్స్‌లో నేరుగా **LaTeX కోడ్** పేస్ట్ చేసినా వెంటనే పేపర్ బిల్డ్ అయ్యేలా చేయాలని కోరారు.
 - **చేసిన మార్పులు ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% యథాతథంగా ఉంచుతూ):**

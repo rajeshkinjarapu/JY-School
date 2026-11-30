@@ -181,7 +181,7 @@ export const importQuestionFile = async (req: Request, res: Response) => {
 export const parseDocxWithGemini = async (req: Request, res: Response) => {
   let filePath: string | undefined;
   try {
-    const { subject, apiKey } = req.body;
+    const { subject, apiKey, outputMode } = req.body;
     if (!req.file) {
       return res.status(400).json({ message: 'No file uploaded.' });
     }
@@ -204,6 +204,41 @@ export const parseDocxWithGemini = async (req: Request, res: Response) => {
 
     const fileUri = uploadedFile.uri;
     if (!fileUri) throw new Error('File upload to Gemini failed — no URI returned.');
+
+    if (outputMode === 'academic-latex') {
+      const academicPrompt = `You are an expert Indian school exam paper typesetter. Read the ENTIRE uploaded Word document (.docx) carefully — preserve EVERY section, EVERY question (MCQs, Assertion-Reason, Fill in the Blanks with \\underline{\\hspace{2.5cm}}, Match the Following with tabular, 2M/4M/8M descriptive questions, internal [OR] choices, and mathematical equations in $...$ / $$...$$).
+
+Return ONLY raw JSON (no markdown fences) matching this exact object:
+{
+  "examName": "Extracted exam title or SCHOOL EXAMINATION",
+  "examSubject": "${subject || 'General'}",
+  "maxMarks": "Extracted total marks or 80",
+  "time": "Extracted duration or 3 Hours",
+  "instructions": "General instructions separated by newline",
+  "latexCode": "Complete valid LaTeX document (\\\\documentclass[12pt]{article} ... \\\\begin{document} ... \\\\section*{...} ... \\\\begin{enumerate} ... \\\\item ... \\\\hfill [X Marks] ... \\\\end{document}) containing ALL questions from the document.",
+  "answerKey": "Brief answer key if answers/solutions exist in the document"
+}`;
+
+      const response = await generateGeminiContentWithFallback(ai, {
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: academicPrompt },
+              { fileData: { mimeType, fileUri } },
+            ],
+          },
+        ],
+        config: {
+          responseMimeType: 'application/json',
+          maxOutputTokens: 16384,
+        },
+      });
+
+      try { await ai.files.delete({ name: uploadedFile.name! }); } catch (_) {}
+      const parsedObj = response.text ? JSON.parse(response.text.replace(/```json\n?|```/gi, '').trim()) : {};
+      return res.status(200).json(parsedObj);
+    }
 
     // Step 2: Ask Gemini to read the uploaded doc and extract questions
     const prompt = `You are an expert exam question extractor. You are given a Word document (.docx) that may contain exam questions, mathematical equations (in OMML / MathML format), symbols, and tables.
@@ -428,7 +463,40 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
      (b) Describe ... [MARKS:8]
 8. Diagram / Map / Graph based questions: If a question requires a diagram that the teacher should draw/attach, include "[DIAGRAM_NOTE: Brief description of diagram to attach]" right inside the question block, followed by sub-questions (i), (ii), etc.`;
 
-    const fullPaperSchemaPrompt = mode === 'active-section' && activeSection
+    const fullPaperSchemaPrompt = mode === 'generate-latex'
+      ? `You are an expert Indian School & Board Exam LaTeX Typesetter.
+Create a COMPLETE, publication-grade ${totalMarks || '80'}-Mark question paper in clean LaTeX code based on the teacher's prompt, copied text, or uploaded PDF/Image below.
+Subject: ${subject}
+Class: ${examClass || 'School Level'}
+Target Total Marks: ${totalMarks || '80'}
+
+Teacher Prompt / Copied Text / Source Content:
+${promptText || 'Create a complete balanced examination paper.'}
+
+STRICT RULES FOR latexCode:
+1. Return a COMPLETE, ready-to-render LaTeX document starting with \\documentclass[12pt]{article}, \\usepackage{amsmath, amssymb}, \\begin{document} ... and ending with \\end{document}.
+2. Use \\section*{SECTION - A : ... \\hfill [X Marks]} for each section.
+3. Wrap questions inside \\begin{enumerate} ... \\item ... \\end{enumerate}. Put \\hfill [1 Mark] / \\hfill [2 Marks] / \\hfill [4 Marks] / \\hfill [8 Marks] at the end of each \\item!
+4. For MCQs use a nested \\begin{enumerate} with 4 \\item options inside it.
+5. For Assertion & Reason use: \\item Assertion (A): ... \\\\ Reason (R): ... \\hfill [1 Mark] followed by nested 4 options.
+6. For Fill in the Blanks use \\underline{\\hspace{2.5cm}}.
+7. For Match the Following use \\begin{tabular}{|l|l|} \\hline Column A & Column B \\\\ \\hline ... \\end{tabular}.
+8. For Internal Choice questions put: \\item (a) ... \\\\ [OR] \\\\ (b) ... \\hfill [8 Marks].
+9. Wrap ALL math/chemistry formulas in $...$ or $$...$$.
+10. NEVER stop at 1 or 2 sample questions! Write EVERY SINGLE question so the paper marks sum to ${totalMarks || '80'} Marks!
+
+Return ONLY raw JSON (no markdown fences):
+{
+  "examName": "EXAMINATION TITLE",
+  "examClass": "${examClass || ''}",
+  "examSubject": "${subject || 'General'}",
+  "maxMarks": "${totalMarks || '80'}",
+  "time": "${Number(totalMarks) >= 75 ? '3 Hours' : '2 Hours'}",
+  "instructions": "All questions are compulsory unless internal choice is given.\\nMarks allotted to each question are indicated on the right.\\nDraw neat and labelled diagrams wherever necessary.",
+  "latexCode": "Full valid LaTeX document string here",
+  "answerKey": "Concise Answer Key / Marking Scheme for all sections"
+}`
+      : mode === 'active-section' && activeSection
       ? `You are an expert Indian School Exam Paper Setter. Generate ALL questions ONLY for the single section specified below.
 Subject: ${subject}
 Class: ${examClass || 'School Level'}

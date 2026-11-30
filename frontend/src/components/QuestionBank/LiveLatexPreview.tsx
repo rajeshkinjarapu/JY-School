@@ -526,7 +526,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     const rawBlocks = normalizedText.split(/(\n\n+)/);
 
     for (let i = 0; i < rawBlocks.length; i += 2) {
-      let block = rawBlocks[i];
+      let block = paperStyle === 'academic' ? rawBlocks[i].trim() : rawBlocks[i];
       if (block.trim() === '') continue; // Skip pure whitespace blocks
 
       const secHeaderMatch = block.trim().match(/^\[SECTION_HEADER:\s*([\s\S]+?)\]$/);
