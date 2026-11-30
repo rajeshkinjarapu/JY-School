@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Visual Card Question Paper Studio & Board-Exam A4 Paper Redesign (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** Question Paper Generator UI టీచర్లకు చాలా సులభంగా అర్థమయ్యేలా ఉండాలని, అలాగే ప్రింట్ అయ్యే క్వశ్చన్ పేపర్ కూడా చాలా అందంగా ప్రొఫెషనల్‌గా కనిపించాలని స్క్రీన్‌షాట్ చూపిస్తూ కోరారు.
+- **చేసిన పూర్తి అప్‌గ్రేడ్లు ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% యథాతథంగా ఉంచుతూ):**
+  1. **Visual Question Card Builder ([questionBlockCodec.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/questionBlockCodec.ts) & [QuestionCardItem.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/QuestionCardItem.tsx)):** రా మార్కప్ బదులు ప్రతి ప్రశ్నకు ప్రత్యేక Visual Card (`MCQ`, `Assertion & Reason`, `Fill in the Blanks`, `Short/Long Answer`, `(a) OR (b)`, `Match Table`, `Diagram / Case Study`) + 1-క్లిక్ `+ Add` బటన్లు + కావాలనుకుంటే `Bulk Text` స్విచ్.
+  2. **Board-Exam Publication A4 Paper Styling ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** `paperStyle="academic"` ద్వారా బోర్డర్‌డ్ ఇన్‌స్టిట్యూషనల్ హెడర్ (`Roll No` / `Sec` బాక్స్), షేడెడ్ ఎగ్జామ్ టైటిల్ బార్, షేడెడ్ `SECTION` బ్యానర్లు (`[Marks]`), `Note:`, మరియు `*** ALL THE BEST ***` ఫుటర్ జతచేశాము.
+  3. **Intuitive Clean Studio ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** అన్ని సెక్షన్లు కనిపించేలా wrapping pills, కాంపాక్ట్ `Edit Section` పానెల్, లైవ్ మార్క్స్ కౌంటర్, AI Auto-Build, Master Bank, Templates, Answer Key ప్రింట్ సిద్ధం చేశాము.
+
 ## చివరి సంభాషణ - Dynamic Question Paper Generator (80M / Board / Mixed / Navodaya) పూర్తి నిర్మాణం (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** [McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) ను అస్సలు ముట్టుకోకుండా, **Question Paper Generator** లోనే ఏ ప్యాటర్న్ అయినా (80M, 2M, 4M, 8M, MCQs, Fill in the Blanks, Assertion-Reason, Match, Diagram questions) తయారు చేసుకునేలా పూర్తిగా బిల్డ్ చేయాలని కోరారు.
 - **చేసిన మార్పులు (Backend + Frontend):**

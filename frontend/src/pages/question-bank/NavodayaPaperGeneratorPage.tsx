@@ -5,12 +5,12 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronLeft,
+  Code2,
   Copy,
   Database,
   FileText,
-  ImagePlus,
   Key,
-  Layers,
+  LayoutGrid,
   LayoutTemplate,
   Maximize,
   Plus,
@@ -18,6 +18,7 @@ import {
   Save,
   Search,
   Settings,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Upload,
@@ -34,12 +35,19 @@ import { api } from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import {
   BLUEPRINT_STARTERS,
-  QUESTION_SNIPPETS,
   SECTION_TYPE_META,
   calculatePaperTotalMarks,
   calculateSectionMarks,
 } from './academicPaperPresets';
 import type { BlueprintStarter, SectionTypeId } from './academicPaperPresets';
+import { QuestionCardItem } from './QuestionCardItem';
+import {
+  createEmptyQuestion,
+  inferQuestionKindFromSectionType,
+  parseContentToQuestionItems,
+  serializeQuestionItems,
+} from './questionBlockCodec';
+import type { QuestionItem, QuestionKind } from './questionBlockCodec';
 
 const SUBJECT_OPTIONS = [
   'Mathematics',
@@ -108,9 +116,7 @@ export const NavodayaPaperGeneratorPage = () => {
     () => localStorage.getItem('qpg_exam_time') || '3 Hours',
   );
   const [instructions, setInstructions] = useState<string>(
-    () =>
-      localStorage.getItem('qpg_exam_instructions') ||
-      BLUEPRINT_STARTERS[0].instructions,
+    () => localStorage.getItem('qpg_exam_instructions') || BLUEPRINT_STARTERS[0].instructions,
   );
   const [logoBase64, setLogoBase64] = useState<string>(
     () => localStorage.getItem('jy_school_logo') || '',
@@ -124,22 +130,20 @@ export const NavodayaPaperGeneratorPage = () => {
   const [showPageBorder, setShowPageBorder] = useState<boolean>(
     () => localStorage.getItem('qpg_show_border') === 'true',
   );
-  const [isDoubleColumn, setIsDoubleColumn] = useState(false);
 
-  // Dynamic Sections State (starts with 80M Board Mixed sample so user sees every capability immediately)
-  const [isSectionMode, setIsSectionMode] = useState(true);
+  // Dynamic Sections State
   const [sections, setSections] = useState<PaperSection[]>(() =>
     BLUEPRINT_STARTERS[0].sections.map((s) => ({ ...s })),
   );
   const [activeSectionId, setActiveSectionId] = useState<string>(
     BLUEPRINT_STARTERS[0].sections[0].id,
   );
-  const [simpleContent, setSimpleContent] = useState('');
+  const [editorViewMode, setEditorViewMode] = useState<'cards' | 'raw'>('cards');
+  const [showSectionProps, setShowSectionProps] = useState(false);
   const [answerKeyText, setAnswerKeyText] = useState('');
 
   // Inline / Floating Images
   const [inlineImages, setInlineImages] = useState<Record<string, FloatingImage>>({});
-  const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Blueprint & Modals State
   const [isBlueprintModalOpen, setIsBlueprintModalOpen] = useState(false);
@@ -183,18 +187,15 @@ export const NavodayaPaperGeneratorPage = () => {
   const [bankSearch, setBankSearch] = useState('');
   const [bankSubjectFilter, setBankSubjectFilter] = useState('ALL');
 
-  // Answer Key Drawer / Modal
+  // Answer Key Modal & Add Section Popover
   const [isAnswerKeyOpen, setIsAnswerKeyOpen] = useState(false);
-
-  // Add Section Quick Picker
   const [isAddSectionOpen, setIsAddSectionOpen] = useState(false);
 
   // UI Resizer & Zoom
-  const [previewZoom, setPreviewZoom] = useState(0.78);
-  const [leftWidth, setLeftWidth] = useState(50);
+  const [previewZoom, setPreviewZoom] = useState(0.76);
+  const [leftWidth, setLeftWidth] = useState(49);
   const isDragging = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const activeSection = useMemo(
     () => sections.find((s) => s.id === activeSectionId) || sections[0],
@@ -202,9 +203,35 @@ export const NavodayaPaperGeneratorPage = () => {
   );
 
   const computedTotalMarks = useMemo(
-    () => (isSectionMode ? calculatePaperTotalMarks(sections) : Number(maxMarks || 0)),
-    [isSectionMode, sections, maxMarks],
+    () => calculatePaperTotalMarks(sections),
+    [sections],
   );
+
+  const activeQuestionCards: QuestionItem[] = useMemo(() => {
+    if (!activeSection) return [];
+    const fallbackKind = inferQuestionKindFromSectionType(activeSection.sectionType);
+    return parseContentToQuestionItems(
+      activeSection.content,
+      fallbackKind,
+      activeSection.marksPerQuestion || '1',
+    );
+  }, [activeSection]);
+
+  // Compute starting question number for the active section (matches LiveLatexPreview!)
+  const activeSectionStartNum = useMemo(() => {
+    if (!activeSection || activeSection.numberingMode !== 'continue') return 1;
+    let count = 0;
+    for (const sec of sections) {
+      if (sec.id === activeSection.id) break;
+      const items = parseContentToQuestionItems(
+        sec.content,
+        inferQuestionKindFromSectionType(sec.sectionType),
+        sec.marksPerQuestion || '1',
+      );
+      count += items.length;
+    }
+    return count + 1;
+  }, [sections, activeSection]);
 
   // Fetch school logo automatically if none stored locally
   useEffect(() => {
@@ -215,9 +242,7 @@ export const NavodayaPaperGeneratorPage = () => {
         const s = res.data?.data ?? res.data;
         if (s?.logoUrl) setLogoBase64(s.logoUrl);
       })
-      .catch(() => {
-        // fallback to default /logo.png in LiveLatexPreview
-      });
+      .catch(() => {});
   }, [logoBase64]);
 
   // Split-pane drag listener
@@ -225,7 +250,7 @@ export const NavodayaPaperGeneratorPage = () => {
     const handleMouseMove = (e: MouseEvent) => {
       if (!isDragging.current) return;
       const pct = (e.clientX / window.innerWidth) * 100;
-      if (pct >= 28 && pct <= 72) setLeftWidth(pct);
+      if (pct >= 30 && pct <= 70) setLeftWidth(pct);
     };
     const handleMouseUp = () => {
       if (isDragging.current) {
@@ -260,7 +285,7 @@ export const NavodayaPaperGeneratorPage = () => {
             const arr = JSON.parse(loadedInst);
             if (Array.isArray(arr)) loadedInst = arr.join('\n');
           } catch {
-            // keep raw string
+            // keep string
           }
         }
         setInstructions(loadedInst);
@@ -274,10 +299,21 @@ export const NavodayaPaperGeneratorPage = () => {
             if (Array.isArray(parsed.sections) && parsed.sections.length > 0) {
               setSections(parsed.sections);
               setActiveSectionId(parsed.sections[0].id);
-              setIsSectionMode(true);
-            } else {
-              setSimpleContent(parsed.text || '');
-              setIsSectionMode(false);
+            } else if (parsed.text) {
+              setSections([
+                {
+                  id: 'sec-imported',
+                  name: 'SECTION - I',
+                  instructions: 'Answer all questions.',
+                  marksPerQuestion: '1',
+                  totalQuestions: '10',
+                  layout: '1-col',
+                  numberingMode: 'restart',
+                  marksMode: 'per-question',
+                  content: parsed.text,
+                },
+              ]);
+              setActiveSectionId('sec-imported');
             }
             if (parsed.inlineImages) setInlineImages(parsed.inlineImages);
             if (parsed.examClass) setExamClass(parsed.examClass);
@@ -291,9 +327,6 @@ export const NavodayaPaperGeneratorPage = () => {
           } catch (err) {
             console.error('Failed to parse BOARD_EXAM_JSON:', err);
           }
-        } else {
-          setSimpleContent(raw);
-          setIsSectionMode(false);
         }
         toast.success('Paper loaded!', { id: 'load-qpg' });
       } catch {
@@ -310,117 +343,53 @@ export const NavodayaPaperGeneratorPage = () => {
     );
   };
 
-  const getActiveText = () => (isSectionMode ? activeSection?.content || '' : simpleContent);
-
-  const setActiveText = (val: string) => {
-    if (isSectionMode && activeSection) {
-      updateActiveSection({ content: val });
-    } else {
-      setSimpleContent(val);
-    }
+  const commitQuestionCards = (cards: QuestionItem[]) => {
+    if (!activeSection) return;
+    const serialized = serializeQuestionItems(cards, activeSection.marksPerQuestion || '1');
+    updateActiveSection({ content: serialized });
   };
 
-  // Insert snippet or image tag at cursor inside active textarea
-  const insertAtCursor = (snippet: string, renumberIfQuestion = false) => {
-    const currentText = getActiveText();
-    let finalSnippet = snippet;
-
-    if (renumberIfQuestion && /^\d+\.\s/.test(snippet.trim())) {
-      let maxQ = 0;
-      for (const line of currentText.split('\n')) {
-        const m = line.match(/^(\d+)\.\s/);
-        if (m) {
-          const n = parseInt(m[1], 10);
-          if (n > maxQ) maxQ = n;
-        }
-      }
-      finalSnippet = snippet.replace(/^\d+\.\s/, `${maxQ + 1}. `);
-    }
-
-    const ta = textareaRef.current;
-    if (ta && document.activeElement === ta) {
-      const start = ta.selectionStart;
-      const end = ta.selectionEnd;
-      const prefix = start > 0 && !currentText.slice(0, start).endsWith('\n\n') ? '\n\n' : '';
-      const suffix = end < currentText.length && !currentText.slice(end).startsWith('\n') ? '\n' : '';
-      const next =
-        currentText.slice(0, start) + prefix + finalSnippet + suffix + currentText.slice(end);
-      setActiveText(next);
-      setTimeout(() => {
-        ta.focus();
-        const pos = start + prefix.length + finalSnippet.length;
-        ta.setSelectionRange(pos, pos);
-      }, 0);
-    } else {
-      const trimmed = currentText.trim();
-      setActiveText(trimmed ? `${trimmed}\n\n${finalSnippet}` : finalSnippet);
-    }
+  const handleAddVisualQuestion = (kind?: QuestionKind) => {
+    if (!activeSection) return;
+    const targetKind = kind || inferQuestionKindFromSectionType(activeSection.sectionType);
+    const newQ = createEmptyQuestion(targetKind, activeSection.marksPerQuestion || '1');
+    commitQuestionCards([...activeQuestionCards, newQ]);
   };
 
-  const generateImageId = () => `img_${Math.random().toString(36).substring(2, 8)}`;
+  const handleUpdateCard = (idx: number, updated: QuestionItem) => {
+    const next = [...activeQuestionCards];
+    next[idx] = updated;
+    commitQuestionCards(next);
+  };
 
-  const insertInlineDiagram = (dataUrl: string) => {
-    const id = generateImageId();
+  const handleMoveCard = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= activeQuestionCards.length) return;
+    const next = [...activeQuestionCards];
+    const [moved] = next.splice(idx, 1);
+    next.splice(target, 0, moved);
+    commitQuestionCards(next);
+  };
+
+  const handleDeleteCard = (idx: number) => {
+    const next = activeQuestionCards.filter((_, i) => i !== idx);
+    commitQuestionCards(next);
+  };
+
+  const handleAttachDiagramToCard = (idx: number, dataUrl: string) => {
+    const id = `img_${Math.random().toString(36).substring(2, 8)}`;
     setInlineImages((prev) => ({
       ...prev,
       [id]: { dataUrl, x: 60, y: 80, width: 220, height: 160 },
     }));
-    insertAtCursor(`[IMAGE:${id}|medium|center]`, false);
-    toast.success('Diagram inserted into question! (Adjust size tag if needed)');
-  };
-
-  const handleEditorPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const items = e.clipboardData.items;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.indexOf('image') !== -1) {
-        e.preventDefault();
-        const blob = items[i].getAsFile();
-        if (blob) {
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            const dataUrl = ev.target?.result as string;
-            if (dataUrl) insertInlineDiagram(dataUrl);
-          };
-          reader.readAsDataURL(blob);
-        }
-        return;
-      }
-    }
-  };
-
-  const handleImageUploadForEditor = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file (JPG/PNG).');
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('Image too large! Max 10MB.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = ev.target?.result as string;
-      if (dataUrl) insertInlineDiagram(dataUrl);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
-
-  const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const target = e.currentTarget;
-      const start = target.selectionStart;
-      const end = target.selectionEnd;
-      const val = getActiveText();
-      const next = val.substring(0, start) + '    ' + val.substring(end);
-      setActiveText(next);
-      setTimeout(() => {
-        target.selectionStart = target.selectionEnd = start + 4;
-      }, 0);
-    }
+    const current = activeQuestionCards[idx];
+    handleUpdateCard(idx, {
+      ...current,
+      imageId: id,
+      imageSize: current.imageSize || 'medium',
+      diagramNote: undefined,
+    });
+    toast.success('Diagram attached to question!');
   };
 
   const handleAddSection = (typeId: SectionTypeId) => {
@@ -444,7 +413,7 @@ export const NavodayaPaperGeneratorPage = () => {
     setSections((prev) => [...prev, newSec]);
     setActiveSectionId(newId);
     setIsAddSectionOpen(false);
-    toast.success(`Added ${meta.label} section!`);
+    toast.success(`Added ${meta.label}!`);
   };
 
   const handleMoveSection = (index: number, direction: -1 | 1) => {
@@ -458,11 +427,7 @@ export const NavodayaPaperGeneratorPage = () => {
 
   const handleDuplicateSection = (sec: PaperSection) => {
     const newId = `sec-${Date.now()}`;
-    const copy: PaperSection = {
-      ...sec,
-      id: newId,
-      name: `${sec.name} (Copy)`,
-    };
+    const copy: PaperSection = { ...sec, id: newId, name: `${sec.name} (Copy)` };
     setSections((prev) => [...prev, copy]);
     setActiveSectionId(newId);
     toast.success('Section duplicated!');
@@ -485,9 +450,8 @@ export const NavodayaPaperGeneratorPage = () => {
     setInstructions(bp.instructions);
     setSections(clonedSections);
     setActiveSectionId(clonedSections[0]?.id || '');
-    setIsSectionMode(true);
     setIsBlueprintModalOpen(false);
-    toast.success(`Applied blueprint: ${bp.name}`);
+    toast.success(`Loaded template: ${bp.name}`);
   };
 
   const handleSaveCustomBlueprint = () => {
@@ -510,18 +474,19 @@ export const NavodayaPaperGeneratorPage = () => {
     setCustomBlueprints(next);
     localStorage.setItem(CUSTOM_BLUEPRINTS_KEY, JSON.stringify(next));
     setNewBlueprintName('');
-    toast.success(`Saved blueprint "${trimmed}" for future exams!`);
+    toast.success(`Saved "${trimmed}" blueprint!`);
   };
 
   const handleDeleteCustomBlueprint = (id: string) => {
     const next = customBlueprints.filter((b) => b.id !== id);
     setCustomBlueprints(next);
     localStorage.setItem(CUSTOM_BLUEPRINTS_KEY, JSON.stringify(next));
-    toast.success('Blueprint removed.');
+    toast.success('Blueprint deleted.');
   };
 
-  const autoFormatText = () => {
-    const lines = getActiveText().split('\n');
+  const autoFormatRawText = () => {
+    if (!activeSection) return;
+    const lines = activeSection.content.split('\n');
     const formatted: string[] = [];
     for (let i = 0; i < lines.length; i++) {
       let line = lines[i].trim();
@@ -544,11 +509,10 @@ export const NavodayaPaperGeneratorPage = () => {
       }
       formatted.push(line);
     }
-    setActiveText(formatted.join('\n'));
-    toast.success('Auto-formatted active section!');
+    updateActiveSection({ content: formatted.join('\n') });
+    toast.success('Formatted section questions!');
   };
 
-  // Print A4 Paper cleanly
   const handlePrintElement = (elementId: string, docTitle: string) => {
     const paperEl = document.getElementById(elementId);
     if (!paperEl) {
@@ -625,14 +589,12 @@ export const NavodayaPaperGeneratorPage = () => {
     }, 500);
   };
 
-  // Serialize & Save paper
   const serializePaperContent = (): string => {
     const payload = {
-      sections: isSectionMode ? sections : undefined,
+      sections,
       inlineImages,
-      text: !isSectionMode ? simpleContent : undefined,
       examClass,
-      maxMarks: isSectionMode ? String(computedTotalMarks || maxMarks) : maxMarks,
+      maxMarks: String(computedTotalMarks || maxMarks),
       answerKey: answerKeyText,
       fontSize,
       questionSpacing,
@@ -679,7 +641,7 @@ export const NavodayaPaperGeneratorPage = () => {
     }
   };
 
-  // AI File / Paste Handlers
+  // AI handlers
   const handleAiPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const items = e.clipboardData.items;
     for (let i = 0; i < items.length; i++) {
@@ -732,17 +694,18 @@ export const NavodayaPaperGeneratorPage = () => {
           toast.error('No questions found in document.', { id: toastId });
           return;
         }
-        let block = '';
-        questions.forEach((q: any, idx: number) => {
-          block += `${idx + 1}. ${q.questionText}\n`;
-          if (q.optionA) block += `(A) ${q.optionA}\n`;
-          if (q.optionB) block += `(B) ${q.optionB}\n`;
-          if (q.optionC) block += `(C) ${q.optionC}\n`;
-          if (q.optionD) block += `(D) ${q.optionD}\n`;
-          block += '\n';
-        });
-        insertAtCursor(block.trim(), true);
-        toast.success(`Inserted ${questions.length} questions from Word file!`, { id: toastId });
+        const extractedCards: QuestionItem[] = questions.map((q: any, idx: number) => ({
+          id: `docx_${Date.now()}_${idx}`,
+          kind: q.optionA ? 'MCQ' : 'DESCRIPTIVE',
+          marks: String(q.marks || activeSection?.marksPerQuestion || '1'),
+          text: q.questionText || '',
+          optionA: q.optionA || undefined,
+          optionB: q.optionB || undefined,
+          optionC: q.optionC || undefined,
+          optionD: q.optionD || undefined,
+        }));
+        commitQuestionCards([...activeQuestionCards, ...extractedCards]);
+        toast.success(`Inserted ${extractedCards.length} questions from Word!`, { id: toastId });
         setIsAiModalOpen(false);
       } catch (err: any) {
         toast.error(err?.response?.data?.message || 'DOCX extraction failed.', { id: toastId });
@@ -769,7 +732,7 @@ export const NavodayaPaperGeneratorPage = () => {
       setAiImageBase64(base64);
       setAiImageMimeType(mime);
       setAiSourceType('text');
-      toast.success(`${file.name} attached for AI analysis!`);
+      toast.success(`${file.name} attached for AI!`);
     };
     reader.readAsDataURL(file);
   };
@@ -784,14 +747,14 @@ export const NavodayaPaperGeneratorPage = () => {
 
   const handleAiGenerate = async () => {
     if (!aiInput.trim() && !aiInstructions.trim() && !aiImageBase64 && !aiUseExistingBlueprint) {
-      toast.error('Please enter syllabus/pattern details or attach an image.');
+      toast.error('Please enter syllabus/topics or attach an image.');
       return;
     }
 
     setIsGenerating(true);
     toast.loading(
       aiMode === 'auto-blueprint'
-        ? 'AI is crafting your complete multi-section paper & marking scheme...'
+        ? 'AI is creating your full multi-section question paper...'
         : `AI is generating questions for ${activeSection?.name || 'section'}...`,
       { id: 'ai-qpg' },
     );
@@ -808,7 +771,7 @@ export const NavodayaPaperGeneratorPage = () => {
         apiKey: getSelectedApiKey(),
       };
 
-      if (aiMode === 'auto-blueprint' && aiUseExistingBlueprint && isSectionMode) {
+      if (aiMode === 'auto-blueprint' && aiUseExistingBlueprint) {
         payload.sectionsBlueprint = sections.map((s) => ({
           name: s.name,
           sectionType: s.sectionType || 'MIXED',
@@ -845,8 +808,8 @@ export const NavodayaPaperGeneratorPage = () => {
       if (aiMode === 'active-section') {
         const nextText = (data.content || '').trim();
         if (!nextText) throw new Error('AI returned empty section content.');
-        const current = getActiveText().trim();
-        setActiveText(current ? `${current}\n\n${nextText}` : nextText);
+        const current = (activeSection?.content || '').trim();
+        updateActiveSection({ content: current ? `${current}\n\n${nextText}` : nextText });
         if (data.answerKey) {
           setAnswerKeyText((prev) =>
             prev ? `${prev}\n\n--- ${activeSection?.name} ---\n${data.answerKey}` : data.answerKey,
@@ -866,14 +829,13 @@ export const NavodayaPaperGeneratorPage = () => {
           totalQuestions: String(s.totalQuestions || '5'),
           attemptCount: String(s.attemptCount || s.totalQuestions || '5'),
           layout: s.layout === '2-col' ? '2-col' : '1-col',
-          numberingMode: s.numberingMode === 'restart' && idx === 0 ? 'restart' : s.numberingMode || 'continue',
+          numberingMode: idx === 0 ? 'restart' : s.numberingMode || 'continue',
           marksMode: s.marksMode || 'uniform',
           content: s.content || '',
         }));
 
         setSections(generatedSections);
         setActiveSectionId(generatedSections[0].id);
-        setIsSectionMode(true);
         if (data.examName) setExamName(data.examName);
         if (data.maxMarks) setMaxMarks(String(data.maxMarks));
         if (data.time) setTime(data.time);
@@ -926,19 +888,23 @@ export const NavodayaPaperGeneratorPage = () => {
         optionsObj = q.options;
       }
     }
-    const marksTag = q.marks ? ` [MARKS:${q.marks}]` : '';
-    let formatted = `1. ${q.questionText || ''}${marksTag}`;
     const optA = q.optionA || optionsObj.A || optionsObj.a;
     const optB = q.optionB || optionsObj.B || optionsObj.b;
     const optC = q.optionC || optionsObj.C || optionsObj.c;
     const optD = q.optionD || optionsObj.D || optionsObj.d;
-    if (optA) formatted += `\n(A) ${optA}`;
-    if (optB) formatted += `\n(B) ${optB}`;
-    if (optC) formatted += `\n(C) ${optC}`;
-    if (optD) formatted += `\n(D) ${optD}`;
 
-    insertAtCursor(formatted, true);
-    toast.success('Question inserted into active section!');
+    const card: QuestionItem = {
+      id: `bank_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      kind: optA && optB ? 'MCQ' : 'DESCRIPTIVE',
+      marks: String(q.marks || activeSection?.marksPerQuestion || '1'),
+      text: q.questionText || '',
+      optionA: optA,
+      optionB: optB,
+      optionC: optC,
+      optionD: optD,
+    };
+    commitQuestionCards([...activeQuestionCards, card]);
+    toast.success('Added question to section!');
   };
 
   const filteredBankQuestions = useMemo(() => {
@@ -957,7 +923,7 @@ export const NavodayaPaperGeneratorPage = () => {
   }, [bankQuestions, bankSubjectFilter, bankSearch]);
 
   const marksTarget = Number(maxMarks || 0);
-  const marksMatched = isSectionMode && marksTarget > 0 && computedTotalMarks === marksTarget;
+  const marksMatched = marksTarget > 0 && computedTotalMarks === marksTarget;
 
   return (
     <div
@@ -970,21 +936,18 @@ export const NavodayaPaperGeneratorPage = () => {
         icon={<FileText className="w-5 h-5 text-white" />}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            {/* Live Total Marks Counter */}
-            {isSectionMode && (
-              <div
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border shadow-sm ${
-                  marksMatched
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-amber-50 text-amber-800 border-amber-200'
-                }`}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>
-                  Marks: {computedTotalMarks} / {maxMarks || '?'}
-                </span>
-              </div>
-            )}
+            <div
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border shadow-sm ${
+                marksMatched
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>
+                Total: {computedTotalMarks} / {maxMarks || '?'} Marks
+              </span>
+            </div>
 
             <button
               type="button"
@@ -992,7 +955,7 @@ export const NavodayaPaperGeneratorPage = () => {
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold backdrop-blur-sm transition-all cursor-pointer"
             >
               <LayoutTemplate className="w-4 h-4" />
-              <span>Blueprints</span>
+              <span>Templates ({sections.length})</span>
             </button>
 
             <button
@@ -1001,14 +964,14 @@ export const NavodayaPaperGeneratorPage = () => {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#5B21B6] hover:bg-[#F5F3FF] text-xs font-extrabold shadow-md transition-all cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
-              <span>AI Paper Builder</span>
+              <span>AI Auto-Build</span>
             </button>
           </div>
         }
       />
 
-      {/* Secondary Light Toolbar */}
-      <div className="bg-white border-b border-[#DDD7F3] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 print:hidden shadow-sm z-10">
+      {/* Clean Action Bar */}
+      <div className="bg-white border-b border-[#DDD7F3] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 print:hidden shadow-sm z-10">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -1019,7 +982,6 @@ export const NavodayaPaperGeneratorPage = () => {
             <ChevronLeft className="w-4 h-4" />
           </button>
 
-          {/* Quick Exam Meta Chips */}
           <select
             value={examClass}
             onChange={(e) => {
@@ -1051,7 +1013,7 @@ export const NavodayaPaperGeneratorPage = () => {
           </select>
 
           <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-slate-200 bg-[#F8FAFC] text-xs">
-            <span className="text-slate-400 font-bold">Target:</span>
+            <span className="text-slate-400 font-bold">Max:</span>
             <input
               type="text"
               value={maxMarks}
@@ -1059,8 +1021,7 @@ export const NavodayaPaperGeneratorPage = () => {
                 setMaxMarks(e.target.value);
                 localStorage.setItem('qpg_max_marks', e.target.value);
               }}
-              className="w-10 bg-transparent font-extrabold text-indigo-700 text-center focus:outline-none"
-              title="Target Max Marks (e.g. 80)"
+              className="w-9 bg-transparent font-extrabold text-indigo-700 text-center focus:outline-none"
             />
             <span className="text-slate-500 font-bold">M</span>
           </div>
@@ -1070,7 +1031,7 @@ export const NavodayaPaperGeneratorPage = () => {
           <button
             type="button"
             onClick={openMasterBank}
-            className="px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Database className="w-3.5 h-3.5" />
             <span>Master Bank</span>
@@ -1079,7 +1040,7 @@ export const NavodayaPaperGeneratorPage = () => {
           <button
             type="button"
             onClick={() => setIsAnswerKeyOpen(true)}
-            className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Key className="w-3.5 h-3.5" />
             <span>Answer Key</span>
@@ -1088,7 +1049,7 @@ export const NavodayaPaperGeneratorPage = () => {
           <button
             type="button"
             onClick={() => navigate('/question-bank/saved-papers')}
-            className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-all flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+            className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <BookOpen className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Saved</span>
@@ -1097,17 +1058,17 @@ export const NavodayaPaperGeneratorPage = () => {
           <button
             type="button"
             onClick={() => setIsSettingsOpen(true)}
-            className="px-3 py-1.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Settings className="w-3.5 h-3.5" />
-            <span>Settings</span>
+            <span>Paper Setup</span>
           </button>
 
           <button
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-60 shadow-sm cursor-pointer"
+            className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 text-xs font-bold flex items-center gap-1.5 disabled:opacity-60 shadow-sm cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{isSaving ? 'Saving...' : paperId ? 'Update' : 'Save'}</span>
@@ -1116,7 +1077,7 @@ export const NavodayaPaperGeneratorPage = () => {
           <button
             type="button"
             onClick={() => handlePrintElement('a4-preview-paper', `${examName} - ${examSubject}`)}
-            className="px-3.5 py-1.5 bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white rounded-xl hover:shadow-md text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-1.5 bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white rounded-xl hover:shadow-md text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Print A4</span>
@@ -1124,208 +1085,230 @@ export const NavodayaPaperGeneratorPage = () => {
         </div>
       </div>
 
-      {/* Main Split Workspace */}
+      {/* Main Workspace */}
       <div className="flex-1 flex overflow-hidden print:overflow-visible h-[calc(100vh-132px)] print:h-auto print:block">
-        {/* Left Pane: Dynamic Section Builder & Editor */}
+        {/* Left Pane: Visual Paper Builder */}
         <div
           style={{ width: `${leftWidth}%` }}
-          className="p-4 overflow-y-auto border-r border-slate-200 bg-white print:hidden custom-scrollbar flex flex-col gap-3"
+          className="p-4 overflow-y-auto border-r border-slate-200 bg-[#F8FAFC] print:hidden custom-scrollbar flex flex-col gap-3"
         >
-          {/* Mode Toggle + Quick Utilities */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-indigo-600" />
-              <span className="text-sm font-extrabold text-slate-800">
-                {isSectionMode ? 'Dynamic Sections' : 'Simple Single-Block Mode'}
+          {/* Wrapping Section Pills (All Sections Always Visible!) */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                Paper Sections ({sections.length})
               </span>
-              <button
-                type="button"
-                onClick={() => setIsSectionMode(!isSectionMode)}
-                className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition-colors cursor-pointer"
-              >
-                {isSectionMode ? 'Switch to Simple Mode' : 'Switch to Dynamic Sections'}
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsAddSectionOpen(!isAddSectionOpen)}
+                  className="px-3 py-1 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Section</span>
+                </button>
+
+                {isAddSectionOpen && (
+                  <div className="absolute right-0 mt-1.5 w-64 bg-white rounded-2xl border border-slate-200 shadow-xl p-2 z-50 space-y-1">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-2 py-1">
+                      Select Section Type
+                    </div>
+                    {(Object.keys(SECTION_TYPE_META) as SectionTypeId[]).map((tid) => {
+                      const meta = SECTION_TYPE_META[tid];
+                      return (
+                        <button
+                          key={tid}
+                          type="button"
+                          onClick={() => handleAddSection(tid)}
+                          className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-indigo-50 text-xs font-bold text-slate-700 flex items-center justify-between cursor-pointer"
+                        >
+                          <span>{meta.label}</span>
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] border ${meta.badgeClass}`}>
+                            {meta.defaultMarks}M
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <input
-                type="file"
-                ref={imageInputRef}
-                accept="image/*"
-                onChange={handleImageUploadForEditor}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => imageInputRef.current?.click()}
-                className="px-2.5 py-1.5 bg-fuchsia-50 text-fuchsia-700 text-xs font-bold rounded-lg hover:bg-fuchsia-100 flex items-center gap-1 border border-fuchsia-200 cursor-pointer"
-              >
-                <ImagePlus className="w-3.5 h-3.5" />
-                <span>Insert Diagram</span>
-              </button>
-              <button
-                type="button"
-                onClick={autoFormatText}
-                className="px-2.5 py-1.5 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-lg hover:bg-indigo-100 flex items-center gap-1 border border-indigo-200 cursor-pointer"
-              >
-                <Wand2 className="w-3.5 h-3.5" />
-                <span>Auto-Format</span>
-              </button>
+            <div className="flex flex-wrap gap-1.5">
+              {sections.map((sec, idx) => {
+                const secMarks = calculateSectionMarks(sec);
+                const isActive = sec.id === activeSection?.id;
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => setActiveSectionId(sec.id)}
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
+                      isActive
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-800 ring-2 ring-indigo-500/15'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="truncate max-w-[165px]">
+                      {sec.name || `Section ${idx + 1}`}
+                    </span>
+                    {secMarks > 0 && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
+                          isActive
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-white text-slate-700 border border-slate-200'
+                        }`}
+                      >
+                        {secMarks}M
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {isSectionMode ? (
-            <div className="flex flex-col flex-1 gap-3 min-h-0">
-              {/* Section Tabs Bar */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 custom-scrollbar">
-                {sections.map((sec, idx) => {
-                  const secMarks = calculateSectionMarks(sec);
-                  const isActive = sec.id === activeSection?.id;
-                  return (
-                    <button
-                      key={sec.id}
-                      type="button"
-                      onClick={() => setActiveSectionId(sec.id)}
-                      className={`px-3 py-1.5 whitespace-nowrap rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
-                        isActive
-                          ? 'border-indigo-500 bg-indigo-50 text-indigo-800 shadow-sm'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span>{sec.name || `Sec ${idx + 1}`}</span>
-                      {secMarks > 0 && (
-                        <span
-                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
-                            isActive ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 border border-slate-200'
-                          }`}
-                        >
-                          {secMarks}M
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+          {/* Active Section Compact Header + Collapsible Settings */}
+          {activeSection && (
+            <div className="bg-white rounded-2xl border border-indigo-200/80 p-3 shadow-sm space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-extrabold text-indigo-950 truncate">
+                    {activeSection.name}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500 truncate">
+                    {activeQuestionCards.length} question(s) added •{' '}
+                    {activeSection.layout === '2-col' ? '2-Column' : '1-Column'} •{' '}
+                    {calculateSectionMarks(activeSection)} Marks
+                  </div>
+                </div>
 
-                {/* + Add Section Dropdown */}
-                <div className="relative">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setIsAddSectionOpen(!isAddSectionOpen)}
-                    className="px-3 py-1.5 whitespace-nowrap rounded-xl text-xs font-extrabold border-2 border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/40 hover:bg-indigo-50 transition-all flex items-center gap-1 cursor-pointer"
+                    onClick={() =>
+                      updateActiveSection({
+                        layout: activeSection.layout === '2-col' ? '1-col' : '2-col',
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"
+                    title="Toggle 1-Column / 2-Column layout for this section"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Section</span>
+                    {activeSection.layout === '2-col' ? '2-Col' : '1-Col'}
                   </button>
-                  {isAddSectionOpen && (
-                    <div className="absolute left-0 mt-1.5 w-60 bg-white rounded-2xl border border-slate-200 shadow-xl p-2 z-50 space-y-1">
-                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-2 py-1">
-                        Choose Section Type
-                      </div>
-                      {(Object.keys(SECTION_TYPE_META) as SectionTypeId[]).map((tid) => {
-                        const meta = SECTION_TYPE_META[tid];
-                        return (
-                          <button
-                            key={tid}
-                            type="button"
-                            onClick={() => handleAddSection(tid)}
-                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-indigo-50 text-xs font-bold text-slate-700 flex items-center justify-between cursor-pointer"
-                          >
-                            <span>{meta.label}</span>
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] border ${meta.badgeClass}`}>
-                              {meta.defaultMarks}M
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowSectionProps(!showSectionProps)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border flex items-center gap-1 cursor-pointer ${
+                      showSectionProps
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3 h-3" />
+                    <span>Edit Section</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditorViewMode(editorViewMode === 'cards' ? 'raw' : 'cards')
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    title="Switch between Visual Cards and Bulk Text mode"
+                  >
+                    {editorViewMode === 'cards' ? (
+                      <>
+                        <Code2 className="w-3 h-3" />
+                        <span>Bulk Text</span>
+                      </>
+                    ) : (
+                      <>
+                        <LayoutGrid className="w-3 h-3" />
+                        <span>Visual Cards</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
 
-              {/* Active Section Properties Card */}
-              {activeSection && (
-                <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-3 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
-                      <input
-                        type="text"
-                        value={activeSection.name}
-                        onChange={(e) => updateActiveSection({ name: e.target.value })}
-                        className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-extrabold text-slate-800 focus:outline-none focus:border-indigo-500"
-                        placeholder="Section Name (e.g. SECTION - A)"
-                      />
-                    </div>
-
-                    {/* Section Order & Actions */}
-                    <div className="flex items-center gap-1">
-                      {(() => {
-                        const idx = sections.findIndex((s) => s.id === activeSection.id);
-                        return (
-                          <>
-                            <button
-                              type="button"
-                              disabled={idx <= 0}
-                              onClick={() => handleMoveSection(idx, -1)}
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
-                              title="Move Section Left / Up"
-                            >
-                              <ArrowLeft className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === sections.length - 1}
-                              onClick={() => handleMoveSection(idx, 1)}
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
-                              title="Move Section Right / Down"
-                            >
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        );
-                      })()}
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicateSection(activeSection)}
-                        className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
-                        title="Duplicate Section"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (sections.length <= 1) {
-                            toast.error('At least one section is required.');
-                            return;
-                          }
-                          if (window.confirm(`Delete "${activeSection.name}"?`)) {
-                            const next = sections.filter((s) => s.id !== activeSection.id);
-                            setSections(next);
-                            setActiveSectionId(next[0].id);
-                          }
-                        }}
-                        className="p-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        title="Delete Section"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+              {showSectionProps && (
+                <div className="pt-2.5 border-t border-slate-100 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={activeSection.name}
+                      onChange={(e) => updateActiveSection({ name: e.target.value })}
+                      className="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800"
+                      placeholder="Section Title"
+                    />
+                    {(() => {
+                      const idx = sections.findIndex((s) => s.id === activeSection.id);
+                      return (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={idx <= 0}
+                            onClick={() => handleMoveSection(idx, -1)}
+                            className="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
+                            title="Move Section Earlier"
+                          >
+                            <ArrowLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === sections.length - 1}
+                            onClick={() => handleMoveSection(idx, 1)}
+                            className="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
+                            title="Move Section Later"
+                          >
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicateSection(activeSection)}
+                            className="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
+                            title="Duplicate Section"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (sections.length <= 1) {
+                                toast.error('At least one section is required.');
+                                return;
+                              }
+                              if (window.confirm(`Delete "${activeSection.name}"?`)) {
+                                const next = sections.filter((s) => s.id !== activeSection.id);
+                                setSections(next);
+                                setActiveSectionId(next[0].id);
+                              }
+                            }}
+                            className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                            title="Delete Section"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </div>
 
-                  {/* Section Type, Layout, Numbering, Marks Formula */}
-                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
                     <div className="sm:col-span-2">
                       <label className="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">
-                        Type
+                        Default Question Type
                       </label>
                       <select
                         value={activeSection.sectionType || 'MIXED'}
                         onChange={(e) => {
                           const t = e.target.value as SectionTypeId;
-                          const m = SECTION_TYPE_META[t];
                           updateActiveSection({
                             sectionType: t,
-                            layout: m.defaultLayout,
+                            layout: SECTION_TYPE_META[t].defaultLayout,
                           });
                         }}
                         className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700"
@@ -1335,24 +1318,6 @@ export const NavodayaPaperGeneratorPage = () => {
                             {SECTION_TYPE_META[tid].label}
                           </option>
                         ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">
-                        Columns
-                      </label>
-                      <select
-                        value={activeSection.layout || '1-col'}
-                        onChange={(e) =>
-                          updateActiveSection({
-                            layout: e.target.value as '1-col' | '2-col' | 'inherit',
-                          })
-                        }
-                        className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700"
-                      >
-                        <option value="1-col">1-Column</option>
-                        <option value="2-col">2-Column</option>
                       </select>
                     </div>
 
@@ -1369,7 +1334,7 @@ export const NavodayaPaperGeneratorPage = () => {
                         }
                         className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700"
                       >
-                        <option value="restart">Restart (1..)</option>
+                        <option value="restart">Start 1, 2..</option>
                         <option value="continue">Continue</option>
                       </select>
                     </div>
@@ -1383,7 +1348,6 @@ export const NavodayaPaperGeneratorPage = () => {
                         value={activeSection.attemptCount ?? activeSection.totalQuestions}
                         onChange={(e) => updateActiveSection({ attemptCount: e.target.value })}
                         className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800"
-                        placeholder="e.g. 5"
                       />
                     </div>
 
@@ -1396,70 +1360,176 @@ export const NavodayaPaperGeneratorPage = () => {
                         value={activeSection.marksPerQuestion}
                         onChange={(e) => updateActiveSection({ marksPerQuestion: e.target.value })}
                         className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800"
-                        placeholder="e.g. 4"
                       />
                     </div>
                   </div>
 
-                  {/* Marks Calculation Mode & Section Instructions */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
-                    <div>
-                      <select
-                        value={activeSection.marksMode || 'uniform'}
-                        onChange={(e) =>
-                          updateActiveSection({
-                            marksMode: e.target.value as 'uniform' | 'per-question' | 'none',
-                          })
-                        }
-                        className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-indigo-700"
-                      >
-                        <option value="uniform">Marks: Attempt × Marks/Q</option>
-                        <option value="per-question">Marks: Sum [MARKS:X] tags</option>
-                        <option value="none">Marks: Hidden</option>
-                      </select>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <input
-                        type="text"
-                        value={activeSection.instructions}
-                        onChange={(e) => updateActiveSection({ instructions: e.target.value })}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700"
-                        placeholder="Section instructions (e.g. Answer any 5 of 6 questions...)"
-                      />
-                    </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <select
+                      value={activeSection.marksMode || 'uniform'}
+                      onChange={(e) =>
+                        updateActiveSection({
+                          marksMode: e.target.value as 'uniform' | 'per-question' | 'none',
+                        })
+                      }
+                      className="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-indigo-700"
+                    >
+                      <option value="uniform">Marks: Attempt × Marks/Q</option>
+                      <option value="per-question">Marks: Sum Each Card</option>
+                      <option value="none">Marks: Hidden</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={activeSection.instructions}
+                      onChange={(e) => updateActiveSection({ instructions: e.target.value })}
+                      className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700"
+                      placeholder="Section Note / Instructions..."
+                    />
                   </div>
                 </div>
               )}
             </div>
+          )}
+
+          {/* VISUAL QUESTION CARDS OR BULK RAW MODE */}
+          {activeSection && editorViewMode === 'cards' ? (
+            <div className="space-y-3 pb-10">
+              {activeQuestionCards.length === 0 ? (
+                <div className="bg-white rounded-2xl border-2 border-dashed border-indigo-200 p-6 text-center space-y-3">
+                  <div className="text-sm font-extrabold text-slate-700">
+                    No questions in {activeSection.name} yet
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Click any button below to add your first question visually, or let AI build this section:
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleAddVisualQuestion('MCQ')}
+                      className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer"
+                    >
+                      + MCQ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddVisualQuestion('ASSERTION_REASON')}
+                      className="px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs font-bold cursor-pointer"
+                    >
+                      + Assertion &amp; Reason
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddVisualQuestion('FILL_BLANKS')}
+                      className="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold cursor-pointer"
+                    >
+                      + Fill Blank
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddVisualQuestion('DESCRIPTIVE')}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer"
+                    >
+                      + 2M / 4M Question
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddVisualQuestion('CHOICE_OR')}
+                      className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer"
+                    >
+                      + 8M (a OR b)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddVisualQuestion('DIAGRAM')}
+                      className="px-3 py-1.5 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 text-xs font-bold cursor-pointer"
+                    >
+                      + Diagram Question
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddVisualQuestion('MATCH')}
+                      className="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold cursor-pointer"
+                    >
+                      + Match Table
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                activeQuestionCards.map((card, idx) => (
+                  <QuestionCardItem
+                    key={card.id}
+                    item={card}
+                    displayNumber={activeSectionStartNum + idx}
+                    index={idx}
+                    total={activeQuestionCards.length}
+                    inlineImages={inlineImages}
+                    onChange={(updated) => handleUpdateCard(idx, updated)}
+                    onMove={(dir) => handleMoveCard(idx, dir)}
+                    onDelete={() => handleDeleteCard(idx)}
+                    onAttachImage={(dataUrl) => handleAttachDiagramToCard(idx, dataUrl)}
+                  />
+                ))
+              )}
+
+              {/* Quick Add Bottom Bar */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleAddVisualQuestion()}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white text-xs font-extrabold shadow-sm hover:shadow-md flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>
+                    Add {SECTION_TYPE_META[(activeSection.sectionType as SectionTypeId) || 'MIXED']?.shortLabel || 'Question'}
+                  </span>
+                </button>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { k: 'MCQ', label: '+ MCQ' },
+                      { k: 'ASSERTION_REASON', label: '+ A&R' },
+                      { k: 'FILL_BLANKS', label: '+ Blank' },
+                      { k: 'DESCRIPTIVE', label: '+ Descriptive' },
+                      { k: 'CHOICE_OR', label: '+ (OR)' },
+                      { k: 'MATCH', label: '+ Match' },
+                      { k: 'DIAGRAM', label: '+ Diagram' },
+                    ] as { k: QuestionKind; label: string }[]
+                  ).map((btn) => (
+                    <button
+                      key={btn.k}
+                      type="button"
+                      onClick={() => handleAddVisualQuestion(btn.k)}
+                      className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      {btn.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : activeSection ? (
+            <div className="flex-1 flex flex-col gap-2">
+              <div className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-900">
+                <span className="font-semibold">
+                  Bulk Text Mode — Paste 10–20 questions at once, then click Visual Cards to edit individually.
+                </span>
+                <button
+                  type="button"
+                  onClick={autoFormatRawText}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Wand2 className="w-3 h-3" /> Auto-Format
+                </button>
+              </div>
+              <textarea
+                value={activeSection.content}
+                onChange={(e) => updateActiveSection({ content: e.target.value })}
+                className="flex-1 w-full rounded-2xl border border-slate-200 bg-white p-4 font-mono text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-indigo-500 min-h-[340px]"
+                placeholder="Paste raw questions here..."
+              />
+            </div>
           ) : null}
-
-          {/* 1-Click Question Template Insertion Bar */}
-          <div className="flex flex-wrap items-center gap-1.5 py-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mr-1">
-              Insert:
-            </span>
-            {Object.entries(QUESTION_SNIPPETS).map(([key, item]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => insertAtCursor(item.snippet, key !== 'OR_LINE')}
-                className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 text-[11px] font-bold transition-colors cursor-pointer"
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Question Content Textarea */}
-          <textarea
-            ref={textareaRef}
-            value={getActiveText()}
-            onChange={(e) => setActiveText(e.target.value)}
-            onPaste={handleEditorPaste}
-            onKeyDown={handleEditorKeyDown}
-            className="flex-1 w-full rounded-xl border border-slate-200 bg-[#F8FAFC] focus:bg-white p-4 font-mono text-xs sm:text-sm leading-relaxed focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none resize-none min-h-[280px]"
-            placeholder="Type or insert questions here. Use Ctrl+V to paste a diagram image directly, [MARKS:4] for marks badge, [OR] for internal choice, ___ for blanks, or Left | Right for Match tables."
-          />
         </div>
 
         {/* Resizer Handle */}
@@ -1473,14 +1543,14 @@ export const NavodayaPaperGeneratorPage = () => {
           title="Drag to resize Editor / Preview"
         />
 
-        {/* Right Pane: Live A4 Preview */}
+        {/* Right Pane: Publication-Grade A4 Preview */}
         <div
           style={{ width: `${100 - leftWidth}%` }}
-          className="overflow-y-auto bg-[#EDF1F7] print:w-full print:bg-white custom-scrollbar flex flex-col relative print:overflow-visible print:block"
+          className="overflow-y-auto bg-[#E8EEF6] print:w-full print:bg-white custom-scrollbar flex flex-col relative print:overflow-visible print:block"
         >
-          <div className="sticky top-0 z-10 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-2 flex justify-between items-center print:hidden">
+          <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-2 flex justify-between items-center print:hidden">
             <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-              Live A4 Print Preview
+              Live A4 Board Paper Preview
             </span>
             <div className="flex items-center gap-1.5">
               <button
@@ -1512,7 +1582,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   }
                 }}
                 className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer ml-1"
-                title="Toggle Fullscreen"
+                title="Fullscreen"
               >
                 <Maximize className="w-3.5 h-3.5" />
               </button>
@@ -1525,18 +1595,17 @@ export const NavodayaPaperGeneratorPage = () => {
               className="origin-top transition-transform print:!transform-none"
             >
               <LiveLatexPreview
-                content={simpleContent}
-                sections={isSectionMode ? sections : undefined}
+                paperStyle="academic"
+                sections={sections}
                 examName={examName}
                 examDate={examDate}
                 examClass={examClass}
                 examSubject={examSubject}
                 realSubject={examSubject}
                 logoBase64={logoBase64}
-                maxMarks={isSectionMode ? String(computedTotalMarks || maxMarks) : maxMarks}
+                maxMarks={String(computedTotalMarks || maxMarks)}
                 time={time}
                 instructions={instructions.split('\n').filter((i) => i.trim() !== '')}
-                isDoubleColumn={isDoubleColumn}
                 inlineImages={inlineImages}
                 fontSize={fontSize}
                 questionSpacing={questionSpacing}
@@ -1565,9 +1634,9 @@ export const NavodayaPaperGeneratorPage = () => {
               <div className="flex items-center gap-2.5">
                 <LayoutTemplate className="w-5 h-5" />
                 <div>
-                  <h2 className="font-bold text-base">Exam Blueprints &amp; Starters</h2>
+                  <h2 className="font-bold text-base">Exam Templates &amp; Saved Blueprints</h2>
                   <p className="text-xs text-violet-100">
-                    Load any pattern or save your current sections as a reusable template
+                    Load an 80M / 50M / 40M pattern or save your current sections
                   </p>
                 </div>
               </div>
@@ -1581,17 +1650,16 @@ export const NavodayaPaperGeneratorPage = () => {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-5 custom-scrollbar">
-              {/* Save Current as Blueprint */}
               <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 space-y-2.5">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-800">
-                  Save Current Sections as Reusable School Blueprint ({computedTotalMarks}M)
+                  Save Current Layout as Reusable Template ({computedTotalMarks}M)
                 </div>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={newBlueprintName}
                     onChange={(e) => setNewBlueprintName(e.target.value)}
-                    placeholder="e.g., 10th SSC Maths 80M Model"
+                    placeholder="e.g., 10th SSC Science 80M"
                     className="flex-1 px-3 py-2 rounded-xl border border-indigo-200 bg-white text-sm font-medium focus:outline-none focus:border-indigo-500"
                   />
                   <button
@@ -1604,7 +1672,6 @@ export const NavodayaPaperGeneratorPage = () => {
                 </div>
               </div>
 
-              {/* Saved Custom Blueprints */}
               {customBlueprints.length > 0 && (
                 <div>
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
@@ -1644,10 +1711,9 @@ export const NavodayaPaperGeneratorPage = () => {
                 </div>
               )}
 
-              {/* Built-in Starters */}
               <div>
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
-                  Ready-to-Use Exam Starters
+                  Ready-to-Use Templates
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {BLUEPRINT_STARTERS.map((bp) => (
@@ -1675,14 +1741,14 @@ export const NavodayaPaperGeneratorPage = () => {
         </div>
       )}
 
-      {/* AI DYNAMIC PAPER BUILDER MODAL */}
+      {/* AI AUTO-BUILD MODAL */}
       {isAiModalOpen && (
         <div className="fixed inset-0 z-[200] bg-[#2E1065]/35 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-[#DDD7F3] w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
             <div className="px-6 py-4 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white flex justify-between items-center">
               <h2 className="font-bold text-base flex items-center gap-2">
                 <Sparkles className="w-5 h-5" />
-                <span>AI Academic Paper &amp; Section Builder</span>
+                <span>AI Question Paper Builder</span>
               </h2>
               <button
                 type="button"
@@ -1694,7 +1760,6 @@ export const NavodayaPaperGeneratorPage = () => {
             </div>
 
             <div className="p-6 space-y-4 overflow-y-auto custom-scrollbar">
-              {/* Target Mode Toggle */}
               <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
                 <button
                   type="button"
@@ -1720,7 +1785,7 @@ export const NavodayaPaperGeneratorPage = () => {
                 </button>
               </div>
 
-              {aiMode === 'auto-blueprint' && isSectionMode && (
+              {aiMode === 'auto-blueprint' && (
                 <label className="flex items-center gap-2.5 p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1729,12 +1794,11 @@ export const NavodayaPaperGeneratorPage = () => {
                     className="w-4 h-4 text-indigo-600 rounded"
                   />
                   <span className="text-xs font-bold text-indigo-900">
-                    Follow my current {sections.length} dynamic sections ({computedTotalMarks} Marks) — uncheck to let AI decide sections from your prompt
+                    Fill my current {sections.length} sections ({computedTotalMarks}M) — uncheck to let AI decide sections from your prompt
                   </span>
                 </label>
               )}
 
-              {/* Source Tabs */}
               <div className="flex gap-2 p-1 bg-slate-100 rounded-xl">
                 <button
                   type="button"
@@ -1743,7 +1807,7 @@ export const NavodayaPaperGeneratorPage = () => {
                     aiSourceType === 'text' ? 'bg-white shadow-sm text-indigo-700' : 'text-slate-600'
                   }`}
                 >
-                  📝 Syllabus / Rough Pattern / Image Paste
+                  📝 Syllabus / Topics / Image Paste
                 </button>
                 <button
                   type="button"
@@ -1752,21 +1816,21 @@ export const NavodayaPaperGeneratorPage = () => {
                     aiSourceType === 'file' ? 'bg-white shadow-sm text-indigo-700' : 'text-slate-600'
                   }`}
                 >
-                  📄 Upload Pattern Photo / PDF / DOCX
+                  📄 Upload Photo / PDF / Word (.docx)
                 </button>
               </div>
 
               {aiSourceType === 'text' ? (
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">
-                    Describe topics, chapters, or paste a pattern photo (Ctrl+V)
+                    Chapters / Topics / Pattern Instructions (or paste photo with Ctrl+V)
                   </label>
                   <textarea
                     value={aiInput}
                     onChange={(e) => setAiInput(e.target.value)}
                     onPaste={handleAiPaste}
                     className="w-full rounded-xl border border-slate-200 p-3 text-sm h-32 resize-none focus:outline-none focus:border-indigo-500"
-                    placeholder="Example: Class 10 Science 80M paper on Chemical Reactions, Acids & Bases, Electricity, Human Eye. Include 16 MCQs, 4 Assertion-Reason, 4 Fill Blanks, 6x2M, 5x4M (include 2 diagram questions), and 3x8M with OR choices."
+                    placeholder="Example: Class 10 Science 80M paper on Electricity, Light, Chemical Reactions. Include MCQs, Assertion-Reason, Fill Blanks, 2M, 4M diagram questions, and 8M with OR choices."
                   />
                   {aiImageBase64 && (
                     <div className="mt-2 relative inline-block">
@@ -1798,7 +1862,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   />
                   <Upload className="w-7 h-7 text-indigo-600 mx-auto mb-2" />
                   <p className="text-sm font-bold text-slate-700">
-                    Click to upload Rough Pattern Image, PDF, or Word (.docx)
+                    Upload Pattern Photo, Textbook PDF, or Word (.docx)
                   </p>
                   <p className="text-xs text-slate-500 mt-1">Max 15MB</p>
                 </div>
@@ -1806,14 +1870,14 @@ export const NavodayaPaperGeneratorPage = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Difficulty / Special Instructions (Optional)
+                  Extra Instructions (Optional)
                 </label>
                 <input
                   type="text"
                   value={aiInstructions}
                   onChange={(e) => setAiInstructions(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
-                  placeholder="e.g., Moderate CBSE level, include numericals and diagram questions..."
+                  placeholder="e.g., Moderate level, include numericals..."
                 />
               </div>
             </div>
@@ -1848,7 +1912,7 @@ export const NavodayaPaperGeneratorPage = () => {
               <div className="flex items-center gap-2">
                 <Database className="w-5 h-5" />
                 <h2 className="font-bold text-base">
-                  Insert from Master Question Bank → {activeSection?.name || 'Editor'}
+                  Insert from Master Bank → {activeSection?.name}
                 </h2>
               </div>
               <button
@@ -1908,11 +1972,6 @@ export const NavodayaPaperGeneratorPage = () => {
                         <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">
                           {q.questionType || 'MCQ'} • {q.marks || 1}M
                         </span>
-                        {q.chapterName && (
-                          <span className="text-[10px] text-slate-400 font-semibold">
-                            {q.chapterName}
-                          </span>
-                        )}
                       </div>
                       <p className="text-xs font-semibold text-slate-800 line-clamp-3">
                         {q.questionText}
@@ -1923,7 +1982,7 @@ export const NavodayaPaperGeneratorPage = () => {
                       onClick={() => insertMasterQuestion(q)}
                       className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 cursor-pointer"
                     >
-                      + Insert
+                      + Add Card
                     </button>
                   </div>
                 ))
@@ -1933,7 +1992,7 @@ export const NavodayaPaperGeneratorPage = () => {
         </div>
       )}
 
-      {/* ANSWER KEY & MARKING SCHEME MODAL */}
+      {/* ANSWER KEY MODAL */}
       {isAnswerKeyOpen && (
         <div className="fixed inset-0 z-[200] bg-[#2E1065]/35 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-[#DDD7F3] w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
@@ -1967,9 +2026,9 @@ export const NavodayaPaperGeneratorPage = () => {
               <textarea
                 value={answerKeyText}
                 onChange={(e) => setAnswerKeyText(e.target.value)}
-                rows={10}
+                rows={9}
                 className="w-full rounded-xl border border-slate-200 p-4 font-mono text-xs sm:text-sm bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-amber-500"
-                placeholder="Write or AI-generate your synchronized Answer Key & Marking Scheme points here..."
+                placeholder="Write or AI-generate your Answer Key & Marking Scheme here..."
               />
               <div
                 id="a4-answer-key-sheet"
@@ -1990,14 +2049,14 @@ export const NavodayaPaperGeneratorPage = () => {
         </div>
       )}
 
-      {/* SETTINGS MODAL */}
+      {/* PAPER SETUP MODAL */}
       {isSettingsOpen && (
         <div className="fixed inset-0 z-[200] bg-[#2E1065]/35 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-[#DDD7F3] w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <h2 className="font-bold text-base text-slate-800 flex items-center gap-2">
                 <Settings className="w-5 h-5 text-indigo-600" />
-                <span>Paper &amp; AI Settings</span>
+                <span>Paper Setup &amp; AI Settings</span>
               </h2>
               <button
                 type="button"
@@ -2030,7 +2089,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Duration / Time</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Time Allowed</label>
                   <input
                     type="text"
                     value={time}
@@ -2066,7 +2125,7 @@ export const NavodayaPaperGeneratorPage = () => {
                     <option value="relaxed">Relaxed</option>
                   </select>
                 </div>
-                <div className="flex items-center gap-4 pt-5">
+                <div className="flex items-center pt-5">
                   <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
                     <input
                       type="checkbox"
@@ -2074,16 +2133,7 @@ export const NavodayaPaperGeneratorPage = () => {
                       onChange={(e) => setShowPageBorder(e.target.checked)}
                       className="w-4 h-4 text-indigo-600 rounded"
                     />
-                    <span>A4 Page Border</span>
-                  </label>
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isDoubleColumn}
-                      onChange={(e) => setIsDoubleColumn(e.target.checked)}
-                      className="w-4 h-4 text-indigo-600 rounded"
-                    />
-                    <span>Global 2-Col (Simple mode)</span>
+                    <span>Show A4 Page Border</span>
                   </label>
                 </div>
               </div>
@@ -2121,7 +2171,6 @@ export const NavodayaPaperGeneratorPage = () => {
                 />
               </div>
 
-              {/* AI Model Config */}
               <div className="pt-3 border-t border-slate-200 space-y-2.5">
                 <div className="text-xs font-extrabold uppercase text-slate-500">
                   AI Provider &amp; API Key (Optional Override)

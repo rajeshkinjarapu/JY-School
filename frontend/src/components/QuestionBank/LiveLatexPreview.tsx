@@ -55,6 +55,7 @@ export interface LiveLatexPreviewProps {
   pageBorderPadding?: string;
   pageBorderThickness?: string;
   pageBorderStyle?: string;
+  paperStyle?: 'classic' | 'academic';
 }
 
 export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
@@ -84,7 +85,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   showPageBorder = false,
   pageBorderPadding = 'medium',
   pageBorderThickness = 'medium',
-  pageBorderStyle = 'solid'
+  pageBorderStyle = 'solid',
+  paperStyle = 'classic'
 }) => {
   // Helper to balance braces in math strings so KaTeX doesn't crash on bad AI output
   const balanceMath = (math: string) => {
@@ -736,21 +738,40 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           section.layout === '2-col' || (section.layout !== '1-col' && isDoubleColumn);
 
         elements.push(
-          <div key={`section-wrap-${section.id}`} className="w-full mb-3">
-            <div data-mcq-block="true" className="section-header w-full mt-3 mb-2 break-inside-avoid text-center border-b border-black/40 pb-1">
-              <div className="flex items-center justify-between gap-2">
-                <div className="w-20 hidden sm:block" />
-                <h3 className="font-bold text-[11.5pt] uppercase tracking-wide flex-1 text-center">{section.name}</h3>
-                <div className="text-right font-bold text-[10pt] whitespace-nowrap">
-                  {marksText}
+          <div key={`section-wrap-${section.id}`} className="w-full mb-3.5">
+            {paperStyle === 'academic' ? (
+              <div data-mcq-block="true" className="section-header w-full mt-3 mb-2.5 break-inside-avoid">
+                <div className="bg-slate-100 border-y-[1.5px] border-black px-2.5 py-1 flex items-center justify-between gap-2">
+                  <div className="w-20 hidden sm:block" />
+                  <h3 className="font-bold text-[11pt] uppercase tracking-wider flex-1 text-center">
+                    {section.name}
+                  </h3>
+                  <div className="text-right font-bold text-[9.5pt] whitespace-nowrap min-w-[80px]">
+                    {marksText ? `[${marksText}]` : ''}
+                  </div>
                 </div>
+                {section.instructions && (
+                  <div className="text-left mt-1 px-1 text-[9.5pt] italic font-medium leading-snug whitespace-pre-wrap text-slate-900">
+                    Note: {section.instructions}
+                  </div>
+                )}
               </div>
-              {section.instructions && (
-                <div className="text-left mt-1 text-[9.8pt] font-medium leading-snug whitespace-pre-wrap">
-                  {section.instructions}
+            ) : (
+              <div data-mcq-block="true" className="section-header w-full mt-3 mb-2 break-inside-avoid text-center border-b border-black/40 pb-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="w-20 hidden sm:block" />
+                  <h3 className="font-bold text-[11.5pt] uppercase tracking-wide flex-1 text-center">{section.name}</h3>
+                  <div className="text-right font-bold text-[10pt] whitespace-nowrap">
+                    {marksText}
+                  </div>
                 </div>
-              )}
-            </div>
+                {section.instructions && (
+                  <div className="text-left mt-1 text-[9.8pt] font-medium leading-snug whitespace-pre-wrap">
+                    {section.instructions}
+                  </div>
+                )}
+              </div>
+            )}
             <div className={sectionIsDouble ? 'mcq-section-double-column' : ''}>
               {sectionBlocks}
             </div>
@@ -906,7 +927,65 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       <div className="pt-3 pb-3 px-[8mm] lining-nums tabular-nums">
 
         {/* Header Section */}
-        {showHeader && (
+        {showHeader && paperStyle === 'academic' && (
+          <div data-mcq-block="true" className="paper-header mb-2.5 border-[1.5px] border-black rounded-md overflow-hidden break-inside-avoid">
+            <div className="grid grid-cols-[74px_1fr_118px] items-center gap-2 px-3 py-2 bg-white">
+              <div className="flex items-center justify-center">
+                <img
+                  src={logoBase64 || '/logo.png'}
+                  alt="Logo"
+                  className="w-[68px] h-[68px] object-contain"
+                />
+              </div>
+              <div className="text-center">
+                <h1 className="text-[1.45rem] font-extrabold uppercase tracking-wider leading-tight">
+                  SRI VENKATESWARA JY SCHOOL
+                </h1>
+                <h2 className="text-[10pt] font-semibold mt-0.5">
+                  (IIT-JEE/NEET Foundation – Olympiads)
+                </h2>
+                <p className="text-[8.8pt] mt-0.5">
+                  Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta
+                </p>
+              </div>
+              <div className="border border-slate-500 rounded px-2 py-1.5 text-[8.5pt] leading-snug bg-slate-50/70">
+                <div className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-center uppercase text-[7.5pt] tracking-wider">
+                  Candidate Info
+                </div>
+                <div>Roll No: __________</div>
+                <div className="mt-1">Sec: ____</div>
+              </div>
+            </div>
+
+            <div className="bg-slate-100 border-y border-black py-1 text-center">
+              <h3 className="text-[11.5pt] font-extrabold uppercase tracking-wider">
+                {examName || 'EXAMINATION'}
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-3 gap-x-3 gap-y-1 px-3 py-1.5 text-[10pt] bg-white">
+              <div>
+                <span className="font-bold">Class:</span> {examClass || '________'}
+              </div>
+              <div className="text-center">
+                <span className="font-bold">Subject:</span>{' '}
+                {realSubject || examSubject || '________'}
+              </div>
+              <div className="text-right">
+                <span className="font-bold">Max. Marks:</span> {maxMarks || '80'}
+              </div>
+              <div>
+                <span className="font-bold">Date:</span> {examDate || '___/___/20__'}
+              </div>
+              <div className="text-center" />
+              <div className="text-right">
+                <span className="font-bold">Time:</span> {time || '3 Hours'}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showHeader && paperStyle !== 'academic' && (
           <div data-mcq-block="true" className="paper-header mb-2 border-b-2 border-black pb-1.5 break-inside-avoid">
             <div className="grid grid-cols-[80px_1fr_80px] items-center">
               <div>
@@ -951,8 +1030,15 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
         {/* Instructions Section */}
         {showHeader && instructions.length > 0 && (
-          <div data-mcq-block="true" className="paper-instructions mb-3 text-[10pt] leading-snug break-inside-avoid border-b border-black pb-2">
-            <h3 className="font-bold mb-1 uppercase underline underline-offset-2">General Instructions:</h3>
+          <div
+            data-mcq-block="true"
+            className={`paper-instructions mb-3 leading-snug break-inside-avoid ${
+              paperStyle === 'academic'
+                ? 'text-[9.5pt] bg-slate-50/70 border border-slate-400 rounded px-3 py-2'
+                : 'text-[10pt] border-b border-black pb-2'
+            }`}
+          >
+            <h3 className="font-bold mb-1 uppercase underline underline-offset-2 text-[9.5pt]">General Instructions:</h3>
             <ul className="list-disc pl-5 m-0 space-y-0.5">
               {instructions.map((inst, i) => (
                 <li key={i}>{inst}</li>
@@ -965,6 +1051,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         <div className={!(sections && sections.length > 0) && isDoubleColumn ? "mcq-double-column" : ""}>
           {parseBlocks()}
         </div>
+
+        {paperStyle === 'academic' && (
+          <div className="mt-5 pt-2 border-t border-dashed border-black/60 text-center text-[9.5pt] font-bold tracking-widest uppercase break-inside-avoid">
+            *** ALL THE BEST ***
+          </div>
+        )}
 
       </div>
 
