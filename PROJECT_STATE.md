@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - One-Shot 80M / 100M Full Paper Generator & Instant Paste Parser (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** ఒక్కొక్క ప్రశ్న విడివిడిగా టైప్ చేయకుండా, 80M లేదా 100M పూర్తి క్వశ్చన్ పేపర్ అంతా ఒకేసారి తయారయ్యేలా చేయాలని కోరారు.
+- **చేసిన మార్పులు:**
+  1. **Backend AI Capacity & Full Completeness ([import.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/question-bank/import.controller.ts)):** `generateAcademicPaperWithGemini` లో `maxOutputTokens: 16384` (Gemini) / `8192` (ChatGPT/DeepSeek), `parse-pasted-paper` మోడ్, మరియు అన్ని సెక్షన్లలోని పూర్తి ప్రశ్నలను తప్పనిసరిగా జనరేట్ చేసేలా ప్రాంప్ట్ అప్‌గ్రేడ్ చేశాము.
+  2. **Instant Full-Paper Parser ([questionBlockCodec.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/questionBlockCodec.ts)):** `parseFullPaperTextToSections` ద్వారా Word/WhatsApp/PDF/ChatGPT నుండి పేస్ట్ చేసిన మొత్తం పేపర్‌ను క్షణాల్లో సెక్షన్లుగా (MCQs, Blanks, A&R, Match, 2M/4M/8M, OR choices) మార్చేలా చేశాము.
+  3. **1-Click Full Paper UI ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** పైననే `AI Full Paper (1-Click)` (40M/50M/80M/100M పిల్స్‌తో) మరియు `Paste Full Paper` (`Instant Build` + `AI Clean & Build`) బటన్లు జోడించాము.
+  4. **Header Title Single-Line Fix ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** `SRI VENKATESWARA JY SCHOOL` ప్రింట్ హెడర్ ఒకే లైన్‌లో క్లీన్‌గా కనిపించేలా సరిదిద్దాము.
+
 ## చివరి సంభాషణ - Visual Card Question Paper Studio & Board-Exam A4 Paper Redesign (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** Question Paper Generator UI టీచర్లకు చాలా సులభంగా అర్థమయ్యేలా ఉండాలని, అలాగే ప్రింట్ అయ్యే క్వశ్చన్ పేపర్ కూడా చాలా అందంగా ప్రొఫెషనల్‌గా కనిపించాలని స్క్రీన్‌షాట్ చూపిస్తూ కోరారు.
 - **చేసిన పూర్తి అప్‌గ్రేడ్లు ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% యథాతథంగా ఉంచుతూ):**

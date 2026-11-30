@@ -5,6 +5,7 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronLeft,
+  ClipboardPaste,
   Code2,
   Copy,
   Database,
@@ -24,6 +25,7 @@ import {
   Upload,
   Wand2,
   X,
+  Zap,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -45,6 +47,7 @@ import {
   createEmptyQuestion,
   inferQuestionKindFromSectionType,
   parseContentToQuestionItems,
+  parseFullPaperTextToSections,
   serializeQuestionItems,
 } from './questionBlockCodec';
 import type { QuestionItem, QuestionKind } from './questionBlockCodec';
@@ -158,10 +161,14 @@ export const NavodayaPaperGeneratorPage = () => {
   const [aiSourceType, setAiSourceType] = useState<'text' | 'file'>('text');
   const [aiInput, setAiInput] = useState('');
   const [aiInstructions, setAiInstructions] = useState('');
-  const [aiUseExistingBlueprint, setAiUseExistingBlueprint] = useState(true);
+  const [aiUseExistingBlueprint, setAiUseExistingBlueprint] = useState(false);
   const [aiImageBase64, setAiImageBase64] = useState('');
   const [aiImageMimeType, setAiImageMimeType] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+
+  // Paste Whole Paper Modal State
+  const [isPastePaperOpen, setIsPastePaperOpen] = useState(false);
+  const [fullPaperRawText, setFullPaperRawText] = useState('');
 
   // AI Provider Keys
   const [activeAiModel, setActiveAiModel] = useState<string>(
@@ -801,7 +808,7 @@ export const NavodayaPaperGeneratorPage = () => {
       }
 
       const res = await api.post('/api/questions/generate-academic-paper', payload, {
-        timeout: 120000,
+        timeout: 180000,
       });
       const data = res.data;
 
@@ -854,6 +861,84 @@ export const NavodayaPaperGeneratorPage = () => {
     } catch (err: any) {
       toast.error(err?.response?.data?.message || err?.message || 'AI generation failed.', {
         id: 'ai-qpg',
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleInstantPasteBuild = () => {
+    if (!fullPaperRawText.trim()) {
+      toast.error('Please paste your full question paper text first.');
+      return;
+    }
+    const { sections: parsedSections, detectedTotalMarks } =
+      parseFullPaperTextToSections(fullPaperRawText);
+    if (parsedSections.length === 0) {
+      toast.error('Could not detect any questions. Try adding "SECTION - A" or numbered lines "1. ".');
+      return;
+    }
+    setSections(parsedSections);
+    setActiveSectionId(parsedSections[0].id);
+    if (detectedTotalMarks > 0) setMaxMarks(String(detectedTotalMarks));
+    setIsPastePaperOpen(false);
+    toast.success(
+      `Built complete ${parsedSections.length}-section paper (${detectedTotalMarks} Marks) in 1 click!`,
+    );
+  };
+
+  const handleAiParseWholePaper = async () => {
+    if (!fullPaperRawText.trim()) {
+      toast.error('Please paste your raw paper text first.');
+      return;
+    }
+    setIsGenerating(true);
+    toast.loading('AI is structuring your full paper into sections...', { id: 'ai-parse-full' });
+    try {
+      const res = await api.post(
+        '/api/questions/generate-academic-paper',
+        {
+          mode: 'parse-pasted-paper',
+          promptText: fullPaperRawText,
+          subject: examSubject,
+          examClass,
+          totalMarks: maxMarks || '80',
+          provider: activeAiModel,
+          apiKey: getSelectedApiKey(),
+        },
+        { timeout: 180000 },
+      );
+      const data = res.data;
+      if (!Array.isArray(data.sections) || data.sections.length === 0) {
+        throw new Error('Could not structure paper sections.');
+      }
+      const generatedSections: PaperSection[] = data.sections.map((s: any, idx: number) => ({
+        id: `sec-ai-parse-${Date.now()}-${idx}`,
+        name: s.name || `SECTION - ${idx + 1}`,
+        sectionType: s.sectionType || 'MIXED',
+        instructions: s.instructions || 'Answer all questions.',
+        marksPerQuestion: String(s.marksPerQuestion || '1'),
+        totalQuestions: String(s.totalQuestions || '5'),
+        attemptCount: String(s.attemptCount || s.totalQuestions || '5'),
+        layout: s.layout === '2-col' ? '2-col' : '1-col',
+        numberingMode: idx === 0 ? 'restart' : s.numberingMode || 'continue',
+        marksMode: s.marksMode || 'uniform',
+        content: s.content || '',
+      }));
+      setSections(generatedSections);
+      setActiveSectionId(generatedSections[0].id);
+      if (data.examName) setExamName(data.examName);
+      if (data.maxMarks) setMaxMarks(String(data.maxMarks));
+      if (data.time) setTime(data.time);
+      if (data.instructions) setInstructions(data.instructions);
+      if (data.answerKey) setAnswerKeyText(data.answerKey);
+      setIsPastePaperOpen(false);
+      toast.success(`Structured complete ${generatedSections.length}-section paper!`, {
+        id: 'ai-parse-full',
+      });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'AI structuring failed.', {
+        id: 'ai-parse-full',
       });
     } finally {
       setIsGenerating(false);
@@ -1092,6 +1177,40 @@ export const NavodayaPaperGeneratorPage = () => {
           style={{ width: `${leftWidth}%` }}
           className="p-4 overflow-y-auto border-r border-slate-200 bg-[#F8FAFC] print:hidden custom-scrollbar flex flex-col gap-3"
         >
+          {/* Prominent 1-Click Whole Paper Launcher */}
+          <div className="rounded-2xl bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#FFFBEB] border border-indigo-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
+                <Zap className="w-4 h-4 text-amber-500 fill-amber-400" />
+                <span>Build Entire 80M / 100M Paper in One Shot</span>
+              </div>
+              <p className="text-[11px] font-medium text-slate-600">
+                No need to type question by question — generate or paste the whole paper at once!
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setAiMode('auto-blueprint');
+                  setIsAiModalOpen(true);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white text-xs font-extrabold shadow-sm hover:shadow-md flex items-center gap-1.5 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>AI Full Paper (1-Click)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPastePaperOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-900 border border-amber-300 text-xs font-extrabold shadow-sm flex items-center gap-1.5 cursor-pointer"
+              >
+                <ClipboardPaste className="w-3.5 h-3.5 text-amber-600" />
+                <span>Paste Full Paper</span>
+              </button>
+            </div>
+          </div>
+
           {/* Wrapping Section Pills (All Sections Always Visible!) */}
           <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -1626,6 +1745,67 @@ export const NavodayaPaperGeneratorPage = () => {
         </div>
       </div>
 
+      {/* PASTE FULL PAPER MODAL */}
+      {isPastePaperOpen && (
+        <div className="fixed inset-0 z-[200] bg-[#2E1065]/35 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-[#DDD7F3] w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#D97706] to-[#F59E0B] text-white flex justify-between items-center">
+              <div className="flex items-center gap-2.5">
+                <ClipboardPaste className="w-5 h-5" />
+                <div>
+                  <h2 className="font-bold text-base">Paste Entire 80M / 100M Question Paper</h2>
+                  <p className="text-xs text-amber-50">
+                    Paste all sections &amp; questions together from Word, WhatsApp, PDF, or ChatGPT — builds the full paper at once!
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPastePaperOpen(false)}
+                className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 flex-1 overflow-y-auto space-y-3 custom-scrollbar">
+              <textarea
+                value={fullPaperRawText}
+                onChange={(e) => setFullPaperRawText(e.target.value)}
+                rows={14}
+                className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] focus:bg-white p-4 font-mono text-xs leading-relaxed focus:outline-none focus:border-amber-500"
+                placeholder={`Paste your entire paper here! Example:\n\nSECTION - A (MCQs)\n1. What is the SI unit of force?\n(A) Joule\n(B) Newton\n(C) Watt\n(D) Pascal\n\nSECTION - B (2 Marks)\nAnswer all questions. (5 x 2 = 10M)\n2. Define photosynthesis. (2 Marks)\n\nSECTION - C (8 Marks)\n3. (a) Explain Ohm's Law.\nOR\n(b) Derive mirror formula. (8 Marks)`}
+              />
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex flex-wrap justify-between items-center gap-2">
+              <span className="text-[11px] font-semibold text-slate-500">
+                Clean formatted text? Use Instant Build. Messy text? Use AI Clean &amp; Build.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isGenerating}
+                  onClick={handleAiParseWholePaper}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>AI Clean &amp; Build</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleInstantPasteBuild}
+                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Instant Build (0.1s)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* BLUEPRINTS MODAL */}
       {isBlueprintModalOpen && (
         <div className="fixed inset-0 z-[200] bg-[#2E1065]/35 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1786,17 +1966,49 @@ export const NavodayaPaperGeneratorPage = () => {
               </div>
 
               {aiMode === 'auto-blueprint' && (
-                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={aiUseExistingBlueprint}
-                    onChange={(e) => setAiUseExistingBlueprint(e.target.checked)}
-                    className="w-4 h-4 text-indigo-600 rounded"
-                  />
-                  <span className="text-xs font-bold text-indigo-900">
-                    Fill my current {sections.length} sections ({computedTotalMarks}M) — uncheck to let AI decide sections from your prompt
-                  </span>
-                </label>
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <span className="text-xs font-extrabold text-slate-700">Target Total Marks:</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {['40', '50', '80', '100'].map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => {
+                            setMaxMarks(m);
+                            localStorage.setItem('qpg_max_marks', m);
+                          }}
+                          className={`px-3 py-1 rounded-lg text-xs font-extrabold border cursor-pointer transition-all ${
+                            maxMarks === m
+                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50'
+                          }`}
+                        >
+                          {m} Marks
+                        </button>
+                      ))}
+                      <input
+                        type="text"
+                        value={maxMarks}
+                        onChange={(e) => setMaxMarks(e.target.value)}
+                        className="w-14 px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-extrabold text-center text-indigo-700"
+                        placeholder="Marks"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={aiUseExistingBlueprint}
+                      onChange={(e) => setAiUseExistingBlueprint(e.target.checked)}
+                      className="w-4 h-4 text-indigo-600 rounded"
+                    />
+                    <span className="text-xs font-bold text-indigo-900">
+                      Lock to my current {sections.length} section layout (leave unchecked to let AI auto-design a complete {maxMarks || '80'}M paper!)
+                    </span>
+                  </label>
+                </div>
               )}
 
               <div className="flex gap-2 p-1 bg-slate-100 rounded-xl">

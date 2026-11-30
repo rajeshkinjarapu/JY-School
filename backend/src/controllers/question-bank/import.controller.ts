@@ -429,35 +429,78 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
 8. Diagram / Map / Graph based questions: If a question requires a diagram that the teacher should draw/attach, include "[DIAGRAM_NOTE: Brief description of diagram to attach]" right inside the question block, followed by sub-questions (i), (ii), etc.`;
 
     const fullPaperSchemaPrompt = mode === 'active-section' && activeSection
-      ? `You are an expert Indian School Exam Paper Setter. Generate questions ONLY for the single section specified below.
+      ? `You are an expert Indian School Exam Paper Setter. Generate ALL questions ONLY for the single section specified below.
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
 Target Section: ${JSON.stringify(activeSection)}
 Teacher Instructions / Syllabus / Source Text:
 ${promptText || 'Generate standard exam questions matching the section type and marks.'}
 
+STRICT COMPLETENESS RULE: You MUST write EVERY SINGLE question requested in Target Section ("totalQuestions": ${activeSection.totalQuestions || '5'}). NEVER stop at 2 sample questions or write "etc."!
+
 ${formattingRules}
 
 Return ONLY raw JSON (no markdown fences) matching this exact object:
 {
-  "content": "Numbered questions string for this section following all formatting rules above",
-  "answerKey": "Clear concise answer key / marking scheme points for this section"
+  "content": "ALL numbered questions string for this section following all formatting rules above",
+  "answerKey": "Concise answer key / brief key points for this section"
 }`
-      : `You are an expert Indian School & Board Exam Paper Setter. Build a complete, well-balanced, dynamic multi-section question paper based on the user's request, uploaded syllabus/pattern photo, or blueprint below.
+      : mode === 'parse-pasted-paper'
+      ? `You are an expert exam parser. The teacher pasted a FULL raw question paper below (80M/100M/any marks).
+Preserve ALL questions verbatim (only fix formatting, math LaTeX $...$, options (A)-(D), [OR], ___ blanks, | match rows, and [MARKS:X]).
+Split them cleanly into their matching sections. Do NOT drop any question!
+Subject: ${subject}
+Class: ${examClass || 'School Level'}
+
+Raw Pasted Full Paper:
+${promptText || ''}
+
+${formattingRules}
+
+Return ONLY raw JSON (no markdown fences) matching:
+{
+  "examName": "Extracted or default Examination Title",
+  "examClass": "${examClass || ''}",
+  "examSubject": "${subject || 'General'}",
+  "maxMarks": "Computed total attemptable marks as string",
+  "time": "Extracted time or 3 Hours",
+  "instructions": "Extracted general instructions separated by newline",
+  "sections": [
+    {
+      "name": "SECTION - A",
+      "sectionType": "MCQ | ASSERTION_REASON | FILL_BLANKS | MATCH | VSA_2M | SA_4M | LA_8M | DIAGRAM | MIXED",
+      "instructions": "Section instructions",
+      "marksPerQuestion": "1",
+      "totalQuestions": "count",
+      "attemptCount": "count",
+      "layout": "2-col or 1-col",
+      "numberingMode": "restart or continue",
+      "marksMode": "uniform",
+      "content": "All questions of this section"
+    }
+  ],
+  "answerKey": "Brief answer key if determinable"
+}`
+      : `You are an expert Indian School & Board Exam Paper Setter. Build a COMPLETE, ready-to-print multi-section question paper in ONE SHOT for ${totalMarks || '80'} Marks.
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
 Target Total Marks: ${totalMarks || '80'}
 ${Array.isArray(sectionsBlueprint) && sectionsBlueprint.length > 0
-  ? `USE THIS EXACT SECTION BLUEPRINT (fill each section with matching question types, counts, and marks):\n${JSON.stringify(sectionsBlueprint)}`
-  : `No fixed blueprint was locked — dynamically design the most appropriate sections (such as MCQs, Assertion & Reason, Fill in the Blanks, Match the Following, 2M Very Short, 4M Short / Diagram-based, 8M Long Answer with [OR] internal choices) so the attemptable marks sum accurately to ${totalMarks || '80'} Marks.`}
+  ? `USE THIS EXACT SECTION BLUEPRINT (you MUST fill EVERY section with ALL its requested totalQuestions):\n${JSON.stringify(sectionsBlueprint)}`
+  : `Design an authentic ${totalMarks || '80'}-Mark Indian School Paper using a balanced mix of sections (MCQs, Assertion & Reason, Fill in the Blanks, Match the Following, 2M Very Short, 4M Short/Diagram-based, and 8M Long Answer with [OR] internal choices) whose attemptable marks sum EXACTLY to ${totalMarks || '80'} Marks.`}
 
-Teacher Request / Topics / Content:
-${promptText || 'Create a balanced model exam paper.'}
+Teacher Request / Syllabus / Chapters / Rough Pattern:
+${promptText || 'Create a complete model examination paper covering core syllabus chapters.'}
+
+STRICT COMPLETENESS RULES:
+1. NEVER write only 1 or 2 sample questions! If a section has totalQuestions = 10 or 16 or 20, you MUST output ALL 10, 16, or 20 complete questions in "content".
+2. Ensure sum of (attemptCount * marksPerQuestion) across all sections equals ${totalMarks || '80'} Marks!
+3. Keep "answerKey" concise (option letters for MCQs, 1-line key points for 2M/4M/8M) so you have maximum space to write ALL complete questions.
 
 ${formattingRules}
 
 Allowed sectionType values: "MCQ", "ASSERTION_REASON", "FILL_BLANKS", "MATCH", "VSA_2M", "SA_4M", "LA_8M", "DIAGRAM", "MIXED".
-Use layout "2-col" ONLY for compact objective MCQ/Blank sections; use "1-col" for Descriptive, Match, Diagram, Case-Study, and Long Answer sections.
+Use layout "2-col" ONLY for compact objective MCQ sections; use "1-col" for Descriptive, Assertion-Reason, Blanks, Match, Diagram, and Long Answer sections.
 
 Return ONLY raw JSON (no markdown fences) matching this exact structure:
 {
@@ -465,13 +508,13 @@ Return ONLY raw JSON (no markdown fences) matching this exact structure:
   "examClass": "${examClass || ''}",
   "examSubject": "${subject || 'General'}",
   "maxMarks": "${totalMarks || '80'}",
-  "time": "3 Hours",
-  "instructions": "1. All questions are compulsory unless internal choice is given.\\n2. Marks are indicated against each question.\\n3. Draw neat labelled diagrams wherever necessary.",
+  "time": "${Number(totalMarks) >= 75 ? '3 Hours' : '2 Hours'}",
+  "instructions": "All questions are compulsory unless internal choice is given.\\nMarks allotted to each question are indicated on the right.\\nDraw neat and labelled diagrams wherever necessary.",
   "sections": [
     {
-      "name": "SECTION - A (OBJECTIVE)",
+      "name": "SECTION - A (MULTIPLE CHOICE QUESTIONS)",
       "sectionType": "MCQ",
-      "instructions": "Choose the correct answer.",
+      "instructions": "Choose the correct option.",
       "marksPerQuestion": "1",
       "totalQuestions": "10",
       "attemptCount": "10",
@@ -481,7 +524,7 @@ Return ONLY raw JSON (no markdown fences) matching this exact structure:
       "content": "1. ...\\n(A) ...\\n(B) ...\\n(C) ...\\n(D) ..."
     }
   ],
-  "answerKey": "SECTION - A\\n1. (A) ...\\n\\nSECTION - B\\n1. Key points (2M)..."
+  "answerKey": "SECTION - A: 1-(A), 2-(C)...\\nSECTION - B: 1. Key points..."
 }`;
 
     let responseText = '';
@@ -499,7 +542,10 @@ Return ONLY raw JSON (no markdown fences) matching this exact structure:
         : fullPaperSchemaPrompt;
       const response = await generateGeminiContentWithFallback(ai, {
         contents,
-        config: { responseMimeType: 'application/json' },
+        config: {
+          responseMimeType: 'application/json',
+          maxOutputTokens: 16384,
+        },
       });
       responseText = response.text || '';
     } else if (activeProvider === 'chatgpt') {
@@ -508,6 +554,7 @@ Return ONLY raw JSON (no markdown fences) matching this exact structure:
         'https://api.openai.com/v1/chat/completions',
         {
           model: 'gpt-4o-mini',
+          max_tokens: 8192,
           response_format: { type: 'json_object' },
           messages: [{ role: 'user', content: fullPaperSchemaPrompt }],
         },
@@ -538,6 +585,7 @@ Return ONLY raw JSON (no markdown fences) matching this exact structure:
         'https://api.deepseek.com/chat/completions',
         {
           model: 'deepseek-chat',
+          max_tokens: 8192,
           messages: [{ role: 'user', content: fullPaperSchemaPrompt }],
         },
         { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' } },

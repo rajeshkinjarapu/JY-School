@@ -929,30 +929,30 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         {/* Header Section */}
         {showHeader && paperStyle === 'academic' && (
           <div data-mcq-block="true" className="paper-header mb-2.5 border-[1.5px] border-black rounded-md overflow-hidden break-inside-avoid">
-            <div className="grid grid-cols-[74px_1fr_118px] items-center gap-2 px-3 py-2 bg-white">
+            <div className="grid grid-cols-[64px_1fr_108px] items-center gap-2 px-3 py-2 bg-white">
               <div className="flex items-center justify-center">
                 <img
                   src={logoBase64 || '/logo.png'}
                   alt="Logo"
-                  className="w-[68px] h-[68px] object-contain"
+                  className="w-[62px] h-[62px] object-contain"
                 />
               </div>
-              <div className="text-center">
-                <h1 className="text-[1.45rem] font-extrabold uppercase tracking-wider leading-tight">
+              <div className="text-center min-w-0">
+                <h1 className="text-[1.24rem] font-extrabold uppercase tracking-wide leading-tight whitespace-nowrap">
                   SRI VENKATESWARA JY SCHOOL
                 </h1>
-                <h2 className="text-[10pt] font-semibold mt-0.5">
+                <h2 className="text-[9.5pt] font-semibold mt-0.5">
                   (IIT-JEE/NEET Foundation – Olympiads)
                 </h2>
-                <p className="text-[8.8pt] mt-0.5">
+                <p className="text-[8.5pt] mt-0.5">
                   Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta
                 </p>
               </div>
-              <div className="border border-slate-500 rounded px-2 py-1.5 text-[8.5pt] leading-snug bg-slate-50/70">
-                <div className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-center uppercase text-[7.5pt] tracking-wider">
+              <div className="border border-slate-500 rounded px-2 py-1 text-[8pt] leading-snug bg-slate-50/70">
+                <div className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-center uppercase text-[7pt] tracking-wider">
                   Candidate Info
                 </div>
-                <div>Roll No: __________</div>
+                <div>Roll No: ________</div>
                 <div className="mt-1">Sec: ____</div>
               </div>
             </div>

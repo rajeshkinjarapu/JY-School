@@ -361,3 +361,176 @@ export function parseContentToQuestionItems(
     };
   });
 }
+
+export interface ParsedFullPaperResult {
+  sections: {
+    id: string;
+    name: string;
+    sectionType: 'MCQ' | 'ASSERTION_REASON' | 'FILL_BLANKS' | 'MATCH' | 'VSA_2M' | 'SA_4M' | 'LA_8M' | 'DIAGRAM' | 'MIXED';
+    instructions: string;
+    marksPerQuestion: string;
+    totalQuestions: string;
+    attemptCount: string;
+    layout: '1-col' | '2-col';
+    numberingMode: 'restart' | 'continue';
+    marksMode: 'uniform' | 'per-question' | 'none';
+    content: string;
+  }[];
+  detectedTotalMarks: number;
+}
+
+/**
+ * Instantly splits a pasted full-paper raw text (40M / 80M / 100M) into structured PaperSection blocks
+ * without needing AI or manual per-question entry.
+ */
+export function parseFullPaperTextToSections(rawText: string): ParsedFullPaperResult {
+  const cleanText = rawText.replace(/\r\n/g, '\n').trim();
+  if (!cleanText) return { sections: [], detectedTotalMarks: 0 };
+
+  const lines = cleanText.split('\n');
+  const sectionHeadingRegex =
+    /^(?:#+\s*)?(?:SECTION|PART|GROUP)\s*[-–:\s]*([A-Z0-9IVX]+)(.*)$/i;
+  const romanHeadingRegex = /^([IVXLCDM]+)\.\s+([A-Z][A-Za-z\s,&\-()\/]{4,})$/;
+
+  interface RawChunk {
+    title: string;
+    lines: string[];
+  }
+
+  const chunks: RawChunk[] = [];
+  let current: RawChunk = { title: 'SECTION - I', lines: [] };
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    const secMatch = trimmed.match(sectionHeadingRegex);
+    const romMatch = !secMatch ? trimmed.match(romanHeadingRegex) : null;
+
+    if (secMatch || romMatch) {
+      if (current.lines.some((l) => l.trim().length > 0)) {
+        chunks.push(current);
+      }
+      const cleanTitle = trimmed.replace(/^#+\s*/, '').replace(/\s*\[[^\]]*marks[^\]]*\]\s*$/i, '').trim();
+      current = { title: cleanTitle || 'SECTION', lines: [] };
+      // Preserve any marks hint that was on the heading line
+      const headingFormula = trimmed.match(/(\d+)\s*[x×*]\s*(\d+)/i);
+      if (headingFormula) {
+        current.lines.push(`__HINT_FORMULA__:${headingFormula[1]}x${headingFormula[2]}`);
+      }
+    } else {
+      current.lines.push(rawLine);
+    }
+  }
+  if (current.lines.some((l) => l.trim().length > 0)) {
+    chunks.push(current);
+  }
+
+  let runningTotalMarks = 0;
+
+  const builtSections = chunks.map((chunk, idx) => {
+    let hintCount = '';
+    let hintMarks = '';
+    const bodyLines: string[] = [];
+    const instLines: string[] = [];
+
+    for (let i = 0; i < chunk.lines.length; i++) {
+      const l = chunk.lines[i];
+      const t = l.trim();
+      if (t.startsWith('__HINT_FORMULA__:')) {
+        const [c, m] = t.replace('__HINT_FORMULA__:', '').split('x');
+        hintCount = c;
+        hintMarks = m;
+        continue;
+      }
+      if (
+        bodyLines.length === 0 &&
+        t &&
+        !/^\d+[\.\)]\s/.test(t) &&
+        (/^(?:note|instructions?|answer|choose|fill|match|attempt|read)/i.test(t) ||
+          /(\d+)\s*[x×*]\s*(\d+)\s*=?\s*\d*\s*m/i.test(t))
+      ) {
+        const fMatch = t.match(/(\d+)\s*[x×*]\s*(\d+)/i);
+        if (fMatch) {
+          hintCount = hintCount || fMatch[1];
+          hintMarks = hintMarks || fMatch[2];
+        }
+        instLines.push(t);
+        continue;
+      }
+      bodyLines.push(l);
+    }
+
+    // Normalize common raw syntax inside body:
+    let body = bodyLines.join('\n').trim();
+    // Normalize standalone OR lines to [OR]
+    body = body.replace(/(?:^|\n)\s*(?:OR|\/OR\/)\s*(?=\n|$)/gi, '\n[OR]\n');
+    // Normalize inline trailing marks "(2 Marks)", "[4M]", "(8M)" -> "[MARKS:X]"
+    body = body.replace(/(?:\(|\[)\s*(\d+(?:\.\d+)?)\s*(?:M|Marks?)\s*(?:\)|\])/gi, '[MARKS:$1]');
+    // Ensure question numbers start cleanly on new paragraph
+    body = body.replace(/([^\n])\n+(\s*\d+[\.\)]\s+)/g, '$1\n\n$2');
+    body = body.replace(/^(\d+)\)\s+/gm, '$1. ');
+
+    // Detect question count
+    const qMatches = body.match(/(?:^|\n)\d+\.\s+/g) || [];
+    const detectedCount = qMatches.length || 1;
+
+    // Infer marks per question if not hinted
+    if (!hintMarks) {
+      const tagMatches = Array.from(body.matchAll(/\[MARKS:\s*(\d+(?:\.\d+)?)\]/gi));
+      if (tagMatches.length > 0) {
+        hintMarks = tagMatches[0][1];
+      } else if (/8\s*m|essay|long/i.test(chunk.title)) {
+        hintMarks = '8';
+      } else if (/4\s*m|short/i.test(chunk.title)) {
+        hintMarks = '4';
+      } else if (/2\s*m|very\s*short/i.test(chunk.title)) {
+        hintMarks = '2';
+      } else {
+        hintMarks = '1';
+      }
+    }
+
+    const totalQ = String(detectedCount);
+    const attemptQ = hintCount || totalQ;
+    const mpq = hintMarks || '1';
+
+    // Infer sectionType
+    let sectionType: ParsedFullPaperResult['sections'][0]['sectionType'] = 'MIXED';
+    if (/assertion/i.test(chunk.title) || /Assertion\s*(?:\(A\))?:/i.test(body)) {
+      sectionType = 'ASSERTION_REASON';
+    } else if (/blank/i.test(chunk.title) || (body.match(/_{3,}/g) || []).length >= 2) {
+      sectionType = 'FILL_BLANKS';
+    } else if (/match/i.test(chunk.title) || (body.match(/\S\s+\|\s+\S/g) || []).length >= 2) {
+      sectionType = 'MATCH';
+    } else if (/\(A\)\s+/.test(body) && /\(B\)\s+/.test(body)) {
+      sectionType = 'MCQ';
+    } else if (mpq === '8') {
+      sectionType = 'LA_8M';
+    } else if (mpq === '4') {
+      sectionType = 'SA_4M';
+    } else if (mpq === '2') {
+      sectionType = 'VSA_2M';
+    }
+
+    const secTotal = Number(attemptQ) * Number(mpq);
+    if (!Number.isNaN(secTotal)) runningTotalMarks += secTotal;
+
+    return {
+      id: `sec-pasted-${Date.now()}-${idx}`,
+      name: chunk.title.toUpperCase(),
+      sectionType,
+      instructions: instLines.join('\n') || 'Answer the following questions.',
+      marksPerQuestion: mpq,
+      totalQuestions: totalQ,
+      attemptCount: attemptQ,
+      layout: sectionType === 'MCQ' ? ('2-col' as const) : ('1-col' as const),
+      numberingMode: idx === 0 ? ('restart' as const) : ('continue' as const),
+      marksMode: 'uniform' as const,
+      content: body,
+    };
+  });
+
+  return {
+    sections: builtSections,
+    detectedTotalMarks: runningTotalMarks,
+  };
+}
