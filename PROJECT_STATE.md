@@ -1,5 +1,9 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Header నుండి Candidate Info బాక్స్ పూర్తి తొలగింపు (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** క్వశ్చన్ పేపర్ హెడర్‌లో ఉన్న `CANDIDATE INFO` (Roll No / Sec) బాక్స్‌ను పూర్తిగా తొలగించాలని కోరారు.
+- **చేసిన మార్పులు ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** `CANDIDATE INFO` బాక్స్ కోడ్, `showCandidateBox` టోగుల్/ప్రాప్‌లను పూర్తిగా తొలగించి, హెడర్‌ను క్లీన్ `grid-cols-[64px_1fr_64px]` బ్యాలెన్స్‌డ్ సెంటర్ లేఅవుట్‌లో ఉంచాము.
+
 ## చివరి సంభాషణ - Sticky Preview Header Scroll Overlap Fix, Full-Width Settings & Editable School Header (November 30, 2026)
 - **యూజర్ అభ్యర్థన:**
   1. Right A4 Preview స్క్రోల్ చేసినప్పుడు పేపర్ పైన ఉన్న `LIVE A4 PRINT PREVIEW | Fit Screen` బార్ పైకి ఎక్కిపోతోంది.
@@ -2213,55 +2217,4 @@
      - అసలైన NTA/JEE/NEET స్టాండర్డ్ ప్రశ్నల రిపోజిటరీ (`SAMPLE_JEE_QUESTIONS`, `SAMPLE_NEET_QUESTIONS`) చేర్చబడింది.
      - ఎగ్జామ్ క్రియేట్ అయినప్పుడు డేటాబేస్ టేబుల్స్ ఆటో-క్రియేట్ అయ్యే రక్షణతో పాటు, ఆటో-పాపులేట్ ఫ్లాగ్‌తో ప్రశ్నలు వెంటనే `CompetitiveExamQuestion` టేబుల్‌లోకి ఇన్సర్ట్ అవుతాయి.
   3. **CBT ఎగ్జామ్ స్క్రీన్ మరియు క్వశ్చన్ బ్యాంక్‌లో KaTeX రెండరింగ్ ([`TakeCompetitiveExamPage.tsx`](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/TakeCompetitiveExamPage.tsx) & [`CompetitiveExamsPage.tsx`](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx)):**
-     - `LatexRenderer` కాంపోనెంట్‌ను జోడించి, ప్రశ్నలు, ఆప్షన్లు మరియు వివరణలలో KaTeX మ్యాథ్ ఫార్ములాలు క్రిస్టల్ క్లియర్‌గా రెండర్ అయ్యేలా చేసాము.
-     - మాన్యువల్ ప్రశ్నల చేరిక మోడల్‌లో రియల్-టైమ్ KaTeX లైవ్ ప్రివ్యూను అందించాము.
-- **ఫలితం:**
-  - కాంపిటీటివ్ ఎగ్జామ్స్ మాడ్యూల్ ఇప్పుడు పూర్తి స్థాయి Eduracle/NTA తరహా CBT ప్రొఫెషనల్ పోర్టల్‌గా మారింది. ఎవరైనా క్షణాల్లో JEE Mains / NEET గ్రాండ్ టెస్ట్‌ను సెట్ చేసి ఆన్‌లైన్‌లో పరీక్ష నిర్వహించవచ్చు.
-
-## చివరి సంభాషణ - Backend TypeScript కంపైలేషన్ ఎర్రర్స్ (3 Errors) పూర్తి పరిష్కారం (November 23, 2026)
-
-- **యూజర్ అభ్యర్థన:**
-  - యూజర్ VPS టెర్మినల్ లాగ్ పేస్ట్ చేశారు. అందులో `backend` లో `npm run build` రన్ చేసినప్పుడు `Found 3 errors in 3 files` తో TypeScript `tsc` కంపైలేషన్ ఆగింది:
-    1. `src/controllers/chairman.controller.ts:244`: `authorId does not exist in type AnnouncementCreateInput`
-    2. `src/controllers/competitiveExams.controller.ts:37`: `type does not exist in type SubjectCreateInput`
-    3. `src/utils/ensureCompetitiveExams.ts:92`: `type does not exist in type SubjectCreateInput`
-- **పూర్తయిన సవరణలు:**
-  1. [`backend/src/controllers/chairman.controller.ts`](file:///d:/JY%20School/JY-School-main/backend/src/controllers/chairman.controller.ts):
-     - `authorId` స్థానంలో Prisma స్కీమా ప్రకారం `createdById: req.user?.id || adminUser?.id` మరియు `targetRoles: 'STUDENT,TEACHER,ADMIN'` గా సరిదిద్దాము.
-  2. [`backend/src/controllers/competitiveExams.controller.ts`](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts):
-     - `Subject` క్రియేషన్‌లో లేని `type: 'THEORY'` ని తీసివేసి సరైన `classId: validClassId` ను సెట్ చేశాము.
-  3. [`backend/src/utils/ensureCompetitiveExams.ts`](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureCompetitiveExams.ts):
-     - `Subject` క్రియేషన్‌లో `type: 'THEORY'` తీసివేసి `classId: defaultClass.id` ను సెట్ చేశాము.
-- **ఫలితం:**
-  - `backend` లో `npm run build` ఇప్పుడు 0 ఎర్రర్స్‌తో విజయవంతంగా కంపైల్ అవుతుంది.
-  - `prisma db push` ఇప్పటికే విజయవంతంగా పూర్తయినందున, బ్యాకెండ్ బిల్డ్ మరియు రీస్టార్ట్‌తో కాంపిటీటివ్ ఎగ్జామ్స్ మాడ్యూల్ 100% లైవ్ అవుతుంది.
-
-## చివరి సంభాషణ - "Failed to create competitive exam" పరిష్కారం & Prisma DB Push (November 23, 2026)
-
-- **యూజర్ అభ్యర్థన:**
-  - `asssalu work avvatam ledu` (స్క్రీన్‌షాట్‌లో ఇన్‌లైన్ ఫారమ్‌లో వివరాలు ఇచ్చి [Create Exam] క్లిక్ చేసినప్పుడు `Failed to create competitive exam` అనే ఎర్రర్ టోస్ట్ వస్తున్నట్లు రిపోర్ట్ చేశారు).
-- **సమస్య మూలకారణ విశ్లేషణ:**
-  1. PostgreSQL డేటాబేస్ (Supabase) లో `CompetitiveExam`, `CompetitiveExamQuestion`, `CompetitiveExamSubmission`, `CompetitiveExamResponse` టేబుల్స్ ఇంకా ఫిజికల్‌గా క్రియేట్ కాలేదు.
-  2. కేవలం `npm run build` (`prisma generate`) రన్ చేయడం వల్ల క్లయింట్ మాత్రమే అప్‌డేట్ అవుతుంది కానీ డేటాబేస్‌లో టేబుల్స్ క్రియేట్ కావు. దీనికోసం `npx prisma db push --accept-data-loss` రన్ చేయాలి.
-- **పూర్తయిన కీలక మార్పులు:**
-  1. **కంట్రోలర్ ఆటో-హీలింగ్ & DDL రికవరీ ([`backend/src/controllers/competitiveExams.controller.ts`](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts)):**
-     - `createCompetitiveExam` లో మొదటి ప్రయత్నం విఫలమైతే, వెంటనే `CREATE TABLE IF NOT EXISTS "CompetitiveExam"` DDL రన్ చేసి తిరిగి పరీక్షను క్రియేట్ చేసే డబుల్-అటెంప్ట్ రక్షణ చేర్చాము.
-     - `addCompetitiveQuestion` లో కూడా అదే తరహా ఆటో-క్రియేషన్ రక్షణ చేర్చాము.
-     - ఫ్రంటెండ్ నుండి వచ్చిన `classId` లేదా `subjectId` డేటాబేస్‌లో నిజంగా ఉందో లేదో ముందే చెక్ చేసి, లేకపోతే ఆటో-ఫాల్‌బ్యాక్ అయ్యేలా చేసాము.
-  2. **డేటాబేస్ పుష్ & రీబిల్డ్ కమాండ్స్:**
-     - VPS డిప్లాయ్‌మెంట్ కమాండ్స్‌లో `npx prisma db push --accept-data-loss` ను చేర్చి, డేటాబేస్ టేబుల్స్ వెంటనే లైవ్ అయ్యేలా చేశాము.
-
-## చివరి సంభాషణ - "Failed to load competitive exams" ఎర్రర్ పరిష్కారం & బ్యాకెండ్ బిల్డ్ (November 23, 2026)
-
-- **యూజర్ అభ్యర్థన:**
-  - యూజర్ అప్‌లోడ్ చేసిన తాజా స్క్రీన్‌షాట్‌లో కుడివైపు పైభాగంలో ఎరుపు రంగులో `Failed to load competitive exams` ఎర్రర్ టోస్ట్ మరియు ఎగ్జామ్స్ లిస్ట్ 0 లో ఉన్నట్లు కనిపించింది.
-- **సమస్య మూలకారణం:**
-  1. VPS పై గతంలో `backend` ఫోల్డర్‌లో కేవలం `git pull` & `pm2 restart backend` మాత్రమే జరిగింది కానీ `npm run build` (TypeScript `tsc` కంపైలేషన్) రన్ కాలేదు. దీనివల్ల `dist/server.js` పాత కోడ్‌తోనే ఉండి, కొత్తగా చేర్చిన `ensureCompetitiveExams` మరియు రూట్స్ లైవ్ అవ్వలేదు.
-  2. PostgreSQL డేటాబేస్‌లో `CompetitiveExam` టేబుల్స్ ఒకవేళ మైగ్రేట్ కాకపోతే 500 ఎర్రర్ రాకుండా `CREATE TABLE IF NOT EXISTS` ఆటో-ఎగ్జిక్యూషన్ మరియు కంట్రోలర్ ఫాల్‌బ్యాక్ లేకపోవడం.
-- **పూర్తయిన కీలక మార్పులు:**
-  1. **డేటాబేస్ ఆటో-క్రియేషన్ గార్డ్ ([`backend/src/utils/ensureCompetitiveExams.ts`](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureCompetitiveExams.ts)):**
-     - `CompetitiveExam`, `CompetitiveExamQuestion`, `CompetitiveExamSubmission`, `CompetitiveExamResponse` టేబుల్స్ PostgreSQL లో లేకపోయినా సర్వర్ బూట్ అప్పుడు ఆటోమేటిక్‌గా క్రియేట్ అయ్యేలా రక్షణ కోడ్ చేర్చాము.
-  2. **కంట్రోలర్ సేఫ్టీ లేయర్ ([`backend/src/controllers/competitiveExams.controller.ts`](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts)):**
-     - `getAllCompetitiveExams` లో ఏదైనా ఎర్రర్ వచ్చినా 500 ఇవ్వకుండా క్లీన్ ఫాల్‌బ్యాక్ రెస్పాన్స్ ఇచ్చేలా చేసాము.
-  3. **ఫ్రంటెండ్ సైలెంట్ ఫాల్‌బ్యాక్ ([`frontend/src/pages/exams/CompetitiveExamsPage.tsx`](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx)):**
 ... [truncated for diff preview]

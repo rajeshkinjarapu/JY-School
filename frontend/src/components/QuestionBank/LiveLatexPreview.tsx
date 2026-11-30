@@ -69,7 +69,6 @@ export interface LiveLatexPreviewProps {
   academicThemeVariant?: 'boxed' | 'classic-rule' | 'minimal';
   fontFamilyPreset?: 'schola' | 'times' | 'sans';
   contentPaddingMm?: 'narrow' | 'standard' | 'wide';
-  showCandidateBox?: boolean;
   showInstructionsBox?: boolean;
   showFooterMessage?: boolean;
   footerText?: string;
@@ -127,7 +126,6 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   academicThemeVariant = 'boxed',
   fontFamilyPreset = 'schola',
   contentPaddingMm = 'standard',
-  showCandidateBox = false,
   showInstructionsBox = true,
   showFooterMessage = true,
   footerText = '*** ALL THE BEST ***',
@@ -1365,11 +1363,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   : 'border-[1.5px] border-black rounded-md'
             }`}
           >
-            <div
-              className={`grid items-center gap-2 px-3 py-2 bg-white ${
-                showCandidateBox ? 'grid-cols-[64px_1fr_108px]' : 'grid-cols-[64px_1fr_64px]'
-              }`}
-            >
+            <div className="grid grid-cols-[64px_1fr_64px] items-center gap-2 px-3 py-2 bg-white">
               <div className="flex items-center justify-center">
                 <img
                   src={logoBase64 || '/logo.png'}
@@ -1392,17 +1386,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   </p>
                 )}
               </div>
-              {showCandidateBox ? (
-                <div className="border border-slate-500 rounded px-2 py-1 text-[8pt] leading-snug bg-slate-50/70">
-                  <div className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-center uppercase text-[7pt] tracking-wider">
-                    Candidate Info
-                  </div>
-                  <div>Roll No: ________</div>
-                  <div className="mt-1">Sec: ____</div>
-                </div>
-              ) : (
-                <div />
-              )}
+              <div />
             </div>
 
             <div
