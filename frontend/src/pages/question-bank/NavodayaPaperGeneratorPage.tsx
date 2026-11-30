@@ -166,8 +166,15 @@ export const NavodayaPaperGeneratorPage = () => {
     () => localStorage.getItem('qpg_show_header') !== 'false',
   );
   const [showCandidateBox, setShowCandidateBox] = useState<boolean>(
-    () => localStorage.getItem('qpg_show_candidate_box') !== 'false',
+    () => localStorage.getItem('qpg_show_candidate_box') === 'true',
   );
+  const [sectionHeadingStyle, setSectionHeadingStyle] = useState<'roman' | 'alpha' | 'custom'>(
+    () =>
+      (localStorage.getItem('qpg_section_heading_style') as 'roman' | 'alpha' | 'custom') ||
+      'roman',
+  );
+  const [diagramAlignChoice, setDiagramAlignChoice] = useState<'center' | 'float-right' | 'float-left'>('center');
+  const questionDiagramInputRef = useRef<HTMLInputElement>(null);
   const [showInstructionsBox, setShowInstructionsBox] = useState<boolean>(
     () => localStorage.getItem('qpg_show_instructions') !== 'false',
   );
@@ -206,7 +213,7 @@ export const NavodayaPaperGeneratorPage = () => {
   const [rawLatexFallback, setRawLatexFallback] = useState<string>('');
   const [previewSource, setPreviewSource] = useState<'ai-sections' | 'latex'>('ai-sections');
   const [answerKeyText, setAnswerKeyText] = useState<string>('');
-  const [inlineImages, setInlineImages] = useState<Record<string, FloatingImage>>({});
+  const [inlineImages, setInlineImages] = useState<Record<string, FloatingImage | string>>({});
 
   // Canvas & Auto-Fit Page Metrics
   const previewPaneRef = useRef<HTMLDivElement>(null);
@@ -357,6 +364,7 @@ export const NavodayaPaperGeneratorPage = () => {
     localStorage.setItem('qpg_watermark_text', watermarkText);
     localStorage.setItem('qpg_watermark_opacity', String(watermarkOpacity));
     localStorage.setItem('qpg_show_page_guides', String(showPageGuides));
+    localStorage.setItem('qpg_section_heading_style', sectionHeadingStyle);
   };
 
   const resetDesignDefaults = () => {
@@ -369,7 +377,8 @@ export const NavodayaPaperGeneratorPage = () => {
     setQuestionSpacing('normal');
     setContentPaddingMm('standard');
     setShowHeader(true);
-    setShowCandidateBox(true);
+    setShowCandidateBox(false);
+    setSectionHeadingStyle('roman');
     setShowInstructionsBox(true);
     setShowFooterMessage(true);
     setFooterText('*** ALL THE BEST ***');
@@ -447,6 +456,7 @@ export const NavodayaPaperGeneratorPage = () => {
             if (parsed.pageBorderStyle) setPageBorderStyle(parsed.pageBorderStyle);
             if (parsed.watermarkText !== undefined) setWatermarkText(parsed.watermarkText);
             if (typeof parsed.watermarkOpacity === 'number') setWatermarkOpacity(parsed.watermarkOpacity);
+            if (parsed.sectionHeadingStyle) setSectionHeadingStyle(parsed.sectionHeadingStyle);
           } catch (err) {
             console.error('Failed to parse saved paper:', err);
           }
@@ -590,55 +600,72 @@ export const NavodayaPaperGeneratorPage = () => {
         return startAt;
       });
 
-      setGenerationStatus(`Writing ${plannedSections.length} sections in parallel...`);
-      toast.loading(`⚡ Writing ${plannedSections.length} sections in parallel...`, { id: toastId });
+      setGenerationStatus(`Generating ${plannedSections.length} sections cleanly...`);
+      toast.loading(`⚡ Writing ${plannedSections.length} sections...`, { id: toastId });
 
-      await Promise.all(
-        plannedSections.map(async (sec, idx) => {
+      // Concurrency-limited worker queue (max 2 parallel + 1 automatic retry) to avoid Gemini burst rate limits
+      const generateSingleSectionWithRetry = async (sec: PaperSection, idx: number) => {
+        const requestPayload = {
+          mode: 'active-section',
+          activeSection: sec,
+          questionStartNumber: startNumbers[idx],
+          includeSvgDiagrams: selectedQuestionTypes.includes('SVG Diagram Questions'),
+          promptText: `${fullPrompt}\nSection Focus: ${(sec as any).focusTopics || sec.name}`,
+          subject: examSubject,
+          examClass,
+          totalMarks: targetMarks,
+          provider: activeAiModel,
+          apiKey: getSelectedApiKey(),
+        };
+
+        let lastErr: any = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
           try {
-            const secRes = await api.post(
-              '/api/questions/generate-academic-paper',
-              {
-                mode: 'active-section',
-                activeSection: sec,
-                questionStartNumber: startNumbers[idx],
-                includeSvgDiagrams: selectedQuestionTypes.includes('SVG Diagram Questions'),
-                promptText: `${fullPrompt}\nSection Focus: ${(sec as any).focusTopics || sec.name}`,
-                subject: examSubject,
-                examClass,
-                totalMarks: targetMarks,
-                provider: activeAiModel,
-                apiKey: getSelectedApiKey(),
-              },
-              { timeout: 120000 },
-            );
-
+            if (attempt > 0) await new Promise((r) => setTimeout(r, 1200));
+            const secRes = await api.post('/api/questions/generate-academic-paper', requestPayload, {
+              timeout: 120000,
+            });
             const content = secRes.data?.content || '';
             const key = secRes.data?.answerKey || '';
             sectionAnswerKeys[sec.id] = `${sec.name}:\n${key}`;
-
             setSections((prev) =>
               prev.map((item) => (item.id === sec.id ? { ...item, content } : item)),
             );
-          } catch (secErr: any) {
-            console.error(`Section ${sec.name} error:`, secErr);
-            setSections((prev) =>
-              prev.map((item) =>
-                item.id === sec.id
-                  ? {
-                      ...item,
-                      content: `${startNumbers[idx]}. [Generation interrupted — hover & click ↻ Swap AI or use Edit to retry] [MARKS:${sec.marksPerQuestion}]`,
-                    }
-                  : item,
-              ),
-            );
-          } finally {
-            completedCount += 1;
-            setGeneratingSectionIds((prev) => prev.filter((id) => id !== sec.id));
-            setGenerationStatus(`Completed ${completedCount}/${plannedSections.length} sections`);
-            toast.loading(`⚡ Generated ${completedCount}/${plannedSections.length} sections...`, {
-              id: toastId,
-            });
+            return;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        console.error(`Section ${sec.name} error after retry:`, lastErr);
+        setSections((prev) =>
+          prev.map((item) =>
+            item.id === sec.id
+              ? {
+                  ...item,
+                  content: `${startNumbers[idx]}. [Generation interrupted — hover & click ↻ Swap AI or use Edit to retry] [MARKS:${sec.marksPerQuestion}]`,
+                }
+              : item,
+          ),
+        );
+      };
+
+      const queue = plannedSections.map((sec, idx) => ({ sec, idx }));
+      const workerCount = Math.min(2, queue.length);
+      await Promise.all(
+        Array.from({ length: workerCount }).map(async () => {
+          while (queue.length > 0) {
+            const nextItem = queue.shift();
+            if (!nextItem) break;
+            try {
+              await generateSingleSectionWithRetry(nextItem.sec, nextItem.idx);
+            } finally {
+              completedCount += 1;
+              setGeneratingSectionIds((prev) => prev.filter((id) => id !== nextItem.sec.id));
+              setGenerationStatus(`Completed ${completedCount}/${plannedSections.length} sections`);
+              toast.loading(`⚡ Generated ${completedCount}/${plannedSections.length} sections...`, {
+                id: toastId,
+              });
+            }
           }
         }),
       );
@@ -1115,6 +1142,7 @@ export const NavodayaPaperGeneratorPage = () => {
       pageBorderStyle,
       watermarkText,
       watermarkOpacity,
+      sectionHeadingStyle,
     };
     return '<!--BOARD_EXAM_JSON:' + JSON.stringify(payload) + '-->';
   };
@@ -1718,8 +1746,14 @@ export const NavodayaPaperGeneratorPage = () => {
                 pageBorderStyle={pageBorderStyle}
                 watermarkText={watermarkText}
                 watermarkOpacity={watermarkOpacity}
+                previewScale={previewZoom}
+                sectionHeadingStyle={sectionHeadingStyle}
                 onImageUpdate={(id, updates) =>
-                  setInlineImages((prev) => ({ ...prev, [id]: { ...prev[id], ...updates } }))
+                  setInlineImages((prev) => {
+                    const existing = prev[id];
+                    if (!existing || typeof existing === 'string') return prev;
+                    return { ...prev, [id]: { ...existing, ...updates } };
+                  })
                 }
                 onImageDelete={(id) =>
                   setInlineImages((prev) => {
@@ -1752,40 +1786,99 @@ export const NavodayaPaperGeneratorPage = () => {
               </button>
             </div>
             <div className="p-5 space-y-3 overflow-y-auto">
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setEditingTarget((prev) =>
-                      prev ? { ...prev, draftText: `${prev.draftText}\n[OR]\n(b) ` } : null,
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
-                >
-                  + [OR] Choice
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setEditingTarget((prev) =>
-                      prev ? { ...prev, draftText: `${prev.draftText} [MARKS:4]` } : null,
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
-                >
-                  + [MARKS:4]
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setEditingTarget((prev) =>
-                      prev ? { ...prev, draftText: `${prev.draftText} _____ ` } : null,
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
-                >
-                  + Blank _____
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingTarget((prev) =>
+                        prev ? { ...prev, draftText: `${prev.draftText}\n[OR]\n(b) ` } : null,
+                      )
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+                  >
+                    + [OR] Choice
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingTarget((prev) =>
+                        prev ? { ...prev, draftText: `${prev.draftText} [MARKS:4]` } : null,
+                      )
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+                  >
+                    + [MARKS:4]
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingTarget((prev) =>
+                        prev ? { ...prev, draftText: `${prev.draftText} _____ ` } : null,
+                      )
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+                  >
+                    + Blank _____
+                  </button>
+                </div>
+
+                {/* Insert & Pin Diagram Directly Inside This Question */}
+                <div className="flex items-center gap-1.5 bg-indigo-50/70 border border-indigo-200 rounded-xl px-2 py-1">
+                  <select
+                    value={diagramAlignChoice}
+                    onChange={(e) =>
+                      setDiagramAlignChoice(
+                        e.target.value as 'center' | 'float-right' | 'float-left',
+                      )
+                    }
+                    className="bg-transparent text-[11px] font-bold text-indigo-800 focus:outline-none"
+                    title="Diagram placement inside this question"
+                  >
+                    <option value="center">Center</option>
+                    <option value="float-right">Right Side</option>
+                    <option value="float-left">Left Side</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => questionDiagramInputRef.current?.click()}
+                    className="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <ImagePlus className="w-3 h-3" />
+                    <span>Pin Diagram Here</span>
+                  </button>
+                  <input
+                    ref={questionDiagramInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = (ev) => {
+                        const dataUrl = ev.target?.result;
+                        if (typeof dataUrl === 'string') {
+                          const imgId = `qimg_${Math.random().toString(36).substring(2, 8)}`;
+                          // Store as plain string so LiveLatexPreview pins it ONLY inside this question!
+                          setInlineImages((prev) => ({
+                            ...prev,
+                            [imgId]: dataUrl,
+                          }));
+                          const widthParam =
+                            diagramAlignChoice === 'center' ? 'w=220' : 'w=175';
+                          const tag = `\n[IMAGE:${imgId}|${diagramAlignChoice}|${widthParam}]\n`;
+                          setEditingTarget((prev) =>
+                            prev ? { ...prev, draftText: `${prev.draftText}${tag}` } : null,
+                          );
+                          toast.success('Diagram pinned inside this question!');
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
               </div>
               <textarea
                 rows={9}
@@ -2194,6 +2287,46 @@ export const NavodayaPaperGeneratorPage = () => {
 
                 {activeSettingsTab === 'layout' && (
                   <div className="space-y-5">
+                    {/* Section Naming Style Selector */}
+                    <div>
+                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+                        Section Heading Format (Clean Paper View)
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {[
+                          {
+                            id: 'roman' as const,
+                            title: 'SECTION - I, II, III',
+                            desc: 'Clean Roman numerals (No extra brackets)',
+                          },
+                          {
+                            id: 'alpha' as const,
+                            title: 'SECTION - A, B, C',
+                            desc: 'Clean Alphabetical headings only',
+                          },
+                          {
+                            id: 'custom' as const,
+                            title: 'Keep Custom Headings',
+                            desc: 'Preserves original headings cleanly',
+                          },
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setSectionHeadingStyle(opt.id)}
+                            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                              sectionHeadingStyle === opt.id
+                                ? 'border-indigo-500 bg-indigo-50/70 shadow-sm ring-1 ring-indigo-500'
+                                : 'border-slate-200 bg-slate-50/50 hover:bg-white'
+                            }`}
+                          >
+                            <div className="text-xs font-extrabold text-slate-800">{opt.title}</div>
+                            <div className="text-[11px] text-slate-500 mt-0.5">{opt.desc}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     {/* Header Design Theme Cards */}
                     <div>
                       <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">

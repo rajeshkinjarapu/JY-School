@@ -1,5 +1,15 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Diagram Controls Fix, Clean SECTION - I/II/III & Rate-Limit Protection (November 30, 2026)
+- **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్ ఫీడ్‌బ్యాక్:**
+  1. డయాగ్రమ్ క్లోజ్ (`×`) బటన్ పనిచేయడం లేదని, నచ్చిన ప్లేస్‌లో సులభంగా పెట్టుకునేలా చేయాలని కోరారు.
+  2. క్వశ్చన్ పేపర్ పైన ఉన్న Candidate Details బాక్స్ తీసివేయమని చెప్పారు.
+  3. సెక్షన్ హెడ్డింగ్స్ పక్కన బ్రాకెట్లలో `(FILL IN THE BLANKS)`, `(VERY SHORT ANSWER)` వంటివి లేకుండా **`SECTION - I, SECTION - II, SECTION - III`** లాగా సింపుల్‌గా, అందంగా ఉండేలా ఆప్షన్ కావాలని అడిగారు.
+- **చేసిన పూర్తి ఫిక్స్‌లు ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితంగా ఉంచుతూ):**
+  1. **Diagram Close, Drag Scaling & Question-Pin ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** `Rnd` కు `scale={previewScale}` జతచేసి, స్పష్టమైన `× Remove` (`type="button"`, `cancel=".diagram-delete-btn"`) బటన్ పెట్టాము; అలాగే `Direct Question Editor` లో **`Pin Diagram Here` (`Center / Right Side / Left Side`)** ద్వారా ఏ ప్రశ్న లోపలైనా నేరుగా డయాగ్రమ్ ఇన్సర్ట్ చేసే సౌకర్యం కల్పించాము.
+  2. **Clean `SECTION - I, II, III` & Candidate Box Removed ([academicPaperPresets.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/academicPaperPresets.ts), [import.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/question-bank/import.controller.ts), [LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** `showCandidateBox` డిఫాల్ట్ `false` చేశాము; Settings లో **`SECTION - I, II, III` (Roman - Default)** / **`SECTION - A, B, C`** / **Custom** ఆప్షన్ జతచేసి బ్రాకెట్ టెక్స్ట్‌ను ఆటోమేటిక్‌గా తొలగించాము.
+  3. **AI Section Concurrency Queue:** స్క్రీన్‌షాట్‌లో కనిపించిన `[Generation interrupted]` రేట్-లిమిట్ ఎర్రర్ రాకుండా 2-concurrent batched queue + 1 auto-retry జతచేశాము.
+
 ## చివరి సంభాషణ - Full-Viewport Fit Studio & Complete Tabbed Design Settings (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** పేజీ మొత్తం స్క్రీన్‌కు పూర్తిగా ఫిట్ అయ్యేలా చేసి, క్వశ్చన్ పేపర్‌కు సంబంధించిన అన్ని డిజైన్ సెట్టింగ్స్ అన్నీ ఒకే చోట **Settings** లోపలే ప్రొఫెషనల్‌గా అమర్చాలని కోరారు.
 - **చేసిన పూర్తి అప్‌గ్రేడ్లు ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితంగా ఉంచుతూ):**

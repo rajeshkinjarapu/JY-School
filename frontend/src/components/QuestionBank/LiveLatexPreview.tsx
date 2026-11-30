@@ -75,6 +75,8 @@ export interface LiveLatexPreviewProps {
   watermarkText?: string;
   watermarkOpacity?: number;
   hideQuestionMarksBadge?: boolean;
+  previewScale?: number;
+  sectionHeadingStyle?: 'roman' | 'alpha' | 'custom';
 }
 
 export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
@@ -118,13 +120,15 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   academicThemeVariant = 'boxed',
   fontFamilyPreset = 'schola',
   contentPaddingMm = 'standard',
-  showCandidateBox = true,
+  showCandidateBox = false,
   showInstructionsBox = true,
   showFooterMessage = true,
   footerText = '*** ALL THE BEST ***',
   watermarkText = '',
   watermarkOpacity = 0.06,
   hideQuestionMarksBadge = false,
+  previewScale = 1,
+  sectionHeadingStyle = 'roman',
 }) => {
   const paperRootRef = useRef<HTMLDivElement>(null);
   const [pageBreakOffsetsPx, setPageBreakOffsetsPx] = useState<number[]>([]);
@@ -1035,14 +1039,41 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         const sectionIsDouble =
           section.layout === '2-col' || (section.layout !== '1-col' && isDoubleColumn);
 
+        const toRoman = (n: number): string => {
+          const numerals: [number, string][] = [
+            [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+          ];
+          let rem = n;
+          let out = '';
+          for (const [val, sym] of numerals) {
+            while (rem >= val) { out += sym; rem -= val; }
+          }
+          return out || String(n);
+        };
+
+        const secIdx = sections.indexOf(section);
+        const strippedTitle = (section.name || `SECTION - ${toRoman(secIdx + 1)}`)
+          .replace(/\s*\([^)]*\)\s*/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        const displaySectionTitle =
+          paperStyle !== 'academic'
+            ? section.name
+            : sectionHeadingStyle === 'roman'
+              ? `SECTION - ${toRoman(secIdx + 1)}`
+              : sectionHeadingStyle === 'alpha'
+                ? `SECTION - ${String.fromCharCode(65 + secIdx)}`
+                : strippedTitle;
+
         elements.push(
           <div key={`section-wrap-${section.id}`} className="w-full mb-3.5">
             {paperStyle === 'academic' ? (
-              <div data-mcq-block="true" className="section-header w-full mt-3 mb-2.5 break-inside-avoid">
-                <div className="bg-slate-100 border-y-[1.5px] border-black px-2.5 py-1 flex items-center justify-between gap-2">
+              <div data-mcq-block="true" className="section-header w-full mt-3 mb-2 break-inside-avoid">
+                <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">
                   <div className="w-20 hidden sm:block" />
-                  <h3 className="font-bold text-[11pt] uppercase tracking-wider flex-1 text-center">
-                    {section.name}
+                  <h3 className="font-bold text-[11pt] uppercase tracking-widest flex-1 text-center">
+                    {displaySectionTitle}
                   </h3>
                   <div className="text-right font-bold text-[9.5pt] whitespace-nowrap min-w-[80px]">
                     {marksText ? `[${marksText}]` : ''}
@@ -1453,6 +1484,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             key={id}
             position={{ x, y }}
             size={{ width, height }}
+            scale={previewScale}
             onDragStop={(e, d) => onImageUpdate?.(id, { x: d.x, y: d.y })}
             onResizeStop={(e, direction, ref, delta, position) => {
               onImageUpdate?.(id, {
@@ -1462,23 +1494,29 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               });
             }}
             bounds="parent"
-            cancel=".delete-btn"
+            cancel=".diagram-delete-btn"
             className="group absolute z-50 cursor-move"
             style={{}}
           >
-            <div className="relative w-full h-full bg-white/50 backdrop-blur-[1px] hover:bg-transparent transition-all border border-blue-400 group-hover:border-blue-600 border-dashed print:border-none print:bg-transparent !print:border-none shadow-sm">
+            <div className="relative w-full h-full bg-white/60 hover:bg-white/30 transition-all border-2 border-indigo-400 group-hover:border-indigo-600 border-dashed print:border-none print:bg-transparent shadow-sm">
               <img src={(dataUrl && !dataUrl.startsWith('data:') && !dataUrl.startsWith('http') ? getPhotoUrl(dataUrl) : dataUrl) || dataUrl} className="w-full h-full object-contain pointer-events-none print:max-w-full" />
               {onImageDelete && (
                 <button
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); onImageDelete(id); }}
-                  className="delete-btn absolute -top-3 -right-3 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity print:hidden shadow-md cursor-pointer z-[100]"
-                  title="Remove Image"
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onImageDelete(id);
+                  }}
+                  className="diagram-delete-btn absolute top-1 right-1 px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full flex items-center gap-1 text-[10px] font-sans font-extrabold print:hidden shadow-md cursor-pointer z-[200]"
+                  title="Remove Diagram"
                 >
-                  ×
+                  × Remove
                 </button>
               )}
+              <div className="pointer-events-none absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-indigo-600/85 text-white text-[9px] font-sans font-bold opacity-0 group-hover:opacity-100 transition-opacity print:hidden">
+                Drag to move • Drag edges to resize
+              </div>
             </div>
           </Rnd>
         );
