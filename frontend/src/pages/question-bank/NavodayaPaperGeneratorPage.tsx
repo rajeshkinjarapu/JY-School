@@ -143,7 +143,7 @@ export const NavodayaPaperGeneratorPage = () => {
   const [inlineImages, setInlineImages] = useState<Record<string, FloatingImage>>({});
 
   // Canvas & Page Metrics
-  const [previewZoom, setPreviewZoom] = useState<number>(0.78);
+  const [previewZoom, setPreviewZoom] = useState<number>(0.80);
   const [pageCount, setPageCount] = useState<number>(1);
   const [showPageGuides, setShowPageGuides] = useState<boolean>(true);
 
@@ -1236,8 +1236,8 @@ export const NavodayaPaperGeneratorPage = () => {
 
       {/* Main Two-Pane Studio: LEFT = Build Paper Box, RIGHT = Unobstructed Live A4 Preview */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden print:overflow-visible lg:h-[calc(100vh-124px)] print:h-auto print:block">
-        {/* LEFT SIDE: Clean Light-Theme AI Build Paper Box */}
-        <aside className="w-full lg:w-[410px] xl:w-[445px] flex-shrink-0 bg-[#F8FAFC] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 overflow-y-auto custom-scrollbar print:hidden space-y-3.5">
+        {/* LEFT SIDE: Spacious Light-Theme AI Build Paper Box */}
+        <aside className="w-full lg:w-[47%] xl:w-[48%] lg:max-w-[660px] flex-shrink-0 bg-[#F8FAFC] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 overflow-y-auto custom-scrollbar print:hidden space-y-3.5">
           {/* Mode Tabs */}
           <div className="grid grid-cols-3 p-1 bg-white rounded-xl border border-slate-200 shadow-sm">
             <button
@@ -1443,7 +1443,7 @@ export const NavodayaPaperGeneratorPage = () => {
             )}
 
             <textarea
-              rows={commandMode === 'paste' ? 10 : 5}
+              rows={commandMode === 'paste' ? 12 : 7}
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
               onPaste={handleCommandBarPaste}
@@ -1497,19 +1497,19 @@ export const NavodayaPaperGeneratorPage = () => {
           <div className="bg-indigo-50/60 rounded-2xl border border-indigo-100 p-3 text-[11px] text-slate-600 leading-relaxed space-y-1">
             <div className="font-extrabold text-indigo-800">⚡ Fast Editing Tips:</div>
             <p>
-              • కుడివైపు A4 పేపర్‌లో ఏ ప్రశ్నపైనైనా మౌస్ ఉంచి <strong>✏️ Edit</strong> లేదా{' '}
-              <strong>↻ Swap AI</strong> నొక్కి ఆ ఒక్క ప్రశ్ననే క్షణాల్లో మార్చుకోవచ్చు.
+              • Hover over any question on the A4 sheet and click <strong>✏️ Edit</strong> or{' '}
+              <strong>↻ Swap AI</strong> to refine or replace that single question instantly.
             </p>
             <p>
-              • <strong>Tight Fit</strong> బటన్‌తో పేజీలు ఆదా చేయవచ్చు; <strong>Print A4</strong>{' '}
-              తో నేరుగా ప్రింట్ తీయవచ్చు.
+              • Use <strong>Tight Fit</strong> in the top bar to save printing pages, and click{' '}
+              <strong>Print A4</strong> when ready.
             </p>
           </div>
         </aside>
 
-        {/* RIGHT SIDE: Unobstructed Full-Height Live A4 Paper Preview */}
+        {/* RIGHT SIDE: Unobstructed Full-Height Live A4 Paper Preview with Clean Minimal Padding */}
         <main className="flex-1 overflow-y-auto bg-[#EEF2F7] print:bg-white print:overflow-visible custom-scrollbar">
-          <div className="sticky top-0 z-10 bg-white/90 backdrop-blur-sm border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 print:hidden">
+          <div className="sticky top-0 z-10 bg-white/90 backdrop-blur-sm border-b border-slate-200 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 print:hidden">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-indigo-600" />
               Live A4 Print Preview ({pageCount} {pageCount === 1 ? 'Page' : 'Pages'} • {sheetCount}{' '}
@@ -1520,7 +1520,7 @@ export const NavodayaPaperGeneratorPage = () => {
             </span>
           </div>
 
-          <div className="flex justify-center px-4 py-5 print:p-0 print:block">
+          <div className="flex justify-center px-2 py-2.5 print:p-0 print:block">
             <div
               style={{ zoom: previewZoom }}
               className="origin-top transition-all print:!transform-none"

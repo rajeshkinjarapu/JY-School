@@ -1,5 +1,9 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Left AI Box వెడల్పు పెంపు & Live Preview Padding తగ్గింపు (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** Live Preview చుట్టూ అనవసరమైన గ్రే ప్యాడింగ్ తగ్గించి, ఎడమవైపు ఉన్న Build Paper బాక్స్ వెడల్పు & సైజు పెంచమని కోరారు.
+- **చేసిన మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** ఎడమ ప్యానెల్‌ను `lg:w-[47%] xl:w-[48%] lg:max-w-[660px]` కు పెంచి `textarea` సైజు (`rows={7}`/`12`) పెంచాము; కుడివైపు Live Preview ప్యాడింగ్‌ను `px-2 py-2.5` కు తగ్గించి (`previewZoom: 0.80`) పేపర్ చుట్టూ నీట్‌గా కొద్దిపాటి స్పేస్ మాత్రమే ఉండేలా సర్దాము.
+
 ## చివరి సంభాషణ - Left AI Box + Right Live A4 Preview Studio లేఅవుట్ (November 30, 2026)
 - **యూజర్ ఫీడ్‌బ్యాక్:** స్టూడియో బాగుందని, కానీ బాటమ్‌లో ఫ్లోటింగ్ బార్ బదులు **ఎడమవైపు (Left Side) Build Paper బాక్స్**, **కుడివైపు (Right Side) పూర్తి Live A4 Preview** ఉండేలా మార్చమని కోరారు.
 - **చేసిన మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
