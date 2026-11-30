@@ -1,5 +1,18 @@
 # JY School Project State
 
+## చివరి సంభాషణ - మాన్యువల్ Class/Subject/Marks ఎంట్రీ & సేవ్ చేసిన పేపర్ టెంప్లేట్ సిస్టమ్ (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** Class, Subject, Target Marks డేటాబేస్ నుండి కాకుండా మాన్యువల్‌గా ఎంటర్ చేసుకునేలా ఉండాలి, మరియు సేవ్ చేసిన పేపర్ సెట్టింగ్స్‌తో Reusable Templates క్రియేట్ చేసుకునేలా ప్రొఫెషనల్‌గా డిజైన్ చేయాలి.
+- **చేసిన పూర్తి మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+  1. **100% Manual Class / Subject / Marks Inputs:** `Class`, `Subject`, `Target Marks` ఫీల్డులను `<select>` నుండి ఫ్రీ టెక్స్ట్ `<input>` (ఐచ్ఛిక `<datalist>` సలహాలతో) గా మార్చాము — డేటాబేస్ అవసరం లేకుండా ఏ తరగతి/సబ్జెక్ట్/మార్కులైనా టైప్ చేసుకోవచ్చు.
+  2. **Saved Paper Templates Hub (`?view=settings`):**
+     - **Save Settings as Template:** స్కూల్ హెడర్, ఎగ్జామ్ వివరాలూ, ఫాంట్లు, సెక్షన్ స్టైల్, బార్డర్లు, వాటర్‌మార్క్, మరియు ఐచ్ఛికంగా Section Blueprint ను ఒక టెంప్లేట్‌గా సేవ్ చేసి (`qpg_saved_templates_v1`), 1-క్లిక్‌తో **Apply Settings** లేదా **Use & Open** చేయవచ్చు.
+     - **Create Template From Saved Papers:** ఇప్పటికే సేవ్ చేసిన పేపర్ల జాబితాను లోడ్ చేసి, అందులో ఏ పేపర్ సెట్టింగ్స్‌నైనా **`+ Save Template`** క్లిక్‌తో టెంప్లేట్‌గా మార్చుకునే సౌకర్యం కల్పించాము.
+     - `serializePaperContent` / `loadPaper` లలో అన్ని డిజైన్ సెట్టింగ్స్ సేవ్/లోడ్ అయ్యేలా పూర్తి చేశాము ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితం).
+
+## చివరి సంభాషణ - Roman Numeral Tab Space & Exact Question Number Alignment (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** `I.`, `II.`, `III.` రోమన్ సంఖ్య తర్వాత tab space వచ్చి, దాని పక్కన ఉన్న ఇన్‌స్ట్రక్షన్ టెక్స్ట్ కింద నుండే కచ్చితంగా `1.`, `2.`, `3.` ప్రశ్నల సంఖ్యలు పర్ఫెక్ట్ అలైన్‌మెంట్‌తో ప్రారంభం కావాలని కోరారు.
+- **చేసిన మార్పు ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** రోమన్ నంబర్ కాలమ్‌కు ఫిక్స్‌డ్ `w-9` గట్టర్ ఇచ్చి, ఆ సెక్షన్ లోని ప్రశ్నల బ్లాక్‌కు ఖచ్చితంగా సరిపోయే `ml-9` ఇండెంటేషన్ అమర్చాము — దీంతో స్క్రీన్ & A4 ప్రింట్ రెండింటిలోనూ అలైన్‌మెంట్ 100% సమానంగా ఉంటుంది.
+
 ## చివరి సంభాషణ - Header నుండి Candidate Info బాక్స్ పూర్తి తొలగింపు (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** క్వశ్చన్ పేపర్ హెడర్‌లో ఉన్న `CANDIDATE INFO` (Roll No / Sec) బాక్స్‌ను పూర్తిగా తొలగించాలని కోరారు.
 - **చేసిన మార్పులు ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** `CANDIDATE INFO` బాక్స్ కోడ్, `showCandidateBox` టోగుల్/ప్రాప్‌లను పూర్తిగా తొలగించి, హెడర్‌ను క్లీన్ `grid-cols-[64px_1fr_64px]` బ్యాలెన్స్‌డ్ సెంటర్ లేఅవుట్‌లో ఉంచాము.

@@ -76,13 +76,59 @@ const QUESTION_TYPE_PILLS = [
 type CommandBarMode = 'new' | 'edit' | 'paste';
 type DensityMode = 'normal' | 'compact' | 'tight';
 
+interface PaperDesignTemplate {
+  id: string;
+  name: string;
+  createdAt: string;
+  examClass: string;
+  examSubject: string;
+  maxMarks: string;
+  examName: string;
+  time: string;
+  paperCode: string;
+  academicYear: string;
+  schoolName: string;
+  schoolSubtitle: string;
+  schoolAddress: string;
+  logoBase64?: string;
+  instructions: string;
+  footerText: string;
+  selectedQuestionTypes: string[];
+  difficultyLevel: string;
+  paperLanguage: string;
+  academicThemeVariant: 'boxed' | 'classic-rule' | 'minimal';
+  fontFamilyPreset: 'schola' | 'times' | 'sans';
+  fontSize: string;
+  questionSpacing: string;
+  contentPaddingMm: 'narrow' | 'standard' | 'wide';
+  sectionHeadingStyle: 'roman' | 'alpha' | 'custom';
+  sectionHeaderBoxed: boolean;
+  showSectionMarks: boolean;
+  sectionInstructionRoman: boolean;
+  showHeader: boolean;
+  showInstructionsBox: boolean;
+  showFooterMessage: boolean;
+  hideQuestionMarksBadge: boolean;
+  showPageBorder: boolean;
+  pageBorderPadding: string;
+  pageBorderThickness: string;
+  pageBorderStyle: string;
+  watermarkText: string;
+  watermarkOpacity: number;
+  showPageGuides: boolean;
+  sectionBlueprint?: PaperSection[];
+}
+
+const TEMPLATES_STORAGE_KEY = 'qpg_saved_templates_v1';
+
 const sectionsToReadableLatex = (secs: PaperSection[]): string => {
   return secs
     .map((sec) => {
       const mpq = Number(sec.marksPerQuestion || 0);
       const cnt = Number(sec.attemptCount || sec.totalQuestions || 0);
       const secMarks = cnt > 0 && mpq > 0 ? ` \\hfill [${cnt * mpq} Marks]` : '';
-      const note = sec.instructions ? `\\textit{Note: ${sec.instructions}}\n\n` : '';
+      const cleanInstr = (sec.instructions || '').replace(/^\s*Note\s*:\s*/i, '');
+      const note = cleanInstr ? `\\textit{${cleanInstr}}\n\n` : '';
       return `\\section*{${sec.name}${secMarks}}\n${note}${sec.content || ''}`;
     })
     .join('\n\n');
@@ -183,9 +229,6 @@ export const NavodayaPaperGeneratorPage = () => {
   const [showHeader, setShowHeader] = useState<boolean>(
     () => localStorage.getItem('qpg_show_header') !== 'false',
   );
-  const [showCandidateBox, setShowCandidateBox] = useState<boolean>(
-    () => localStorage.getItem('qpg_show_candidate_box') === 'true',
-  );
   const [sectionHeadingStyle, setSectionHeadingStyle] = useState<'roman' | 'alpha' | 'custom'>(
     () =>
       (localStorage.getItem('qpg_section_heading_style_v2') as 'roman' | 'alpha' | 'custom') ||
@@ -269,6 +312,21 @@ export const NavodayaPaperGeneratorPage = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationStatus, setGenerationStatus] = useState('');
   const [generatingSectionIds, setGeneratingSectionIds] = useState<string[]>([]);
+
+  // Saved Reusable Paper Design Templates
+  const [savedTemplates, setSavedTemplates] = useState<PaperDesignTemplate[]>(() => {
+    try {
+      const raw = localStorage.getItem(TEMPLATES_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [templateNameDraft, setTemplateNameDraft] = useState('');
+  const [includeStructureInTemplate, setIncludeStructureInTemplate] = useState(true);
+  const [savedPapersForTemplates, setSavedPapersForTemplates] = useState<any[]>([]);
+  const [loadingSavedPapers, setLoadingSavedPapers] = useState(false);
 
   // Inline Single Question Editor Modal
   const [editingTarget, setEditingTarget] = useState<{
@@ -409,7 +467,6 @@ export const NavodayaPaperGeneratorPage = () => {
     localStorage.setItem('qpg_font_family', fontFamilyPreset);
     localStorage.setItem('qpg_content_padding', contentPaddingMm);
     localStorage.setItem('qpg_show_header', String(showHeader));
-    localStorage.setItem('qpg_show_candidate_box', String(showCandidateBox));
     localStorage.setItem('qpg_show_instructions', String(showInstructionsBox));
     localStorage.setItem('qpg_show_footer', String(showFooterMessage));
     localStorage.setItem('qpg_footer_text', footerText);
@@ -441,7 +498,6 @@ export const NavodayaPaperGeneratorPage = () => {
     setQuestionSpacing('normal');
     setContentPaddingMm('standard');
     setShowHeader(true);
-    setShowCandidateBox(false);
     setSectionHeadingStyle('alpha');
     setSectionHeaderBoxed(false);
     setShowSectionMarks(false);
@@ -510,11 +566,11 @@ export const NavodayaPaperGeneratorPage = () => {
             if (parsed.schoolName) setSchoolName(parsed.schoolName);
             if (parsed.schoolSubtitle !== undefined) setSchoolSubtitle(parsed.schoolSubtitle);
             if (parsed.schoolAddress !== undefined) setSchoolAddress(parsed.schoolAddress);
+            if (parsed.logoBase64) setLogoBase64(parsed.logoBase64);
             if (parsed.academicThemeVariant) setAcademicThemeVariant(parsed.academicThemeVariant);
             if (parsed.fontFamilyPreset) setFontFamilyPreset(parsed.fontFamilyPreset);
             if (parsed.contentPaddingMm) setContentPaddingMm(parsed.contentPaddingMm);
             if (typeof parsed.showHeader === 'boolean') setShowHeader(parsed.showHeader);
-            if (typeof parsed.showCandidateBox === 'boolean') setShowCandidateBox(parsed.showCandidateBox);
             if (typeof parsed.showInstructionsBox === 'boolean') setShowInstructionsBox(parsed.showInstructionsBox);
             if (typeof parsed.showFooterMessage === 'boolean') setShowFooterMessage(parsed.showFooterMessage);
             if (parsed.footerText !== undefined) setFooterText(parsed.footerText);
@@ -528,6 +584,14 @@ export const NavodayaPaperGeneratorPage = () => {
             if (parsed.watermarkText !== undefined) setWatermarkText(parsed.watermarkText);
             if (typeof parsed.watermarkOpacity === 'number') setWatermarkOpacity(parsed.watermarkOpacity);
             if (parsed.sectionHeadingStyle) setSectionHeadingStyle(parsed.sectionHeadingStyle);
+            if (typeof parsed.sectionHeaderBoxed === 'boolean') setSectionHeaderBoxed(parsed.sectionHeaderBoxed);
+            if (typeof parsed.showSectionMarks === 'boolean') setShowSectionMarks(parsed.showSectionMarks);
+            if (typeof parsed.sectionInstructionRoman === 'boolean') setSectionInstructionRoman(parsed.sectionInstructionRoman);
+            if (parsed.paperCode !== undefined) setPaperCode(parsed.paperCode);
+            if (parsed.academicYear !== undefined) setAcademicYear(parsed.academicYear);
+            if (parsed.difficultyLevel) setDifficultyLevel(parsed.difficultyLevel);
+            if (parsed.paperLanguage) setPaperLanguage(parsed.paperLanguage);
+            if (Array.isArray(parsed.selectedQuestionTypes)) setSelectedQuestionTypes(parsed.selectedQuestionTypes);
           } catch (err) {
             console.error('Failed to parse saved paper:', err);
           }
@@ -542,6 +606,238 @@ export const NavodayaPaperGeneratorPage = () => {
     };
     loadPaper();
   }, [paperId]);
+
+  // Fetch Saved Papers list whenever the Dedicated Settings / Templates Page opens
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    let cancelled = false;
+    setLoadingSavedPapers(true);
+    api
+      .get('/api/generated-papers')
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
+        setSavedPapersForTemplates(list.slice(0, 12));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingSavedPapers(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isSettingsOpen]);
+
+  const persistTemplatesList = (next: PaperDesignTemplate[]) => {
+    setSavedTemplates(next);
+    try {
+      localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      toast.error('Browser storage full — could not persist template.');
+    }
+  };
+
+  const handleSaveCurrentAsTemplate = () => {
+    const cleanName =
+      templateNameDraft.trim() ||
+      `${examClass || 'Exam'} ${examSubject || 'Subject'} (${maxMarks || '80'}M)`;
+
+    const blueprintSkeleton = includeStructureInTemplate
+      ? sections.map((s) => ({
+          ...s,
+          content: '',
+        }))
+      : undefined;
+
+    const newTpl: PaperDesignTemplate = {
+      id: `tpl-${Date.now()}`,
+      name: cleanName,
+      createdAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+      examClass,
+      examSubject,
+      maxMarks,
+      examName,
+      time,
+      paperCode,
+      academicYear,
+      schoolName,
+      schoolSubtitle,
+      schoolAddress,
+      logoBase64,
+      instructions,
+      footerText,
+      selectedQuestionTypes,
+      difficultyLevel,
+      paperLanguage,
+      academicThemeVariant,
+      fontFamilyPreset,
+      fontSize,
+      questionSpacing,
+      contentPaddingMm,
+      sectionHeadingStyle,
+      sectionHeaderBoxed,
+      showSectionMarks,
+      sectionInstructionRoman,
+      showHeader,
+      showInstructionsBox,
+      showFooterMessage,
+      hideQuestionMarksBadge,
+      showPageBorder,
+      pageBorderPadding,
+      pageBorderThickness,
+      pageBorderStyle,
+      watermarkText,
+      watermarkOpacity,
+      showPageGuides,
+      sectionBlueprint: blueprintSkeleton,
+    };
+
+    const next = [newTpl, ...savedTemplates.filter((t) => t.name !== cleanName)];
+    persistTemplatesList(next);
+    setTemplateNameDraft('');
+    toast.success(`Template "${cleanName}" saved!`);
+  };
+
+  const handleCreateTemplateFromSavedPaper = (paper: any) => {
+    const raw: string = paper?.content || '';
+    const jsonMatch = raw.match(/^<!--BOARD_EXAM_JSON:([\s\S]*?)-->$/);
+    let parsed: any = {};
+    if (jsonMatch) {
+      try {
+        parsed = JSON.parse(jsonMatch[1]);
+      } catch {
+        parsed = {};
+      }
+    }
+
+    let instText = paper?.instructions || instructions;
+    if (typeof instText === 'string' && instText.trim().startsWith('[')) {
+      try {
+        const arr = JSON.parse(instText);
+        if (Array.isArray(arr)) instText = arr.join('\n');
+      } catch {
+        // keep string
+      }
+    }
+
+    const blueprintSkeleton = Array.isArray(parsed.sections)
+      ? parsed.sections.map((s: any) => ({ ...s, content: '' }))
+      : undefined;
+
+    const tplName = `${paper.examName || 'Saved Format'} — ${paper.examSubject || examSubject}`;
+    const newTpl: PaperDesignTemplate = {
+      id: `tpl-${Date.now()}`,
+      name: tplName,
+      createdAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+      examClass: parsed.examClass || paper.examClass || examClass,
+      examSubject: paper.examSubject || examSubject,
+      maxMarks: String(parsed.maxMarks || maxMarks || '80'),
+      examName: paper.examName || examName,
+      time: paper.time || time,
+      paperCode: parsed.paperCode ?? '',
+      academicYear: parsed.academicYear ?? '',
+      schoolName: parsed.schoolName || schoolName,
+      schoolSubtitle: parsed.schoolSubtitle ?? schoolSubtitle,
+      schoolAddress: parsed.schoolAddress ?? schoolAddress,
+      logoBase64: parsed.logoBase64 || logoBase64,
+      instructions: instText || instructions,
+      footerText: parsed.footerText ?? footerText,
+      selectedQuestionTypes: Array.isArray(parsed.selectedQuestionTypes)
+        ? parsed.selectedQuestionTypes
+        : selectedQuestionTypes,
+      difficultyLevel: parsed.difficultyLevel || difficultyLevel,
+      paperLanguage: parsed.paperLanguage || paperLanguage,
+      academicThemeVariant: parsed.academicThemeVariant || academicThemeVariant,
+      fontFamilyPreset: parsed.fontFamilyPreset || fontFamilyPreset,
+      fontSize: parsed.fontSize || fontSize,
+      questionSpacing: parsed.questionSpacing || questionSpacing,
+      contentPaddingMm: parsed.contentPaddingMm || contentPaddingMm,
+      sectionHeadingStyle: parsed.sectionHeadingStyle || sectionHeadingStyle,
+      sectionHeaderBoxed: typeof parsed.sectionHeaderBoxed === 'boolean' ? parsed.sectionHeaderBoxed : sectionHeaderBoxed,
+      showSectionMarks: typeof parsed.showSectionMarks === 'boolean' ? parsed.showSectionMarks : showSectionMarks,
+      sectionInstructionRoman: typeof parsed.sectionInstructionRoman === 'boolean' ? parsed.sectionInstructionRoman : sectionInstructionRoman,
+      showHeader: typeof parsed.showHeader === 'boolean' ? parsed.showHeader : showHeader,
+      showInstructionsBox: typeof parsed.showInstructionsBox === 'boolean' ? parsed.showInstructionsBox : showInstructionsBox,
+      showFooterMessage: typeof parsed.showFooterMessage === 'boolean' ? parsed.showFooterMessage : showFooterMessage,
+      hideQuestionMarksBadge: typeof parsed.hideQuestionMarksBadge === 'boolean' ? parsed.hideQuestionMarksBadge : hideQuestionMarksBadge,
+      showPageBorder: typeof parsed.showPageBorder === 'boolean' ? parsed.showPageBorder : showPageBorder,
+      pageBorderPadding: parsed.pageBorderPadding || pageBorderPadding,
+      pageBorderThickness: parsed.pageBorderThickness || pageBorderThickness,
+      pageBorderStyle: parsed.pageBorderStyle || pageBorderStyle,
+      watermarkText: parsed.watermarkText ?? watermarkText,
+      watermarkOpacity: typeof parsed.watermarkOpacity === 'number' ? parsed.watermarkOpacity : watermarkOpacity,
+      showPageGuides,
+      sectionBlueprint: blueprintSkeleton,
+    };
+
+    const next = [newTpl, ...savedTemplates.filter((t) => t.name !== tplName)];
+    persistTemplatesList(next);
+    toast.success(`Template created from "${paper.examName || 'Saved Paper'}"!`);
+  };
+
+  const handleApplyTemplate = (tpl: PaperDesignTemplate, closeAfter = false) => {
+    setExamClass(tpl.examClass || examClass);
+    setExamSubject(tpl.examSubject || examSubject);
+    setMaxMarks(tpl.maxMarks || maxMarks);
+    setExamName(tpl.examName || examName);
+    setTime(tpl.time || time);
+    setPaperCode(tpl.paperCode ?? '');
+    setAcademicYear(tpl.academicYear ?? '');
+    if (tpl.schoolName) {
+      setSchoolName(tpl.schoolName);
+      localStorage.setItem('qpg_school_customized', 'true');
+    }
+    setSchoolSubtitle(tpl.schoolSubtitle ?? '');
+    setSchoolAddress(tpl.schoolAddress ?? '');
+    if (tpl.logoBase64) setLogoBase64(tpl.logoBase64);
+    setInstructions(tpl.instructions || instructions);
+    setFooterText(tpl.footerText ?? '*** ALL THE BEST ***');
+    if (Array.isArray(tpl.selectedQuestionTypes)) setSelectedQuestionTypes(tpl.selectedQuestionTypes);
+    if (tpl.difficultyLevel) setDifficultyLevel(tpl.difficultyLevel);
+    if (tpl.paperLanguage) setPaperLanguage(tpl.paperLanguage);
+    setAcademicThemeVariant(tpl.academicThemeVariant || 'boxed');
+    setFontFamilyPreset(tpl.fontFamilyPreset || 'schola');
+    setFontSize(tpl.fontSize || 'medium');
+    setQuestionSpacing(tpl.questionSpacing || 'normal');
+    setContentPaddingMm(tpl.contentPaddingMm || 'standard');
+    setSectionHeadingStyle(tpl.sectionHeadingStyle || 'alpha');
+    setSectionHeaderBoxed(Boolean(tpl.sectionHeaderBoxed));
+    setShowSectionMarks(Boolean(tpl.showSectionMarks));
+    setSectionInstructionRoman(tpl.sectionInstructionRoman !== false);
+    setShowHeader(tpl.showHeader !== false);
+    setShowInstructionsBox(tpl.showInstructionsBox !== false);
+    setShowFooterMessage(tpl.showFooterMessage !== false);
+    setHideQuestionMarksBadge(Boolean(tpl.hideQuestionMarksBadge));
+    setShowPageBorder(Boolean(tpl.showPageBorder));
+    setPageBorderPadding(tpl.pageBorderPadding || 'medium');
+    setPageBorderThickness(tpl.pageBorderThickness || 'medium');
+    setPageBorderStyle(tpl.pageBorderStyle || 'solid');
+    setWatermarkText(tpl.watermarkText || '');
+    setWatermarkOpacity(typeof tpl.watermarkOpacity === 'number' ? tpl.watermarkOpacity : 0.06);
+    setShowPageGuides(tpl.showPageGuides !== false);
+
+    if (Array.isArray(tpl.sectionBlueprint) && tpl.sectionBlueprint.length > 0) {
+      setSections(
+        tpl.sectionBlueprint.map((s, idx) => ({
+          ...s,
+          id: `sec-tpl-${Date.now()}-${idx}`,
+          content: s.content || `1. [Ready for AI generation or click Edit] [MARKS:${s.marksPerQuestion || '1'}]`,
+        })),
+      );
+      setPreviewSource('ai-sections');
+    }
+
+    toast.success(`Applied template "${tpl.name}"!`);
+    if (closeAfter) {
+      closeSettingsPage();
+    }
+  };
+
+  const handleDeleteTemplate = (tplId: string) => {
+    const next = savedTemplates.filter((t) => t.id !== tplId);
+    persistTemplatesList(next);
+    toast.success('Template deleted');
+  };
 
   const getSelectedApiKey = () => {
     if (activeAiModel === 'gemini') return geminiApiKey || undefined;
@@ -1251,7 +1547,6 @@ export const NavodayaPaperGeneratorPage = () => {
       fontFamilyPreset,
       contentPaddingMm,
       showHeader,
-      showCandidateBox,
       showInstructionsBox,
       showFooterMessage,
       footerText,
@@ -1263,6 +1558,15 @@ export const NavodayaPaperGeneratorPage = () => {
       watermarkText,
       watermarkOpacity,
       sectionHeadingStyle,
+      sectionHeaderBoxed,
+      showSectionMarks,
+      sectionInstructionRoman,
+      paperCode,
+      academicYear,
+      difficultyLevel,
+      paperLanguage,
+      selectedQuestionTypes,
+      logoBase64,
     };
     return '<!--BOARD_EXAM_JSON:' + JSON.stringify(payload) + '-->';
   };
@@ -1464,6 +1768,164 @@ export const NavodayaPaperGeneratorPage = () => {
               </div>
             </div>
 
+            {/* REUSABLE PAPER DESIGN TEMPLATES & CREATE FROM SAVED PAPERS */}
+            <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-[#FDF2F8] via-white to-[#F5F3FF] border border-[#FBCFE8] shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#EC4899] to-[#8B5CF6] text-white flex items-center justify-center shadow-md">
+                    <Layers className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-extrabold text-slate-800">
+                      Saved Paper Templates ({savedTemplates.length})
+                    </h2>
+                    <p className="text-xs font-semibold text-fuchsia-700">
+                      Save your current settings or convert any Saved Paper into a 1-click reusable Template
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-fuchsia-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includeStructureInTemplate}
+                      onChange={(e) => setIncludeStructureInTemplate(e.target.checked)}
+                      className="w-3.5 h-3.5 text-fuchsia-600 rounded"
+                    />
+                    <span>Include Section Blueprint</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={templateNameDraft}
+                    onChange={(e) => setTemplateNameDraft(e.target.value)}
+                    placeholder="Template name (e.g. 10th SA-1 Format)"
+                    className="px-3 py-1.5 rounded-xl border border-fuchsia-200 bg-white text-xs font-semibold text-slate-800 w-56 focus:outline-none focus:border-fuchsia-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveCurrentAsTemplate}
+                    className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#EC4899] to-[#7C3AED] hover:from-[#DB2777] hover:to-[#6D28D9] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>+ Save Settings as Template</span>
+                  </button>
+                </div>
+              </div>
+
+              {savedTemplates.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                  {savedTemplates.map((tpl) => (
+                    <div
+                      key={tpl.id}
+                      className="rounded-2xl p-3.5 bg-white border border-fuchsia-200/80 shadow-sm hover:shadow-md hover:border-fuchsia-400 transition-all flex flex-col justify-between gap-2.5"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="text-xs font-extrabold text-slate-800 line-clamp-1">
+                            {tpl.name}
+                          </h3>
+                          <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                            {tpl.createdAt}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-bold">
+                            {tpl.examClass || 'Class'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">
+                            {tpl.examSubject || 'Subject'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                            {tpl.maxMarks || '80'}M
+                          </span>
+                          {tpl.sectionBlueprint && tpl.sectionBlueprint.length > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                              {tpl.sectionBlueprint.length} Sec
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => handleApplyTemplate(tpl, false)}
+                          className="flex-1 py-1.5 px-2 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 text-[11px] font-extrabold cursor-pointer transition-colors"
+                        >
+                          Apply Settings
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleApplyTemplate(tpl, true)}
+                          className="py-1.5 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold cursor-pointer transition-colors"
+                        >
+                          Use &amp; Open
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTemplate(tpl.id)}
+                          className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer transition-colors"
+                          title="Delete template"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-fuchsia-200 bg-white/70 px-4 py-3 text-xs text-slate-600 font-semibold">
+                  No custom templates saved yet. Configure your settings below and click{' '}
+                  <strong>+ Save Settings as Template</strong>, or create one from your Saved Papers below.
+                </div>
+              )}
+
+              {/* Convert Existing Saved Papers into Reusable Templates */}
+              <div className="pt-2 border-t border-fuchsia-100">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                    Create Template From Saved Papers
+                  </span>
+                  {loadingSavedPapers && (
+                    <span className="text-[11px] font-semibold text-indigo-600">Loading...</span>
+                  )}
+                </div>
+                {savedPapersForTemplates.length > 0 ? (
+                  <div className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
+                    {savedPapersForTemplates.map((sp) => (
+                      <div
+                        key={sp.id}
+                        className="shrink-0 rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center gap-2.5 shadow-sm"
+                      >
+                        <div className="min-w-0 max-w-[190px]">
+                          <div className="text-[11px] font-extrabold text-slate-800 truncate">
+                            {sp.examName || 'Untitled Paper'}
+                          </div>
+                          <div className="text-[10px] font-semibold text-slate-500 truncate">
+                            {sp.examClass || 'Class'} • {sp.examSubject || 'Subject'}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCreateTemplateFromSavedPaper(sp)}
+                          className="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-extrabold cursor-pointer whitespace-nowrap transition-colors"
+                        >
+                          + Save Template
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500">
+                    {loadingSavedPapers
+                      ? 'Fetching saved papers...'
+                      : 'Save any paper first to clone its settings here as a reusable template.'}
+                  </p>
+                )}
+              </div>
+            </div>
+
             {/* TOP ROW: Card 1 (Exam Setup & Quick Build) + Card 2 (Question Types & Tools) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {/* CARD 1: Exam Setup & 1-Click Quick AI Launchers */}
@@ -1478,63 +1940,74 @@ export const NavodayaPaperGeneratorPage = () => {
                         Exam Setup &amp; Quick Build
                       </h2>
                       <p className="text-xs font-semibold text-violet-700">
-                        Configure class, subject, marks or launch 1-click AI generation
+                        Enter class, subject &amp; marks manually or launch 1-click AI generation
                       </p>
                     </div>
                   </div>
                   <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white text-[#5B21B6] border border-[#DDD6FE]">
-                    Fast AI
+                    Manual Entry
                   </span>
                 </div>
 
+                <datalist id="qpg-class-suggestions">
+                  {CLASS_OPTIONS.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
+                <datalist id="qpg-subject-suggestions">
+                  {SUBJECT_OPTIONS.map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Class</label>
-                    <select
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Class (Manual Input)
+                    </label>
+                    <input
+                      type="text"
+                      list="qpg-class-suggestions"
                       value={examClass}
                       onChange={(e) => {
                         setExamClass(e.target.value);
                         localStorage.setItem('qpg_exam_class', e.target.value);
                       }}
+                      placeholder="e.g. 10th Class / Grade 9"
                       className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-violet-500 shadow-sm"
-                    >
-                      {CLASS_OPTIONS.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Subject</label>
-                    <select
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Subject (Manual Input)
+                    </label>
+                    <input
+                      type="text"
+                      list="qpg-subject-suggestions"
                       value={examSubject}
                       onChange={(e) => {
                         setExamSubject(e.target.value);
                         localStorage.setItem('qpg_exam_subject', e.target.value);
                       }}
+                      placeholder="e.g. Science / Physical Sci."
                       className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-violet-500 shadow-sm"
-                    >
-                      {SUBJECT_OPTIONS.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Target Marks
+                      Target Marks (Manual)
                     </label>
                     <input
                       type="text"
+                      inputMode="numeric"
                       value={maxMarks}
                       onChange={(e) => {
                         setMaxMarks(e.target.value);
                         localStorage.setItem('qpg_max_marks', e.target.value);
                       }}
+                      placeholder="e.g. 80"
                       className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-xs sm:text-sm font-extrabold text-indigo-800 focus:outline-none focus:border-violet-500 shadow-sm"
                     />
                   </div>
@@ -1973,15 +2446,6 @@ export const NavodayaPaperGeneratorPage = () => {
                     className="w-4 h-4 text-indigo-600 rounded"
                   />
                   <span>Show School &amp; Exam Header</span>
-                </label>
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showCandidateBox}
-                    onChange={(e) => setShowCandidateBox(e.target.checked)}
-                    className="w-4 h-4 text-indigo-600 rounded"
-                  />
-                  <span>Show Candidate Roll No Box</span>
                 </label>
                 <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
                   <input
@@ -2577,7 +3041,6 @@ export const NavodayaPaperGeneratorPage = () => {
                   academicThemeVariant={academicThemeVariant}
                   fontFamilyPreset={fontFamilyPreset}
                   contentPaddingMm={contentPaddingMm}
-                  showCandidateBox={showCandidateBox}
                   showInstructionsBox={showInstructionsBox}
                   showFooterMessage={showFooterMessage}
                   footerText={footerText}

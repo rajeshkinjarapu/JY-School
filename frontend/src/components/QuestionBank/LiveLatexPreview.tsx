@@ -1123,9 +1123,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   </div>
                 )}
                 {cleanSectionInstr && (
-                  <div className="text-left mt-1.5 px-0.5 text-[10pt] font-bold leading-snug whitespace-pre-wrap text-black">
-                    {sectionInstructionRoman ? `${toRoman(secIdx + 1)}. ` : ''}{cleanSectionInstr}
-                  </div>
+                  sectionInstructionRoman ? (
+                    <div className="flex items-baseline mt-1.5 text-[10pt] font-bold leading-snug text-black">
+                      <span className="flex-shrink-0 w-9 text-left font-bold">
+                        {toRoman(secIdx + 1)}.
+                      </span>
+                      <div className="flex-1 min-w-0 whitespace-pre-wrap">{cleanSectionInstr}</div>
+                    </div>
+                  ) : (
+                    <div className="text-left mt-1.5 text-[10pt] font-bold leading-snug whitespace-pre-wrap text-black">
+                      {cleanSectionInstr}
+                    </div>
+                  )
                 )}
               </div>
             ) : (
@@ -1144,7 +1153,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 )}
               </div>
             )}
-            <div className={sectionIsDouble ? 'mcq-section-double-column' : ''}>
+            <div
+              className={`${sectionIsDouble ? 'mcq-section-double-column' : ''} ${
+                paperStyle === 'academic' && cleanSectionInstr && sectionInstructionRoman
+                  ? 'ml-9'
+                  : ''
+              }`}
+            >
               {sectionBlocks}
               {generatingSectionIds.includes(section.id) && sectionBlocks.length === 0 && (
                 <div className="print:hidden my-2 space-y-2 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 animate-pulse">
