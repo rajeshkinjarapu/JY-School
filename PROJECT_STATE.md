@@ -1,5 +1,16 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Questions Strictly One-by-One Vertical Layout (`1-col`) (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** క్వశ్చన్ పేపర్‌లో ప్రశ్నలు పక్కపక్కన (2-column side-by-side) కాకుండా **కేవలం ఒకదాని తర్వాత ఒకటి వరుసగా (One-by-One)** మాత్రమే రావాలని కోరారు.
+- **చేసిన మార్పులు:** [academicPaperPresets.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/academicPaperPresets.ts), [import.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/question-bank/import.controller.ts), [NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx), మరియు [LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx) లలో `paperStyle === 'academic'` కోసం ఖచ్చితంగా `1-col` వర్టికల్ లేఅవుట్ మాత్రమే ఉండేలా చేశాము ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితంగా ఉంది).
+
+## చివరి సంభాషణ - Colorful JY School Theme Redesign & Global Settings Auto-Sync (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** టాప్‌లో ఉన్న రెడండెంట్ డ్రాప్‌డౌన్ బార్ & Settings లోని డూప్లికేట్ స్కూల్ వివరాలను తొలగించి, యాప్‌లోని ఇతర పేజీల ([QuestionBankDashboard.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/QuestionBankDashboard.tsx)) లాగానే **కలర్‌ఫుల్‌గా, ప్రొఫెషనల్‌గా** UI ని మార్చమని కోరారు.
+- **చేసిన పూర్తి మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+  1. **రెడండెంట్ టూల్‌బార్ & డూప్లికేట్ సెట్టింగ్స్ తొలగింపు:** పేజీ పైన ఉన్న గ్రే సబ్-బార్ (`Class / Subject / Marks / Exam Title`) పూర్తిగా తీసివేసి, అన్ని యాక్షన్లు డైరెక్ట్‌గా `PageHeader` లోకి తీసుకువచ్చాము; అలాగే School Name, Subtitle, Address, Logo అన్నీ `/api/settings` నుండి ఆటోమేటిక్‌గా లోడ్ అయ్యేలా చేశాము.
+  2. **కలర్‌ఫుల్ Light-Theme Studio Cards:** Left Studio బాక్స్‌లోని అన్ని కార్డులను వైబ్రంట్ పాస్టెల్ గ్రేడియంట్లు (`#EDE9FE` Violet, `#E0F2FE` Sky, `#FFFBEB` Amber, `#ECFDF5` Emerald) & గ్రేడియంట్ ఐకాన్లతో JY School ERP స్టాండర్డ్‌లో నిర్మించాము.
+  3. **Focused Paper Design Modal:** 3 ఫోకస్డ్ ట్యాబ్స్ (`Exam Header & Sections`, `Layout, Borders & Fit`, `AI Engine Override`) తో నీట్‌గా సర్దాము. ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% యథాతథంగా ఉంది).
+
 ## చివరి సంభాషణ - Diagram Controls Fix, Clean SECTION - I/II/III & Rate-Limit Protection (November 30, 2026)
 - **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్ ఫీడ్‌బ్యాక్:**
   1. డయాగ్రమ్ క్లోజ్ (`×`) బటన్ పనిచేయడం లేదని, నచ్చిన ప్లేస్‌లో సులభంగా పెట్టుకునేలా చేయాలని కోరారు.

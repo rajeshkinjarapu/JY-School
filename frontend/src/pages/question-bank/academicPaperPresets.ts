@@ -31,7 +31,7 @@ export const SECTION_TYPE_META: Record<SectionTypeId, SectionTypeMeta> = {
     defaultInstructions: 'Choose the correct option. Each question carries 1 Mark.',
     defaultMarks: '1',
     defaultCount: '10',
-    defaultLayout: '2-col',
+    defaultLayout: '1-col',
     badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
     sampleSnippet:
       '1. Which of the following is a balanced chemical equation? [MARKS:1]\n(A) $H_2 + O_2 \\rightarrow H_2O$\n(B) $2H_2 + O_2 \\rightarrow 2H_2O$\n(C) $H_2 + 2O_2 \\rightarrow H_2O$\n(D) $2H_2 + 2O_2 \\rightarrow H_2O$',
@@ -164,7 +164,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         totalQuestions: '16',
         attemptCount: '16',
         marksPerQuestion: '1',
-        layout: '2-col',
+        layout: '1-col',
         numberingMode: 'restart',
         marksMode: 'uniform',
         content:
@@ -259,7 +259,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         totalQuestions: '10',
         attemptCount: '10',
         marksPerQuestion: '1',
-        layout: '2-col',
+        layout: '1-col',
         numberingMode: 'restart',
         marksMode: 'uniform',
         content:
@@ -389,7 +389,7 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
         totalQuestions: '20',
         attemptCount: '20',
         marksPerQuestion: '1',
-        layout: '2-col',
+        layout: '1-col',
         numberingMode: 'restart',
         marksMode: 'uniform',
         content:

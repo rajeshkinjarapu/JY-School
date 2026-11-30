@@ -1037,7 +1037,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         }
 
         const sectionIsDouble =
-          section.layout === '2-col' || (section.layout !== '1-col' && isDoubleColumn);
+          paperStyle === 'academic'
+            ? false
+            : section.layout === '2-col' || (section.layout !== '1-col' && isDoubleColumn);
 
         const toRoman = (n: number): string => {
           const numerals: [number, string][] = [

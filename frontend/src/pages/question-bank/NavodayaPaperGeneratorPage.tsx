@@ -20,7 +20,6 @@ import {
   Save,
   Send,
   Settings,
-  ShieldCheck,
   Sparkles,
   Upload,
   Wand2,
@@ -76,7 +75,7 @@ const QUESTION_TYPE_PILLS = [
 
 type CommandBarMode = 'new' | 'edit' | 'paste';
 type DensityMode = 'normal' | 'compact' | 'tight';
-type SettingsTabId = 'header' | 'layout' | 'print' | 'ai';
+type SettingsTabId = 'header' | 'layout' | 'ai';
 
 const sectionsToReadableLatex = (secs: PaperSection[]): string => {
   return secs
@@ -306,14 +305,16 @@ export const NavodayaPaperGeneratorPage = () => {
     }
   };
 
-  // Fetch school logo if none cached
+  // Auto-sync School Header details directly from JY School Global /api/settings (no duplicate setup needed)
   useEffect(() => {
-    if (logoBase64) return;
     api
       .get('/api/settings')
       .then((res) => {
         const s = res.data?.data ?? res.data;
-        if (s?.logoUrl) setLogoBase64(s.logoUrl);
+        if (s?.schoolName) setSchoolName(s.schoolName);
+        if (s?.schoolSubtitle) setSchoolSubtitle(s.schoolSubtitle);
+        if (s?.address) setSchoolAddress(s.address);
+        if (s?.logoUrl && !logoBase64) setLogoBase64(s.logoUrl);
       })
       .catch(() => {});
   }, [logoBase64]);
@@ -496,7 +497,7 @@ export const NavodayaPaperGeneratorPage = () => {
       marksPerQuestion: String(s.marksPerQuestion || '1'),
       totalQuestions: String(s.totalQuestions || '5'),
       attemptCount: String(s.attemptCount || s.totalQuestions || '5'),
-      layout: s.layout === '2-col' ? '2-col' : '1-col',
+      layout: '1-col',
       numberingMode: idx === 0 ? 'restart' : s.numberingMode || 'continue',
       marksMode: s.marksMode || 'uniform',
       content: s.content || '',
@@ -1196,32 +1197,70 @@ export const NavodayaPaperGeneratorPage = () => {
         title="Question Paper Studio"
         icon={<Sparkles className="w-5 h-5 text-white" />}
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border bg-emerald-50 text-emerald-800 border-emerald-200 shadow-sm">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/question-bank')}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold cursor-pointer transition-all"
+              title="Back to Question Bank Hub"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Hub</span>
+            </button>
+
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 text-white shadow-sm">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{computedTotalMarks || maxMarks} Marks</span>
+              <span>{computedTotalMarks || maxMarks}M</span>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border bg-sky-50 text-sky-800 border-sky-200 shadow-sm">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500 text-white shadow-sm">
               <Layers className="w-3.5 h-3.5" />
               <span>
-                {pageCount} {pageCount === 1 ? 'Page' : 'Pages'} ({sheetCount} {sheetCount === 1 ? 'Sheet' : 'Sheets'})
+                {pageCount}P • {sheetCount} {sheetCount === 1 ? 'Sheet' : 'Sheets'}
               </span>
             </div>
 
             <button
               type="button"
-              onClick={() => setIsAnswerKeyOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold backdrop-blur-sm cursor-pointer"
+              onClick={() => navigate('/question-bank/saved-papers')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-400/25 hover:bg-sky-400/40 text-white border border-sky-200/40 text-xs font-bold cursor-pointer transition-all"
             >
-              <Key className="w-4 h-4" />
-              <span>Answer Key</span>
+              <BookOpen className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Saved</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500/35 hover:bg-violet-500/55 text-white border border-violet-200/40 text-xs font-extrabold cursor-pointer transition-all"
+            >
+              <Settings className="w-3.5 h-3.5" />
+              <span>Paper Design</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAnswerKeyOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-amber-950 text-xs font-extrabold shadow-sm cursor-pointer transition-all"
+            >
+              <Key className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Answer Key</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isSaving}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white text-xs font-extrabold shadow-sm disabled:opacity-60 cursor-pointer transition-all"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{isSaving ? 'Saving...' : paperId ? 'Update' : 'Save'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => handlePrintElement('a4-preview-paper', `${examName} - ${examSubject}`)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#5B21B6] hover:bg-[#F5F3FF] text-xs font-extrabold shadow-md cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white text-[#5B21B6] hover:bg-[#F5F3FF] text-xs font-extrabold shadow-md cursor-pointer transition-all"
             >
               <Printer className="w-4 h-4" />
               <span>Print A4</span>
@@ -1230,156 +1269,40 @@ export const NavodayaPaperGeneratorPage = () => {
         }
       />
 
-      {/* Minimal Clean Top Studio Bar (All Design & Layout Options Live Inside Settings) */}
-      <div className="bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2.5 print:hidden shadow-sm z-20 flex-shrink-0">
-        {/* Left: Back + Class / Subject / Marks */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate('/question-bank')}
-            className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer"
-            title="Back to Question Bank Hub"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+      {/* Hidden inputs for Floating Diagram */}
+      <input
+        ref={diagramInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleDiagramUpload}
+        className="hidden"
+      />
 
-          <select
-            value={examClass}
-            onChange={(e) => {
-              setExamClass(e.target.value);
-              localStorage.setItem('qpg_exam_class', e.target.value);
-            }}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
-          >
-            {CLASS_OPTIONS.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={examSubject}
-            onChange={(e) => {
-              setExamSubject(e.target.value);
-              localStorage.setItem('qpg_exam_subject', e.target.value);
-            }}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
-          >
-            {SUBJECT_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-
-          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 gap-1.5">
-            <span className="text-[11px] font-bold text-slate-500">Target Marks:</span>
-            <input
-              type="text"
-              value={maxMarks}
-              onChange={(e) => {
-                setMaxMarks(e.target.value);
-                localStorage.setItem('qpg_max_marks', e.target.value);
-              }}
-              className="w-10 bg-transparent text-xs font-extrabold text-indigo-700 focus:outline-none text-center"
-            />
-          </div>
-
-          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px] font-bold text-indigo-700">
-            <span className="truncate max-w-[200px]">{examName}</span>
-          </div>
-        </div>
-
-        {/* Right: Quick Tools, Paper Design Settings & Save */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => diagramInputRef.current?.click()}
-            className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-            title="Insert a draggable diagram image onto the paper"
-          >
-            <ImagePlus className="w-3.5 h-3.5 text-indigo-600" />
-            <span className="hidden sm:inline">Diagram</span>
-          </button>
-          <input
-            ref={diagramInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleDiagramUpload}
-            className="hidden"
-          />
-
-          <button
-            type="button"
-            onClick={() => {
-              setCodeDraft(
-                previewSource === 'latex' ? rawLatexFallback : sectionsToReadableLatex(sections),
-              );
-              setIsCodeModalOpen(true);
-            }}
-            className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-            title="Import / Export LaTeX Code"
-          >
-            <Code2 className="w-3.5 h-3.5 text-slate-600" />
-            <span className="hidden sm:inline">LaTeX</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/question-bank/saved-papers')}
-            className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Saved</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsSettingsOpen(true)}
-            className="px-3.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span>Design &amp; Settings</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving}
-            className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-60 cursor-pointer"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>{isSaving ? 'Saving...' : paperId ? 'Update' : 'Save'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Two-Pane Full-Screen Studio: LEFT = Build Paper Box, RIGHT = Auto-Fitted Live A4 Preview */}
+      {/* Main Two-Pane Full-Screen Colorful Studio */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden print:overflow-visible print:h-auto print:block">
-        {/* LEFT SIDE: Spacious Light-Theme AI Build Paper Box */}
-        <aside className="w-full lg:w-[44%] xl:w-[45%] lg:max-w-[600px] flex-shrink-0 bg-[#F8FAFC] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 overflow-y-auto custom-scrollbar print:hidden space-y-3.5">
-          {/* Mode Tabs */}
-          <div className="grid grid-cols-3 p-1 bg-white rounded-xl border border-slate-200 shadow-sm">
+        {/* LEFT SIDE: Vibrant Colorful Pastel Light-Theme AI Studio */}
+        <aside className="w-full lg:w-[44%] xl:w-[45%] lg:max-w-[600px] flex-shrink-0 bg-[#F4F7FC] border-b lg:border-b-0 lg:border-r border-[#DDD6FE] p-3.5 sm:p-4 overflow-y-auto custom-scrollbar print:hidden space-y-3">
+          {/* Mode Switcher */}
+          <div className="grid grid-cols-3 p-1 bg-white rounded-2xl border border-[#DDD6FE] shadow-sm">
             <button
               type="button"
               onClick={() => setCommandMode('new')}
-              className={`py-2 px-2 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+              className={`py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
                 commandMode === 'new'
-                  ? 'bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] text-white shadow-md'
+                  : 'text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/50'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Build Paper</span>
+              <span>AI Build</span>
             </button>
             <button
               type="button"
               onClick={() => setCommandMode('edit')}
-              className={`py-2 px-2 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+              className={`py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
                 commandMode === 'edit'
-                  ? 'bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-gradient-to-r from-[#EC4899] to-[#8B5CF6] text-white shadow-md'
+                  : 'text-slate-600 hover:text-fuchsia-700 hover:bg-fuchsia-50/50'
               }`}
             >
               <Wand2 className="w-3.5 h-3.5" />
@@ -1388,28 +1311,82 @@ export const NavodayaPaperGeneratorPage = () => {
             <button
               type="button"
               onClick={() => setCommandMode('paste')}
-              className={`py-2 px-2 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+              className={`py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
                 commandMode === 'paste'
-                  ? 'bg-gradient-to-r from-[#059669] to-[#10B981] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-gradient-to-r from-[#10B981] to-[#0284C7] text-white shadow-md'
+                  : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/50'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>Paste / File</span>
+              <span>Paste / Import</span>
             </button>
           </div>
 
-          {/* 1-Click Preset Papers Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                1-Click Instant AI Papers
-              </span>
-              <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
-                Parallel Fast AI
+          {/* CARD 1: Class, Subject, Marks & 1-Click Preset Builders (Violet Pastel Gradient) */}
+          <div className="rounded-2xl p-3.5 bg-gradient-to-br from-[#EDE9FE] via-[#F5F3FF] to-white border border-[#DDD6FE] shadow-sm space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7C3AED] to-[#5B21B6] text-white flex items-center justify-center shadow-sm">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-extrabold text-slate-800">Exam Setup &amp; Quick Build</h3>
+                  <p className="text-[10px] font-semibold text-violet-700">
+                    Choose class, subject, marks or launch 1-click AI
+                  </p>
+                </div>
+              </div>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/90 text-[#5B21B6] border border-[#DDD6FE]">
+                Fast AI
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1.5">
+
+            <div className="grid grid-cols-3 gap-2">
+              <select
+                value={examClass}
+                onChange={(e) => {
+                  setExamClass(e.target.value);
+                  localStorage.setItem('qpg_exam_class', e.target.value);
+                }}
+                className="px-2.5 py-2 rounded-xl border border-violet-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-violet-500 shadow-sm"
+              >
+                {CLASS_OPTIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={examSubject}
+                onChange={(e) => {
+                  setExamSubject(e.target.value);
+                  localStorage.setItem('qpg_exam_subject', e.target.value);
+                }}
+                className="px-2.5 py-2 rounded-xl border border-violet-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-violet-500 shadow-sm"
+              >
+                {SUBJECT_OPTIONS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+
+              <div className="flex items-center rounded-xl border border-violet-200 bg-white px-2.5 py-1.5 shadow-sm">
+                <span className="text-[10px] font-extrabold text-violet-600 mr-1">Marks:</span>
+                <input
+                  type="text"
+                  value={maxMarks}
+                  onChange={(e) => {
+                    setMaxMarks(e.target.value);
+                    localStorage.setItem('qpg_max_marks', e.target.value);
+                  }}
+                  className="w-full bg-transparent text-xs font-extrabold text-indigo-800 focus:outline-none text-center"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 disabled={isGenerating}
@@ -1425,7 +1402,7 @@ export const NavodayaPaperGeneratorPage = () => {
                       `Generate a complete 80M ${examClass} ${examSubject} Board Exam Paper with MCQs, Assertion-Reason, Blanks, 2M, 4M (including SVG Diagrams), and 8M [OR] choices.`,
                   })
                 }
-                className="py-2 px-2 rounded-xl bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-extrabold text-center transition-all cursor-pointer disabled:opacity-50"
+                className="py-2 px-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-[11px] font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
               >
                 ⚡ 80M Board
               </button>
@@ -1444,7 +1421,7 @@ export const NavodayaPaperGeneratorPage = () => {
                       `Generate a complete 100M ${examClass} ${examSubject} Grand Test Paper covering all sections with SVG diagrams where needed.`,
                   })
                 }
-                className="py-2 px-2 rounded-xl bg-violet-50/70 hover:bg-violet-100 border border-violet-200 text-violet-800 text-[11px] font-extrabold text-center transition-all cursor-pointer disabled:opacity-50"
+                className="py-2 px-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white text-[11px] font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
               >
                 ⚡ 100M Grand
               </button>
@@ -1462,23 +1439,50 @@ export const NavodayaPaperGeneratorPage = () => {
                       aiPrompt || `Generate a 50M ${examClass} ${examSubject} Unit Assessment Paper.`,
                   })
                 }
-                className="py-2 px-2 rounded-xl bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold text-center transition-all cursor-pointer disabled:opacity-50"
+                className="py-2 px-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-[11px] font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
               >
                 ⚡ 50M Unit
               </button>
             </div>
           </div>
 
-          {/* Question Types Selector (Only in Build mode so UI stays super clean) */}
+          {/* CARD 2: Question Types & Quick Diagram / LaTeX Tools (Sky Pastel Gradient) */}
           {commandMode === 'new' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                  Question Types to Include
-                </span>
-                <span className="text-[10px] font-bold text-slate-500">
-                  {selectedQuestionTypes.length} selected
-                </span>
+            <div className="rounded-2xl p-3.5 bg-gradient-to-br from-[#E0F2FE] via-[#F0F9FF] to-white border border-[#BAE6FD] shadow-sm space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white flex items-center justify-center shadow-sm">
+                    <Layers className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="text-xs font-extrabold text-slate-800">
+                    Question Types &amp; Tools
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => diagramInputRef.current?.click()}
+                    className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold flex items-center gap-1 cursor-pointer"
+                  >
+                    <ImagePlus className="w-3 h-3" />
+                    <span>+ Diagram</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCodeDraft(
+                        previewSource === 'latex'
+                          ? rawLatexFallback
+                          : sectionsToReadableLatex(sections),
+                      );
+                      setIsCodeModalOpen(true);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Code2 className="w-3 h-3" />
+                    <span>LaTeX</span>
+                  </button>
+                </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {QUESTION_TYPE_PILLS.map((pill) => {
@@ -1490,8 +1494,8 @@ export const NavodayaPaperGeneratorPage = () => {
                       onClick={() => toggleQuestionTypePill(pill.id)}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
                         active
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white border-transparent shadow-sm'
+                          : 'bg-white text-slate-600 border-sky-200 hover:bg-sky-50'
                       }`}
                     >
                       {active ? '✓ ' : '+ '}
@@ -1503,35 +1507,35 @@ export const NavodayaPaperGeneratorPage = () => {
             </div>
           )}
 
-          {/* Main AI Prompt / Upload / Paste Box */}
-          <div className="bg-white rounded-2xl border border-indigo-200/80 p-4 shadow-sm space-y-3">
+          {/* CARD 3: Main AI Prompt / Upload / Paste Studio (Amber/Indigo Pastel Gradient) */}
+          <div className="rounded-2xl p-4 bg-gradient-to-br from-[#FFFBEB] via-white to-[#EEF2FF] border border-[#C7D2FE] shadow-sm space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                {commandMode === 'new' ? (
-                  <>
-                    <Sparkles className="w-4 h-4 text-indigo-600" />
-                    <span>Syllabus, Topics or Instructions</span>
-                  </>
-                ) : commandMode === 'edit' ? (
-                  <>
-                    <Wand2 className="w-4 h-4 text-violet-600" />
-                    <span>Tell AI What to Modify</span>
-                  </>
-                ) : (
-                  <>
-                    <FileText className="w-4 h-4 text-emerald-600" />
-                    <span>Paste Paper Text, LaTeX or File</span>
-                  </>
-                )}
-              </span>
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-sm">
+                  {commandMode === 'new' ? (
+                    <Sparkles className="w-4 h-4" />
+                  ) : commandMode === 'edit' ? (
+                    <Wand2 className="w-4 h-4" />
+                  ) : (
+                    <FileText className="w-4 h-4" />
+                  )}
+                </div>
+                <span className="text-xs font-extrabold text-slate-800">
+                  {commandMode === 'new'
+                    ? 'Topics, Chapters & Instructions'
+                    : commandMode === 'edit'
+                      ? 'Tell AI What to Update'
+                      : 'Paste Paper Text, LaTeX or File'}
+                </span>
+              </div>
 
               <button
                 type="button"
                 onClick={() => aiFileInputRef.current?.click()}
-                className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-sm cursor-pointer transition-all"
                 title="Upload Word (.docx), PDF, Photo, or .tex file"
               >
-                <Upload className="w-3 h-3" />
+                <Upload className="w-3.5 h-3.5" />
                 <span>PDF / Word / Photo</span>
               </button>
               <input
@@ -1564,7 +1568,7 @@ export const NavodayaPaperGeneratorPage = () => {
             )}
 
             <textarea
-              rows={commandMode === 'paste' ? 12 : 7}
+              rows={commandMode === 'paste' ? 12 : 6}
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
               onPaste={handleCommandBarPaste}
@@ -1576,19 +1580,19 @@ export const NavodayaPaperGeneratorPage = () => {
               }}
               placeholder={
                 commandMode === 'new'
-                  ? `Example:\n"Class 10 Science 80M — Chapters: Light, Electricity, Metals & Non-Metals. Include ray & circuit SVG diagrams and NCERT level HOTS questions."\n\n(You can also press Ctrl+V to paste a pattern photo or upload PDF/Word above!)`
+                  ? `Example:\n"Class 10 Science 80M — Chapters: Light, Electricity, Metals & Non-Metals. Include ray & circuit SVG diagrams."\n\n(Press Ctrl+V to paste a pattern photo or upload PDF/Word above!)`
                   : commandMode === 'edit'
-                    ? `Example:\n"Make Section D questions more challenging" OR "Translate Section A into Telugu" OR "Add 1 triangle SVG diagram question in Section C"`
-                    : `Paste any copied exam paper text OR raw LaTeX code here — AI will automatically structure every section, equation, option, and mark onto the clean A4 sheet on the right.`
+                    ? `Example:\n"Make Section III questions more challenging" OR "Translate Section I to Telugu" OR "Add a triangle SVG question"`
+                    : `Paste any copied exam paper text OR raw LaTeX code here — AI will automatically format every section cleanly onto the A4 sheet.`
               }
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/80 focus:bg-white p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 leading-relaxed"
+              className="w-full rounded-xl border border-indigo-200 bg-white p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 leading-relaxed shadow-inner"
             />
 
             <button
               type="button"
               onClick={handleCommandBarSubmit}
               disabled={isGenerating}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] hover:from-[#4C1D95] hover:to-[#4338CA] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer transition-all"
+              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#5B21B6] via-[#4F46E5] to-[#2563EB] hover:from-[#4C1D95] hover:to-[#1D4ED8] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer transition-all"
             >
               {isGenerating ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
@@ -1614,16 +1618,15 @@ export const NavodayaPaperGeneratorPage = () => {
             )}
           </div>
 
-          {/* Direct Edit & Design Settings Tip */}
-          <div className="bg-indigo-50/60 rounded-2xl border border-indigo-100 p-3 text-[11px] text-slate-600 leading-relaxed space-y-1">
-            <div className="font-extrabold text-indigo-800">⚡ Studio Quick Tips:</div>
+          {/* Direct Edit & Design Tip Card */}
+          <div className="rounded-2xl p-3 bg-gradient-to-r from-[#D1FAE5]/70 via-[#ECFDF5] to-white border border-[#A7F3D0] text-[11px] text-emerald-900 leading-relaxed space-y-1 shadow-sm">
+            <div className="font-extrabold text-emerald-800">⚡ Studio Quick Tips:</div>
             <p>
-              • Hover over any question on the A4 sheet and click <strong>✏️ Edit</strong> or{' '}
-              <strong>↻ Swap AI</strong> to refine or replace that single question instantly.
+              • Hover over any question on the A4 sheet to <strong>✏️ Edit</strong>,{' '}
+              <strong>Pin Diagram</strong>, or <strong>↻ Swap AI</strong>.
             </p>
             <p>
-              • Customize fonts, page fit, headers, borders &amp; watermarks inside{' '}
-              <strong>Design &amp; Settings</strong>.
+              • Open <strong>Paper Design</strong> in the top header to adjust Fonts, Fit, Borders &amp; Section format.
             </p>
           </div>
         </aside>
@@ -1633,14 +1636,14 @@ export const NavodayaPaperGeneratorPage = () => {
           ref={previewPaneRef}
           className="flex-1 min-h-0 overflow-y-auto bg-[#EEF2F7] print:bg-white print:overflow-visible custom-scrollbar"
         >
-          <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 print:hidden">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+          <div className="sticky top-0 z-10 bg-gradient-to-r from-[#EEF2FF] via-white to-[#ECFDF5] backdrop-blur-sm border-b border-indigo-200/80 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-indigo-600" />
-              Live A4 Preview ({pageCount} {pageCount === 1 ? 'Page' : 'Pages'} • {sheetCount}{' '}
+              Live A4 Print Preview ({pageCount} {pageCount === 1 ? 'Page' : 'Pages'} • {sheetCount}{' '}
               {sheetCount === 1 ? 'Sheet' : 'Sheets'})
             </span>
 
-            <div className="flex items-center gap-1 bg-slate-100 rounded-xl px-1.5 py-0.5">
+            <div className="flex items-center gap-1 bg-white border border-indigo-100 shadow-sm rounded-xl px-1.5 py-0.5">
               <button
                 type="button"
                 onClick={() => setIsAutoFitZoom(true)}
@@ -2038,39 +2041,38 @@ export const NavodayaPaperGeneratorPage = () => {
         </div>
       )}
 
-      {/* FULL PAPER DESIGN & SETTINGS STUDIO MODAL (All Design Controls Centralized Here) */}
+      {/* FOCUSED PAPER DESIGN STUDIO MODAL (No Redundant School Settings — Syncs Automatically from Global Settings) */}
       {isSettingsOpen && (
         <div className="fixed inset-0 z-[200] bg-slate-500/25 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-5xl h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-            {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-gradient-to-r from-slate-50 to-indigo-50/40 flex-shrink-0">
+          <div className="bg-white rounded-2xl border border-[#DDD6FE] w-full max-w-4xl h-[86vh] flex flex-col shadow-2xl overflow-hidden">
+            {/* Colorful Gradient Modal Header */}
+            <div className="px-6 py-4 border-b border-indigo-200 flex justify-between items-center bg-gradient-to-r from-[#5B21B6] via-[#4F46E5] to-[#2563EB] text-white flex-shrink-0">
               <div>
-                <h2 className="font-extrabold text-base text-slate-800 flex items-center gap-2">
-                  <Settings className="w-5 h-5 text-indigo-600" />
-                  <span>Paper Design &amp; Studio Settings</span>
+                <h2 className="font-extrabold text-base flex items-center gap-2">
+                  <Settings className="w-5 h-5" />
+                  <span>Paper Design &amp; Formatting Settings</span>
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Customize school header, typography, spacing fit, borders, watermarks, and AI keys — changes update your paper live.
+                <p className="text-xs text-indigo-100 mt-0.5">
+                  School Name &amp; Logo sync automatically from School Settings. Customize your exam paper style below.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(false)}
-                className="p-2 hover:bg-slate-200/70 rounded-xl cursor-pointer transition-colors"
+                className="p-2 bg-white/15 hover:bg-white/25 rounded-xl cursor-pointer transition-colors"
               >
-                <X className="w-5 h-5 text-slate-500" />
+                <X className="w-5 h-5 text-white" />
               </button>
             </div>
 
             {/* Tabbed Body */}
             <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
               {/* Left Settings Navigation Rail */}
-              <div className="w-full md:w-60 bg-slate-50 border-b md:border-b-0 md:border-r border-slate-200 p-3 flex md:flex-col gap-1.5 overflow-x-auto flex-shrink-0">
+              <div className="w-full md:w-56 bg-gradient-to-b from-[#F5F3FF] to-[#F8FAFC] border-b md:border-b-0 md:border-r border-[#DDD6FE] p-3 flex md:flex-col gap-1.5 overflow-x-auto flex-shrink-0">
                 {[
-                  { id: 'header' as SettingsTabId, label: 'School & Header', icon: Building2 },
-                  { id: 'layout' as SettingsTabId, label: 'Typography & Layout', icon: Palette },
-                  { id: 'print' as SettingsTabId, label: 'Borders & Watermark', icon: ShieldCheck },
-                  { id: 'ai' as SettingsTabId, label: 'AI Engine & Keys', icon: Cpu },
+                  { id: 'header' as SettingsTabId, label: 'Exam Header & Sections', icon: Building2 },
+                  { id: 'layout' as SettingsTabId, label: 'Layout, Borders & Fit', icon: Palette },
+                  { id: 'ai' as SettingsTabId, label: 'AI Engine Override', icon: Cpu },
                 ].map((tab) => {
                   const Icon = tab.icon;
                   const active = activeSettingsTab === tab.id;
@@ -2081,8 +2083,8 @@ export const NavodayaPaperGeneratorPage = () => {
                       onClick={() => setActiveSettingsTab(tab.id)}
                       className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2.5 whitespace-nowrap transition-all cursor-pointer ${
                         active
-                          ? 'bg-indigo-600 text-white shadow-sm'
-                          : 'text-slate-600 hover:bg-white hover:text-slate-900 border border-transparent hover:border-slate-200'
+                          ? 'bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] text-white shadow-md'
+                          : 'text-slate-600 hover:bg-white hover:text-indigo-700 border border-transparent hover:border-indigo-200'
                       }`}
                     >
                       <Icon className="w-4 h-4 flex-shrink-0" />
@@ -2091,11 +2093,11 @@ export const NavodayaPaperGeneratorPage = () => {
                   );
                 })}
 
-                <div className="hidden md:block mt-auto pt-4 border-t border-slate-200">
+                <div className="hidden md:block mt-auto pt-4 border-t border-indigo-200/70">
                   <button
                     type="button"
                     onClick={resetDesignDefaults}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-xs font-bold text-slate-600 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-xs font-bold text-rose-700 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Reset to Defaults</span>
@@ -2104,85 +2106,90 @@ export const NavodayaPaperGeneratorPage = () => {
               </div>
 
               {/* Right Settings Panel Content */}
-              <div className="flex-1 p-6 overflow-y-auto custom-scrollbar space-y-5 bg-white">
+              <div className="flex-1 p-5 sm:p-6 overflow-y-auto custom-scrollbar space-y-5 bg-white">
                 {activeSettingsTab === 'header' && (
                   <div className="space-y-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="rounded-2xl p-4 bg-gradient-to-br from-[#EDE9FE]/55 to-white border border-[#DDD6FE] grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          School / Institution Name
-                        </label>
-                        <input
-                          type="text"
-                          value={schoolName}
-                          onChange={(e) => setSchoolName(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3.5 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          Tagline / Subtitle
-                        </label>
-                        <input
-                          type="text"
-                          value={schoolSubtitle}
-                          onChange={(e) => setSchoolSubtitle(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          Campus Address
-                        </label>
-                        <input
-                          type="text"
-                          value={schoolAddress}
-                          onChange={(e) => setSchoolAddress(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
+                        <label className="block text-xs font-bold text-indigo-900 mb-1">
                           Examination Title
                         </label>
                         <input
                           type="text"
                           value={examName}
                           onChange={(e) => setExamName(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3.5 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                          className="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
                         />
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-bold text-slate-600 mb-1">
-                            Exam Date
-                          </label>
-                          <input
-                            type="text"
-                            value={examDate}
-                            onChange={(e) => setExamDate(e.target.value)}
-                            placeholder="DD/MM/YYYY"
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-slate-600 mb-1">
-                            Time Allowed
-                          </label>
-                          <input
-                            type="text"
-                            value={time}
-                            onChange={(e) => setTime(e.target.value)}
-                            placeholder="e.g. 3 Hours"
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
-                          />
-                        </div>
+                      <div>
+                        <label className="block text-xs font-bold text-indigo-900 mb-1">
+                          Exam Date
+                        </label>
+                        <input
+                          type="text"
+                          value={examDate}
+                          onChange={(e) => setExamDate(e.target.value)}
+                          placeholder="DD/MM/YYYY"
+                          className="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-indigo-900 mb-1">
+                          Time Allowed
+                        </label>
+                        <input
+                          type="text"
+                          value={time}
+                          onChange={(e) => setTime(e.target.value)}
+                          placeholder="e.g. 3 Hours"
+                          className="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                        />
                       </div>
                     </div>
 
-                    {/* Header Elements Toggles */}
-                    <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                    {/* Section Naming Style Selector */}
+                    <div>
+                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+                        Section Heading Format
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {[
+                          {
+                            id: 'roman' as const,
+                            title: 'SECTION - I, II, III',
+                            desc: 'Clean Roman numerals (Simple view)',
+                          },
+                          {
+                            id: 'alpha' as const,
+                            title: 'SECTION - A, B, C',
+                            desc: 'Clean Alphabetical headings only',
+                          },
+                          {
+                            id: 'custom' as const,
+                            title: 'Custom Headings',
+                            desc: 'Keeps section titles as authored',
+                          },
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setSectionHeadingStyle(opt.id)}
+                            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                              sectionHeadingStyle === opt.id
+                                ? 'border-indigo-500 bg-gradient-to-br from-indigo-50 to-violet-50 shadow-sm ring-1 ring-indigo-500'
+                                : 'border-slate-200 bg-slate-50/50 hover:bg-white'
+                            }`}
+                          >
+                            <div className="text-xs font-extrabold text-slate-800">{opt.title}</div>
+                            <div className="text-[11px] text-slate-500 mt-0.5">{opt.desc}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Header Elements Visibility */}
+                    <div className="bg-gradient-to-br from-sky-50/70 to-white rounded-2xl border border-sky-200 p-4 space-y-3">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-sky-800">
                         Header &amp; Footer Visibility
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2233,53 +2240,20 @@ export const NavodayaPaperGeneratorPage = () => {
                         <textarea
                           value={instructions}
                           onChange={(e) => setInstructions(e.target.value)}
-                          rows={4}
+                          rows={3}
                           className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white p-3 text-xs sm:text-sm focus:outline-none focus:border-indigo-500"
                         />
                       </div>
-                      <div className="space-y-3">
-                        <div>
-                          <label className="block text-xs font-bold text-slate-600 mb-1">
-                            Closing Footer Text
-                          </label>
-                          <input
-                            type="text"
-                            value={footerText}
-                            onChange={(e) => setFooterText(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3.5 py-2 text-sm focus:outline-none focus:border-indigo-500"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-slate-600 mb-1">
-                            School Logo
-                          </label>
-                          <div className="flex items-center gap-3">
-                            {logoBase64 && (
-                              <img
-                                src={logoBase64}
-                                alt="Logo preview"
-                                className="w-11 h-11 rounded-lg border border-slate-200 object-contain bg-white p-1"
-                              />
-                            )}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                  const reader = new FileReader();
-                                  reader.onload = (ev) => {
-                                    const result = ev.target?.result as string;
-                                    setLogoBase64(result);
-                                    localStorage.setItem('jy_school_logo', result);
-                                  };
-                                  reader.readAsDataURL(file);
-                                }
-                              }}
-                              className="flex-1 text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:font-bold file:bg-indigo-50 file:text-indigo-700"
-                            />
-                          </div>
-                        </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">
+                          Closing Footer Text
+                        </label>
+                        <input
+                          type="text"
+                          value={footerText}
+                          onChange={(e) => setFooterText(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3.5 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                        />
                       </div>
                     </div>
                   </div>
@@ -2287,76 +2261,36 @@ export const NavodayaPaperGeneratorPage = () => {
 
                 {activeSettingsTab === 'layout' && (
                   <div className="space-y-5">
-                    {/* Section Naming Style Selector */}
-                    <div>
-                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
-                        Section Heading Format (Clean Paper View)
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        {[
-                          {
-                            id: 'roman' as const,
-                            title: 'SECTION - I, II, III',
-                            desc: 'Clean Roman numerals (No extra brackets)',
-                          },
-                          {
-                            id: 'alpha' as const,
-                            title: 'SECTION - A, B, C',
-                            desc: 'Clean Alphabetical headings only',
-                          },
-                          {
-                            id: 'custom' as const,
-                            title: 'Keep Custom Headings',
-                            desc: 'Preserves original headings cleanly',
-                          },
-                        ].map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => setSectionHeadingStyle(opt.id)}
-                            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                              sectionHeadingStyle === opt.id
-                                ? 'border-indigo-500 bg-indigo-50/70 shadow-sm ring-1 ring-indigo-500'
-                                : 'border-slate-200 bg-slate-50/50 hover:bg-white'
-                            }`}
-                          >
-                            <div className="text-xs font-extrabold text-slate-800">{opt.title}</div>
-                            <div className="text-[11px] text-slate-500 mt-0.5">{opt.desc}</div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
                     {/* Header Design Theme Cards */}
                     <div>
                       <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
-                        Paper Header Theme Style
+                        Paper Header Style
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         {[
                           {
                             id: 'boxed' as const,
                             title: 'Academic Boxed',
-                            desc: 'Full outer border + shaded exam title bar',
+                            desc: 'Bordered board-exam header box',
                           },
                           {
                             id: 'classic-rule' as const,
                             title: 'Classic Rule',
-                            desc: 'Open clean top header with bold bottom line',
+                            desc: 'Clean open header with bold rule',
                           },
                           {
                             id: 'minimal' as const,
                             title: 'Modern Minimal',
-                            desc: 'Airy clean exam layout with light dividers',
+                            desc: 'Light airy dividers for unit tests',
                           },
                         ].map((theme) => (
                           <button
                             key={theme.id}
                             type="button"
                             onClick={() => setAcademicThemeVariant(theme.id)}
-                            className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                               academicThemeVariant === theme.id
-                                ? 'border-indigo-500 bg-indigo-50/70 shadow-sm ring-1 ring-indigo-500'
+                                ? 'border-indigo-500 bg-gradient-to-br from-indigo-50 to-violet-50 shadow-sm ring-1 ring-indigo-500'
                                 : 'border-slate-200 bg-slate-50/50 hover:bg-white'
                             }`}
                           >
@@ -2370,7 +2304,7 @@ export const NavodayaPaperGeneratorPage = () => {
                     {/* Quick Page Density / Fit Presets */}
                     <div>
                       <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
-                        1-Click Page Fit Presets (Save Printing Sheets)
+                        1-Click Page Fit Presets (Save Sheets)
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <button
@@ -2383,7 +2317,7 @@ export const NavodayaPaperGeneratorPage = () => {
                           }`}
                         >
                           <div className="text-xs font-extrabold">Standard Reading</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">11pt font • Normal spacing</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">11pt • Normal spacing</div>
                         </button>
                         <button
                           type="button"
@@ -2395,7 +2329,7 @@ export const NavodayaPaperGeneratorPage = () => {
                           }`}
                         >
                           <div className="text-xs font-extrabold">Compact Fit</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">10pt font • Balanced spacing</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">10pt • Balanced fit</div>
                         </button>
                         <button
                           type="button"
@@ -2407,7 +2341,7 @@ export const NavodayaPaperGeneratorPage = () => {
                           }`}
                         >
                           <div className="text-xs font-extrabold">Tight Fit (Save Pages)</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">9pt font • Max content per sheet</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">9pt • Max content/sheet</div>
                         </button>
                       </div>
                     </div>
@@ -2415,9 +2349,7 @@ export const NavodayaPaperGeneratorPage = () => {
                     {/* Fine Typography & Margins Controls */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 rounded-2xl border border-slate-200 p-4">
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          Font Style
-                        </label>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">Font Style</label>
                         <select
                           value={fontFamilyPreset}
                           onChange={(e) =>
@@ -2431,9 +2363,7 @@ export const NavodayaPaperGeneratorPage = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          Font Size
-                        </label>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">Font Size</label>
                         <select
                           value={fontSize}
                           onChange={(e) => setFontSize(e.target.value)}
@@ -2447,9 +2377,7 @@ export const NavodayaPaperGeneratorPage = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          Question Spacing
-                        </label>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">Question Spacing</label>
                         <select
                           value={questionSpacing}
                           onChange={(e) => setQuestionSpacing(e.target.value)}
@@ -2462,9 +2390,7 @@ export const NavodayaPaperGeneratorPage = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          A4 Page Side Margins
-                        </label>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">A4 Side Margins</label>
                         <select
                           value={contentPaddingMm}
                           onChange={(e) =>
@@ -2472,36 +2398,19 @@ export const NavodayaPaperGeneratorPage = () => {
                           }
                           className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
                         >
-                          <option value="narrow">Narrow (5.5mm — More Content)</option>
-                          <option value="standard">Standard (8mm — Balanced)</option>
-                          <option value="wide">Wide (11.5mm — Book Margin)</option>
+                          <option value="narrow">Narrow (5.5mm)</option>
+                          <option value="standard">Standard (8mm)</option>
+                          <option value="wide">Wide (11.5mm)</option>
                         </select>
                       </div>
                     </div>
 
-                    <label className="flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={hideQuestionMarksBadge}
-                        onChange={(e) => setHideQuestionMarksBadge(e.target.checked)}
-                        className="w-4 h-4 text-indigo-600 rounded"
-                      />
-                      <span>Hide individual per-question [Marks] badges on the right</span>
-                    </label>
-                  </div>
-                )}
-
-                {activeSettingsTab === 'print' && (
-                  <div className="space-y-5">
-                    {/* A4 Page Border Card */}
-                    <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-4">
+                    {/* A4 Page Border & Diagonal Watermark */}
+                    <div className="bg-gradient-to-br from-amber-50/60 to-white rounded-2xl border border-amber-200 p-4 space-y-4">
                       <div className="flex items-center justify-between">
-                        <div>
-                          <div className="text-xs font-extrabold text-slate-800">A4 Page Border</div>
-                          <div className="text-[11px] text-slate-500">
-                            Adds a neat printable frame around every page.
-                          </div>
-                        </div>
+                        <span className="text-xs font-extrabold text-amber-900">
+                          A4 Page Border &amp; Watermark
+                        </span>
                         <label className="inline-flex items-center gap-2 text-xs font-bold text-indigo-700 cursor-pointer">
                           <input
                             type="checkbox"
@@ -2509,111 +2418,81 @@ export const NavodayaPaperGeneratorPage = () => {
                             onChange={(e) => setShowPageBorder(e.target.checked)}
                             className="w-4 h-4 text-indigo-600 rounded"
                           />
-                          <span>Enable Border</span>
+                          <span>Enable A4 Border</span>
                         </label>
                       </div>
 
                       {showPageBorder && (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-600 mb-1">
-                              Border Style
-                            </label>
-                            <select
-                              value={pageBorderStyle}
-                              onChange={(e) => setPageBorderStyle(e.target.value)}
-                              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
-                            >
-                              <option value="solid">Solid Line</option>
-                              <option value="double">Double Frame</option>
-                              <option value="dashed">Dashed Line</option>
-                            </select>
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-slate-600 mb-1">
-                              Thickness
-                            </label>
-                            <select
-                              value={pageBorderThickness}
-                              onChange={(e) => setPageBorderThickness(e.target.value)}
-                              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
-                            >
-                              <option value="thin">Thin (1px)</option>
-                              <option value="medium">Medium (2px)</option>
-                              <option value="thick">Thick (4px)</option>
-                            </select>
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-slate-600 mb-1">
-                              Border Inset
-                            </label>
-                            <select
-                              value={pageBorderPadding}
-                              onChange={(e) => setPageBorderPadding(e.target.value)}
-                              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
-                            >
-                              <option value="small">Close (4mm)</option>
-                              <option value="medium">Medium (8mm)</option>
-                              <option value="large">Wide (12mm)</option>
-                            </select>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Watermark Settings Card */}
-                    <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
-                      <div className="text-xs font-extrabold text-slate-800">
-                        Diagonal Paper Watermark
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="sm:col-span-2">
-                          <label className="block text-xs font-bold text-slate-600 mb-1">
-                            Watermark Text (Leave blank to disable)
-                          </label>
-                          <input
-                            type="text"
-                            value={watermarkText}
-                            onChange={(e) => setWatermarkText(e.target.value)}
-                            placeholder="e.g. SRI VENKATESWARA JY SCHOOL or CONFIDENTIAL"
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-slate-600 mb-1">
-                            Opacity
-                          </label>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-amber-200/70">
                           <select
-                            value={String(watermarkOpacity)}
-                            onChange={(e) => setWatermarkOpacity(Number(e.target.value))}
+                            value={pageBorderStyle}
+                            onChange={(e) => setPageBorderStyle(e.target.value)}
                             className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
                           >
-                            <option value="0.04">Very Subtle (4%)</option>
-                            <option value="0.06">Subtle (6%)</option>
-                            <option value="0.1">Light (10%)</option>
-                            <option value="0.15">Visible (15%)</option>
+                            <option value="solid">Solid Line</option>
+                            <option value="double">Double Frame</option>
+                            <option value="dashed">Dashed Line</option>
+                          </select>
+                          <select
+                            value={pageBorderThickness}
+                            onChange={(e) => setPageBorderThickness(e.target.value)}
+                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
+                          >
+                            <option value="thin">Thin (1px)</option>
+                            <option value="medium">Medium (2px)</option>
+                            <option value="thick">Thick (4px)</option>
+                          </select>
+                          <select
+                            value={pageBorderPadding}
+                            onChange={(e) => setPageBorderPadding(e.target.value)}
+                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
+                          >
+                            <option value="small">Close (4mm)</option>
+                            <option value="medium">Medium (8mm)</option>
+                            <option value="large">Wide (12mm)</option>
                           </select>
                         </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input
+                          type="text"
+                          value={watermarkText}
+                          onChange={(e) => setWatermarkText(e.target.value)}
+                          placeholder="Optional diagonal watermark text..."
+                          className="sm:col-span-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+                        />
+                        <select
+                          value={String(watermarkOpacity)}
+                          onChange={(e) => setWatermarkOpacity(Number(e.target.value))}
+                          className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
+                        >
+                          <option value="0.04">Watermark 4%</option>
+                          <option value="0.06">Watermark 6%</option>
+                          <option value="0.1">Watermark 10%</option>
+                          <option value="0.15">Watermark 15%</option>
+                        </select>
                       </div>
                     </div>
 
-                    {/* Preview Helper Guides */}
-                    <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4">
-                      <label className="flex items-center justify-between cursor-pointer">
-                        <div>
-                          <div className="text-xs font-extrabold text-slate-800">
-                            Show Live A4 Page-Break Guide Lines
-                          </div>
-                          <div className="text-[11px] text-slate-500">
-                            Displays dashed red lines showing exact Page 1, Page 2 boundaries on screen (hidden on print).
-                          </div>
-                        </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={showPageGuides}
                           onChange={(e) => setShowPageGuides(e.target.checked)}
                           className="w-4 h-4 text-indigo-600 rounded"
                         />
+                        <span>Show Page-Break Lines in Preview</span>
+                      </label>
+                      <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={hideQuestionMarksBadge}
+                          onChange={(e) => setHideQuestionMarksBadge(e.target.checked)}
+                          className="w-4 h-4 text-indigo-600 rounded"
+                        />
+                        <span>Hide per-question [Marks] badges</span>
                       </label>
                     </div>
                   </div>
@@ -2621,8 +2500,8 @@ export const NavodayaPaperGeneratorPage = () => {
 
                 {activeSettingsTab === 'ai' && (
                   <div className="space-y-4">
-                    <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                    <div className="bg-gradient-to-br from-indigo-50/70 to-white rounded-2xl border border-indigo-200 p-4 space-y-3">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-800">
                         Active AI Engine
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -2636,7 +2515,7 @@ export const NavodayaPaperGeneratorPage = () => {
                             }}
                             className={`py-2.5 px-3 rounded-xl border text-xs font-extrabold uppercase cursor-pointer transition-all ${
                               activeAiModel === m
-                                ? 'border-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm'
+                                ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
                                 : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                             }`}
                           >
@@ -2675,7 +2554,7 @@ export const NavodayaPaperGeneratorPage = () => {
                               localStorage.setItem('jy_deepseek_api_key', val);
                             }
                           }}
-                          placeholder={`Leave blank to use server default key`}
+                          placeholder="Leave blank to use default server key"
                           className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
                         />
                       </div>
@@ -2688,14 +2567,14 @@ export const NavodayaPaperGeneratorPage = () => {
             {/* Modal Footer */}
             <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between flex-shrink-0">
               <span className="text-[11px] font-semibold text-slate-500">
-                All changes apply live to your paper preview immediately.
+                All paper styles update live in your A4 preview immediately.
               </span>
               <button
                 type="button"
                 onClick={() => {
                   persistAllDesignSettings();
                   setIsSettingsOpen(false);
-                  toast.success('Paper design & settings saved!');
+                  toast.success('Paper design preferences saved!');
                 }}
                 className="px-5 py-2 bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white text-xs font-extrabold rounded-xl hover:from-[#4C1D95] hover:to-[#4338CA] shadow-sm cursor-pointer"
               >

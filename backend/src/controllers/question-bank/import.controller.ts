@@ -225,7 +225,7 @@ Return ONLY raw JSON (no markdown fences) matching this exact object:
       "marksPerQuestion": "1",
       "totalQuestions": "count",
       "attemptCount": "count",
-      "layout": "2-col or 1-col",
+      "layout": "1-col",
       "numberingMode": "restart or continue",
       "marksMode": "uniform",
       "content": "All numbered questions of this section separated by blank lines"
@@ -607,7 +607,7 @@ CRITICAL MATH CHECK: Sum of (attemptCount * marksPerQuestion) across ALL section
 Keep total sections concise and realistic (typically 3 to 6 sections depending on total marks).
 SECTION NAMING RULE: Name sections cleanly using Roman numerals ONLY like "SECTION - I", "SECTION - II", "SECTION - III", "SECTION - IV", WITHOUT adding descriptive words in brackets like "(MCQs)" or "(VERY SHORT ANSWER)".
 Allowed sectionType values: "MCQ", "ASSERTION_REASON", "FILL_BLANKS", "MATCH", "VSA_2M", "SA_4M", "LA_8M", "DIAGRAM", "MIXED".
-Use layout "2-col" ONLY for compact MCQs; use "1-col" for all other section types.
+ALWAYS set layout to "1-col" for EVERY section so all questions appear cleanly one by one vertically (never side-by-side).
 
 Return ONLY raw JSON (no markdown fences):
 {
@@ -625,7 +625,7 @@ Return ONLY raw JSON (no markdown fences):
       "marksPerQuestion": "1",
       "totalQuestions": "10",
       "attemptCount": "10",
-      "layout": "2-col",
+      "layout": "1-col",
       "numberingMode": "restart",
       "marksMode": "uniform",
       "focusTopics": "Specific chapters/topics or diagram focus for this section"
@@ -751,7 +751,7 @@ Return ONLY raw JSON (no markdown fences) matching:
       "marksPerQuestion": "1",
       "totalQuestions": "count",
       "attemptCount": "count",
-      "layout": "2-col or 1-col",
+      "layout": "1-col",
       "numberingMode": "restart or continue",
       "marksMode": "uniform",
       "content": "All questions of this section"
@@ -779,7 +779,7 @@ STRICT COMPLETENESS RULES:
 ${formattingRules}
 
 Allowed sectionType values: "MCQ", "ASSERTION_REASON", "FILL_BLANKS", "MATCH", "VSA_2M", "SA_4M", "LA_8M", "DIAGRAM", "MIXED".
-Use layout "2-col" ONLY for compact objective MCQ sections; use "1-col" for Descriptive, Assertion-Reason, Blanks, Match, Diagram, and Long Answer sections.
+Use layout "1-col" for ALL sections so questions appear cleanly one by one vertically (never side-by-side).
 
 Return ONLY raw JSON (no markdown fences) matching this exact structure:
 {
@@ -797,7 +797,7 @@ Return ONLY raw JSON (no markdown fences) matching this exact structure:
       "marksPerQuestion": "1",
       "totalQuestions": "10",
       "attemptCount": "10",
-      "layout": "2-col",
+      "layout": "1-col",
       "numberingMode": "restart",
       "marksMode": "uniform",
       "content": "1. ...\\n(A) ...\\n(B) ...\\n(C) ...\\n(D) ..."
