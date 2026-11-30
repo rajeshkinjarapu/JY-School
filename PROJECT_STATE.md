@@ -1,5 +1,16 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Full-Viewport Fit Studio & Complete Tabbed Design Settings (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** పేజీ మొత్తం స్క్రీన్‌కు పూర్తిగా ఫిట్ అయ్యేలా చేసి, క్వశ్చన్ పేపర్‌కు సంబంధించిన అన్ని డిజైన్ సెట్టింగ్స్ అన్నీ ఒకే చోట **Settings** లోపలే ప్రొఫెషనల్‌గా అమర్చాలని కోరారు.
+- **చేసిన పూర్తి అప్‌గ్రేడ్లు ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితంగా ఉంచుతూ):**
+  1. **Full-Viewport Studio & Auto-Fit Preview ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** `lg:h-[calc(100vh-64px)] lg:overflow-hidden` తో పేజీ మొత్తం స్క్రీన్‌కు సరిగ్గా ఫిట్ అయ్యేలా చేశాము. టాప్ బార్ నుండి అనవసర డిజైన్ బటన్లు తొలగించి, కుడివైపు A4 ప్రివ్యూలో **`Fit Screen`** (`ResizeObserver` ఆటో-జూమ్) జతచేశాము.
+  2. **4-Tab Paper Design & Settings Studio (`Design & Settings` మోడల్):**
+     - **School & Header:** School Name, Subtitle, Address, Logo, Exam Title/Date/Time, Candidate Info Box & Footer టోగుల్స్, Instructions.
+     - **Typography & Layout:** 3 Header Themes (`Academic Boxed`, `Classic Rule`, `Modern Minimal`), 3 Font Styles (`Schola Serif`, `Times`, `Sans-Serif`), 1-Click Page Fit Presets (`Standard / Compact / Tight Fit`), Font Size, Spacing, A4 Side Margins, `[Marks]` Badge టోగుల్.
+     - **Borders & Watermark:** Border Enable/Style (`Solid/Double/Dashed`), Thickness, Inset Margin, Diagonal Watermark + Opacity, Page-Break Guide Lines టోగుల్.
+     - **AI Engine & Keys:** Gemini / ChatGPT / Claude / DeepSeek సెలక్షన్ + Reset to Defaults బటన్.
+  3. **LiveLatexPreview Design Props ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** పై కస్టమైజేషన్లన్నీ లైవ్‌లో & ప్రింట్‌లో పనిచేసేలా, అలాగే వాటర్‌మార్క్ ప్రింట్ అయ్యేలా అప్‌డేట్ చేశాము (UI అంతా 100% English-Only & Light Theme లో ఉంది).
+
 ## చివరి సంభాషణ - UI లో English-Only టెక్స్ట్ & AGENTS.md Rule Book అప్‌డేట్ (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** అప్లికేషన్ UI లోపల ఎక్కడా తెలుగు టెక్స్ట్ ఉండకూడదని గుర్తు చేస్తూ, దానిని [.agents/AGENTS.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.agents/AGENTS.md) rule book లో శాశ్వత నియమంగా సేవ్ చేయమని చెప్పారు.
 - **చేసిన మార్పులు:**
