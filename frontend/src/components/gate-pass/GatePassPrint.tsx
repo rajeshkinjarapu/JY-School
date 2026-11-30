@@ -1,6 +1,6 @@
 import React from 'react';
 import { format } from 'date-fns';
-import { Printer, ShieldCheck } from 'lucide-react';
+import { Scissors, ShieldCheck } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 
 export interface GatePassPrintData {
@@ -51,153 +51,324 @@ export interface SchoolSettingsData {
   principalSignatureUrl?: string;
 }
 
-/**
- * printGatePassSlip
- * 100% Rock-Solid Iframe-Based Printing for Gate Pass (A4 Landscape, 2 Equal Copies)
- * Completely isolated from Tailwind, overflow constraints, dark mode, or DashboardLayout.
- * Guarantees EXACTLY 1 page on any printer or PDF export.
- */
-export function printGatePassSlip(gatePass: GatePassPrintData, schoolSettings?: SchoolSettingsData) {
-  if (!gatePass) return;
+interface ResolvedPassMeta {
+  isTeacher: boolean;
+  personName: string;
+  initials: string;
+  personRole: string;
+  personId: string;
+  className: string;
+  fatherName: string;
+  designation: string;
+  department: string;
+  mobile: string;
+  photoUrl: string;
+  slipNo: string;
+  dateStr: string;
+  timeStr: string;
+  exitTime: string;
+  returnTime: string;
+  reason: string;
+  destination: string;
+  notes: string;
+  approverName: string;
+  statusLabel: string;
+  statusKey: string;
+  holderCopyTitle: string;
+  leftSigLabel: string;
+  schoolName: string;
+  schoolSubtitle: string;
+  campusAddress: string;
+  logoUrl: string;
+  principalSignatureUrl: string;
+  qrCodeUrl: string;
+}
 
+const escapeHtml = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const getInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'GP';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
+const getStatusStyle = (status: string) => {
+  switch (status.toUpperCase()) {
+    case 'APPROVED':
+      return { bg: '#EDE9FE', color: '#5B21B6', border: '#DDD6FE', label: 'APPROVED' };
+    case 'ACTIVE':
+      return { bg: '#FFEDD5', color: '#C2410C', border: '#FED7AA', label: 'OUTSIDE CAMPUS' };
+    case 'COMPLETED':
+      return { bg: '#D1FAE5', color: '#047857', border: '#A7F3D0', label: 'RETURNED' };
+    case 'PENDING':
+      return { bg: '#FEF3C7', color: '#B45309', border: '#FDE68A', label: 'PENDING' };
+    case 'REJECTED':
+      return { bg: '#FFE4E6', color: '#BE123C', border: '#FECDD3', label: 'REJECTED' };
+    default:
+      return { bg: '#F1F5F9', color: '#334155', border: '#CBD5E1', label: status || 'APPROVED' };
+  }
+};
+
+function resolveGatePassData(
+  gatePass: GatePassPrintData,
+  schoolSettings?: SchoolSettingsData,
+): ResolvedPassMeta {
   const isTeacher = gatePass.requestType === 'TEACHER';
-  const personName = isTeacher ? (gatePass.requester?.name || 'Staff Member') : (gatePass.student?.user?.name || 'Student Name');
+  const personName = isTeacher
+    ? gatePass.requester?.name || 'Staff Member'
+    : gatePass.student?.user?.name || 'Student Name';
   const personRole = isTeacher ? 'Staff Member' : 'Student';
-  const personId = isTeacher ? (gatePass.requester?.id?.substring(0, 8) || 'N/A') : (gatePass.student?.rollNo || 'N/A');
-  const className = gatePass.student?.class ? `${gatePass.student.class.name} - ${gatePass.student.class.section}` : 'N/A';
-  const fatherName = gatePass.student?.fatherName || 'N/A';
-  const mobile = isTeacher 
-    ? (gatePass.requester?.phone || 'N/A') 
-    : (gatePass.student?.mobileNumber || gatePass.student?.user?.phone || 'N/A');
-  
+  const personId = isTeacher
+    ? gatePass.requester?.id?.substring(0, 8).toUpperCase() || '—'
+    : gatePass.student?.rollNo || '—';
+  const className = gatePass.student?.class
+    ? `${gatePass.student.class.name}${gatePass.student.class.section ? ` - ${gatePass.student.class.section}` : ''}`
+    : '—';
+  const fatherName = gatePass.student?.fatherName || '—';
+  const designation = gatePass.requester?.designation || 'Faculty / Staff';
+  const department = gatePass.requester?.role === 'TEACHER' ? 'Teaching Faculty' : 'School Staff';
+  const mobile = isTeacher
+    ? gatePass.requester?.phone || 'On School Record'
+    : gatePass.student?.mobileNumber || gatePass.student?.user?.phone || 'On School Record';
+
   const rawPhoto = isTeacher ? gatePass.requester?.photoUrl : gatePass.student?.user?.photoUrl;
   const photoUrl = rawPhoto ? getPhotoUrl(rawPhoto) : '';
   const slipNo = gatePass.slipNumber || `GP-${gatePass.id?.substring(0, 6).toUpperCase()}`;
 
-  const dateObj = gatePass.createdAt ? new Date(gatePass.createdAt) : new Date();
-  const dateStr = format(dateObj, 'dd MMM yyyy');
-  const timeStr = format(dateObj, 'hh:mm a');
+  const parsedDate = gatePass.createdAt ? new Date(gatePass.createdAt) : new Date();
+  const safeDate = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
 
-  const exitTime = gatePass.exitTime || '--:--';
-  const returnTime = gatePass.returnTime || '--:--';
-  const reason = gatePass.reason || 'Official / Permitted Departure';
-  const destination = gatePass.destination || 'Not Specified';
-  const notes = gatePass.notes || '';
-  const approverName = gatePass.approvedBy?.name || 'Authorized Signatory';
+  const statusKey = (gatePass.status || 'APPROVED').toUpperCase();
+  const statusInfo = getStatusStyle(statusKey);
 
-  const schoolName = schoolSettings?.schoolName || 'SRI VENKATESWARA JY SCHOOL';
-  const schoolSubtitle = schoolSettings?.schoolSubtitle || '(IIT-JEE / NEET Foundation – Olympiads)';
-  const campusAddress = schoolSettings?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
-  const logoUrl = schoolSettings?.logoUrl ? getPhotoUrl(schoolSettings.logoUrl) : '/logo.png';
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(slipNo)}`;
+  return {
+    isTeacher,
+    personName,
+    initials: getInitials(personName),
+    personRole,
+    personId,
+    className,
+    fatherName,
+    designation,
+    department,
+    mobile,
+    photoUrl,
+    slipNo,
+    dateStr: format(safeDate, 'dd MMM yyyy'),
+    timeStr: format(safeDate, 'hh:mm a'),
+    exitTime: gatePass.exitTime || 'Immediate',
+    returnTime: gatePass.returnTime || 'Same Day',
+    reason: gatePass.reason || 'Permitted Campus Exit',
+    destination: gatePass.destination || 'Local / With Escort',
+    notes: gatePass.notes || '',
+    approverName: gatePass.approvedBy?.name || 'Authorized Signatory',
+    statusLabel: statusInfo.label,
+    statusKey,
+    holderCopyTitle: isTeacher ? 'STAFF / HOLDER COPY' : 'STUDENT / PARENT COPY',
+    leftSigLabel: isTeacher ? 'Dept. Head / In-Charge' : 'Class Teacher / Parent',
+    schoolName: schoolSettings?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+    schoolSubtitle: schoolSettings?.schoolSubtitle || '(IIT-JEE / NEET Foundation – Olympiads)',
+    campusAddress:
+      schoolSettings?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
+    logoUrl: schoolSettings?.logoUrl ? getPhotoUrl(schoolSettings.logoUrl) : '/logo.png',
+    principalSignatureUrl: schoolSettings?.principalSignatureUrl
+      ? getPhotoUrl(schoolSettings.principalSignatureUrl)
+      : '',
+    qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(slipNo)}`,
+  };
+}
+
+/**
+ * printGatePassSlip
+ * Isolated iframe-based executive A4 Landscape Dual-Copy Gate Pass printer.
+ * Light-theme institutional styling with zero dark/black badges and balanced layout.
+ */
+export function printGatePassSlip(
+  gatePass: GatePassPrintData,
+  schoolSettings?: SchoolSettingsData,
+) {
+  if (!gatePass) return;
+
+  const d = resolveGatePassData(gatePass, schoolSettings);
+  const st = getStatusStyle(d.statusKey);
+
+  const renderProfileFieldsHtml = () => {
+    const fields = d.isTeacher
+      ? [
+          { label: 'Employee ID', val: d.personId, mono: true },
+          { label: 'Designation', val: d.designation, mono: false },
+          { label: 'Department', val: d.department, mono: false },
+          { label: 'Contact Phone', val: d.mobile, mono: true },
+        ]
+      : [
+          { label: 'Roll Number', val: d.personId, mono: true },
+          { label: 'Class & Section', val: d.className, mono: false },
+          { label: "Father's Name", val: d.fatherName, mono: false },
+          { label: 'Parent Contact', val: d.mobile, mono: true },
+        ];
+
+    return fields
+      .map(
+        (f) => `
+        <div class="field-card">
+          <div class="field-label">${escapeHtml(f.label)}</div>
+          <div class="field-val ${f.mono ? 'mono' : ''}">${escapeHtml(f.val)}</div>
+        </div>`,
+      )
+      .join('');
+  };
 
   const generateSingleCopyHtml = (copyTitle: string, isSecurityCopy: boolean) => `
-    <div class="copy-box ${isSecurityCopy ? 'security-copy' : 'student-copy'}">
-      <!-- Watermark Background -->
-      <div class="watermark-text">${schoolName}</div>
+    <div class="copy-box ${isSecurityCopy ? 'security-copy' : 'holder-copy'}">
+      <div class="top-accent"></div>
+      <div class="watermark-text">${escapeHtml(d.schoolName)}</div>
 
-      <!-- Top Header -->
-      <div class="header-container">
+      <!-- Institutional Header -->
+      <div class="header-band">
         <div class="header-logo">
-          <img src="${logoUrl}" onerror="this.style.display='none'" alt="Logo" />
+          <img src="${escapeHtml(d.logoUrl)}" onerror="this.style.display='none'" alt="School Logo" />
         </div>
         <div class="header-titles">
-          <h1 class="school-name">${schoolName}</h1>
-          <p class="school-sub">${schoolSubtitle}</p>
-          <p class="school-addr">${campusAddress}</p>
+          <div class="doc-kicker">OFFICIAL CAMPUS GATE PASS</div>
+          <h1 class="school-name">${escapeHtml(d.schoolName)}</h1>
+          <p class="school-sub">${escapeHtml(d.schoolSubtitle)}</p>
+          <p class="school-addr">${escapeHtml(d.campusAddress)}</p>
         </div>
         <div class="header-badge">
-          <div class="slip-type-badge">${copyTitle}</div>
-          <div class="slip-no-badge">PASS: <strong>#${slipNo}</strong></div>
+          <div class="copy-pill">${escapeHtml(copyTitle)}</div>
+          <div class="slip-no-pill">SLIP <strong>#${escapeHtml(d.slipNo)}</strong></div>
         </div>
       </div>
 
-      <!-- Meta Bar -->
+      <!-- Meta Strip -->
       <div class="meta-strip">
-        <div><strong>Date:</strong> ${dateStr}</div>
-        <div><strong>Issued At:</strong> ${timeStr}</div>
-        <div><strong>Type:</strong> <span class="role-tag">${personRole.toUpperCase()}</span></div>
-        <div><strong>Status:</strong> <span class="status-tag">${gatePass.status || 'APPROVED'}</span></div>
+        <div class="meta-item"><span class="meta-lbl">Date:</span> <strong>${escapeHtml(d.dateStr)}</strong></div>
+        <div class="meta-item"><span class="meta-lbl">Issued:</span> <strong>${escapeHtml(d.timeStr)}</strong></div>
+        <div class="meta-item"><span class="meta-lbl">Type:</span> <span class="role-pill">${escapeHtml(d.personRole.toUpperCase())}</span></div>
+        <div class="meta-item">
+          <span class="status-pill" style="background:${st.bg};color:${st.color};border-color:${st.border};">
+            ${escapeHtml(st.label)}
+          </span>
+        </div>
       </div>
 
-      <!-- Main Profile Section -->
-      <div class="profile-section">
+      <!-- Identity Profile Card -->
+      <div class="identity-card">
         <div class="photo-frame">
-          ${photoUrl ? `<img src="${photoUrl}" onerror="this.src='/logo.png'" alt="Photo" />` : `<div class="no-photo">PHOTO</div>`}
+          ${
+            d.photoUrl
+              ? `<img src="${escapeHtml(d.photoUrl)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" alt="Photo" /><div class="initials-fallback" style="display:none;">${escapeHtml(d.initials)}</div>`
+              : `<div class="initials-fallback">${escapeHtml(d.initials)}</div>`
+          }
         </div>
-        <div class="profile-details">
-          <div class="person-name">${personName}</div>
-          <div class="profile-grid">
-            ${!isTeacher ? `
-              <div class="detail-item"><span class="label">Roll Number:</span> <span class="val font-mono">${personId}</span></div>
-              <div class="detail-item"><span class="label">Class / Section:</span> <span class="val">${className}</span></div>
-              <div class="detail-item"><span class="label">Father's Name:</span> <span class="val">${fatherName}</span></div>
-              <div class="detail-item"><span class="label">Contact Phone:</span> <span class="val font-mono">${mobile}</span></div>
-            ` : `
-              <div class="detail-item"><span class="label">Employee ID:</span> <span class="val font-mono">${personId}</span></div>
-              <div class="detail-item"><span class="label">Designation:</span> <span class="val">${gatePass.requester?.designation || 'Staff'}</span></div>
-              <div class="detail-item"><span class="label">Contact Phone:</span> <span class="val font-mono">${mobile}</span></div>
-              <div class="detail-item"><span class="label">Department:</span> <span class="val">Teaching Staff</span></div>
-            `}
+
+        <div class="profile-main">
+          <div class="person-header">
+            <div class="person-name">${escapeHtml(d.personName)}</div>
+            <div class="person-role-sub">${escapeHtml(d.isTeacher ? d.designation : `Student • ${d.className}`)}</div>
+          </div>
+          <div class="fields-grid">
+            ${renderProfileFieldsHtml()}
           </div>
         </div>
-        <div class="qr-frame">
-          <img src="${qrCodeUrl}" alt="QR" />
-          <div class="qr-caption">${slipNo}</div>
+
+        <div class="qr-box">
+          <img src="${escapeHtml(d.qrCodeUrl)}" alt="Verify QR" />
+          <div class="qr-label">SCAN VERIFY</div>
         </div>
       </div>
 
-      <!-- Movement Details Box -->
-      <div class="movement-card">
-        <div class="movement-row">
-          <div class="movement-cell flex-2">
-            <span class="m-label">Destination / Place of Visit:</span>
-            <span class="m-val">${destination}</span>
+      <!-- Movement & Authorization Card -->
+      <div class="section-card">
+        <div class="section-head">MOVEMENT SCHEDULE &amp; REASON</div>
+        <div class="movement-grid">
+          <div class="m-cell m-dest">
+            <span class="m-lbl">Destination / Escort</span>
+            <span class="m-val">${escapeHtml(d.destination)}</span>
           </div>
-          <div class="movement-cell flex-1">
-            <span class="m-label">Exit (Out) Time:</span>
-            <span class="m-val highlight-time">${exitTime}</span>
+          <div class="m-cell">
+            <span class="m-lbl">Permitted Out Time</span>
+            <span class="time-pill out-pill">${escapeHtml(d.exitTime)}</span>
           </div>
-          <div class="movement-cell flex-1">
-            <span class="m-label">Expected Return:</span>
-            <span class="m-val highlight-time">${returnTime}</span>
+          <div class="m-cell">
+            <span class="m-lbl">Expected Return</span>
+            <span class="time-pill ret-pill">${escapeHtml(d.returnTime)}</span>
           </div>
         </div>
-        <div class="movement-row border-top">
-          <div class="movement-cell flex-full">
-            <span class="m-label">Reason for Departure / Notes:</span>
-            <span class="m-val">${reason}${notes ? ` (${notes})` : ''}</span>
+        <div class="reason-row">
+          <span class="m-lbl">Reason for Departure${d.notes ? ' &amp; Gate Notes' : ''}:</span>
+          <div class="reason-text">${escapeHtml(d.reason)}${d.notes ? ` <span class="notes-tag">(${escapeHtml(d.notes)})</span>` : ''}</div>
+        </div>
+      </div>
+
+      <!-- Main Gate Security Checkpoint Log -->
+      <div class="section-card gate-log-card">
+        <div class="section-head">MAIN GATE SECURITY CHECKPOINT LOG (TO BE FILLED AT EXIT / ENTRY)</div>
+        <div class="gate-log-grid">
+          <div class="log-slot">
+            <span class="log-lbl">Actual Exit Time</span>
+            <div class="log-line"><span>______ : ______</span> <small>AM / PM</small></div>
+          </div>
+          <div class="log-slot">
+            <span class="log-lbl">Actual Return Time</span>
+            <div class="log-line"><span>______ : ______</span> <small>AM / PM</small></div>
+          </div>
+          <div class="log-slot">
+            <span class="log-lbl">Parent / Escort ID or Vehicle</span>
+            <div class="log-line"><span>________________________</span></div>
           </div>
         </div>
       </div>
 
-      <!-- Signatures Footer -->
-      <div class="signature-section">
-        <div class="sig-col">
-          <div class="sig-line"></div>
-          <div class="sig-title">Class Teacher / Parent</div>
+      <!-- Bottom Guidelines, Signatures & Footer -->
+      <div class="bottom-stack">
+        <div class="notice-bar">
+          <span>• Valid strictly for the authorized date &amp; time window shown above.</span>
+          <span>• ${isSecurityCopy ? 'Security Officer must retain this copy at the main gate.' : 'Holder must present this slip to Security while exiting campus.'}</span>
         </div>
-        <div class="sig-col">
-          <div class="approver-name">${approverName}</div>
-          <div class="sig-line"></div>
-          <div class="sig-title">Principal / Admin Sign</div>
-        </div>
-        <div class="sig-col">
-          <div class="stamp-box">SECURITY STAMP / TIME OUT</div>
-          <div class="sig-title">Gate Security Guard</div>
-        </div>
-      </div>
 
-      <!-- Footer Disclaimer -->
-      <div class="card-footer">
-        <span>* Valid only for the date and time specified. Security must retain the Security Copy at gate entrance.</span>
+        <div class="signature-section">
+          <div class="sig-col">
+            <div class="sig-space"></div>
+            <div class="sig-line"></div>
+            <div class="sig-title">${escapeHtml(d.leftSigLabel)}</div>
+          </div>
+          <div class="sig-col">
+            <div class="sig-space sig-approver-wrap">
+              ${
+                d.principalSignatureUrl
+                  ? `<img src="${escapeHtml(d.principalSignatureUrl)}" onerror="this.style.display='none'" class="sig-img" alt="Sign" />`
+                  : ''
+              }
+              <div class="approver-name">${escapeHtml(d.approverName)}</div>
+            </div>
+            <div class="sig-line"></div>
+            <div class="sig-title">Principal / Authorized Sign</div>
+          </div>
+          <div class="sig-col">
+            <div class="stamp-box">GATE VERIFIED STAMP</div>
+            <div class="sig-title">Security Officer</div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span>${escapeHtml(d.schoolName)} • Official ERP Gate Pass System</span>
+          <span>Slip #${escapeHtml(d.slipNo)}</span>
+        </div>
       </div>
     </div>
   `;
 
-  // Create isolated iframe
   const iframe = document.createElement('iframe');
-  iframe.style.cssText = 'position:fixed;top:0;left:0;width:297mm;height:210mm;border:0;opacity:0;pointer-events:none;z-index:-9999;';
+  iframe.style.cssText =
+    'position:fixed;top:0;left:0;width:297mm;height:210mm;border:0;opacity:0;pointer-events:none;z-index:-9999;';
   document.body.appendChild(iframe);
 
   const doc = iframe.contentDocument!;
@@ -206,11 +377,11 @@ export function printGatePassSlip(gatePass: GatePassPrintData, schoolSettings?: 
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Gate Pass - ${slipNo}</title>
+  <title>Gate Pass - ${escapeHtml(d.slipNo)}</title>
   <style>
     @page {
       size: A4 landscape;
-      margin: 6mm 8mm;
+      margin: 6mm 7mm;
     }
     *, *::before, *::after {
       box-sizing: border-box;
@@ -222,35 +393,56 @@ export function printGatePassSlip(gatePass: GatePassPrintData, schoolSettings?: 
       width: 100%;
       height: 100%;
       background: #ffffff !important;
-      color: #0f172a;
+      color: #1e293b;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
     .print-sheet {
       display: flex;
       flex-direction: row;
+      align-items: stretch;
       justify-content: space-between;
-      width: 281mm;
-      height: 196mm;
+      width: 100%;
+      max-width: 280mm;
+      height: 184mm;
       margin: 0 auto;
-      gap: 6mm;
+      gap: 5.5mm;
     }
     .copy-box {
       flex: 1;
-      width: 137mm;
-      height: 196mm;
-      border: 2px solid #0f172a;
+      min-width: 0;
+      height: 184mm;
       border-radius: 10px;
-      padding: 9px 12px;
+      padding: 12px 14px 10px 14px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      gap: 10px;
       position: relative;
       background: #ffffff;
+      overflow: hidden;
+    }
+    .holder-copy {
+      border: 1.5px solid #c7d2fe;
+    }
+    .security-copy {
+      border: 1.5px solid #a7f3d0;
+    }
+    .top-accent {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+    .holder-copy .top-accent {
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+    }
+    .security-copy .top-accent {
+      background: linear-gradient(90deg, #059669, #0d9488);
     }
     .cut-divider {
       width: 0;
-      border-left: 1.5px dashed #64748b;
+      border-left: 1.5px dashed #94a3b8;
       position: relative;
       display: flex;
       align-items: center;
@@ -260,42 +452,59 @@ export function printGatePassSlip(gatePass: GatePassPrintData, schoolSettings?: 
       position: absolute;
       top: 50%;
       transform: translateY(-50%) rotate(90deg);
-      background: #ffffff;
-      padding: 2px 8px;
-      font-size: 8px;
+      background: #f8fafc;
+      padding: 3px 9px;
+      font-size: 7.5px;
       font-weight: 800;
-      color: #64748b;
+      letter-spacing: 0.8px;
+      color: #475569;
       border: 1px solid #cbd5e1;
-      border-radius: 4px;
+      border-radius: 99px;
       white-space: nowrap;
     }
     .watermark-text {
       position: absolute;
-      top: 50%;
+      top: 52%;
       left: 50%;
-      transform: translate(-50%, -50%) rotate(-30deg);
-      font-size: 32px;
+      transform: translate(-50%, -50%) rotate(-28deg);
+      font-size: 26px;
       font-weight: 900;
-      color: rgba(15, 23, 42, 0.03);
+      color: rgba(79, 70, 229, 0.035);
       text-transform: uppercase;
       letter-spacing: 2px;
       pointer-events: none;
       z-index: 0;
       white-space: nowrap;
     }
-    .header-container {
+    .header-band {
       display: flex;
       align-items: center;
-      gap: 8px;
-      border-bottom: 2px solid #0f172a;
-      padding-bottom: 6px;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-top: 2px;
       position: relative;
       z-index: 1;
     }
+    .holder-copy .header-band {
+      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
+      border: 1px solid #e0e7ff;
+    }
+    .security-copy .header-band {
+      background: linear-gradient(135deg, #ecfdf5 0%, #f8fafc 100%);
+      border: 1px solid #d1fae5;
+    }
     .header-logo {
-      width: 38px;
-      height: 38px;
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 3px;
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .header-logo img {
       width: 100%;
@@ -304,92 +513,132 @@ export function printGatePassSlip(gatePass: GatePassPrintData, schoolSettings?: 
     }
     .header-titles {
       flex: 1;
+      min-width: 0;
       line-height: 1.2;
     }
-    .school-name {
-      font-size: 13px;
-      font-weight: 900;
-      color: #0b1a33;
+    .doc-kicker {
+      font-size: 7px;
+      font-weight: 800;
+      letter-spacing: 1px;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+    .holder-copy .doc-kicker { color: #4f46e5; }
+    .security-copy .doc-kicker { color: #059669; }
+    .school-name {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #1e1b4b;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     .school-sub {
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 700;
       color: #b45309;
+      margin-top: 1px;
     }
     .school-addr {
-      font-size: 7.5px;
+      font-size: 7.2px;
       font-weight: 600;
       color: #475569;
+      margin-top: 1px;
     }
     .header-badge {
       text-align: right;
       flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
     }
-    .slip-type-badge {
-      background: #0f172a;
-      color: #ffffff;
-      font-size: 8px;
+    .copy-pill {
+      font-size: 7.5px;
       font-weight: 900;
-      padding: 3px 6px;
-      border-radius: 4px;
+      padding: 3px 8px;
+      border-radius: 5px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
-    .slip-no-badge {
-      font-size: 9px;
+    .holder-copy .copy-pill {
+      background: #e0e7ff;
+      color: #3730a3;
+      border: 1px solid #a5b4fc;
+    }
+    .security-copy .copy-pill {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+    .slip-no-pill {
+      font-size: 8.5px;
       font-weight: 700;
-      color: #0f172a;
-      margin-top: 2px;
+      color: #334155;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .meta-strip {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #f1f5f9;
-      padding: 3px 8px;
-      border-radius: 5px;
+      background: #f8fafc;
+      padding: 5px 10px;
+      border-radius: 6px;
       font-size: 8.5px;
       color: #334155;
-      font-weight: 600;
-      margin-top: 4px;
       border: 1px solid #e2e8f0;
       position: relative;
       z-index: 1;
     }
-    .role-tag {
-      background: #e0e7ff;
-      color: #3730a3;
-      padding: 1px 4px;
-      border-radius: 3px;
+    .meta-lbl {
+      color: #64748b;
+      font-weight: 600;
+    }
+    .role-pill {
+      background: #ede9fe;
+      color: #5b21b6;
+      border: 1px solid #ddd6fe;
+      padding: 1px 6px;
+      border-radius: 4px;
       font-weight: 800;
       font-size: 7.5px;
     }
-    .status-tag {
-      background: #dcfce7;
-      color: #166534;
-      padding: 1px 4px;
-      border-radius: 3px;
+    .status-pill {
+      padding: 2px 7px;
+      border-radius: 99px;
+      border: 1px solid transparent;
       font-weight: 800;
       font-size: 7.5px;
+      letter-spacing: 0.3px;
     }
-    .profile-section {
+    .identity-card {
       display: flex;
-      align-items: flex-start;
+      align-items: stretch;
       gap: 10px;
-      margin-top: 6px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 9px 10px;
       position: relative;
       z-index: 1;
     }
+    .holder-copy .identity-card {
+      border-left: 3.5px solid #4f46e5;
+    }
+    .security-copy .identity-card {
+      border-left: 3.5px solid #059669;
+    }
     .photo-frame {
-      width: 68px;
-      height: 82px;
-      border: 1.5px solid #0f172a;
-      border-radius: 6px;
+      width: 78px;
+      height: 96px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 7px;
       overflow: hidden;
       flex-shrink: 0;
-      background: #f8fafc;
+      background: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -399,158 +648,314 @@ export function printGatePassSlip(gatePass: GatePassPrintData, schoolSettings?: 
       height: 100%;
       object-fit: cover;
     }
-    .no-photo {
-      font-size: 8px;
-      font-weight: 800;
-      color: #94a3b8;
+    .initials-fallback {
+      width: 100%;
+      height: 100%;
+      background: #eef2ff;
+      color: #4338ca;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .profile-details {
+    .profile-main {
       flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .person-header {
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 4px;
     }
     .person-name {
       font-size: 13px;
       font-weight: 900;
       color: #0f172a;
       text-transform: uppercase;
-      border-bottom: 1.5px solid #cbd5e1;
-      padding-bottom: 2px;
-      margin-bottom: 4px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .profile-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 3px 6px;
-      font-size: 8.5px;
-    }
-    .detail-item {
-      display: flex;
-      gap: 4px;
-    }
-    .detail-item .label {
-      color: #64748b;
-      font-weight: 700;
+    .person-role-sub {
       font-size: 8px;
-    }
-    .detail-item .val {
-      color: #0f172a;
-      font-weight: 800;
-    }
-    .qr-frame {
-      width: 62px;
-      flex-shrink: 0;
-      text-align: center;
-    }
-    .qr-frame img {
-      width: 54px;
-      height: 54px;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      padding: 1px;
-    }
-    .qr-caption {
-      font-size: 7px;
-      font-weight: 800;
-      color: #475569;
-      font-family: monospace;
+      font-weight: 700;
+      color: #4f46e5;
       margin-top: 1px;
     }
-    .movement-card {
-      border: 1.5px solid #0f172a;
-      border-radius: 6px;
-      background: #fafafa;
-      margin-top: 6px;
-      overflow: hidden;
+    .security-copy .person-role-sub {
+      color: #047857;
+    }
+    .fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .field-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 3.5px 6px;
+    }
+    .field-label {
+      font-size: 6.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #64748b;
+      letter-spacing: 0.3px;
+    }
+    .field-val {
       font-size: 8.5px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .field-val.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .qr-box {
+      width: 68px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .qr-box img {
+      width: 56px;
+      height: 56px;
+      display: block;
+    }
+    .qr-label {
+      font-size: 6.5px;
+      font-weight: 800;
+      color: #475569;
+      letter-spacing: 0.5px;
+    }
+    .section-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: hidden;
       position: relative;
       z-index: 1;
     }
-    .movement-row {
-      display: flex;
-      padding: 4px 8px;
+    .section-head {
+      background: #f1f5f9;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 4px 10px;
+      font-size: 7.5px;
+      font-weight: 800;
+      color: #334155;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
     }
-    .movement-row.border-top {
-      border-top: 1px solid #e2e8f0;
+    .holder-copy .section-head {
+      background: #eef2ff;
+      color: #3730a3;
+      border-bottom-color: #e0e7ff;
     }
-    .movement-cell {
+    .security-copy .section-head {
+      background: #ecfdf5;
+      color: #065f46;
+      border-bottom-color: #d1fae5;
+    }
+    .movement-grid {
+      display: grid;
+      grid-template-columns: 1.7fr 1fr 1fr;
+      gap: 8px;
+      padding: 7px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      align-items: center;
+    }
+    .m-cell {
       display: flex;
       flex-direction: column;
+      gap: 2px;
     }
-    .movement-cell.flex-1 { flex: 1; }
-    .movement-cell.flex-2 { flex: 2; }
-    .movement-cell.flex-full { flex: 100%; }
-    .m-label {
-      font-size: 7px;
+    .m-lbl {
+      font-size: 6.8px;
       font-weight: 800;
       color: #64748b;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
     .m-val {
-      font-size: 9px;
+      font-size: 9.5px;
       font-weight: 800;
       color: #0f172a;
     }
-    .highlight-time {
-      color: #b91c1c;
+    .time-pill {
+      display: inline-block;
+      width: fit-content;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 9px;
       font-weight: 900;
-      font-size: 9.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .out-pill {
+      background: #fff1f2;
+      color: #be123c;
+      border: 1px solid #fecdd3;
+    }
+    .ret-pill {
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+    }
+    .reason-row {
+      padding: 9px 11px;
+      min-height: 44px;
+      background: #fafafa;
+    }
+    .reason-text {
+      font-size: 9.8px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+    .notes-tag {
+      font-weight: 600;
+      color: #475569;
+    }
+    .gate-log-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.35fr;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+    }
+    .log-slot {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 5px;
+      padding: 6px 8px;
+      min-height: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .log-lbl {
+      display: block;
+      font-size: 6.5px;
+      font-weight: 800;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .log-line {
+      font-size: 8px;
+      font-weight: 700;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .log-line small {
+      font-size: 6.5px;
+      color: #64748b;
+    }
+    .bottom-stack {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      position: relative;
+      z-index: 1;
+    }
+    .notice-bar {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 7px;
+      font-weight: 600;
+      color: #92400e;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+      line-height: 1.3;
     }
     .signature-section {
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      margin-top: 8px;
-      padding: 0 4px;
-      position: relative;
-      z-index: 1;
+      gap: 10px;
+      padding: 2px 4px 0 4px;
     }
     .sig-col {
+      flex: 1;
       text-align: center;
-      width: 30%;
     }
-    .sig-line {
-      border-bottom: 1.5px solid #0f172a;
-      margin-bottom: 2px;
-      height: 12px;
+    .sig-space {
+      height: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .sig-img {
+      max-height: 20px;
+      max-width: 76px;
+      object-fit: contain;
     }
     .approver-name {
-      font-size: 8px;
+      font-size: 7.5px;
       font-weight: 800;
-      color: #0b1a33;
-      margin-bottom: 1px;
+      color: #1e1b4b;
+      line-height: 1.1;
+    }
+    .sig-line {
+      border-bottom: 1.5px solid #64748b;
+      margin: 2px 4px 3px 4px;
     }
     .stamp-box {
-      border: 1px dashed #64748b;
-      border-radius: 3px;
-      padding: 4px;
-      font-size: 7px;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 5px;
+      padding: 6px 4px;
+      font-size: 6.8px;
       font-weight: 800;
       color: #64748b;
-      margin-bottom: 2px;
+      margin-bottom: 3px;
       background: #f8fafc;
+      letter-spacing: 0.4px;
     }
     .sig-title {
-      font-size: 7.5px;
+      font-size: 7px;
       font-weight: 800;
       color: #334155;
       text-transform: uppercase;
+      letter-spacing: 0.2px;
     }
     .card-footer {
-      text-align: center;
-      font-size: 6.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 6.8px;
       color: #64748b;
-      font-weight: 600;
-      margin-top: 4px;
+      font-weight: 700;
       border-top: 1px solid #e2e8f0;
-      padding-top: 2px;
-      position: relative;
-      z-index: 1;
+      padding-top: 4px;
     }
   </style>
 </head>
 <body>
   <div class="print-sheet">
-    ${generateSingleCopyHtml('STUDENT / PARENT COPY', false)}
+    ${generateSingleCopyHtml(d.holderCopyTitle, false)}
     <div class="cut-divider">
       <div class="scissor-label">✂ CUT HERE ✂</div>
     </div>
@@ -560,7 +965,6 @@ export function printGatePassSlip(gatePass: GatePassPrintData, schoolSettings?: 
 </html>`);
   doc.close();
 
-  // Wait for images and fonts to settle, then print
   setTimeout(() => {
     try {
       iframe.contentWindow?.focus();
@@ -571,7 +975,9 @@ export function printGatePassSlip(gatePass: GatePassPrintData, schoolSettings?: 
       setTimeout(() => {
         try {
           iframe.remove();
-        } catch (_) {}
+        } catch (_) {
+          // ignore cleanup failure
+        }
       }, 3000);
     }
   }, 400);
@@ -579,106 +985,277 @@ export function printGatePassSlip(gatePass: GatePassPrintData, schoolSettings?: 
 
 /**
  * GatePassPrint Component
- * Renders an exact preview modal on screen
+ * Renders an exact light-theme dual-copy preview modal matching the A4 Landscape print layout.
  */
 export const GatePassPrint: React.FC<{
   gatePass: GatePassPrintData;
   schoolSettings?: SchoolSettingsData;
   onPrint?: () => void;
   onClose?: () => void;
-}> = ({ gatePass, schoolSettings, onPrint, onClose }) => {
+}> = ({ gatePass, schoolSettings }) => {
   if (!gatePass) return null;
 
-  const isTeacher = gatePass.requestType === 'TEACHER';
-  const personName = isTeacher ? (gatePass.requester?.name || 'Staff Member') : (gatePass.student?.user?.name || 'Student Name');
-  const personRole = isTeacher ? 'Staff' : 'Student';
-  const personId = isTeacher ? (gatePass.requester?.id?.substring(0, 8) || 'N/A') : (gatePass.student?.rollNo || 'N/A');
-  const className = gatePass.student?.class ? `${gatePass.student.class.name} - ${gatePass.student.class.section}` : 'N/A';
-  const fatherName = gatePass.student?.fatherName || 'N/A';
-  const mobile = isTeacher 
-    ? (gatePass.requester?.phone || 'N/A') 
-    : (gatePass.student?.mobileNumber || gatePass.student?.user?.phone || 'N/A');
-  
-  const rawPhoto = isTeacher ? gatePass.requester?.photoUrl : gatePass.student?.user?.photoUrl;
-  const photoUrl = rawPhoto ? getPhotoUrl(rawPhoto) : '';
-  const slipNo = gatePass.slipNumber || `GP-${gatePass.id?.substring(0, 6).toUpperCase()}`;
+  const d = resolveGatePassData(gatePass, schoolSettings);
+  const st = getStatusStyle(d.statusKey);
 
-  const schoolName = schoolSettings?.schoolName || 'SRI VENKATESWARA JY SCHOOL';
-  const schoolSubtitle = schoolSettings?.schoolSubtitle || '(IIT-JEE / NEET Foundation – Olympiads)';
-  const campusAddress = schoolSettings?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
+  const profileFields = d.isTeacher
+    ? [
+        { label: 'Employee ID', val: d.personId, mono: true },
+        { label: 'Designation', val: d.designation, mono: false },
+        { label: 'Department', val: d.department, mono: false },
+        { label: 'Contact Phone', val: d.mobile, mono: true },
+      ]
+    : [
+        { label: 'Roll Number', val: d.personId, mono: true },
+        { label: 'Class & Section', val: d.className, mono: false },
+        { label: "Father's Name", val: d.fatherName, mono: false },
+        { label: 'Parent Contact', val: d.mobile, mono: true },
+      ];
 
-  const renderSinglePreview = (copyTitle: string) => (
-    <div className="flex-1 border-2 border-slate-900 rounded-2xl p-4 flex flex-col justify-between bg-white shadow-sm relative overflow-hidden">
-      {/* Header */}
-      <div className="border-b-2 border-slate-900 pb-2 flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xs font-black uppercase text-slate-900 tracking-wider">{schoolName}</h2>
-          <p className="text-[10px] font-bold text-amber-600">{schoolSubtitle}</p>
-          <p className="text-[9px] text-slate-500 font-semibold">{campusAddress}</p>
-        </div>
-        <div className="text-right">
-          <span className="inline-block bg-slate-900 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded">
-            {copyTitle}
-          </span>
-          <div className="text-[10px] font-black text-slate-900 mt-1">#{slipNo}</div>
-        </div>
-      </div>
+  const renderSinglePreview = (copyTitle: string, isSecurityCopy: boolean) => (
+    <div
+      className={`flex-1 min-w-[330px] rounded-2xl bg-white shadow-sm relative overflow-hidden flex flex-col gap-3 p-3.5 border ${
+        isSecurityCopy ? 'border-emerald-200' : 'border-indigo-200'
+      }`}
+    >
+      {/* Top Color Bar */}
+      <div
+        className={`absolute top-0 left-0 right-0 h-1.5 ${
+          isSecurityCopy
+            ? 'bg-gradient-to-r from-emerald-600 to-teal-500'
+            : 'bg-gradient-to-r from-indigo-600 to-violet-600'
+        }`}
+      />
 
-      {/* Meta */}
-      <div className="flex justify-between items-center bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 text-[10px] my-2 font-bold text-slate-600">
-        <div>Date: {gatePass.createdAt ? format(new Date(gatePass.createdAt), 'dd MMM yyyy') : '--'}</div>
-        <div>Role: <span className="text-indigo-600 uppercase">{personRole}</span></div>
-        <div>Status: <span className="text-emerald-600">{gatePass.status}</span></div>
-      </div>
-
-      {/* Profile */}
-      <div className="flex gap-3 my-2 items-start">
-        <div className="w-16 h-20 border border-slate-300 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center shrink-0">
-          {photoUrl ? (
-            <img src={photoUrl} alt="Photo" className="w-full h-full object-cover" />
-          ) : (
-            <span className="text-[10px] font-bold text-slate-400">NO PHOTO</span>
-          )}
+      {/* Institutional Header */}
+      <div
+        className={`mt-1 rounded-xl p-2.5 border flex items-center gap-2.5 ${
+          isSecurityCopy
+            ? 'bg-gradient-to-br from-emerald-50 to-slate-50 border-emerald-100'
+            : 'bg-gradient-to-br from-indigo-50 to-slate-50 border-indigo-100'
+        }`}
+      >
+        <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0">
+          <img
+            src={d.logoUrl}
+            alt="School Logo"
+            className="w-full h-full object-contain"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = 'none';
+            }}
+          />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-black text-slate-900 uppercase truncate">{personName}</div>
-          <div className="grid grid-cols-2 gap-1 text-[10px] mt-1.5 font-semibold text-slate-600">
-            <div><span className="text-slate-400">Roll:</span> <strong className="text-slate-800">{personId}</strong></div>
-            <div><span className="text-slate-400">Class:</span> <strong className="text-slate-800">{className}</strong></div>
-            <div><span className="text-slate-400">Father:</span> <strong className="text-slate-800 truncate">{fatherName}</strong></div>
-            <div><span className="text-slate-400">Phone:</span> <strong className="text-slate-800">{mobile}</strong></div>
+          <div
+            className={`text-[9px] font-extrabold uppercase tracking-wider flex items-center gap-1 ${
+              isSecurityCopy ? 'text-emerald-700' : 'text-indigo-700'
+            }`}
+          >
+            <ShieldCheck className="w-3 h-3" />
+            Official Campus Gate Pass
+          </div>
+          <h2 className="text-xs font-black uppercase text-indigo-950 truncate">{d.schoolName}</h2>
+          <p className="text-[9px] font-bold text-amber-700 truncate">{d.schoolSubtitle}</p>
+          <p className="text-[8.5px] text-slate-500 font-semibold truncate">{d.campusAddress}</p>
+        </div>
+        <div className="text-right shrink-0 flex flex-col items-end gap-1">
+          <span
+            className={`inline-block text-[9px] font-black uppercase px-2 py-0.5 rounded border ${
+              isSecurityCopy
+                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                : 'bg-indigo-100 text-indigo-800 border-indigo-300'
+            }`}
+          >
+            {copyTitle}
+          </span>
+          <span className="text-[10px] font-mono font-bold text-slate-700 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
+            #{d.slipNo}
+          </span>
+        </div>
+      </div>
+
+      {/* Meta Strip */}
+      <div className="flex flex-wrap justify-between items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[10px] text-slate-700">
+        <div>
+          <span className="text-slate-400 font-semibold">Date:</span>{' '}
+          <strong className="text-slate-800">{d.dateStr}</strong>
+        </div>
+        <div>
+          <span className="text-slate-400 font-semibold">Issued:</span>{' '}
+          <strong className="text-slate-800">{d.timeStr}</strong>
+        </div>
+        <div>
+          <span className="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 border border-violet-200 text-[9px] font-extrabold uppercase">
+            {d.personRole}
+          </span>
+        </div>
+        <div>
+          <span
+            className="px-2 py-0.5 rounded-full border text-[9px] font-extrabold uppercase"
+            style={{ backgroundColor: st.bg, color: st.color, borderColor: st.border }}
+          >
+            {st.label}
+          </span>
+        </div>
+      </div>
+
+      {/* Profile Identity Card */}
+      <div
+        className={`flex gap-3 items-stretch bg-slate-50/90 border border-slate-200 rounded-xl p-2.5 border-l-4 ${
+          isSecurityCopy ? 'border-l-emerald-600' : 'border-l-indigo-600'
+        }`}
+      >
+        <div className="w-16 h-20 border border-slate-300 rounded-lg overflow-hidden bg-white flex items-center justify-center shrink-0">
+          {d.photoUrl ? (
+            <img src={d.photoUrl} alt="Holder" className="w-full h-full object-cover" />
+          ) : (
+            <span className="w-full h-full flex items-center justify-center bg-indigo-50 text-indigo-700 text-base font-black">
+              {d.initials}
+            </span>
+          )}
+        </div>
+
+        <div className="flex-1 min-w-0 flex flex-col justify-between gap-1.5">
+          <div className="border-b border-slate-200 pb-1">
+            <div className="text-xs font-black text-slate-900 uppercase truncate">
+              {d.personName}
+            </div>
+            <div
+              className={`text-[9.5px] font-bold ${
+                isSecurityCopy ? 'text-emerald-700' : 'text-indigo-600'
+              }`}
+            >
+              {d.isTeacher ? d.designation : `Student • ${d.className}`}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5">
+            {profileFields.map((f) => (
+              <div
+                key={f.label}
+                className="bg-white border border-slate-200 rounded-md px-2 py-1 min-w-0"
+              >
+                <div className="text-[8px] font-extrabold uppercase text-slate-400">
+                  {f.label}
+                </div>
+                <div
+                  className={`text-[10px] font-bold text-slate-800 truncate ${
+                    f.mono ? 'font-mono' : ''
+                  }`}
+                >
+                  {f.val}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="w-16 shrink-0 bg-white border border-slate-200 rounded-lg p-1 flex flex-col items-center justify-center gap-1">
+          <img src={d.qrCodeUrl} alt="Verify QR" className="w-12 h-12" />
+          <span className="text-[7px] font-extrabold text-slate-500 tracking-wider">VERIFY</span>
+        </div>
+      </div>
+
+      {/* Movement Schedule & Reason */}
+      <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+        <div
+          className={`px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider border-b ${
+            isSecurityCopy
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-100'
+              : 'bg-indigo-50 text-indigo-800 border-indigo-100'
+          }`}
+        >
+          Movement Schedule &amp; Reason
+        </div>
+        <div className="grid grid-cols-3 gap-2 p-2.5 border-b border-slate-100 items-center text-[10px]">
+          <div className="min-w-0">
+            <div className="text-[8px] font-extrabold uppercase text-slate-400">Destination</div>
+            <div className="font-bold text-slate-800 truncate">{d.destination}</div>
+          </div>
+          <div>
+            <div className="text-[8px] font-extrabold uppercase text-slate-400">Out Time</div>
+            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-mono font-black text-[10px]">
+              {d.exitTime}
+            </span>
+          </div>
+          <div>
+            <div className="text-[8px] font-extrabold uppercase text-slate-400">Return</div>
+            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono font-black text-[10px]">
+              {d.returnTime}
+            </span>
+          </div>
+        </div>
+        <div className="px-2.5 py-2 bg-slate-50/70 text-[10px]">
+          <div className="text-[8px] font-extrabold uppercase text-slate-400">
+            Reason for Departure
+          </div>
+          <div className="font-bold text-slate-800 mt-0.5">
+            {d.reason}
+            {d.notes ? <span className="text-slate-500 font-semibold"> ({d.notes})</span> : null}
           </div>
         </div>
       </div>
 
-      {/* Movement Details */}
-      <div className="border border-slate-200 rounded-xl bg-slate-50/80 p-2.5 text-[10px] space-y-1 my-2">
-        <div className="flex justify-between">
-          <div><span className="text-slate-400">Destination:</span> <strong className="text-slate-800 ml-1">{gatePass.destination || 'N/A'}</strong></div>
-          <div className="flex gap-3">
-            <div><span className="text-slate-400">Out:</span> <strong className="text-rose-600 font-black ml-1">{gatePass.exitTime || '--:--'}</strong></div>
-            <div><span className="text-slate-400">Return:</span> <strong className="text-rose-600 font-black ml-1">{gatePass.returnTime || '--:--'}</strong></div>
-          </div>
+      {/* Security Gate Log */}
+      <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+        <div className="px-2.5 py-1 text-[8.5px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-600 border-b border-slate-200">
+          Main Gate Security Checkpoint Log
         </div>
-        <div className="border-t border-slate-200 pt-1">
-          <span className="text-slate-400">Reason:</span> <strong className="text-slate-800 ml-1">{gatePass.reason}</strong>
+        <div className="grid grid-cols-3 gap-2 p-2 text-[9px]">
+          <div className="bg-slate-50 border border-dashed border-slate-300 rounded px-2 py-1.5">
+            <div className="text-[7.5px] font-bold uppercase text-slate-400">Actual Exit</div>
+            <div className="text-slate-500 font-semibold mt-1">____ : ____ AM/PM</div>
+          </div>
+          <div className="bg-slate-50 border border-dashed border-slate-300 rounded px-2 py-1.5">
+            <div className="text-[7.5px] font-bold uppercase text-slate-400">Actual Return</div>
+            <div className="text-slate-500 font-semibold mt-1">____ : ____ AM/PM</div>
+          </div>
+          <div className="bg-slate-50 border border-dashed border-slate-300 rounded px-2 py-1.5">
+            <div className="text-[7.5px] font-bold uppercase text-slate-400">Escort / Vehicle</div>
+            <div className="text-slate-500 font-semibold mt-1">_____________</div>
+          </div>
         </div>
       </div>
 
-      {/* Signatures */}
-      <div className="flex justify-between items-end mt-4 pt-2 border-t border-slate-100 text-[9px] font-bold text-slate-600 text-center">
-        <div>
-          <div className="border-b border-slate-400 w-20 mb-1"></div>
-          <span>Class Teacher</span>
+      {/* Guidelines & Signatures */}
+      <div className="mt-auto space-y-2 pt-1">
+        <div className="bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 text-[8.5px] font-semibold text-amber-900">
+          • Valid strictly for authorized date/time.{' '}
+          {isSecurityCopy
+            ? 'Security must retain this copy at the gate.'
+            : 'Present at gate while exiting campus.'}
         </div>
-        <div>
-          <div className="text-slate-800 text-[8px] font-black">{gatePass.approvedBy?.name || 'Administrator'}</div>
-          <div className="border-b border-slate-900 w-24 mb-1"></div>
-          <span>Principal / Admin</span>
-        </div>
-        <div>
-          <div className="border border-dashed border-slate-300 rounded px-2 py-1 text-[8px] mb-1">STAMP / EXIT</div>
-          <span>Security Gate</span>
+
+        <div className="grid grid-cols-3 gap-2 items-end pt-2 text-[8.5px] font-bold text-slate-600 text-center">
+          <div>
+            <div className="border-b border-slate-400 mx-2 mb-1 h-4" />
+            <span className="uppercase">{d.leftSigLabel}</span>
+          </div>
+          <div>
+            <div className="min-h-[20px] flex flex-col items-center justify-end px-1">
+              {d.principalSignatureUrl ? (
+                <img
+                  src={d.principalSignatureUrl}
+                  alt="Principal Sign"
+                  className="max-h-5 max-w-[76px] object-contain"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+              ) : null}
+              <div className="text-indigo-950 text-[8.5px] font-extrabold truncate">
+                {d.approverName}
+              </div>
+            </div>
+            <div className="border-b border-slate-500 mx-2 mb-1" />
+            <span className="uppercase">Principal / Admin</span>
+          </div>
+          <div>
+            <div className="border border-dashed border-slate-300 bg-slate-50 rounded px-1.5 py-1 text-[7.5px] text-slate-500 mb-1">
+              GATE STAMP
+            </div>
+            <span className="uppercase">Security Officer</span>
+          </div>
         </div>
       </div>
     </div>
@@ -686,16 +1263,16 @@ export const GatePassPrint: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row gap-4 max-w-4xl mx-auto bg-slate-100 p-4 rounded-3xl border border-slate-200">
-        {renderSinglePreview('STUDENT / PARENT COPY')}
+      <div className="flex flex-col lg:flex-row gap-4 max-w-5xl mx-auto bg-slate-100/80 p-3 sm:p-4 rounded-2xl border border-slate-200">
+        {renderSinglePreview(d.holderCopyTitle, false)}
         <div className="hidden lg:flex flex-col justify-center items-center">
-          <div className="h-full border-l-2 border-dashed border-slate-400 relative">
-            <span className="absolute top-1/2 -left-3 bg-white px-1 py-1 rounded text-[10px] font-bold text-slate-500 transform -translate-y-1/2 rotate-90 whitespace-nowrap">
-              ✂ CUT HERE ✂
+          <div className="h-full border-l-2 border-dashed border-slate-300 relative flex items-center justify-center">
+            <span className="bg-white border border-slate-300 px-2 py-1 rounded-full text-[9px] font-extrabold text-slate-500 rotate-90 whitespace-nowrap flex items-center gap-1 shadow-sm">
+              <Scissors className="w-3 h-3" /> CUT HERE
             </span>
           </div>
         </div>
-        {renderSinglePreview('SECURITY GATE COPY')}
+        {renderSinglePreview('SECURITY GATE COPY', true)}
       </div>
     </div>
   );
