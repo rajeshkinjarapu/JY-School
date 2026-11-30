@@ -286,18 +286,18 @@ export function printGatePassSlip(
       </div>
 
       <!-- Movement & Authorization Card -->
-      <div class="section-card">
-        <div class="section-head">MOVEMENT SCHEDULE &amp; REASON</div>
+      <div class="section-card movement-card">
+        <div class="section-head">MOVEMENT SCHEDULE &amp; AUTHORIZATION REASON</div>
         <div class="movement-grid">
           <div class="m-cell m-dest">
             <span class="m-lbl">Destination / Escort</span>
             <span class="m-val">${escapeHtml(d.destination)}</span>
           </div>
-          <div class="m-cell">
+          <div class="m-cell m-out">
             <span class="m-lbl">Permitted Out Time</span>
             <span class="time-pill out-pill">${escapeHtml(d.exitTime)}</span>
           </div>
-          <div class="m-cell">
+          <div class="m-cell m-ret">
             <span class="m-lbl">Expected Return</span>
             <span class="time-pill ret-pill">${escapeHtml(d.returnTime)}</span>
           </div>
@@ -381,7 +381,7 @@ export function printGatePassSlip(
   <style>
     @page {
       size: A4 landscape;
-      margin: 6mm 7mm;
+      margin: 4mm 5mm;
     }
     *, *::before, *::after {
       box-sizing: border-box;
@@ -403,42 +403,41 @@ export function printGatePassSlip(
       align-items: stretch;
       justify-content: space-between;
       width: 100%;
-      max-width: 280mm;
-      height: 184mm;
+      height: 198mm;
       margin: 0 auto;
-      gap: 5.5mm;
+      gap: 4.5mm;
     }
     .copy-box {
       flex: 1;
       min-width: 0;
-      height: 184mm;
+      height: 198mm;
       border-radius: 10px;
-      padding: 12px 14px 10px 14px;
+      padding: 12px 13px 10px 13px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
       position: relative;
       background: #ffffff;
       overflow: hidden;
     }
     .holder-copy {
-      border: 1.5px solid #c7d2fe;
+      border: 1.5px solid #a5b4fc;
     }
     .security-copy {
-      border: 1.5px solid #a7f3d0;
+      border: 1.5px solid #6ee7b7;
     }
     .top-accent {
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      height: 4px;
+      height: 5px;
     }
     .holder-copy .top-accent {
-      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      background: linear-gradient(90deg, #4f46e5, #7c3aed, #ec4899);
     }
     .security-copy .top-accent {
-      background: linear-gradient(90deg, #059669, #0d9488);
+      background: linear-gradient(90deg, #059669, #0d9488, #0284c7);
     }
     .cut-divider {
       width: 0;
@@ -452,13 +451,13 @@ export function printGatePassSlip(
       position: absolute;
       top: 50%;
       transform: translateY(-50%) rotate(90deg);
-      background: #f8fafc;
-      padding: 3px 9px;
+      background: #eef2ff;
+      padding: 3px 10px;
       font-size: 7.5px;
       font-weight: 800;
       letter-spacing: 0.8px;
-      color: #475569;
-      border: 1px solid #cbd5e1;
+      color: #4338ca;
+      border: 1px solid #c7d2fe;
       border-radius: 99px;
       white-space: nowrap;
     }
@@ -467,7 +466,7 @@ export function printGatePassSlip(
       top: 52%;
       left: 50%;
       transform: translate(-50%, -50%) rotate(-28deg);
-      font-size: 26px;
+      font-size: 28px;
       font-weight: 900;
       color: rgba(79, 70, 229, 0.035);
       text-transform: uppercase;
@@ -479,27 +478,27 @@ export function printGatePassSlip(
     .header-band {
       display: flex;
       align-items: center;
-      gap: 9px;
-      padding: 8px 10px;
+      gap: 10px;
+      padding: 9px 11px;
       border-radius: 8px;
       margin-top: 2px;
       position: relative;
       z-index: 1;
     }
     .holder-copy .header-band {
-      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
-      border: 1px solid #e0e7ff;
+      background: linear-gradient(135deg, #e0e7ff 0%, #eef2ff 55%, #faf5ff 100%);
+      border: 1px solid #c7d2fe;
     }
     .security-copy .header-band {
-      background: linear-gradient(135deg, #ecfdf5 0%, #f8fafc 100%);
-      border: 1px solid #d1fae5;
+      background: linear-gradient(135deg, #d1fae5 0%, #ecfdf5 55%, #f0fdfa 100%);
+      border: 1px solid #a7f3d0;
     }
     .header-logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 8px;
+      width: 46px;
+      height: 46px;
+      border-radius: 9px;
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1.5px solid #e2e8f0;
       padding: 3px;
       flex-shrink: 0;
       display: flex;
@@ -514,32 +513,32 @@ export function printGatePassSlip(
     .header-titles {
       flex: 1;
       min-width: 0;
-      line-height: 1.2;
+      line-height: 1.25;
     }
     .doc-kicker {
-      font-size: 7px;
-      font-weight: 800;
+      font-size: 7.5px;
+      font-weight: 900;
       letter-spacing: 1px;
       text-transform: uppercase;
       margin-bottom: 2px;
     }
-    .holder-copy .doc-kicker { color: #4f46e5; }
-    .security-copy .doc-kicker { color: #059669; }
+    .holder-copy .doc-kicker { color: #4338ca; }
+    .security-copy .doc-kicker { color: #047857; }
     .school-name {
-      font-size: 12.5px;
+      font-size: 13.5px;
       font-weight: 900;
       color: #1e1b4b;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
     .school-sub {
-      font-size: 8px;
+      font-size: 8.5px;
       font-weight: 700;
       color: #b45309;
       margin-top: 1px;
     }
     .school-addr {
-      font-size: 7.2px;
+      font-size: 7.5px;
       font-weight: 600;
       color: #475569;
       margin-top: 1px;
@@ -550,92 +549,91 @@ export function printGatePassSlip(
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 4px;
+      gap: 5px;
     }
     .copy-pill {
-      font-size: 7.5px;
+      font-size: 8px;
       font-weight: 900;
-      padding: 3px 8px;
-      border-radius: 5px;
+      padding: 4px 9px;
+      border-radius: 6px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
+      color: #ffffff;
     }
     .holder-copy .copy-pill {
-      background: #e0e7ff;
-      color: #3730a3;
-      border: 1px solid #a5b4fc;
+      background: linear-gradient(135deg, #4f46e5, #6d28d9);
     }
     .security-copy .copy-pill {
-      background: #d1fae5;
-      color: #065f46;
-      border: 1px solid #6ee7b7;
+      background: linear-gradient(135deg, #059669, #0d9488);
     }
     .slip-no-pill {
-      font-size: 8.5px;
-      font-weight: 700;
-      color: #334155;
+      font-size: 9px;
+      font-weight: 800;
+      color: #1e293b;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      padding: 2px 7px;
-      border-radius: 4px;
+      padding: 2.5px 8px;
+      border-radius: 5px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .meta-strip {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #f8fafc;
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 8.5px;
-      color: #334155;
-      border: 1px solid #e2e8f0;
+      background: linear-gradient(90deg, #f8fafc, #f1f5f9, #f8fafc);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 9px;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
       position: relative;
       z-index: 1;
     }
     .meta-lbl {
       color: #64748b;
-      font-weight: 600;
+      font-weight: 700;
     }
     .role-pill {
       background: #ede9fe;
       color: #5b21b6;
-      border: 1px solid #ddd6fe;
-      padding: 1px 6px;
-      border-radius: 4px;
+      border: 1px solid #c4b5fd;
+      padding: 2px 7px;
+      border-radius: 5px;
       font-weight: 800;
-      font-size: 7.5px;
+      font-size: 8px;
     }
     .status-pill {
-      padding: 2px 7px;
+      padding: 2.5px 8px;
       border-radius: 99px;
       border: 1px solid transparent;
       font-weight: 800;
-      font-size: 7.5px;
+      font-size: 8px;
       letter-spacing: 0.3px;
     }
     .identity-card {
       display: flex;
       align-items: stretch;
-      gap: 10px;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 9px 10px;
+      gap: 11px;
+      border-radius: 9px;
+      padding: 10px 11px;
       position: relative;
       z-index: 1;
     }
     .holder-copy .identity-card {
-      border-left: 3.5px solid #4f46e5;
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1px solid #c7d2fe;
+      border-left: 4px solid #4f46e5;
     }
     .security-copy .identity-card {
-      border-left: 3.5px solid #059669;
+      background: linear-gradient(135deg, #f8fafc 0%, #ecfdf5 100%);
+      border: 1px solid #a7f3d0;
+      border-left: 4px solid #059669;
     }
     .photo-frame {
-      width: 78px;
-      height: 96px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 7px;
+      width: 84px;
+      height: 104px;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
       overflow: hidden;
       flex-shrink: 0;
       background: #ffffff;
@@ -651,9 +649,9 @@ export function printGatePassSlip(
     .initials-fallback {
       width: 100%;
       height: 100%;
-      background: #eef2ff;
+      background: linear-gradient(135deg, #e0e7ff, #ede9fe);
       color: #4338ca;
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 900;
       display: flex;
       align-items: center;
@@ -665,14 +663,14 @@ export function printGatePassSlip(
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 5px;
+      gap: 6px;
     }
     .person-header {
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 4px;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 5px;
     }
     .person-name {
-      font-size: 13px;
+      font-size: 14.5px;
       font-weight: 900;
       color: #0f172a;
       text-transform: uppercase;
@@ -682,10 +680,10 @@ export function printGatePassSlip(
       text-overflow: ellipsis;
     }
     .person-role-sub {
-      font-size: 8px;
-      font-weight: 700;
+      font-size: 8.8px;
+      font-weight: 800;
       color: #4f46e5;
-      margin-top: 1px;
+      margin-top: 2px;
     }
     .security-copy .person-role-sub {
       color: #047857;
@@ -693,26 +691,29 @@ export function printGatePassSlip(
     .fields-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 5px;
+      gap: 6px;
     }
     .field-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 5px;
-      padding: 3.5px 6px;
+      border: 1px solid #dbeafe;
+      border-radius: 6px;
+      padding: 5px 7px;
+    }
+    .security-copy .field-card {
+      border-color: #d1fae5;
     }
     .field-label {
-      font-size: 6.5px;
+      font-size: 7px;
       font-weight: 800;
       text-transform: uppercase;
       color: #64748b;
       letter-spacing: 0.3px;
     }
     .field-val {
-      font-size: 8.5px;
+      font-size: 9.5px;
       font-weight: 800;
       color: #0f172a;
-      margin-top: 1px;
+      margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -721,109 +722,132 @@ export function printGatePassSlip(
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .qr-box {
-      width: 68px;
+      width: 76px;
       flex-shrink: 0;
       background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 7px;
-      padding: 4px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 5px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 4px;
     }
     .qr-box img {
-      width: 56px;
-      height: 56px;
+      width: 62px;
+      height: 62px;
       display: block;
     }
     .qr-label {
-      font-size: 6.5px;
-      font-weight: 800;
-      color: #475569;
-      letter-spacing: 0.5px;
+      font-size: 7px;
+      font-weight: 900;
+      color: #4338ca;
+      background: #eef2ff;
+      padding: 1.5px 5px;
+      border-radius: 4px;
+      letter-spacing: 0.4px;
+    }
+    .security-copy .qr-label {
+      color: #047857;
+      background: #ecfdf5;
     }
     .section-card {
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 9px;
       background: #ffffff;
       overflow: hidden;
       position: relative;
       z-index: 1;
     }
+    .movement-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
     .section-head {
-      background: #f1f5f9;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 4px 10px;
-      font-size: 7.5px;
-      font-weight: 800;
-      color: #334155;
+      padding: 5.5px 11px;
+      font-size: 8px;
+      font-weight: 900;
       letter-spacing: 0.6px;
       text-transform: uppercase;
+      color: #ffffff;
     }
-    .holder-copy .section-head {
-      background: #eef2ff;
-      color: #3730a3;
-      border-bottom-color: #e0e7ff;
+    .holder-copy .movement-card .section-head {
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
     }
-    .security-copy .section-head {
-      background: #ecfdf5;
-      color: #065f46;
-      border-bottom-color: #d1fae5;
+    .security-copy .movement-card .section-head {
+      background: linear-gradient(90deg, #059669, #0d9488);
+    }
+    .gate-log-card .section-head {
+      background: linear-gradient(90deg, #fef3c7, #ffedd5);
+      color: #9a3412;
+      border-bottom: 1px solid #fde68a;
     }
     .movement-grid {
       display: grid;
-      grid-template-columns: 1.7fr 1fr 1fr;
+      grid-template-columns: 1.65fr 1fr 1fr;
       gap: 8px;
-      padding: 7px 10px;
-      border-bottom: 1px solid #f1f5f9;
-      align-items: center;
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      align-items: stretch;
     }
     .m-cell {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      justify-content: center;
+      gap: 3px;
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .m-dest {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+    }
+    .m-out {
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+    }
+    .m-ret {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
     }
     .m-lbl {
-      font-size: 6.8px;
+      font-size: 7px;
       font-weight: 800;
-      color: #64748b;
+      color: #475569;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
     .m-val {
-      font-size: 9.5px;
+      font-size: 10.5px;
       font-weight: 800;
       color: #0f172a;
     }
     .time-pill {
       display: inline-block;
       width: fit-content;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-size: 9px;
+      font-size: 10.5px;
       font-weight: 900;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .out-pill {
-      background: #fff1f2;
       color: #be123c;
-      border: 1px solid #fecdd3;
     }
     .ret-pill {
-      background: #eef2ff;
       color: #3730a3;
-      border: 1px solid #c7d2fe;
     }
     .reason-row {
-      padding: 9px 11px;
-      min-height: 44px;
-      background: #fafafa;
+      flex: 1;
+      padding: 10px 12px;
+      background: linear-gradient(135deg, #fafafa 0%, #f8fafc 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
     .reason-text {
-      font-size: 9.8px;
-      font-weight: 700;
+      font-size: 11px;
+      font-weight: 800;
       color: #0f172a;
       margin-top: 3px;
       line-height: 1.4;
@@ -836,29 +860,29 @@ export function printGatePassSlip(
       display: grid;
       grid-template-columns: 1fr 1fr 1.35fr;
       gap: 8px;
-      padding: 8px 10px;
+      padding: 9px 10px;
       background: #ffffff;
     }
     .log-slot {
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1;
-      border-radius: 5px;
-      padding: 6px 8px;
-      min-height: 40px;
+      background: #fffdf7;
+      border: 1.5px dashed #fbbf24;
+      border-radius: 6px;
+      padding: 7px 9px;
+      min-height: 48px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
     .log-lbl {
       display: block;
-      font-size: 6.5px;
+      font-size: 7px;
       font-weight: 800;
-      color: #64748b;
+      color: #92400e;
       text-transform: uppercase;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .log-line {
-      font-size: 8px;
+      font-size: 8.5px;
       font-weight: 700;
       color: #475569;
       display: flex;
@@ -866,28 +890,28 @@ export function printGatePassSlip(
       align-items: baseline;
     }
     .log-line small {
-      font-size: 6.5px;
+      font-size: 7px;
       color: #64748b;
     }
     .bottom-stack {
-      margin-top: auto;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
       position: relative;
       z-index: 1;
     }
     .notice-bar {
       background: #fffbeb;
       border: 1px solid #fde68a;
+      border-left: 3.5px solid #f59e0b;
       border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 7px;
-      font-weight: 600;
+      padding: 6px 9px;
+      font-size: 7.5px;
+      font-weight: 700;
       color: #92400e;
       display: flex;
       flex-direction: column;
-      gap: 1.5px;
+      gap: 2px;
       line-height: 1.3;
     }
     .signature-section {
@@ -895,47 +919,47 @@ export function printGatePassSlip(
       justify-content: space-between;
       align-items: flex-end;
       gap: 10px;
-      padding: 2px 4px 0 4px;
+      padding: 4px 4px 0 4px;
     }
     .sig-col {
       flex: 1;
       text-align: center;
     }
     .sig-space {
-      height: 28px;
+      height: 30px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
     }
     .sig-img {
-      max-height: 20px;
-      max-width: 76px;
+      max-height: 22px;
+      max-width: 80px;
       object-fit: contain;
     }
     .approver-name {
-      font-size: 7.5px;
+      font-size: 8px;
       font-weight: 800;
       color: #1e1b4b;
       line-height: 1.1;
     }
     .sig-line {
       border-bottom: 1.5px solid #64748b;
-      margin: 2px 4px 3px 4px;
+      margin: 3px 4px 4px 4px;
     }
     .stamp-box {
-      border: 1.5px dashed #94a3b8;
-      border-radius: 5px;
-      padding: 6px 4px;
-      font-size: 6.8px;
+      border: 1.5px dashed #10b981;
+      border-radius: 6px;
+      padding: 7px 4px;
+      font-size: 7.2px;
       font-weight: 800;
-      color: #64748b;
-      margin-bottom: 3px;
-      background: #f8fafc;
+      color: #047857;
+      margin-bottom: 4px;
+      background: #ecfdf5;
       letter-spacing: 0.4px;
     }
     .sig-title {
-      font-size: 7px;
+      font-size: 7.5px;
       font-weight: 800;
       color: #334155;
       text-transform: uppercase;
@@ -945,11 +969,18 @@ export function printGatePassSlip(
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 6.8px;
-      color: #64748b;
-      font-weight: 700;
-      border-top: 1px solid #e2e8f0;
-      padding-top: 4px;
+      font-size: 7.2px;
+      font-weight: 800;
+      border-radius: 5px;
+      padding: 5px 9px;
+    }
+    .holder-copy .card-footer {
+      background: #eef2ff;
+      color: #3730a3;
+    }
+    .security-copy .card-footer {
+      background: #ecfdf5;
+      color: #065f46;
     }
   </style>
 </head>
@@ -1060,10 +1091,10 @@ export const GatePassPrint: React.FC<{
         </div>
         <div className="text-right shrink-0 flex flex-col items-end gap-1">
           <span
-            className={`inline-block text-[9px] font-black uppercase px-2 py-0.5 rounded border ${
+            className={`inline-block text-[9px] font-black uppercase px-2.5 py-0.5 rounded-md text-white shadow-sm ${
               isSecurityCopy
-                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                : 'bg-indigo-100 text-indigo-800 border-indigo-300'
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-600'
+                : 'bg-gradient-to-r from-indigo-600 to-violet-600'
             }`}
           >
             {copyTitle}
@@ -1157,35 +1188,33 @@ export const GatePassPrint: React.FC<{
       </div>
 
       {/* Movement Schedule & Reason */}
-      <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+      <div className="flex-1 flex flex-col border border-slate-200 rounded-xl overflow-hidden bg-white">
         <div
-          className={`px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider border-b ${
+          className={`px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-white ${
             isSecurityCopy
-              ? 'bg-emerald-50 text-emerald-800 border-emerald-100'
-              : 'bg-indigo-50 text-indigo-800 border-indigo-100'
+              ? 'bg-gradient-to-r from-emerald-600 to-teal-600'
+              : 'bg-gradient-to-r from-indigo-600 to-violet-600'
           }`}
         >
-          Movement Schedule &amp; Reason
+          Movement Schedule &amp; Authorization Reason
         </div>
-        <div className="grid grid-cols-3 gap-2 p-2.5 border-b border-slate-100 items-center text-[10px]">
-          <div className="min-w-0">
-            <div className="text-[8px] font-extrabold uppercase text-slate-400">Destination</div>
+        <div className="grid grid-cols-3 gap-2 p-2.5 border-b border-slate-100 items-stretch text-[10px]">
+          <div className="min-w-0 bg-sky-50 border border-sky-200 rounded-lg px-2 py-1.5">
+            <div className="text-[8px] font-extrabold uppercase text-sky-700">Destination</div>
             <div className="font-bold text-slate-800 truncate">{d.destination}</div>
           </div>
-          <div>
-            <div className="text-[8px] font-extrabold uppercase text-slate-400">Out Time</div>
-            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-mono font-black text-[10px]">
-              {d.exitTime}
-            </span>
+          <div className="bg-rose-50 border border-rose-200 rounded-lg px-2 py-1.5">
+            <div className="text-[8px] font-extrabold uppercase text-rose-700">Out Time</div>
+            <div className="font-mono font-black text-[10.5px] text-rose-700">{d.exitTime}</div>
           </div>
-          <div>
-            <div className="text-[8px] font-extrabold uppercase text-slate-400">Return</div>
-            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono font-black text-[10px]">
+          <div className="bg-indigo-50 border border-indigo-200 rounded-lg px-2 py-1.5">
+            <div className="text-[8px] font-extrabold uppercase text-indigo-700">Return</div>
+            <div className="font-mono font-black text-[10.5px] text-indigo-700">
               {d.returnTime}
-            </span>
+            </div>
           </div>
         </div>
-        <div className="px-2.5 py-2 bg-slate-50/70 text-[10px]">
+        <div className="flex-1 px-3 py-2 bg-slate-50/70 text-[10px] flex flex-col justify-center">
           <div className="text-[8px] font-extrabold uppercase text-slate-400">
             Reason for Departure
           </div>
@@ -1197,21 +1226,21 @@ export const GatePassPrint: React.FC<{
       </div>
 
       {/* Security Gate Log */}
-      <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
-        <div className="px-2.5 py-1 text-[8.5px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-600 border-b border-slate-200">
+      <div className="border border-amber-200 rounded-xl overflow-hidden bg-white">
+        <div className="px-2.5 py-1 text-[8.5px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-100 to-orange-100 text-amber-900 border-b border-amber-200">
           Main Gate Security Checkpoint Log
         </div>
         <div className="grid grid-cols-3 gap-2 p-2 text-[9px]">
-          <div className="bg-slate-50 border border-dashed border-slate-300 rounded px-2 py-1.5">
-            <div className="text-[7.5px] font-bold uppercase text-slate-400">Actual Exit</div>
+          <div className="bg-amber-50/50 border border-dashed border-amber-300 rounded px-2 py-1.5">
+            <div className="text-[7.5px] font-bold uppercase text-amber-800">Actual Exit</div>
             <div className="text-slate-500 font-semibold mt-1">____ : ____ AM/PM</div>
           </div>
-          <div className="bg-slate-50 border border-dashed border-slate-300 rounded px-2 py-1.5">
-            <div className="text-[7.5px] font-bold uppercase text-slate-400">Actual Return</div>
+          <div className="bg-amber-50/50 border border-dashed border-amber-300 rounded px-2 py-1.5">
+            <div className="text-[7.5px] font-bold uppercase text-amber-800">Actual Return</div>
             <div className="text-slate-500 font-semibold mt-1">____ : ____ AM/PM</div>
           </div>
-          <div className="bg-slate-50 border border-dashed border-slate-300 rounded px-2 py-1.5">
-            <div className="text-[7.5px] font-bold uppercase text-slate-400">Escort / Vehicle</div>
+          <div className="bg-amber-50/50 border border-dashed border-amber-300 rounded px-2 py-1.5">
+            <div className="text-[7.5px] font-bold uppercase text-amber-800">Escort / Vehicle</div>
             <div className="text-slate-500 font-semibold mt-1">_____________</div>
           </div>
         </div>
