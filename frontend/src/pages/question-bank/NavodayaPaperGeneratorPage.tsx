@@ -33,7 +33,12 @@ import { LiveLatexPreview } from '../../components/QuestionBank/LiveLatexPreview
 import type { FloatingImage, PaperSection } from '../../components/QuestionBank/LiveLatexPreview';
 import { api } from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
-import { BLUEPRINT_STARTERS, calculatePaperTotalMarks } from './academicPaperPresets';
+import {
+  BLUEPRINT_STARTERS,
+  SECTION_TYPE_META,
+  calculatePaperTotalMarks,
+  type SectionTypeId,
+} from './academicPaperPresets';
 
 const SUBJECT_OPTIONS = [
   'Mathematics',
@@ -73,7 +78,7 @@ const QUESTION_TYPE_PILLS = [
   { id: 'SVG Diagram Questions', label: 'SVG Diagrams' },
 ];
 
-type CommandBarMode = 'new' | 'edit' | 'paste';
+type CommandBarMode = 'new' | 'section' | 'edit' | 'paste';
 type DensityMode = 'normal' | 'compact' | 'tight';
 
 interface PaperDesignTemplate {
@@ -99,6 +104,8 @@ interface PaperDesignTemplate {
   academicThemeVariant: 'boxed' | 'classic-rule' | 'minimal';
   fontFamilyPreset: 'schola' | 'times' | 'sans';
   fontSize: string;
+  headerFontSize?: 'small' | 'medium' | 'large' | 'xlarge';
+  instructionsFontSize?: 'small' | 'medium' | 'large' | 'xlarge';
   questionSpacing: string;
   contentPaddingMm: 'narrow' | 'standard' | 'wide';
   sectionHeadingStyle: 'roman' | 'alpha' | 'custom';
@@ -144,11 +151,17 @@ export const NavodayaPaperGeneratorPage = () => {
 
   const [isSaving, setIsSaving] = useState(false);
 
-  // Full-Screen Settings & Question Types Page synced with URL ?view=settings (same pattern as MCQ Generator)
+  // Full-Screen Settings & Templates Pages synced with URL ?view=settings | ?view=templates
   const isSettingsOpen = searchParams.get('view') === 'settings';
+  const isTemplatesOpen = searchParams.get('view') === 'templates';
   const openSettingsPage = () => {
     const next = new URLSearchParams(searchParams);
     next.set('view', 'settings');
+    setSearchParams(next);
+  };
+  const openTemplatesPage = () => {
+    const next = new URLSearchParams(searchParams);
+    next.set('view', 'templates');
     setSearchParams(next);
   };
   const closeSettingsPage = () => {
@@ -207,6 +220,24 @@ export const NavodayaPaperGeneratorPage = () => {
   );
   const [fontSize, setFontSize] = useState<string>(
     () => localStorage.getItem('qpg_font_size') || 'medium',
+  );
+  const [headerFontSize, setHeaderFontSize] = useState<'small' | 'medium' | 'large' | 'xlarge'>(
+    () =>
+      (localStorage.getItem('qpg_header_font_size') as
+        | 'small'
+        | 'medium'
+        | 'large'
+        | 'xlarge') || 'medium',
+  );
+  const [instructionsFontSize, setInstructionsFontSize] = useState<
+    'small' | 'medium' | 'large' | 'xlarge'
+  >(
+    () =>
+      (localStorage.getItem('qpg_instructions_font_size') as
+        | 'small'
+        | 'medium'
+        | 'large'
+        | 'xlarge') || 'medium',
   );
   const [questionSpacing, setQuestionSpacing] = useState<string>(
     () => localStorage.getItem('qpg_spacing') || 'normal',
@@ -312,6 +343,15 @@ export const NavodayaPaperGeneratorPage = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationStatus, setGenerationStatus] = useState('');
   const [generatingSectionIds, setGeneratingSectionIds] = useState<string[]>([]);
+
+  // Section-by-Section Incremental Builder State
+  const [sectionBuilderType, setSectionBuilderType] = useState<SectionTypeId>('MCQ');
+  const [sectionBuilderTargetId, setSectionBuilderTargetId] = useState<string>('__new__');
+  const [sectionBuilderCount, setSectionBuilderCount] = useState<string>('5');
+  const [sectionBuilderMarks, setSectionBuilderMarks] = useState<string>('1');
+  const [sectionBuilderInstr, setSectionBuilderInstr] = useState<string>(
+    SECTION_TYPE_META.MCQ.defaultInstructions,
+  );
 
   // Saved Reusable Paper Design Templates
   const [savedTemplates, setSavedTemplates] = useState<PaperDesignTemplate[]>(() => {
@@ -471,6 +511,8 @@ export const NavodayaPaperGeneratorPage = () => {
     localStorage.setItem('qpg_exam_time', time);
     localStorage.setItem('qpg_exam_instructions', instructions);
     localStorage.setItem('qpg_font_size', fontSize);
+    localStorage.setItem('qpg_header_font_size', headerFontSize);
+    localStorage.setItem('qpg_instructions_font_size', instructionsFontSize);
     localStorage.setItem('qpg_spacing', questionSpacing);
     localStorage.setItem('qpg_theme_variant', academicThemeVariant);
     localStorage.setItem('qpg_font_family', fontFamilyPreset);
@@ -504,6 +546,8 @@ export const NavodayaPaperGeneratorPage = () => {
     setAcademicThemeVariant('boxed');
     setFontFamilyPreset('schola');
     setFontSize('medium');
+    setHeaderFontSize('medium');
+    setInstructionsFontSize('medium');
     setQuestionSpacing('normal');
     setContentPaddingMm('standard');
     setShowHeader(true);
@@ -571,6 +615,8 @@ export const NavodayaPaperGeneratorPage = () => {
             if (parsed.maxMarks) setMaxMarks(String(parsed.maxMarks));
             if (parsed.answerKey) setAnswerKeyText(parsed.answerKey);
             if (parsed.fontSize) setFontSize(parsed.fontSize);
+            if (parsed.headerFontSize) setHeaderFontSize(parsed.headerFontSize);
+            if (parsed.instructionsFontSize) setInstructionsFontSize(parsed.instructionsFontSize);
             if (parsed.questionSpacing) setQuestionSpacing(parsed.questionSpacing);
             if (parsed.schoolName) setSchoolName(parsed.schoolName);
             if (parsed.schoolSubtitle !== undefined) setSchoolSubtitle(parsed.schoolSubtitle);
@@ -618,9 +664,9 @@ export const NavodayaPaperGeneratorPage = () => {
     loadPaper();
   }, [paperId]);
 
-  // Fetch Saved Papers list whenever the Dedicated Settings / Templates Page opens
+  // Fetch Saved Papers list whenever Dedicated Templates Page opens
   useEffect(() => {
-    if (!isSettingsOpen) return;
+    if (!isTemplatesOpen) return;
     let cancelled = false;
     setLoadingSavedPapers(true);
     api
@@ -628,7 +674,7 @@ export const NavodayaPaperGeneratorPage = () => {
       .then((res) => {
         if (cancelled) return;
         const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
-        setSavedPapersForTemplates(list.slice(0, 12));
+        setSavedPapersForTemplates(list.slice(0, 16));
       })
       .catch(() => {})
       .finally(() => {
@@ -637,7 +683,7 @@ export const NavodayaPaperGeneratorPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [isSettingsOpen]);
+  }, [isTemplatesOpen]);
 
   const persistTemplatesList = (next: PaperDesignTemplate[]) => {
     setSavedTemplates(next);
@@ -683,6 +729,8 @@ export const NavodayaPaperGeneratorPage = () => {
       academicThemeVariant,
       fontFamilyPreset,
       fontSize,
+      headerFontSize,
+      instructionsFontSize,
       questionSpacing,
       contentPaddingMm,
       sectionHeadingStyle,
@@ -761,6 +809,8 @@ export const NavodayaPaperGeneratorPage = () => {
       academicThemeVariant: parsed.academicThemeVariant || academicThemeVariant,
       fontFamilyPreset: parsed.fontFamilyPreset || fontFamilyPreset,
       fontSize: parsed.fontSize || fontSize,
+      headerFontSize: parsed.headerFontSize || headerFontSize,
+      instructionsFontSize: parsed.instructionsFontSize || instructionsFontSize,
       questionSpacing: parsed.questionSpacing || questionSpacing,
       contentPaddingMm: parsed.contentPaddingMm || contentPaddingMm,
       sectionHeadingStyle: parsed.sectionHeadingStyle || sectionHeadingStyle,
@@ -809,6 +859,8 @@ export const NavodayaPaperGeneratorPage = () => {
     setAcademicThemeVariant(tpl.academicThemeVariant || 'boxed');
     setFontFamilyPreset(tpl.fontFamilyPreset || 'schola');
     setFontSize(tpl.fontSize || 'medium');
+    setHeaderFontSize(tpl.headerFontSize || 'medium');
+    setInstructionsFontSize(tpl.instructionsFontSize || 'medium');
     setQuestionSpacing(tpl.questionSpacing || 'normal');
     setContentPaddingMm(tpl.contentPaddingMm || 'standard');
     setSectionHeadingStyle(tpl.sectionHeadingStyle || 'alpha');
@@ -1313,11 +1365,193 @@ export const NavodayaPaperGeneratorPage = () => {
     toast.success('Question updated on A4 paper!');
   };
 
+  const handleSelectSectionBuilderType = (typeId: SectionTypeId) => {
+    const meta = SECTION_TYPE_META[typeId];
+    setSectionBuilderType(typeId);
+    setSectionBuilderCount(meta.defaultCount);
+    setSectionBuilderMarks(meta.defaultMarks);
+    setSectionBuilderInstr(meta.defaultInstructions);
+  };
+
+  const handleClearPaperForFreshStart = () => {
+    setSections([]);
+    setPreviewSource('ai-sections');
+    setSectionBuilderTargetId('__new__');
+    toast.success('Paper cleared — select a question type to start building Section A!');
+  };
+
+  const handleRemoveSectionById = (secId: string) => {
+    setSections((prev) => renumberPaperSections(prev.filter((s) => s.id !== secId)));
+    if (sectionBuilderTargetId === secId) {
+      setSectionBuilderTargetId('__new__');
+    }
+    toast.success('Section removed & paper renumbered!');
+  };
+
+  /**
+   * Generate ONE Section at a time (either adding next SECTION - A/B/C... or appending to an existing section)
+   */
+  const runGenerateSingleSection = async () => {
+    const reqCount = Math.max(1, Number(sectionBuilderCount || 5));
+    const reqMarks = Math.max(0.5, Number(sectionBuilderMarks || 1));
+    const meta = SECTION_TYPE_META[sectionBuilderType];
+    const isAppending =
+      sectionBuilderTargetId !== '__new__' &&
+      sections.some((s) => s.id === sectionBuilderTargetId);
+    const targetSec = isAppending
+      ? sections.find((s) => s.id === sectionBuilderTargetId)!
+      : null;
+
+    const existingQuestionsTotal = sections.reduce((acc, s) => {
+      const cnt = (s.content || '')
+        .split(/\n{2,}/)
+        .map((b) => b.trim())
+        .filter((b) => /^\d+\.\s+/.test(b)).length;
+      return acc + cnt;
+    }, 0);
+
+    const startNum = targetSec
+      ? (() => {
+          const idx = sections.findIndex((s) => s.id === targetSec.id);
+          let sum = 0;
+          for (let j = 0; j <= idx; j++) {
+            sum += (sections[j].content || '')
+              .split(/\n{2,}/)
+              .map((b) => b.trim())
+              .filter((b) => /^\d+\.\s+/.test(b)).length;
+          }
+          return sum + 1;
+        })()
+      : existingQuestionsTotal + 1;
+
+    const newSecLetter = String.fromCharCode(65 + sections.length);
+    const activeSectionName = targetSec ? targetSec.name : `SECTION - ${newSecLetter}`;
+    const newSectionId = targetSec ? targetSec.id : `sec-${Date.now()}`;
+
+    const sectionPayload: PaperSection = targetSec
+      ? {
+          ...targetSec,
+          sectionType: sectionBuilderType,
+          totalQuestions: String(reqCount),
+          attemptCount: String(reqCount),
+          marksPerQuestion: String(reqMarks),
+          layout: '1-col',
+        }
+      : {
+          id: newSectionId,
+          name: activeSectionName,
+          sectionType: sectionBuilderType,
+          instructions: (sectionBuilderInstr || meta.defaultInstructions).replace(/^\s*Note\s*:\s*/i, ''),
+          totalQuestions: String(reqCount),
+          attemptCount: String(reqCount),
+          marksPerQuestion: String(reqMarks),
+          layout: '1-col',
+          numberingMode: sections.length === 0 ? 'restart' : 'continue',
+          marksMode: 'uniform',
+          content: '',
+        };
+
+    setIsGenerating(true);
+    setGenerationStatus(`Generating ${reqCount} ${meta.shortLabel} questions for ${activeSectionName}...`);
+    setGeneratingSectionIds([newSectionId]);
+    const toastId = toast.loading(`⚡ Writing ${activeSectionName} (${meta.shortLabel})...`, {
+      id: 'single-sec-ai',
+    });
+
+    const promptVal = aiPrompt.trim();
+    const combinedPrompt = [
+      `Generate ONLY ${reqCount} ${meta.label} questions for ${activeSectionName} (${reqMarks} mark(s) each).`,
+      `Difficulty Level: ${difficultyLevel}. Paper Language / Medium: ${paperLanguage}.`,
+      promptVal
+        ? `Topics / Teacher Instructions:\n${promptVal}`
+        : `Cover core curriculum topics of ${examClass} ${examSubject}.`,
+    ].join('\n\n');
+
+    try {
+      const res = await api.post(
+        '/api/questions/generate-academic-paper',
+        {
+          mode: 'active-section',
+          activeSection: sectionPayload,
+          questionStartNumber: startNum,
+          includeSvgDiagrams:
+            selectedQuestionTypes.includes('SVG Diagram Questions') ||
+            sectionBuilderType === 'DIAGRAM',
+          promptText: combinedPrompt,
+          subject: examSubject,
+          examClass,
+          totalMarks: String(reqCount * reqMarks),
+          provider: activeAiModel,
+          apiKey: getSelectedApiKey(),
+          imageBase64: aiImageBase64 || undefined,
+          imageMimeType: aiImageMimeType || undefined,
+        },
+        { timeout: 120000 },
+      );
+
+      const newContent = (res.data?.content || '').trim();
+      const newKey = res.data?.answerKey || '';
+      if (!newContent) throw new Error('AI returned no questions for this section.');
+
+      setPreviewSource('ai-sections');
+      setSections((prev) => {
+        if (targetSec) {
+          return renumberPaperSections(
+            prev.map((sec) => {
+              if (sec.id !== targetSec.id) return sec;
+              const prevAttempt = Number(sec.attemptCount || 0);
+              return {
+                ...sec,
+                attemptCount: String(prevAttempt + reqCount),
+                totalQuestions: String(prevAttempt + reqCount),
+                content: sec.content ? `${sec.content.trim()}\n\n${newContent}` : newContent,
+              };
+            }),
+          );
+        }
+        return renumberPaperSections([
+          ...prev,
+          { ...sectionPayload, content: newContent },
+        ]);
+      });
+
+      if (newKey) {
+        setAnswerKeyText((prev) =>
+          prev ? `${prev}\n\n${activeSectionName}:\n${newKey}` : `${activeSectionName}:\n${newKey}`,
+        );
+      }
+
+      setAiPrompt('');
+      setAiImageBase64('');
+      setAiImageMimeType('');
+      setAttachedFileName('');
+      setSectionBuilderTargetId('__new__');
+      toast.success(
+        targetSec
+          ? `Added ${reqCount} more questions to ${activeSectionName}!`
+          : `${activeSectionName} added to paper! Pick next section type anytime.`,
+        { id: toastId },
+      );
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Section generation failed.', {
+        id: toastId,
+      });
+    } finally {
+      setIsGenerating(false);
+      setGenerationStatus('');
+      setGeneratingSectionIds([]);
+    }
+  };
+
   // Handle Unified Bottom Bar Submit
   const handleCommandBarSubmit = () => {
     if (isGenerating) return;
     if (commandMode === 'new') {
       runParallelPaperBuilder();
+      return;
+    }
+    if (commandMode === 'section') {
+      runGenerateSingleSection();
       return;
     }
     if (commandMode === 'edit') {
@@ -1551,6 +1785,8 @@ export const NavodayaPaperGeneratorPage = () => {
       maxMarks: String(computedTotalMarks || maxMarks),
       answerKey: answerKeyText,
       fontSize,
+      headerFontSize,
+      instructionsFontSize,
       questionSpacing,
       schoolName,
       schoolSubtitle,
@@ -1623,6 +1859,221 @@ export const NavodayaPaperGeneratorPage = () => {
 
   const sheetCount = Math.ceil(pageCount / 2);
 
+  // DEDICATED FULL-SCREEN REUSABLE PAPER DESIGN TEMPLATES PAGE (?view=templates)
+  if (isTemplatesOpen) {
+    return (
+      <div className="flex flex-col min-h-[calc(100vh-64px)] bg-[#F4F7FC] print:hidden">
+        <PageHeader
+          title="Paper Design Templates Studio"
+          icon={<Layers className="w-5 h-5 text-white" />}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openSettingsPage}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold cursor-pointer transition-all"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                <span>Paper Settings</span>
+              </button>
+              <button
+                type="button"
+                onClick={closeSettingsPage}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-white text-[#5B21B6] hover:bg-[#F5F3FF] text-xs font-extrabold shadow-md cursor-pointer transition-all"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Back to Studio</span>
+              </button>
+            </div>
+          }
+        />
+
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5 lg:p-6">
+          <div className="w-full space-y-6">
+            {/* TOP BANNER: Save Current Paper Settings as Reusable Template */}
+            <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-[#FDF2F8] via-white to-[#EDE9FE] border border-[#FBCFE8] shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#EC4899] to-[#7C3AED] text-white flex items-center justify-center shadow-md shrink-0">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-base sm:text-lg font-extrabold text-slate-800">
+                    Save Current Paper Design as Template
+                  </h2>
+                  <p className="text-xs font-semibold text-fuchsia-700 mt-0.5">
+                    Active config: {examClass || 'Class'} • {examSubject || 'Subject'} •{' '}
+                    {maxMarks || '80'}M • {sectionHeadingStyle === 'alpha' ? 'SECTION - A, B, C' : sectionHeadingStyle === 'roman' ? 'SECTION - I, II, III' : 'Custom'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 bg-white px-3.5 py-2 rounded-xl border border-fuchsia-200 cursor-pointer shadow-sm">
+                  <input
+                    type="checkbox"
+                    checked={includeStructureInTemplate}
+                    onChange={(e) => setIncludeStructureInTemplate(e.target.checked)}
+                    className="w-4 h-4 text-fuchsia-600 rounded"
+                  />
+                  <span>Include Section Blueprint</span>
+                </label>
+                <input
+                  type="text"
+                  value={templateNameDraft}
+                  onChange={(e) => setTemplateNameDraft(e.target.value)}
+                  placeholder="Enter template name (e.g. 10th SA-1 Format)"
+                  className="px-3.5 py-2 rounded-xl border border-fuchsia-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 w-64 focus:outline-none focus:border-fuchsia-500 shadow-sm"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveCurrentAsTemplate}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#EC4899] to-[#7C3AED] hover:from-[#DB2777] hover:to-[#6D28D9] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-md cursor-pointer transition-all"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>+ Save Current as Template</span>
+                </button>
+              </div>
+            </div>
+
+            {/* MY SAVED REUSABLE TEMPLATES GRID */}
+            <div className="rounded-3xl p-5 sm:p-6 bg-white border border-[#DDD6FE] shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-800">
+                    My Saved Design Templates ({savedTemplates.length})
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Click &quot;Use &amp; Open&quot; to apply the complete layout, typography, school header, and section structure immediately.
+                  </p>
+                </div>
+              </div>
+
+              {savedTemplates.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {savedTemplates.map((tpl) => (
+                    <div
+                      key={tpl.id}
+                      className="rounded-2xl p-4 bg-gradient-to-br from-[#F5F3FF]/60 via-white to-[#F0F9FF]/60 border border-indigo-200/80 shadow-sm hover:shadow-md hover:border-indigo-400 transition-all flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-sm font-extrabold text-slate-800 leading-snug line-clamp-2">
+                            {tpl.name}
+                          </h4>
+                          <span className="text-[10px] font-bold text-slate-400 shrink-0 mt-0.5">
+                            {tpl.createdAt}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-semibold text-indigo-700 truncate">
+                          {tpl.examName}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-bold">
+                            {tpl.examClass || 'Class'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">
+                            {tpl.examSubject || 'Subject'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                            {tpl.maxMarks || '80'}M
+                          </span>
+                          {tpl.sectionBlueprint && tpl.sectionBlueprint.length > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                              {tpl.sectionBlueprint.length} Sections
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 pt-2.5 border-t border-indigo-100">
+                        <button
+                          type="button"
+                          onClick={() => handleApplyTemplate(tpl, false)}
+                          className="flex-1 py-2 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold cursor-pointer transition-colors"
+                        >
+                          Apply Only
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleApplyTemplate(tpl, true)}
+                          className="flex-1 py-2 px-2.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] hover:from-[#4C1D95] hover:to-[#4338CA] text-white text-xs font-extrabold shadow-sm cursor-pointer transition-all"
+                        >
+                          Use &amp; Open
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTemplate(tpl.id)}
+                          className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer transition-colors"
+                          title="Delete template"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-indigo-200 bg-slate-50/70 px-5 py-8 text-center text-xs sm:text-sm text-slate-600 font-semibold">
+                  No custom templates saved yet. Use the bar above to save your current paper design as a template, or convert any Saved Paper below.
+                </div>
+              )}
+            </div>
+
+            {/* CONVERT EXISTING SAVED PAPERS TO REUSABLE TEMPLATES */}
+            <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-[#F0F9FF]/70 via-white to-[#ECFDF5]/60 border border-[#BAE6FD] shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-800">
+                    Create Template From Saved Papers
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Pick any previously saved paper to clone its formatting &amp; section structure into a reusable template.
+                  </p>
+                </div>
+                {loadingSavedPapers && (
+                  <span className="text-xs font-bold text-indigo-600">Loading saved papers...</span>
+                )}
+              </div>
+
+              {savedPapersForTemplates.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                  {savedPapersForTemplates.map((sp) => (
+                    <div
+                      key={sp.id}
+                      className="rounded-2xl bg-white border border-sky-200/80 p-3.5 flex items-center justify-between gap-3 shadow-sm hover:border-sky-400 transition-all"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-slate-800 truncate">
+                          {sp.examName || 'Untitled Paper'}
+                        </div>
+                        <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">
+                          {sp.examClass || 'Class'} • {sp.examSubject || 'Subject'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCreateTemplateFromSavedPaper(sp)}
+                        className="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-extrabold cursor-pointer whitespace-nowrap transition-colors shrink-0"
+                      >
+                        + Save Template
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-sky-200 bg-white/70 px-4 py-5 text-center text-xs text-slate-500 font-semibold">
+                  {loadingSavedPapers
+                    ? 'Fetching saved papers...'
+                    : 'No saved papers found yet. Save any paper from the studio to reuse its settings as a template.'}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // DEDICATED FULL-SCREEN SETUP, QUESTION TYPES & PAPER DESIGN PAGE (?view=settings)
   if (isSettingsOpen) {
     return (
@@ -1632,6 +2083,14 @@ export const NavodayaPaperGeneratorPage = () => {
           icon={<Settings className="w-5 h-5 text-white" />}
           action={
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openTemplatesPage}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fuchsia-500/35 hover:bg-fuchsia-500/55 text-white border border-fuchsia-200/40 text-xs font-extrabold cursor-pointer transition-all"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Templates ({savedTemplates.length})</span>
+              </button>
               <button
                 type="button"
                 onClick={resetDesignDefaults}
@@ -1777,164 +2236,6 @@ export const NavodayaPaperGeneratorPage = () => {
                     />
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* REUSABLE PAPER DESIGN TEMPLATES & CREATE FROM SAVED PAPERS */}
-            <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-[#FDF2F8] via-white to-[#F5F3FF] border border-[#FBCFE8] shadow-sm space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#EC4899] to-[#8B5CF6] text-white flex items-center justify-center shadow-md">
-                    <Layers className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-extrabold text-slate-800">
-                      Saved Paper Templates ({savedTemplates.length})
-                    </h2>
-                    <p className="text-xs font-semibold text-fuchsia-700">
-                      Save your current settings or convert any Saved Paper into a 1-click reusable Template
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-fuchsia-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={includeStructureInTemplate}
-                      onChange={(e) => setIncludeStructureInTemplate(e.target.checked)}
-                      className="w-3.5 h-3.5 text-fuchsia-600 rounded"
-                    />
-                    <span>Include Section Blueprint</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={templateNameDraft}
-                    onChange={(e) => setTemplateNameDraft(e.target.value)}
-                    placeholder="Template name (e.g. 10th SA-1 Format)"
-                    className="px-3 py-1.5 rounded-xl border border-fuchsia-200 bg-white text-xs font-semibold text-slate-800 w-56 focus:outline-none focus:border-fuchsia-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveCurrentAsTemplate}
-                    className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#EC4899] to-[#7C3AED] hover:from-[#DB2777] hover:to-[#6D28D9] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    <span>+ Save Settings as Template</span>
-                  </button>
-                </div>
-              </div>
-
-              {savedTemplates.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                  {savedTemplates.map((tpl) => (
-                    <div
-                      key={tpl.id}
-                      className="rounded-2xl p-3.5 bg-white border border-fuchsia-200/80 shadow-sm hover:shadow-md hover:border-fuchsia-400 transition-all flex flex-col justify-between gap-2.5"
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-xs font-extrabold text-slate-800 line-clamp-1">
-                            {tpl.name}
-                          </h3>
-                          <span className="text-[10px] font-bold text-slate-400 shrink-0">
-                            {tpl.createdAt}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1 mt-1.5">
-                          <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-bold">
-                            {tpl.examClass || 'Class'}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">
-                            {tpl.examSubject || 'Subject'}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                            {tpl.maxMarks || '80'}M
-                          </span>
-                          {tpl.sectionBlueprint && tpl.sectionBlueprint.length > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
-                              {tpl.sectionBlueprint.length} Sec
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100">
-                        <button
-                          type="button"
-                          onClick={() => handleApplyTemplate(tpl, false)}
-                          className="flex-1 py-1.5 px-2 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 text-[11px] font-extrabold cursor-pointer transition-colors"
-                        >
-                          Apply Settings
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleApplyTemplate(tpl, true)}
-                          className="py-1.5 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold cursor-pointer transition-colors"
-                        >
-                          Use &amp; Open
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteTemplate(tpl.id)}
-                          className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer transition-colors"
-                          title="Delete template"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-2xl border border-dashed border-fuchsia-200 bg-white/70 px-4 py-3 text-xs text-slate-600 font-semibold">
-                  No custom templates saved yet. Configure your settings below and click{' '}
-                  <strong>+ Save Settings as Template</strong>, or create one from your Saved Papers below.
-                </div>
-              )}
-
-              {/* Convert Existing Saved Papers into Reusable Templates */}
-              <div className="pt-2 border-t border-fuchsia-100">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                    Create Template From Saved Papers
-                  </span>
-                  {loadingSavedPapers && (
-                    <span className="text-[11px] font-semibold text-indigo-600">Loading...</span>
-                  )}
-                </div>
-                {savedPapersForTemplates.length > 0 ? (
-                  <div className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
-                    {savedPapersForTemplates.map((sp) => (
-                      <div
-                        key={sp.id}
-                        className="shrink-0 rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center gap-2.5 shadow-sm"
-                      >
-                        <div className="min-w-0 max-w-[190px]">
-                          <div className="text-[11px] font-extrabold text-slate-800 truncate">
-                            {sp.examName || 'Untitled Paper'}
-                          </div>
-                          <div className="text-[10px] font-semibold text-slate-500 truncate">
-                            {sp.examClass || 'Class'} • {sp.examSubject || 'Subject'}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCreateTemplateFromSavedPaper(sp)}
-                          className="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-extrabold cursor-pointer whitespace-nowrap transition-colors"
-                        >
-                          + Save Template
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-slate-500">
-                    {loadingSavedPapers
-                      ? 'Fetching saved papers...'
-                      : 'Save any paper first to clone its settings here as a reusable template.'}
-                  </p>
-                )}
               </div>
             </div>
 
@@ -2297,160 +2598,347 @@ export const NavodayaPaperGeneratorPage = () => {
               </div>
             </div>
 
-            {/* MIDDLE ROW: Card 3 (Typography, Section Naming, Borders & Watermark) */}
-            <div className="rounded-3xl p-6 bg-gradient-to-br from-[#FEF3C7]/45 via-white to-[#EEF2FF] border border-[#C7D2FE] shadow-sm space-y-5">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-md">
-                  <Palette className="w-5 h-5" />
+            {/* MIDDLE ROW: Card 3 (Executive Paper Layout, Typography Sizing & Borders Studio) */}
+            <div className="rounded-3xl p-6 bg-gradient-to-br from-[#FFFBEB]/60 via-white to-[#EEF2FF]/70 border border-[#C7D2FE] shadow-sm space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-md">
+                    <Palette className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base sm:text-lg font-extrabold text-slate-800">
+                      Paper Layout, Typography Sizing &amp; Borders Studio
+                    </h2>
+                    <p className="text-xs font-medium text-slate-500">
+                      Scale Header, General Instructions, Section Headings &amp; Questions independently or in sync
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-base font-extrabold text-slate-800">
-                    Paper Layout, Section Style, Typography &amp; Borders
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    School details sync automatically from global Settings. Customize exam formatting below.
-                  </p>
-                </div>
+                <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold">
+                  Live A4 Typography
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-xs font-extrabold text-slate-600 mb-1.5">
+              {/* Group 1: Visual Section & Header Style Cards */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {/* Section Format Visual Picker */}
+                <div className="rounded-2xl bg-white border border-slate-200/90 p-4 space-y-2.5 shadow-sm">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
                     Section Heading Format
-                  </label>
-                  <select
-                    value={sectionHeadingStyle}
-                    onChange={(e) =>
-                      setSectionHeadingStyle(e.target.value as 'roman' | 'alpha' | 'custom')
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800"
-                  >
-                    <option value="alpha">SECTION - A, B, C (Recommended)</option>
-                    <option value="roman">SECTION - I, II, III</option>
-                    <option value="custom">Custom Section Headings</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-extrabold text-slate-600 mb-1.5">
-                    Section Title Appearance
-                  </label>
-                  <select
-                    value={sectionHeaderBoxed ? 'boxed' : 'underline'}
-                    onChange={(e) => setSectionHeaderBoxed(e.target.value === 'boxed')}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800"
-                  >
-                    <option value="underline">Bold &amp; Underline Only (No Box)</option>
-                    <option value="boxed">Bordered Banner Box</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-extrabold text-slate-600 mb-1.5">
-                    Paper Header Style
-                  </label>
-                  <select
-                    value={academicThemeVariant}
-                    onChange={(e) =>
-                      setAcademicThemeVariant(
-                        e.target.value as 'boxed' | 'classic-rule' | 'minimal',
-                      )
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800"
-                  >
-                    <option value="boxed">Academic Boxed (Board Header)</option>
-                    <option value="classic-rule">Classic Open Rule</option>
-                    <option value="minimal">Modern Minimal</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-extrabold text-slate-600 mb-1.5">
-                    Quick Print Page Fit
-                  </label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(['normal', 'compact', 'tight'] as DensityMode[]).map((m) => (
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'alpha' as const, label: 'SECTION - A', sub: 'Letters' },
+                      { id: 'roman' as const, label: 'SECTION - I', sub: 'Roman' },
+                      { id: 'custom' as const, label: 'Custom', sub: 'As Written' },
+                    ].map((opt) => (
                       <button
-                        key={m}
+                        key={opt.id}
                         type="button"
-                        onClick={() => applyDensityMode(m)}
-                        className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold capitalize cursor-pointer transition-all ${
-                          currentDensity === m
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        onClick={() => setSectionHeadingStyle(opt.id)}
+                        className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all ${
+                          sectionHeadingStyle === opt.id
+                            ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white border-transparent shadow-md'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50/50'
                         }`}
                       >
-                        {m}
+                        <div className="text-[11px] font-extrabold">{opt.label}</div>
+                        <div
+                          className={`text-[10px] mt-0.5 ${
+                            sectionHeadingStyle === opt.id ? 'text-indigo-100' : 'text-slate-400'
+                          }`}
+                        >
+                          {opt.sub}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Section Title Look Picker */}
+                <div className="rounded-2xl bg-white border border-slate-200/90 p-4 space-y-2.5 shadow-sm">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+                    Section Title Appearance
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSectionHeaderBoxed(false)}
+                      className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all ${
+                        !sectionHeaderBoxed
+                          ? 'bg-gradient-to-br from-violet-600 to-purple-600 text-white border-transparent shadow-md'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-violet-50/50'
+                      }`}
+                    >
+                      <div className="text-[11px] font-extrabold underline underline-offset-2">
+                        Bold &amp; Underline
+                      </div>
+                      <div
+                        className={`text-[10px] mt-0.5 ${
+                          !sectionHeaderBoxed ? 'text-violet-100' : 'text-slate-400'
+                        }`}
+                      >
+                        Clean No-Box Style
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSectionHeaderBoxed(true)}
+                      className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all ${
+                        sectionHeaderBoxed
+                          ? 'bg-gradient-to-br from-violet-600 to-purple-600 text-white border-transparent shadow-md'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-violet-50/50'
+                      }`}
+                    >
+                      <div className="text-[11px] font-extrabold">Banner Box</div>
+                      <div
+                        className={`text-[10px] mt-0.5 ${
+                          sectionHeaderBoxed ? 'text-violet-100' : 'text-slate-400'
+                        }`}
+                      >
+                        Ruled Full Width
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Header Frame Style Picker */}
+                <div className="rounded-2xl bg-white border border-slate-200/90 p-4 space-y-2.5 shadow-sm">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">
+                    School Header Theme
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'boxed' as const, label: 'Boxed', sub: 'Board' },
+                      { id: 'classic-rule' as const, label: 'Classic', sub: 'Open Rule' },
+                      { id: 'minimal' as const, label: 'Minimal', sub: 'Light' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setAcademicThemeVariant(opt.id)}
+                        className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all ${
+                          academicThemeVariant === opt.id
+                            ? 'bg-gradient-to-br from-amber-500 to-orange-500 text-white border-transparent shadow-md'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50/50'
+                        }`}
+                      >
+                        <div className="text-[11px] font-extrabold">{opt.label}</div>
+                        <div
+                          className={`text-[10px] mt-0.5 ${
+                            academicThemeVariant === opt.id ? 'text-amber-50' : 'text-slate-400'
+                          }`}
+                        >
+                          {opt.sub}
+                        </div>
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Font Style</label>
-                  <select
-                    value={fontFamilyPreset}
-                    onChange={(e) =>
-                      setFontFamilyPreset(e.target.value as 'schola' | 'times' | 'sans')
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="schola">Academic Serif (TeX Gyre Schola)</option>
-                    <option value="times">Classic Serif (Times New Roman)</option>
-                    <option value="sans">Clean Modern Sans-Serif</option>
-                  </select>
+              {/* Group 2: Dedicated Font Sizing Bars (Header + General Instructions + Paper Body & Section Headings) */}
+              <div className="rounded-2xl bg-gradient-to-r from-[#EEF2FF]/70 via-white to-[#ECFDF5]/60 border border-indigo-200/80 p-4 sm:p-5 space-y-4 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-900">
+                    Proportional Text Size Controls
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    Increasing Question Text Size automatically scales Section Headings &amp; Roman Instructions proportionally
+                  </span>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Font Size</label>
-                  <select
-                    value={fontSize}
-                    onChange={(e) => setFontSize(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="xsmall">Tight Fit (9pt)</option>
-                    <option value="small">Small (10pt)</option>
-                    <option value="medium">Medium (11pt)</option>
-                    <option value="large">Large (12pt)</option>
-                    <option value="xlarge">Extra Large (14pt)</option>
-                  </select>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                  {/* School & Exam Header Size */}
+                  <div className="bg-white rounded-2xl border border-indigo-100 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-slate-700">Header Text Size</span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 capitalize">
+                        {headerFontSize}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {(
+                        [
+                          { id: 'small', label: 'Small' },
+                          { id: 'medium', label: 'Medium' },
+                          { id: 'large', label: 'Large' },
+                          { id: 'xlarge', label: 'XL' },
+                        ] as const
+                      ).map((sz) => (
+                        <button
+                          key={sz.id}
+                          type="button"
+                          onClick={() => setHeaderFontSize(sz.id)}
+                          className={`py-2 px-1.5 rounded-xl border text-[11px] font-extrabold cursor-pointer transition-all ${
+                            headerFontSize === sz.id
+                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-indigo-50'
+                          }`}
+                        >
+                          {sz.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* General Instructions Font Size */}
+                  <div className="bg-white rounded-2xl border border-emerald-100 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-slate-700">
+                        General Instructions Size
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 capitalize">
+                        {instructionsFontSize}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {(
+                        [
+                          { id: 'small', label: 'Small' },
+                          { id: 'medium', label: 'Medium' },
+                          { id: 'large', label: 'Large' },
+                          { id: 'xlarge', label: 'XL' },
+                        ] as const
+                      ).map((sz) => (
+                        <button
+                          key={sz.id}
+                          type="button"
+                          onClick={() => setInstructionsFontSize(sz.id)}
+                          className={`py-2 px-1.5 rounded-xl border text-[11px] font-extrabold cursor-pointer transition-all ${
+                            instructionsFontSize === sz.id
+                              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-emerald-50'
+                          }`}
+                        >
+                          {sz.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Questions + Section Headings Size */}
+                  <div className="bg-white rounded-2xl border border-violet-100 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-slate-700">
+                        Questions &amp; Headings Size
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700">
+                        {fontSize === 'xsmall'
+                          ? '9pt'
+                          : fontSize === 'small'
+                            ? '10pt'
+                            : fontSize === 'large'
+                              ? '12pt'
+                              : fontSize === 'xlarge'
+                                ? '14pt'
+                                : '11pt'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {[
+                        { id: 'xsmall', label: '9pt' },
+                        { id: 'small', label: '10pt' },
+                        { id: 'medium', label: '11pt' },
+                        { id: 'large', label: '12pt' },
+                        { id: 'xlarge', label: '14pt' },
+                      ].map((sz) => (
+                        <button
+                          key={sz.id}
+                          type="button"
+                          onClick={() => setFontSize(sz.id)}
+                          className={`py-2 px-1 rounded-xl border text-[11px] font-extrabold cursor-pointer transition-all ${
+                            fontSize === sz.id
+                              ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-violet-50'
+                          }`}
+                        >
+                          {sz.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">
-                    Question Spacing
-                  </label>
-                  <select
-                    value={questionSpacing}
-                    onChange={(e) => setQuestionSpacing(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="tight">Tight (Save Paper)</option>
-                    <option value="compact">Compact</option>
-                    <option value="normal">Normal</option>
-                    <option value="relaxed">Relaxed</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">
-                    A4 Side Margins
-                  </label>
-                  <select
-                    value={contentPaddingMm}
-                    onChange={(e) =>
-                      setContentPaddingMm(e.target.value as 'narrow' | 'standard' | 'wide')
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="narrow">Narrow (5.5mm)</option>
-                    <option value="standard">Standard (8mm)</option>
-                    <option value="wide">Wide (11.5mm)</option>
-                  </select>
+
+                {/* Font Style, Spacing, Page Fit & Margins Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                  <div className="bg-white rounded-xl border border-slate-200 p-3">
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                      Paper Font Family
+                    </label>
+                    <select
+                      value={fontFamilyPreset}
+                      onChange={(e) =>
+                        setFontFamilyPreset(e.target.value as 'schola' | 'times' | 'sans')
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="schola">Academic Serif (TeX Gyre Schola)</option>
+                      <option value="times">Classic Serif (Times New Roman)</option>
+                      <option value="sans">Clean Modern Sans-Serif</option>
+                    </select>
+                  </div>
+
+                  <div className="bg-white rounded-xl border border-slate-200 p-3">
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                      Question Gap / Spacing
+                    </label>
+                    <select
+                      value={questionSpacing}
+                      onChange={(e) => setQuestionSpacing(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="tight">Tight (Save Paper)</option>
+                      <option value="compact">Compact</option>
+                      <option value="normal">Normal (Balanced)</option>
+                      <option value="relaxed">Relaxed</option>
+                    </select>
+                  </div>
+
+                  <div className="bg-white rounded-xl border border-slate-200 p-3">
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                      A4 Side Margins
+                    </label>
+                    <select
+                      value={contentPaddingMm}
+                      onChange={(e) =>
+                        setContentPaddingMm(e.target.value as 'narrow' | 'standard' | 'wide')
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="narrow">Narrow (5.5mm)</option>
+                      <option value="standard">Standard (8mm)</option>
+                      <option value="wide">Wide (11.5mm)</option>
+                    </select>
+                  </div>
+
+                  <div className="bg-white rounded-xl border border-slate-200 p-3">
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                      1-Click Print Density
+                    </label>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(['normal', 'compact', 'tight'] as DensityMode[]).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => applyDensityMode(m)}
+                          className={`py-1.5 px-1.5 rounded-lg border text-[11px] font-extrabold capitalize cursor-pointer transition-all ${
+                            currentDensity === m
+                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-indigo-50'
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+              {/* Group 3: Clean Visibility Checkboxes */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 cursor-pointer shadow-sm transition-colors">
                   <input
                     type="checkbox"
                     checked={showHeader}
@@ -2459,7 +2947,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   />
                   <span>Show School &amp; Exam Header</span>
                 </label>
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 cursor-pointer shadow-sm transition-colors">
                   <input
                     type="checkbox"
                     checked={showInstructionsBox}
@@ -2468,7 +2956,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   />
                   <span>Show General Instructions Box</span>
                 </label>
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 cursor-pointer shadow-sm transition-colors">
                   <input
                     type="checkbox"
                     checked={showFooterMessage}
@@ -2477,7 +2965,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   />
                   <span>Show Closing Footer Text</span>
                 </label>
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 cursor-pointer shadow-sm transition-colors">
                   <input
                     type="checkbox"
                     checked={showPageGuides}
@@ -2486,7 +2974,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   />
                   <span>Show Page-Break Lines in Preview</span>
                 </label>
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 cursor-pointer shadow-sm transition-colors">
                   <input
                     type="checkbox"
                     checked={hideQuestionMarksBadge}
@@ -2495,7 +2983,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   />
                   <span>Hide per-question [Marks] badges</span>
                 </label>
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 cursor-pointer shadow-sm transition-colors">
                   <input
                     type="checkbox"
                     checked={sectionInstructionRoman}
@@ -2504,20 +2992,20 @@ export const NavodayaPaperGeneratorPage = () => {
                   />
                   <span>Roman Numerals (I, II, III) Instead of &quot;Note:&quot;</span>
                 </label>
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 cursor-pointer shadow-sm transition-colors">
                   <input
                     type="checkbox"
                     checked={showSectionMarks}
                     onChange={(e) => setShowSectionMarks(e.target.checked)}
                     className="w-4 h-4 text-indigo-600 rounded"
                   />
-                  <span>Show Marks at Right of Section Heading</span>
+                  <span>Show Marks on Section Heading</span>
                 </label>
               </div>
 
-              {/* Border & Watermark Controls */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-slate-200">
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+              {/* Group 4: Border & Watermark Controls */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
                   <label className="flex items-center justify-between text-xs font-extrabold text-slate-800 cursor-pointer">
                     <span>A4 Page Border Frame</span>
                     <input
@@ -2532,7 +3020,7 @@ export const NavodayaPaperGeneratorPage = () => {
                       <select
                         value={pageBorderStyle}
                         onChange={(e) => setPageBorderStyle(e.target.value)}
-                        className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold"
+                        className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold"
                       >
                         <option value="solid">Solid</option>
                         <option value="double">Double</option>
@@ -2541,7 +3029,7 @@ export const NavodayaPaperGeneratorPage = () => {
                       <select
                         value={pageBorderThickness}
                         onChange={(e) => setPageBorderThickness(e.target.value)}
-                        className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold"
+                        className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold"
                       >
                         <option value="thin">Thin</option>
                         <option value="medium">Medium</option>
@@ -2550,7 +3038,7 @@ export const NavodayaPaperGeneratorPage = () => {
                       <select
                         value={pageBorderPadding}
                         onChange={(e) => setPageBorderPadding(e.target.value)}
-                        className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold"
+                        className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold"
                       >
                         <option value="small">4mm</option>
                         <option value="medium">8mm</option>
@@ -2560,7 +3048,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   )}
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-3 gap-2 items-center">
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-3 gap-3 items-center shadow-sm">
                   <div className="col-span-2">
                     <label className="block text-[11px] font-bold text-slate-600 mb-1">
                       Diagonal Watermark Text
@@ -2570,7 +3058,7 @@ export const NavodayaPaperGeneratorPage = () => {
                       value={watermarkText}
                       onChange={(e) => setWatermarkText(e.target.value)}
                       placeholder="Optional watermark text..."
-                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold"
                     />
                   </div>
                   <div>
@@ -2580,7 +3068,7 @@ export const NavodayaPaperGeneratorPage = () => {
                     <select
                       value={String(watermarkOpacity)}
                       onChange={(e) => setWatermarkOpacity(Number(e.target.value))}
-                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold"
                     >
                       <option value="0.04">4%</option>
                       <option value="0.06">6%</option>
@@ -2718,6 +3206,15 @@ export const NavodayaPaperGeneratorPage = () => {
 
             <button
               type="button"
+              onClick={openTemplatesPage}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fuchsia-500/35 hover:bg-fuchsia-500/55 text-white border border-fuchsia-200/45 text-xs font-extrabold cursor-pointer transition-all shadow-sm"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Templates ({savedTemplates.length})</span>
+            </button>
+
+            <button
+              type="button"
               onClick={openSettingsPage}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500/40 hover:bg-violet-500/60 text-white border border-violet-200/50 text-xs font-extrabold cursor-pointer transition-all shadow-sm"
             >
@@ -2779,45 +3276,197 @@ export const NavodayaPaperGeneratorPage = () => {
             </span>
           </button>
 
-          {/* Mode Switcher */}
-          <div className="grid grid-cols-3 p-1 bg-white rounded-2xl border border-[#DDD6FE] shadow-sm">
+          {/* 4-Mode Switcher: Full Paper | + Add Section | AI Edit | Paste */}
+          <div className="grid grid-cols-4 p-1 bg-white rounded-2xl border border-[#DDD6FE] shadow-sm gap-1">
             <button
               type="button"
               onClick={() => setCommandMode('new')}
-              className={`py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+              className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 commandMode === 'new'
                   ? 'bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] text-white shadow-md'
                   : 'text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/50'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>AI Build</span>
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Full Paper</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCommandMode('section')}
+              className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+                commandMode === 'section'
+                  ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-md'
+                  : 'text-slate-600 hover:text-sky-700 hover:bg-sky-50/50'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">+ Section</span>
             </button>
             <button
               type="button"
               onClick={() => setCommandMode('edit')}
-              className={`py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+              className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 commandMode === 'edit'
                   ? 'bg-gradient-to-r from-[#EC4899] to-[#8B5CF6] text-white shadow-md'
                   : 'text-slate-600 hover:text-fuchsia-700 hover:bg-fuchsia-50/50'
               }`}
             >
-              <Wand2 className="w-3.5 h-3.5" />
-              <span>AI Edit</span>
+              <Wand2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">AI Edit</span>
             </button>
             <button
               type="button"
               onClick={() => setCommandMode('paste')}
-              className={`py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+              className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 commandMode === 'paste'
                   ? 'bg-gradient-to-r from-[#10B981] to-[#0284C7] text-white shadow-md'
                   : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/50'
               }`}
             >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Paste / Import</span>
+              <FileText className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Paste</span>
             </button>
           </div>
+
+          {/* Section-by-Section Incremental Controls (when "+ Section" mode active) */}
+          {commandMode === 'section' && (
+            <div className="rounded-2xl p-3.5 bg-gradient-to-br from-[#E0F2FE]/80 via-white to-[#EEF2FF] border border-[#BAE6FD] shadow-sm space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-800">
+                  1. Pick Section Type ({SECTION_TYPE_META[sectionBuilderType].shortLabel})
+                </span>
+                {sections.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearPaperForFreshStart}
+                    className="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold cursor-pointer transition-colors"
+                    title="Clear all existing sections and start fresh from SECTION - A"
+                  >
+                    Clear Paper
+                  </button>
+                )}
+              </div>
+
+              {/* Quick Section Type Pills */}
+              <div className="flex flex-wrap gap-1.5">
+                {(Object.keys(SECTION_TYPE_META) as SectionTypeId[]).map((tid) => {
+                  const meta = SECTION_TYPE_META[tid];
+                  const active = sectionBuilderType === tid;
+                  return (
+                    <button
+                      key={tid}
+                      type="button"
+                      onClick={() => handleSelectSectionBuilderType(tid)}
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold border cursor-pointer transition-all ${
+                        active
+                          ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white border-transparent shadow-sm'
+                          : 'bg-white text-slate-700 border-sky-200 hover:bg-sky-50'
+                      }`}
+                    >
+                      {meta.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Target Section + Count + Marks */}
+              <div className="grid grid-cols-12 gap-2 items-end">
+                <div className="col-span-6">
+                  <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                    Add To
+                  </label>
+                  <select
+                    value={sectionBuilderTargetId}
+                    onChange={(e) => setSectionBuilderTargetId(e.target.value)}
+                    className="w-full rounded-xl border border-sky-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="__new__">
+                      + New SECTION - {String.fromCharCode(65 + sections.length)}
+                    </option>
+                    {sections.map((sec, idx) => (
+                      <option key={sec.id} value={sec.id}>
+                        Append to SECTION - {String.fromCharCode(65 + idx)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-span-3">
+                  <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                    Questions
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={40}
+                    value={sectionBuilderCount}
+                    onChange={(e) => setSectionBuilderCount(e.target.value)}
+                    className="w-full rounded-xl border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+                <div className="col-span-3">
+                  <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                    Marks Each
+                  </label>
+                  <input
+                    type="number"
+                    min={0.5}
+                    step={0.5}
+                    value={sectionBuilderMarks}
+                    onChange={(e) => setSectionBuilderMarks(e.target.value)}
+                    className="w-full rounded-xl border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-extrabold text-indigo-800 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+              </div>
+
+              {sectionBuilderTargetId === '__new__' && (
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                    Roman Row Instruction ({Number(sectionBuilderCount || 0)} × {Number(sectionBuilderMarks || 0)} ={' '}
+                    {Number(sectionBuilderCount || 0) * Number(sectionBuilderMarks || 0)} Marks)
+                  </label>
+                  <input
+                    type="text"
+                    value={sectionBuilderInstr}
+                    onChange={(e) => setSectionBuilderInstr(e.target.value)}
+                    placeholder="Section instruction..."
+                    className="w-full rounded-xl border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+              )}
+
+              {/* Current Sections Quick Strip (for easy overview or deletion) */}
+              {sections.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-sky-100">
+                  <span className="text-[10px] font-bold text-slate-500 mr-1">Active:</span>
+                  {sections.map((sec, idx) => {
+                    const secLetter = String.fromCharCode(65 + idx);
+                    const qCount = (sec.content || '')
+                      .split(/\n{2,}/)
+                      .map((b) => b.trim())
+                      .filter((b) => /^\d+\.\s+/.test(b)).length;
+                    return (
+                      <span
+                        key={sec.id}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-sky-200 text-[10px] font-extrabold text-sky-800"
+                      >
+                        <span>
+                          {secLetter} ({qCount}Q)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSectionById(sec.id)}
+                          className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                          title={`Remove SECTION - ${secLetter}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Main Spacious AI Prompt / Upload / Paste Studio */}
           <div className="flex-1 flex flex-col rounded-2xl p-4 bg-gradient-to-br from-[#FFFBEB] via-white to-[#EEF2FF] border border-[#C7D2FE] shadow-sm space-y-3">
@@ -2826,6 +3475,8 @@ export const NavodayaPaperGeneratorPage = () => {
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-sm">
                   {commandMode === 'new' ? (
                     <Sparkles className="w-4 h-4" />
+                  ) : commandMode === 'section' ? (
+                    <Layers className="w-4 h-4" />
                   ) : commandMode === 'edit' ? (
                     <Wand2 className="w-4 h-4" />
                   ) : (
@@ -2835,9 +3486,17 @@ export const NavodayaPaperGeneratorPage = () => {
                 <span className="text-xs font-extrabold text-slate-800">
                   {commandMode === 'new'
                     ? 'Topics, Chapters & Instructions'
-                    : commandMode === 'edit'
-                      ? 'Tell AI What to Update'
-                      : 'Paste Paper Text, LaTeX or File'}
+                    : commandMode === 'section'
+                      ? `Chapter / Prompt for ${
+                          sectionBuilderTargetId === '__new__'
+                            ? `SECTION - ${String.fromCharCode(65 + sections.length)}`
+                            : `SECTION - ${String.fromCharCode(
+                                65 + Math.max(0, sections.findIndex((s) => s.id === sectionBuilderTargetId)),
+                              )}`
+                        }`
+                      : commandMode === 'edit'
+                        ? 'Tell AI What to Update'
+                        : 'Paste Paper Text, LaTeX or File'}
                 </span>
               </div>
 
@@ -2880,7 +3539,7 @@ export const NavodayaPaperGeneratorPage = () => {
             )}
 
             <textarea
-              rows={commandMode === 'paste' ? 14 : 9}
+              rows={commandMode === 'paste' ? 14 : commandMode === 'section' ? 4 : 9}
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
               onPaste={handleCommandBarPaste}
@@ -2893,11 +3552,15 @@ export const NavodayaPaperGeneratorPage = () => {
               placeholder={
                 commandMode === 'new'
                   ? `Example:\n"Class 10 Science 80M — Chapters: Light, Electricity, Metals & Non-Metals. Include ray & circuit SVG diagrams."\n\n(Press Ctrl+V to paste a pattern photo or upload PDF/Word above!)`
-                  : commandMode === 'edit'
-                    ? `Example:\n"Make Section III questions more challenging" OR "Translate Section I to Telugu" OR "Add a triangle SVG question"`
-                    : `Paste any copied exam paper text OR raw LaTeX code here — AI will automatically format every section cleanly onto the A4 sheet.`
+                  : commandMode === 'section'
+                    ? `Optional topic for this section:\ne.g. "Ohm's Law, Magnetic Effects & Human Eye — conceptual questions"\n(Leave blank for automatic syllabus questions!)`
+                    : commandMode === 'edit'
+                      ? `Example:\n"Make Section B questions more challenging" OR "Translate Section A to Telugu" OR "Add a triangle SVG question"`
+                      : `Paste any copied exam paper text OR raw LaTeX code here — AI will automatically format every section cleanly onto the A4 sheet.`
               }
-              className="flex-1 min-h-[190px] w-full rounded-xl border border-indigo-200 bg-white p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 leading-relaxed shadow-inner resize-none"
+              className={`flex-1 w-full rounded-xl border border-indigo-200 bg-white p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 leading-relaxed shadow-inner resize-none ${
+                commandMode === 'section' ? 'min-h-[95px]' : 'min-h-[190px]'
+              }`}
             />
 
             <button
@@ -2916,9 +3579,13 @@ export const NavodayaPaperGeneratorPage = () => {
                   ? generationStatus || 'Working...'
                   : commandMode === 'new'
                     ? `Build ${maxMarks || '80'}M Paper with AI`
-                    : commandMode === 'edit'
-                      ? 'Apply AI Edit to Paper'
-                      : 'Build Paper from Paste'}
+                    : commandMode === 'section'
+                      ? sectionBuilderTargetId === '__new__'
+                        ? `⚡ Generate & Add SECTION - ${String.fromCharCode(65 + sections.length)} (${sectionBuilderCount || 5}Q)`
+                        : `⚡ Append ${sectionBuilderCount || 5} Questions to Selected Section`
+                      : commandMode === 'edit'
+                        ? 'Apply AI Edit to Paper'
+                        : 'Build Paper from Paste'}
               </span>
             </button>
 
@@ -3081,6 +3748,8 @@ export const NavodayaPaperGeneratorPage = () => {
                   sectionInstructionRoman={sectionInstructionRoman}
                   paperCode={paperCode}
                   academicYear={academicYear}
+                  headerFontSize={headerFontSize}
+                  instructionsFontSize={instructionsFontSize}
                   onImageUpdate={(id, updates) =>
                     setInlineImages((prev) => {
                       const existing = prev[id];

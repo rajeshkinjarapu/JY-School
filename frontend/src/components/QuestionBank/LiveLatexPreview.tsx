@@ -83,6 +83,8 @@ export interface LiveLatexPreviewProps {
   sectionInstructionRoman?: boolean;
   paperCode?: string;
   academicYear?: string;
+  headerFontSize?: 'small' | 'medium' | 'large' | 'xlarge';
+  instructionsFontSize?: 'small' | 'medium' | 'large' | 'xlarge';
 }
 
 export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
@@ -141,6 +143,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   sectionInstructionRoman = true,
   paperCode = '',
   academicYear = '',
+  headerFontSize = 'medium',
+  instructionsFontSize = 'medium',
 }) => {
   const paperRootRef = useRef<HTMLDivElement>(null);
   const [pageBreakOffsetsPx, setPageBreakOffsetsPx] = useState<number[]>([]);
@@ -185,6 +189,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     content,
     fontSize,
     questionSpacing,
+    headerFontSize,
+    instructionsFontSize,
     examName,
     instructions,
     generatingSectionIds,
@@ -215,6 +221,39 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     return m;
   };
 
+  const bodyBasePt =
+    fontSize === 'xsmall'
+      ? 9
+      : fontSize === 'small'
+        ? 10
+        : fontSize === 'large'
+          ? 12
+          : fontSize === 'xlarge'
+            ? 14
+            : 11;
+
+  const sectionHeadingPt = Math.round((bodyBasePt + 1.5) * 10) / 10;
+  const sectionInstrPt = Math.round(Math.max(8.5, bodyBasePt - 0.5) * 10) / 10;
+  const footerPt = Math.round(Math.max(8.5, bodyBasePt - 1) * 10) / 10;
+
+  const headerSizeSpec =
+    headerFontSize === 'small'
+      ? { schoolPt: 15, subPt: 8.5, addrPt: 7.5, examPt: 10.5, metaPt: 9 }
+      : headerFontSize === 'large'
+        ? { schoolPt: 20, subPt: 10.5, addrPt: 9.5, examPt: 13, metaPt: 11 }
+        : headerFontSize === 'xlarge'
+          ? { schoolPt: 23, subPt: 11.5, addrPt: 10.5, examPt: 14.5, metaPt: 12 }
+          : { schoolPt: 17.5, subPt: 9.5, addrPt: 8.5, examPt: 11.5, metaPt: 10 };
+
+  const instructionsPt =
+    instructionsFontSize === 'small'
+      ? 8.5
+      : instructionsFontSize === 'large'
+        ? 11
+        : instructionsFontSize === 'xlarge'
+          ? 12.5
+          : 9.5;
+
   const getFontSizeClass = () => {
     switch (fontSize) {
       case 'xsmall': return 'text-[9pt]';
@@ -235,7 +274,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   };
 
   const getBlockGap = () =>
-    questionSpacing === 'tight' ? 0.05 : questionSpacing === 'compact' ? 0.1 : questionSpacing === 'relaxed' ? 0.7 : 0.3; // rem
+    questionSpacing === 'tight' ? 0.05 : questionSpacing === 'compact' ? 0.12 : questionSpacing === 'relaxed' ? 0.45 : 0.22; // rem
 
   const renderLatex = (text: string) => {
     try {
@@ -418,8 +457,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             '<div class="border border-dashed border-slate-400 bg-slate-50 rounded px-2.5 py-1.5 my-1.5 text-[9pt] italic text-slate-600 print:hidden">📌 Diagram Placeholder: $1 (Paste or insert image)</div>'
           );
           textPart = textPart.replace(
-            /(?:^|\n)\s*(?:\[OR\]|---\s*OR\s*---)\s*(?=\n|$)/gi,
-            '\n<div class="text-center font-bold uppercase text-[9.5pt] my-1 tracking-widest">(OR)</div>\n'
+            /(?:^|\n)\s*(?:\[OR\]|---\s*OR\s*---)\s*(?:\n|$)/gi,
+            '<div class="text-center font-bold uppercase text-[0.88em] my-0.5 tracking-widest">(OR)</div>'
           );
           textPart = textPart.replace(/(^|\n)\s*(Assertion\s*(?:\(A\))?:)/gi, '$1<strong>$2</strong>');
           textPart = textPart.replace(/(^|\n)\s*(Reason\s*(?:\(R\))?:)/gi, '$1<strong>$2</strong>');
@@ -429,6 +468,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           // Preserve tabs and multiple spaces 1:1
           textPart = textPart.replace(/\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;');
           textPart = textPart.replace(/ {2,}/g, (match) => '&nbsp;'.repeat(match.length));
+          // Prevent newlines adjacent to block <div> tags from turning into double <br/> gaps
+          textPart = textPart.replace(/\n*(<div\b[^>]*>[\s\S]*?<\/div>)\n*/gi, '$1');
           return textPart.replace(/\n/g, '<br/>');
         }).join('');
       }).join('');
@@ -700,7 +741,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       const extraNewlines = Math.max(0, newlineCount - 2);
       const baseGap = getBlockGap();
       const marginBottom = extraNewlines > 0
-        ? `calc(${baseGap}rem + ${extraNewlines * 0.75}rem)`
+        ? `calc(${baseGap}rem + ${Math.min(extraNewlines, 2) * 0.25}rem)`
         : `${baseGap}rem`;
 
       // Ensure single-line options (A), (B), (C), (D) or (a), (b), (c), (d) are cleanly split to newlines
@@ -1121,20 +1162,32 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 {sectionHeaderBoxed ? (
                   <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">
                     <div className="w-20 hidden sm:block" />
-                    <h3 className="font-bold text-[11pt] uppercase tracking-widest flex-1 text-center">
+                    <h3
+                      className="font-bold uppercase tracking-widest flex-1 text-center"
+                      style={{ fontSize: `${sectionHeadingPt}pt` }}
+                    >
                       {displaySectionTitle}
                     </h3>
-                    <div className="text-right font-bold text-[9.5pt] whitespace-nowrap min-w-[80px]">
+                    <div
+                      className="text-right font-bold whitespace-nowrap min-w-[80px]"
+                      style={{ fontSize: `${sectionInstrPt}pt` }}
+                    >
                       {showSectionMarks && marksText ? marksText : ''}
                     </div>
                   </div>
                 ) : (
                   <div className="flex items-center justify-center gap-2 relative">
-                    <h3 className="inline-block font-bold text-[11.5pt] uppercase tracking-wider underline underline-offset-4 decoration-2 text-center">
+                    <h3
+                      className="inline-block font-bold uppercase tracking-wider underline underline-offset-4 decoration-2 text-center"
+                      style={{ fontSize: `${sectionHeadingPt}pt` }}
+                    >
                       {displaySectionTitle}
                     </h3>
                     {showSectionMarks && marksText && (
-                      <span className="font-bold text-[9.5pt] whitespace-nowrap absolute right-0">
+                      <span
+                        className="font-bold whitespace-nowrap absolute right-0"
+                        style={{ fontSize: `${sectionInstrPt}pt` }}
+                      >
                         {marksText}
                       </span>
                     )}
@@ -1142,7 +1195,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 )}
                 {(cleanSectionInstr || (sectionInstructionRoman && marksText)) && (
                   sectionInstructionRoman ? (
-                    <div className="flex items-baseline justify-between gap-4 mt-1.5 text-[10pt] font-bold leading-snug text-black">
+                    <div
+                      className="flex items-baseline justify-between gap-4 mt-1.5 font-bold leading-snug text-black"
+                      style={{ fontSize: `${sectionInstrPt}pt` }}
+                    >
                       <div className="flex items-baseline flex-1 min-w-0">
                         <span className="flex-shrink-0 w-9 text-left font-bold">
                           {toRoman(secIdx + 1)}.
@@ -1152,16 +1208,19 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                         </div>
                       </div>
                       {!showSectionMarks && marksText && (
-                        <div className="flex-shrink-0 font-bold text-[10pt] whitespace-nowrap text-right">
+                        <div className="flex-shrink-0 font-bold whitespace-nowrap text-right">
                           {marksText}
                         </div>
                       )}
                     </div>
                   ) : (
-                    <div className="flex items-baseline justify-between gap-4 mt-1.5 text-[10pt] font-bold leading-snug text-black">
+                    <div
+                      className="flex items-baseline justify-between gap-4 mt-1.5 font-bold leading-snug text-black"
+                      style={{ fontSize: `${sectionInstrPt}pt` }}
+                    >
                       <div className="flex-1 min-w-0 whitespace-pre-wrap">{cleanSectionInstr}</div>
                       {!showSectionMarks && marksText && (
-                        <div className="flex-shrink-0 font-bold text-[10pt] whitespace-nowrap text-right">
+                        <div className="flex-shrink-0 font-bold whitespace-nowrap text-right">
                           {marksText}
                         </div>
                       )}
@@ -1419,16 +1478,25 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 />
               </div>
               <div className="text-center min-w-0">
-                <h1 className="text-[1.24rem] font-extrabold uppercase tracking-wide leading-tight whitespace-nowrap">
+                <h1
+                  className="font-extrabold uppercase tracking-wide leading-tight whitespace-nowrap"
+                  style={{ fontSize: `${headerSizeSpec.schoolPt}pt` }}
+                >
                   {schoolName}
                 </h1>
                 {schoolSubtitle && (
-                  <h2 className="text-[9.5pt] font-semibold mt-0.5">
+                  <h2
+                    className="font-semibold mt-0.5"
+                    style={{ fontSize: `${headerSizeSpec.subPt}pt` }}
+                  >
                     {schoolSubtitle}
                   </h2>
                 )}
                 {schoolAddress && (
-                  <p className="text-[8.5pt] mt-0.5">
+                  <p
+                    className="mt-0.5"
+                    style={{ fontSize: `${headerSizeSpec.addrPt}pt` }}
+                  >
                     {schoolAddress}
                   </p>
                 )}
@@ -1443,12 +1511,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   : 'border-t border-black/40'
               }`}
             >
-              <h3 className="text-[11.5pt] font-extrabold uppercase tracking-wider">
+              <h3
+                className="font-extrabold uppercase tracking-wider"
+                style={{ fontSize: `${headerSizeSpec.examPt}pt` }}
+              >
                 {examName || 'EXAMINATION'}
               </h3>
             </div>
 
-            <div className="grid grid-cols-3 gap-x-3 gap-y-1 px-3 py-1.5 text-[10pt] bg-white">
+            <div
+              className="grid grid-cols-3 gap-x-3 gap-y-1 px-3 py-1.5 bg-white"
+              style={{ fontSize: `${headerSizeSpec.metaPt}pt` }}
+            >
               <div>
                 <span className="font-bold">Class:</span> {examClass || '________'}
               </div>
@@ -1525,11 +1599,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             data-mcq-block="true"
             className={`paper-instructions mb-3 leading-snug break-inside-avoid ${
               paperStyle === 'academic'
-                ? 'text-[9.5pt] bg-slate-50/70 border border-slate-400 rounded px-3 py-2'
+                ? 'bg-slate-50/70 border border-slate-400 rounded px-3 py-2'
                 : 'text-[10pt] border-b border-black pb-2'
             }`}
+            style={paperStyle === 'academic' ? { fontSize: `${instructionsPt}pt` } : undefined}
           >
-            <h3 className="font-bold mb-1 uppercase underline underline-offset-2 text-[9.5pt]">General Instructions:</h3>
+            <h3
+              className={`font-bold mb-1 uppercase underline underline-offset-2 ${
+                paperStyle !== 'academic' ? 'text-[9.5pt]' : ''
+              }`}
+            >
+              General Instructions:
+            </h3>
             <ul className="list-disc pl-5 m-0 space-y-0.5">
               {instructions.map((inst, i) => (
                 <li key={i}>{inst}</li>
@@ -1544,7 +1625,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         </div>
 
         {paperStyle === 'academic' && showFooterMessage && (
-          <div className="mt-5 pt-2 border-t border-dashed border-black/60 text-center text-[9.5pt] font-bold tracking-widest uppercase break-inside-avoid">
+          <div
+            className="mt-5 pt-2 border-t border-dashed border-black/60 text-center font-bold tracking-widest uppercase break-inside-avoid"
+            style={{ fontSize: `${footerPt}pt` }}
+          >
             {footerText || '*** ALL THE BEST ***'}
           </div>
         )}

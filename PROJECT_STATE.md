@@ -1,5 +1,40 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Section-by-Section Incremental AI Builder (`+ Section` Mode) (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** మొత్తం పేపర్ ఒకేసారి జనరేట్ చేయడంతో పాటు, ఒక్కొక్క సెక్షన్ ఎంచుకుని దానికి సంబంధించిన ప్రశ్నలు జనరేట్ చేసిన తర్వాత, మరో సెక్షన్ ఎంచుకుని ఇంకొన్ని ప్రశ్నలు జతచేసుకునే (`+ Section` step-by-step) సౌకర్యం కావాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+  1. Left Studio లో 4 ట్యాబ్‌లు (`Full Paper | + Section | AI Edit | Paste`) ఏర్పాటు చేశాము — కాబట్టి పూర్తి పేపర్ ఒకేసారి బిల్డ్ చేయడం మరియు సెక్షన్-బై-సెక్షన్ బిల్డ్ చేయడం రెండూ అందుబాటులో ఉంటాయి.
+  2. **`+ Section` Builder UI & Logic:** ఏదైనా సెక్షన్ రకం (`MCQs`, `A & R`, `Blanks`, `Match`, `2 Marks`, `4 Marks`, `8 Marks`, `Diagram`, `Custom`), ప్రశ్నల సంఖ్య, ప్రతి ప్రశ్నకు మార్కులు, మరియు `Add To` (`+ New SECTION - A/B/C...` లేదా `Append to existing Section`) ఎంచుకుని **`⚡ Generate & Add SECTION`** నొక్కితే కేవలం ఆ సెక్షనే జనరేట్ అయి A4 పేపర్‌కు ఆటో-రీనంబరింగ్‌తో జత అవుతుంది.
+  3. **Quick Section Strip & Reset:** **`Clear Paper`** తో కొత్తగా `SECTION - A` నుండి స్టార్ట్ చేయవచ్చు లేదా ఏ సెక్షనైనా (`×`) సులభంగా తొలగించవచ్చు ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితం).
+
+## చివరి సంభాషణ - Dedicated Templates Page (`?view=templates`), Header/Instructions Font Sizing, Heading Auto-Scale, `[OR]` Spacing Fix & Layout Studio Redesign (November 30, 2026)
+- **యూజర్ అభ్యర్థనలు:**
+  1. టెంప్లేట్ల కోసం హెడర్‌లో ప్రత్యేక **`Templates`** బటన్ ఇచ్చి సెపరేట్ డెడికేటెడ్ పేజీ (`?view=templates`) గా పెట్టాలి.
+  2. క్వశ్చన్ టెక్స్ట్ సైజ్ పెంచినప్పుడు సెక్షన్ హెడ్డింగ్ కూడా ప్రొపోర్షనల్‌గా పెరగాలి; అలాగే **Header Text Size** మరియు **General Instructions Size** పెంచుకునే ఆప్షన్లు సెట్టింగ్స్‌లో ఉండాలి.
+  3. సెట్టింగ్స్ పేజీ లోని Layout స్టైల్ మరింత అందంగా రీడిజైన్ చేయాలి.
+  4. ప్రశ్న లోపల `(a)` – `(OR)` – `(b)` & ప్రశ్నల మధ్య అనవసరమైన ఖాళీ స్థలం రాకుండా సరిదిద్దాలి.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **`[OR]` డబుల్ గ్యాప్ ఫిక్స్ & Proportional Font Scaling ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
+     - `[OR]` `<div>` చుట్టూ వచ్చిన అదనపు `<br/>` గ్యాప్‌ను తొలగించి, బ్లాక్ గ్యాప్‌ను నీట్‌గా సర్దాము.
+     - బాడీ టెక్స్ట్ సైజ్ మారినప్పుడల్లా సెక్షన్ హెడ్డింగ్‌లు (`+1.5pt`) & రోమన్ లైన్లు (`-0.5pt`) స్వయంచాలకంగా పెరిగేలా ప్రొపోర్షనల్ టైపోగ్రఫీ అమర్చాము, మరియు `headerFontSize`, `instructionsFontSize` ప్రాప్స్ జోడించాము ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితం).
+  2. **Dedicated Full-Screen Templates Page (`?view=templates`) & Executive Layout Studio ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+     - టాప్ హెడర్‌లో **`Templates`** బటన్ & ఫుల్-స్క్రీన్ **`Paper Design Templates Studio` (`?view=templates`)** నిర్మించాము (Save Current Template, My Templates Grid, Create From Saved Papers Grid).
+     - `?view=settings` లోని **Paper Layout, Typography Sizing & Borders Studio** కార్డును విజువల్ కార్డులు మరియు **Header Size / Instructions Size / Questions & Headings Size** సెగ్మెంటెడ్ పిల్ బటన్లతో ఆధునికంగా రీడిజైన్ చేశాము.
+
+## చివరి సంభాషణ - Dedicated Templates Page (`?view=templates`), Header/Instructions Font Sizing, Heading Auto-Scale, `[OR]` Spacing Fix & Layout Studio Redesign (November 30, 2026)
+- **యూజర్ అభ్యర్థనలు:**
+  1. టెంప్లేట్ల కోసం హెడర్‌లో ప్రత్యేక **`Templates`** బటన్ ఇచ్చి సెపరేట్ డెడికేటెడ్ పేజీ (`?view=templates`) గా పెట్టాలి.
+  2. క్వశ్చన్ టెక్స్ట్ సైజ్ పెంచినప్పుడు సెక్షన్ హెడ్డింగ్ కూడా ప్రొపోర్షనల్‌గా పెరగాలి; అలాగే **Header Text Size** మరియు **General Instructions Size** పెంచుకునే ఆప్షన్లు సెట్టింగ్స్‌లో ఉండాలి.
+  3. సెట్టింగ్స్ పేజీ లోని Layout స్టైల్ మరింత అందంగా రీడిజైన్ చేయాలి.
+  4. ప్రశ్న లోపల `(a)` – `(OR)` – `(b)` & ప్రశ్నల మధ్య అనవసరమైన ఖాళీ స్థలం రాకుండా సరిదిద్దాలి.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **`[OR]` డబుల్ గ్యాప్ ఫిక్స్ & Proportional Font Scaling ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
+     - `[OR]` `<div>` చుట్టూ వచ్చిన అదనపు `<br/>` గ్యాప్‌ను తొలగించి, బ్లాక్ గ్యాప్‌ను నీట్‌గా సర్దాము.
+     - బాడీ టెక్స్ట్ సైజ్ మారినప్పుడల్లా సెక్షన్ హెడ్డింగ్‌లు (`+1.5pt`) & రోమన్ లైన్లు (`-0.5pt`) స్వయంచాలకంగా పెరిగేలా ప్రొపోర్షనల్ టైపోగ్రఫీ అమర్చాము, మరియు `headerFontSize`, `instructionsFontSize` ప్రాప్స్ జోడించాము ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితం).
+  2. **Dedicated Full-Screen Templates Page (`?view=templates`) & Executive Layout Studio ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+     - టాప్ హెడర్‌లో **`Templates`** బటన్ & ఫుల్-స్క్రీన్ **`Paper Design Templates Studio` (`?view=templates`)** నిర్మించాము (Save Current Template, My Templates Grid, Create From Saved Papers Grid).
+     - `?view=settings` లోని **Paper Layout, Typography Sizing & Borders Studio** కార్డును విజువల్ కార్డులు మరియు **Header Size / Instructions Size / Questions & Headings Size** సెగ్మెంటెడ్ పిల్ బటన్లతో ఆధునికంగా రీడిజైన్ చేశాము.
+
 ## చివరి సంభాషణ - ప్రశ్నల చివర Marks తొలగింపు & రోమన్ లైన్ చివర `5 × 2 = 10 Marks` ఫార్మాట్ (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** ప్రతి ప్రశ్న చివర `[2M] / [4M]` అని మార్క్స్ ఉండకూడదు; బదులుగా రోమన్ సంఖ్య (`I.`, `II.`, `III.`) ఇన్‌స్ట్రక్షన్ లైన్ చివరన కుడివైపు `2 × 5 = 10 Marks` / `5 × 2 = 10 Marks` రూపంలో మార్క్స్ ఫార్ములా ఉండాలి.
 - **చేసిన మార్పులు ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
