@@ -19,6 +19,11 @@ export interface PaperSection {
   instructions: string; // e.g., "Note: (i) Answer ALL the following questions.\n(ii) Each question carries 1 Mark."
   marksPerQuestion: string; // e.g., "1", "2"
   totalQuestions: string; // e.g., "12"
+  attemptCount?: string; // e.g., "4" for "Answer any 4 out of 6"
+  sectionType?: string; // e.g., "MCQ", "ASSERTION_REASON", "FILL_BLANKS", "MATCH", "VSA_2M", "SA_4M", "LA_8M", "DIAGRAM", "MIXED"
+  layout?: 'inherit' | '1-col' | '2-col';
+  numberingMode?: 'restart' | 'continue';
+  marksMode?: 'uniform' | 'per-question' | 'none';
   content: string; // Markdown/LaTeX content
 }
 
@@ -295,6 +300,20 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             textPart = textPart.replace(/\\newpage/g, '<div style="page-break-after: always" class="w-full h-8 border-b-2 border-dashed border-slate-300 my-4 print:border-0 print:h-0"></div>');
           }
 
+          // Support Academic Question Paper syntax safely outside KaTeX math blocks
+          textPart = textPart.replace(
+            /\[DIAGRAM_NOTE:\s*([^\]]+)\]/gi,
+            '<div class="border border-dashed border-slate-400 bg-slate-50 rounded px-2.5 py-1.5 my-1.5 text-[9pt] italic text-slate-600 print:hidden">📌 Diagram Placeholder: $1 (Paste or insert image)</div>'
+          );
+          textPart = textPart.replace(
+            /(?:^|\n)\s*(?:\[OR\]|---\s*OR\s*---)\s*(?=\n|$)/gi,
+            '\n<div class="text-center font-bold uppercase text-[9.5pt] my-1 tracking-widest">(OR)</div>\n'
+          );
+          textPart = textPart.replace(/(^|\n)(Assertion\s*(?:\(A\))?:)/gi, '$1<strong>$2</strong>');
+          textPart = textPart.replace(/(^|\n)(Reason\s*(?:\(R\))?:)/gi, '$1<strong>$2</strong>');
+          // Render 3+ consecutive underscores as clean printable underline blanks
+          textPart = textPart.replace(/_{3,}/g, '<span class="inline-block border-b border-black min-w-[68px] mx-0.5 align-baseline">&nbsp;</span>');
+
           // Preserve tabs and multiple spaces 1:1
           textPart = textPart.replace(/\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;');
           textPart = textPart.replace(/ {2,}/g, (match) => '&nbsp;'.repeat(match.length));
@@ -307,7 +326,82 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     }
   };
 
-  const parseTextToBlocks = (text: string, subject: string, elements: JSX.Element[]) => {
+  // Helper to render text that may contain a Match-the-Following pipe table ("Left | Right")
+  const renderRichQuestionBody = (rawText: string) => {
+    const lines = rawText.split('\n');
+    const hasPipeTable = lines.filter(l => /\S\s+\|\s+\S/.test(l)).length >= 2;
+    if (!hasPipeTable) {
+      return <span dangerouslySetInnerHTML={{ __html: renderLatex(rawText) }} />;
+    }
+
+    const segments: JSX.Element[] = [];
+    let textBuf: string[] = [];
+    let tableBuf: string[][] = [];
+
+    const flushText = (keyIdx: number) => {
+      if (textBuf.length === 0) return;
+      const joined = textBuf.join('\n').trim();
+      if (joined) {
+        segments.push(
+          <div key={`txt-${keyIdx}`} className="whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(joined) }} />
+        );
+      }
+      textBuf = [];
+    };
+
+    const flushTable = (keyIdx: number) => {
+      if (tableBuf.length === 0) return;
+      segments.push(
+        <table key={`tbl-${keyIdx}`} className="w-full border-collapse my-1.5 text-[10pt]">
+          <tbody>
+            {tableBuf.map((cells, rIdx) => {
+              const isHeader = rIdx === 0 && /column|group|list|part/i.test(cells.join(' '));
+              return (
+                <tr key={rIdx} className={isHeader ? 'bg-slate-100 font-bold' : ''}>
+                  {cells.map((cell, cIdx) => (
+                    <td
+                      key={cIdx}
+                      className="border border-slate-500 px-2.5 py-1 align-top"
+                      dangerouslySetInnerHTML={{ __html: renderLatex(cell.trim()) }}
+                    />
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      );
+      tableBuf = [];
+    };
+
+    lines.forEach((line, idx) => {
+      if (/\S\s+\|\s+\S/.test(line)) {
+        flushText(idx);
+        tableBuf.push(line.split(/\s+\|\s+/));
+      } else {
+        flushTable(idx);
+        textBuf.push(line);
+      }
+    });
+    flushText(lines.length + 1);
+    flushTable(lines.length + 2);
+
+    return <>{segments}</>;
+  };
+
+  const formatMarksLabel = (rawMarks?: string | null): string | null => {
+    if (!rawMarks) return null;
+    const cleaned = rawMarks.trim();
+    if (!cleaned) return null;
+    return /(?:m|marks?)$/i.test(cleaned) ? `[${cleaned}]` : `[${cleaned}M]`;
+  };
+
+  const parseTextToBlocks = (
+    text: string,
+    subject: string,
+    elements: JSX.Element[],
+    continueCounter?: { current: number }
+  ) => {
     if (!text || text.trim() === '') return;
     // Regex to match option layout tags e.g. [2x2], [1x1], [1x4], [1x3], [vertical], [horizontal]
     const layoutTagRegex = /\[(?:LAYOUT:)?(1x4|1\*4|4cols?|1x3|1\*3|3cols?|horizontal|2x2|2\*2|2cols?|1x1|1\*1|4x1|4\*1|vertical|1col)\]/gi;
@@ -360,6 +454,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
       const hasOptions = hasUpperOptions || (/(?:^|\n|\s{2,}|\t)\s*\(A\)/.test(block) && /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(block) && /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(block));
 
+      // Extract optional [MARKS:...] badge for academic/board questions
+      const marksTagRegex = /\[MARKS:\s*([^\]]+)\]/gi;
+      const marksMatches = Array.from(block.matchAll(marksTagRegex));
+      const marksBadge = marksMatches.length > 0 ? formatMarksLabel(marksMatches[marksMatches.length - 1][1]) : null;
+      if (marksMatches.length > 0) {
+        block = block.replace(marksTagRegex, '').trimEnd();
+      }
+
       const blockContent = (
         <React.Fragment key={`${subject}-${i}`}>
           {!hasOptions ? (
@@ -367,20 +469,25 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               const cleanBlockNoOpt = block.replace(layoutTagRegex, '');
               const qNumMatch2 = cleanBlockNoOpt.match(/^(\d+|[IVXLCDM]+)\.\s+/i);
               if (qNumMatch2) {
-                const numStr = qNumMatch2[1];
+                const numStr = continueCounter ? String(++continueCounter.current) : qNumMatch2[1];
                 const restText = cleanBlockNoOpt.substring(qNumMatch2[0].length);
                 return (
                   <div className={`question-item break-inside-avoid flex items-baseline whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
                     <strong className="flex-shrink-0 w-8 md:w-9 text-left font-bold">{numStr}.</strong>
-                    <div className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(restText.trimEnd()) }} />
+                    <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(restText.trimEnd())}</div>
+                    {marksBadge && (
+                      <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
+                    )}
                   </div>
                 );
               }
               return (
-                <div
-                  className={`question-item break-inside-avoid min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}
-                  dangerouslySetInnerHTML={{ __html: renderLatex(cleanBlockNoOpt) }}
-                />
+                <div className={`question-item break-inside-avoid flex items-baseline min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
+                  <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(cleanBlockNoOpt)}</div>
+                  {marksBadge && (
+                    <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
+                  )}
+                </div>
               );
             })()
           ) : (
@@ -552,7 +659,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               }
 
               const qMatch = questionText.match(/^(\d+|[IVXLCDM]+)\.\s+/i);
-              const qNumStr = qMatch ? qMatch[1] : '';
+              const qNumStr = qMatch
+                ? (continueCounter ? String(++continueCounter.current) : qMatch[1])
+                : '';
               const qRest = qMatch ? questionText.substring(qMatch[0].length) : questionText;
 
               return (
@@ -563,7 +672,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                     ) : (
                       <div className="flex-shrink-0 w-8 md:w-9"></div>
                     )}
-                    <div className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(qRest) }} />
+                    <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(qRest)}</div>
+                    {marksBadge && (
+                      <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
+                    )}
                   </div>
                   <div className={`question-options-container ml-8 md:ml-9 pr-2 ${optionsLayout}`}>
                     <div className="question-option-item flex items-start min-w-0 whitespace-pre-wrap"><span className="mr-1.5 font-medium flex-shrink-0">(A)</span> <span className="flex-1 min-w-0 whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(optA) }} /></div>
@@ -592,23 +704,58 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     const elements: JSX.Element[] = [];
 
     if (sections && sections.length > 0) {
-      sections.forEach((section, index) => {
+      const runningCounter = { current: 0 };
+      sections.forEach((section) => {
+        const useContinue = section.numberingMode === 'continue';
+        const sectionCounter = { current: useContinue ? runningCounter.current : 0 };
+        const sectionBlocks: JSX.Element[] = [];
+        parseTextToBlocks(section.content, `section-${section.id}`, sectionBlocks, useContinue ? sectionCounter : undefined);
+
+        if (useContinue) {
+          runningCounter.current = sectionCounter.current;
+        } else {
+          // Track authored question count so a subsequent "continue" section resumes accurately
+          const authoredCount = sectionBlocks.length;
+          runningCounter.current += authoredCount;
+        }
+
+        const effectiveCount = Number(section.attemptCount || section.totalQuestions || 0);
+        const mpq = Number(section.marksPerQuestion || 0);
+        let marksText = '';
+        if (section.marksMode !== 'none') {
+          if (section.marksMode === 'per-question') {
+            const tagSum = Array.from(section.content.matchAll(/\[MARKS:\s*(\d+(?:\.\d+)?)\]/gi))
+              .reduce((acc, m) => acc + Number(m[1] || 0), 0);
+            if (tagSum > 0) marksText = `${tagSum} Marks`;
+          } else if (effectiveCount > 0 && mpq > 0) {
+            marksText = `${effectiveCount} × ${mpq} = ${effectiveCount * mpq} Marks`;
+          }
+        }
+
+        const sectionIsDouble =
+          section.layout === '2-col' || (section.layout !== '1-col' && isDoubleColumn);
+
         elements.push(
-          <div key={`section-header-${section.id}`} data-mcq-block="true" className="section-header w-full my-4 break-inside-avoid text-center">
-            <h3 className="font-bold text-[12pt] uppercase">{section.name}</h3>
-            {section.instructions && (
-              <div className="text-left mt-2 flex justify-between items-start text-[10pt] font-medium leading-snug">
-                <div className="flex-1 mr-4 whitespace-pre-wrap">{section.instructions}</div>
-                {section.marksPerQuestion && section.totalQuestions && (
-                  <div className="flex-shrink-0 whitespace-nowrap">
-                    {section.totalQuestions} x {section.marksPerQuestion} = {Number(section.totalQuestions) * Number(section.marksPerQuestion)} Marks
-                  </div>
-                )}
+          <div key={`section-wrap-${section.id}`} className="w-full mb-3">
+            <div data-mcq-block="true" className="section-header w-full mt-3 mb-2 break-inside-avoid text-center border-b border-black/40 pb-1">
+              <div className="flex items-center justify-between gap-2">
+                <div className="w-20 hidden sm:block" />
+                <h3 className="font-bold text-[11.5pt] uppercase tracking-wide flex-1 text-center">{section.name}</h3>
+                <div className="text-right font-bold text-[10pt] whitespace-nowrap">
+                  {marksText}
+                </div>
               </div>
-            )}
+              {section.instructions && (
+                <div className="text-left mt-1 text-[9.8pt] font-medium leading-snug whitespace-pre-wrap">
+                  {section.instructions}
+                </div>
+              )}
+            </div>
+            <div className={sectionIsDouble ? 'mcq-section-double-column' : ''}>
+              {sectionBlocks}
+            </div>
           </div>
         );
-        parseTextToBlocks(section.content, `section-${section.id}`, elements);
       });
     } else if (selectedSubjects && selectedSubjects.length > 0 && subjectContents) {
       selectedSubjects.forEach(subject => {
@@ -726,6 +873,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             min-height: 0 !important;
           }
 
+          .mcq-section-double-column {
+            column-count: 2 !important;
+            column-gap: 20px !important;
+            column-rule: 1.2px solid #000000 !important;
+            column-fill: balance !important;
+          }
+
           /* border prathi page lo */
           .page-border {
             position: fixed !important;
@@ -740,6 +894,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           column-rule: 1.2px solid #000000 !important;
           column-fill: auto !important;
           min-height: 195mm;
+        }
+
+        .mcq-section-double-column {
+          column-count: 2 !important;
+          column-gap: 22px !important;
+          column-rule: 1.2px solid #000000 !important;
+          column-fill: balance !important;
         }
       `}</style>
       <div className="pt-3 pb-3 px-[8mm] lining-nums tabular-nums">
@@ -800,8 +961,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           </div>
         )}
 
-        {/* Questions Section - Support Double Column */}
-        <div className={isDoubleColumn ? "mcq-double-column" : ""}>
+        {/* Questions Section - Support Double Column (or per-section columns when sections are provided) */}
+        <div className={!(sections && sections.length > 0) && isDoubleColumn ? "mcq-double-column" : ""}>
           {parseBlocks()}
         </div>
 

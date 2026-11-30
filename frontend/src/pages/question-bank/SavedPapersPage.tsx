@@ -95,6 +95,9 @@ const SavedPapersPage = () => {
     if (paper?.content?.startsWith('<!--MCQ_DATA_V2-->')) {
       return `/question-bank/mcq-generator?id=${paper.id}`;
     }
+    if (paper?.content?.startsWith('<!--BOARD_EXAM_JSON:')) {
+      return `/question-bank/navodaya-generator?id=${paper.id}`;
+    }
     return `/question-bank/generator?id=${paper.id}`;
   };
 

@@ -372,4 +372,188 @@ ${JSON.stringify(subjectContents)}
     console.error('generateAnswerKeyWithGemini error:', error);
     return res.status(500).json({ message: error.message || 'Failed to generate answer key.' });
   }
+};
+
+/**
+ * generateAcademicPaperWithGemini
+ * Generates a dynamic multi-section Academic / Board Question Paper (any marks, any section types:
+ * MCQs, Assertion-Reason, Fill in the Blanks, Match, 2M, 4M, 8M with [OR] choices, Diagram notes)
+ * plus a synchronized Marking Scheme / Answer Key.
+ */
+export const generateAcademicPaperWithGemini = async (req: Request, res: Response) => {
+  try {
+    const {
+      promptText,
+      subject = 'General',
+      examClass = '',
+      totalMarks = '80',
+      mode = 'auto-blueprint',
+      sectionsBlueprint = [],
+      activeSection = null,
+      provider = 'gemini',
+      apiKey,
+      imageBase64,
+      imageMimeType,
+    } = req.body;
+
+    if (!promptText && !imageBase64 && !Array.isArray(sectionsBlueprint)) {
+      return res.status(400).json({ message: 'Prompt, blueprint, or image is required.' });
+    }
+
+    const formattingRules = `CRITICAL FORMATTING SYNTAX FOR EVERY QUESTION:
+1. Math/Chemistry formulas: Always wrap inline math in $...$ and display equations in $$...$$ (valid KaTeX LaTeX).
+2. Number every question inside each section cleanly starting at "1. ", "2. ", etc. Leave a blank line between questions.
+3. MCQs: Put options on separate lines as:
+   (A) option 1
+   (B) option 2
+   (C) option 3
+   (D) option 4
+4. Assertion & Reason questions: Format strictly as:
+   1. Assertion (A): [statement]
+   Reason (R): [reason]
+   (A) Both A and R are true and R is the correct explanation of A.
+   (B) Both A and R are true but R is not the correct explanation of A.
+   (C) A is true but R is false.
+   (D) A is false but R is true.
+5. Fill in the Blanks: Use "_____" (5 underscores) for blanks.
+6. Match the Following: Format each row with a pipe "|" like:
+   Column A | Column B
+   (a) Item 1 | (i) Match 1
+   (b) Item 2 | (ii) Match 2
+7. Descriptive 2M / 4M / 8M questions:
+   - End the question text (or sub-part) with [MARKS:2], [MARKS:4], or [MARKS:8] when marks vary or to clearly show marks.
+   - For internal choice questions (especially 4M or 8M), put "[OR]" on its own line between the (a) and (b) alternatives:
+     1. (a) Explain ... [MARKS:8]
+     [OR]
+     (b) Describe ... [MARKS:8]
+8. Diagram / Map / Graph based questions: If a question requires a diagram that the teacher should draw/attach, include "[DIAGRAM_NOTE: Brief description of diagram to attach]" right inside the question block, followed by sub-questions (i), (ii), etc.`;
+
+    const fullPaperSchemaPrompt = mode === 'active-section' && activeSection
+      ? `You are an expert Indian School Exam Paper Setter. Generate questions ONLY for the single section specified below.
+Subject: ${subject}
+Class: ${examClass || 'School Level'}
+Target Section: ${JSON.stringify(activeSection)}
+Teacher Instructions / Syllabus / Source Text:
+${promptText || 'Generate standard exam questions matching the section type and marks.'}
+
+${formattingRules}
+
+Return ONLY raw JSON (no markdown fences) matching this exact object:
+{
+  "content": "Numbered questions string for this section following all formatting rules above",
+  "answerKey": "Clear concise answer key / marking scheme points for this section"
+}`
+      : `You are an expert Indian School & Board Exam Paper Setter. Build a complete, well-balanced, dynamic multi-section question paper based on the user's request, uploaded syllabus/pattern photo, or blueprint below.
+Subject: ${subject}
+Class: ${examClass || 'School Level'}
+Target Total Marks: ${totalMarks || '80'}
+${Array.isArray(sectionsBlueprint) && sectionsBlueprint.length > 0
+  ? `USE THIS EXACT SECTION BLUEPRINT (fill each section with matching question types, counts, and marks):\n${JSON.stringify(sectionsBlueprint)}`
+  : `No fixed blueprint was locked — dynamically design the most appropriate sections (such as MCQs, Assertion & Reason, Fill in the Blanks, Match the Following, 2M Very Short, 4M Short / Diagram-based, 8M Long Answer with [OR] internal choices) so the attemptable marks sum accurately to ${totalMarks || '80'} Marks.`}
+
+Teacher Request / Topics / Content:
+${promptText || 'Create a balanced model exam paper.'}
+
+${formattingRules}
+
+Allowed sectionType values: "MCQ", "ASSERTION_REASON", "FILL_BLANKS", "MATCH", "VSA_2M", "SA_4M", "LA_8M", "DIAGRAM", "MIXED".
+Use layout "2-col" ONLY for compact objective MCQ/Blank sections; use "1-col" for Descriptive, Match, Diagram, Case-Study, and Long Answer sections.
+
+Return ONLY raw JSON (no markdown fences) matching this exact structure:
+{
+  "examName": "EXAMINATION TITLE",
+  "examClass": "${examClass || ''}",
+  "examSubject": "${subject || 'General'}",
+  "maxMarks": "${totalMarks || '80'}",
+  "time": "3 Hours",
+  "instructions": "1. All questions are compulsory unless internal choice is given.\\n2. Marks are indicated against each question.\\n3. Draw neat labelled diagrams wherever necessary.",
+  "sections": [
+    {
+      "name": "SECTION - A (OBJECTIVE)",
+      "sectionType": "MCQ",
+      "instructions": "Choose the correct answer.",
+      "marksPerQuestion": "1",
+      "totalQuestions": "10",
+      "attemptCount": "10",
+      "layout": "2-col",
+      "numberingMode": "restart",
+      "marksMode": "uniform",
+      "content": "1. ...\\n(A) ...\\n(B) ...\\n(C) ...\\n(D) ..."
+    }
+  ],
+  "answerKey": "SECTION - A\\n1. (A) ...\\n\\nSECTION - B\\n1. Key points (2M)..."
+}`;
+
+    let responseText = '';
+    const activeProvider = (provider || 'gemini').toLowerCase();
+
+    if (activeProvider === 'gemini') {
+      const activeKey = apiKey || process.env.GEMINI_API_KEY;
+      if (!activeKey) throw new Error('Gemini API key is missing');
+      const ai = new GoogleGenAI({ apiKey: activeKey });
+      const contents: any = imageBase64
+        ? [
+            { text: fullPaperSchemaPrompt },
+            { inlineData: { data: imageBase64, mimeType: imageMimeType || 'image/jpeg' } },
+          ]
+        : fullPaperSchemaPrompt;
+      const response = await generateGeminiContentWithFallback(ai, {
+        contents,
+        config: { responseMimeType: 'application/json' },
+      });
+      responseText = response.text || '';
+    } else if (activeProvider === 'chatgpt') {
+      if (!apiKey) throw new Error('ChatGPT API key is required');
+      const response = await axios.post(
+        'https://api.openai.com/v1/chat/completions',
+        {
+          model: 'gpt-4o-mini',
+          response_format: { type: 'json_object' },
+          messages: [{ role: 'user', content: fullPaperSchemaPrompt }],
+        },
+        { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' } },
+      );
+      responseText = response.data.choices[0].message.content || '';
+    } else if (activeProvider === 'claude') {
+      if (!apiKey) throw new Error('Claude API key is required');
+      const response = await axios.post(
+        'https://api.anthropic.com/v1/messages',
+        {
+          model: 'claude-3-haiku-20240307',
+          max_tokens: 4096,
+          messages: [{ role: 'user', content: fullPaperSchemaPrompt }],
+        },
+        {
+          headers: {
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'Content-Type': 'application/json',
+          },
+        },
+      );
+      responseText = response.data.content[0].text || '';
+    } else if (activeProvider === 'deepseek') {
+      if (!apiKey) throw new Error('DeepSeek API key is required');
+      const response = await axios.post(
+        'https://api.deepseek.com/chat/completions',
+        {
+          model: 'deepseek-chat',
+          messages: [{ role: 'user', content: fullPaperSchemaPrompt }],
+        },
+        { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' } },
+      );
+      responseText = response.data.choices[0].message.content || '';
+    } else {
+      throw new Error(`Unsupported AI provider: ${activeProvider}`);
+    }
+
+    const cleaned = responseText.replace(/```json\n?|```/gi, '').trim();
+    const parsed = JSON.parse(cleaned);
+    return res.status(200).json(parsed);
+  } catch (error: any) {
+    console.error('generateAcademicPaperWithGemini error:', error);
+    return res.status(500).json({
+      message: error.response?.data?.error?.message || error.message || 'Failed to generate paper.',
+    });
+  }
 };

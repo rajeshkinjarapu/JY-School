@@ -48,7 +48,7 @@ export const QuestionBankDashboard = () => {
     },
     {
       title: 'Question Paper Generator',
-      description: 'Dual-layout Navodaya & Academic formatted question paper studio.',
+      description: 'Dynamic 80M / Board & Navodaya paper studio with MCQs, 2M/4M/8M, Blanks, Assertion-Reason & Diagrams.',
       badge: 'Print Ready',
       icon: CheckCircle,
       route: '/question-bank/navodaya-generator',
