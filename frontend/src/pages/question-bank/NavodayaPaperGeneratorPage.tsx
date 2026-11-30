@@ -75,7 +75,6 @@ const QUESTION_TYPE_PILLS = [
 
 type CommandBarMode = 'new' | 'edit' | 'paste';
 type DensityMode = 'normal' | 'compact' | 'tight';
-type SettingsTabId = 'header' | 'layout' | 'ai';
 
 const sectionsToReadableLatex = (secs: PaperSection[]): string => {
   return secs
@@ -91,7 +90,7 @@ const sectionsToReadableLatex = (secs: PaperSection[]): string => {
 
 export const NavodayaPaperGeneratorPage = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const paperId = searchParams.get('id');
   const containerRef = useRef<HTMLDivElement>(null);
   const aiFileInputRef = useRef<HTMLInputElement>(null);
@@ -99,9 +98,18 @@ export const NavodayaPaperGeneratorPage = () => {
 
   const [isSaving, setIsSaving] = useState(false);
 
-  // Header & Full Paper Design Settings
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [activeSettingsTab, setActiveSettingsTab] = useState<SettingsTabId>('header');
+  // Full-Screen Settings & Question Types Page synced with URL ?view=settings (same pattern as MCQ Generator)
+  const isSettingsOpen = searchParams.get('view') === 'settings';
+  const openSettingsPage = () => {
+    const next = new URLSearchParams(searchParams);
+    next.set('view', 'settings');
+    setSearchParams(next);
+  };
+  const closeSettingsPage = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('view');
+    setSearchParams(next);
+  };
   const [isAnswerKeyOpen, setIsAnswerKeyOpen] = useState(false);
   const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
 
@@ -1188,6 +1196,678 @@ export const NavodayaPaperGeneratorPage = () => {
 
   const sheetCount = Math.ceil(pageCount / 2);
 
+  // DEDICATED FULL-SCREEN SETUP, QUESTION TYPES & PAPER DESIGN PAGE (?view=settings)
+  if (isSettingsOpen) {
+    return (
+      <div className="flex flex-col min-h-[calc(100vh-64px)] bg-[#F4F7FC] print:hidden">
+        <PageHeader
+          title="Paper Setup, Question Types & Design"
+          icon={<Settings className="w-5 h-5 text-white" />}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={resetDesignDefaults}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold cursor-pointer transition-all"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Defaults</span>
+              </button>
+              <button
+                type="button"
+                onClick={closeSettingsPage}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold cursor-pointer transition-all"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Back to Studio</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  persistAllDesignSettings();
+                  closeSettingsPage();
+                  toast.success('Setup & paper design applied!');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-white text-[#5B21B6] hover:bg-[#F5F3FF] text-xs font-extrabold shadow-md cursor-pointer transition-all"
+              >
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>Apply &amp; Open Paper</span>
+              </button>
+            </div>
+          }
+        />
+
+        {/* Hidden inputs for Diagram inside full-screen tools */}
+        <input
+          ref={diagramInputRef}
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
+            handleDiagramUpload(e);
+            closeSettingsPage();
+          }}
+          className="hidden"
+        />
+
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8">
+          <div className="max-w-6xl mx-auto space-y-6">
+            {/* TOP ROW: Card 1 (Exam Setup & Quick Build) + Card 2 (Question Types & Tools) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* CARD 1: Exam Setup & 1-Click Quick AI Launchers */}
+              <div className="rounded-3xl p-6 bg-gradient-to-br from-[#EDE9FE] via-[#F5F3FF] to-white border border-[#DDD6FE] shadow-sm space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#5B21B6] text-white flex items-center justify-center shadow-md">
+                      <Building2 className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-extrabold text-slate-800">
+                        Exam Setup &amp; Quick Build
+                      </h2>
+                      <p className="text-xs font-semibold text-violet-700">
+                        Configure class, subject, marks or launch 1-click AI generation
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white text-[#5B21B6] border border-[#DDD6FE]">
+                    Fast AI
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Class</label>
+                    <select
+                      value={examClass}
+                      onChange={(e) => {
+                        setExamClass(e.target.value);
+                        localStorage.setItem('qpg_exam_class', e.target.value);
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-violet-500 shadow-sm"
+                    >
+                      {CLASS_OPTIONS.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Subject</label>
+                    <select
+                      value={examSubject}
+                      onChange={(e) => {
+                        setExamSubject(e.target.value);
+                        localStorage.setItem('qpg_exam_subject', e.target.value);
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-violet-500 shadow-sm"
+                    >
+                      {SUBJECT_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Target Marks
+                    </label>
+                    <input
+                      type="text"
+                      value={maxMarks}
+                      onChange={(e) => {
+                        setMaxMarks(e.target.value);
+                        localStorage.setItem('qpg_max_marks', e.target.value);
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl border border-violet-200 bg-white text-xs sm:text-sm font-extrabold text-indigo-800 focus:outline-none focus:border-violet-500 shadow-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Examination Title
+                    </label>
+                    <input
+                      type="text"
+                      value={examName}
+                      onChange={(e) => setExamName(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-xl border border-violet-200 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-violet-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Exam Date
+                    </label>
+                    <input
+                      type="text"
+                      value={examDate}
+                      onChange={(e) => setExamDate(e.target.value)}
+                      placeholder="DD/MM/YYYY"
+                      className="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs font-semibold focus:outline-none focus:border-violet-500"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Time Allowed
+                    </label>
+                    <input
+                      type="text"
+                      value={time}
+                      onChange={(e) => setTime(e.target.value)}
+                      placeholder="e.g. 3 Hours"
+                      className="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs font-semibold focus:outline-none focus:border-violet-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-violet-200/70">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-violet-800 mb-2">
+                    1-Click Instant Paper Templates (Generates Immediately)
+                  </div>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isGenerating}
+                      onClick={() => {
+                        persistAllDesignSettings();
+                        closeSettingsPage();
+                        runParallelPaperBuilder({
+                          targetMarksOverride: '80',
+                          starterSections: BLUEPRINT_STARTERS[0].sections,
+                          starterExamName: BLUEPRINT_STARTERS[0].examName,
+                          starterTime: BLUEPRINT_STARTERS[0].time,
+                          starterInstructions: BLUEPRINT_STARTERS[0].instructions,
+                          promptOverride:
+                            aiPrompt ||
+                            `Generate a complete 80M ${examClass} ${examSubject} Board Exam Paper with MCQs, Assertion-Reason, Blanks, 2M, 4M (including SVG Diagrams), and 8M [OR] choices.`,
+                        });
+                      }}
+                      className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-xs font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      ⚡ 80M Board
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isGenerating}
+                      onClick={() => {
+                        persistAllDesignSettings();
+                        closeSettingsPage();
+                        runParallelPaperBuilder({
+                          targetMarksOverride: '100',
+                          starterSections: BLUEPRINT_STARTERS[1].sections,
+                          starterExamName: BLUEPRINT_STARTERS[1].examName,
+                          starterTime: BLUEPRINT_STARTERS[1].time,
+                          starterInstructions: BLUEPRINT_STARTERS[1].instructions,
+                          promptOverride:
+                            aiPrompt ||
+                            `Generate a complete 100M ${examClass} ${examSubject} Grand Test Paper covering all sections with SVG diagrams where needed.`,
+                        });
+                      }}
+                      className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white text-xs font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      ⚡ 100M Grand
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isGenerating}
+                      onClick={() => {
+                        persistAllDesignSettings();
+                        closeSettingsPage();
+                        runParallelPaperBuilder({
+                          targetMarksOverride: '50',
+                          starterSections: BLUEPRINT_STARTERS[2].sections,
+                          starterExamName: BLUEPRINT_STARTERS[2].examName,
+                          starterTime: BLUEPRINT_STARTERS[2].time,
+                          starterInstructions: BLUEPRINT_STARTERS[2].instructions,
+                          promptOverride:
+                            aiPrompt ||
+                            `Generate a 50M ${examClass} ${examSubject} Unit Assessment Paper.`,
+                        });
+                      }}
+                      className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-xs font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      ⚡ 50M Unit
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* CARD 2: Question Types & Studio Tools */}
+              <div className="rounded-3xl p-6 bg-gradient-to-br from-[#E0F2FE] via-[#F0F9FF] to-white border border-[#BAE6FD] shadow-sm flex flex-col justify-between space-y-4">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white flex items-center justify-center shadow-md">
+                        <Layers className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-base font-extrabold text-slate-800">
+                          Question Types &amp; Tools
+                        </h2>
+                        <p className="text-xs font-semibold text-sky-700">
+                          Select sections AI should include ({selectedQuestionTypes.length} active)
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {QUESTION_TYPE_PILLS.map((pill) => {
+                      const active = selectedQuestionTypes.includes(pill.id);
+                      return (
+                        <button
+                          key={pill.id}
+                          type="button"
+                          onClick={() => toggleQuestionTypePill(pill.id)}
+                          className={`px-3.5 py-2.5 rounded-2xl text-xs font-extrabold border text-left flex items-center justify-between transition-all cursor-pointer ${
+                            active
+                              ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white border-transparent shadow-sm'
+                              : 'bg-white text-slate-700 border-sky-200 hover:bg-sky-50'
+                          }`}
+                        >
+                          <span>{pill.label}</span>
+                          <span className="text-xs">{active ? '✓' : '+'}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Dedicated Tools Row */}
+                <div className="pt-3 border-t border-sky-200/80 space-y-2">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-sky-800">
+                    Paper Insertion &amp; Export Tools
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => diagramInputRef.current?.click()}
+                      className="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    >
+                      <ImagePlus className="w-4 h-4" />
+                      <span>Upload Diagram to Paper</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCodeDraft(
+                          previewSource === 'latex'
+                            ? rawLatexFallback
+                            : sectionsToReadableLatex(sections),
+                        );
+                        closeSettingsPage();
+                        setIsCodeModalOpen(true);
+                      }}
+                      className="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    >
+                      <Code2 className="w-4 h-4" />
+                      <span>Import / View LaTeX</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* MIDDLE ROW: Card 3 (Typography, Section Naming, Borders & Watermark) */}
+            <div className="rounded-3xl p-6 bg-gradient-to-br from-[#FEF3C7]/45 via-white to-[#EEF2FF] border border-[#C7D2FE] shadow-sm space-y-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-md">
+                  <Palette className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-800">
+                    Paper Layout, Section Style, Typography &amp; Borders
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    School details sync automatically from global Settings. Customize exam formatting below.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-600 mb-1.5">
+                    Section Heading Format
+                  </label>
+                  <select
+                    value={sectionHeadingStyle}
+                    onChange={(e) =>
+                      setSectionHeadingStyle(e.target.value as 'roman' | 'alpha' | 'custom')
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800"
+                  >
+                    <option value="roman">SECTION - I, II, III (Simple Roman)</option>
+                    <option value="alpha">SECTION - A, B, C (Letters Only)</option>
+                    <option value="custom">Custom Section Headings</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-600 mb-1.5">
+                    Paper Header Style
+                  </label>
+                  <select
+                    value={academicThemeVariant}
+                    onChange={(e) =>
+                      setAcademicThemeVariant(
+                        e.target.value as 'boxed' | 'classic-rule' | 'minimal',
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800"
+                  >
+                    <option value="boxed">Academic Boxed (Board Header)</option>
+                    <option value="classic-rule">Classic Open Rule</option>
+                    <option value="minimal">Modern Minimal</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-600 mb-1.5">
+                    Quick Print Page Fit
+                  </label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(['normal', 'compact', 'tight'] as DensityMode[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => applyDensityMode(m)}
+                        className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold capitalize cursor-pointer transition-all ${
+                          currentDensity === m
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Font Style</label>
+                  <select
+                    value={fontFamilyPreset}
+                    onChange={(e) =>
+                      setFontFamilyPreset(e.target.value as 'schola' | 'times' | 'sans')
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+                  >
+                    <option value="schola">Academic Serif (TeX Gyre Schola)</option>
+                    <option value="times">Classic Serif (Times New Roman)</option>
+                    <option value="sans">Clean Modern Sans-Serif</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Font Size</label>
+                  <select
+                    value={fontSize}
+                    onChange={(e) => setFontSize(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+                  >
+                    <option value="xsmall">Tight Fit (9pt)</option>
+                    <option value="small">Small (10pt)</option>
+                    <option value="medium">Medium (11pt)</option>
+                    <option value="large">Large (12pt)</option>
+                    <option value="xlarge">Extra Large (14pt)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Question Spacing
+                  </label>
+                  <select
+                    value={questionSpacing}
+                    onChange={(e) => setQuestionSpacing(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+                  >
+                    <option value="tight">Tight (Save Paper)</option>
+                    <option value="compact">Compact</option>
+                    <option value="normal">Normal</option>
+                    <option value="relaxed">Relaxed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    A4 Side Margins
+                  </label>
+                  <select
+                    value={contentPaddingMm}
+                    onChange={(e) =>
+                      setContentPaddingMm(e.target.value as 'narrow' | 'standard' | 'wide')
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+                  >
+                    <option value="narrow">Narrow (5.5mm)</option>
+                    <option value="standard">Standard (8mm)</option>
+                    <option value="wide">Wide (11.5mm)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
+                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showHeader}
+                    onChange={(e) => setShowHeader(e.target.checked)}
+                    className="w-4 h-4 text-indigo-600 rounded"
+                  />
+                  <span>Show School &amp; Exam Header</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showCandidateBox}
+                    onChange={(e) => setShowCandidateBox(e.target.checked)}
+                    className="w-4 h-4 text-indigo-600 rounded"
+                  />
+                  <span>Show Candidate Roll No Box</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showInstructionsBox}
+                    onChange={(e) => setShowInstructionsBox(e.target.checked)}
+                    className="w-4 h-4 text-indigo-600 rounded"
+                  />
+                  <span>Show General Instructions Box</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showFooterMessage}
+                    onChange={(e) => setShowFooterMessage(e.target.checked)}
+                    className="w-4 h-4 text-indigo-600 rounded"
+                  />
+                  <span>Show Closing Footer Text</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showPageGuides}
+                    onChange={(e) => setShowPageGuides(e.target.checked)}
+                    className="w-4 h-4 text-indigo-600 rounded"
+                  />
+                  <span>Show Page-Break Lines in Preview</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hideQuestionMarksBadge}
+                    onChange={(e) => setHideQuestionMarksBadge(e.target.checked)}
+                    className="w-4 h-4 text-indigo-600 rounded"
+                  />
+                  <span>Hide per-question [Marks] badges</span>
+                </label>
+              </div>
+
+              {/* Border & Watermark Controls */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-slate-200">
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                  <label className="flex items-center justify-between text-xs font-extrabold text-slate-800 cursor-pointer">
+                    <span>A4 Page Border Frame</span>
+                    <input
+                      type="checkbox"
+                      checked={showPageBorder}
+                      onChange={(e) => setShowPageBorder(e.target.checked)}
+                      className="w-4 h-4 text-indigo-600 rounded"
+                    />
+                  </label>
+                  {showPageBorder && (
+                    <div className="grid grid-cols-3 gap-2">
+                      <select
+                        value={pageBorderStyle}
+                        onChange={(e) => setPageBorderStyle(e.target.value)}
+                        className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold"
+                      >
+                        <option value="solid">Solid</option>
+                        <option value="double">Double</option>
+                        <option value="dashed">Dashed</option>
+                      </select>
+                      <select
+                        value={pageBorderThickness}
+                        onChange={(e) => setPageBorderThickness(e.target.value)}
+                        className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold"
+                      >
+                        <option value="thin">Thin</option>
+                        <option value="medium">Medium</option>
+                        <option value="thick">Thick</option>
+                      </select>
+                      <select
+                        value={pageBorderPadding}
+                        onChange={(e) => setPageBorderPadding(e.target.value)}
+                        className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold"
+                      >
+                        <option value="small">4mm</option>
+                        <option value="medium">8mm</option>
+                        <option value="large">12mm</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-3 gap-2 items-center">
+                  <div className="col-span-2">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Diagonal Watermark Text
+                    </label>
+                    <input
+                      type="text"
+                      value={watermarkText}
+                      onChange={(e) => setWatermarkText(e.target.value)}
+                      placeholder="Optional watermark text..."
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Opacity
+                    </label>
+                    <select
+                      value={String(watermarkOpacity)}
+                      onChange={(e) => setWatermarkOpacity(Number(e.target.value))}
+                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold"
+                    >
+                      <option value="0.04">4%</option>
+                      <option value="0.06">6%</option>
+                      <option value="0.1">10%</option>
+                      <option value="0.15">15%</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* BOTTOM ROW: Card 4 (Instructions, Footer & AI Engine Override) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-8">
+              <div className="rounded-3xl p-6 bg-gradient-to-br from-[#D1FAE5]/60 via-[#ECFDF5] to-white border border-[#A7F3D0] shadow-sm space-y-3">
+                <div className="text-sm font-extrabold text-emerald-900">
+                  General Instructions &amp; Footer Text
+                </div>
+                <textarea
+                  value={instructions}
+                  onChange={(e) => setInstructions(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
+                />
+                <input
+                  type="text"
+                  value={footerText}
+                  onChange={(e) => setFooterText(e.target.value)}
+                  placeholder="Closing footer text (e.g. *** ALL THE BEST ***)"
+                  className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-xs font-bold"
+                />
+              </div>
+
+              <div className="rounded-3xl p-6 bg-gradient-to-br from-indigo-50/70 to-white border border-indigo-200 shadow-sm space-y-3">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-indigo-900">
+                  <Cpu className="w-4 h-4 text-indigo-600" />
+                  <span>AI Engine &amp; Key Override</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(['gemini', 'chatgpt', 'claude', 'deepseek'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => {
+                        setActiveAiModel(m);
+                        localStorage.setItem('jy_active_ai_model', m);
+                      }}
+                      className={`py-2 px-3 rounded-xl border text-xs font-extrabold uppercase cursor-pointer transition-all ${
+                        activeAiModel === m
+                          ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="password"
+                  value={
+                    activeAiModel === 'gemini'
+                      ? geminiApiKey
+                      : activeAiModel === 'chatgpt'
+                        ? chatgptApiKey
+                        : activeAiModel === 'claude'
+                          ? claudeApiKey
+                          : deepseekApiKey
+                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (activeAiModel === 'gemini') {
+                      setGeminiApiKey(val);
+                      localStorage.setItem('jy_gemini_api_key', val);
+                    } else if (activeAiModel === 'chatgpt') {
+                      setChatgptApiKey(val);
+                      localStorage.setItem('jy_chatgpt_api_key', val);
+                    } else if (activeAiModel === 'claude') {
+                      setClaudeApiKey(val);
+                      localStorage.setItem('jy_claude_api_key', val);
+                    } else {
+                      setDeepseekApiKey(val);
+                      localStorage.setItem('jy_deepseek_api_key', val);
+                    }
+                  }}
+                  placeholder={`Optional ${activeAiModel.toUpperCase()} API Key Override`}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={containerRef}
@@ -1231,11 +1911,11 @@ export const NavodayaPaperGeneratorPage = () => {
 
             <button
               type="button"
-              onClick={() => setIsSettingsOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500/35 hover:bg-violet-500/55 text-white border border-violet-200/40 text-xs font-extrabold cursor-pointer transition-all"
+              onClick={openSettingsPage}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500/40 hover:bg-violet-500/60 text-white border border-violet-200/50 text-xs font-extrabold cursor-pointer transition-all shadow-sm"
             >
               <Settings className="w-3.5 h-3.5" />
-              <span>Paper Design</span>
+              <span>Setup, Types &amp; Settings</span>
             </button>
 
             <button
@@ -1280,8 +1960,27 @@ export const NavodayaPaperGeneratorPage = () => {
 
       {/* Main Two-Pane Full-Screen Colorful Studio */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden print:overflow-visible print:h-auto print:block">
-        {/* LEFT SIDE: Vibrant Colorful Pastel Light-Theme AI Studio */}
-        <aside className="w-full lg:w-[44%] xl:w-[45%] lg:max-w-[600px] flex-shrink-0 bg-[#F4F7FC] border-b lg:border-b-0 lg:border-r border-[#DDD6FE] p-3.5 sm:p-4 overflow-y-auto custom-scrollbar print:hidden space-y-3">
+        {/* LEFT SIDE: Ultra-Clean Focused AI Prompt / Paste Studio */}
+        <aside className="w-full lg:w-[42%] xl:w-[43%] lg:max-w-[560px] flex-shrink-0 bg-[#F4F7FC] border-b lg:border-b-0 lg:border-r border-[#DDD6FE] p-3.5 sm:p-4 overflow-y-auto custom-scrollbar print:hidden flex flex-col gap-3">
+          {/* Compact Active Setup Summary Chip -> Click to open Full-Screen Setup & Types Page */}
+          <button
+            type="button"
+            onClick={openSettingsPage}
+            className="w-full text-left rounded-2xl p-3 bg-gradient-to-r from-[#EDE9FE] via-[#F5F3FF] to-[#E0F2FE] border border-[#DDD6FE] hover:border-indigo-400 shadow-sm flex items-center justify-between gap-2 cursor-pointer transition-all group"
+          >
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-slate-800 truncate">
+                {examClass} • {examSubject} • {maxMarks} Marks
+              </div>
+              <div className="text-[11px] font-semibold text-indigo-700 truncate">
+                {selectedQuestionTypes.length} Question Types active • {sectionHeadingStyle === 'roman' ? 'SECTION - I, II, III' : sectionHeadingStyle === 'alpha' ? 'SECTION - A, B, C' : 'Custom Sections'}
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-xl bg-white text-[#5B21B6] border border-[#DDD6FE] text-[11px] font-extrabold shrink-0 group-hover:bg-[#5B21B6] group-hover:text-white transition-colors">
+              Configure →
+            </span>
+          </button>
+
           {/* Mode Switcher */}
           <div className="grid grid-cols-3 p-1 bg-white rounded-2xl border border-[#DDD6FE] shadow-sm">
             <button
@@ -1322,193 +2021,8 @@ export const NavodayaPaperGeneratorPage = () => {
             </button>
           </div>
 
-          {/* CARD 1: Class, Subject, Marks & 1-Click Preset Builders (Violet Pastel Gradient) */}
-          <div className="rounded-2xl p-3.5 bg-gradient-to-br from-[#EDE9FE] via-[#F5F3FF] to-white border border-[#DDD6FE] shadow-sm space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7C3AED] to-[#5B21B6] text-white flex items-center justify-center shadow-sm">
-                  <Sparkles className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-extrabold text-slate-800">Exam Setup &amp; Quick Build</h3>
-                  <p className="text-[10px] font-semibold text-violet-700">
-                    Choose class, subject, marks or launch 1-click AI
-                  </p>
-                </div>
-              </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/90 text-[#5B21B6] border border-[#DDD6FE]">
-                Fast AI
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <select
-                value={examClass}
-                onChange={(e) => {
-                  setExamClass(e.target.value);
-                  localStorage.setItem('qpg_exam_class', e.target.value);
-                }}
-                className="px-2.5 py-2 rounded-xl border border-violet-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-violet-500 shadow-sm"
-              >
-                {CLASS_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={examSubject}
-                onChange={(e) => {
-                  setExamSubject(e.target.value);
-                  localStorage.setItem('qpg_exam_subject', e.target.value);
-                }}
-                className="px-2.5 py-2 rounded-xl border border-violet-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-violet-500 shadow-sm"
-              >
-                {SUBJECT_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-
-              <div className="flex items-center rounded-xl border border-violet-200 bg-white px-2.5 py-1.5 shadow-sm">
-                <span className="text-[10px] font-extrabold text-violet-600 mr-1">Marks:</span>
-                <input
-                  type="text"
-                  value={maxMarks}
-                  onChange={(e) => {
-                    setMaxMarks(e.target.value);
-                    localStorage.setItem('qpg_max_marks', e.target.value);
-                  }}
-                  className="w-full bg-transparent text-xs font-extrabold text-indigo-800 focus:outline-none text-center"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                disabled={isGenerating}
-                onClick={() =>
-                  runParallelPaperBuilder({
-                    targetMarksOverride: '80',
-                    starterSections: BLUEPRINT_STARTERS[0].sections,
-                    starterExamName: BLUEPRINT_STARTERS[0].examName,
-                    starterTime: BLUEPRINT_STARTERS[0].time,
-                    starterInstructions: BLUEPRINT_STARTERS[0].instructions,
-                    promptOverride:
-                      aiPrompt ||
-                      `Generate a complete 80M ${examClass} ${examSubject} Board Exam Paper with MCQs, Assertion-Reason, Blanks, 2M, 4M (including SVG Diagrams), and 8M [OR] choices.`,
-                  })
-                }
-                className="py-2 px-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-[11px] font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
-              >
-                ⚡ 80M Board
-              </button>
-              <button
-                type="button"
-                disabled={isGenerating}
-                onClick={() =>
-                  runParallelPaperBuilder({
-                    targetMarksOverride: '100',
-                    starterSections: BLUEPRINT_STARTERS[1].sections,
-                    starterExamName: BLUEPRINT_STARTERS[1].examName,
-                    starterTime: BLUEPRINT_STARTERS[1].time,
-                    starterInstructions: BLUEPRINT_STARTERS[1].instructions,
-                    promptOverride:
-                      aiPrompt ||
-                      `Generate a complete 100M ${examClass} ${examSubject} Grand Test Paper covering all sections with SVG diagrams where needed.`,
-                  })
-                }
-                className="py-2 px-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white text-[11px] font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
-              >
-                ⚡ 100M Grand
-              </button>
-              <button
-                type="button"
-                disabled={isGenerating}
-                onClick={() =>
-                  runParallelPaperBuilder({
-                    targetMarksOverride: '50',
-                    starterSections: BLUEPRINT_STARTERS[2].sections,
-                    starterExamName: BLUEPRINT_STARTERS[2].examName,
-                    starterTime: BLUEPRINT_STARTERS[2].time,
-                    starterInstructions: BLUEPRINT_STARTERS[2].instructions,
-                    promptOverride:
-                      aiPrompt || `Generate a 50M ${examClass} ${examSubject} Unit Assessment Paper.`,
-                  })
-                }
-                className="py-2 px-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-[11px] font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
-              >
-                ⚡ 50M Unit
-              </button>
-            </div>
-          </div>
-
-          {/* CARD 2: Question Types & Quick Diagram / LaTeX Tools (Sky Pastel Gradient) */}
-          {commandMode === 'new' && (
-            <div className="rounded-2xl p-3.5 bg-gradient-to-br from-[#E0F2FE] via-[#F0F9FF] to-white border border-[#BAE6FD] shadow-sm space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white flex items-center justify-center shadow-sm">
-                    <Layers className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="text-xs font-extrabold text-slate-800">
-                    Question Types &amp; Tools
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => diagramInputRef.current?.click()}
-                    className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold flex items-center gap-1 cursor-pointer"
-                  >
-                    <ImagePlus className="w-3 h-3" />
-                    <span>+ Diagram</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCodeDraft(
-                        previewSource === 'latex'
-                          ? rawLatexFallback
-                          : sectionsToReadableLatex(sections),
-                      );
-                      setIsCodeModalOpen(true);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold flex items-center gap-1 cursor-pointer"
-                  >
-                    <Code2 className="w-3 h-3" />
-                    <span>LaTeX</span>
-                  </button>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {QUESTION_TYPE_PILLS.map((pill) => {
-                  const active = selectedQuestionTypes.includes(pill.id);
-                  return (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      onClick={() => toggleQuestionTypePill(pill.id)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
-                        active
-                          ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white border-transparent shadow-sm'
-                          : 'bg-white text-slate-600 border-sky-200 hover:bg-sky-50'
-                      }`}
-                    >
-                      {active ? '✓ ' : '+ '}
-                      {pill.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* CARD 3: Main AI Prompt / Upload / Paste Studio (Amber/Indigo Pastel Gradient) */}
-          <div className="rounded-2xl p-4 bg-gradient-to-br from-[#FFFBEB] via-white to-[#EEF2FF] border border-[#C7D2FE] shadow-sm space-y-3">
+          {/* Main Spacious AI Prompt / Upload / Paste Studio */}
+          <div className="flex-1 flex flex-col rounded-2xl p-4 bg-gradient-to-br from-[#FFFBEB] via-white to-[#EEF2FF] border border-[#C7D2FE] shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-sm">
@@ -1568,7 +2082,7 @@ export const NavodayaPaperGeneratorPage = () => {
             )}
 
             <textarea
-              rows={commandMode === 'paste' ? 12 : 6}
+              rows={commandMode === 'paste' ? 14 : 9}
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
               onPaste={handleCommandBarPaste}
@@ -1585,7 +2099,7 @@ export const NavodayaPaperGeneratorPage = () => {
                     ? `Example:\n"Make Section III questions more challenging" OR "Translate Section I to Telugu" OR "Add a triangle SVG question"`
                     : `Paste any copied exam paper text OR raw LaTeX code here — AI will automatically format every section cleanly onto the A4 sheet.`
               }
-              className="w-full rounded-xl border border-indigo-200 bg-white p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 leading-relaxed shadow-inner"
+              className="flex-1 min-h-[190px] w-full rounded-xl border border-indigo-200 bg-white p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 leading-relaxed shadow-inner resize-none"
             />
 
             <button
@@ -1626,7 +2140,7 @@ export const NavodayaPaperGeneratorPage = () => {
               <strong>Pin Diagram</strong>, or <strong>↻ Swap AI</strong>.
             </p>
             <p>
-              • Open <strong>Paper Design</strong> in the top header to adjust Fonts, Fit, Borders &amp; Section format.
+              • Open <strong>Setup, Types &amp; Settings</strong> in the top header to choose Class, Question Types, Fonts, Fit &amp; Borders.
             </p>
           </div>
         </aside>
@@ -2036,550 +2550,6 @@ export const NavodayaPaperGeneratorPage = () => {
                 </div>
                 {answerKeyText || 'Generate a paper with AI to auto-create the Answer Key.'}
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* FOCUSED PAPER DESIGN STUDIO MODAL (No Redundant School Settings — Syncs Automatically from Global Settings) */}
-      {isSettingsOpen && (
-        <div className="fixed inset-0 z-[200] bg-slate-500/25 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-white rounded-2xl border border-[#DDD6FE] w-full max-w-4xl h-[86vh] flex flex-col shadow-2xl overflow-hidden">
-            {/* Colorful Gradient Modal Header */}
-            <div className="px-6 py-4 border-b border-indigo-200 flex justify-between items-center bg-gradient-to-r from-[#5B21B6] via-[#4F46E5] to-[#2563EB] text-white flex-shrink-0">
-              <div>
-                <h2 className="font-extrabold text-base flex items-center gap-2">
-                  <Settings className="w-5 h-5" />
-                  <span>Paper Design &amp; Formatting Settings</span>
-                </h2>
-                <p className="text-xs text-indigo-100 mt-0.5">
-                  School Name &amp; Logo sync automatically from School Settings. Customize your exam paper style below.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(false)}
-                className="p-2 bg-white/15 hover:bg-white/25 rounded-xl cursor-pointer transition-colors"
-              >
-                <X className="w-5 h-5 text-white" />
-              </button>
-            </div>
-
-            {/* Tabbed Body */}
-            <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-              {/* Left Settings Navigation Rail */}
-              <div className="w-full md:w-56 bg-gradient-to-b from-[#F5F3FF] to-[#F8FAFC] border-b md:border-b-0 md:border-r border-[#DDD6FE] p-3 flex md:flex-col gap-1.5 overflow-x-auto flex-shrink-0">
-                {[
-                  { id: 'header' as SettingsTabId, label: 'Exam Header & Sections', icon: Building2 },
-                  { id: 'layout' as SettingsTabId, label: 'Layout, Borders & Fit', icon: Palette },
-                  { id: 'ai' as SettingsTabId, label: 'AI Engine Override', icon: Cpu },
-                ].map((tab) => {
-                  const Icon = tab.icon;
-                  const active = activeSettingsTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveSettingsTab(tab.id)}
-                      className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2.5 whitespace-nowrap transition-all cursor-pointer ${
-                        active
-                          ? 'bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] text-white shadow-md'
-                          : 'text-slate-600 hover:bg-white hover:text-indigo-700 border border-transparent hover:border-indigo-200'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 flex-shrink-0" />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-
-                <div className="hidden md:block mt-auto pt-4 border-t border-indigo-200/70">
-                  <button
-                    type="button"
-                    onClick={resetDesignDefaults}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-xs font-bold text-rose-700 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Reset to Defaults</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Right Settings Panel Content */}
-              <div className="flex-1 p-5 sm:p-6 overflow-y-auto custom-scrollbar space-y-5 bg-white">
-                {activeSettingsTab === 'header' && (
-                  <div className="space-y-5">
-                    <div className="rounded-2xl p-4 bg-gradient-to-br from-[#EDE9FE]/55 to-white border border-[#DDD6FE] grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-bold text-indigo-900 mb-1">
-                          Examination Title
-                        </label>
-                        <input
-                          type="text"
-                          value={examName}
-                          onChange={(e) => setExamName(e.target.value)}
-                          className="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-indigo-900 mb-1">
-                          Exam Date
-                        </label>
-                        <input
-                          type="text"
-                          value={examDate}
-                          onChange={(e) => setExamDate(e.target.value)}
-                          placeholder="DD/MM/YYYY"
-                          className="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-indigo-900 mb-1">
-                          Time Allowed
-                        </label>
-                        <input
-                          type="text"
-                          value={time}
-                          onChange={(e) => setTime(e.target.value)}
-                          placeholder="e.g. 3 Hours"
-                          className="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Section Naming Style Selector */}
-                    <div>
-                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
-                        Section Heading Format
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        {[
-                          {
-                            id: 'roman' as const,
-                            title: 'SECTION - I, II, III',
-                            desc: 'Clean Roman numerals (Simple view)',
-                          },
-                          {
-                            id: 'alpha' as const,
-                            title: 'SECTION - A, B, C',
-                            desc: 'Clean Alphabetical headings only',
-                          },
-                          {
-                            id: 'custom' as const,
-                            title: 'Custom Headings',
-                            desc: 'Keeps section titles as authored',
-                          },
-                        ].map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => setSectionHeadingStyle(opt.id)}
-                            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                              sectionHeadingStyle === opt.id
-                                ? 'border-indigo-500 bg-gradient-to-br from-indigo-50 to-violet-50 shadow-sm ring-1 ring-indigo-500'
-                                : 'border-slate-200 bg-slate-50/50 hover:bg-white'
-                            }`}
-                          >
-                            <div className="text-xs font-extrabold text-slate-800">{opt.title}</div>
-                            <div className="text-[11px] text-slate-500 mt-0.5">{opt.desc}</div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Header Elements Visibility */}
-                    <div className="bg-gradient-to-br from-sky-50/70 to-white rounded-2xl border border-sky-200 p-4 space-y-3">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-sky-800">
-                        Header &amp; Footer Visibility
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <label className="flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showHeader}
-                            onChange={(e) => setShowHeader(e.target.checked)}
-                            className="w-4 h-4 text-indigo-600 rounded"
-                          />
-                          <span>Show School &amp; Exam Header</span>
-                        </label>
-                        <label className="flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showCandidateBox}
-                            onChange={(e) => setShowCandidateBox(e.target.checked)}
-                            className="w-4 h-4 text-indigo-600 rounded"
-                          />
-                          <span>Show Candidate Roll No / Sec Box</span>
-                        </label>
-                        <label className="flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showInstructionsBox}
-                            onChange={(e) => setShowInstructionsBox(e.target.checked)}
-                            className="w-4 h-4 text-indigo-600 rounded"
-                          />
-                          <span>Show General Instructions Box</span>
-                        </label>
-                        <label className="flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showFooterMessage}
-                            onChange={(e) => setShowFooterMessage(e.target.checked)}
-                            className="w-4 h-4 text-indigo-600 rounded"
-                          />
-                          <span>Show Closing Paper Footer</span>
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          General Instructions (One per line)
-                        </label>
-                        <textarea
-                          value={instructions}
-                          onChange={(e) => setInstructions(e.target.value)}
-                          rows={3}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white p-3 text-xs sm:text-sm focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          Closing Footer Text
-                        </label>
-                        <input
-                          type="text"
-                          value={footerText}
-                          onChange={(e) => setFooterText(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3.5 py-2 text-sm focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {activeSettingsTab === 'layout' && (
-                  <div className="space-y-5">
-                    {/* Header Design Theme Cards */}
-                    <div>
-                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
-                        Paper Header Style
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        {[
-                          {
-                            id: 'boxed' as const,
-                            title: 'Academic Boxed',
-                            desc: 'Bordered board-exam header box',
-                          },
-                          {
-                            id: 'classic-rule' as const,
-                            title: 'Classic Rule',
-                            desc: 'Clean open header with bold rule',
-                          },
-                          {
-                            id: 'minimal' as const,
-                            title: 'Modern Minimal',
-                            desc: 'Light airy dividers for unit tests',
-                          },
-                        ].map((theme) => (
-                          <button
-                            key={theme.id}
-                            type="button"
-                            onClick={() => setAcademicThemeVariant(theme.id)}
-                            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                              academicThemeVariant === theme.id
-                                ? 'border-indigo-500 bg-gradient-to-br from-indigo-50 to-violet-50 shadow-sm ring-1 ring-indigo-500'
-                                : 'border-slate-200 bg-slate-50/50 hover:bg-white'
-                            }`}
-                          >
-                            <div className="text-xs font-extrabold text-slate-800">{theme.title}</div>
-                            <div className="text-[11px] text-slate-500 mt-0.5">{theme.desc}</div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Quick Page Density / Fit Presets */}
-                    <div>
-                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
-                        1-Click Page Fit Presets (Save Sheets)
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <button
-                          type="button"
-                          onClick={() => applyDensityMode('normal')}
-                          className={`p-3 rounded-2xl border text-left cursor-pointer transition-all ${
-                            currentDensity === 'normal'
-                              ? 'border-indigo-500 bg-indigo-50 text-indigo-900 shadow-sm'
-                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          <div className="text-xs font-extrabold">Standard Reading</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">11pt • Normal spacing</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => applyDensityMode('compact')}
-                          className={`p-3 rounded-2xl border text-left cursor-pointer transition-all ${
-                            currentDensity === 'compact'
-                              ? 'border-indigo-500 bg-indigo-50 text-indigo-900 shadow-sm'
-                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          <div className="text-xs font-extrabold">Compact Fit</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">10pt • Balanced fit</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => applyDensityMode('tight')}
-                          className={`p-3 rounded-2xl border text-left cursor-pointer transition-all ${
-                            currentDensity === 'tight'
-                              ? 'border-emerald-500 bg-emerald-50 text-emerald-900 shadow-sm'
-                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          <div className="text-xs font-extrabold">Tight Fit (Save Pages)</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">9pt • Max content/sheet</div>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Fine Typography & Margins Controls */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 rounded-2xl border border-slate-200 p-4">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">Font Style</label>
-                        <select
-                          value={fontFamilyPreset}
-                          onChange={(e) =>
-                            setFontFamilyPreset(e.target.value as 'schola' | 'times' | 'sans')
-                          }
-                          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
-                        >
-                          <option value="schola">Academic Book Serif (TeX Gyre Schola)</option>
-                          <option value="times">Classic Exam Serif (Times New Roman)</option>
-                          <option value="sans">Clean Modern Sans-Serif</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">Font Size</label>
-                        <select
-                          value={fontSize}
-                          onChange={(e) => setFontSize(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
-                        >
-                          <option value="xsmall">Tight Fit (9pt)</option>
-                          <option value="small">Small (10pt)</option>
-                          <option value="medium">Medium (11pt)</option>
-                          <option value="large">Large (12pt)</option>
-                          <option value="xlarge">Extra Large (14pt)</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">Question Spacing</label>
-                        <select
-                          value={questionSpacing}
-                          onChange={(e) => setQuestionSpacing(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
-                        >
-                          <option value="tight">Tight (Save Paper)</option>
-                          <option value="compact">Compact</option>
-                          <option value="normal">Normal</option>
-                          <option value="relaxed">Relaxed</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">A4 Side Margins</label>
-                        <select
-                          value={contentPaddingMm}
-                          onChange={(e) =>
-                            setContentPaddingMm(e.target.value as 'narrow' | 'standard' | 'wide')
-                          }
-                          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
-                        >
-                          <option value="narrow">Narrow (5.5mm)</option>
-                          <option value="standard">Standard (8mm)</option>
-                          <option value="wide">Wide (11.5mm)</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    {/* A4 Page Border & Diagonal Watermark */}
-                    <div className="bg-gradient-to-br from-amber-50/60 to-white rounded-2xl border border-amber-200 p-4 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-amber-900">
-                          A4 Page Border &amp; Watermark
-                        </span>
-                        <label className="inline-flex items-center gap-2 text-xs font-bold text-indigo-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showPageBorder}
-                            onChange={(e) => setShowPageBorder(e.target.checked)}
-                            className="w-4 h-4 text-indigo-600 rounded"
-                          />
-                          <span>Enable A4 Border</span>
-                        </label>
-                      </div>
-
-                      {showPageBorder && (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-amber-200/70">
-                          <select
-                            value={pageBorderStyle}
-                            onChange={(e) => setPageBorderStyle(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
-                          >
-                            <option value="solid">Solid Line</option>
-                            <option value="double">Double Frame</option>
-                            <option value="dashed">Dashed Line</option>
-                          </select>
-                          <select
-                            value={pageBorderThickness}
-                            onChange={(e) => setPageBorderThickness(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
-                          >
-                            <option value="thin">Thin (1px)</option>
-                            <option value="medium">Medium (2px)</option>
-                            <option value="thick">Thick (4px)</option>
-                          </select>
-                          <select
-                            value={pageBorderPadding}
-                            onChange={(e) => setPageBorderPadding(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
-                          >
-                            <option value="small">Close (4mm)</option>
-                            <option value="medium">Medium (8mm)</option>
-                            <option value="large">Wide (12mm)</option>
-                          </select>
-                        </div>
-                      )}
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <input
-                          type="text"
-                          value={watermarkText}
-                          onChange={(e) => setWatermarkText(e.target.value)}
-                          placeholder="Optional diagonal watermark text..."
-                          className="sm:col-span-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
-                        />
-                        <select
-                          value={String(watermarkOpacity)}
-                          onChange={(e) => setWatermarkOpacity(Number(e.target.value))}
-                          className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"
-                        >
-                          <option value="0.04">Watermark 4%</option>
-                          <option value="0.06">Watermark 6%</option>
-                          <option value="0.1">Watermark 10%</option>
-                          <option value="0.15">Watermark 15%</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={showPageGuides}
-                          onChange={(e) => setShowPageGuides(e.target.checked)}
-                          className="w-4 h-4 text-indigo-600 rounded"
-                        />
-                        <span>Show Page-Break Lines in Preview</span>
-                      </label>
-                      <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={hideQuestionMarksBadge}
-                          onChange={(e) => setHideQuestionMarksBadge(e.target.checked)}
-                          className="w-4 h-4 text-indigo-600 rounded"
-                        />
-                        <span>Hide per-question [Marks] badges</span>
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                {activeSettingsTab === 'ai' && (
-                  <div className="space-y-4">
-                    <div className="bg-gradient-to-br from-indigo-50/70 to-white rounded-2xl border border-indigo-200 p-4 space-y-3">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-800">
-                        Active AI Engine
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        {(['gemini', 'chatgpt', 'claude', 'deepseek'] as const).map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => {
-                              setActiveAiModel(m);
-                              localStorage.setItem('jy_active_ai_model', m);
-                            }}
-                            className={`py-2.5 px-3 rounded-xl border text-xs font-extrabold uppercase cursor-pointer transition-all ${
-                              activeAiModel === m
-                                ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
-                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                            }`}
-                          >
-                            {m}
-                          </button>
-                        ))}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          Optional {activeAiModel.toUpperCase()} API Key Override
-                        </label>
-                        <input
-                          type="password"
-                          value={
-                            activeAiModel === 'gemini'
-                              ? geminiApiKey
-                              : activeAiModel === 'chatgpt'
-                                ? chatgptApiKey
-                                : activeAiModel === 'claude'
-                                  ? claudeApiKey
-                                  : deepseekApiKey
-                          }
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            if (activeAiModel === 'gemini') {
-                              setGeminiApiKey(val);
-                              localStorage.setItem('jy_gemini_api_key', val);
-                            } else if (activeAiModel === 'chatgpt') {
-                              setChatgptApiKey(val);
-                              localStorage.setItem('jy_chatgpt_api_key', val);
-                            } else if (activeAiModel === 'claude') {
-                              setClaudeApiKey(val);
-                              localStorage.setItem('jy_claude_api_key', val);
-                            } else {
-                              setDeepseekApiKey(val);
-                              localStorage.setItem('jy_deepseek_api_key', val);
-                            }
-                          }}
-                          placeholder="Leave blank to use default server key"
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between flex-shrink-0">
-              <span className="text-[11px] font-semibold text-slate-500">
-                All paper styles update live in your A4 preview immediately.
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  persistAllDesignSettings();
-                  setIsSettingsOpen(false);
-                  toast.success('Paper design preferences saved!');
-                }}
-                className="px-5 py-2 bg-gradient-to-r from-[#5B21B6] to-[#4F46E5] text-white text-xs font-extrabold rounded-xl hover:from-[#4C1D95] hover:to-[#4338CA] shadow-sm cursor-pointer"
-              >
-                Done &amp; Save Preferences
-              </button>
             </div>
           </div>
         </div>
