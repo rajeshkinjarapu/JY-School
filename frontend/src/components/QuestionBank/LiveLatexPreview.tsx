@@ -288,18 +288,25 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             });
           }
 
-          if (parseMode === 'raw') {
+          if (parseMode === 'raw' || paperStyle === 'academic') {
             for (let i = 0; i < 3; i++) {
               textPart = textPart.replace(/\\textbf{([^{}]*)}/g, '<b>$1</b>');
               textPart = textPart.replace(/\\textit{([^{}]*)}/g, '<i>$1</i>');
+              textPart = textPart.replace(/\\emph{([^{}]*)}/g, '<i>$1</i>');
               textPart = textPart.replace(/\\underline{([^{}]*)}/g, '<u>$1</u>');
             }
-            textPart = textPart.replace(/\\section\*{([^{}]*)}/g, '<h2 class="text-2xl font-bold mt-6 mb-3">$1</h2>');
-            textPart = textPart.replace(/\\section{([^{}]*)}/g, '<h2 class="text-2xl font-bold mt-6 mb-3">$1</h2>');
-            textPart = textPart.replace(/\\subsection\*{([^{}]*)}/g, '<h3 class="text-xl font-bold mt-4 mb-2">$1</h3>');
-            textPart = textPart.replace(/\\subsection{([^{}]*)}/g, '<h3 class="text-xl font-bold mt-4 mb-2">$1</h3>');
-            textPart = textPart.replace(/\\begin{center}([\s\S]*?)\\end{center}/g, '<div class="text-center w-full flex justify-center">$1</div>');
-            textPart = textPart.replace(/\\newpage/g, '<div style="page-break-after: always" class="w-full h-8 border-b-2 border-dashed border-slate-300 my-4 print:border-0 print:h-0"></div>');
+            if (paperStyle === 'academic') {
+              textPart = textPart.replace(/\\hrule|\\hline/g, '<hr class="my-1.5 border-black/40"/>');
+              textPart = textPart.replace(/\\\\/g, '\n');
+            }
+            if (parseMode === 'raw') {
+              textPart = textPart.replace(/\\section\*{([^{}]*)}/g, '<h2 class="text-2xl font-bold mt-6 mb-3">$1</h2>');
+              textPart = textPart.replace(/\\section{([^{}]*)}/g, '<h2 class="text-2xl font-bold mt-6 mb-3">$1</h2>');
+              textPart = textPart.replace(/\\subsection\*{([^{}]*)}/g, '<h3 class="text-xl font-bold mt-4 mb-2">$1</h3>');
+              textPart = textPart.replace(/\\subsection{([^{}]*)}/g, '<h3 class="text-xl font-bold mt-4 mb-2">$1</h3>');
+              textPart = textPart.replace(/\\begin{center}([\s\S]*?)\\end{center}/g, '<div class="text-center w-full flex justify-center">$1</div>');
+              textPart = textPart.replace(/\\newpage/g, '<div style="page-break-after: always" class="w-full h-8 border-b-2 border-dashed border-slate-300 my-4 print:border-0 print:h-0"></div>');
+            }
           }
 
           // Support Academic Question Paper syntax safely outside KaTeX math blocks
@@ -311,8 +318,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             /(?:^|\n)\s*(?:\[OR\]|---\s*OR\s*---)\s*(?=\n|$)/gi,
             '\n<div class="text-center font-bold uppercase text-[9.5pt] my-1 tracking-widest">(OR)</div>\n'
           );
-          textPart = textPart.replace(/(^|\n)(Assertion\s*(?:\(A\))?:)/gi, '$1<strong>$2</strong>');
-          textPart = textPart.replace(/(^|\n)(Reason\s*(?:\(R\))?:)/gi, '$1<strong>$2</strong>');
+          textPart = textPart.replace(/(^|\n)\s*(Assertion\s*(?:\(A\))?:)/gi, '$1<strong>$2</strong>');
+          textPart = textPart.replace(/(^|\n)\s*(Reason\s*(?:\(R\))?:)/gi, '$1<strong>$2</strong>');
           // Render 3+ consecutive underscores as clean printable underline blanks
           textPart = textPart.replace(/_{3,}/g, '<span class="inline-block border-b border-black min-w-[68px] mx-0.5 align-baseline">&nbsp;</span>');
 
@@ -398,6 +405,106 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     return /(?:m|marks?)$/i.test(cleaned) ? `[${cleaned}]` : `[${cleaned}M]`;
   };
 
+  // Preprocess full LaTeX documents / pasted ChatGPT LaTeX code cleanly for academic mode
+  const preprocessLatexDocument = (raw: string): string => {
+    let s = raw.replace(/\r\n/g, '\n');
+    const looksLikeLatexDoc = /\\(?:documentclass|begin\{document\}|begin\{enumerate\}|begin\{itemize\}|section\*?|subsection\*?|item\b|begin\{tabular\}|begin\{center\}|hfill|underline\{\\hspace)/.test(s);
+    if (!looksLikeLatexDoc) {
+      // Also promote plain standalone "SECTION - A ..." lines into crisp academic banners when pasting plain full papers
+      s = s.replace(/^(SECTION\s*[-–:]\s*[^\n]+)$/gim, '\n\n[SECTION_HEADER:$1]\n\n');
+      return s;
+    }
+
+    // Strip LaTeX % comments (non-escaped)
+    s = s.replace(/(^|\n)\s*%[^\n]*/g, '$1');
+    s = s.replace(/([^\n\\])%[^\n]*/g, '$1');
+
+    // Discard preamble before \begin{document} if present
+    const docStart = s.indexOf('\\begin{document}');
+    if (docStart !== -1) {
+      s = s.slice(docStart + '\\begin{document}'.length);
+    }
+    s = s.replace(/\\end\{document\}[\s\S]*$/i, '');
+
+    // Strip harmless layout commands
+    s = s.replace(/\\(?:maketitle|noindent|centering|medskip|bigskip|smallskip|clearpage|newpage)\b/g, '');
+    s = s.replace(/\\(?:vspace|hspace|setlength|pagestyle|thispagestyle)\*?\{[^}]*\}(?:\{[^}]*\})?/g, '');
+    s = s.replace(/\\(?:begin|end)\{multicols\}(?:\{\d+\})?/g, '');
+
+    // Blanks & rules
+    s = s.replace(/\\underline\{\\hspace\*?\{[^}]*\}\}/g, '_____');
+    s = s.replace(/\\rule\{[^}]*\}\{[^}]*\}/g, '_____');
+
+    // Convert \hfill [X Marks] or \hfill (X M) into [MARKS:...]
+    s = s.replace(/\\hfill\s*(?:\[|\()([^\])]+)(?:\]|\))/g, ' [MARKS:$1]');
+    s = s.replace(/\\hfill/g, ' ');
+
+    // Convert \section*{...} / \subsection*{...} / centered SECTION headers
+    s = s.replace(/\\(?:sub)?section\*?\{([^}]*)\}/g, '\n\n[SECTION_HEADER:$1]\n\n');
+    s = s.replace(/\\begin\{center\}([\s\S]*?)\\end\{center\}/g, (_, inner) => {
+      const cleaned = inner.replace(/\\textbf\{([^}]*)\}/g, '$1').replace(/\\\\/g, ' ').trim();
+      return `\n\n[SECTION_HEADER:${cleaned}]\n\n`;
+    });
+
+    // Convert \begin{tabular}...\end{tabular} into pipe table rows ("A | B")
+    s = s.replace(/\\begin\{tabular\}\{[^}]*\}([\s\S]*?)\\end\{tabular\}/g, (_, body) => {
+      const rows = body
+        .replace(/\\hline|\\cline\{[^}]*\}/g, '')
+        .split(/\\\\|\n/)
+        .map((r: string) => r.trim())
+        .filter((r: string) => r.includes('&'))
+        .map((r: string) => r.split('&').map((c: string) => c.trim()).join(' | '));
+      return rows.length > 0 ? `\n${rows.join('\n')}\n` : '';
+    });
+
+    // Convert nested enumerate / itemize environments line-by-line
+    const lines = s.split('\n');
+    const outLines: string[] = [];
+    const envStack: { type: 'enum' | 'item'; count: number }[] = [];
+
+    for (const rawLine of lines) {
+      let line = rawLine;
+      if (/\\begin\{enumerate\}/.test(line)) {
+        envStack.push({ type: 'enum', count: 0 });
+        line = line.replace(/\\begin\{enumerate\}(?:\[[^\]]*\])?/g, '').trim();
+        if (!line) continue;
+      }
+      if (/\\begin\{itemize\}/.test(line)) {
+        envStack.push({ type: 'item', count: 0 });
+        line = line.replace(/\\begin\{itemize\}/g, '').trim();
+        if (!line) continue;
+      }
+      if (/\\end\{(?:enumerate|itemize)\}/.test(line)) {
+        envStack.pop();
+        line = line.replace(/\\end\{(?:enumerate|itemize)\}/g, '').trim();
+        if (!line) continue;
+      }
+
+      if (/\\item\b/.test(line)) {
+        const top = envStack[envStack.length - 1];
+        if (top) {
+          top.count += 1;
+          const depth = envStack.length;
+          if (top.type === 'enum') {
+            if (depth <= 1) {
+              line = line.replace(/\\item\b\s*/, `\n${top.count}. `);
+            } else {
+              const letter = String.fromCharCode(96 + top.count); // (a), (b), (c), (d)
+              line = line.replace(/\\item\b\s*/, `(${letter}) `);
+            }
+          } else {
+            line = line.replace(/\\item\b\s*/, '• ');
+          }
+        } else {
+          line = line.replace(/\\item\b\s*/, '• ');
+        }
+      }
+      outLines.push(line);
+    }
+
+    return outLines.join('\n');
+  };
+
   const parseTextToBlocks = (
     text: string,
     subject: string,
@@ -408,8 +515,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     // Regex to match option layout tags e.g. [2x2], [1x1], [1x4], [1x3], [vertical], [horizontal]
     const layoutTagRegex = /\[(?:LAYOUT:)?(1x4|1\*4|4cols?|1x3|1\*3|3cols?|horizontal|2x2|2\*2|2cols?|1x1|1\*1|4x1|4\*1|vertical|1col)\]/gi;
 
+    const preparedText = paperStyle === 'academic' ? preprocessLatexDocument(text) : text;
+
     // Normalize text blocks so that questions are ALWAYS separated cleanly and options never detach
-    let normalizedText = text.replace(/\r\n/g, '\n');
+    let normalizedText = preparedText.replace(/\r\n/g, '\n');
     // Ensure all options (A), (B), (C), (D) or (a), (b), (c), (d) are NEVER detached by double newlines
     normalizedText = normalizedText.replace(/(\n\s*)\n+(\s*\(?[A-Da-d][\)\.]\s+)/gi, '$1$2');
     // Ensure every question start (e.g. "\n2. ", "\n10. ", "\n18. ") is preceded by \n\n so questions are never accidentally merged
@@ -419,6 +528,27 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     for (let i = 0; i < rawBlocks.length; i += 2) {
       let block = rawBlocks[i];
       if (block.trim() === '') continue; // Skip pure whitespace blocks
+
+      const secHeaderMatch = block.trim().match(/^\[SECTION_HEADER:\s*([\s\S]+?)\]$/);
+      if (secHeaderMatch) {
+        let secTitle = secHeaderMatch[1].replace(/\\textbf\{([^}]*)\}/g, '$1').trim();
+        let secMarks = '';
+        const secMarksM = secTitle.match(/\[MARKS:\s*([^\]]+)\]/i);
+        if (secMarksM) {
+          secMarks = formatMarksLabel(secMarksM[1]) || '';
+          secTitle = secTitle.replace(/\[MARKS:\s*[^\]]+\]/gi, '').trim();
+        }
+        elements.push(
+          <div key={`${subject}-sechdr-${i}`} data-mcq-block="true" className="section-header w-full mt-3.5 mb-2 break-inside-avoid">
+            <div className="bg-slate-100 border-y-[1.5px] border-black px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="w-16 hidden sm:block" />
+              <h3 className="font-bold text-[11pt] uppercase tracking-wider flex-1 text-center">{secTitle}</h3>
+              <div className="text-right font-bold text-[9.5pt] whitespace-nowrap min-w-[64px]">{secMarks}</div>
+            </div>
+          </div>
+        );
+        continue;
+      }
 
       const separator = i + 1 < rawBlocks.length ? rawBlocks[i + 1] : '';
       const newlineCount = (separator.match(/\n/g) || []).length;
