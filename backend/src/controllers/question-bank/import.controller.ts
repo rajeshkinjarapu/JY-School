@@ -205,8 +205,35 @@ export const parseDocxWithGemini = async (req: Request, res: Response) => {
     const fileUri = uploadedFile.uri;
     if (!fileUri) throw new Error('File upload to Gemini failed — no URI returned.');
 
-    if (outputMode === 'academic-latex') {
-      const academicPrompt = `You are an expert Indian school exam paper typesetter. Read the ENTIRE uploaded Word document (.docx) carefully — preserve EVERY section, EVERY question (MCQs, Assertion-Reason, Fill in the Blanks with \\underline{\\hspace{2.5cm}}, Match the Following with tabular, 2M/4M/8M descriptive questions, internal [OR] choices, and mathematical equations in $...$ / $$...$$).
+    if (outputMode === 'academic-sections' || outputMode === 'academic-latex') {
+      const isSectionsMode = outputMode === 'academic-sections';
+      const academicPrompt = isSectionsMode
+        ? `You are an expert Indian school exam paper parser. Read the ENTIRE uploaded Word document (.docx) carefully — preserve EVERY section and EVERY question verbatim (fixing only math equations into $...$ / $$...$$ KaTeX LaTeX, options into (A)-(D), blanks into _____, tables into "Col A | Col B" pipe rows, internal choices with [OR], and marks badges as [MARKS:X]). Do NOT drop any question!
+
+Return ONLY raw JSON (no markdown fences) matching this exact object:
+{
+  "examName": "Extracted exam title or SCHOOL EXAMINATION",
+  "examSubject": "${subject || 'General'}",
+  "maxMarks": "Extracted total marks or 80",
+  "time": "Extracted duration or 3 Hours",
+  "instructions": "General instructions separated by newline",
+  "sections": [
+    {
+      "name": "SECTION - A (MULTIPLE CHOICE QUESTIONS)",
+      "sectionType": "MCQ | ASSERTION_REASON | FILL_BLANKS | MATCH | VSA_2M | SA_4M | LA_8M | DIAGRAM | MIXED",
+      "instructions": "Section instructions",
+      "marksPerQuestion": "1",
+      "totalQuestions": "count",
+      "attemptCount": "count",
+      "layout": "2-col or 1-col",
+      "numberingMode": "restart or continue",
+      "marksMode": "uniform",
+      "content": "All numbered questions of this section separated by blank lines"
+    }
+  ],
+  "answerKey": "Brief answer key if answers/solutions exist in the document"
+}`
+        : `You are an expert Indian school exam paper typesetter. Read the ENTIRE uploaded Word document (.docx) carefully — preserve EVERY section, EVERY question (MCQs, Assertion-Reason, Fill in the Blanks with \\underline{\\hspace{2.5cm}}, Match the Following with tabular, 2M/4M/8M descriptive questions, internal [OR] choices, and mathematical equations in $...$ / $$...$$).
 
 Return ONLY raw JSON (no markdown fences) matching this exact object:
 {
@@ -410,10 +437,100 @@ ${JSON.stringify(subjectContents)}
 };
 
 /**
+ * Shared provider invocation helper returning raw text from Gemini, ChatGPT, Claude, or DeepSeek.
+ */
+async function invokeAcademicLLM(params: {
+  provider: string;
+  apiKey?: string;
+  prompt: string;
+  imageBase64?: string;
+  imageMimeType?: string;
+  maxTokens?: number;
+}): Promise<string> {
+  const { provider, apiKey, prompt, imageBase64, imageMimeType, maxTokens = 16384 } = params;
+  const activeProvider = (provider || 'gemini').toLowerCase();
+
+  if (activeProvider === 'gemini') {
+    const activeKey = apiKey || process.env.GEMINI_API_KEY;
+    if (!activeKey) throw new Error('Gemini API key is missing');
+    const ai = new GoogleGenAI({ apiKey: activeKey });
+    const contents: any = imageBase64
+      ? [
+          { text: prompt },
+          { inlineData: { data: imageBase64, mimeType: imageMimeType || 'image/jpeg' } },
+        ]
+      : prompt;
+    const response = await generateGeminiContentWithFallback(ai, {
+      contents,
+      config: {
+        responseMimeType: 'application/json',
+        maxOutputTokens: maxTokens,
+      },
+    });
+    return response.text || '';
+  }
+
+  if (activeProvider === 'chatgpt') {
+    if (!apiKey) throw new Error('ChatGPT API key is required');
+    const response = await axios.post(
+      'https://api.openai.com/v1/chat/completions',
+      {
+        model: 'gpt-4o-mini',
+        max_tokens: Math.min(maxTokens, 16384),
+        response_format: { type: 'json_object' },
+        messages: [{ role: 'user', content: prompt }],
+      },
+      { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' } },
+    );
+    return response.data.choices[0].message.content || '';
+  }
+
+  if (activeProvider === 'claude') {
+    if (!apiKey) throw new Error('Claude API key is required');
+    const response = await axios.post(
+      'https://api.anthropic.com/v1/messages',
+      {
+        model: 'claude-3-haiku-20240307',
+        max_tokens: Math.min(maxTokens, 4096),
+        messages: [{ role: 'user', content: prompt }],
+      },
+      {
+        headers: {
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'Content-Type': 'application/json',
+        },
+      },
+    );
+    return response.data.content[0].text || '';
+  }
+
+  if (activeProvider === 'deepseek') {
+    if (!apiKey) throw new Error('DeepSeek API key is required');
+    const response = await axios.post(
+      'https://api.deepseek.com/chat/completions',
+      {
+        model: 'deepseek-chat',
+        max_tokens: Math.min(maxTokens, 8192),
+        messages: [{ role: 'user', content: prompt }],
+      },
+      { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' } },
+    );
+    return response.data.choices[0].message.content || '';
+  }
+
+  throw new Error(`Unsupported AI provider: ${activeProvider}`);
+}
+
+/**
  * generateAcademicPaperWithGemini
- * Generates a dynamic multi-section Academic / Board Question Paper (any marks, any section types:
- * MCQs, Assertion-Reason, Fill in the Blanks, Match, 2M, 4M, 8M with [OR] choices, Diagram notes)
- * plus a synchronized Marking Scheme / Answer Key.
+ * Unified fast endpoint supporting:
+ * - plan-blueprint: Fast ~1.5s section blueprint planning for parallel generation
+ * - active-section: Parallel section question generation (with printable SVG diagrams)
+ * - regenerate-question: Instant 1-question AI swap inside the A4 paper
+ * - ai-edit-paper: Conversational AI edits on existing paper sections
+ * - parse-pasted-paper: Converts pasted plain text, LaTeX, PDF, or photo into clean sections
+ * - generate-latex / auto-blueprint: Direct full-paper generation
  */
 export const generateAcademicPaperWithGemini = async (req: Request, res: Response) => {
   try {
@@ -425,26 +542,38 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
       mode = 'auto-blueprint',
       sectionsBlueprint = [],
       activeSection = null,
+      currentQuestion = '',
+      currentSections = [],
+      questionStartNumber = 1,
+      includeSvgDiagrams = true,
       provider = 'gemini',
       apiKey,
       imageBase64,
       imageMimeType,
     } = req.body;
 
-    if (!promptText && !imageBase64 && !Array.isArray(sectionsBlueprint)) {
+    if (!promptText && !imageBase64 && !Array.isArray(sectionsBlueprint) && !activeSection && !currentQuestion) {
       return res.status(400).json({ message: 'Prompt, blueprint, or image is required.' });
     }
 
+    const svgDiagramRule = includeSvgDiagrams
+      ? `\n9. Printable Vector SVG Diagrams: When a question asks about a geometry figure (triangle, circle, angle, tangent, coordinate graph), physics circuit/lens/ray diagram, bar/pie chart, or biology schematic, DO NOT write "[DIAGRAM_NOTE: ...]". Instead, generate a crisp BLACK-AND-WHITE printable inline SVG directly inside [SVG]...[/SVG] tags!
+   SVG rules:
+   - Strictly self-contained: <svg viewBox="0 0 260 150" width="230" height="132" xmlns="http://www.w3.org/2000/svg">...</svg>
+   - Use ONLY stroke="#000000", fill="none" (or light #f1f5f9 fill for shaded regions), stroke-width="1.6", and crisp <text font-size="11" font-family="serif" fill="#000000"> labels.
+   - NO <script>, NO external URLs, NO dark backgrounds. Keep SVG compact and single-line or clean inside [SVG]...[/SVG].`
+      : `\n9. Diagram questions: Include "[DIAGRAM_NOTE: Brief description of diagram]" where needed.`;
+
     const formattingRules = `CRITICAL FORMATTING SYNTAX FOR EVERY QUESTION:
 1. Math/Chemistry formulas: Always wrap inline math in $...$ and display equations in $$...$$ (valid KaTeX LaTeX).
-2. Number every question inside each section cleanly starting at "1. ", "2. ", etc. Leave a blank line between questions.
+2. Number every question inside each section cleanly starting at "${questionStartNumber}. ", "${Number(questionStartNumber) + 1}. ", etc. Leave a blank line between questions.
 3. MCQs: Put options on separate lines as:
    (A) option 1
    (B) option 2
    (C) option 3
    (D) option 4
 4. Assertion & Reason questions: Format strictly as:
-   1. Assertion (A): [statement]
+   ${questionStartNumber}. Assertion (A): [statement]
    Reason (R): [reason]
    (A) Both A and R are true and R is the correct explanation of A.
    (B) Both A and R are true but R is not the correct explanation of A.
@@ -456,15 +585,113 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
    (a) Item 1 | (i) Match 1
    (b) Item 2 | (ii) Match 2
 7. Descriptive 2M / 4M / 8M questions:
-   - End the question text (or sub-part) with [MARKS:2], [MARKS:4], or [MARKS:8] when marks vary or to clearly show marks.
+   - End the question text (or sub-part) with [MARKS:2], [MARKS:4], or [MARKS:8].
    - For internal choice questions (especially 4M or 8M), put "[OR]" on its own line between the (a) and (b) alternatives:
-     1. (a) Explain ... [MARKS:8]
+     ${questionStartNumber}. (a) Explain ... [MARKS:8]
      [OR]
-     (b) Describe ... [MARKS:8]
-8. Diagram / Map / Graph based questions: If a question requires a diagram that the teacher should draw/attach, include "[DIAGRAM_NOTE: Brief description of diagram to attach]" right inside the question block, followed by sub-questions (i), (ii), etc.`;
+     (b) Describe ... [MARKS:8]${svgDiagramRule}`;
 
-    const fullPaperSchemaPrompt = mode === 'generate-latex'
-      ? `You are an expert Indian School & Board Exam LaTeX Typesetter.
+    let fullPaperSchemaPrompt = '';
+    let maxTokens = 16384;
+
+    if (mode === 'plan-blueprint') {
+      maxTokens = 4096;
+      fullPaperSchemaPrompt = `You are an expert Indian School Examination Controller. Plan ONLY the section-wise Blueprint (do NOT write questions yet) for a ${totalMarks || '80'}-Mark question paper so sections can be generated in parallel.
+Subject: ${subject}
+Class: ${examClass || 'School Level'}
+Target Total Marks: ${totalMarks || '80'}
+Teacher Instruction / Topics / Requested Types:
+${promptText || `Balanced ${totalMarks || '80'}M academic examination paper.`}
+
+CRITICAL MATH CHECK: Sum of (attemptCount * marksPerQuestion) across ALL sections MUST EQUAL ${totalMarks || '80'} Marks!
+Keep total sections concise and realistic (typically 3 to 6 sections depending on total marks).
+Allowed sectionType values: "MCQ", "ASSERTION_REASON", "FILL_BLANKS", "MATCH", "VSA_2M", "SA_4M", "LA_8M", "DIAGRAM", "MIXED".
+Use layout "2-col" ONLY for compact MCQs; use "1-col" for all other section types.
+
+Return ONLY raw JSON (no markdown fences):
+{
+  "examName": "EXAMINATION TITLE",
+  "examClass": "${examClass || '10th Class'}",
+  "examSubject": "${subject || 'General'}",
+  "maxMarks": "${totalMarks || '80'}",
+  "time": "${Number(totalMarks) >= 75 ? '3 Hours' : Number(totalMarks) >= 40 ? '2 Hours' : '1 Hour'}",
+  "instructions": "All questions are compulsory unless internal choice is given.\\nMarks allotted to each question are indicated on the right.\\nDraw neat and labelled diagrams wherever necessary.",
+  "blueprint": [
+    {
+      "name": "SECTION - A (MULTIPLE CHOICE QUESTIONS)",
+      "sectionType": "MCQ",
+      "instructions": "Choose the correct option. Each question carries 1 Mark.",
+      "marksPerQuestion": "1",
+      "totalQuestions": "10",
+      "attemptCount": "10",
+      "layout": "2-col",
+      "numberingMode": "restart",
+      "marksMode": "uniform",
+      "focusTopics": "Specific chapters/topics or diagram focus for this section"
+    }
+  ]
+}`;
+    } else if (mode === 'active-section' && activeSection) {
+      maxTokens = 8192;
+      fullPaperSchemaPrompt = `You are an expert Indian School Exam Paper Setter. Generate ALL questions ONLY for the single section specified below.
+Subject: ${subject}
+Class: ${examClass || 'School Level'}
+Target Section Blueprint: ${JSON.stringify(activeSection)}
+Start Numbering At: ${questionStartNumber}
+Teacher Instructions / Syllabus / Source Text:
+${promptText || 'Generate standard exam questions matching the section type and marks.'}
+
+STRICT COMPLETENESS RULE: You MUST write EVERY SINGLE question requested in Target Section ("totalQuestions": ${activeSection.totalQuestions || '5'}), numbered cleanly starting at ${questionStartNumber}. NEVER stop early or write "etc."!
+
+${formattingRules}
+
+Return ONLY raw JSON (no markdown fences) matching this exact object:
+{
+  "content": "ALL numbered questions string for this section following all formatting rules above",
+  "answerKey": "Concise answer key / brief marking points for EVERY question in this section"
+}`;
+    } else if (mode === 'regenerate-question') {
+      maxTokens = 4096;
+      fullPaperSchemaPrompt = `You are an expert Indian School Exam Paper Setter. Replace ONLY the single question below with a brand-new, high-quality alternative question of the exact same marks, syllabus level, and question type.
+Subject: ${subject}
+Class: ${examClass || 'School Level'}
+Section Info: ${JSON.stringify(activeSection || {})}
+Current Question To Replace:
+${currentQuestion}
+
+Teacher Modification Request (if any):
+${promptText || 'Give a fresh alternative question of equal marks and good academic quality.'}
+
+${formattingRules}
+
+Return ONLY raw JSON (no markdown fences):
+{
+  "newQuestion": "Replacement single question block keeping the same question number and [MARKS:X] badge (include [SVG]...[/SVG] if diagram helps)",
+  "newAnswerKey": "1-line answer / marking scheme for this new question"
+}`;
+    } else if (mode === 'ai-edit-paper') {
+      maxTokens = 16384;
+      fullPaperSchemaPrompt = `You are an expert AI Question Paper Editor. The teacher wants to modify their existing question paper using natural language instructions.
+Subject: ${subject}
+Class: ${examClass || 'School Level'}
+Teacher Command:
+${promptText}
+
+Current Paper Sections JSON:
+${JSON.stringify(currentSections)}
+
+RULES:
+1. Apply ONLY the teacher's requested change cleanly across the affected section(s), preserving untouched questions verbatim.
+2. Follow all formatting rules ($...$, (A)-(D), _____, | match tables, [OR], [MARKS:X], and [SVG]...[/SVG] for printable black-and-white diagrams).
+
+Return ONLY raw JSON (no markdown fences):
+{
+  "sections": [ ...complete updated sections array preserving ids where unchanged... ],
+  "answerKey": "Updated complete concise answer key",
+  "summary": "Short 1-sentence summary of what was changed"
+}`;
+    } else if (mode === 'generate-latex') {
+      fullPaperSchemaPrompt = `You are an expert Indian School & Board Exam LaTeX Typesetter.
 Create a COMPLETE, publication-grade ${totalMarks || '80'}-Mark question paper in clean LaTeX code based on the teacher's prompt, copied text, or uploaded PDF/Image below.
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
@@ -495,32 +722,14 @@ Return ONLY raw JSON (no markdown fences):
   "instructions": "All questions are compulsory unless internal choice is given.\\nMarks allotted to each question are indicated on the right.\\nDraw neat and labelled diagrams wherever necessary.",
   "latexCode": "Full valid LaTeX document string here",
   "answerKey": "Concise Answer Key / Marking Scheme for all sections"
-}`
-      : mode === 'active-section' && activeSection
-      ? `You are an expert Indian School Exam Paper Setter. Generate ALL questions ONLY for the single section specified below.
-Subject: ${subject}
-Class: ${examClass || 'School Level'}
-Target Section: ${JSON.stringify(activeSection)}
-Teacher Instructions / Syllabus / Source Text:
-${promptText || 'Generate standard exam questions matching the section type and marks.'}
-
-STRICT COMPLETENESS RULE: You MUST write EVERY SINGLE question requested in Target Section ("totalQuestions": ${activeSection.totalQuestions || '5'}). NEVER stop at 2 sample questions or write "etc."!
-
-${formattingRules}
-
-Return ONLY raw JSON (no markdown fences) matching this exact object:
-{
-  "content": "ALL numbered questions string for this section following all formatting rules above",
-  "answerKey": "Concise answer key / brief key points for this section"
-}`
-      : mode === 'parse-pasted-paper'
-      ? `You are an expert exam parser. The teacher pasted a FULL raw question paper below (80M/100M/any marks).
-Preserve ALL questions verbatim (only fix formatting, math LaTeX $...$, options (A)-(D), [OR], ___ blanks, | match rows, and [MARKS:X]).
-Split them cleanly into their matching sections. Do NOT drop any question!
+}`;
+    } else if (mode === 'parse-pasted-paper') {
+      fullPaperSchemaPrompt = `You are an expert exam parser. The teacher pasted a FULL raw question paper, LaTeX source code, or uploaded a PDF/Image below.
+Preserve ALL questions verbatim (convert \\section*, \\begin{enumerate}, \\item, \\tabular, \\underline{\\hspace{...}}, \\hfill [Marks] and messy copied text into clean structured blocks with $...$ math, options (A)-(D), [OR], _____ blanks, | match rows, and [MARKS:X]). Do NOT drop ANY question!
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
 
-Raw Pasted Full Paper:
+Raw Input Content:
 ${promptText || ''}
 
 ${formattingRules}
@@ -548,8 +757,9 @@ Return ONLY raw JSON (no markdown fences) matching:
     }
   ],
   "answerKey": "Brief answer key if determinable"
-}`
-      : `You are an expert Indian School & Board Exam Paper Setter. Build a COMPLETE, ready-to-print multi-section question paper in ONE SHOT for ${totalMarks || '80'} Marks.
+}`;
+    } else {
+      fullPaperSchemaPrompt = `You are an expert Indian School & Board Exam Paper Setter. Build a COMPLETE, ready-to-print multi-section question paper in ONE SHOT for ${totalMarks || '80'} Marks.
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
 Target Total Marks: ${totalMarks || '80'}
@@ -594,74 +804,16 @@ Return ONLY raw JSON (no markdown fences) matching this exact structure:
   ],
   "answerKey": "SECTION - A: 1-(A), 2-(C)...\\nSECTION - B: 1. Key points..."
 }`;
-
-    let responseText = '';
-    const activeProvider = (provider || 'gemini').toLowerCase();
-
-    if (activeProvider === 'gemini') {
-      const activeKey = apiKey || process.env.GEMINI_API_KEY;
-      if (!activeKey) throw new Error('Gemini API key is missing');
-      const ai = new GoogleGenAI({ apiKey: activeKey });
-      const contents: any = imageBase64
-        ? [
-            { text: fullPaperSchemaPrompt },
-            { inlineData: { data: imageBase64, mimeType: imageMimeType || 'image/jpeg' } },
-          ]
-        : fullPaperSchemaPrompt;
-      const response = await generateGeminiContentWithFallback(ai, {
-        contents,
-        config: {
-          responseMimeType: 'application/json',
-          maxOutputTokens: 16384,
-        },
-      });
-      responseText = response.text || '';
-    } else if (activeProvider === 'chatgpt') {
-      if (!apiKey) throw new Error('ChatGPT API key is required');
-      const response = await axios.post(
-        'https://api.openai.com/v1/chat/completions',
-        {
-          model: 'gpt-4o-mini',
-          max_tokens: 8192,
-          response_format: { type: 'json_object' },
-          messages: [{ role: 'user', content: fullPaperSchemaPrompt }],
-        },
-        { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' } },
-      );
-      responseText = response.data.choices[0].message.content || '';
-    } else if (activeProvider === 'claude') {
-      if (!apiKey) throw new Error('Claude API key is required');
-      const response = await axios.post(
-        'https://api.anthropic.com/v1/messages',
-        {
-          model: 'claude-3-haiku-20240307',
-          max_tokens: 4096,
-          messages: [{ role: 'user', content: fullPaperSchemaPrompt }],
-        },
-        {
-          headers: {
-            'x-api-key': apiKey,
-            'anthropic-version': '2023-06-01',
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-      responseText = response.data.content[0].text || '';
-    } else if (activeProvider === 'deepseek') {
-      if (!apiKey) throw new Error('DeepSeek API key is required');
-      const response = await axios.post(
-        'https://api.deepseek.com/chat/completions',
-        {
-          model: 'deepseek-chat',
-          max_tokens: 8192,
-          messages: [{ role: 'user', content: fullPaperSchemaPrompt }],
-        },
-        { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' } },
-      );
-      responseText = response.data.choices[0].message.content || '';
-    } else {
-      throw new Error(`Unsupported AI provider: ${activeProvider}`);
     }
+
+    const responseText = await invokeAcademicLLM({
+      provider,
+      apiKey,
+      prompt: fullPaperSchemaPrompt,
+      imageBase64,
+      imageMimeType,
+      maxTokens,
+    });
 
     const cleaned = responseText.replace(/```json\n?|```/gi, '').trim();
     const parsed = JSON.parse(cleaned);

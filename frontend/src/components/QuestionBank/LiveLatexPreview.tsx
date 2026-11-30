@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 
@@ -56,6 +56,12 @@ export interface LiveLatexPreviewProps {
   pageBorderThickness?: string;
   pageBorderStyle?: string;
   paperStyle?: 'classic' | 'academic';
+  interactiveMode?: boolean;
+  showPageGuides?: boolean;
+  generatingSectionIds?: string[];
+  onEditQuestion?: (sectionId: string, rawBlockText: string) => void;
+  onRegenerateQuestion?: (sectionId: string, rawBlockText: string) => void;
+  onPageMetricsChange?: (pageCount: number, heightMm: number) => void;
 }
 
 export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
@@ -86,8 +92,61 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   pageBorderPadding = 'medium',
   pageBorderThickness = 'medium',
   pageBorderStyle = 'solid',
-  paperStyle = 'classic'
+  paperStyle = 'classic',
+  interactiveMode = false,
+  showPageGuides = false,
+  generatingSectionIds = [],
+  onEditQuestion,
+  onRegenerateQuestion,
+  onPageMetricsChange,
 }) => {
+  const paperRootRef = useRef<HTMLDivElement>(null);
+  const [pageBreakOffsetsPx, setPageBreakOffsetsPx] = useState<number[]>([]);
+  const onPageMetricsChangeRef = useRef(onPageMetricsChange);
+  onPageMetricsChangeRef.current = onPageMetricsChange;
+  const lastReportedMetricsRef = useRef<string>('');
+
+  useEffect(() => {
+    if (!showPageGuides && !onPageMetricsChangeRef.current) return;
+    const el = paperRootRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const widthPx = el.offsetWidth;
+      const heightPx = el.scrollHeight;
+      if (widthPx <= 0) return;
+      const pxPerMm = widthPx / 210;
+      const printablePageHeightPx = 277 * pxPerMm;
+      const count = Math.max(1, Math.ceil((heightPx - 14) / printablePageHeightPx));
+      const breaks: number[] = [];
+      for (let p = 1; p < count; p++) {
+        breaks.push(Math.round(p * printablePageHeightPx));
+      }
+      setPageBreakOffsetsPx((prev) =>
+        prev.length === breaks.length && prev.every((v, idx) => v === breaks[idx]) ? prev : breaks,
+      );
+      const heightMm = Math.round(heightPx / pxPerMm);
+      const sig = `${count}:${heightMm}`;
+      if (lastReportedMetricsRef.current !== sig) {
+        lastReportedMetricsRef.current = sig;
+        onPageMetricsChangeRef.current?.(count, heightMm);
+      }
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [
+    showPageGuides,
+    sections,
+    content,
+    fontSize,
+    questionSpacing,
+    examName,
+    instructions,
+    generatingSectionIds,
+  ]);
   // Helper to balance braces in math strings so KaTeX doesn't crash on bad AI output
   const balanceMath = (math: string) => {
     let m = math.trim();
@@ -116,6 +175,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
   const getFontSizeClass = () => {
     switch (fontSize) {
+      case 'xsmall': return 'text-[9pt]';
       case 'small': return 'text-[10pt]';
       case 'large': return 'text-[12pt]';
       case 'xlarge': return 'text-[14pt]';
@@ -125,6 +185,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
   const getSpacingClasses = () => {
     switch (questionSpacing) {
+      case 'tight': return 'leading-[1.15]';
       case 'compact': return 'leading-tight';
       case 'relaxed': return 'leading-normal';
       default: return 'leading-snug';
@@ -132,7 +193,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   };
 
   const getBlockGap = () =>
-    questionSpacing === 'compact' ? 0.1 : questionSpacing === 'relaxed' ? 0.7 : 0.3; // rem
+    questionSpacing === 'tight' ? 0.05 : questionSpacing === 'compact' ? 0.1 : questionSpacing === 'relaxed' ? 0.7 : 0.3; // rem
 
   const renderLatex = (text: string) => {
     try {
@@ -335,8 +396,47 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     }
   };
 
-  // Helper to render text that may contain a Match-the-Following pipe table ("Left | Right")
+  // Sanitize AI-generated SVG diagrams before rendering inline
+  const sanitizeSvg = (rawSvg: string): string => {
+    const match = rawSvg.match(/<svg[\s\S]*?<\/svg>/i);
+    if (!match) return '';
+    return match[0]
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+      .replace(/\son\w+\s*=\s*(['"])[\s\S]*?\1/gi, '')
+      .replace(/javascript:/gi, '');
+  };
+
+  // Helper to render text that may contain a Match-the-Following pipe table ("Left | Right") and/or inline [SVG]...[/SVG] diagrams
   const renderRichQuestionBody = (rawText: string) => {
+    const svgSplitRegex = /(\[SVG\][\s\S]*?\[\/SVG\])/gi;
+    if (svgSplitRegex.test(rawText)) {
+      const svgParts = rawText.split(svgSplitRegex);
+      return (
+        <>
+          {svgParts.map((part, pIdx) => {
+            const svgMatch = part.match(/^\[SVG\]([\s\S]*?)\[\/SVG\]$/i);
+            if (svgMatch) {
+              const safeSvg = sanitizeSvg(svgMatch[1]);
+              if (!safeSvg) return null;
+              return (
+                <div
+                  key={`svg-${pIdx}`}
+                  className="my-2 flex justify-center items-center bg-white border border-slate-200 rounded-md p-2 max-w-[280px] mx-auto print:border-0 print:p-0 break-inside-avoid"
+                  dangerouslySetInnerHTML={{ __html: safeSvg }}
+                />
+              );
+            }
+            if (!part.trim()) return null;
+            return <React.Fragment key={`svgtxt-${pIdx}`}>{renderRichQuestionBodyWithoutSvg(part)}</React.Fragment>;
+          })}
+        </>
+      );
+    }
+    return renderRichQuestionBodyWithoutSvg(rawText);
+  };
+
+  const renderRichQuestionBodyWithoutSvg = (rawText: string) => {
     const lines = rawText.split('\n');
     const hasPipeTable = lines.filter(l => /\S\s+\|\s+\S/.test(l)).length >= 2;
     if (!hasPipeTable) {
@@ -509,7 +609,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     text: string,
     subject: string,
     elements: JSX.Element[],
-    continueCounter?: { current: number }
+    continueCounter?: { current: number },
+    sectionId?: string
   ) => {
     if (!text || text.trim() === '') return;
     // Regex to match option layout tags e.g. [2x2], [1x1], [1x4], [1x3], [vertical], [horizontal]
@@ -526,7 +627,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     const rawBlocks = normalizedText.split(/(\n\n+)/);
 
     for (let i = 0; i < rawBlocks.length; i += 2) {
-      let block = paperStyle === 'academic' ? rawBlocks[i].trim() : rawBlocks[i];
+      const originalRawBlock = rawBlocks[i].trim();
+      let block = paperStyle === 'academic' ? originalRawBlock : rawBlocks[i];
       if (block.trim() === '') continue; // Skip pure whitespace blocks
 
       const secHeaderMatch = block.trim().match(/^\[SECTION_HEADER:\s*([\s\S]+?)\]$/);
@@ -824,8 +926,48 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         </React.Fragment>
       );
 
+      const capturedBlockText = originalRawBlock;
       elements.push(
-        <div key={`${subject}-block-${i}`} data-mcq-block="true" className="question-block w-full break-inside-avoid" style={{ marginBottom }}>
+        <div
+          key={`${subject}-block-${i}`}
+          data-mcq-block="true"
+          className={`question-block w-full break-inside-avoid relative ${
+            interactiveMode && sectionId
+              ? 'group rounded-md px-1 -mx-1 transition-all hover:bg-indigo-50/45 hover:ring-1 hover:ring-indigo-300/70'
+              : ''
+          }`}
+          style={{ marginBottom }}
+        >
+          {interactiveMode && sectionId && (
+            <div className="print:hidden opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2.5 right-1 z-20 flex items-center gap-1 bg-white/95 border border-indigo-200 shadow-sm rounded-full px-1.5 py-0.5 text-[9.5px] font-sans font-bold">
+              {onEditQuestion && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditQuestion(sectionId, capturedBlockText);
+                  }}
+                  className="px-2 py-0.5 rounded-full text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer"
+                  title="Edit this question directly"
+                >
+                  ✏️ Edit
+                </button>
+              )}
+              {onRegenerateQuestion && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRegenerateQuestion(sectionId, capturedBlockText);
+                  }}
+                  className="px-2 py-0.5 rounded-full text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                  title="Swap this question with AI"
+                >
+                  ↻ Swap AI
+                </button>
+              )}
+            </div>
+          )}
           {blockContent}
         </div>
       );
@@ -841,7 +983,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         const useContinue = section.numberingMode === 'continue';
         const sectionCounter = { current: useContinue ? runningCounter.current : 0 };
         const sectionBlocks: JSX.Element[] = [];
-        parseTextToBlocks(section.content, `section-${section.id}`, sectionBlocks, useContinue ? sectionCounter : undefined);
+        parseTextToBlocks(section.content, `section-${section.id}`, sectionBlocks, useContinue ? sectionCounter : undefined, section.id);
 
         if (useContinue) {
           runningCounter.current = sectionCounter.current;
@@ -904,6 +1046,16 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             )}
             <div className={sectionIsDouble ? 'mcq-section-double-column' : ''}>
               {sectionBlocks}
+              {generatingSectionIds.includes(section.id) && sectionBlocks.length === 0 && (
+                <div className="print:hidden my-2 space-y-2 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 animate-pulse">
+                  <div className="text-[10px] font-sans font-bold text-indigo-600 uppercase tracking-wider">
+                    ⚡ AI is writing {section.name}...
+                  </div>
+                  <div className="h-3 bg-indigo-100/80 rounded w-11/12" />
+                  <div className="h-3 bg-indigo-100/70 rounded w-4/5" />
+                  <div className="h-3 bg-indigo-100/60 rounded w-9/12" />
+                </div>
+              )}
             </div>
           </div>
         );
@@ -951,10 +1103,25 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
   return (
     <div
+      ref={paperRootRef}
       className="bg-white text-black shadow-2xl print:shadow-none mx-auto relative w-[210mm] min-h-[297mm] print:min-h-0 print:m-0"
       style={{ boxSizing: 'border-box', fontFamily: "'TeX Gyre Schola', 'TeXGyreSchola', serif, 'Mandali'" }}
       id="a4-preview-paper"
     >
+      {showPageGuides &&
+        pageBreakOffsetsPx.map((topPx, idx) => (
+          <div
+            key={`pg-guide-${idx}`}
+            style={{ top: `${topPx}px` }}
+            className="print:hidden pointer-events-none absolute left-0 right-0 z-40 flex items-center"
+          >
+            <div className="flex-1 border-t-2 border-dashed border-rose-400/75" />
+            <span className="px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-300 text-rose-700 text-[9px] font-sans font-extrabold uppercase tracking-wider shadow-sm">
+              Page {idx + 1} Ends · Page {idx + 2} Starts
+            </span>
+            <div className="flex-1 border-t-2 border-dashed border-rose-400/75" />
+          </div>
+        ))}
       {showPageBorder && (() => {
         const bp = pageBorderPadding === 'small' ? '4mm' : pageBorderPadding === 'medium' ? '8mm' : pageBorderPadding === 'large' ? '12mm' : '0mm';
         return (

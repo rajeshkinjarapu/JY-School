@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Next-Gen Full-Screen Direct A4 Question Paper Studio నిర్మాణం (November 30, 2026)
+- **యూజర్ అభ్యర్థన:** పాత స్ప్లిట్-స్క్రీన్ & కోడ్ ఎడిటర్ డిజైన్ స్థానంలో ప్రొఫెషనల్, వేగవంతమైన, అందమైన **Canva / ChatGPT Canvas** తరహా Question Paper Studio ను నిర్మించమని కోరారు.
+- **పూర్తి చేసిన మార్పులు ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితంగా ఉంచుతూ):**
+  1. **Parallel Multi-Section AI Pipeline & SVG Diagrams ([import.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/question-bank/import.controller.ts)):** `plan-blueprint`, `active-section` (Parallel Execution), `regenerate-question` (1-క్లిక్ Single Question Swap), `ai-edit-paper` (Conversational Edits), `parse-pasted-paper`, మరియు `.docx` కోసం `academic-sections` మోడ్లు + ప్రింట్-రెడీ నలుపు-తెలుపు `[SVG]...[/SVG]` డయాగ్రమ్స్ జతచేశాము (`invokeAcademicLLM` హెల్పర్‌తో).
+  2. **SVG Diagrams, Hover Edit/Swap & Live A4 Page Break Lines ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** `sanitizeSvg` తో inline `[SVG]...[/SVG]` రెండరింగ్, పేపర్ మీద ప్రశ్నపై హోవర్ చేసినప్పుడు `✏️ Edit` / `↻ Swap AI` బటన్లు (`print:hidden`), `ResizeObserver` ఆధారిత లైవ్ Page Break గైడ్‌లు, మరియు `xsmall`/`tight` పేజీ-ఫిట్ ఆప్షన్లు జతచేశాము.
+  3. **Zero-Clutter Light-Theme Full-Screen Studio ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):** స్ప్లిట్-స్క్రీన్ & కోడ్ బాక్స్ తొలగించి పూర్తి తెర మధ్యలో తెల్లని A4 పేపర్, పైన 1-Click Preset రిబ్బన్ (`80M`, `100M`, `50M`) + లైవ్ `Page Count` + `Normal / Compact Fit / Tight Fit`, మరియు కింద ఫ్లోటింగ్ Light-Theme Smart AI Command Bar (`Build New Paper`, `Edit Current Paper`, `Paste Text / LaTeX`, Word/PDF/Photo/Screenshot అటాచ్‌మెంట్) నిర్మించాము.
+  4. **తదుపరి:** VPS పై backend & frontend రీబిల్డ్ చేసి లైవ్‌లో పరీక్షించాలి (`ssh root@66.116.252.191`).
+
 ## చివరి సంభాషణ - AI LaTeX Code Generator & PDF/Word/Image Auto-Build (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** AI ద్వారా నేరుగా LaTeX కోడ్ జనరేట్ చేసే ఆప్షన్ కావాలని, అలాగే టెక్స్ట్ కాపీ చేసి పేస్ట్ చేసినా, PDF/Word అప్‌లోడ్ చేసినా, లేదా ఇమేజ్ పేస్ట్ చేసినా AI తో పేపర్ & కోడ్ బిల్డ్ అయ్యేలా ఉండాలని కోరారు (`[1 Mark]` లైన్ అలైన్‌మెంట్ స్క్రీన్‌షాట్‌తో సహా).
 - **చేసిన మార్పులు:**
