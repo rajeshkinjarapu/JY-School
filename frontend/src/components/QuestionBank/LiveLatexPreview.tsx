@@ -62,6 +62,19 @@ export interface LiveLatexPreviewProps {
   onEditQuestion?: (sectionId: string, rawBlockText: string) => void;
   onRegenerateQuestion?: (sectionId: string, rawBlockText: string) => void;
   onPageMetricsChange?: (pageCount: number, heightMm: number) => void;
+  schoolName?: string;
+  schoolSubtitle?: string;
+  schoolAddress?: string;
+  academicThemeVariant?: 'boxed' | 'classic-rule' | 'minimal';
+  fontFamilyPreset?: 'schola' | 'times' | 'sans';
+  contentPaddingMm?: 'narrow' | 'standard' | 'wide';
+  showCandidateBox?: boolean;
+  showInstructionsBox?: boolean;
+  showFooterMessage?: boolean;
+  footerText?: string;
+  watermarkText?: string;
+  watermarkOpacity?: number;
+  hideQuestionMarksBadge?: boolean;
 }
 
 export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
@@ -99,6 +112,19 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   onEditQuestion,
   onRegenerateQuestion,
   onPageMetricsChange,
+  schoolName = 'SRI VENKATESWARA JY SCHOOL',
+  schoolSubtitle = '(IIT-JEE/NEET Foundation – Olympiads)',
+  schoolAddress = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
+  academicThemeVariant = 'boxed',
+  fontFamilyPreset = 'schola',
+  contentPaddingMm = 'standard',
+  showCandidateBox = true,
+  showInstructionsBox = true,
+  showFooterMessage = true,
+  footerText = '*** ALL THE BEST ***',
+  watermarkText = '',
+  watermarkOpacity = 0.06,
+  hideQuestionMarksBadge = false,
 }) => {
   const paperRootRef = useRef<HTMLDivElement>(null);
   const [pageBreakOffsetsPx, setPageBreakOffsetsPx] = useState<number[]>([]);
@@ -499,7 +525,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   };
 
   const formatMarksLabel = (rawMarks?: string | null): string | null => {
-    if (!rawMarks) return null;
+    if (hideQuestionMarksBadge || !rawMarks) return null;
     const cleaned = rawMarks.trim();
     if (!cleaned) return null;
     return /(?:m|marks?)$/i.test(cleaned) ? `[${cleaned}]` : `[${cleaned}M]`;
@@ -1101,13 +1127,41 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     return elements;
   };
 
+  const resolvedFontFamily =
+    fontFamilyPreset === 'times'
+      ? "'Times New Roman', Georgia, serif, 'Mandali'"
+      : fontFamilyPreset === 'sans'
+        ? "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Mandali'"
+        : "'TeX Gyre Schola', 'TeXGyreSchola', serif, 'Mandali'";
+
+  const resolvedPaddingXClass =
+    contentPaddingMm === 'narrow'
+      ? 'px-[5.5mm]'
+      : contentPaddingMm === 'wide'
+        ? 'px-[11.5mm]'
+        : 'px-[8mm]';
+
   return (
     <div
       ref={paperRootRef}
-      className="bg-white text-black shadow-2xl print:shadow-none mx-auto relative w-[210mm] min-h-[297mm] print:min-h-0 print:m-0"
-      style={{ boxSizing: 'border-box', fontFamily: "'TeX Gyre Schola', 'TeXGyreSchola', serif, 'Mandali'" }}
+      className="bg-white text-black shadow-2xl print:shadow-none mx-auto relative w-[210mm] min-h-[297mm] print:min-h-0 print:m-0 overflow-hidden"
+      style={{ boxSizing: 'border-box', fontFamily: resolvedFontFamily }}
       id="a4-preview-paper"
     >
+      {watermarkText.trim() && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 z-10 flex items-center justify-center print:fixed"
+          style={{ opacity: Math.min(0.25, Math.max(0.02, watermarkOpacity)) }}
+        >
+          <div
+            className="text-4xl font-black uppercase tracking-[0.22em] text-black text-center whitespace-nowrap"
+            style={{ transform: 'rotate(-35deg)' }}
+          >
+            {watermarkText}
+          </div>
+        </div>
+      )}
       {showPageGuides &&
         pageBreakOffsetsPx.map((topPx, idx) => (
           <div
@@ -1221,12 +1275,25 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           column-fill: balance !important;
         }
       `}</style>
-      <div className="pt-3 pb-3 px-[8mm] lining-nums tabular-nums">
+      <div className={`pt-3 pb-3 ${resolvedPaddingXClass} lining-nums tabular-nums relative z-20`}>
 
         {/* Header Section */}
         {showHeader && paperStyle === 'academic' && (
-          <div data-mcq-block="true" className="paper-header mb-2.5 border-[1.5px] border-black rounded-md overflow-hidden break-inside-avoid">
-            <div className="grid grid-cols-[64px_1fr_108px] items-center gap-2 px-3 py-2 bg-white">
+          <div
+            data-mcq-block="true"
+            className={`paper-header mb-2.5 overflow-hidden break-inside-avoid ${
+              academicThemeVariant === 'classic-rule'
+                ? 'border-b-2 border-black pb-1.5'
+                : academicThemeVariant === 'minimal'
+                  ? 'border-b border-slate-300 pb-2'
+                  : 'border-[1.5px] border-black rounded-md'
+            }`}
+          >
+            <div
+              className={`grid items-center gap-2 px-3 py-2 bg-white ${
+                showCandidateBox ? 'grid-cols-[64px_1fr_108px]' : 'grid-cols-[64px_1fr_64px]'
+              }`}
+            >
               <div className="flex items-center justify-center">
                 <img
                   src={logoBase64 || '/logo.png'}
@@ -1236,25 +1303,39 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               </div>
               <div className="text-center min-w-0">
                 <h1 className="text-[1.24rem] font-extrabold uppercase tracking-wide leading-tight whitespace-nowrap">
-                  SRI VENKATESWARA JY SCHOOL
+                  {schoolName}
                 </h1>
-                <h2 className="text-[9.5pt] font-semibold mt-0.5">
-                  (IIT-JEE/NEET Foundation – Olympiads)
-                </h2>
-                <p className="text-[8.5pt] mt-0.5">
-                  Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta
-                </p>
+                {schoolSubtitle && (
+                  <h2 className="text-[9.5pt] font-semibold mt-0.5">
+                    {schoolSubtitle}
+                  </h2>
+                )}
+                {schoolAddress && (
+                  <p className="text-[8.5pt] mt-0.5">
+                    {schoolAddress}
+                  </p>
+                )}
               </div>
-              <div className="border border-slate-500 rounded px-2 py-1 text-[8pt] leading-snug bg-slate-50/70">
-                <div className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-center uppercase text-[7pt] tracking-wider">
-                  Candidate Info
+              {showCandidateBox ? (
+                <div className="border border-slate-500 rounded px-2 py-1 text-[8pt] leading-snug bg-slate-50/70">
+                  <div className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-center uppercase text-[7pt] tracking-wider">
+                    Candidate Info
+                  </div>
+                  <div>Roll No: ________</div>
+                  <div className="mt-1">Sec: ____</div>
                 </div>
-                <div>Roll No: ________</div>
-                <div className="mt-1">Sec: ____</div>
-              </div>
+              ) : (
+                <div />
+              )}
             </div>
 
-            <div className="bg-slate-100 border-y border-black py-1 text-center">
+            <div
+              className={`py-1 text-center ${
+                academicThemeVariant === 'boxed'
+                  ? 'bg-slate-100 border-y border-black'
+                  : 'border-t border-black/40'
+              }`}
+            >
               <h3 className="text-[11.5pt] font-extrabold uppercase tracking-wider">
                 {examName || 'EXAMINATION'}
               </h3>
@@ -1326,7 +1407,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         )}
 
         {/* Instructions Section */}
-        {showHeader && instructions.length > 0 && (
+        {showHeader && showInstructionsBox && instructions.length > 0 && (
           <div
             data-mcq-block="true"
             className={`paper-instructions mb-3 leading-snug break-inside-avoid ${
@@ -1349,9 +1430,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           {parseBlocks()}
         </div>
 
-        {paperStyle === 'academic' && (
+        {paperStyle === 'academic' && showFooterMessage && (
           <div className="mt-5 pt-2 border-t border-dashed border-black/60 text-center text-[9.5pt] font-bold tracking-widest uppercase break-inside-avoid">
-            *** ALL THE BEST ***
+            {footerText || '*** ALL THE BEST ***'}
           </div>
         )}
 
