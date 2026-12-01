@@ -1457,45 +1457,6 @@ export const ExamListPage: React.FC = () => {
 
         {!activeTab && (
           <div className="space-y-6 animate-fade-in">
-            {/* ERP Lifecycle Workflow Strip (Non-KPI interactive pipeline) */}
-            {isAdminOrTeacher && (
-              <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.12)] p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#5B21B6] to-[#7C3AED] text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-sm sm:text-base font-black text-[#1E1B4B]">Examination Management Workflow</h2>
-                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                      End-to-end ERP exam pipeline — from scheduling & hall tickets to marks entry & parent SMS alerts
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-black">
-                  {[
-                    { step: '1', text: 'Create Exam', tab: isAdmin ? 'examination' : '' },
-                    { step: '2', text: 'Papers', tab: 'question-papers' },
-                    { step: '3', text: 'Admit Cards', tab: 'admit-card' },
-                    { step: '4', text: 'Marks', tab: 'written-exam' },
-                    { step: '5', text: 'Results', tab: 'results' },
-                  ].map((s, idx) => (
-                    <React.Fragment key={s.step}>
-                      <button
-                        type="button"
-                        onClick={() => s.tab && selectTab(s.tab as any)}
-                        className="px-2.5 py-1.5 rounded-xl bg-[#F8FAFF] hover:bg-[#F2EDFF] text-[#1E1B4B] hover:text-[#5B21B6] border border-indigo-100 flex items-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <span className="w-4 h-4 rounded-full bg-[#5B21B6] text-white text-[9px] flex items-center justify-center font-black">{s.step}</span>
-                        {s.text}
-                      </button>
-                      {idx < 4 && <span className="text-slate-300 font-bold hidden sm:inline">→</span>}
-                    </React.Fragment>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* Unified Light Pastel ERP Modules Grid (Zero Black / Dark Cards) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
               {isAdmin && (
@@ -1651,72 +1612,6 @@ export const ExamListPage: React.FC = () => {
                 </>
               )}
             </div>
-
-            {/* Recent Examinations Quick Launcher Strip */}
-            {isAdminOrTeacher && exams.length > 0 && (
-              <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] p-5">
-                <div className="flex items-center justify-between gap-3 mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />
-                    <h3 className="text-sm font-black text-[#1E1B4B] uppercase tracking-wider">Recent Examinations Quick Access</h3>
-                  </div>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => selectTab('examination')}
-                      className="text-xs font-black text-[#5B21B6] hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      View All ({exams.length}) <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  {exams.slice(0, 3).map((ex) => (
-                    <div key={ex.id} className="p-4 rounded-2xl bg-[#F8FAFF] border border-indigo-100/90 hover:border-[#7C3AED]/50 transition-all flex flex-col justify-between gap-3">
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className="text-sm font-black text-[#1E1B4B] line-clamp-1">{ex.name}</h4>
-                          <span className="px-2 py-0.5 rounded-lg bg-white border border-indigo-100 text-[10px] font-black text-[#5B21B6] shrink-0">
-                            {(ex.classes || []).length} Classes
-                          </span>
-                        </div>
-                        <p className="text-[11px] font-bold text-slate-500 flex items-center gap-1 mt-1">
-                          <Calendar className="w-3 h-3 text-indigo-400" />
-                          {new Date(ex.examDate).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 pt-2 border-t border-indigo-100/60">
-                        <button
-                          type="button"
-                          onClick={() => { setSelectedWrittenExamId(ex.id); selectTab('written-exam'); }}
-                          className="flex-1 py-1.5 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-black transition-all flex items-center justify-center gap-1 cursor-pointer"
-                        >
-                          <Edit3 className="w-3 h-3" /> Marks
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => selectTab('results')}
-                          className="flex-1 py-1.5 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 text-[11px] font-black transition-all flex items-center justify-center gap-1 cursor-pointer"
-                        >
-                          <Award className="w-3 h-3" /> Results
-                        </button>
-                        {isAdmin && (
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(ex)}
-                            className="py-1.5 px-2.5 rounded-xl bg-white hover:bg-[#5B21B6] text-[#5B21B6] hover:text-white border border-indigo-200 text-[11px] font-black transition-all cursor-pointer"
-                            title="Configure Exam"
-                          >
-                            <Settings className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
 

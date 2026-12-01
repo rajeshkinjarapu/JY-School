@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Examination Hub (`/exams`): Workflow Box & Recent Exams Quick Access Removed (December 01, 2026)
+- **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్:** `/exams` (Examination Hub) పేజీలో పైన ఉన్న `Examination Management Workflow` బాక్స్ మరియు కింద ఉన్న `Recent Examinations Quick Access` సెక్షన్ అవసరం లేదని తొలగించమన్నారు.
+- **చేసిన మార్పులు ([ExamListPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamListPage.tsx#L1458-L1620)):**
+  1. `Examination Management Workflow` pipeline బాక్స్ బ్లాక్‌ను పూర్తిగా తొలగించాము.
+  2. `Recent Examinations Quick Access` స్ట్రిప్ బ్లాక్‌ను పూర్తిగా తొలగించాము — ఇప్పుడు పేజీలో కేవలం క్లీన్ లైట్-థీమ్ మాడ్యూల్ కార్డులు మాత్రమే కనిపిస్తాయి.
+
 ## చివరి సంభాషణ - Today's / Daily Fee Collection with Student Details & Class Teacher Implemented (December 01, 2026)
 - **యూజర్ అభ్యర్థన:** ఈరోజు (లేదా ఎంచుకున్న తేదీలో) పే చేసిన ఫీజు పేమెంట్లు **విద్యార్థి వివరాలతో పాటు సంబంధిత Class Teacher వివరాలతో** ఒకే రిపోర్ట్‌లో రావాలని కోరారు (`ok start`).
 - **చేసిన పూర్తి మార్పులు:**
