@@ -371,13 +371,12 @@ export const TransportDashboard: React.FC = () => {
                         <div className="flex items-center gap-2.5">
                           <div className="w-24 h-2 bg-slate-200 rounded-full overflow-hidden">
                             <div
-                              className={`h-full rounded-full ${
-                                bus.overloaded
-                                  ? 'bg-rose-600'
-                                  : bus.occupancyPct >= 80
+                              className={`h-full rounded-full ${bus.overloaded
+                                ? 'bg-rose-600'
+                                : bus.occupancyPct >= 80
                                   ? 'bg-amber-500'
                                   : 'bg-emerald-500'
-                              }`}
+                                }`}
                               style={{ width: `${Math.min(100, bus.occupancyPct || 0)}%` }}
                             />
                           </div>

@@ -132,6 +132,7 @@ interface PaperDesignTemplate {
   questionSpacing: string;
   contentPaddingMm: 'narrow' | 'standard' | 'wide';
   sectionHeadingStyle: 'roman' | 'alpha' | 'custom';
+  showSectionHeadings?: boolean;
   sectionHeaderBoxed: boolean;
   showSectionMarks: boolean;
   sectionInstructionRoman: boolean;
@@ -293,6 +294,9 @@ export const NavodayaPaperGeneratorPage = () => {
     () =>
       (localStorage.getItem('qpg_section_heading_style_v2') as 'roman' | 'alpha' | 'custom') ||
       'alpha',
+  );
+  const [showSectionHeadings, setShowSectionHeadings] = useState<boolean>(
+    () => localStorage.getItem('qpg_show_section_headings') !== 'false',
   );
   const [sectionHeaderBoxed, setSectionHeaderBoxed] = useState<boolean>(
     () => localStorage.getItem('qpg_section_header_boxed') === 'true',
@@ -561,6 +565,7 @@ export const NavodayaPaperGeneratorPage = () => {
     localStorage.setItem('qpg_watermark_opacity', String(watermarkOpacity));
     localStorage.setItem('qpg_show_page_guides', String(showPageGuides));
     localStorage.setItem('qpg_section_heading_style_v2', sectionHeadingStyle);
+    localStorage.setItem('qpg_show_section_headings', String(showSectionHeadings));
     localStorage.setItem('qpg_section_header_boxed', String(sectionHeaderBoxed));
     localStorage.setItem('qpg_show_section_marks', String(showSectionMarks));
     localStorage.setItem('qpg_section_instr_roman', String(sectionInstructionRoman));
@@ -585,6 +590,8 @@ export const NavodayaPaperGeneratorPage = () => {
     setContentPaddingMm('standard');
     setShowHeader(true);
     setSectionHeadingStyle('alpha');
+    setShowSectionHeadings(true);
+    localStorage.setItem('qpg_show_section_headings', 'true');
     setSectionHeaderBoxed(false);
     setShowSectionMarks(false);
     setSectionInstructionRoman(true);
@@ -667,6 +674,7 @@ export const NavodayaPaperGeneratorPage = () => {
             if (Number(parsed.designVersion || 1) >= 2) {
               if (typeof parsed.hideQuestionMarksBadge === 'boolean') setHideQuestionMarksBadge(parsed.hideQuestionMarksBadge);
               if (parsed.sectionHeadingStyle) setSectionHeadingStyle(parsed.sectionHeadingStyle);
+              if (typeof parsed.showSectionHeadings === 'boolean') setShowSectionHeadings(parsed.showSectionHeadings);
               if (typeof parsed.sectionHeaderBoxed === 'boolean') setSectionHeaderBoxed(parsed.sectionHeaderBoxed);
               if (typeof parsed.showSectionMarks === 'boolean') setShowSectionMarks(parsed.showSectionMarks);
               if (typeof parsed.sectionInstructionRoman === 'boolean') setSectionInstructionRoman(parsed.sectionInstructionRoman);
@@ -771,6 +779,7 @@ export const NavodayaPaperGeneratorPage = () => {
       questionSpacing,
       contentPaddingMm,
       sectionHeadingStyle,
+      showSectionHeadings,
       sectionHeaderBoxed,
       showSectionMarks,
       sectionInstructionRoman,
@@ -853,6 +862,7 @@ export const NavodayaPaperGeneratorPage = () => {
       questionSpacing: parsed.questionSpacing || questionSpacing,
       contentPaddingMm: parsed.contentPaddingMm || contentPaddingMm,
       sectionHeadingStyle: parsed.sectionHeadingStyle || sectionHeadingStyle,
+      showSectionHeadings: typeof parsed.showSectionHeadings === 'boolean' ? parsed.showSectionHeadings : showSectionHeadings,
       sectionHeaderBoxed: typeof parsed.sectionHeaderBoxed === 'boolean' ? parsed.sectionHeaderBoxed : sectionHeaderBoxed,
       showSectionMarks: typeof parsed.showSectionMarks === 'boolean' ? parsed.showSectionMarks : showSectionMarks,
       sectionInstructionRoman: typeof parsed.sectionInstructionRoman === 'boolean' ? parsed.sectionInstructionRoman : sectionInstructionRoman,
@@ -905,6 +915,7 @@ export const NavodayaPaperGeneratorPage = () => {
     setQuestionSpacing(tpl.questionSpacing || 'normal');
     setContentPaddingMm(tpl.contentPaddingMm || 'standard');
     setSectionHeadingStyle(tpl.sectionHeadingStyle || 'alpha');
+    setShowSectionHeadings(tpl.showSectionHeadings !== false);
     setSectionHeaderBoxed(Boolean(tpl.sectionHeaderBoxed));
     setShowSectionMarks(Boolean(tpl.showSectionMarks));
     setSectionInstructionRoman(tpl.sectionInstructionRoman !== false);
@@ -1855,6 +1866,7 @@ export const NavodayaPaperGeneratorPage = () => {
       watermarkText,
       watermarkOpacity,
       sectionHeadingStyle,
+      showSectionHeadings,
       sectionHeaderBoxed,
       showSectionMarks,
       sectionInstructionRoman,
@@ -2745,7 +2757,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
                     Section Heading Format
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {[
                       { id: 'alpha' as const, label: 'SECTION - A', sub: 'Letters' },
                       { id: 'roman' as const, label: 'SECTION - I', sub: 'Roman' },
@@ -2754,23 +2766,48 @@ export const NavodayaPaperGeneratorPage = () => {
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => setSectionHeadingStyle(opt.id)}
-                        className={`p-2.5 rounded-xl border text-center cursor-pointer transition-all ${
-                          sectionHeadingStyle === opt.id
+                        onClick={() => {
+                          setShowSectionHeadings(true);
+                          localStorage.setItem('qpg_show_section_headings', 'true');
+                          setSectionHeadingStyle(opt.id);
+                        }}
+                        className={`p-2 rounded-xl border text-center cursor-pointer transition-all ${
+                          showSectionHeadings && sectionHeadingStyle === opt.id
                             ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white border-transparent shadow-md'
                             : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50/50'
                         }`}
                       >
-                        <div className="text-[11px] font-extrabold">{opt.label}</div>
+                        <div className="text-[10.5px] font-extrabold">{opt.label}</div>
                         <div
-                          className={`text-[10px] mt-0.5 ${
-                            sectionHeadingStyle === opt.id ? 'text-indigo-100' : 'text-slate-400'
+                          className={`text-[9.5px] mt-0.5 ${
+                            showSectionHeadings && sectionHeadingStyle === opt.id ? 'text-indigo-100' : 'text-slate-400'
                           }`}
                         >
                           {opt.sub}
                         </div>
                       </button>
                     ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowSectionHeadings(false);
+                        localStorage.setItem('qpg_show_section_headings', 'false');
+                      }}
+                      className={`p-2 rounded-xl border text-center cursor-pointer transition-all ${
+                        !showSectionHeadings
+                          ? 'bg-gradient-to-br from-rose-600 to-pink-600 text-white border-transparent shadow-md'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-rose-50/50'
+                      }`}
+                    >
+                      <div className="text-[10.5px] font-extrabold">No Sections</div>
+                      <div
+                        className={`text-[9.5px] mt-0.5 ${
+                          !showSectionHeadings ? 'text-rose-100' : 'text-slate-400'
+                        }`}
+                      >
+                        Hide Titles
+                      </div>
+                    </button>
                   </div>
                 </div>
 
@@ -3196,6 +3233,18 @@ export const NavodayaPaperGeneratorPage = () => {
                 <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 cursor-pointer shadow-sm transition-colors">
                   <input
                     type="checkbox"
+                    checked={showSectionHeadings}
+                    onChange={(e) => {
+                      setShowSectionHeadings(e.target.checked);
+                      localStorage.setItem('qpg_show_section_headings', String(e.target.checked));
+                    }}
+                    className="w-4 h-4 text-indigo-600 rounded"
+                  />
+                  <span>Show Section Headings (SECTION - A, B...)</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 cursor-pointer shadow-sm transition-colors">
+                  <input
+                    type="checkbox"
                     checked={showSectionMarks}
                     onChange={(e) => setShowSectionMarks(e.target.checked)}
                     className="w-4 h-4 text-indigo-600 rounded"
@@ -3479,10 +3528,17 @@ export const NavodayaPaperGeneratorPage = () => {
           >
             <div className="min-w-0">
               <div className="text-xs font-extrabold text-slate-800 truncate">
-                {examClass} • {examSubject} • {maxMarks} Marks
+                {examClass} • {examSubject} • {computedTotalMarks || maxMarks} Marks
               </div>
               <div className="text-[11px] font-semibold text-indigo-700 truncate">
-                {paperLanguage} • {selectedQuestionTypes.length} Types • {sectionHeadingStyle === 'roman' ? 'SECTION - I, II, III' : sectionHeadingStyle === 'alpha' ? 'SECTION - A, B, C' : 'Custom Sections'}
+                {paperLanguage} • {selectedQuestionTypes.length} Types •{' '}
+                {!showSectionHeadings
+                  ? 'Section Headings Hidden'
+                  : sectionHeadingStyle === 'roman'
+                    ? 'SECTION - I, II, III'
+                    : sectionHeadingStyle === 'alpha'
+                      ? 'SECTION - A, B, C'
+                      : 'Custom Sections'}
               </div>
             </div>
             <span className="px-2.5 py-1 rounded-xl bg-white text-[#5B21B6] border border-[#DDD6FE] text-[11px] font-extrabold shrink-0 group-hover:bg-[#5B21B6] group-hover:text-white transition-colors">
@@ -3736,13 +3792,16 @@ export const NavodayaPaperGeneratorPage = () => {
                       .split(/\n{2,}/)
                       .map((b) => b.trim())
                       .filter((b) => /^\d+\.\s+/.test(b)).length;
+                    const secM =
+                      Number(sec.attemptCount || sec.totalQuestions || 0) *
+                      Number(sec.marksPerQuestion || 0);
                     return (
                       <span
                         key={sec.id}
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-sky-200 text-[10px] font-extrabold text-sky-800"
                       >
                         <span>
-                          {secLetter} ({qCount}Q)
+                          {secLetter} ({qCount}Q{secM > 0 ? ` · ${secM}M` : ''})
                         </span>
                         <button
                           type="button"
@@ -3906,11 +3965,31 @@ export const NavodayaPaperGeneratorPage = () => {
         <main className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#EEF2F7] print:bg-white print:overflow-visible print:block">
           {/* Fixed non-overlapping Preview Bar (sits above scroll container) */}
           <div className="flex-shrink-0 z-20 bg-gradient-to-r from-[#EEF2FF] via-white to-[#ECFDF5] border-b border-indigo-200/80 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 print:hidden">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-indigo-600" />
-              Live A4 Print Preview ({pageCount} {pageCount === 1 ? 'Page' : 'Pages'} • {sheetCount}{' '}
-              {sheetCount === 1 ? 'Sheet' : 'Sheets'})
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                Live A4 Print Preview ({pageCount} {pageCount === 1 ? 'Page' : 'Pages'} • {sheetCount}{' '}
+                {sheetCount === 1 ? 'Sheet' : 'Sheets'})
+              </span>
+              {previewSource === 'ai-sections' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextVal = !showSectionHeadings;
+                    setShowSectionHeadings(nextVal);
+                    localStorage.setItem('qpg_show_section_headings', String(nextVal));
+                  }}
+                  className={`px-2.5 py-0.5 rounded-lg text-[10.5px] font-extrabold border cursor-pointer transition-all ${
+                    showSectionHeadings
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                      : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                  }`}
+                  title="Show or hide SECTION - A, B, C headings on paper"
+                >
+                  {showSectionHeadings ? 'Sections: ON' : 'Sections: OFF'}
+                </button>
+              )}
+            </div>
 
             <div className="flex items-center gap-1 bg-white border border-indigo-100 shadow-sm rounded-xl px-1.5 py-0.5">
               <button
@@ -4037,6 +4116,7 @@ export const NavodayaPaperGeneratorPage = () => {
                   watermarkOpacity={watermarkOpacity}
                   previewScale={previewZoom}
                   sectionHeadingStyle={sectionHeadingStyle}
+                  showSectionHeadings={showSectionHeadings}
                   sectionHeaderBoxed={sectionHeaderBoxed}
                   showSectionMarks={showSectionMarks}
                   sectionInstructionRoman={sectionInstructionRoman}

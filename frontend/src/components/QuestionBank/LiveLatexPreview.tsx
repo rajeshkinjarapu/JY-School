@@ -92,6 +92,7 @@ export interface LiveLatexPreviewProps {
   hideQuestionMarksBadge?: boolean;
   previewScale?: number;
   sectionHeadingStyle?: 'roman' | 'alpha' | 'custom';
+  showSectionHeadings?: boolean;
   sectionHeaderBoxed?: boolean;
   showSectionMarks?: boolean;
   sectionInstructionRoman?: boolean;
@@ -154,6 +155,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   hideQuestionMarksBadge,
   previewScale = 1,
   sectionHeadingStyle = 'alpha',
+  showSectionHeadings = true,
   sectionHeaderBoxed = false,
   showSectionMarks = false,
   sectionInstructionRoman = true,
@@ -1184,9 +1186,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 : strippedTitle;
 
         const cleanSectionInstr = (section.instructions || '')
-          .replace(/^\s*(?:Note\s*:\s*)+/i, '')
-          .replace(/^\s*(?:\([ivx]+\)|[IVX]+\.)\s+/i, '')
+          .replace(/^(?:\s*(?:Note\s*:\s*|[IVXLCDM]+\.\s*|\([ivxlcdm]+\)\s*))+/i, '')
           .trim();
+
+        const showMarksOnRomanRow = (!showSectionHeadings || !showSectionMarks) && Boolean(marksText);
+        const hasRomanOrInstrBlock = Boolean(
+          cleanSectionInstr || (sectionInstructionRoman && (marksText || showSectionHeadings || section.content))
+        );
 
         elements.push(
           <div key={`section-wrap-${section.id}`} className="w-full mb-3.5">
@@ -1207,72 +1213,111 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                     ✏️ Edit Section / Marks
                   </button>
                 )}
-                {sectionHeaderBoxed ? (
-                  <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">
-                    <div className="w-20 hidden sm:block" />
-                    <h3
-                      className={`font-bold uppercase flex-1 text-center ${
-                        hasIndicScript(displaySectionTitle) ? 'tracking-normal' : 'tracking-widest'
-                      }`}
-                      style={{ fontSize: `${sectionHeadingPt}pt` }}
-                    >
-                      {displaySectionTitle}
-                    </h3>
-                    <div
-                      className="text-right font-bold whitespace-nowrap min-w-[80px]"
-                      style={{ fontSize: `${sectionInstrPt}pt` }}
-                    >
-                      {showSectionMarks && marksText ? marksText : ''}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center gap-2 relative">
-                    <h3
-                      className={`inline-block font-bold uppercase underline underline-offset-4 decoration-2 text-center ${
-                        hasIndicScript(displaySectionTitle) ? 'tracking-normal' : 'tracking-wider'
-                      }`}
-                      style={{ fontSize: `${sectionHeadingPt}pt` }}
-                    >
-                      {displaySectionTitle}
-                    </h3>
-                    {showSectionMarks && marksText && (
-                      <span
-                        className="font-bold whitespace-nowrap absolute right-0"
+                {showSectionHeadings && (
+                  sectionHeaderBoxed ? (
+                    <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">
+                      <div className="w-20 hidden sm:block" />
+                      <h3
+                        className={`font-bold uppercase flex-1 text-center ${
+                          hasIndicScript(displaySectionTitle) ? 'tracking-normal' : 'tracking-widest'
+                        }`}
+                        style={{ fontSize: `${sectionHeadingPt}pt` }}
+                      >
+                        {displaySectionTitle}
+                      </h3>
+                      <div
+                        className="text-right font-bold whitespace-nowrap min-w-[80px]"
                         style={{ fontSize: `${sectionInstrPt}pt` }}
                       >
-                        {marksText}
-                      </span>
-                    )}
-                  </div>
+                        {showSectionMarks && marksText ? marksText : ''}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center gap-2 relative">
+                      <h3
+                        className={`inline-block font-bold uppercase underline underline-offset-4 decoration-2 text-center ${
+                          hasIndicScript(displaySectionTitle) ? 'tracking-normal' : 'tracking-wider'
+                        }`}
+                        style={{ fontSize: `${sectionHeadingPt}pt` }}
+                      >
+                        {displaySectionTitle}
+                      </h3>
+                      {showSectionMarks && marksText && (
+                        <span
+                          className="font-bold whitespace-nowrap absolute right-0"
+                          style={{ fontSize: `${sectionInstrPt}pt` }}
+                        >
+                          {marksText}
+                        </span>
+                      )}
+                    </div>
+                  )
                 )}
-                {(cleanSectionInstr || (sectionInstructionRoman && marksText)) && (
+                {hasRomanOrInstrBlock && (
                   sectionInstructionRoman ? (
                     <div
-                      className="flex items-baseline justify-between gap-4 mt-1.5 font-bold leading-snug text-black"
-                      style={{ fontSize: `${sectionInstrPt}pt` }}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: showMarksOnRomanRow
+                          ? '2.25rem minmax(0, 1fr) auto'
+                          : '2.25rem minmax(0, 1fr)',
+                        alignItems: 'start',
+                        marginTop: showSectionHeadings ? '6px' : '2px',
+                        fontSize: `${sectionInstrPt}pt`,
+                        fontWeight: 700,
+                        lineHeight: 1.38,
+                        color: '#000000',
+                      }}
                     >
-                      <div className="flex items-baseline flex-1 min-w-0">
-                        <span className="flex-shrink-0 w-9 text-left font-bold">
-                          {toRoman(secIdx + 1)}.
-                        </span>
-                        <div className="flex-1 min-w-0 whitespace-pre-wrap">
-                          {cleanSectionInstr || 'Answer the following questions.'}
-                        </div>
+                      <span style={{ gridColumn: 1, textAlign: 'left', fontWeight: 700 }}>
+                        {toRoman(secIdx + 1)}.
+                      </span>
+                      <div style={{ gridColumn: 2, minWidth: 0, whiteSpace: 'pre-wrap' }}>
+                        {cleanSectionInstr || 'Answer the following questions.'}
                       </div>
-                      {!showSectionMarks && marksText && (
-                        <div className="flex-shrink-0 font-bold whitespace-nowrap text-right">
+                      {showMarksOnRomanRow && (
+                        <div
+                          style={{
+                            gridColumn: 3,
+                            alignSelf: 'end',
+                            whiteSpace: 'nowrap',
+                            textAlign: 'right',
+                            paddingLeft: '14px',
+                            fontWeight: 700,
+                          }}
+                        >
                           {marksText}
                         </div>
                       )}
                     </div>
                   ) : (
                     <div
-                      className="flex items-baseline justify-between gap-4 mt-1.5 font-bold leading-snug text-black"
-                      style={{ fontSize: `${sectionInstrPt}pt` }}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: showMarksOnRomanRow
+                          ? 'minmax(0, 1fr) auto'
+                          : 'minmax(0, 1fr)',
+                        alignItems: 'end',
+                        marginTop: showSectionHeadings ? '6px' : '2px',
+                        fontSize: `${sectionInstrPt}pt`,
+                        fontWeight: 700,
+                        lineHeight: 1.38,
+                        color: '#000000',
+                      }}
                     >
-                      <div className="flex-1 min-w-0 whitespace-pre-wrap">{cleanSectionInstr}</div>
-                      {!showSectionMarks && marksText && (
-                        <div className="flex-shrink-0 font-bold whitespace-nowrap text-right">
+                      <div style={{ gridColumn: 1, minWidth: 0, whiteSpace: 'pre-wrap' }}>
+                        {cleanSectionInstr}
+                      </div>
+                      {showMarksOnRomanRow && (
+                        <div
+                          style={{
+                            gridColumn: 2,
+                            whiteSpace: 'nowrap',
+                            textAlign: 'right',
+                            paddingLeft: '14px',
+                            fontWeight: 700,
+                          }}
+                        >
                           {marksText}
                         </div>
                       )}
@@ -1281,24 +1326,28 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 )}
               </div>
             ) : (
-              <div data-mcq-block="true" className="section-header w-full mt-3 mb-2 break-inside-avoid text-center border-b border-black/40 pb-1">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="w-20 hidden sm:block" />
-                  <h3 className="font-bold text-[11.5pt] uppercase tracking-wide flex-1 text-center">{section.name}</h3>
-                  <div className="text-right font-bold text-[10pt] whitespace-nowrap">
-                    {marksText}
-                  </div>
+              (showSectionHeadings || section.instructions) && (
+                <div data-mcq-block="true" className="section-header w-full mt-3 mb-2 break-inside-avoid text-center border-b border-black/40 pb-1">
+                  {showSectionHeadings && (
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="w-20 hidden sm:block" />
+                      <h3 className="font-bold text-[11.5pt] uppercase tracking-wide flex-1 text-center">{section.name}</h3>
+                      <div className="text-right font-bold text-[10pt] whitespace-nowrap">
+                        {marksText}
+                      </div>
+                    </div>
+                  )}
+                  {section.instructions && (
+                    <div className="text-left mt-1 text-[9.8pt] font-medium leading-snug whitespace-pre-wrap">
+                      {section.instructions}
+                    </div>
+                  )}
                 </div>
-                {section.instructions && (
-                  <div className="text-left mt-1 text-[9.8pt] font-medium leading-snug whitespace-pre-wrap">
-                    {section.instructions}
-                  </div>
-                )}
-              </div>
+              )
             )}
             <div
               className={`${sectionIsDouble ? 'mcq-section-double-column' : ''} ${
-                paperStyle === 'academic' && cleanSectionInstr && sectionInstructionRoman
+                paperStyle === 'academic' && sectionInstructionRoman && hasRomanOrInstrBlock
                   ? 'ml-9'
                   : ''
               }`}

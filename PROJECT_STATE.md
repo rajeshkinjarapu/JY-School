@@ -1,5 +1,15 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Question Paper Studio: Roman Instruction Horizontal Alignment, Marks Placement & Show/Hide Section Headings Toggle (December 01, 2026)
+- **యూజర్ అభ్యర్థన:** ప్రింట్/ప్రివ్యూ పేపర్‌లో (1) రోమన్ నంబర్ (`I.`, `II.`) కిందకు ఇన్‌స్ట్రక్షన్ టెక్స్ట్ రాకుండా పక్కనే రావాలి, (2) మార్క్స్ (`2 × 8 = 16 Marks`) ఇన్‌స్ట్రక్షన్ చివర కుడివైపు/కిందకు చివరలో రావాలి, (3) `SECTION - A`, `SECTION - B` హెడ్డింగ్‌లు కావాలంటే కనిపించేలా లేదంటే దాచుకునేలా ఆప్షన్ ఇవ్వాలి.
+- **చేసిన పూర్తి మార్పులు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+  1. **CSS Grid తో పర్ఫెక్ట్ Roman Row Alignment ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
+     - ప్రింట్ & స్క్రీన్ ప్రివ్యూ రెండింటిలోనూ `I.` కిందకు టెక్స్ట్ జారిపోకుండా ఎక్స్‌ప్లిసిట్ CSS Grid (`gridTemplateColumns: '2.25rem minmax(0, 1fr) auto'`) అమర్చాము — దీంతో రోమన్ నంబర్ (`2.25rem` కాలమ్ 1) పక్కనే ఇన్‌స్ట్రక్షన్ టెక్స్ట్ (కాలమ్ 2, `1.`, `2.` ప్రశ్నలతో సమానమైన ఎడమ అలైన్‌మెంట్‌లో) ప్రారంభమవుతుంది, మరియు మల్టీ-లైన్ అయినా `2 × 8 = 16 Marks` కాలమ్ 3 లో `alignSelf: 'end'` తో చివరన కుడివైపున శుభ్రంగా వస్తుంది.
+  2. **Show / Hide Section Headings (`showSectionHeadings`) ఆప్షన్:**
+     - `LiveLatexPreview` లో `showSectionHeadings` (డీఫాల్ట్ `true`) ప్రాప్ జోడించి, దాచినప్పుడు `SECTION - A / B` బ్యానర్లు కనిపించకుండా ఉంటూనే రోమన్ ఇన్‌స్ట్రక్షన్ & మార్కులు మరియు `✏️ Edit Section / Marks` బటన్ పనిచేసేలా చేశాము (ఒకవేళ సెక్షన్ మార్క్స్ హెడ్డింగ్‌లో ఉంటే, హెడ్డింగ్‌లు ఆఫ్ చేసినప్పుడు ఆటోమేటిక్‌గా రోమన్ లైన్ చివర మార్కులు కనిపిస్తాయి).
+     - `NavodayaPaperGeneratorPage` లో **Live A4 Print Preview** టూల్‌బార్ పైనే 1-క్లిక్ **`Sections: ON / OFF`** టోగుల్, మరియు `?view=settings` లో **`No Sections (Hide Titles)`** కార్డ్ & చెక్‌బాక్స్ జోడించాము (`localStorage`, Saved Papers & Templates లో సేవ్ అవుతుంది).
+     - ఎడమ Setup కార్డు & Active చిప్‌లలోనూ ఖచ్చితమైన టోటల్ మార్క్స్ (`computedTotalMarks || maxMarks`) సింక్ చేశాము (`McqPaperGeneratorPage.tsx` 100% సురక్షితం).
+
 ## చివరి సంభాషణ - Telugu & Hindi Language Support + Premium Script Fonts (`Mandali`, `Timmana`, `Suranna`, `Ramabhadra`, `Tiro Devanagari Hindi`) (December 01, 2026)
 - **యూజర్ అభ్యర్థన:** క్వశ్చన్ పేపర్ స్టూడియోలో తెలుగు మరియు హిందీ భాషల సపోర్ట్ కావాలి; తెలుగు కోసం `Mandali`, `Timmana`, `Suranna`, `Ramabhadra` ఫాంట్లు ఎంచుకునే ఆప్షన్, అలాగే హిందీ కోసం బెస్ట్ ప్రింట్ ఫాంట్ `Tiro Devanagari Hindi` రావాలని కోరారు.
 - **చేసిన పూర్తి మార్పులు:**
