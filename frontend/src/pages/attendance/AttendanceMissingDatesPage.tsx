@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   Calendar,
   CalendarCheck,
-  CalendarX2,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -609,7 +608,7 @@ export const AttendanceMissingDatesPage: React.FC = () => {
     <div className="flex flex-col h-full bg-[#F4F7FC] text-slate-800 overflow-hidden">
       <PageHeader
         title="Attendance Audit & Unmarked Dates"
-        icon={<CalendarX2 className="w-5 h-5 text-white" />}
+        icon={<AlertCircle className="w-5 h-5 text-white" />}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <button

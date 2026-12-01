@@ -1,5 +1,9 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Fix `/login` Blank White Page Risk (`CalendarX2` -> `AlertCircle` Compatibility & VPS Deploy Guide) (December 01, 2026)
+- **సమస్య:** VPS అప్‌డేట్ తర్వాత `/login` వద్ద ఖాళీ తెల్లని స్క్రీన్ కనిపించింది (`aagipoyindi chudu`).
+- **పరిష్కారం:** [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx), [AttendanceNavTabs.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/attendance/AttendanceNavTabs.tsx), మరియు [AttendanceMissingDatesPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/attendance/AttendanceMissingDatesPage.tsx) లలో `lucide-react` v1.23.0 తో సమస్య రాకుండా `CalendarX2` స్థానే అన్ని వెర్షన్లలో పనిచేసే `AlertCircle` ఐకాన్‌ను అమర్చాము (`vite build` & `pm2 restart all` + Hard Refresh `Ctrl + Shift + R` సూచనలతో).
+
 ## చివరి సంభాషణ - Custom Flexible Question Paper Generation (No Forced 80M/100M) & Zero-Addition Exact Photo/Text Copy (December 01, 2026)
 - **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్:** `Generate 80M` / `100M` లాంటి ఫిక్స్‌డ్ టెంప్లేట్ నిర్బంధాలు ఉండకూడదు — తర్వాత నచ్చినట్టు మార్కులు వేసుకుంటాము; అలాగే అప్‌లోడ్ చేసిన 3 స్క్రీన్‌షాట్లు / పేస్ట్ చేసిన ప్రశ్నలలో ఒక్క అదనపు పదం లేదా కొత్త ప్రశ్న యాడ్ చేయకుండా అచ్చం అలాగే జనరేట్ కావాలని కోరారు.
 - **చేసిన పూర్తి మార్పులు:**

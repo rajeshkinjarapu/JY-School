@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, CheckSquare, BarChart3, FileSpreadsheet, CalendarX2 } from 'lucide-react';
+import { LayoutDashboard, CheckSquare, BarChart3, FileSpreadsheet, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
 export const AttendanceNavTabs: React.FC = () => {
@@ -18,7 +18,7 @@ export const AttendanceNavTabs: React.FC = () => {
       : []),
     { to: '/attendance/daily-report', label: 'Daily Report', icon: FileSpreadsheet, exact: false },
     ...(isAdmin
-      ? [{ to: '/attendance/missing-dates?scope=student', label: 'Unmarked Dates', icon: CalendarX2, exact: false }]
+      ? [{ to: '/attendance/missing-dates?scope=student', label: 'Unmarked Dates', icon: AlertCircle, exact: false }]
       : []),
   ];
 

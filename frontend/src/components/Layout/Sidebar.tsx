@@ -4,7 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
 import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
-  CalendarCheck, CalendarX2, ClipboardList, PenTool, Calendar, CreditCard,
+  CalendarCheck, AlertCircle, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
   Shield, FileText, UserCheck, X, ChevronDown, ChevronRight, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown
 } from 'lucide-react';
@@ -125,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
           ? [
               { to: '/teacher-attendance', label: 'Staff Attendance', icon: UserCheck },
-              { to: '/attendance/missing-dates', label: 'Attendance Audit', icon: CalendarX2 },
+              { to: '/attendance/missing-dates', label: 'Attendance Audit', icon: AlertCircle },
             ]
           : []),
         { to: '/homework', label: 'Homework', icon: BookOpen },
