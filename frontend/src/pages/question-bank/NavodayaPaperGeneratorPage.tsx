@@ -103,6 +103,13 @@ const PAPER_LANGUAGE_QUICK_PILLS = [
 type CommandBarMode = 'new' | 'section' | 'edit' | 'paste';
 type DensityMode = 'normal' | 'compact' | 'tight';
 
+interface PromptAttachment {
+  id: string;
+  name: string;
+  mimeType: string;
+  base64: string;
+}
+
 interface PaperDesignTemplate {
   id: string;
   name: string;
@@ -377,9 +384,9 @@ export const NavodayaPaperGeneratorPage = () => {
     'Long Answer with [OR] choices (8M)',
   ]);
   const [aiPrompt, setAiPrompt] = useState('');
-  const [aiImageBase64, setAiImageBase64] = useState('');
-  const [aiImageMimeType, setAiImageMimeType] = useState('');
-  const [attachedFileName, setAttachedFileName] = useState('');
+  const [aiAttachments, setAiAttachments] = useState<PromptAttachment[]>([]);
+  const [previewAttachment, setPreviewAttachment] = useState<PromptAttachment | null>(null);
+  const [isDraggingOverPrompt, setIsDraggingOverPrompt] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationStatus, setGenerationStatus] = useState('');
   const [generatingSectionIds, setGeneratingSectionIds] = useState<string[]>([]);

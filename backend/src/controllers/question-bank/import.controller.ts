@@ -582,9 +582,20 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
       apiKey,
       imageBase64,
       imageMimeType,
+      attachments = [],
     } = req.body;
 
-    if (!promptText && !imageBase64 && !Array.isArray(sectionsBlueprint) && !activeSection && !currentQuestion) {
+    const hasAttachments =
+      Array.isArray(attachments) && attachments.some((a: any) => Boolean(a?.base64));
+
+    if (
+      !promptText &&
+      !imageBase64 &&
+      !hasAttachments &&
+      !Array.isArray(sectionsBlueprint) &&
+      !activeSection &&
+      !currentQuestion
+    ) {
       return res.status(400).json({ message: 'Prompt, blueprint, or image is required.' });
     }
 
@@ -918,6 +929,7 @@ Return ONLY raw JSON (no markdown fences) matching this exact structure:
       prompt: fullPaperSchemaPrompt,
       imageBase64,
       imageMimeType,
+      attachments,
       maxTokens,
     });
 
