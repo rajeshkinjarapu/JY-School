@@ -203,7 +203,26 @@ export const getPayments = async (req: AuthRequest, res: Response): Promise<void
       take: limit,
       orderBy: { createdAt: 'desc' },
       include: {
-        student: { include: { user: { select: { name: true, phone: true } }, class: { select: { name: true, section: true } } } },
+        student: {
+          include: {
+            user: { select: { name: true, phone: true } },
+            class: {
+              select: {
+                id: true,
+                name: true,
+                section: true,
+                classTeacherId: true,
+                classTeacher: {
+                  select: {
+                    id: true,
+                    employeeId: true,
+                    user: { select: { name: true, phone: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
         feeStructure: { select: { name: true, term: true, amount: true } },
       },
     }),

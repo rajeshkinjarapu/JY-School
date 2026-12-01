@@ -10,12 +10,13 @@ import {
   CreditCard, Plus, FileDown, ShieldCheck, Printer, ArrowRight,
   TrendingUp, Wallet, Award, Briefcase, DollarSign, Layers,
   Receipt, FileText, Search, Filter, Trash2, Edit3, Calendar,
-  Clock, CheckCircle, AlertTriangle, Users, Upload
+  Clock, CheckCircle, AlertTriangle, Users, Upload, UserCheck
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { sortClasses } from '../../utils/sortClasses';
 import { StudentFeeDetailsTab } from './StudentFeeDetailsTab';
 import { ClassWiseFeeReportTab } from './ClassWiseFeeReportTab';
+import { DailyCollectionTeacherTab } from './DailyCollectionTeacherTab';
 import { InstallmentReportTab } from './InstallmentReportTab';
 import { FeeStructurePage } from './FeeStructurePage';
 import { FeeSettingsTabs } from './FeeSettingsTabs';
@@ -133,9 +134,16 @@ export const FinancePage: React.FC = () => {
   const dashboardStats = React.useMemo(() => {
     const totalStructuresAmount = structures.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
     const totalCollected = payments.reduce((sum, p) => sum + (Number(p.amountPaid) || 0), 0);
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const todayCollected = payments
-      .filter(p => p.paymentDate?.startsWith(today) || p.createdAt?.startsWith(today))
+      .filter(p => {
+        let d = new Date(p.paymentDate || p.createdAt || '');
+        if (isNaN(d.getTime()) || d.getFullYear() < 2000) d = new Date(p.createdAt || '');
+        if (isNaN(d.getTime())) return false;
+        const dStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return dStr === todayLocal;
+      })
       .reduce((sum, p) => sum + (Number(p.amountPaid) || 0), 0);
     const pendingDues = Math.max(0, totalStructuresAmount - totalCollected);
 
@@ -547,6 +555,7 @@ export const FinancePage: React.FC = () => {
     { key: 'fee-structure', label: 'Fee Structure', icon: Briefcase, gradient: 'from-violet-500 to-purple-600', desc: 'Class-wise fee configuration' },
     { key: 'student-fee-details', label: 'Student Fee Details', icon: Users, gradient: 'from-cyan-500 to-sky-600', desc: 'Student balances & dues' },
     { key: 'class-wise-fee-report', label: 'Class Wise Fee Report', icon: FileText, gradient: 'from-orange-500 to-amber-600', desc: 'Class-wise fee collection status' },
+    { key: 'daily-collection-report', label: "Today's Fee & Teacher", icon: UserCheck, gradient: 'from-sky-500 to-indigo-600', desc: "Today's paid students with class teacher" },
     { key: 'installment-report', label: 'Payment Installment Log', icon: FileText, gradient: 'from-teal-500 to-emerald-600', desc: 'Chronological payments checklist' },
     { key: 'transaction', label: 'Transaction', icon: Receipt, gradient: 'from-fuchsia-500 to-purple-600', desc: 'All payment transactions' },
     { key: 'receipt', label: 'Receipt', icon: FileText, gradient: 'from-lime-500 to-green-600', desc: 'Fee receipts & invoices' },
@@ -605,7 +614,7 @@ export const FinancePage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setSearchParams({ tab: 'installment-report' })}
+              onClick={() => setSearchParams({ tab: 'daily-collection-report' })}
               className="text-left rounded-2xl p-5 bg-gradient-to-br from-[#E0F2FE] via-[#F0F9FF] to-white border border-[#BAE6FD] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center justify-between gap-4 cursor-pointer"
             >
               <div>
@@ -779,6 +788,7 @@ export const FinancePage: React.FC = () => {
 
             { activeTab === 'fee-structure' && <FeeStructurePage structures={structures} setStructures={setStructures} classes={classes} refresh={fetchData} />}
             { activeTab === 'class-wise-fee-report' && <ClassWiseFeeReportTab classes={classes} students={students} payments={payments} structures={structures} />}
+            { activeTab === 'daily-collection-report' && <DailyCollectionTeacherTab classes={classes} students={students} payments={payments} structures={structures} onPrintReceipt={handlePrintReceipt} />}
             { activeTab === 'installment-report' && <InstallmentReportTab classes={classes} students={students} payments={payments} structures={structures} />}
 
             {/* ── 8. TRANSACTION TAB ── */}

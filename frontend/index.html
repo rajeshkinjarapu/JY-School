@@ -1,49 +1,51 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/logo.png" />
-    <meta name="theme-color" content="#4f46e5" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="description" content="Manage grades, attendance, and payments in real-time." />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="format-detection" content="telephone=no, date=no, email=no, address=no" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Mandali&family=Ramabhadra&family=Suranna&family=Timmana&family=Tiro+Devanagari+Hindi:ital,wght@0,400;1,400&display=swap"
-    />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.17.0/dist/katex.min.css" />
-    <title>JY School</title>
-    <script>
-      (function() {
-        function adjustDesktopScale() {
-          if (window.innerWidth >= 1024) {
-            // Scale the root font size based on a standard 1536px desktop width
-            // This ensures the website looks proportionally identical on 1366px and 1920px screens
-            var scale = window.innerWidth / 1536;
-            // Prevent it from becoming too massive on ultra-wide screens
-            if (scale > 1.25) scale = 1.25;
-            document.documentElement.style.fontSize = (16 * scale) + 'px';
-          } else {
-            // Reset for mobile and tablet (let native responsive classes handle it)
-            document.documentElement.style.fontSize = '';
-          }
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="apple-touch-icon" href="/logo.png" />
+  <meta name="theme-color" content="#4f46e5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Manage grades, attendance, and payments in real-time." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no, date=no, email=no, address=no" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Mandali&family=Ramabhadra&family=Suranna&family=Timmana&family=Tiro+Devanagari+Hindi:ital,wght@0,400;1,400&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.17.0/dist/katex.min.css" />
+  <title>JY School</title>
+  <script>
+    (function () {
+      function adjustDesktopScale() {
+        if (window.innerWidth >= 1024) {
+          // Scale the root font size based on a standard 1536px desktop width
+          // This ensures the website looks proportionally identical on 1366px and 1920px screens
+          var scale = window.innerWidth / 1536;
+          // Prevent it from becoming too massive on ultra-wide screens
+          if (scale > 1.25) scale = 1.25;
+          document.documentElement.style.fontSize = (16 * scale) + 'px';
+        } else {
+          // Reset for mobile and tablet (let native responsive classes handle it)
+          document.documentElement.style.fontSize = '';
         }
-        window.addEventListener('resize', adjustDesktopScale);
-        window.addEventListener('DOMContentLoaded', adjustDesktopScale);
-        adjustDesktopScale();
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+      }
+      window.addEventListener('resize', adjustDesktopScale);
+      window.addEventListener('DOMContentLoaded', adjustDesktopScale);
+      adjustDesktopScale();
+    })();
+  </script>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
 </html>
