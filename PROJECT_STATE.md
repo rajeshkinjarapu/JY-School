@@ -1,5 +1,14 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Full Website Blank White Screen Bug Fix (`router/index.tsx`) (December 01, 2026)
+- **సమస్య:** తాజా అప్‌డేట్ తర్వాత వెబ్‌సైట్ పూర్తిగా ఆగిపోయి ఖాళీ వైట్ స్క్రీన్ (`66.116.252.191:19999/question-bank`) వస్తోంది.
+- **మూల కారణం:** [router/index.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/router/index.tsx) లో `NavodayaPaperGeneratorPage` ఇంపోర్ట్‌ను `QuestionPaperGeneratorPage` గా మార్చి పైన `<QuestionPaperGeneratorRedirect />` పెట్టినప్పటికీ, కింద మరొక డూప్లికేట్ `path: 'question-bank/navodaya-generator'` లో నిర్వచించని `<NavodayaPaperGeneratorPage />` అలాగే మిగిలిపోయింది; దీని వల్ల `createBrowserRouter` వద్ద రన్‌టైమ్ `ReferenceError` వచ్చి మొత్తం యాప్ క్రాష్ అయింది.
+- **పరిష్కారం:** [router/index.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/router/index.tsx) నుండి ఆ డూప్లికేట్ `<NavodayaPaperGeneratorPage />` రూట్ బ్లాక్‌ను తొలగించాము (`question-bank/question-paper-generator` మరియు `question-bank/navodaya-generator` రీడైరెక్ట్ సురక్షితంగా కొనసాగుతాయి; [McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితం).
+
+## చివరి సంభాషణ - Git Updates Pull & `PROJECT_STATE.md` Conflict పరిష్కారం (December 01, 2026)
+- **యూజర్ అభ్యర్థన:** `git pull --rebase --autostash origin main` ద్వారా లోకల్ PC లోకి 21 ఫైళ్ల తాజా అప్‌డేట్స్ (`594b152e..c2c4f45b`) డౌన్‌లోడ్ అయ్యాయి; కేవలం `PROJECT_STATE.md` వద్ద autostash అప్లై చేసేటప్పుడు conflict markers వచ్చాయి.
+- **పరిష్కారం:** [PROJECT_STATE.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/PROJECT_STATE.md) లోని conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) అన్నీ శుభ్రంగా పరిష్కరించి అప్‌స్ట్రీమ్ & లోకల్ అప్‌డేట్లను సింక్ చేశాము (బిల్డ్ చేయడానికి `git stash drop` + `npm run build` కమాండ్లను అందించాము).
+
 ## చివరి సంభాషణ - Fix `/login` Blank White Page Risk (`CalendarX2` -> `AlertCircle` Compatibility & VPS Deploy Guide) (December 01, 2026)
 - **సమస్య:** VPS అప్‌డేట్ తర్వాత `/login` వద్ద ఖాళీ తెల్లని స్క్రీన్ కనిపించింది (`aagipoyindi chudu`).
 - **పరిష్కారం:** [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx), [AttendanceNavTabs.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/attendance/AttendanceNavTabs.tsx), మరియు [AttendanceMissingDatesPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/attendance/AttendanceMissingDatesPage.tsx) లలో `lucide-react` v1.23.0 తో సమస్య రాకుండా `CalendarX2` స్థానే అన్ని వెర్షన్లలో పనిచేసే `AlertCircle` ఐకాన్‌ను అమర్చాము (`vite build` & `pm2 restart all` + Hard Refresh `Ctrl + Shift + R` సూచనలతో).
@@ -131,6 +140,10 @@
      - `LiveLatexPreview` లో `showSectionHeadings` (డీఫాల్ట్ `true`) ప్రాప్ జోడించి, దాచినప్పుడు `SECTION - A / B` బ్యానర్లు కనిపించకుండా ఉంటూనే రోమన్ ఇన్‌స్ట్రక్షన్ & మార్కులు మరియు `✏️ Edit Section / Marks` బటన్ పనిచేసేలా చేశాము (ఒకవేళ సెక్షన్ మార్క్స్ హెడ్డింగ్‌లో ఉంటే, హెడ్డింగ్‌లు ఆఫ్ చేసినప్పుడు ఆటోమేటిక్‌గా రోమన్ లైన్ చివర మార్కులు కనిపిస్తాయి).
      - `NavodayaPaperGeneratorPage` లో **Live A4 Print Preview** టూల్‌బార్ పైనే 1-క్లిక్ **`Sections: ON / OFF`** టోగుల్, మరియు `?view=settings` లో **`No Sections (Hide Titles)`** కార్డ్ & చెక్‌బాక్స్ జోడించాము (`localStorage`, Saved Papers & Templates లో సేవ్ అవుతుంది).
      - ఎడమ Setup కార్డు & Active చిప్‌లలోనూ ఖచ్చితమైన టోటల్ మార్క్స్ (`computedTotalMarks || maxMarks`) సింక్ చేశాము (`McqPaperGeneratorPage.tsx` 100% సురక్షితం).
+
+## చివరి సంభాషణ - AI Image / Diagram Generation వివరణ (Q&A) (December 01, 2026)
+- **యూజర్ సందేహం:** ప్రశ్నలలో ఇమేజ్‌లను మాన్యువల్‌గా కాపీ/అప్‌లోడ్ చేయకుండా నేరుగా AI తో ఇమేజ్ జనరేట్ చేయడం అవుతుందా అని అడిగారు.
+- **ఇచ్చిన వివరణ:** ప్రస్తుతం స్టూడియోలో మ్యాథ్స్/ఫిజిక్స్/చార్ట్స్ కోసం AI ద్వారా **`[SVG]...[/SVG]` బ్లాక్ & వైట్ వెక్టర్ డయాగ్రామ్‌లు** ఆటోమేటిక్‌గా వస్తాయి (`SVG Diagrams` ఆన్ చేసినప్పుడు); అయితే రాస్టర్ ఫొటో/సంక్లిష్ట బయోలజీ లైన్-ఆర్ట్ PNG/JPG ఇమేజ్‌లు (`Imagen` / `DALL·E`) కావాలంటే Paid Tier API బిల్లింగ్ అవసరం అవుతుంది లేదా బయట AI లో రూపొందించిన బొమ్మను `Pin Diagram Here` / `Upload Diagram to Paper` ద్వారా పిన్ చేసుకోవచ్చని వివరించాము.
 
 ## చివరి సంభాషణ - Telugu & Hindi Language Support + Premium Script Fonts (`Mandali`, `Timmana`, `Suranna`, `Ramabhadra`, `Tiro Devanagari Hindi`) (December 01, 2026)
 - **యూజర్ అభ్యర్థన:** క్వశ్చన్ పేపర్ స్టూడియోలో తెలుగు మరియు హిందీ భాషల సపోర్ట్ కావాలి; తెలుగు కోసం `Mandali`, `Timmana`, `Suranna`, `Ramabhadra` ఫాంట్లు ఎంచుకునే ఆప్షన్, అలాగే హిందీ కోసం బెస్ట్ ప్రింట్ ఫాంట్ `Tiro Devanagari Hindi` రావాలని కోరారు.

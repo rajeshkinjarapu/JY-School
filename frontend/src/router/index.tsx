@@ -813,14 +813,6 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: 'question-bank/navodaya-generator',
-        element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-            <NavodayaPaperGeneratorPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
         path: 'question-bank/mcq-generator',
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
