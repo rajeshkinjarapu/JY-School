@@ -85,6 +85,11 @@ export const TeacherAttendancePage: React.FC = () => {
   const [selectedYear, setSelectedYear] = useState(today.getFullYear());
   const [selectedDate, setSelectedDate] = useState(() => formatLocalYMD(new Date()));
   const [adminViewTab, setAdminViewTab] = useState<'daily' | 'monthly'>('daily');
+  const [monthlyDisplayMode, setMonthlyDisplayMode] = useState<'summary' | 'matrix'>('summary');
+  const [schoolInfo, setSchoolInfo] = useState<{ name: string; address: string }>({
+    name: 'SRI VENKATESWARA JY HIGH SCHOOL',
+    address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist.',
+  });
 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [records, setRecords] = useState<AttRecord[]>([]);
@@ -164,12 +169,26 @@ export const TeacherAttendancePage: React.FC = () => {
   };
 
   useEffect(() => {
-    if (isAdmin) fetchTeachers();
+    if (isAdmin) {
+      fetchTeachers();
+      api
+        .get('/api/settings')
+        .then((res: any) => {
+          const s = res?.data?.data || res?.data || {};
+          if (s.schoolName || s.schoolAddress || s.headerAddress) {
+            setSchoolInfo((prev) => ({
+              name: s.schoolName || prev.name,
+              address: s.schoolAddress || s.headerAddress || prev.address,
+            }));
+          }
+        })
+        .catch(() => {});
+    }
   }, [isAdmin]);
 
   useEffect(() => {
     fetchRecords();
-  }, [selectedMonth, selectedYear, selectedDate, isAdmin, user?.id]);
+  }, [selectedMonth, selectedYear, selectedDate, adminViewTab, isAdmin, user?.id]);
 
   // Admin Daily Statistics
   const adminStats = useMemo(() => {
@@ -237,6 +256,8 @@ export const TeacherAttendancePage: React.FC = () => {
       markedDatesSet.add(dayNum);
     });
 
+    const totalMarkedDays = markedDatesSet.size;
+
     const rows = teachers.map((t) => {
       const daysMap = byTeacherDay[t.id] || {};
       let p = 0, a = 0, l = 0, hd = 0, marked = 0;
@@ -247,20 +268,23 @@ export const TeacherAttendancePage: React.FC = () => {
         else if (st === 'LEAVE') l++;
         else if (st === 'HALF_DAY') hd++;
       });
-      const pct = marked > 0 ? Math.round(((p + hd * 0.5) / marked) * 100) : 0;
+      const workingDays = totalMarkedDays > 0 ? totalMarkedDays : marked;
+      const absentWithLeave = a + l;
+      const pct = workingDays > 0 ? Math.round(((p + hd * 0.5) / workingDays) * 100) : 0;
       return {
         teacher: t,
         daysMap,
         present: p,
         absent: a,
+        absentWithLeave,
         leave: l,
         halfDay: hd,
         marked,
+        workingDays,
         pct,
       };
     });
 
-    const totalMarkedDays = markedDatesSet.size;
     const totalPresentMarks = rows.reduce((s, r) => s + r.present, 0);
     const totalAbsentMarks = rows.reduce((s, r) => s + r.absent, 0);
     const totalLeaveMarks = rows.reduce((s, r) => s + r.leave + r.halfDay, 0);
@@ -345,7 +369,217 @@ export const TeacherAttendancePage: React.FC = () => {
     setSelectedDate(formatLocalYMD(new Date(newYear, newMonth, clampedDay)));
   };
 
-  // ── ALL TEACHERS MONTHLY ATTENDANCE REGISTER PDF EXPORT ──
+  // ── EXECUTIVE MONTHLY SUMMARY TABLE PDF EXPORT (S.No, Teacher Name, Teacher ID, Total Working Days, No. of Present, No. of Absent, Percentage) ──
+  const handleDownloadMonthlySummaryPdf = async () => {
+    const exportRows = filteredMonthlyRows.length > 0 ? filteredMonthlyRows : monthlyMatrix.rows;
+    if (exportRows.length === 0) {
+      toast.error('No staff data available to export');
+      return;
+    }
+    setExportingPdf(true);
+    const toastId = toast.loading(`Generating ${MONTHS[selectedMonth]} ${selectedYear} Summary PDF...`);
+    try {
+      const { default: jsPDF } = await import('jspdf');
+      const autoTableModule: any = await import('jspdf-autotable');
+      const autoTable = autoTableModule.default || autoTableModule;
+
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const monthName = MONTHS[selectedMonth].toUpperCase();
+      const marginX = 12;
+
+      // Top Brand Accent Strip
+      doc.setFillColor(91, 33, 182);
+      doc.rect(0, 0, pageWidth, 3.5, 'F');
+
+      // Official School Header
+      doc.setFontSize(15);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 23, 42);
+      doc.text(schoolInfo.name.toUpperCase(), pageWidth / 2, 12.5, { align: 'center' });
+
+      doc.setFontSize(8.2);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
+      doc.text(schoolInfo.address, pageWidth / 2, 17.5, { align: 'center' });
+
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(91, 33, 182);
+      doc.text(
+        `MONTHLY STAFF ATTENDANCE SUMMARY REPORT - ${monthName} ${selectedYear}`,
+        pageWidth / 2,
+        24,
+        { align: 'center' }
+      );
+
+      doc.setDrawColor(221, 214, 254);
+      doc.setLineWidth(0.45);
+      doc.line(marginX, 26.8, pageWidth - marginX, 26.8);
+
+      // 4 Executive KPI Cards Row
+      const totalPresentSum = exportRows.reduce((acc, r) => acc + r.present, 0);
+      const totalAbsentSum = exportRows.reduce((acc, r) => acc + r.absentWithLeave, 0);
+      const avgPctSum =
+        exportRows.length > 0 && monthlyMatrix.totalMarkedDays > 0
+          ? Math.round(exportRows.reduce((acc, r) => acc + r.pct, 0) / exportRows.length)
+          : 0;
+
+      const cards = [
+        { label: 'TOTAL TEACHERS', value: String(exportRows.length), bg: [238, 242, 255], border: [199, 210, 254], text: [49, 46, 129] },
+        { label: 'TOTAL WORKING DAYS', value: `${monthlyMatrix.totalMarkedDays} Days`, bg: [245, 243, 255], border: [221, 214, 254], text: [91, 33, 182] },
+        { label: 'TOTAL PRESENT / ABSENT', value: `${totalPresentSum} P  /  ${totalAbsentSum} A`, bg: [236, 253, 245], border: [167, 243, 208], text: [6, 95, 70] },
+        { label: 'AVG ATTENDANCE', value: `${avgPctSum}%`, bg: [255, 247, 237], border: [253, 230, 138], text: [180, 83, 9] },
+      ];
+      const cardGap = 3.5;
+      const cardW = (pageWidth - marginX * 2 - cardGap * 3) / 4;
+      cards.forEach((c, idx) => {
+        const x = marginX + idx * (cardW + cardGap);
+        doc.setFillColor(c.bg[0], c.bg[1], c.bg[2]);
+        doc.setDrawColor(c.border[0], c.border[1], c.border[2]);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(x, 29.5, cardW, 13.5, 2, 2, 'FD');
+        doc.setFontSize(6.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(100, 116, 139);
+        doc.text(c.label, x + cardW / 2, 34, { align: 'center' });
+        doc.setFontSize(10.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(c.text[0], c.text[1], c.text[2]);
+        doc.text(c.value, x + cardW / 2, 40.2, { align: 'center' });
+      });
+
+      const headers = [
+        'S.No',
+        'Teacher Name',
+        'Teacher ID',
+        'Total Working Days',
+        'No. of Present',
+        'No. of Absent',
+        'Percentage',
+      ];
+
+      const body = exportRows.map((row, idx) => {
+        const presentText = row.halfDay > 0 ? `${row.present} (${row.halfDay}H)` : String(row.present);
+        const absentText =
+          row.leave > 0 ? `${row.absentWithLeave} (${row.leave}L)` : String(row.absentWithLeave);
+        return [
+          String(idx + 1),
+          row.teacher.user.name.toUpperCase(),
+          row.teacher.employeeId || '-',
+          String(row.workingDays),
+          presentText,
+          absentText,
+          `${row.pct}%`,
+        ];
+      });
+
+      // Summary Totals Row
+      body.push([
+        '',
+        `TOTAL / OVERALL AVERAGE (${exportRows.length} Staff)`,
+        '-',
+        String(monthlyMatrix.totalMarkedDays),
+        String(totalPresentSum),
+        String(totalAbsentSum),
+        `${avgPctSum}%`,
+      ]);
+
+      autoTable(doc, {
+        head: [headers],
+        body,
+        startY: 46.5,
+        theme: 'grid',
+        margin: { left: marginX, right: marginX, bottom: 20 },
+        styles: {
+          font: 'helvetica',
+          fontSize: 8.6,
+          cellPadding: { top: 2.6, bottom: 2.6, left: 2.2, right: 2.2 },
+          lineColor: [203, 213, 225],
+          lineWidth: 0.2,
+          textColor: [30, 41, 59],
+          valign: 'middle',
+        },
+        headStyles: {
+          fillColor: [91, 33, 182],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 8.3,
+          halign: 'center',
+          cellPadding: { top: 3.2, bottom: 3.2, left: 2, right: 2 },
+        },
+        alternateRowStyles: {
+          fillColor: [250, 249, 255],
+        },
+        columnStyles: {
+          0: { cellWidth: 13, halign: 'center', fontStyle: 'bold' },
+          1: { cellWidth: 53, halign: 'left', fontStyle: 'bold', textColor: [30, 27, 75] },
+          2: { cellWidth: 27, halign: 'center', fontStyle: 'bold', textColor: [91, 33, 182] },
+          3: { cellWidth: 27, halign: 'center', fontStyle: 'bold' },
+          4: { cellWidth: 23, halign: 'center', fontStyle: 'bold', textColor: [5, 150, 105] },
+          5: { cellWidth: 23, halign: 'center', fontStyle: 'bold', textColor: [220, 38, 38] },
+          6: { cellWidth: 20, halign: 'center', fontStyle: 'bold' },
+        },
+        didParseCell: (data: any) => {
+          if (data.section === 'body') {
+            const isTotalRow = data.row.index === body.length - 1;
+            if (isTotalRow) {
+              data.cell.styles.fillColor = [238, 242, 255];
+              data.cell.styles.textColor = [30, 27, 75];
+              data.cell.styles.fontStyle = 'bold';
+              data.cell.styles.fontSize = 8.8;
+              return;
+            }
+            if (data.column.index === 6) {
+              const pctVal = parseInt(String(data.cell.raw || '0'), 10);
+              if (pctVal >= 85) {
+                data.cell.styles.textColor = [5, 150, 105];
+                data.cell.styles.fillColor = [236, 253, 245];
+              } else if (pctVal >= 70) {
+                data.cell.styles.textColor = [180, 83, 9];
+                data.cell.styles.fillColor = [254, 243, 199];
+              } else {
+                data.cell.styles.textColor = [220, 38, 38];
+                data.cell.styles.fillColor = [254, 226, 226];
+              }
+            }
+          }
+        },
+        didDrawPage: (data: any) => {
+          const h = doc.internal.pageSize.getHeight();
+          doc.setDrawColor(226, 232, 240);
+          doc.setLineWidth(0.25);
+          doc.line(marginX, h - 14, pageWidth - marginX, h - 14);
+          doc.setFontSize(7.5);
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(100, 116, 139);
+          doc.text(
+            `Generated on ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}  |  Note: H = Half Day (0.5 in %), L = Approved Leave`,
+            marginX,
+            h - 9.5
+          );
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(51, 65, 85);
+          doc.text(
+            `Principal Signature: ___________________     Page ${data.pageNumber} of ${doc.getNumberOfPages()}`,
+            pageWidth - marginX,
+            h - 9.5,
+            { align: 'right' }
+          );
+        },
+      });
+
+      doc.save(`JY_School_Staff_Monthly_Summary_${MONTHS[selectedMonth]}_${selectedYear}.pdf`);
+      toast.success('Monthly Summary Table PDF downloaded!', { id: toastId });
+    } catch (err: any) {
+      console.error('Summary PDF export error:', err);
+      toast.error('Failed to generate Summary PDF: ' + (err?.message || 'Error'), { id: toastId });
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  // ── ALL TEACHERS 31-DAY MATRIX REGISTER PDF EXPORT ──
   const handleDownloadMonthlyPdf = async () => {
     if (teachers.length === 0) {
       toast.error('No staff data available to export');
@@ -560,9 +794,10 @@ export const TeacherAttendancePage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={handleDownloadMonthlyPdf}
+                onClick={handleDownloadMonthlySummaryPdf}
                 disabled={exportingPdf || teachers.length === 0}
                 className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-[#1E1B4B] text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                title="Download Monthly Attendance Summary Table PDF"
               >
                 <Download className="w-3.5 h-3.5 text-rose-600" />
                 <span>{exportingPdf ? 'Generating...' : 'Month PDF'}</span>
@@ -776,15 +1011,27 @@ export const TeacherAttendancePage: React.FC = () => {
                   </div>
 
                   {adminViewTab === 'monthly' && (
-                    <button
-                      type="button"
-                      onClick={handleDownloadMonthlyPdf}
-                      disabled={exportingPdf || teachers.length === 0}
-                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Download All Teachers PDF</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleDownloadMonthlySummaryPdf}
+                        disabled={exportingPdf || teachers.length === 0}
+                        className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download Summary PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadMonthlyPdf}
+                        disabled={exportingPdf || teachers.length === 0}
+                        className="px-3 py-2 rounded-xl bg-[#F3EFFE] hover:bg-[#E9E1FD] text-[#5B21B6] border border-[#DDD6FE] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
+                        title="Download 31-Day Daily Register Matrix PDF"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>31-Day Matrix PDF</span>
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -928,115 +1175,266 @@ export const TeacherAttendancePage: React.FC = () => {
                   )}
                 </div>
               ) : (
-                /* ── TAB 2: ALL TEACHERS MONTHLY ATTENDANCE REGISTER MATRIX ── */
+                /* ── TAB 2: ALL TEACHERS MONTHLY REPORT (SUMMARY TABLE + 31-DAY MATRIX) ── */
                 <div className="bg-white border border-[#DDD7F3] rounded-[20px] overflow-hidden shadow-[0_12px_32px_-6px_rgba(91,33,182,0.10)]">
                   <div className="px-5 py-3.5 border-b border-indigo-100/80 bg-[#FAF9FF] flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <Award className="w-4 h-4 text-[#5B21B6]" />
                       <h3 className="text-xs font-black uppercase tracking-wider text-[#1E1B4B]">
-                        All Teachers Monthly Attendance Matrix &bull; {MONTHS[selectedMonth]} {selectedYear}
+                        {monthlyDisplayMode === 'summary'
+                          ? `Monthly Attendance Summary Table • ${MONTHS[selectedMonth]} ${selectedYear}`
+                          : `All Teachers Monthly Attendance Matrix • ${MONTHS[selectedMonth]} ${selectedYear}`}
                       </h3>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-extrabold">
-                      <span className="px-2 py-0.5 rounded bg-[#DCFCE7] text-[#15803D]">P = Present</span>
-                      <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-700">A = Absent</span>
-                      <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800">L = Leave</span>
-                      <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-700">H = Half Day</span>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-500">S = Sunday</span>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {monthlyDisplayMode === 'matrix' && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
+                          <span className="px-2 py-0.5 rounded bg-[#DCFCE7] text-[#15803D]">P = Present</span>
+                          <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-700">A = Absent</span>
+                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800">L = Leave</span>
+                          <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-700">H = Half Day</span>
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-500">S = Sunday</span>
+                        </div>
+                      )}
+
+                      <div className="flex items-center p-1 bg-white border border-indigo-100 rounded-xl shadow-2xs">
+                        <button
+                          type="button"
+                          onClick={() => setMonthlyDisplayMode('summary')}
+                          className={`px-3 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
+                            monthlyDisplayMode === 'summary'
+                              ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-2xs'
+                              : 'text-slate-600 hover:text-indigo-700'
+                          }`}
+                        >
+                          Summary Table
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMonthlyDisplayMode('matrix')}
+                          className={`px-3 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
+                            monthlyDisplayMode === 'matrix'
+                              ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-2xs'
+                              : 'text-slate-600 hover:text-indigo-700'
+                          }`}
+                        >
+                          31-Day Matrix
+                        </button>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[11px] student-grid-table">
-                      <thead>
-                        <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white font-extrabold uppercase tracking-wider">
-                          <th className="py-2.5 px-2.5 text-center border-r border-white/20 !text-white sticky left-0 z-20 bg-[#7D3CEF]">#</th>
-                          <th className="py-2.5 px-3 text-left border-r border-white/20 !text-white whitespace-nowrap">Emp ID</th>
-                          <th className="py-2.5 px-3 text-left border-r border-white/20 !text-white whitespace-nowrap min-w-[170px]">Staff Name</th>
-                          {monthDayMeta.map((m) => (
-                            <th
-                              key={m.day}
-                              onClick={() => {
-                                setSelectedDate(m.ymd);
-                                setAdminViewTab('daily');
-                              }}
-                              title={`Click to mark/edit ${m.ymd}`}
-                              className={`py-2 px-1 text-center border-r border-white/15 min-w-[26px] cursor-pointer hover:bg-white/15 !text-white ${
-                                m.isSunday ? 'bg-black/15' : ''
-                              }`}
-                            >
-                              <div className="leading-tight">{m.day}</div>
-                              <div className="text-[8px] font-bold opacity-80">{m.weekdayShort}</div>
-                            </th>
-                          ))}
-                          <th className="py-2.5 px-2 text-center border-r border-white/20 !text-white">P</th>
-                          <th className="py-2.5 px-2 text-center border-r border-white/20 !text-white">A</th>
-                          <th className="py-2.5 px-2 text-center border-r border-white/20 !text-white">L</th>
-                          <th className="py-2.5 px-2 text-center border-r border-white/20 !text-white">H</th>
-                          <th className="py-2.5 px-2.5 text-center !text-white">%</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredMonthlyRows.map((row, idx) => {
-                          const rowBorderBottom = idx === filteredMonthlyRows.length - 1 ? '' : 'border-b border-[#EAE7F6]';
-                          return (
-                            <tr key={row.teacher.id} className="even:bg-[#FAF9FF] hover:bg-[#F3EFFE]/60 transition-colors bg-white">
-                              <td className={`py-2 px-2.5 text-center font-bold text-[#1E1B4B] border-r border-[#EAE7F6] sticky left-0 bg-inherit ${rowBorderBottom}`}>
-                                {idx + 1}
-                              </td>
-                              <td className={`py-2 px-3 border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold text-[#5B21B6] bg-[#EFEAFE] font-mono">
-                                  {row.teacher.employeeId}
-                                </span>
-                              </td>
-                              <td className={`py-2 px-3 font-extrabold text-[#1E1B4B] border-r border-[#EAE7F6] whitespace-nowrap uppercase ${rowBorderBottom}`}>
-                                {row.teacher.user.name}
-                              </td>
-                              {monthDayMeta.map((m) => {
-                                const st = row.daysMap[m.day];
-                                let code = m.isSunday ? 'S' : '·';
-                                let cellCls = m.isSunday ? 'bg-slate-50 text-slate-400' : 'text-slate-300';
-                                if (st === 'PRESENT' || st === 'LATE') {
-                                  code = 'P';
-                                  cellCls = 'text-emerald-700 font-black bg-emerald-50/50';
-                                } else if (st === 'ABSENT') {
-                                  code = 'A';
-                                  cellCls = 'text-rose-700 font-black bg-rose-100/80';
-                                } else if (st === 'LEAVE') {
-                                  code = 'L';
-                                  cellCls = 'text-amber-700 font-black bg-amber-100/80';
-                                } else if (st === 'HALF_DAY') {
-                                  code = 'H';
-                                  cellCls = 'text-sky-700 font-black bg-sky-100/80';
-                                }
-                                return (
-                                  <td
-                                    key={m.day}
-                                    onClick={() => {
-                                      setSelectedDate(m.ymd);
-                                      setAdminViewTab('daily');
-                                    }}
-                                    title={`${row.teacher.user.name} (${m.ymd}): ${st || 'Not marked'}`}
-                                    className={`py-2 px-1 text-center border-r border-[#EAE7F6] cursor-pointer hover:ring-1 hover:ring-inset hover:ring-indigo-400 ${cellCls} ${rowBorderBottom}`}
-                                  >
-                                    {code}
+                  {monthlyDisplayMode === 'summary' ? (
+                    filteredMonthlyRows.length === 0 ? (
+                      <div className="p-16 text-center text-slate-400">
+                        <Users className="w-12 h-12 mx-auto stroke-1 mb-3 text-slate-300" />
+                        <p className="text-sm font-bold text-slate-600">No teachers found matching criteria.</p>
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs student-grid-table">
+                          <thead>
+                            <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white font-extrabold uppercase text-[11px] tracking-wider">
+                              <th className="py-3.5 px-3 w-16 text-center border-r border-white/20 !text-white">S.No</th>
+                              <th className="py-3.5 px-5 text-left border-r border-white/20 !text-white">Teacher Name</th>
+                              <th className="py-3.5 px-5 text-center border-r border-white/20 !text-white">Teacher ID</th>
+                              <th className="py-3.5 px-4 text-center border-r border-white/20 !text-white">Total Working Days</th>
+                              <th className="py-3.5 px-4 text-center border-r border-white/20 !text-white">No. of Present</th>
+                              <th className="py-3.5 px-4 text-center border-r border-white/20 !text-white">No. of Absent</th>
+                              <th className="py-3.5 px-4 text-center !text-white">Percentage</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredMonthlyRows.map((row, idx) => {
+                              const rowBorderBottom = 'border-b border-[#EAE7F6]';
+                              return (
+                                <tr
+                                  key={row.teacher.id}
+                                  className="even:bg-[#FAF9FF] hover:bg-[#F3EFFE]/60 transition-colors bg-white"
+                                >
+                                  <td className={`py-3 px-3 text-center font-bold text-[#1E1B4B] border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                                    {idx + 1}
                                   </td>
-                                );
-                              })}
-                              <td className={`py-2 px-2 text-center font-black text-emerald-700 border-r border-[#EAE7F6] ${rowBorderBottom}`}>{row.present}</td>
-                              <td className={`py-2 px-2 text-center font-black text-rose-600 border-r border-[#EAE7F6] ${rowBorderBottom}`}>{row.absent}</td>
-                              <td className={`py-2 px-2 text-center font-black text-amber-600 border-r border-[#EAE7F6] ${rowBorderBottom}`}>{row.leave}</td>
-                              <td className={`py-2 px-2 text-center font-black text-sky-600 border-r border-[#EAE7F6] ${rowBorderBottom}`}>{row.halfDay}</td>
-                              <td className={`py-2 px-2.5 text-center font-black ${row.pct >= 85 ? 'text-emerald-700' : row.pct >= 70 ? 'text-amber-700' : 'text-rose-700'} ${rowBorderBottom}`}>
-                                {row.pct}%
+                                  <td className={`py-3 px-5 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#7C3AED] to-[#5B21B6] text-white flex items-center justify-center font-black text-[10px] shrink-0 overflow-hidden shadow-2xs">
+                                        {row.teacher.user.photoUrl ? (
+                                          <img
+                                            src={getPhotoUrl(row.teacher.user.photoUrl)}
+                                            alt={row.teacher.user.name}
+                                            className="w-full h-full object-cover"
+                                          />
+                                        ) : (
+                                          row.teacher.user.name.slice(0, 2).toUpperCase()
+                                        )}
+                                      </div>
+                                      <span className="font-extrabold text-[#1E1B4B] uppercase tracking-tight">
+                                        {row.teacher.user.name}
+                                      </span>
+                                    </div>
+                                  </td>
+                                  <td className={`py-3 px-5 text-center border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
+                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold text-[#5B21B6] bg-[#EFEAFE] border border-[#DDD6FE]/80 font-mono">
+                                      {row.teacher.employeeId || '—'}
+                                    </span>
+                                  </td>
+                                  <td className={`py-3 px-4 text-center font-extrabold text-slate-700 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                                    {row.workingDays}
+                                  </td>
+                                  <td className={`py-3 px-4 text-center font-black text-emerald-700 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                                    {row.present}
+                                    {row.halfDay > 0 && (
+                                      <span className="ml-1 text-[10px] font-bold text-sky-600">
+                                        (+{row.halfDay}H)
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className={`py-3 px-4 text-center font-black text-rose-600 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                                    {row.absentWithLeave}
+                                    {row.leave > 0 && (
+                                      <span className="ml-1 text-[10px] font-bold text-amber-600">
+                                        ({row.leave}L)
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className={`py-3 px-4 text-center ${rowBorderBottom}`}>
+                                    <span
+                                      className={`inline-flex items-center justify-center min-w-[54px] px-2.5 py-1 rounded-full text-[11px] font-black border ${
+                                        row.pct >= 85
+                                          ? 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]'
+                                          : row.pct >= 70
+                                            ? 'bg-[#FFF6E5] text-[#B45309] border-[#FAD79B]'
+                                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                                      }`}
+                                    >
+                                      {row.pct}%
+                                    </span>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                          <tfoot>
+                            <tr className="bg-[#EEF2FF] font-black text-[#1E1B4B]">
+                              <td colSpan={3} className="py-3 px-5 text-left uppercase tracking-wider text-[11px] border-r border-indigo-200/70">
+                                Total / Overall Average ({filteredMonthlyRows.length} Teachers)
+                              </td>
+                              <td className="py-3 px-4 text-center border-r border-indigo-200/70">
+                                {monthlyMatrix.totalMarkedDays}
+                              </td>
+                              <td className="py-3 px-4 text-center text-emerald-700 border-r border-indigo-200/70">
+                                {filteredMonthlyRows.reduce((s, r) => s + r.present, 0)}
+                              </td>
+                              <td className="py-3 px-4 text-center text-rose-700 border-r border-indigo-200/70">
+                                {filteredMonthlyRows.reduce((s, r) => s + r.absentWithLeave, 0)}
+                              </td>
+                              <td className="py-3 px-4 text-center text-[#5B21B6]">
+                                {filteredMonthlyRows.length > 0 && monthlyMatrix.totalMarkedDays > 0
+                                  ? Math.round(
+                                      filteredMonthlyRows.reduce((s, r) => s + r.pct, 0) /
+                                        filteredMonthlyRows.length
+                                    )
+                                  : 0}
+                                %
                               </td>
                             </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                          </tfoot>
+                        </table>
+                      </div>
+                    )
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-[11px] student-grid-table">
+                        <thead>
+                          <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white font-extrabold uppercase tracking-wider">
+                            <th className="py-2.5 px-2.5 text-center border-r border-white/20 !text-white sticky left-0 z-20 bg-[#7D3CEF]">#</th>
+                            <th className="py-2.5 px-3 text-left border-r border-white/20 !text-white whitespace-nowrap">Emp ID</th>
+                            <th className="py-2.5 px-3 text-left border-r border-white/20 !text-white whitespace-nowrap min-w-[170px]">Staff Name</th>
+                            {monthDayMeta.map((m) => (
+                              <th
+                                key={m.day}
+                                onClick={() => {
+                                  setSelectedDate(m.ymd);
+                                  setAdminViewTab('daily');
+                                }}
+                                title={`Click to mark/edit ${m.ymd}`}
+                                className={`py-2 px-1 text-center border-r border-white/15 min-w-[26px] cursor-pointer hover:bg-white/15 !text-white ${
+                                  m.isSunday ? 'bg-black/15' : ''
+                                }`}
+                              >
+                                <div className="leading-tight">{m.day}</div>
+                                <div className="text-[8px] font-bold opacity-80">{m.weekdayShort}</div>
+                              </th>
+                            ))}
+                            <th className="py-2.5 px-2 text-center border-r border-white/20 !text-white">P</th>
+                            <th className="py-2.5 px-2 text-center border-r border-white/20 !text-white">A</th>
+                            <th className="py-2.5 px-2 text-center border-r border-white/20 !text-white">L</th>
+                            <th className="py-2.5 px-2 text-center border-r border-white/20 !text-white">H</th>
+                            <th className="py-2.5 px-2.5 text-center !text-white">%</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredMonthlyRows.map((row, idx) => {
+                            const rowBorderBottom = idx === filteredMonthlyRows.length - 1 ? '' : 'border-b border-[#EAE7F6]';
+                            return (
+                              <tr key={row.teacher.id} className="even:bg-[#FAF9FF] hover:bg-[#F3EFFE]/60 transition-colors bg-white">
+                                <td className={`py-2 px-2.5 text-center font-bold text-[#1E1B4B] border-r border-[#EAE7F6] sticky left-0 bg-inherit ${rowBorderBottom}`}>
+                                  {idx + 1}
+                                </td>
+                                <td className={`py-2 px-3 border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold text-[#5B21B6] bg-[#EFEAFE] font-mono">
+                                    {row.teacher.employeeId}
+                                  </span>
+                                </td>
+                                <td className={`py-2 px-3 font-extrabold text-[#1E1B4B] border-r border-[#EAE7F6] whitespace-nowrap uppercase ${rowBorderBottom}`}>
+                                  {row.teacher.user.name}
+                                </td>
+                                {monthDayMeta.map((m) => {
+                                  const st = row.daysMap[m.day];
+                                  let code = m.isSunday ? 'S' : '·';
+                                  let cellCls = m.isSunday ? 'bg-slate-50 text-slate-400' : 'text-slate-300';
+                                  if (st === 'PRESENT' || st === 'LATE') {
+                                    code = 'P';
+                                    cellCls = 'text-emerald-700 font-black bg-emerald-50/50';
+                                  } else if (st === 'ABSENT') {
+                                    code = 'A';
+                                    cellCls = 'text-rose-700 font-black bg-rose-100/80';
+                                  } else if (st === 'LEAVE') {
+                                    code = 'L';
+                                    cellCls = 'text-amber-700 font-black bg-amber-100/80';
+                                  } else if (st === 'HALF_DAY') {
+                                    code = 'H';
+                                    cellCls = 'text-sky-700 font-black bg-sky-100/80';
+                                  }
+                                  return (
+                                    <td
+                                      key={m.day}
+                                      onClick={() => {
+                                        setSelectedDate(m.ymd);
+                                        setAdminViewTab('daily');
+                                      }}
+                                      title={`${row.teacher.user.name} (${m.ymd}): ${st || 'Not marked'}`}
+                                      className={`py-2 px-1 text-center border-r border-[#EAE7F6] cursor-pointer hover:ring-1 hover:ring-inset hover:ring-indigo-400 ${cellCls} ${rowBorderBottom}`}
+                                    >
+                                      {code}
+                                    </td>
+                                  );
+                                })}
+                                <td className={`py-2 px-2 text-center font-black text-emerald-700 border-r border-[#EAE7F6] ${rowBorderBottom}`}>{row.present}</td>
+                                <td className={`py-2 px-2 text-center font-black text-rose-600 border-r border-[#EAE7F6] ${rowBorderBottom}`}>{row.absent}</td>
+                                <td className={`py-2 px-2 text-center font-black text-amber-600 border-r border-[#EAE7F6] ${rowBorderBottom}`}>{row.leave}</td>
+                                <td className={`py-2 px-2 text-center font-black text-sky-600 border-r border-[#EAE7F6] ${rowBorderBottom}`}>{row.halfDay}</td>
+                                <td className={`py-2 px-2.5 text-center font-black ${row.pct >= 85 ? 'text-emerald-700' : row.pct >= 70 ? 'text-amber-700' : 'text-rose-700'} ${rowBorderBottom}`}>
+                                  {row.pct}%
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               )}
 

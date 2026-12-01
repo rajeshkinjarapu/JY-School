@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Staff Attendance Manager: Monthly Summary Table UI & Executive A4 Portrait PDF (`TeacherAttendancePage.tsx`) (December 01, 2026)
+- **యూజర్ అభ్యర్థన:** `/teacher-attendance` లో Monthly Report కోసం `S.No`, `Teacher Name`, `Teacher ID`, `Total Working Days`, `No. of Present`, `No. of Absent`, `Percentage` కాలమ్‌లతో ప్రొఫెషనల్ టేబుల్ ఫార్మాట్ PDF మరియు స్క్రీన్ వ్యూ కావాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు ([TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx)):**
+  1. **`Summary Table` + `31-Day Matrix` స్విచ్:** Monthly Report లో డీఫాల్ట్‌గా 7 కాలమ్‌ల క్లీన్ ERP టేబుల్ (అవతార్, పర్పుల్ Teacher ID పిల్, కలర్-కోడెడ్ పర్సంటేజ్ బ్యాడ్జ్, మరియు Total / Overall Average ఫుటర్ Row) చూపిస్తుంది; అవసరమైతే 1-క్లిక్‌తో `31-Day Matrix` కి మారవచ్చు.
+  2. **Executive A4 Portrait Summary PDF (`handleDownloadMonthlySummaryPdf`):** స్కూల్ సెట్టింగ్స్ (`/api/settings`) నుండి హెడర్ లోడ్ చేసి, 4 KPI సమ్మరీ కార్డులు + ఖచ్చితమైన 7-కాలమ్ టేబుల్ + టోటల్స్ రో + కలర్-కోడెడ్ `%` + Principal Signature ఫుటర్‌తో హై-క్వాలిటీ PDF డౌన్‌లోడ్ అయ్యేలా రూపొందించాము (పాత `31-Day Matrix PDF` ను సెకండరీ బటన్‌గా ఉంచాము), మరియు `monthlyMatrix` బగ్/dependency అప్‌డేట్ చేశాము.
+
 ## చివరి సంభాషణ - Backend TypeScript Build Fix (`gemini.ts`) (December 01, 2026)
 - **సమస్య:** VPS `npm run build` లో `src/utils/gemini.ts:201`, `src/controllers/question-bank/import.controller.ts` (8 చోట్ల `response.text`), మరియు `src/utils/gemini_omr.ts` (2 చోట్ల `response.text`) వద్ద `tsc` ఎర్రర్లు వచ్చాయి.
 - **పరిష్కారం ([gemini.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/gemini.ts)):** `generateGeminiContentWithFallback` & `runModelsOnSingleClient` లకు స్పష్టమైన `Promise<any>` రిటర్న్ టైప్ మరియు `typeof clientOrCustomKey === 'string'` type guard ఇవ్వడం ద్వారా మొత్తం 11 టైప్‌స్క్రిప్ట్ ఎర్రర్లను ఒకే చోట పరిష్కరించాము.
