@@ -536,6 +536,7 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
       currentSections = [],
       questionStartNumber = 1,
       includeSvgDiagrams = true,
+      paperLanguage = 'English',
       provider = 'gemini',
       apiKey,
       imageBase64,
@@ -545,6 +546,37 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
     if (!promptText && !imageBase64 && !Array.isArray(sectionsBlueprint) && !activeSection && !currentQuestion) {
       return res.status(400).json({ message: 'Prompt, blueprint, or image is required.' });
     }
+
+    const langNorm = String(paperLanguage || 'English').trim().toLowerCase();
+    const subjNorm = String(subject || '').trim().toLowerCase();
+    const effectiveLang =
+      langNorm === 'english' && subjNorm === 'telugu'
+        ? 'telugu'
+        : langNorm === 'english' && subjNorm === 'hindi'
+          ? 'hindi'
+          : langNorm;
+
+    const languageRule = effectiveLang.includes('bilingual') && effectiveLang.includes('telugu')
+      ? `\n8. LANGUAGE & SCRIPT RULE (BILINGUAL ENGLISH + TELUGU):
+   - Write EVERY question in clear English first, followed immediately on the next line by its accurate translation in pure natural Unicode Telugu script (Telugu Unicode block U+0C00..U+0C7F).
+   - Provide bilingual English + Telugu text cleanly inside MCQ options (A)-(D), Assertion-Reason statements, and instructions.
+   - ALWAYS keep structural tokens in ASCII: question numbering ("1. ", "2. "), option labels ("(A) ", "(B) ", "(C) ", "(D) "), "[OR]", "[MARKS:X]", "_____", and section titles ("SECTION - A", etc.).`
+      : effectiveLang.includes('bilingual') && effectiveLang.includes('hindi')
+        ? `\n8. LANGUAGE & SCRIPT RULE (BILINGUAL ENGLISH + HINDI):
+   - Write EVERY question in clear English first, followed immediately on the next line by its accurate translation in pure natural Unicode Hindi Devanagari script (Devanagari Unicode block U+0900..U+097F).
+   - Provide bilingual English + Hindi text cleanly inside MCQ options (A)-(D), Assertion-Reason statements, and instructions.
+   - ALWAYS keep structural tokens in ASCII: question numbering ("1. ", "2. "), option labels ("(A) ", "(B) ", "(C) ", "(D) "), "[OR]", "[MARKS:X]", "_____", and section titles ("SECTION - A", etc.).`
+        : effectiveLang.includes('telugu')
+          ? `\n8. LANGUAGE & SCRIPT RULE (PURE TELUGU MEDIUM):
+   - Write ALL question stems, MCQ options, Assertion & Reason statements, Fill in the Blanks sentences, Match the Following items, Descriptive questions, Section instructions, General instructions, and Answer Key in PURE NATURAL UNICODE TELUGU SCRIPT (U+0C00..U+0C7F) with authentic school textbook terminology.
+   - NEVER transliterate Telugu into Roman/English letters.
+   - Keep formatting markers strictly in ASCII so paper layout works cleanly: question numbers ("1. ", "2. "), MCQ option prefixes ("(A) ", "(B) ", "(C) ", "(D) "), "[OR]", "[MARKS:X]", "_____", pipe tables ("Col A | Col B"), and section headings ("SECTION - A", etc.).`
+          : effectiveLang.includes('hindi')
+            ? `\n8. LANGUAGE & SCRIPT RULE (PURE HINDI MEDIUM):
+   - Write ALL question stems, MCQ options, Assertion & Reason statements, Fill in the Blanks sentences, Match the Following items, Descriptive questions, Section instructions, General instructions, and Answer Key in PURE NATURAL UNICODE HINDI DEVANAGARI SCRIPT (U+0900..U+097F) with authentic school textbook terminology.
+   - NEVER transliterate Hindi into Roman/English letters (Hinglish).
+   - Keep formatting markers strictly in ASCII so paper layout works cleanly: question numbers ("1. ", "2. "), MCQ option prefixes ("(A) ", "(B) ", "(C) ", "(D) "), "[OR]", "[MARKS:X]", "_____", pipe tables ("Col A | Col B"), and section headings ("SECTION - A", etc.).`
+            : `\n8. LANGUAGE & SCRIPT RULE: Write in crisp, grammatical academic English (or preserve Telugu/Hindi Unicode verbatim if the prompt or uploaded source asks for those languages).`;
 
     const svgDiagramRule = includeSvgDiagrams
       ? `\n9. Printable Vector SVG Diagrams: When a question asks about a geometry figure (triangle, circle, angle, tangent, coordinate graph), physics circuit/lens/ray diagram, bar/pie chart, or biology schematic, DO NOT write "[DIAGRAM_NOTE: ...]". Instead, generate a crisp BLACK-AND-WHITE printable inline SVG directly inside [SVG]...[/SVG] tags!
@@ -579,7 +611,7 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
    - For internal choice questions (especially 4M or 8M), put "[OR]" on its own line between the (a) and (b) alternatives:
      ${questionStartNumber}. (a) Explain ... [MARKS:8]
      [OR]
-     (b) Describe ... [MARKS:8]${svgDiagramRule}`;
+     (b) Describe ... [MARKS:8]${languageRule}${svgDiagramRule}`;
 
     let fullPaperSchemaPrompt = '';
     let maxTokens = 16384;
@@ -590,13 +622,16 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
 Target Total Marks: ${totalMarks || '80'}
+Paper Language / Medium: ${paperLanguage}
 Teacher Instruction / Topics / Requested Types:
 ${promptText || `Balanced ${totalMarks || '80'}M academic examination paper.`}
+
+${languageRule}
 
 CRITICAL MATH CHECK: Sum of (attemptCount * marksPerQuestion) across ALL sections MUST EQUAL ${totalMarks || '80'} Marks!
 Keep total sections concise and realistic (typically 3 to 6 sections depending on total marks).
 SECTION NAMING RULE: Name sections cleanly using capital letters ONLY like "SECTION - A", "SECTION - B", "SECTION - C", "SECTION - D", WITHOUT adding descriptive words in brackets like "(MCQs)" or "(VERY SHORT ANSWER)".
-Do NOT start section instructions with "Note:" — write clean instruction sentences directly.
+Do NOT start section instructions with "Note:" — write clean instruction sentences directly (and write the section "instructions" and "examName" in Telugu or Hindi Unicode when Paper Language is Telugu Medium or Hindi Medium!).
 Allowed sectionType values: "MCQ", "ASSERTION_REASON", "FILL_BLANKS", "MATCH", "VSA_2M", "SA_4M", "LA_8M", "DIAGRAM", "MIXED".
 ALWAYS set layout to "1-col" for EVERY section so all questions appear cleanly one by one vertically (never side-by-side).
 
@@ -666,6 +701,7 @@ Return ONLY raw JSON (no markdown fences):
       fullPaperSchemaPrompt = `You are an expert AI Question Paper Editor. The teacher wants to modify their existing question paper using natural language instructions.
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
+Paper Language / Medium: ${paperLanguage}
 Teacher Command:
 ${promptText}
 
@@ -673,8 +709,8 @@ Current Paper Sections JSON:
 ${JSON.stringify(currentSections)}
 
 RULES:
-1. Apply ONLY the teacher's requested change cleanly across the affected section(s), preserving untouched questions verbatim.
-2. Follow all formatting rules ($...$, (A)-(D), _____, | match tables, [OR], [MARKS:X], and [SVG]...[/SVG] for printable black-and-white diagrams).
+1. Apply ONLY the teacher's requested change cleanly across the affected section(s), preserving untouched questions verbatim (preserving Telugu/Hindi Unicode accurately).
+2. Follow all formatting rules ($...$, (A)-(D), _____, | match tables, [OR], [MARKS:X], and [SVG]...[/SVG] for printable black-and-white diagrams).${languageRule}
 
 Return ONLY raw JSON (no markdown fences):
 {
@@ -816,4 +852,4 @@ Return ONLY raw JSON (no markdown fences) matching this exact structure:
       message: error.response?.data?.error?.message || error.message || 'Failed to generate paper.',
     });
   }
-};
+};

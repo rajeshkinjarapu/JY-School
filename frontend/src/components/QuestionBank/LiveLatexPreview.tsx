@@ -27,6 +27,18 @@ export interface PaperSection {
   content: string; // Markdown/LaTeX content
 }
 
+export type PaperFontFamilyPreset =
+  | 'schola'
+  | 'times'
+  | 'sans'
+  | 'mandali'
+  | 'timmana'
+  | 'suranna'
+  | 'ramabhadra'
+  | 'tiro-hindi';
+export type TeluguFontFamily = 'Mandali' | 'Timmana' | 'Suranna' | 'Ramabhadra';
+export type HindiFontFamily = 'Tiro Devanagari Hindi';
+
 export interface LiveLatexPreviewProps {
   subjectContents?: Record<string, string>;
   content?: string;
@@ -68,7 +80,9 @@ export interface LiveLatexPreviewProps {
   schoolSubtitle?: string;
   schoolAddress?: string;
   academicThemeVariant?: 'boxed' | 'classic-rule' | 'minimal';
-  fontFamilyPreset?: 'schola' | 'times' | 'sans';
+  fontFamilyPreset?: PaperFontFamilyPreset;
+  teluguFont?: TeluguFontFamily;
+  hindiFont?: HindiFontFamily;
   contentPaddingMm?: 'narrow' | 'standard' | 'wide';
   showInstructionsBox?: boolean;
   showFooterMessage?: boolean;
@@ -129,6 +143,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   schoolAddress = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
   academicThemeVariant = 'boxed',
   fontFamilyPreset = 'schola',
+  teluguFont = 'Mandali',
+  hindiFont = 'Tiro Devanagari Hindi',
   contentPaddingMm = 'standard',
   showInstructionsBox = true,
   showFooterMessage = true,
@@ -191,10 +207,34 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     questionSpacing,
     headerFontSize,
     instructionsFontSize,
+    fontFamilyPreset,
+    teluguFont,
+    hindiFont,
     examName,
     instructions,
     generatingSectionIds,
   ]);
+
+  const hasIndicScript = (val?: string) =>
+    Boolean(val && /[\u0900-\u097F\u0C00-\u0C7F]/.test(val));
+
+  const paperContainsIndic =
+    fontFamilyPreset === 'mandali' ||
+    fontFamilyPreset === 'timmana' ||
+    fontFamilyPreset === 'suranna' ||
+    fontFamilyPreset === 'ramabhadra' ||
+    fontFamilyPreset === 'tiro-hindi' ||
+    hasIndicScript(examName) ||
+    hasIndicScript(schoolName) ||
+    Boolean(
+      sections?.some(
+        (s) =>
+          hasIndicScript(s.content) ||
+          hasIndicScript(s.name) ||
+          hasIndicScript(s.instructions),
+      ),
+    ) ||
+    hasIndicScript(content);
   // Helper to balance braces in math strings so KaTeX doesn't crash on bad AI output
   const balanceMath = (math: string) => {
     let m = math.trim();
@@ -265,6 +305,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   };
 
   const getSpacingClasses = () => {
+    if (paperContainsIndic) {
+      switch (questionSpacing) {
+        case 'tight': return 'leading-[1.3]';
+        case 'compact': return 'leading-[1.4]';
+        case 'relaxed': return 'leading-[1.68]';
+        default: return 'leading-[1.52]';
+      }
+    }
     switch (questionSpacing) {
       case 'tight': return 'leading-[1.15]';
       case 'compact': return 'leading-tight';
@@ -547,7 +595,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         <table key={`tbl-${keyIdx}`} className="w-full border-collapse my-1.5 text-[10pt]">
           <tbody>
             {tableBuf.map((cells, rIdx) => {
-              const isHeader = rIdx === 0 && /column|group|list|part/i.test(cells.join(' '));
+              const isHeader = rIdx === 0 && /column|group|list|part|\u0C35\u0C3F\u0C2D\u0C3E\u0C17\u0C02|\u0C1C\u0C3E\u0C2C\u0C3F\u0C24\u0C3E|\u0938\u094D\u0924\u0902\u092D|\u0938\u0942\u091A\u0940|\u092D\u093E\u0917/i.test(cells.join(' '));
               return (
                 <tr key={rIdx} className={isHeader ? 'bg-slate-100 font-bold' : ''}>
                   {cells.map((cell, cIdx) => (
@@ -1163,7 +1211,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">
                     <div className="w-20 hidden sm:block" />
                     <h3
-                      className="font-bold uppercase tracking-widest flex-1 text-center"
+                      className={`font-bold uppercase flex-1 text-center ${
+                        hasIndicScript(displaySectionTitle) ? 'tracking-normal' : 'tracking-widest'
+                      }`}
                       style={{ fontSize: `${sectionHeadingPt}pt` }}
                     >
                       {displaySectionTitle}
@@ -1178,7 +1228,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 ) : (
                   <div className="flex items-center justify-center gap-2 relative">
                     <h3
-                      className="inline-block font-bold uppercase tracking-wider underline underline-offset-4 decoration-2 text-center"
+                      className={`inline-block font-bold uppercase underline underline-offset-4 decoration-2 text-center ${
+                        hasIndicScript(displaySectionTitle) ? 'tracking-normal' : 'tracking-wider'
+                      }`}
                       style={{ fontSize: `${sectionHeadingPt}pt` }}
                     >
                       {displaySectionTitle}
@@ -1307,12 +1359,28 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     return elements;
   };
 
-  const resolvedFontFamily =
-    fontFamilyPreset === 'times'
-      ? "'Times New Roman', Georgia, serif, 'Mandali'"
-      : fontFamilyPreset === 'sans'
-        ? "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Mandali'"
-        : "'TeX Gyre Schola', 'TeXGyreSchola', serif, 'Mandali'";
+  const resolvedTelugu = teluguFont || 'Mandali';
+  const resolvedHindi = hindiFont || 'Tiro Devanagari Hindi';
+  const resolvedFontFamily = (() => {
+    switch (fontFamilyPreset) {
+      case 'times':
+        return `'Times New Roman', Georgia, '${resolvedTelugu}', '${resolvedHindi}', serif`;
+      case 'sans':
+        return `system-ui, -apple-system, 'Segoe UI', Roboto, '${resolvedTelugu}', '${resolvedHindi}', sans-serif`;
+      case 'mandali':
+        return `'Mandali', 'TeX Gyre Schola', '${resolvedHindi}', serif`;
+      case 'timmana':
+        return `'Timmana', 'Mandali', 'TeX Gyre Schola', '${resolvedHindi}', serif`;
+      case 'suranna':
+        return `'Suranna', 'Mandali', 'TeX Gyre Schola', '${resolvedHindi}', serif`;
+      case 'ramabhadra':
+        return `'Ramabhadra', 'Mandali', 'TeX Gyre Schola', '${resolvedHindi}', serif`;
+      case 'tiro-hindi':
+        return `'Tiro Devanagari Hindi', 'TeX Gyre Schola', '${resolvedTelugu}', serif`;
+      default:
+        return `'TeX Gyre Schola', 'TeXGyreSchola', '${resolvedTelugu}', '${resolvedHindi}', serif`;
+    }
+  })();
 
   const resolvedPaddingXClass =
     contentPaddingMm === 'narrow'
@@ -1479,7 +1547,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               </div>
               <div className="text-center min-w-0">
                 <h1
-                  className="font-extrabold uppercase tracking-wide leading-tight whitespace-nowrap"
+                  className={`font-extrabold uppercase leading-tight whitespace-nowrap ${
+                    hasIndicScript(schoolName) ? 'tracking-normal' : 'tracking-wide'
+                  }`}
                   style={{ fontSize: `${headerSizeSpec.schoolPt}pt` }}
                 >
                   {schoolName}
@@ -1512,7 +1582,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               }`}
             >
               <h3
-                className="font-extrabold uppercase tracking-wider"
+                className={`font-extrabold uppercase ${
+                  hasIndicScript(examName) ? 'tracking-normal' : 'tracking-wider'
+                }`}
                 style={{ fontSize: `${headerSizeSpec.examPt}pt` }}
               >
                 {examName || 'EXAMINATION'}
@@ -1626,7 +1698,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
         {paperStyle === 'academic' && showFooterMessage && (
           <div
-            className="mt-5 pt-2 border-t border-dashed border-black/60 text-center font-bold tracking-widest uppercase break-inside-avoid"
+            className={`mt-5 pt-2 border-t border-dashed border-black/60 text-center font-bold uppercase break-inside-avoid ${
+              hasIndicScript(footerText) ? 'tracking-normal' : 'tracking-widest'
+            }`}
             style={{ fontSize: `${footerPt}pt` }}
           >
             {footerText || '*** ALL THE BEST ***'}

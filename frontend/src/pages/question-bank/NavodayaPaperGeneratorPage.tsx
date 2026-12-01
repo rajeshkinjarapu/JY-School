@@ -30,7 +30,13 @@ import {
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { LiveLatexPreview } from '../../components/QuestionBank/LiveLatexPreview';
-import type { FloatingImage, PaperSection } from '../../components/QuestionBank/LiveLatexPreview';
+import type {
+  FloatingImage,
+  HindiFontFamily,
+  PaperFontFamilyPreset,
+  PaperSection,
+  TeluguFontFamily,
+} from '../../components/QuestionBank/LiveLatexPreview';
 import { api } from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import {
@@ -78,6 +84,21 @@ const QUESTION_TYPE_PILLS = [
   { id: 'SVG Diagram Questions', label: 'SVG Diagrams' },
 ];
 
+const TELUGU_FONT_OPTIONS: { id: TeluguFontFamily; label: string; styleTag: string }[] = [
+  { id: 'Mandali', label: 'Mandali', styleTag: 'Clean Modern Print' },
+  { id: 'Timmana', label: 'Timmana', styleTag: 'Bold Textbook Style' },
+  { id: 'Suranna', label: 'Suranna', styleTag: 'Classic Literary Serif' },
+  { id: 'Ramabhadra', label: 'Ramabhadra', styleTag: 'Sharp Display Print' },
+];
+
+const PAPER_LANGUAGE_QUICK_PILLS = [
+  { value: 'English', shortLabel: 'English' },
+  { value: 'Telugu', shortLabel: 'Telugu' },
+  { value: 'Hindi', shortLabel: 'Hindi' },
+  { value: 'Bilingual (English + Telugu)', shortLabel: 'Eng + Tel' },
+  { value: 'Bilingual (English + Hindi)', shortLabel: 'Eng + Hin' },
+];
+
 type CommandBarMode = 'new' | 'section' | 'edit' | 'paste';
 type DensityMode = 'normal' | 'compact' | 'tight';
 
@@ -102,7 +123,9 @@ interface PaperDesignTemplate {
   difficultyLevel: string;
   paperLanguage: string;
   academicThemeVariant: 'boxed' | 'classic-rule' | 'minimal';
-  fontFamilyPreset: 'schola' | 'times' | 'sans';
+  fontFamilyPreset: PaperFontFamilyPreset;
+  teluguFont?: TeluguFontFamily;
+  hindiFont?: HindiFontFamily;
   fontSize: string;
   headerFontSize?: 'small' | 'medium' | 'large' | 'xlarge';
   instructionsFontSize?: 'small' | 'medium' | 'large' | 'xlarge';
@@ -249,8 +272,14 @@ export const NavodayaPaperGeneratorPage = () => {
       (localStorage.getItem('qpg_theme_variant') as 'boxed' | 'classic-rule' | 'minimal') ||
       'boxed',
   );
-  const [fontFamilyPreset, setFontFamilyPreset] = useState<'schola' | 'times' | 'sans'>(
-    () => (localStorage.getItem('qpg_font_family') as 'schola' | 'times' | 'sans') || 'schola',
+  const [fontFamilyPreset, setFontFamilyPreset] = useState<PaperFontFamilyPreset>(
+    () => (localStorage.getItem('qpg_font_family') as PaperFontFamilyPreset) || 'schola',
+  );
+  const [teluguFont, setTeluguFont] = useState<TeluguFontFamily>(
+    () => (localStorage.getItem('qpg_telugu_font') as TeluguFontFamily) || 'Mandali',
+  );
+  const [hindiFont, setHindiFont] = useState<HindiFontFamily>(
+    () => (localStorage.getItem('qpg_hindi_font') as HindiFontFamily) || 'Tiro Devanagari Hindi',
   );
   const [contentPaddingMm, setContentPaddingMm] = useState<'narrow' | 'standard' | 'wide'>(
     () =>
@@ -516,6 +545,8 @@ export const NavodayaPaperGeneratorPage = () => {
     localStorage.setItem('qpg_spacing', questionSpacing);
     localStorage.setItem('qpg_theme_variant', academicThemeVariant);
     localStorage.setItem('qpg_font_family', fontFamilyPreset);
+    localStorage.setItem('qpg_telugu_font', teluguFont);
+    localStorage.setItem('qpg_hindi_font', hindiFont);
     localStorage.setItem('qpg_content_padding', contentPaddingMm);
     localStorage.setItem('qpg_show_header', String(showHeader));
     localStorage.setItem('qpg_show_instructions', String(showInstructionsBox));
@@ -545,6 +576,8 @@ export const NavodayaPaperGeneratorPage = () => {
     setSchoolAddress('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta');
     setAcademicThemeVariant('boxed');
     setFontFamilyPreset('schola');
+    setTeluguFont('Mandali');
+    setHindiFont('Tiro Devanagari Hindi');
     setFontSize('medium');
     setHeaderFontSize('medium');
     setInstructionsFontSize('medium');
@@ -624,6 +657,8 @@ export const NavodayaPaperGeneratorPage = () => {
             if (parsed.logoBase64) setLogoBase64(parsed.logoBase64);
             if (parsed.academicThemeVariant) setAcademicThemeVariant(parsed.academicThemeVariant);
             if (parsed.fontFamilyPreset) setFontFamilyPreset(parsed.fontFamilyPreset);
+            if (parsed.teluguFont) setTeluguFont(parsed.teluguFont);
+            if (parsed.hindiFont) setHindiFont(parsed.hindiFont);
             if (parsed.contentPaddingMm) setContentPaddingMm(parsed.contentPaddingMm);
             if (typeof parsed.showHeader === 'boolean') setShowHeader(parsed.showHeader);
             if (typeof parsed.showInstructionsBox === 'boolean') setShowInstructionsBox(parsed.showInstructionsBox);
@@ -728,6 +763,8 @@ export const NavodayaPaperGeneratorPage = () => {
       paperLanguage,
       academicThemeVariant,
       fontFamilyPreset,
+      teluguFont,
+      hindiFont,
       fontSize,
       headerFontSize,
       instructionsFontSize,
@@ -808,6 +845,8 @@ export const NavodayaPaperGeneratorPage = () => {
       paperLanguage: parsed.paperLanguage || paperLanguage,
       academicThemeVariant: parsed.academicThemeVariant || academicThemeVariant,
       fontFamilyPreset: parsed.fontFamilyPreset || fontFamilyPreset,
+      teluguFont: parsed.teluguFont || teluguFont,
+      hindiFont: parsed.hindiFont || hindiFont,
       fontSize: parsed.fontSize || fontSize,
       headerFontSize: parsed.headerFontSize || headerFontSize,
       instructionsFontSize: parsed.instructionsFontSize || instructionsFontSize,
@@ -858,6 +897,8 @@ export const NavodayaPaperGeneratorPage = () => {
     if (tpl.paperLanguage) setPaperLanguage(tpl.paperLanguage);
     setAcademicThemeVariant(tpl.academicThemeVariant || 'boxed');
     setFontFamilyPreset(tpl.fontFamilyPreset || 'schola');
+    if (tpl.teluguFont) setTeluguFont(tpl.teluguFont);
+    if (tpl.hindiFont) setHindiFont(tpl.hindiFont);
     setFontSize(tpl.fontSize || 'medium');
     setHeaderFontSize(tpl.headerFontSize || 'medium');
     setInstructionsFontSize(tpl.instructionsFontSize || 'medium');
@@ -991,6 +1032,7 @@ export const NavodayaPaperGeneratorPage = () => {
             subject: examSubject,
             examClass,
             totalMarks: targetMarks,
+            paperLanguage,
             provider: activeAiModel,
             apiKey: getSelectedApiKey(),
             imageBase64: aiImageBase64 || undefined,
@@ -1045,6 +1087,7 @@ export const NavodayaPaperGeneratorPage = () => {
           subject: examSubject,
           examClass,
           totalMarks: targetMarks,
+          paperLanguage,
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
         };
@@ -1152,6 +1195,7 @@ export const NavodayaPaperGeneratorPage = () => {
           subject: examSubject,
           examClass,
           totalMarks: maxMarks || '80',
+          paperLanguage,
           includeSvgDiagrams: true,
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
@@ -1213,6 +1257,7 @@ export const NavodayaPaperGeneratorPage = () => {
           subject: examSubject,
           examClass,
           totalMarks: maxMarks,
+          paperLanguage,
           includeSvgDiagrams: true,
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
@@ -1261,6 +1306,7 @@ export const NavodayaPaperGeneratorPage = () => {
           currentQuestion: originalBlock,
           subject: examSubject,
           examClass,
+          paperLanguage,
           includeSvgDiagrams: true,
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
@@ -1481,6 +1527,7 @@ export const NavodayaPaperGeneratorPage = () => {
           subject: examSubject,
           examClass,
           totalMarks: String(reqCount * reqMarks),
+          paperLanguage,
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
           imageBase64: aiImageBase64 || undefined,
@@ -1793,6 +1840,8 @@ export const NavodayaPaperGeneratorPage = () => {
       schoolAddress,
       academicThemeVariant,
       fontFamilyPreset,
+      teluguFont,
+      hindiFont,
       contentPaddingMm,
       showHeader,
       showInstructionsBox,
@@ -2552,16 +2601,86 @@ export const NavodayaPaperGeneratorPage = () => {
                     </label>
                     <select
                       value={paperLanguage}
-                      onChange={(e) => setPaperLanguage(e.target.value)}
+                      onChange={(e) => {
+                        setPaperLanguage(e.target.value);
+                        localStorage.setItem('qpg_language', e.target.value);
+                      }}
                       className="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-sky-500"
                     >
                       <option value="English">English Medium</option>
                       <option value="Telugu">Telugu Medium</option>
                       <option value="Hindi">Hindi Medium</option>
-                      <option value="Bilingual (English + Telugu)">Bilingual (Eng + Tel)</option>
+                      <option value="Bilingual (English + Telugu)">Bilingual (Eng + Telugu)</option>
+                      <option value="Bilingual (English + Hindi)">Bilingual (Eng + Hindi)</option>
                     </select>
                   </div>
                 </div>
+
+                {/* Contextual Regional Script Font Picker inside Card 2 */}
+                {(paperLanguage.toLowerCase().includes('telugu') ||
+                  examSubject.toLowerCase().includes('telugu')) && (
+                  <div className="rounded-2xl bg-white/90 border border-sky-200 p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-extrabold text-sky-900 uppercase tracking-wider">
+                        Telugu Print Font
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
+                        Active: {teluguFont}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      {TELUGU_FONT_OPTIONS.map((f) => {
+                        const active = teluguFont === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => {
+                              setTeluguFont(f.id);
+                              localStorage.setItem('qpg_telugu_font', f.id);
+                              toast.success(`Telugu font set to ${f.label}`);
+                            }}
+                            style={{ fontFamily: `'${f.id}', sans-serif` }}
+                            className={`px-2.5 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
+                              active
+                                ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white border-transparent shadow-sm'
+                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50'
+                            }`}
+                          >
+                            <div className="text-xs font-bold truncate">{f.label}</div>
+                            <div
+                              className={`text-[9px] truncate ${
+                                active ? 'text-sky-100' : 'text-slate-400'
+                              }`}
+                            >
+                              {f.styleTag}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {(paperLanguage.toLowerCase().includes('hindi') ||
+                  examSubject.toLowerCase().includes('hindi')) && (
+                  <div className="rounded-2xl bg-white/90 border border-amber-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-extrabold text-amber-900 uppercase tracking-wider">
+                        Hindi Print Font
+                      </div>
+                      <div className="text-[10px] font-semibold text-slate-500">
+                        Classical Devanagari book &amp; exam print typography
+                      </div>
+                    </div>
+                    <span
+                      style={{ fontFamily: "'Tiro Devanagari Hindi', serif" }}
+                      className="px-3 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 text-xs font-extrabold shadow-xs"
+                    >
+                      {hindiFont}
+                    </span>
+                  </div>
+                )}
 
                 {/* Dedicated Tools Row */}
                 <div className="pt-3 border-t border-sky-200/80 space-y-2">
@@ -2869,13 +2988,18 @@ export const NavodayaPaperGeneratorPage = () => {
                     <select
                       value={fontFamilyPreset}
                       onChange={(e) =>
-                        setFontFamilyPreset(e.target.value as 'schola' | 'times' | 'sans')
+                        setFontFamilyPreset(e.target.value as PaperFontFamilyPreset)
                       }
                       className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
                     >
                       <option value="schola">Academic Serif (TeX Gyre Schola)</option>
                       <option value="times">Classic Serif (Times New Roman)</option>
                       <option value="sans">Clean Modern Sans-Serif</option>
+                      <option value="mandali">Telugu — Mandali</option>
+                      <option value="timmana">Telugu — Timmana</option>
+                      <option value="suranna">Telugu — Suranna</option>
+                      <option value="ramabhadra">Telugu — Ramabhadra</option>
+                      <option value="tiro-hindi">Hindi — Tiro Devanagari Hindi</option>
                     </select>
                   </div>
 
@@ -2932,6 +3056,83 @@ export const NavodayaPaperGeneratorPage = () => {
                         </button>
                       ))}
                     </div>
+                  </div>
+                </div>
+
+                {/* Regional Script Typography: Telugu & Hindi Print Fonts */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-1">
+                  <div className="lg:col-span-8 bg-white rounded-2xl border border-indigo-100 p-3.5 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-extrabold text-slate-800">
+                          Telugu Script Font
+                        </span>
+                        <p className="text-[10px] font-medium text-slate-500">
+                          Applied automatically to all Telugu &amp; Bilingual Telugu text on preview and A4 print
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        {teluguFont}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {TELUGU_FONT_OPTIONS.map((f) => {
+                        const active = teluguFont === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => {
+                              setTeluguFont(f.id);
+                              localStorage.setItem('qpg_telugu_font', f.id);
+                            }}
+                            style={{ fontFamily: `'${f.id}', sans-serif` }}
+                            className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                              active
+                                ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white border-transparent shadow-md'
+                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50/70'
+                            }`}
+                          >
+                            <div className="text-xs font-extrabold">{f.label}</div>
+                            <div
+                              className={`text-[10px] mt-0.5 ${
+                                active ? 'text-indigo-100' : 'text-slate-400'
+                              }`}
+                            >
+                              {f.styleTag}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-4 bg-white rounded-2xl border border-amber-200/80 p-3.5 flex flex-col justify-between space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-slate-800">
+                        Hindi Script Font
+                      </span>
+                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                        Active
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHindiFont('Tiro Devanagari Hindi');
+                        localStorage.setItem('qpg_hindi_font', 'Tiro Devanagari Hindi');
+                        toast.success('Hindi print font: Tiro Devanagari Hindi');
+                      }}
+                      style={{ fontFamily: "'Tiro Devanagari Hindi', serif" }}
+                      className="w-full p-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 text-left shadow-xs cursor-pointer"
+                    >
+                      <div className="text-xs font-extrabold text-amber-950">
+                        Tiro Devanagari Hindi
+                      </div>
+                      <div className="text-[10px] font-semibold text-amber-800 mt-0.5">
+                        Best Classical Devanagari Exam Print
+                      </div>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -3281,13 +3482,91 @@ export const NavodayaPaperGeneratorPage = () => {
                 {examClass} • {examSubject} • {maxMarks} Marks
               </div>
               <div className="text-[11px] font-semibold text-indigo-700 truncate">
-                {selectedQuestionTypes.length} Question Types active • {sectionHeadingStyle === 'roman' ? 'SECTION - I, II, III' : sectionHeadingStyle === 'alpha' ? 'SECTION - A, B, C' : 'Custom Sections'}
+                {paperLanguage} • {selectedQuestionTypes.length} Types • {sectionHeadingStyle === 'roman' ? 'SECTION - I, II, III' : sectionHeadingStyle === 'alpha' ? 'SECTION - A, B, C' : 'Custom Sections'}
               </div>
             </div>
             <span className="px-2.5 py-1 rounded-xl bg-white text-[#5B21B6] border border-[#DDD6FE] text-[11px] font-extrabold shrink-0 group-hover:bg-[#5B21B6] group-hover:text-white transition-colors">
               Configure →
             </span>
           </button>
+
+          {/* Quick Language & Regional Script Font Bar (Instant Live Preview Switching) */}
+          <div className="rounded-2xl p-2.5 bg-white border border-[#DDD6FE] shadow-sm space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
+                Medium
+              </span>
+              <div className="flex flex-wrap gap-1 flex-1 justify-end">
+                {PAPER_LANGUAGE_QUICK_PILLS.map((lang) => {
+                  const active = paperLanguage === lang.value;
+                  return (
+                    <button
+                      key={lang.value}
+                      type="button"
+                      onClick={() => {
+                        setPaperLanguage(lang.value);
+                        localStorage.setItem('qpg_language', lang.value);
+                      }}
+                      className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold border cursor-pointer transition-all ${
+                        active
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-indigo-50'
+                      }`}
+                    >
+                      {lang.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {(paperLanguage.toLowerCase().includes('telugu') ||
+              examSubject.toLowerCase().includes('telugu')) && (
+              <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-slate-100">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 px-1">
+                  Telugu Font
+                </span>
+                <div className="flex flex-wrap gap-1 flex-1 justify-end">
+                  {TELUGU_FONT_OPTIONS.map((f) => {
+                    const active = teluguFont === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => {
+                          setTeluguFont(f.id);
+                          localStorage.setItem('qpg_telugu_font', f.id);
+                        }}
+                        style={{ fontFamily: `'${f.id}', sans-serif` }}
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border cursor-pointer transition-all ${
+                          active
+                            ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                            : 'bg-sky-50/70 text-sky-900 border-sky-200 hover:bg-sky-100'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {(paperLanguage.toLowerCase().includes('hindi') ||
+              examSubject.toLowerCase().includes('hindi')) && (
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 px-1">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+                  Hindi Print Font
+                </span>
+                <span
+                  style={{ fontFamily: "'Tiro Devanagari Hindi', serif" }}
+                  className="px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-bold"
+                >
+                  {hindiFont}
+                </span>
+              </div>
+            )}
+          </div>
 
           {/* 4-Mode Switcher: Full Paper | + Add Section | AI Edit | Paste */}
           <div className="grid grid-cols-4 p-1 bg-white rounded-2xl border border-[#DDD6FE] shadow-sm gap-1">
@@ -3743,6 +4022,8 @@ export const NavodayaPaperGeneratorPage = () => {
                   schoolAddress={schoolAddress}
                   academicThemeVariant={academicThemeVariant}
                   fontFamilyPreset={fontFamilyPreset}
+                  teluguFont={teluguFont}
+                  hindiFont={hindiFont}
                   contentPaddingMm={contentPaddingMm}
                   showInstructionsBox={showInstructionsBox}
                   showFooterMessage={showFooterMessage}

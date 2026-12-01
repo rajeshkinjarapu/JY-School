@@ -1,5 +1,20 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Telugu & Hindi Language Support + Premium Script Fonts (`Mandali`, `Timmana`, `Suranna`, `Ramabhadra`, `Tiro Devanagari Hindi`) (December 01, 2026)
+- **యూజర్ అభ్యర్థన:** క్వశ్చన్ పేపర్ స్టూడియోలో తెలుగు మరియు హిందీ భాషల సపోర్ట్ కావాలి; తెలుగు కోసం `Mandali`, `Timmana`, `Suranna`, `Ramabhadra` ఫాంట్లు ఎంచుకునే ఆప్షన్, అలాగే హిందీ కోసం బెస్ట్ ప్రింట్ ఫాంట్ `Tiro Devanagari Hindi` రావాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Google Fonts లోడింగ్ ([index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/index.html), [index.css](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/index.css)):**
+     - `Mandali`, `Timmana`, `Suranna`, `Ramabhadra`, మరియు `Tiro Devanagari Hindi` (Regular + Italic) లను హెడ్ `<link>` మరియు గ్లోబల్ CSS ద్వారా లోడ్ చేశాము, తద్వారా స్క్రీన్ ప్రివ్యూ & A4 ప్రింట్ iframe రెండింటిలోనూ ఫాంట్లు లోడ్ అవుతాయి.
+  2. **A4 ప్రివ్యూ & ప్రింట్ టైపోగ్రఫీ ([LiveLatexPreview.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
+     - `teluguFont` (`Mandali` | `Timmana` | `Suranna` | `Ramabhadra`) మరియు `hindiFont` (`Tiro Devanagari Hindi`) + `fontFamilyPreset` విస్తరణను జోడించాము.
+     - హిందీ దేవనాగరి శిరోరేఖ (Shirorekha) విరిగిపోకుండా భారతీయ లిపులు ఉన్న హెడ్డింగ్‌లకు ఆటోమేటిక్‌గా `tracking-normal` అమర్చాము (`hasIndicScript`).
+     - తెలుగు ఒత్తులు & హిందీ మాత్రలు కట్ కాకుండా సమతుల్య లైన్-హైట్ (`leading-[1.52]`) మరియు తెలుగు/హిందీ Match టేబుల్ హెడర్ డిటెక్షన్ జతచేశాము ([McqPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితం).
+  3. **లాంగ్వేజ్ & ఫాంట్ సెలెక్టర్ UI ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+     - Left Studio లో 1-క్లిక్ **Medium Quick Bar** (`English | Telugu | Hindi | Eng + Tel | Eng + Hin`) + లైవ్ తెలుగు ఫాంట్ బటన్లు (`Mandali`, `Timmana`, `Suranna`, `Ramabhadra`) & `Tiro Devanagari Hindi` బ్యాడ్జ్ చేర్చాము.
+     - `?view=settings` లో `Paper Language` (`Bilingual (English + Hindi)` సహా), `Paper Font Family`, మరియు ప్రత్యేక **Telugu Script Font / Hindi Script Font** కార్డులను జతచేసి, వీటిని `localStorage`, DB Saved Papers, మరియు Templates లో సేవ్ అయ్యేలా చేశాము.
+  4. **బ్యాకెండ్ Multilingual AI జనరేషన్ ([import.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/question-bank/import.controller.ts)):**
+     - `generateAcademicPaperWithGemini` లో `paperLanguage` (`Telugu`, `Hindi`, `Bilingual (English + Telugu)`, `Bilingual (English + Hindi)`) ఆధారంగా స్పష్టమైన Unicode తెలుగు / హిందీ దేవనాగరి నియమాలను (`languageRule`) `plan-blueprint`, `active-section`, `regenerate-question`, `ai-edit-paper`, మరియు `parse-pasted-paper` అన్నింటికీ అమర్చాము.
+
 ## చివరి సంభాషణ - Multi-Key Gemini API Auto-Rotation & Pool Configuration (November 30, 2026)
 - **యూజర్ అభ్యర్థన:** యూజర్ ఇచ్చిన 6 Gemini API Keys (`AIzaSy...` మరియు కొత్త Google AI `AQ.Ab8RN6...` కీలు) అన్నీ యాడ్ చేసి, ఒక కీ లిమిట్ అయినప్పుడు ఆటోమేటిక్‌గా తర్వాతి కీ వాడేలా సెట్ చేయాలని కోరారు.
 - **చేసిన పూర్తి మార్పులు:**
