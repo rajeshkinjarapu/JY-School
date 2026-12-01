@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, CheckSquare, BarChart3, FileSpreadsheet } from 'lucide-react';
+import { LayoutDashboard, CheckSquare, BarChart3, FileSpreadsheet, CalendarX2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
 export const AttendanceNavTabs: React.FC = () => {
@@ -17,15 +17,19 @@ export const AttendanceNavTabs: React.FC = () => {
       ? [{ to: '/attendance/report', label: 'Class Analytics', icon: BarChart3, exact: false }]
       : []),
     { to: '/attendance/daily-report', label: 'Daily Report', icon: FileSpreadsheet, exact: false },
+    ...(isAdmin
+      ? [{ to: '/attendance/missing-dates?scope=student', label: 'Unmarked Dates', icon: CalendarX2, exact: false }]
+      : []),
   ];
 
   return (
     <div className="inline-flex flex-wrap items-center gap-1 bg-white border border-[#DDD7F3] rounded-[16px] p-1.5 shadow-[0_6px_18px_-6px_rgba(91,33,182,0.08)] print:hidden">
       {tabs.map((tab) => {
         const Icon = tab.icon;
+        const tabPath = tab.to.split('?')[0];
         const isActive = tab.exact
-          ? location.pathname === tab.to
-          : location.pathname.startsWith(tab.to);
+          ? location.pathname === tabPath
+          : location.pathname.startsWith(tabPath);
 
         return (
           <Link

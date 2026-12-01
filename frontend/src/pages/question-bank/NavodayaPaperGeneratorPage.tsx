@@ -12,7 +12,6 @@ import {
   Layers,
   Maximize,
   Palette,
-  Paperclip,
   Printer,
   RefreshCw,
   RotateCcw,
@@ -1037,6 +1036,11 @@ export const NavodayaPaperGeneratorPage = () => {
           : `Create an authentic complete ${targetMarks}M paper covering core syllabus of ${examClass} ${examSubject}.`,
       ].join('\n\n');
 
+      const attachmentPayload =
+        aiAttachments.length > 0
+          ? aiAttachments.map(({ base64, mimeType, name }) => ({ base64, mimeType, name }))
+          : undefined;
+
       let plannedSections: PaperSection[] = [];
 
       if (opts?.starterSections && opts.starterSections.length > 0) {
@@ -1060,8 +1064,9 @@ export const NavodayaPaperGeneratorPage = () => {
             paperLanguage,
             provider: activeAiModel,
             apiKey: getSelectedApiKey(),
-            imageBase64: aiImageBase64 || undefined,
-            imageMimeType: aiImageMimeType || undefined,
+            imageBase64: attachmentPayload?.[0]?.base64 || undefined,
+            imageMimeType: attachmentPayload?.[0]?.mimeType || undefined,
+            attachments: attachmentPayload,
           },
           { timeout: 60000 },
         );
@@ -1115,6 +1120,9 @@ export const NavodayaPaperGeneratorPage = () => {
           paperLanguage,
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
+          imageBase64: attachmentPayload?.[0]?.base64 || undefined,
+          imageMimeType: attachmentPayload?.[0]?.mimeType || undefined,
+          attachments: attachmentPayload,
         };
 
         let lastErr: any = null;
@@ -1175,9 +1183,7 @@ export const NavodayaPaperGeneratorPage = () => {
         .join('\n\n');
       if (combinedKeys) setAnswerKeyText(combinedKeys);
 
-      setAiImageBase64('');
-      setAiImageMimeType('');
-      setAttachedFileName('');
+      setAiAttachments([]);
       toast.success(`Complete ${targetMarks}M Question Paper & Answer Key ready!`, { id: toastId });
     } catch (err: any) {
       toast.error(err?.response?.data?.message || err?.message || 'AI generation failed.', {
@@ -1191,32 +1197,38 @@ export const NavodayaPaperGeneratorPage = () => {
   };
 
   /**
-   * Parse Pasted Raw Paper / LaTeX / Image / PDF into clean structured sections
+   * Parse Pasted Raw Paper / LaTeX / Images / PDFs into clean structured sections
    */
   const runParsePastedOrUploaded = async (opts?: {
     rawInputOverride?: string;
-    imgBase64?: string;
-    imgMime?: string;
+    attachmentsOverride?: PromptAttachment[];
   }) => {
     const rawText = (opts?.rawInputOverride ?? aiPrompt).trim();
-    const useImg64 = opts?.imgBase64 ?? aiImageBase64;
-    const useImgMime = opts?.imgMime ?? aiImageMimeType;
+    const activeAtts = opts?.attachmentsOverride ?? aiAttachments;
 
-    if (!rawText && !useImg64) {
-      toast.error('Please paste paper text / LaTeX code or attach a PDF / Photo first.');
+    if (!rawText && activeAtts.length === 0) {
+      toast.error('Please paste paper text / LaTeX code or attach PDFs / Photos first.');
       return;
     }
 
     setIsGenerating(true);
     setGenerationStatus('Converting input into clean A4 paper...');
-    const toastId = toast.loading('AI is structuring every question onto the A4 sheet...');
+    const toastId = toast.loading(
+      activeAtts.length > 1
+        ? `AI is extracting questions from ${activeAtts.length} attached files...`
+        : 'AI is structuring every question onto the A4 sheet...',
+    );
 
     try {
+      const attachmentPayload =
+        activeAtts.length > 0
+          ? activeAtts.map(({ base64, mimeType, name }) => ({ base64, mimeType, name }))
+          : undefined;
       const res = await api.post(
         '/api/questions/generate-academic-paper',
         {
           mode: 'parse-pasted-paper',
-          promptText: rawText || 'Extract ALL questions, options, formulas, and marks cleanly.',
+          promptText: rawText || 'Extract ALL questions, options, formulas, tables, and marks cleanly from every attached image/document in order.',
           subject: examSubject,
           examClass,
           totalMarks: maxMarks || '80',
@@ -1224,8 +1236,9 @@ export const NavodayaPaperGeneratorPage = () => {
           includeSvgDiagrams: false,
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
-          imageBase64: useImg64 || undefined,
-          imageMimeType: useImgMime || undefined,
+          imageBase64: attachmentPayload?.[0]?.base64 || undefined,
+          imageMimeType: attachmentPayload?.[0]?.mimeType || undefined,
+          attachments: attachmentPayload,
         },
         { timeout: 180000 },
       );
@@ -1242,9 +1255,7 @@ export const NavodayaPaperGeneratorPage = () => {
         if (data.instructions) setInstructions(data.instructions);
         if (data.answerKey) setAnswerKeyText(data.answerKey);
         setAiPrompt('');
-        setAiImageBase64('');
-        setAiImageMimeType('');
-        setAttachedFileName('');
+        setAiAttachments([]);
         toast.success('Paper structured onto A4 canvas!', { id: toastId });
       } else {
         throw new Error('Could not extract questions from input.');
@@ -1263,8 +1274,8 @@ export const NavodayaPaperGeneratorPage = () => {
    * Conversational AI Edit across the existing paper
    */
   const runConversationalEdit = async () => {
-    if (!aiPrompt.trim()) {
-      toast.error('Type what you want to change (e.g., "Make Section B harder" or "Add 2 diagram questions").');
+    if (!aiPrompt.trim() && aiAttachments.length === 0) {
+      toast.error('Type what you want to change or attach a reference photo.');
       return;
     }
 
@@ -1273,11 +1284,15 @@ export const NavodayaPaperGeneratorPage = () => {
     const toastId = toast.loading('Updating paper with AI...');
 
     try {
+      const attachmentPayload =
+        aiAttachments.length > 0
+          ? aiAttachments.map(({ base64, mimeType, name }) => ({ base64, mimeType, name }))
+          : undefined;
       const res = await api.post(
         '/api/questions/generate-academic-paper',
         {
           mode: 'ai-edit-paper',
-          promptText: aiPrompt.trim(),
+          promptText: aiPrompt.trim() || 'Apply updates from the attached reference images cleanly.',
           currentSections: sections,
           subject: examSubject,
           examClass,
@@ -1286,6 +1301,9 @@ export const NavodayaPaperGeneratorPage = () => {
           includeSvgDiagrams: /\b(diagram|svg|figure|sketch)\b/i.test(aiPrompt),
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
+          imageBase64: attachmentPayload?.[0]?.base64 || undefined,
+          imageMimeType: attachmentPayload?.[0]?.mimeType || undefined,
+          attachments: attachmentPayload,
         },
         { timeout: 180000 },
       );
@@ -1296,6 +1314,7 @@ export const NavodayaPaperGeneratorPage = () => {
         setPreviewSource('ai-sections');
         if (data.answerKey) setAnswerKeyText(data.answerKey);
         setAiPrompt('');
+        setAiAttachments([]);
         toast.success(data.summary || 'Paper updated!', { id: toastId });
       } else {
         throw new Error('AI returned no updated sections.');
@@ -1568,6 +1587,10 @@ export const NavodayaPaperGeneratorPage = () => {
         ].join('\n\n');
 
     try {
+      const attachmentPayload =
+        aiAttachments.length > 0
+          ? aiAttachments.map(({ base64, mimeType, name }) => ({ base64, mimeType, name }))
+          : undefined;
       const res = await api.post(
         '/api/questions/generate-academic-paper',
         {
@@ -1585,8 +1608,9 @@ export const NavodayaPaperGeneratorPage = () => {
           paperLanguage,
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
-          imageBase64: aiImageBase64 || undefined,
-          imageMimeType: aiImageMimeType || undefined,
+          imageBase64: attachmentPayload?.[0]?.base64 || undefined,
+          imageMimeType: attachmentPayload?.[0]?.mimeType || undefined,
+          attachments: attachmentPayload,
         },
         { timeout: 120000 },
       );
@@ -1624,9 +1648,7 @@ export const NavodayaPaperGeneratorPage = () => {
       }
 
       setAiPrompt('');
-      setAiImageBase64('');
-      setAiImageMimeType('');
-      setAttachedFileName('');
+      setAiAttachments([]);
       setSectionBuilderTargetId('__new__');
       toast.success(
         targetSec
@@ -1778,114 +1800,160 @@ export const NavodayaPaperGeneratorPage = () => {
     runParsePastedOrUploaded();
   };
 
-  // File upload handler (Word .docx, PDF, Image, or .tex/.txt)
-  const handleFileAttached = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 15 * 1024 * 1024) {
-      toast.error('File too large! Max 15MB.');
-      e.target.value = '';
-      return;
-    }
-
-    const ext = '.' + (file.name.split('.').pop()?.toLowerCase() || '');
-    if (ext === '.doc') {
-      toast.error('Old .doc format unsupported. Save as .docx first.');
-      e.target.value = '';
-      return;
-    }
-
-    if (ext === '.docx') {
-      const toastId = toast.loading('AI is reading Word document onto your A4 paper...');
-      setIsGenerating(true);
-      setGenerationStatus('Importing Word (.docx) document...');
-      try {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('subject', examSubject);
-        formData.append('outputMode', 'academic-sections');
-        if (activeAiModel === 'gemini' && geminiApiKey) formData.append('apiKey', geminiApiKey);
-
-        const response = await api.post('/api/questions/import-docx', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-          timeout: 180000,
-        });
-        const data = response.data;
-        if (Array.isArray(data?.sections) && data.sections.length > 0) {
-          setSections(normalizeAiSections(data.sections));
-          setPreviewSource('ai-sections');
-          if (data.examName) setExamName(data.examName);
-          if (data.maxMarks) setMaxMarks(String(data.maxMarks));
-          if (data.time) setTime(data.time);
-          if (data.instructions) setInstructions(data.instructions);
-          if (data.answerKey) setAnswerKeyText(data.answerKey);
-          toast.success('Word paper loaded directly onto A4 sheet!', { id: toastId });
-        } else {
-          toast.error('No questions found in Word document.', { id: toastId });
-        }
-      } catch (err: any) {
-        toast.error(err?.response?.data?.message || 'Word extraction failed.', { id: toastId });
-      } finally {
-        setIsGenerating(false);
-        setGenerationStatus('');
-      }
-      e.target.value = '';
-      return;
-    }
-
-    if (['.tex', '.txt', '.md'].includes(ext) || file.type.startsWith('text/')) {
+  const readFileAsAttachment = (file: File, fallbackName?: string): Promise<PromptAttachment | null> =>
+    new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onload = async (ev) => {
-        const txt = (ev.target?.result as string) || '';
-        setCommandMode('paste');
-        await runParsePastedOrUploaded({ rawInputOverride: txt });
+      reader.onload = (ev) => {
+        const result = ev.target?.result as string;
+        if (!result || !result.includes(',')) {
+          resolve(null);
+          return;
+        }
+        const [prefix, base64] = result.split(',');
+        const mime = prefix.split(':')[1]?.split(';')[0] || file.type || 'image/jpeg';
+        resolve({
+          id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name: file.name || fallbackName || 'Screenshot.png',
+          mimeType: mime,
+          base64,
+        });
       };
-      reader.readAsText(file);
-      e.target.value = '';
-      return;
-    }
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
 
-    // PDF or Image -> read & either convert directly or attach
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      const result = ev.target?.result as string;
-      const [prefix, base64] = result.split(',');
-      const mime = prefix.split(':')[1]?.split(';')[0] || 'image/jpeg';
-      setAiImageBase64(base64);
-      setAiImageMimeType(mime);
-      setAttachedFileName(file.name);
-      if (commandMode === 'paste') {
-        await runParsePastedOrUploaded({ imgBase64: base64, imgMime: mime });
-      } else {
-        toast.success(`Attached ${file.name}! Click Build Paper or switch to Paste mode to extract verbatim.`);
+  // File upload handler (Word .docx, single/multiple Photos, PDFs, or .tex/.txt)
+  const processIncomingMediaFiles = async (files: File[]) => {
+    const validMedia: File[] = [];
+    for (const file of files) {
+      if (file.size > 15 * 1024 * 1024) {
+        toast.error(`${file.name} is too large (Max 15MB).`);
+        continue;
       }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
+      const ext = '.' + (file.name.split('.').pop()?.toLowerCase() || '');
+      if (ext === '.doc') {
+        toast.error(`${file.name}: Old .doc format unsupported. Save as .docx first.`);
+        continue;
+      }
+      if (ext === '.docx') {
+        const toastId = toast.loading('AI is reading Word document onto your A4 paper...');
+        setIsGenerating(true);
+        setGenerationStatus('Importing Word (.docx) document...');
+        try {
+          const formData = new FormData();
+          formData.append('file', file);
+          formData.append('subject', examSubject);
+          formData.append('outputMode', 'academic-sections');
+          if (activeAiModel === 'gemini' && geminiApiKey) formData.append('apiKey', geminiApiKey);
 
-  // Clipboard image paste inside command bar
-  const handleCommandBarPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const items = e.clipboardData.items;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.indexOf('image') !== -1) {
-        e.preventDefault();
-        const blob = items[i].getAsFile();
-        if (blob) {
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            const result = ev.target?.result as string;
-            const [prefix, base64] = result.split(',');
-            const mime = prefix.split(':')[1]?.split(';')[0] || 'image/png';
-            setAiImageBase64(base64);
-            setAiImageMimeType(mime);
-            setAttachedFileName('Pasted Screenshot');
-            toast.success('Screenshot attached for AI!');
-          };
-          reader.readAsDataURL(blob);
+          const response = await api.post('/api/questions/import-docx', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 180000,
+          });
+          const data = response.data;
+          if (Array.isArray(data?.sections) && data.sections.length > 0) {
+            setSections(normalizeAiSections(data.sections));
+            setPreviewSource('ai-sections');
+            if (data.examName) setExamName(data.examName);
+            if (data.maxMarks) setMaxMarks(String(data.maxMarks));
+            if (data.time) setTime(data.time);
+            if (data.instructions) setInstructions(data.instructions);
+            if (data.answerKey) setAnswerKeyText(data.answerKey);
+            toast.success('Word paper loaded directly onto A4 sheet!', { id: toastId });
+          } else {
+            toast.error('No questions found in Word document.', { id: toastId });
+          }
+        } catch (err: any) {
+          toast.error(err?.response?.data?.message || 'Word extraction failed.', { id: toastId });
+        } finally {
+          setIsGenerating(false);
+          setGenerationStatus('');
         }
         return;
       }
+
+      if (['.tex', '.txt', '.md'].includes(ext) || file.type.startsWith('text/')) {
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const txt = (ev.target?.result as string) || '';
+          setCommandMode('paste');
+          await runParsePastedOrUploaded({ rawInputOverride: txt });
+        };
+        reader.readAsText(file);
+        return;
+      }
+
+      validMedia.push(file);
+    }
+
+    if (validMedia.length === 0) return;
+    const loaded = (await Promise.all(validMedia.map((f) => readFileAsAttachment(f)))).filter(
+      Boolean,
+    ) as PromptAttachment[];
+    if (loaded.length === 0) return;
+
+    setAiAttachments((prev) => {
+      const merged = [...prev, ...loaded].slice(0, 10);
+      toast.success(
+        `Attached ${loaded.length} ${loaded.length === 1 ? 'file' : 'files'} (${merged.length} ready)! Click Generate / Extract below.`,
+      );
+      return merged;
+    });
+  };
+
+  const handleFileAttached = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (fileList.length === 0) return;
+    await processIncomingMediaFiles(fileList);
+  };
+
+  // Multi-image clipboard paste inside command box (Ctrl+V appends screenshots instead of overwriting!)
+  const handleCommandBarPaste = async (e: React.ClipboardEvent<HTMLElement>) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const imageFiles: File[] = [];
+    for (const item of items) {
+      if (item.type.indexOf('image') !== -1) {
+        const blob = item.getAsFile();
+        if (blob) imageFiles.push(blob);
+      }
+    }
+    if (imageFiles.length === 0) return;
+
+    e.preventDefault();
+    const timestamp = new Date().toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    const loaded = (
+      await Promise.all(
+        imageFiles.map((blob, idx) =>
+          readFileAsAttachment(
+            blob,
+            imageFiles.length > 1
+              ? `Screenshot (${timestamp} #${idx + 1})`
+              : `Screenshot (${timestamp})`,
+          ),
+        ),
+      )
+    ).filter(Boolean) as PromptAttachment[];
+
+    if (loaded.length === 0) return;
+    setAiAttachments((prev) => {
+      const merged = [...prev, ...loaded].slice(0, 10);
+      toast.success(`Screenshot #${merged.length} attached! (${merged.length} ready)`);
+      return merged;
+    });
+  };
+
+  const handleCommandBarDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingOverPrompt(false);
+    const droppedFiles = Array.from(e.dataTransfer?.files || []);
+    if (droppedFiles.length > 0) {
+      await processIncomingMediaFiles(droppedFiles);
     }
   };
 
@@ -4122,11 +4190,22 @@ export const NavodayaPaperGeneratorPage = () => {
             </div>
           )}
 
-          {/* Main Spacious AI Prompt / Upload / Paste Studio */}
-          <div className="flex-1 flex flex-col rounded-2xl p-4 bg-gradient-to-br from-[#FFFBEB] via-white to-[#EEF2FF] border border-[#C7D2FE] shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-sm">
+          {/* Main Spacious AI Prompt / Upload / Paste Studio (Supports Multi-Screenshot Paste, Multi-File Select & Drag-Drop) */}
+          <div
+            onPaste={handleCommandBarPaste}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDraggingOverPrompt(true);
+            }}
+            onDragLeave={() => setIsDraggingOverPrompt(false)}
+            onDrop={handleCommandBarDrop}
+            className={`flex-1 flex flex-col rounded-2xl p-4 bg-gradient-to-br from-[#FFFBEB] via-white to-[#EEF2FF] border shadow-sm space-y-3 transition-all ${
+              isDraggingOverPrompt ? 'border-indigo-500 ring-2 ring-indigo-300' : 'border-[#C7D2FE]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-sm shrink-0">
                   {commandMode === 'new' ? (
                     <Sparkles className="w-4 h-4" />
                   ) : commandMode === 'section' ? (
@@ -4137,7 +4216,7 @@ export const NavodayaPaperGeneratorPage = () => {
                     <FileText className="w-4 h-4" />
                   )}
                 </div>
-                <span className="text-xs font-extrabold text-slate-800">
+                <span className="text-xs font-extrabold text-slate-800 truncate">
                   {commandMode === 'new'
                     ? 'Topics, Chapters & Instructions'
                     : commandMode === 'section'
@@ -4150,45 +4229,105 @@ export const NavodayaPaperGeneratorPage = () => {
                         }`
                       : commandMode === 'edit'
                         ? 'Tell AI What to Update'
-                        : 'Paste Paper Text, LaTeX or File'}
+                        : 'Paste Paper Text, LaTeX or Photos'}
                 </span>
               </div>
 
               <button
                 type="button"
                 onClick={() => aiFileInputRef.current?.click()}
-                className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-sm cursor-pointer transition-all"
-                title="Upload Word (.docx), PDF, Photo, or .tex file"
+                className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-sm cursor-pointer transition-all shrink-0"
+                title="Upload multiple Photos, Screenshots, PDFs, Word (.docx), or .tex files"
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span>PDF / Word / Photo</span>
+                <span>PDF / Word / Photos</span>
+                {aiAttachments.length > 0 && (
+                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-white text-orange-700 text-[10px] font-black">
+                    {aiAttachments.length}
+                  </span>
+                )}
               </button>
               <input
                 ref={aiFileInputRef}
                 type="file"
+                multiple
                 accept="image/*,.pdf,.docx,.tex,.txt"
                 onChange={handleFileAttached}
                 className="hidden"
               />
             </div>
 
-            {attachedFileName && (
-              <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                <span className="truncate flex items-center gap-1.5">
-                  <Paperclip className="w-3.5 h-3.5 flex-shrink-0" />
-                  {attachedFileName}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAiImageBase64('');
-                    setAiImageMimeType('');
-                    setAttachedFileName('');
-                  }}
-                  className="p-0.5 hover:text-rose-600 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+            {aiAttachments.length > 0 && (
+              <div className="rounded-xl bg-emerald-50/85 border border-emerald-200 p-2.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="text-[11px] font-extrabold text-emerald-900 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>
+                      {aiAttachments.length} {aiAttachments.length === 1 ? 'File' : 'Files'} Attached Ready
+                    </span>
+                    <span className="text-[10px] font-semibold text-emerald-700">
+                      (Ctrl+V or upload to add more)
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAiAttachments([])}
+                    className="text-[10px] font-extrabold text-rose-700 hover:text-rose-800 hover:underline cursor-pointer"
+                  >
+                    Clear All
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {aiAttachments.map((att, idx) => {
+                    const isImg = att.mimeType.startsWith('image/');
+                    return (
+                      <div
+                        key={att.id}
+                        className="relative group rounded-xl bg-white border border-emerald-200 p-1 shadow-2xs flex flex-col items-center w-[76px]"
+                      >
+                        <span className="absolute top-1 left-1 z-10 px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black leading-none">
+                          #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAiAttachments((prev) => prev.filter((item) => item.id !== att.id))
+                          }
+                          className="absolute -top-1.5 -right-1.5 z-10 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-sm cursor-pointer"
+                          title={`Remove ${att.name}`}
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                        {isImg ? (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewAttachment(att)}
+                            className="w-full h-14 rounded-lg overflow-hidden bg-slate-50 cursor-pointer flex items-center justify-center"
+                            title="Click to inspect full screenshot"
+                          >
+                            <img
+                              src={`data:${att.mimeType};base64,${att.base64}`}
+                              alt={att.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </button>
+                        ) : (
+                          <div className="w-full h-14 rounded-lg bg-rose-50 border border-rose-200 flex flex-col items-center justify-center text-rose-700">
+                            <FileText className="w-5 h-5" />
+                            <span className="text-[9px] font-black uppercase mt-0.5">PDF</span>
+                          </div>
+                        )}
+                        <span
+                          className="mt-1 text-[9px] font-bold text-slate-600 truncate w-full text-center"
+                          title={att.name}
+                        >
+                          {att.name}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -4196,7 +4335,6 @@ export const NavodayaPaperGeneratorPage = () => {
               rows={commandMode === 'paste' ? 14 : commandMode === 'section' ? 4 : 9}
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
-              onPaste={handleCommandBarPaste}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
@@ -4920,6 +5058,39 @@ export const NavodayaPaperGeneratorPage = () => {
               >
                 Apply Changes
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ATTACHED SCREENSHOT LIGHTBOX PREVIEW MODAL */}
+      {previewAttachment && (
+        <div
+          onClick={() => setPreviewAttachment(null)}
+          className="fixed inset-0 z-[220] bg-slate-500/30 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+              <span className="text-xs font-extrabold text-slate-800 truncate">
+                {previewAttachment.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewAttachment(null)}
+                className="p-1.5 rounded-full hover:bg-slate-200 text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 overflow-auto flex items-center justify-center bg-slate-50">
+              <img
+                src={`data:${previewAttachment.mimeType};base64,${previewAttachment.base64}`}
+                alt={previewAttachment.name}
+                className="max-w-full max-h-[68vh] object-contain rounded-lg border border-slate-200 bg-white shadow-sm"
+              />
             </div>
           </div>
         </div>

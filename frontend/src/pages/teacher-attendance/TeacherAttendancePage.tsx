@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
@@ -76,14 +77,25 @@ const extractArray = <T = any>(res: any): T[] => {
 };
 
 export const TeacherAttendancePage: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
   const isTeacher = user?.role === 'TEACHER';
 
   const today = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(today.getMonth());
-  const [selectedYear, setSelectedYear] = useState(today.getFullYear());
-  const [selectedDate, setSelectedDate] = useState(() => formatLocalYMD(new Date()));
+  const queryDate = searchParams.get('date');
+  const initialDate =
+    queryDate && /^\d{4}-\d{2}-\d{2}$/.test(queryDate) ? queryDate : formatLocalYMD(new Date());
+  const [initY, initM] = initialDate.split('-').map(Number);
+
+  const [selectedMonth, setSelectedMonth] = useState(
+    initM >= 1 && initM <= 12 ? initM - 1 : today.getMonth(),
+  );
+  const [selectedYear, setSelectedYear] = useState(
+    initY > 2020 && initY < 2100 ? initY : today.getFullYear(),
+  );
+  const [selectedDate, setSelectedDate] = useState(initialDate);
   const [adminViewTab, setAdminViewTab] = useState<'daily' | 'monthly'>('daily');
   const [monthlyDisplayMode, setMonthlyDisplayMode] = useState<'summary' | 'matrix'>('summary');
   const [reportScope, setReportScope] = useState<'month' | 'all'>('month');
@@ -824,7 +836,20 @@ export const TeacherAttendancePage: React.FC = () => {
         icon={<CalendarCheck className="w-5 h-5 text-white" />}
         action={
           isAdmin ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/attendance/missing-dates?scope=staff&month=${selectedMonth + 1}&year=${selectedYear}`,
+                  )
+                }
+                className="px-3.5 py-1.5 rounded-xl bg-rose-500/85 hover:bg-rose-500 text-white border border-rose-200/40 text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                title="Open Dedicated Missing Attendance & Holiday Reasons Page"
+              >
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>Missing Dates &amp; Holidays</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setAdminViewTab(adminViewTab === 'daily' ? 'monthly' : 'daily')}

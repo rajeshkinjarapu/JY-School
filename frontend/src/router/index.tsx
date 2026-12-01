@@ -83,6 +83,7 @@ const MyAttendancePage = lazy(() => import('../pages/attendance/MyAttendancePage
 const AttendanceReportPage = lazy(() => import('../pages/attendance/AttendanceReportPage'));
 const AttendanceDailyReportPage = lazy(() => import('../pages/attendance/AttendanceDailyReportPage'));
 const TodayAbsenteesPage = lazy(() => import('../pages/attendance/TodayAbsenteesPage'));
+const AttendanceMissingDatesPage = lazy(() => import('../pages/attendance/AttendanceMissingDatesPage'));
 const HolidayCalendarPage = lazy(routeImports['/attendance/holidays']);
 const ExamListPage = lazy(routeImports['/exams']);
 const CreateExamPage = lazy(routeImports['/exams/create']);
@@ -476,6 +477,14 @@ export const router = createBrowserRouter([
       {
         path: 'attendance/absentees-today',
         element: withSuspense(<TodayAbsenteesPage />),
+      },
+      {
+        path: 'attendance/missing-dates',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AttendanceMissingDatesPage />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'attendance/holidays',

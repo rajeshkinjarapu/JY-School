@@ -422,3 +422,89 @@ export const getDashboardStats = async (req: AuthRequest, res: Response, next: N
     next(error);
   }
 };
+
+export const getMonthAudit = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const now = new Date();
+    const y = Number(req.query.year) || now.getFullYear();
+    const m = Number(req.query.month) || now.getMonth() + 1;
+
+    const startDate = new Date(Date.UTC(y, m - 1, 1, 0, 0, 0));
+    // Widen start by 12h for local IST midnight storage safeguard, keep end at month end
+    const queryStart = new Date(startDate.getTime() - 12 * 60 * 60 * 1000);
+    const endDate = new Date(Date.UTC(y, m, 0, 23, 59, 59, 999));
+
+    const [rawClasses, groupedRows, allDateRows] = await Promise.all([
+      prisma.class.findMany({
+        select: { id: true, name: true, section: true, _count: { select: { students: true } } },
+      }),
+      prisma.attendance.groupBy({
+        by: ['date', 'classId'],
+        where: { date: { gte: queryStart, lte: endDate } },
+        _count: { id: true },
+      }),
+      prisma.attendance.groupBy({
+        by: ['date'],
+        _count: { id: true },
+      }),
+    ]);
+
+    const activeClasses = sortClasses(rawClasses)
+      .filter((c: any) => c._count?.students > 0)
+      .map((c: any) => ({
+        id: c.id,
+        label: `${c.name}-${c.section}`,
+        studentCount: c._count.students,
+      }));
+
+    const targetPrefix = `${y}-${String(m).padStart(2, '0')}`;
+    const markedByDate: Record<string, { markedClasses: number; markedStudents: number; classIds: string[] }> = {};
+
+    for (const row of groupedRows) {
+      const ymd = row.date.toISOString().split('T')[0];
+      if (!ymd.startsWith(targetPrefix)) continue;
+      if (!markedByDate[ymd]) {
+        markedByDate[ymd] = { markedClasses: 0, markedStudents: 0, classIds: [] };
+      }
+      markedByDate[ymd].markedStudents += Number(row._count?.id || 0);
+      if (row.classId && !markedByDate[ymd].classIds.includes(row.classId)) {
+        markedByDate[ymd].classIds.push(row.classId);
+        markedByDate[ymd].markedClasses += 1;
+      }
+    }
+
+    const monthBucket = new Map<string, { year: number; month: number; days: Set<string>; recordCount: number }>();
+    for (const row of allDateRows) {
+      const ymd = row.date.toISOString().split('T')[0];
+      const [ry, rm] = ymd.split('-').map(Number);
+      if (!ry || !rm) continue;
+      const key = `${ry}-${rm}`;
+      if (!monthBucket.has(key)) {
+        monthBucket.set(key, { year: ry, month: rm, days: new Set<string>(), recordCount: 0 });
+      }
+      const b = monthBucket.get(key)!;
+      b.days.add(ymd);
+      b.recordCount += Number(row._count?.id || 0);
+    }
+
+    const recordedMonths = Array.from(monthBucket.values())
+      .map((b) => ({
+        year: b.year,
+        month: b.month,
+        workingDays: b.days.size,
+        recordCount: b.recordCount,
+      }))
+      .sort((a, b) => (b.year !== a.year ? b.year - a.year : b.month - a.month));
+
+    successResponse(res, {
+      year: y,
+      month: m,
+      totalClasses: activeClasses.length,
+      classes: activeClasses,
+      markedByDate,
+      recordedMonths,
+    }, 'Student attendance month audit fetched');
+  } catch (error) {
+    next(error);
+  }
+};

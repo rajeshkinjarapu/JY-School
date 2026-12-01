@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import {
@@ -23,10 +24,14 @@ const extractArray = <T = any>(res: any): T[] => {
 };
 
 export const AttendanceMarkingPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const queryDate = searchParams.get('date');
   const [classes, setClasses] = useState<any[]>([]);
   const [selectedClassName, setSelectedClassName] = useState('');
   const [selectedSection, setSelectedSection] = useState('');
-  const [date, setDate] = useState(() => formatLocalYMD(new Date()));
+  const [date, setDate] = useState(() =>
+    queryDate && /^\d{4}-\d{2}-\d{2}$/.test(queryDate) ? queryDate : formatLocalYMD(new Date()),
+  );
 
   const [activeClassId, setActiveClassId] = useState('');
   const [activeClassLabel, setActiveClassLabel] = useState('');
