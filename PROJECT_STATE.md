@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Question Paper Studio: Roman Instruction Single-Line Print Fit Fix (`LiveLatexPreview.tsx`) (December 01, 2026)
+- **సమస్య:** Chrome Print Preview లో `"I. Answer the following questions. Each Question Carries 8 Marks"` + `"2 × 8 = 16 Marks"` పక్కపక్కనే ఉన్నప్పుడు, చివరి `"Marks"` అనే ఒక్క పదం రెండో లైన్‌కు జారిపోతోంది.
+- **చేసిన మార్పు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
+  - `sectionInstrPt` ను `Math.round(Math.max(8.5, bodyBasePt - 1) * 10) / 10` (`11pt` బాడీకి `10pt`) గా సర్దుబాటు చేశాము.
+  - రోమన్ గ్రిడ్ ఎడమ కాలమ్‌ను `2.25rem` → `1.9rem`, కుడివైపు మార్క్స్ గ్యాప్ `paddingLeft: '14px'` → `'8px'` గా కుదించాము, మరియు ప్రశ్నల జాబితా `marginLeft: '1.9rem'` తో ఎలైన్‌మెంట్ ఖచ్చితంగా మ్యాచ్ చేశాము (`McqPaperGeneratorPage.tsx` & `printPaper` 100% సురక్షితం).
+
 ## చివరి సంభాషణ - Zero-AI Instant LaTeX / Code Paste Parser (`parseRawCodeToSections`), `2 × 2 = 4 Marks` & Roman Row Support (December 01, 2026)
 - **సమస్య:** `Render Raw LaTeX Instantly` నొక్కినప్పుడు (`rawLatexFallback` మోడ్) రోమన్ నంబర్లు (`I.`, `II.`), ఇన్‌స్ట్రక్షన్ చివర `2 × 2 = 4 Marks` ఫార్ములా, `Sections: ON / OFF` టోగుల్, మరియు `✏️ Edit` క్లిక్-ఎడిట్ ఫీచర్లు రావడం లేదు.
 - **చేసిన పూర్తి మార్పులు ([academicPaperPresets.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/academicPaperPresets.ts), [NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**

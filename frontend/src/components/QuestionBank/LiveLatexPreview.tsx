@@ -275,7 +275,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             : 11;
 
   const sectionHeadingPt = Math.round((bodyBasePt + 1.5) * 10) / 10;
-  const sectionInstrPt = Math.round(Math.max(8.5, bodyBasePt - 0.5) * 10) / 10;
+  const sectionInstrPt = Math.round(Math.max(8.5, bodyBasePt - 1) * 10) / 10;
   const footerPt = Math.round(Math.max(8.5, bodyBasePt - 1) * 10) / 10;
 
   const headerSizeSpec =
@@ -1259,8 +1259,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                       style={{
                         display: 'grid',
                         gridTemplateColumns: showMarksOnRomanRow
-                          ? '2.25rem minmax(0, 1fr) auto'
-                          : '2.25rem minmax(0, 1fr)',
+                          ? '1.9rem minmax(0, 1fr) auto'
+                          : '1.9rem minmax(0, 1fr)',
                         alignItems: 'start',
                         marginTop: showSectionHeadings ? '6px' : '2px',
                         fontSize: `${sectionInstrPt}pt`,
@@ -1282,7 +1282,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                             alignSelf: 'end',
                             whiteSpace: 'nowrap',
                             textAlign: 'right',
-                            paddingLeft: '14px',
+                            paddingLeft: '8px',
                             fontWeight: 700,
                           }}
                         >
@@ -1314,7 +1314,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                             gridColumn: 2,
                             whiteSpace: 'nowrap',
                             textAlign: 'right',
-                            paddingLeft: '14px',
+                            paddingLeft: '8px',
                             fontWeight: 700,
                           }}
                         >
@@ -1346,11 +1346,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               )
             )}
             <div
-              className={`${sectionIsDouble ? 'mcq-section-double-column' : ''} ${
+              className={sectionIsDouble ? 'mcq-section-double-column' : undefined}
+              style={
                 paperStyle === 'academic' && sectionInstructionRoman && hasRomanOrInstrBlock
-                  ? 'ml-9'
-                  : ''
-              }`}
+                  ? { marginLeft: '1.9rem' }
+                  : undefined
+              }
             >
               {sectionBlocks}
               {generatingSectionIds.includes(section.id) && sectionBlocks.length === 0 && (
