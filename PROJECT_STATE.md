@@ -1,5 +1,15 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Question Paper Studio: Perfect Match the Following Layout (`List A | [   ] | List B`) & MCQ Pipe-Row Collision Fix (December 01, 2026)
+- **సమస్య:** Q.9 వంటి **Match the Following** ప్రశ్నలలో `(A) Ammeter | (i) Potential Difference` వరుసలను `LiveLatexPreview.tsx` పొరపాటున MCQ ఆప్షన్లుగా పరిగణించి ముడి `|` సింబల్స్‌తో చూపిస్తోంది; అలాగే List A ఒక ఆర్డర్‌లో, మధ్యలో జవాబు రాసే **`[      ]` Bracket**, List B ఒక ఆర్డర్‌లో అమరిన అధికారిక బోర్డు పరీక్ష ఫార్మాట్ లేదు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **[LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx):**
+     - `splitPipeCellsOutsideMath` & `isMarkdownDividerRow` హెల్పర్లు జతచేసి, పైప్ టేబుల్ వరుసలను MCQ ఆప్షన్ స్ప్లిటింగ్ నుండి పూర్తిగా రక్షించాము (కాబట్టి `(A)... | (i)...` Match ప్రశ్నలు & Match+MCQ ప్రశ్నలు రెండూ ఖచ్చితంగా పనిచేస్తాయి).
+     - `isMatchTable` లో 3-కాలమ్ బోర్డు ఎగ్జామ్ గ్రిడ్ రూపొందించాము: ఎడమ కాలమ్‌లో **List - A** (`1.95rem` ఫిక్స్‌డ్ ప్రిఫిక్స్ గట్టర్‌తో నిలువు అలైన్‌మెంట్), మధ్యలో సమాధానం కోసం ఖచ్చితంగా సెంటర్ అయిన **`[      ]` Bracket**, మరియు కుడి కాలమ్‌లో **List - B** (`1.95rem` ప్రిఫిక్స్ గట్టర్‌తో నిలువు అలైన్‌మెంట్).
+     - `normalizedText` లో `1. ... | ...` Match వరుసలు వేరే ప్రశ్నలుగా విడిపోకుండా `(?![^\n]*\|)` రక్షణ అమర్చాము.
+  2. **[academicPaperPresets.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/academicPaperPresets.ts), [import.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/question-bank/import.controller.ts), [NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx):**
+     - AI ప్రాంప్ట్ & ప్రీసెట్‌లను `List - A | List - B` (`1., 2., 3., 4.` & `(a), (b), (c), (d)`) ఫార్మాట్‌కు అప్‌డేట్ చేశాము, మరియు Direct Question Editor లో 1-క్లిక్ **`+ Match Table`** బటన్ జోడించాము (`McqPaperGeneratorPage.tsx` & `printPaper` 100% సురక్షితం).
+
 ## చివరి సంభాషణ - Question Paper Studio: Roman Instruction Single-Line Print Fit Fix (`LiveLatexPreview.tsx`) (December 01, 2026)
 - **సమస్య:** Chrome Print Preview లో `"I. Answer the following questions. Each Question Carries 8 Marks"` + `"2 × 8 = 16 Marks"` పక్కపక్కనే ఉన్నప్పుడు, చివరి `"Marks"` అనే ఒక్క పదం రెండో లైన్‌కు జారిపోతోంది.
 - **చేసిన మార్పు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**

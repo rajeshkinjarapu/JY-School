@@ -602,10 +602,12 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
    (C) A is true but R is false.
    (D) A is false but R is true.
 5. Fill in the Blanks: Use "_____" (5 underscores) for blanks.
-6. Match the Following: Format each row with a pipe "|" like:
-   Column A | Column B
-   (a) Item 1 | (i) Match 1
-   (b) Item 2 | (ii) Match 2
+6. Match the Following: Format cleanly with a pipe "|" and shuffled List - B order (answer brackets are rendered automatically in the middle):
+   List - A | List - B
+   1. Item 1 | (a) Matching choice in shuffled order
+   2. Item 2 | (b) Matching choice in shuffled order
+   3. Item 3 | (c) Matching choice in shuffled order
+   4. Item 4 | (d) Matching choice in shuffled order
 7. Descriptive 2M / 4M / 8M questions:
    - End the question text (or sub-part) with [MARKS:2], [MARKS:4], or [MARKS:8].
    - For internal choice questions (especially 4M or 8M), put "[OR]" on its own line between the (a) and (b) alternatives:

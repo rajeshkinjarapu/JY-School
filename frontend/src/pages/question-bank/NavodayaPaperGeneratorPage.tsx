@@ -4270,6 +4270,22 @@ export const NavodayaPaperGeneratorPage = () => {
                   >
                     + Blank _____
                   </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingTarget((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              draftText: `${prev.draftText.trimEnd()}\nList - A | List - B\n1. Item 1 | (a) Match A\n2. Item 2 | (b) Match B\n3. Item 3 | (c) Match C\n4. Item 4 | (d) Match D`,
+                            }
+                          : null,
+                      )
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[11px] font-bold text-teal-700 cursor-pointer"
+                  >
+                    + Match Table
+                  </button>
                 </div>
 
                 {/* Insert & Pin Diagram Directly Inside This Question */}

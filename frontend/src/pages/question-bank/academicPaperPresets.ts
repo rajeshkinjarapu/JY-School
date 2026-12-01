@@ -65,13 +65,13 @@ export const SECTION_TYPE_META: Record<SectionTypeId, SectionTypeMeta> = {
     id: 'MATCH',
     label: 'Match the Following',
     shortLabel: 'Match',
-    defaultInstructions: 'Match the items in Column A with those in Column B.',
+    defaultInstructions: 'Match the items in List A with those in List B.',
     defaultMarks: '4',
     defaultCount: '1',
     defaultLayout: '1-col',
     badgeClass: 'bg-teal-50 text-teal-700 border-teal-200',
     sampleSnippet:
-      '1. Match the following physical quantities with their SI units: [MARKS:4]\nColumn A | Column B\n(a) Force | (i) Watt\n(b) Work / Energy | (ii) Newton\n(c) Power | (iii) Pascal\n(d) Pressure | (iv) Joule',
+      '1. Match the following physical quantities with their SI units: [MARKS:4]\nList - A | List - B\n1. Force | (a) Watt\n2. Work / Energy | (b) Newton\n3. Power | (c) Pascal\n4. Pressure | (d) Joule',
   },
   VSA_2M: {
     id: 'VSA_2M',
@@ -777,8 +777,10 @@ export function parseRawCodeToSections(rawInput: string): PaperSection[] | null 
   let runningQ = 0;
   return validDrafts.map((sec, idx) => {
     let bodyText = sec.bodyLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-    // Ensure top-level numbered questions split cleanly by \n\n
-    bodyText = bodyText.replace(/([^\n])\n(\d+\.\s+)/g, '$1\n\n$2');
+    // Keep pipe-table rows attached so Match the Following tables never split into separate questions
+    bodyText = bodyText.replace(/(\|[^\n]*\n)\n+([^\n]*\|)/g, '$1$2');
+    // Ensure top-level numbered questions split cleanly by \n\n (skip pipe-table rows!)
+    bodyText = bodyText.replace(/([^\n])\n(\d+\.\s+(?![^\n]*\|))/g, '$1\n\n$2');
     // Keep (A)-(D) options attached to their question
     bodyText = bodyText.replace(/(\n)\n+(\s*\(?[A-Da-d][\)\.]\s+)/gi, '$1$2');
 

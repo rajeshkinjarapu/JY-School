@@ -569,9 +569,44 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     return renderRichQuestionBodyWithoutSvg(rawText);
   };
 
+  const isMarkdownDividerRow = (line: string): boolean =>
+    /^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?\s*$/.test(line);
+
+  const splitPipeCellsOutsideMath = (line: string): string[] | null => {
+    if (!line.includes('|') || isMarkdownDividerRow(line)) return null;
+    let inMath = false;
+    const rawCells: string[] = [];
+    let cur = '';
+    for (let idx = 0; idx < line.length; idx++) {
+      const ch = line[idx];
+      if (ch === '$' && line[idx - 1] !== '\\') {
+        inMath = !inMath;
+        cur += ch;
+      } else if (ch === '|' && !inMath) {
+        rawCells.push(cur);
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    rawCells.push(cur);
+    if (rawCells.length < 2) return null;
+
+    let start = 0;
+    let end = rawCells.length;
+    if (rawCells[0].trim() === '') start = 1;
+    if (end - start >= 2 && rawCells[end - 1].trim() === '') end -= 1;
+    const cells = rawCells.slice(start, end).map((c) => c.trim());
+    if (cells.length < 2) return null;
+
+    const nonEmptyCount = cells.filter((c) => c.length > 0).length;
+    if (nonEmptyCount < 2) return null;
+    return cells;
+  };
+
   const renderRichQuestionBodyWithoutSvg = (rawText: string) => {
     const lines = rawText.split('\n');
-    const hasPipeTable = lines.filter(l => /\S\s+\|\s+\S/.test(l)).length >= 2;
+    const hasPipeTable = lines.filter((l) => splitPipeCellsOutsideMath(l) !== null).length >= 2;
     if (!hasPipeTable) {
       return <span dangerouslySetInnerHTML={{ __html: renderLatex(rawText) }} />;
     }
@@ -591,12 +626,126 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       textBuf = [];
     };
 
+    const parseMatchCell = (cell: string, fallbackPrefix: string) => {
+      const cleaned = cell.trim();
+      const m = cleaned.match(
+        /^\s*(\([A-Za-z0-9]{1,4}\)|(?:\d{1,2}|[A-Za-z]|[ivxlcdmIVXLCDM]{1,4})[\.\)])\s+([\s\S]+)$/,
+      );
+      if (m) {
+        return { prefix: m[1].trim(), text: m[2].trim() };
+      }
+      return { prefix: fallbackPrefix, text: cleaned };
+    };
+
     const flushTable = (keyIdx: number) => {
       if (tableBuf.length === 0) return;
+
+      // Collapse 3-column Match rows like "Item A | [   ] | Item B" or "Item A | | Item B" into 2-column form
+      const normalizedRows = tableBuf.map((row) => {
+        if (
+          row.length === 3 &&
+          /^[\[\(]\s*[\]\)]$|^[._\-\s]*$/.test(row[1].trim())
+        ) {
+          return [row[0], row[2]];
+        }
+        return row;
+      });
+
+      const allTwoCols = normalizedRows.every((r) => r.length === 2);
+      const firstRow = normalizedRows[0] || [];
+      const hasHeaderRow =
+        firstRow.length >= 2 &&
+        (/^\s*(?:column|col\.?|list|group|part|set|section|\u0C1C\u0C3E\u0C2C\u0C3F\u0C24\u0C3E|\u0C35\u0C3F\u0C2D\u0C3E\u0C17\u0C02|\u0938\u094D\u0924\u0902\u092D|\u0938\u0942\u091A\u0940|\u092D\u093E\u0917)\b/i.test(
+          firstRow[0],
+        ) ||
+          /\b(?:column|col\.?|list|group|part)\s*[-–]?\s*[AB12I]\b/i.test(firstRow.join(' ')));
+      const dataStartIdx = hasHeaderRow ? 1 : 0;
+      const bodyRows = normalizedRows.slice(dataStartIdx);
+      const precedingSuggestsMatch =
+        /\b(?:match|pair)\b|\u0C1C\u0C24|\u092E\u093F\u0932\u093E\u0928|\u0938\u0941\u092E\u0947\u0932\u093F\u0924/i.test(
+          rawText,
+        );
+      const hasPairPrefixes = bodyRows.some(
+        (r) =>
+          r.length === 2 &&
+          /^\s*(?:\([A-Za-z0-9ivx]+\)|(?:\d{1,2}|[A-Za-z])[\.\)])\s+\S/.test(r[0]) &&
+          /^\s*(?:\([a-z0-9ivx]+\)|(?:[a-z]|[ivx]{1,4}|\d{1,2})[\.\)])\s+\S/i.test(r[1]),
+      );
+
+      const isMatchTable =
+        allTwoCols &&
+        bodyRows.length > 0 &&
+        (hasHeaderRow || precedingSuggestsMatch || hasPairPrefixes);
+
+      if (isMatchTable) {
+        const headerLeft = hasHeaderRow ? firstRow[0] : 'List - A';
+        const headerRight = hasHeaderRow ? firstRow[1] : 'List - B';
+
+        segments.push(
+          <table
+            key={`match-tbl-${keyIdx}`}
+            className="w-full max-w-[560px] border-collapse my-1.5 break-inside-avoid"
+            style={{ fontSize: `${bodyBasePt}pt` }}
+          >
+            <thead>
+              <tr>
+                <th className="w-[42%] text-left font-bold pb-1 pr-2 align-bottom border-b border-black/50">
+                  <span dangerouslySetInnerHTML={{ __html: renderLatex(headerLeft) }} />
+                </th>
+                <th className="w-[16%] pb-1 border-b border-black/50" aria-hidden="true" />
+                <th className="w-[42%] text-left font-bold pb-1 pl-2 align-bottom border-b border-black/50">
+                  <span dangerouslySetInnerHTML={{ __html: renderLatex(headerRight) }} />
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {bodyRows.map((cells, rIdx) => {
+                const leftItem = parseMatchCell(cells[0], `${rIdx + 1}.`);
+                const rightItem = parseMatchCell(
+                  cells[1],
+                  `(${String.fromCharCode(97 + (rIdx % 26))})`,
+                );
+                return (
+                  <tr key={rIdx} className="align-baseline">
+                    <td className="w-[42%] py-[3px] pr-2 align-baseline">
+                      <div className="grid grid-cols-[1.95rem_minmax(0,1fr)] items-baseline gap-x-1">
+                        <span className="font-semibold text-left whitespace-nowrap">
+                          {leftItem.prefix}
+                        </span>
+                        <span
+                          className="min-w-0"
+                          dangerouslySetInnerHTML={{ __html: renderLatex(leftItem.text) }}
+                        />
+                      </div>
+                    </td>
+                    <td className="w-[16%] py-[3px] text-center align-baseline whitespace-nowrap font-semibold">
+                      [&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;]
+                    </td>
+                    <td className="w-[42%] py-[3px] pl-2 align-baseline">
+                      <div className="grid grid-cols-[1.95rem_minmax(0,1fr)] items-baseline gap-x-1">
+                        <span className="font-semibold text-left whitespace-nowrap">
+                          {rightItem.prefix}
+                        </span>
+                        <span
+                          className="min-w-0"
+                          dangerouslySetInnerHTML={{ __html: renderLatex(rightItem.text) }}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>,
+        );
+        tableBuf = [];
+        return;
+      }
+
       segments.push(
         <table key={`tbl-${keyIdx}`} className="w-full border-collapse my-1.5 text-[10pt]">
           <tbody>
-            {tableBuf.map((cells, rIdx) => {
+            {normalizedRows.map((cells, rIdx) => {
               const isHeader = rIdx === 0 && /column|group|list|part|\u0C35\u0C3F\u0C2D\u0C3E\u0C17\u0C02|\u0C1C\u0C3E\u0C2C\u0C3F\u0C24\u0C3E|\u0938\u094D\u0924\u0902\u092D|\u0938\u0942\u091A\u0940|\u092D\u093E\u0917/i.test(cells.join(' '));
               return (
                 <tr key={rIdx} className={isHeader ? 'bg-slate-100 font-bold' : ''}>
@@ -617,9 +766,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     };
 
     lines.forEach((line, idx) => {
-      if (/\S\s+\|\s+\S/.test(line)) {
+      if (isMarkdownDividerRow(line) && tableBuf.length > 0) {
+        return;
+      }
+      const pipeCells = splitPipeCellsOutsideMath(line);
+      if (pipeCells) {
         flushText(idx);
-        tableBuf.push(line.split(/\s+\|\s+/));
+        tableBuf.push(pipeCells);
       } else {
         flushTable(idx);
         textBuf.push(line);
@@ -754,10 +907,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
     // Normalize text blocks so that questions are ALWAYS separated cleanly and options never detach
     let normalizedText = preparedText.replace(/\r\n/g, '\n');
+    // Keep pipe-table rows attached so Match the Following tables never split into separate questions
+    normalizedText = normalizedText.replace(/(\|[^\n]*\n)\n+([^\n]*\|)/g, '$1$2');
     // Ensure all options (A), (B), (C), (D) or (a), (b), (c), (d) are NEVER detached by double newlines
     normalizedText = normalizedText.replace(/(\n\s*)\n+(\s*\(?[A-Da-d][\)\.]\s+)/gi, '$1$2');
-    // Ensure every question start (e.g. "\n2. ", "\n10. ", "\n18. ") is preceded by \n\n so questions are never accidentally merged
-    normalizedText = normalizedText.replace(/([^\n])\n+(\s*(?:\d+|[IVXLCDM]+)\.\s+)/gi, '$1\n\n$2');
+    // Ensure every question start (e.g. "\n2. ", "\n10. ", "\n18. ") is preceded by \n\n unless it is a pipe-table row
+    normalizedText = normalizedText.replace(/([^\n])\n+(\s*(?:\d+|[IVXLCDM]+)\.\s+(?![^\n]*\|))/gi, '$1\n\n$2');
     const rawBlocks = normalizedText.split(/(\n\n+)/);
 
     for (let i = 0; i < rawBlocks.length; i += 2) {
@@ -795,32 +950,59 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         : `${baseGap}rem`;
 
       // Ensure single-line options (A), (B), (C), (D) or (a), (b), (c), (d) are cleanly split to newlines
-      // IMPORTANT: NEVER eat English words ending in d., b., c., a. like "land. ", "sound. ", "food. ", "mind. "
-      block = block.replace(/([^\n\s])\s+(\([B-Db-d]\))\s*/g, '$1\n$2 ');
-      block = block.replace(/([^\n\s])(?:\s{2,}|\t)([B-Db-d]\.)\s+/g, (match, charBefore, opt) => {
-        if (/[a-zA-Z0-9]/.test(charBefore)) return match; // Belongs to an English word like "land."
-        return `${charBefore}\n${opt} `;
-      });
+      // IMPORTANT: NEVER split inside pipe-table rows ("A | (b) B") and NEVER eat English words ending in d./b./c./a.
+      block = block
+        .split('\n')
+        .map((ln) => {
+          if (splitPipeCellsOutsideMath(ln) !== null) return ln;
+          let updated = ln.replace(/([^\n\s])\s+(\([B-Db-d]\))\s*/g, '$1\n$2 ');
+          updated = updated.replace(/([^\n\s])(?:\s{2,}|\t)([B-Db-d]\.)\s+/g, (match, charBefore, opt) => {
+            if (/[a-zA-Z0-9]/.test(charBefore)) return match; // Belongs to an English word like "land."
+            return `${charBefore}\n${opt} `;
+          });
+          return updated;
+        })
+        .join('\n');
+
+      // Inspect only non-pipe lines for MCQ options so "(A) ... | (i) ..." Match tables are never misparsed as MCQs
+      const nonPipeBlock = block
+        .split('\n')
+        .filter((ln) => splitPipeCellsOutsideMath(ln) === null)
+        .join('\n');
 
       // Support both 3-option (A)(B)(C) and 4-option (A)(B)(C)(D) in uppercase or lowercase
-      const optMatchA = /(?:^|\n|\s{2,}|\t)\s*\(A\)/.test(block);
-      const optMatchB = /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(block);
-      const optMatchC = /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(block);
-      const optMatchD = /(?:^|\n|\s{2,}|\t)\s*\(D\)/.test(block);
+      const optMatchA = /(?:^|\n|\s{2,}|\t)\s*\(A\)/.test(nonPipeBlock);
+      const optMatchB = /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(nonPipeBlock);
+      const optMatchC = /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(nonPipeBlock);
+      const optMatchD = /(?:^|\n|\s{2,}|\t)\s*\(D\)/.test(nonPipeBlock);
       const hasUpperOptions = optMatchA && optMatchB && optMatchC;
-      const hasLowerOptions = (/(?:^|\n|\s{2,}|\t)\s*\(a\)\.?\s*/.test(block)) &&
-        (/(?:^|\n|\s{2,}|\t)\s*\(b\)\.?\s*/.test(block)) &&
-        (/(?:^|\n|\s{2,}|\t)\s*\(c\)\.?\s*/.test(block));
+      const hasLowerOptions = (/(?:^|\n|\s{2,}|\t)\s*\(a\)\.?\s*/.test(nonPipeBlock)) &&
+        (/(?:^|\n|\s{2,}|\t)\s*\(b\)\.?\s*/.test(nonPipeBlock)) &&
+        (/(?:^|\n|\s{2,}|\t)\s*\(c\)\.?\s*/.test(nonPipeBlock));
 
       if (!hasUpperOptions && hasLowerOptions) {
         block = block
-          .replace(/(?:^|\n|\s{2,}|\t)\(a\)\.?\s*/g, '\n(A) ')
-          .replace(/(?:^|\n|\s{2,}|\t)\(b\)\.?\s*/g, '\n(B) ')
-          .replace(/(?:^|\n|\s{2,}|\t)\(c\)\.?\s*/g, '\n(C) ')
-          .replace(/(?:^|\n|\s{2,}|\t)\(d\)\.?\s*/g, '\n(D) ');
+          .split('\n')
+          .map((ln) => {
+            if (splitPipeCellsOutsideMath(ln) !== null) return ln;
+            return ln
+              .replace(/(?:^|\n|\s{2,}|\t)\(a\)\.?\s*/g, '\n(A) ')
+              .replace(/(?:^|\n|\s{2,}|\t)\(b\)\.?\s*/g, '\n(B) ')
+              .replace(/(?:^|\n|\s{2,}|\t)\(c\)\.?\s*/g, '\n(C) ')
+              .replace(/(?:^|\n|\s{2,}|\t)\(d\)\.?\s*/g, '\n(D) ');
+          })
+          .join('\n');
       }
 
-      const hasOptions = hasUpperOptions || (/(?:^|\n|\s{2,}|\t)\s*\(A\)/.test(block) && /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(block) && /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(block));
+      const finalNonPipeBlock = block
+        .split('\n')
+        .filter((ln) => splitPipeCellsOutsideMath(ln) === null)
+        .join('\n');
+      const hasOptions =
+        hasUpperOptions ||
+        (/(?:^|\n|\s{2,}|\t)\s*\(A\)/.test(finalNonPipeBlock) &&
+          /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(finalNonPipeBlock) &&
+          /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(finalNonPipeBlock));
 
       // Extract optional [MARKS:...] badge for academic/board questions
       const marksTagRegex = /\[MARKS:\s*([^\]]+)\]/gi;
