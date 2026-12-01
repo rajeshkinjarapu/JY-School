@@ -438,18 +438,47 @@ async function invokeAcademicLLM(params: {
   prompt: string;
   imageBase64?: string;
   imageMimeType?: string;
+  attachments?: Array<{ base64: string; mimeType?: string; name?: string }>;
   maxTokens?: number;
 }): Promise<string> {
-  const { provider, apiKey, prompt, imageBase64, imageMimeType, maxTokens = 16384 } = params;
+  const {
+    provider,
+    apiKey,
+    prompt,
+    imageBase64,
+    imageMimeType,
+    attachments,
+    maxTokens = 16384,
+  } = params;
   const activeProvider = (provider || 'gemini').toLowerCase();
 
+  const normalizedAttachments: Array<{ base64: string; mimeType: string }> = Array.isArray(
+    attachments,
+  )
+    ? attachments
+        .filter((a) => a && typeof a.base64 === 'string' && a.base64.trim().length > 0)
+        .map((a) => ({
+          base64: a.base64.trim(),
+          mimeType: a.mimeType || 'image/jpeg',
+        }))
+    : [];
+  if (normalizedAttachments.length === 0 && imageBase64) {
+    normalizedAttachments.push({
+      base64: imageBase64,
+      mimeType: imageMimeType || 'image/jpeg',
+    });
+  }
+
   if (activeProvider === 'gemini') {
-    const contents: any = imageBase64
-      ? [
-          { text: prompt },
-          { inlineData: { data: imageBase64, mimeType: imageMimeType || 'image/jpeg' } },
-        ]
-      : prompt;
+    const contents: any =
+      normalizedAttachments.length > 0
+        ? [
+            { text: prompt },
+            ...normalizedAttachments.map((att) => ({
+              inlineData: { data: att.base64, mimeType: att.mimeType },
+            })),
+          ]
+        : prompt;
     const response = await generateGeminiContentWithFallback(apiKey, {
       contents,
       config: {
@@ -462,13 +491,24 @@ async function invokeAcademicLLM(params: {
 
   if (activeProvider === 'chatgpt') {
     if (!apiKey) throw new Error('ChatGPT API key is required');
+    const imageAtts = normalizedAttachments.filter((a) => a.mimeType.startsWith('image/'));
+    const userContent: any =
+      imageAtts.length > 0
+        ? [
+            { type: 'text', text: prompt },
+            ...imageAtts.map((att) => ({
+              type: 'image_url',
+              image_url: { url: `data:${att.mimeType};base64,${att.base64}` },
+            })),
+          ]
+        : prompt;
     const response = await axios.post(
       'https://api.openai.com/v1/chat/completions',
       {
         model: 'gpt-4o-mini',
         max_tokens: Math.min(maxTokens, 16384),
         response_format: { type: 'json_object' },
-        messages: [{ role: 'user', content: prompt }],
+        messages: [{ role: 'user', content: userContent }],
       },
       { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' } },
     );
