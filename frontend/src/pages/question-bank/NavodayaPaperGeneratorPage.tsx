@@ -375,7 +375,6 @@ export const NavodayaPaperGeneratorPage = () => {
     'Very Short Answer (2M)',
     'Short Answer (4M)',
     'Long Answer with [OR] choices (8M)',
-    'SVG Diagram Questions',
   ]);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiImageBase64, setAiImageBase64] = useState('');
@@ -1215,7 +1214,7 @@ export const NavodayaPaperGeneratorPage = () => {
           examClass,
           totalMarks: maxMarks || '80',
           paperLanguage,
-          includeSvgDiagrams: true,
+          includeSvgDiagrams: false,
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
           imageBase64: useImg64 || undefined,
@@ -1277,7 +1276,7 @@ export const NavodayaPaperGeneratorPage = () => {
           examClass,
           totalMarks: maxMarks,
           paperLanguage,
-          includeSvgDiagrams: true,
+          includeSvgDiagrams: /\b(diagram|svg|figure|sketch)\b/i.test(aiPrompt),
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
         },
@@ -1326,7 +1325,8 @@ export const NavodayaPaperGeneratorPage = () => {
           subject: examSubject,
           examClass,
           paperLanguage,
-          includeSvgDiagrams: true,
+          includeSvgDiagrams:
+            targetSec.sectionType === 'DIAGRAM' || /\[SVG\]|\bdiagram\b/i.test(originalBlock),
           provider: activeAiModel,
           apiKey: getSelectedApiKey(),
         },
@@ -1524,13 +1524,25 @@ export const NavodayaPaperGeneratorPage = () => {
     });
 
     const promptVal = aiPrompt.trim();
-    const combinedPrompt = [
-      `Generate ONLY ${reqCount} ${meta.label} questions for ${activeSectionName} (${reqMarks} mark(s) each).`,
-      `Difficulty Level: ${difficultyLevel}. Paper Language / Medium: ${paperLanguage}.`,
-      promptVal
-        ? `Topics / Teacher Instructions:\n${promptVal}`
-        : `Cover core curriculum topics of ${examClass} ${examSubject}.`,
-    ].join('\n\n');
+    const looksLikePastedQuestions =
+      /(?:^|\n)\s*\d+[\.\)]\s+\S+[\s\S]*\n\s*\d+[\.\)]\s+\S+/.test(promptVal) ||
+      promptVal.split(/\n{2,}/).filter((b) => b.trim().length > 0).length >= 2;
+    const explicitVerbatimHint = /\b(exact|verbatim|only these|no enhance|don'?t enhance|without diagram|no diagram|as it is|same questions)\b/i.test(
+      promptVal,
+    );
+    const shouldKeepVerbatim = looksLikePastedQuestions || explicitVerbatimHint;
+    const explicitWantsDiagram = /\b(svg|ray diagram|circuit diagram|labelled diagram|draw a diagram|with diagram)\b/i.test(
+      promptVal,
+    );
+    const combinedPrompt = shouldKeepVerbatim
+      ? promptVal
+      : [
+          `Generate ONLY ${reqCount} ${meta.label} questions for ${activeSectionName} (${reqMarks} mark(s) each).`,
+          `Difficulty Level: ${difficultyLevel}. Paper Language / Medium: ${paperLanguage}.`,
+          promptVal
+            ? `Topics / Teacher Instructions:\n${promptVal}`
+            : `Cover core curriculum topics of ${examClass} ${examSubject}.`,
+        ].join('\n\n');
 
     try {
       const res = await api.post(
@@ -1539,9 +1551,10 @@ export const NavodayaPaperGeneratorPage = () => {
           mode: 'active-section',
           activeSection: sectionPayload,
           questionStartNumber: startNum,
+          verbatimOnly: shouldKeepVerbatim,
           includeSvgDiagrams:
-            selectedQuestionTypes.includes('SVG Diagram Questions') ||
-            sectionBuilderType === 'DIAGRAM',
+            !shouldKeepVerbatim &&
+            (sectionBuilderType === 'DIAGRAM' || explicitWantsDiagram),
           promptText: combinedPrompt,
           subject: examSubject,
           examClass,
@@ -1607,6 +1620,96 @@ export const NavodayaPaperGeneratorPage = () => {
       setGenerationStatus('');
       setGeneratingSectionIds([]);
     }
+  };
+
+  // Zero-AI Exact Copy-Paste into the currently selected "+ Section" (never enhances, never adds diagrams)
+  const applyExactTextToSection = () => {
+    const raw = aiPrompt.replace(/\r\n/g, '\n').trim();
+    if (!raw) {
+      toast.error('Paste or type your exact questions first.');
+      return;
+    }
+
+    const reqMarks = Math.max(0.5, Number(sectionBuilderMarks || 1));
+    const meta = SECTION_TYPE_META[sectionBuilderType];
+    const isAppending =
+      sectionBuilderTargetId !== '__new__' &&
+      sections.some((s) => s.id === sectionBuilderTargetId);
+    const targetSec = isAppending
+      ? sections.find((s) => s.id === sectionBuilderTargetId)!
+      : null;
+
+    // Keep pipe rows, (A)-(D), (i)-(iv), [OR], and (Note:...) attached cleanly; split numbered/blank-separated questions verbatim
+    let normalized = raw;
+    normalized = normalized.replace(/(\|[^\n]*\n)\n+([^\n]*\|)/g, '$1$2');
+    normalized = normalized.replace(/(\n)\n+(\s*(?:\([A-Da-d]\)|\([ivxlcdm]+\)|\[OR\]|\(Note\s*:))/gi, '$1$2');
+    normalized = normalized.replace(/([^\n])\n+(\s*\d+[\.\)]\s+(?![^\n]*\|))/g, '$1\n\n$2');
+
+    let blocks = normalized
+      .split(/\n{2,}/)
+      .map((b) => b.trim())
+      .filter(Boolean);
+
+    // If the user pasted multiple unnumbered single-line questions without blank lines (and no sub-parts/pipes), keep multi-line intact OR split lines cleanly only when none are sub-items
+    if (
+      blocks.length === 1 &&
+      !/\|/.test(blocks[0]) &&
+      !/^\s*\d+[\.\)]\s+/.test(blocks[0])
+    ) {
+      const rawLines = blocks[0].split('\n').map((l) => l.trim()).filter(Boolean);
+      const hasSubParts = rawLines.some((l) =>
+        /^(?:\([A-Za-z0-9ivx]+\)|[A-Da-d][\.\)]|\[OR\]|\(Note\s*:)/i.test(l),
+      );
+      if (rawLines.length > 1 && !hasSubParts) {
+        blocks = rawLines;
+      }
+    }
+
+    const newSecLetter = String.fromCharCode(65 + sections.length);
+    const activeSectionName = targetSec ? targetSec.name : `SECTION - ${newSecLetter}`;
+    const newSectionId = targetSec ? targetSec.id : `sec-${Date.now()}`;
+
+    const formattedBlocks = blocks.map((blk, i) =>
+      /^\d+[\.\)]\s+/.test(blk)
+        ? blk.replace(/^(\d+)\)\s+/, '$1. ')
+        : `${i + 1}. ${blk}`,
+    );
+    const exactContent = formattedBlocks.join('\n\n');
+
+    setPreviewSource('ai-sections');
+    setSections((prev) => {
+      if (targetSec) {
+        return renumberPaperSections(
+          prev.map((sec) => {
+            if (sec.id !== targetSec.id) return sec;
+            return {
+              ...sec,
+              content: sec.content ? `${sec.content.trim()}\n\n${exactContent}` : exactContent,
+            };
+          }),
+        );
+      }
+      return renumberPaperSections([
+        ...prev,
+        {
+          id: newSectionId,
+          name: activeSectionName,
+          sectionType: sectionBuilderType,
+          instructions: (sectionBuilderInstr || meta.defaultInstructions).replace(/^\s*Note\s*:\s*/i, ''),
+          totalQuestions: String(formattedBlocks.length),
+          attemptCount: String(formattedBlocks.length),
+          marksPerQuestion: String(reqMarks),
+          layout: '1-col',
+          numberingMode: prev.length === 0 ? 'restart' : 'continue',
+          marksMode: 'uniform',
+          content: exactContent,
+        },
+      ]);
+    });
+
+    setAiPrompt('');
+    setSectionBuilderTargetId('__new__');
+    toast.success(`Added ${formattedBlocks.length} exact question(s) to ${activeSectionName} (Zero AI edits)!`);
   };
 
   // Zero-AI direct structured rendering from pasted LaTeX / JSON / plain exam code
@@ -3937,10 +4040,10 @@ export const NavodayaPaperGeneratorPage = () => {
                 commandMode === 'new'
                   ? `Example:\n"Class 10 Science 80M — Chapters: Light, Electricity, Metals & Non-Metals. Include ray & circuit SVG diagrams."\n\n(Press Ctrl+V to paste a pattern photo or upload PDF/Word above!)`
                   : commandMode === 'section'
-                    ? `Optional topic for this section:\ne.g. "Ohm's Law, Magnetic Effects & Human Eye — conceptual questions"\n(Leave blank for automatic syllabus questions!)`
+                    ? `Paste EXACT questions here & click "Use Exact Text (No AI)" — OR type a topic & click "Generate & Add"`
                     : commandMode === 'edit'
                       ? `Example:\n"Make Section B questions more challenging" OR "Translate Section A to Telugu" OR "Add a triangle SVG question"`
-                      : `Paste any copied exam paper text OR raw LaTeX code here — AI will automatically format every section cleanly onto the A4 sheet.`
+                      : `Paste any copied exam paper text OR raw LaTeX code here — click "Apply Exact Text (No AI)" for 100% verbatim questions.`
               }
               className={`flex-1 w-full rounded-xl border border-indigo-200 bg-white p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 leading-relaxed shadow-inner resize-none ${
                 commandMode === 'section' ? 'min-h-[95px]' : 'min-h-[190px]'
@@ -3953,10 +4056,10 @@ export const NavodayaPaperGeneratorPage = () => {
                   type="button"
                   onClick={() => applyRawCodeWithoutAi(aiPrompt)}
                   className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all"
-                  title="Parse sections, Roman numerals, and marks locally with ZERO AI usage"
+                  title="Parse sections, Roman numerals, and marks verbatim with ZERO AI enhancements or diagrams"
                 >
                   <Code2 className="w-4 h-4 shrink-0" />
-                  <span>Apply Code Instantly (No AI)</span>
+                  <span>Apply Exact Text (No AI)</span>
                 </button>
                 <button
                   type="button"
@@ -3969,7 +4072,38 @@ export const NavodayaPaperGeneratorPage = () => {
                   ) : (
                     <Send className="w-4 h-4" />
                   )}
-                  <span>{isGenerating ? generationStatus || 'Working...' : 'Format with AI'}</span>
+                  <span>{isGenerating ? generationStatus || 'Working...' : 'Extract Verbatim (AI)'}</span>
+                </button>
+              </div>
+            ) : commandMode === 'section' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={applyExactTextToSection}
+                  className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all"
+                  title="Add the exact pasted questions as-is without AI rewriting or adding diagrams"
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  <span>Use Exact Text (No AI)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCommandBarSubmit}
+                  disabled={isGenerating}
+                  className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#5B21B6] via-[#4F46E5] to-[#2563EB] hover:from-[#4C1D95] hover:to-[#1D4ED8] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md disabled:opacity-60 cursor-pointer transition-all"
+                >
+                  {isGenerating ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                  <span>
+                    {isGenerating
+                      ? generationStatus || 'Working...'
+                      : sectionBuilderTargetId === '__new__'
+                        ? `⚡ Generate & Add (${sectionBuilderCount || 5}Q)`
+                        : `⚡ Append (${sectionBuilderCount || 5}Q)`}
+                  </span>
                 </button>
               </div>
             ) : (
@@ -3989,11 +4123,7 @@ export const NavodayaPaperGeneratorPage = () => {
                     ? generationStatus || 'Working...'
                     : commandMode === 'new'
                       ? `Build ${maxMarks || '80'}M Paper with AI`
-                      : commandMode === 'section'
-                        ? sectionBuilderTargetId === '__new__'
-                          ? `⚡ Generate & Add SECTION - ${String.fromCharCode(65 + sections.length)} (${sectionBuilderCount || 5}Q)`
-                          : `⚡ Append ${sectionBuilderCount || 5} Questions to Selected Section`
-                        : 'Apply AI Edit to Paper'}
+                      : 'Apply AI Edit to Paper'}
                 </span>
               </button>
             )}

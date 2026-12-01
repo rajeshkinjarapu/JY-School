@@ -1,5 +1,15 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Question Paper Studio: Strict Exact Copy-Paste (`Use Exact Text (No AI)`), Zero Auto-Diagram & Zero AI Rewrite Protection (December 01, 2026)
+- **సమస్య:** టీచర్ తమ స్వంత ప్రశ్నలను కాపీ చేసి `+ Section` లేదా `Paste` లో ఇచ్చినప్పుడు AI వాటిని అనవసరంగా పెద్దగా విస్తరించి (enhance), అదనపు `(A)-(D)` / `(a)-(d)` ఉప-ప్రశ్నలు & `[SVG]` డయాగ్రమ్‌లు జతచేస్తోంది; యూజర్ తాను ఇచ్చిన టెక్స్ట్ మాత్రమే అచ్చం అలాగే రావాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **[NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx):**
+     - `+ Section` లో **`Use Exact Text (No AI)`** బటన్ (`applyExactTextToSection`) జోడించాము — కాపీ-పేస్ట్ చేసిన ప్రశ్నలను AI కి పంపకుండా 100% అచ్చం అలాగే సెక్షన్‌లోకి (పైప్ టేబుల్స్, `(i)-(iv)`, `[OR]` సహా) జతచేస్తుంది.
+     - `+ Section` AI బటన్‌లోనూ పేస్ట్ చేసిన ప్రశ్నలను స్వయంచాలకంగా గుర్తించి `verbatimOnly: true` & `includeSvgDiagrams: false` పంపుతుంది (డీఫాల్ట్ `selectedQuestionTypes` నుండి `SVG Diagram Questions` తీసివేశాము, కేవలం `Diagram` సెక్షన్ లేదా యూజర్ కోరినప్పుడే వస్తుంది).
+     - `Paste` (`Extract Verbatim (AI)` & `Apply Exact Text (No AI)`), `AI Edit`, `Swap AI` లలో అనవసర `includeSvgDiagrams: true` హార్డ్‌కోడింగ్ తొలగించాము (`McqPaperGeneratorPage.tsx` & `printPaper` 100% సురక్షితం).
+  2. **[import.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/question-bank/import.controller.ts):**
+     - `includeSvgDiagrams` డిఫాల్ట్ `false` చేశాము, `STRICT NO-DIAGRAM RULE` & `verbatimOnly` సపోర్ట్ జతచేశాము, మరియు `parse-pasted-paper` లో `STRICT VERBATIM FIDELITY RULE` ద్వారా AI ఎట్టి పరిస్థితుల్లోనూ ప్రశ్నలను మార్చకుండా / డయాగ్రమ్‌లు సృష్టించకుండా లాక్ చేశాము.
+
 ## చివరి సంభాషణ - Question Paper Studio: Textbook-Grade Data Tables, Empty-Cell Write Boxes & Fill-in Table Questions (December 01, 2026)
 - **యూజర్ అభ్యర్థన:** Q.6 (ఖాళీ రైట్ సెల్స్ ఉన్న `Lens / mirror | Object to be placed at` టేబుల్), Q.7 (బహుళ-కాలమ్ సైన్స్ అబ్జర్వేషన్ టేబుల్ + `(Note: ...)` + `(i)–(iv)`), మరియు Q.8 (బ్లాంక్స్ ఉన్న 4-కాలమ్ `Position of the object ...` టేబుల్) వంటి ప్రశ్నలు అచ్చం అలాగే రావాలని కోరారు.
 - **చేసిన పూర్తి మార్పులు:**

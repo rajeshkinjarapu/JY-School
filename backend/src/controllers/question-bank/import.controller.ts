@@ -535,7 +535,8 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
       currentQuestion = '',
       currentSections = [],
       questionStartNumber = 1,
-      includeSvgDiagrams = true,
+      includeSvgDiagrams = false,
+      verbatimOnly = false,
       paperLanguage = 'English',
       provider = 'gemini',
       apiKey,
@@ -584,7 +585,7 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
    - Strictly self-contained: <svg viewBox="0 0 260 150" width="230" height="132" xmlns="http://www.w3.org/2000/svg">...</svg>
    - Use ONLY stroke="#000000", fill="none" (or light #f1f5f9 fill for shaded regions), stroke-width="1.6", and crisp <text font-size="11" font-family="serif" fill="#000000"> labels.
    - NO <script>, NO external URLs, NO dark backgrounds. Keep SVG compact and single-line or clean inside [SVG]...[/SVG].`
-      : `\n9. Diagram questions: Include "[DIAGRAM_NOTE: Brief description of diagram]" where needed.`;
+      : `\n9. STRICT NO-DIAGRAM RULE: Do NOT generate [SVG]...[/SVG] diagrams and do NOT invent [DIAGRAM_NOTE: ...] placeholders or "Draw a ray diagram" sub-questions unless explicitly present in the teacher's provided text.`;
 
     const formattingRules = `CRITICAL FORMATTING SYNTAX FOR EVERY QUESTION:
 1. Math/Chemistry formulas: Always wrap inline math in $...$ and display equations in $$...$$ (valid KaTeX LaTeX).
@@ -667,7 +668,28 @@ Return ONLY raw JSON (no markdown fences):
 }`;
     } else if (mode === 'active-section' && activeSection) {
       maxTokens = 8192;
-      fullPaperSchemaPrompt = `You are an expert Indian School Exam Paper Setter. Generate ALL questions ONLY for the single section specified below.
+      fullPaperSchemaPrompt = verbatimOnly
+        ? `You are an exact exam question formatter. The teacher already pasted/provided their EXACT questions below.
+Preserve ONLY the exact questions given by the teacher word-for-word, numbered starting at ${questionStartNumber}.
+STRICT VERBATIM RULES:
+1. NEVER enhance, rewrite, expand, paraphrase, or lengthen ANY question.
+2. NEVER add extra sub-questions like (A)/(B)/(C)/(D) or (a)/(b)/(c)/(d) if not in the teacher's text.
+3. NEVER invent additional questions beyond what the teacher provided.
+4. NEVER generate or add [SVG]...[/SVG] diagrams or [DIAGRAM_NOTE: ...]. Only keep the exact questions, formatting math with $...$ and tables with "|" cleanly.
+
+Target Section Blueprint: ${JSON.stringify(activeSection)}
+Start Numbering At: ${questionStartNumber}
+Teacher Exact Questions:
+${promptText || ''}
+
+${formattingRules}
+
+Return ONLY raw JSON (no markdown fences) matching this exact object:
+{
+  "content": "EXACT teacher questions formatted cleanly starting at ${questionStartNumber}",
+  "answerKey": "Brief answer key"
+}`
+        : `You are an expert Indian School Exam Paper Setter. Generate ALL questions ONLY for the single section specified below.
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
 Target Section Blueprint: ${JSON.stringify(activeSection)}
@@ -759,8 +781,12 @@ Return ONLY raw JSON (no markdown fences):
   "answerKey": "Concise Answer Key / Marking Scheme for all sections"
 }`;
     } else if (mode === 'parse-pasted-paper') {
-      fullPaperSchemaPrompt = `You are an expert exam parser. The teacher pasted a FULL raw question paper, LaTeX source code, or uploaded a PDF/Image below.
-Preserve ALL questions verbatim (convert \\section*, \\begin{enumerate}, \\item, \\tabular, \\underline{\\hspace{...}}, \\hfill [Marks] and messy copied text into clean structured blocks with $...$ math, options (A)-(D), [OR], _____ blanks, | tables, and [MARKS:X]). Do NOT drop ANY question!
+      fullPaperSchemaPrompt = `You are an exact exam parser. The teacher pasted a FULL raw question paper, LaTeX source code, or uploaded a PDF/Image below.
+STRICT VERBATIM FIDELITY RULE (ZERO ENHANCEMENTS):
+- Preserve ALL questions WORD-FOR-WORD verbatim (convert \\section*, \\begin{enumerate}, \\item, \\tabular, \\underline{\\hspace{...}}, \\hfill [Marks] and messy copied text into clean structured blocks with $...$ math, options (A)-(D), [OR], _____ blanks, | tables, and [MARKS:X]).
+- NEVER rewrite, expand, paraphrase, enhance, or lengthen any question.
+- NEVER add extra sub-parts like (A)-(D) or (a)-(d) unless they literally exist in the input.
+- NEVER invent new questions and NEVER generate or insert [SVG]...[/SVG] diagrams! Do NOT drop ANY question!
 CRITICAL TABLE EXTRACTION RULE FOR UPLOADED IMAGES/PDFs:
 - Reproduce every printed/handwritten table verbatim using pipe "|" rows (headers on row 1, NO Markdown |---|---| separator line).
 - If the right-hand cells of a 2-column table are blank/empty for students to fill in (e.g. "Lens / mirror | Object to be placed at" followed by "Concave mirror | "), keep every row as "Concave mirror | ".
