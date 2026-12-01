@@ -1,5 +1,9 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Backend TypeScript Build Fix (`gemini.ts`) (December 01, 2026)
+- **సమస్య:** VPS `npm run build` లో `src/utils/gemini.ts:201`, `src/controllers/question-bank/import.controller.ts` (8 చోట్ల `response.text`), మరియు `src/utils/gemini_omr.ts` (2 చోట్ల `response.text`) వద్ద `tsc` ఎర్రర్లు వచ్చాయి.
+- **పరిష్కారం ([gemini.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/gemini.ts)):** `generateGeminiContentWithFallback` & `runModelsOnSingleClient` లకు స్పష్టమైన `Promise<any>` రిటర్న్ టైప్ మరియు `typeof clientOrCustomKey === 'string'` type guard ఇవ్వడం ద్వారా మొత్తం 11 టైప్‌స్క్రిప్ట్ ఎర్రర్లను ఒకే చోట పరిష్కరించాము.
+
 ## చివరి సంభాషణ - Question Paper Studio: 1-Click `+ Type / Paste Question #N` Right on A4 Sheet & Section Append UX (December 01, 2026)
 - **సమస్య:** పేపర్‌లో Q.1–Q.4 ఉన్న తర్వాత Q.5 టైప్ చేయడానికి ఎక్కడ క్లిక్ చేయాలో తెలియక యూజర్ గందరగోళానికి గురయ్యారు (`Add To` డీఫాల్ట్ `+ New SECTION - B` లో ఉండటం, మరియు పేపర్ పైనే నేరుగా `+ Add Question` బటన్ లేకపోవడం).
 - **చేసిన పూర్తి మార్పులు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**

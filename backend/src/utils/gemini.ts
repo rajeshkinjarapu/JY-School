@@ -148,7 +148,7 @@ export const executeGeminiWithKeyRotation = async <T>(
 const runModelsOnSingleClient = async (
     client: GoogleGenAI,
     params: { contents: any; config?: any }
-) => {
+): Promise<any> => {
     let lastError: any = null;
     let quotaHitMsg: string | null = null;
     const compactLog: string[] = [];
@@ -193,12 +193,13 @@ const runModelsOnSingleClient = async (
 export const generateGeminiContentWithFallback = async (
     clientOrCustomKey: GoogleGenAI | string | undefined,
     params: { contents: any; config?: any }
-) => {
+): Promise<any> => {
     if (clientOrCustomKey && typeof clientOrCustomKey !== 'string') {
-        return runModelsOnSingleClient(clientOrCustomKey, params);
+        return runModelsOnSingleClient(clientOrCustomKey as GoogleGenAI, params);
     }
 
-    return executeGeminiWithKeyRotation(clientOrCustomKey, async (client) => {
+    const customKey = typeof clientOrCustomKey === 'string' ? clientOrCustomKey : undefined;
+    return executeGeminiWithKeyRotation<any>(customKey, async (client) => {
         return runModelsOnSingleClient(client, params);
     });
 };
