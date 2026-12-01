@@ -1042,15 +1042,15 @@ export const QuestionPaperGeneratorPage = () => {
     try {
       const typesText =
         selectedQuestionTypes.length > 0
-          ? `Preferred Question Types: ${selectedQuestionTypes.join(', ')}.`
-          : 'Balanced board exam mix (MCQs, Assertion-Reason, Blanks, 2M, 4M, 8M [OR] choices).';
+          ? `Default Fallback Types (use ONLY if Teacher Instructions below do not already specify what questions/types to include): ${selectedQuestionTypes.join(', ')}.`
+          : 'Balanced school exam questions.';
 
       const fullPrompt = [
+        promptVal
+          ? `PRIMARY TEACHER INSTRUCTIONS (Follow strictly above everything else):\n${promptVal}`
+          : `Create a balanced paper covering core topics of ${examClass} ${examSubject}.`,
         typesText,
         `Difficulty Level: ${difficultyLevel}. Paper Language / Medium: ${paperLanguage}.`,
-        promptVal
-          ? `Teacher Instructions / Syllabus / Topics:\n${promptVal}`
-          : `Create a balanced paper covering core topics of ${examClass} ${examSubject}.`,
       ].join('\n\n');
 
       const attachmentPayload =
@@ -1248,7 +1248,7 @@ export const QuestionPaperGeneratorPage = () => {
           promptText: rawText || 'Extract ALL questions, options, formulas, tables, and marks cleanly from every attached image/document in order.',
           subject: examSubject,
           examClass,
-          totalMarks: maxMarks || '80',
+          totalMarks: '',
           paperLanguage,
           includeSvgDiagrams: false,
           provider: activeAiModel,

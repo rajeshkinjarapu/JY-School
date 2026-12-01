@@ -688,10 +688,10 @@ ${promptText || 'Create a concise, flexible custom question paper matching selec
 
 ${languageRule}
 
-CRITICAL RULE: Follow the teacher's exact question count and section instructions first. ${
+CRITICAL RULE: Follow the PRIMARY TEACHER INSTRUCTIONS strictly above everything else. If the teacher specifies exact question types, counts, or sections (e.g. "only 5 short questions" or "only MCQs"), create ONLY those sections and IGNORE Default Fallback Types! ${
         explicitMarks
           ? `If no explicit question count was given per section, ensure (attemptCount * marksPerQuestion) sums to ${explicitMarks} Marks.`
-          : 'Do NOT artificially inflate the paper to 80 or 100 marks when the teacher asked for a custom/short set of questions.'
+          : 'Do NOT artificially inflate the paper to 80 or 100 marks or invent unwanted extra sections.'
       }
 Keep total sections concise and clean.
 SECTION NAMING RULE: Name sections cleanly using capital letters ONLY like "SECTION - A", "SECTION - B", "SECTION - C", "SECTION - D", WITHOUT adding descriptive words in brackets like "(MCQs)" or "(VERY SHORT ANSWER)".
@@ -841,6 +841,8 @@ Return ONLY raw JSON (no markdown fences):
 ULTRA-STRICT VERBATIM FIDELITY RULE (ZERO ADDITIONS, ZERO REWRITES):
 - Transcribe ONLY the exact questions visibly present across the uploaded image(s)/PDF/text — WORD-FOR-WORD!
 - DO NOT add EVEN A SINGLE EXTRA WORD, intro/outro text, explanation, hint, "(Note:...)", sub-question (i)/(ii)/(a)/(b)/(A)-(D), or "Draw a diagram" unless it is LITERALLY written in the uploaded image(s)/text!
+- Ignore generic teacher instructions like "create a question paper" or "make paper" — treat the attached image(s)/PDF(s) as the ONLY source of questions and extract ONLY what is visible inside them!
+- NEVER append [MARKS:X] badges or invent marks unless marks are explicitly printed on that question in the uploaded image(s)/text.
 - NEVER invent new questions to pad to 80M or 100M! If the uploaded images contain 3, 5, or 8 questions, output ONLY those exact 3, 5, or 8 questions in the same sequence (#1 -> #2 -> #3).
 - NEVER generate or insert [SVG]...[/SVG] diagrams or [DIAGRAM_NOTE: ...].
 - If section headings (like "SECTION - A") are NOT visible in the source, place all extracted questions inside ONE clean section named "SECTION - A" (sectionType: "MIXED", instructions: "Answer the following questions.") without inventing artificial section splits.
