@@ -677,18 +677,23 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
 
     if (mode === 'plan-blueprint') {
       maxTokens = 4096;
-      fullPaperSchemaPrompt = `You are an expert Indian School Examination Controller. Plan ONLY the section-wise Blueprint (do NOT write questions yet) for a ${totalMarks || '80'}-Mark question paper so sections can be generated in parallel.
+      const explicitMarks = totalMarks && /^\d+$/.test(String(totalMarks).trim()) ? String(totalMarks).trim() : '';
+      fullPaperSchemaPrompt = `You are an expert Indian School Examination Controller. Plan ONLY the section-wise Blueprint (do NOT write questions yet) so sections can be generated cleanly.
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
-Target Total Marks: ${totalMarks || '80'}
+Requested Total Marks: ${explicitMarks ? `${explicitMarks} Marks` : 'Flexible (match the teacher instruction below without forcing 80M/100M)'}
 Paper Language / Medium: ${paperLanguage}
 Teacher Instruction / Topics / Requested Types:
-${promptText || `Balanced ${totalMarks || '80'}M academic examination paper.`}
+${promptText || 'Create a concise, flexible custom question paper matching selected question types.'}
 
 ${languageRule}
 
-CRITICAL MATH CHECK: Sum of (attemptCount * marksPerQuestion) across ALL sections MUST EQUAL ${totalMarks || '80'} Marks!
-Keep total sections concise and realistic (typically 3 to 6 sections depending on total marks).
+CRITICAL RULE: Follow the teacher's exact question count and section instructions first. ${
+        explicitMarks
+          ? `If no explicit question count was given per section, ensure (attemptCount * marksPerQuestion) sums to ${explicitMarks} Marks.`
+          : 'Do NOT artificially inflate the paper to 80 or 100 marks when the teacher asked for a custom/short set of questions.'
+      }
+Keep total sections concise and clean.
 SECTION NAMING RULE: Name sections cleanly using capital letters ONLY like "SECTION - A", "SECTION - B", "SECTION - C", "SECTION - D", WITHOUT adding descriptive words in brackets like "(MCQs)" or "(VERY SHORT ANSWER)".
 Do NOT start section instructions with "Note:" — write clean instruction sentences directly (and write the section "instructions" and "examName" in Telugu or Hindi Unicode when Paper Language is Telugu Medium or Hindi Medium!).
 Allowed sectionType values: "MCQ", "ASSERTION_REASON", "FILL_BLANKS", "MATCH", "VSA_2M", "SA_4M", "LA_8M", "DIAGRAM", "MIXED".
@@ -699,9 +704,9 @@ Return ONLY raw JSON (no markdown fences):
   "examName": "EXAMINATION TITLE",
   "examClass": "${examClass || '10th Class'}",
   "examSubject": "${subject || 'General'}",
-  "maxMarks": "${totalMarks || '80'}",
-  "time": "${Number(totalMarks) >= 75 ? '3 Hours' : Number(totalMarks) >= 40 ? '2 Hours' : '1 Hour'}",
-  "instructions": "All questions are compulsory unless internal choice is given.\\nMarks allotted to each question are indicated on the right.\\nDraw neat and labelled diagrams wherever necessary.",
+  "maxMarks": "${explicitMarks || '20'}",
+  "time": "${explicitMarks && Number(explicitMarks) >= 75 ? '3 Hours' : explicitMarks && Number(explicitMarks) >= 40 ? '2 Hours' : '1 Hour'}",
+  "instructions": "All questions are compulsory unless internal choice is given.\\nMarks allotted to each question are indicated on the right.",
   "blueprint": [
     {
       "name": "SECTION - A",
@@ -832,12 +837,14 @@ Return ONLY raw JSON (no markdown fences):
   "answerKey": "Concise Answer Key / Marking Scheme for all sections"
 }`;
     } else if (mode === 'parse-pasted-paper') {
-      fullPaperSchemaPrompt = `You are an exact exam parser. The teacher pasted a FULL raw question paper, LaTeX source code, or uploaded a PDF/Image below.
-STRICT VERBATIM FIDELITY RULE (ZERO ENHANCEMENTS):
-- Preserve ALL questions WORD-FOR-WORD verbatim (convert \\section*, \\begin{enumerate}, \\item, \\tabular, \\underline{\\hspace{...}}, \\hfill [Marks] and messy copied text into clean structured blocks with $...$ math, options (A)-(D), [OR], _____ blanks, | tables, and [MARKS:X]).
-- NEVER rewrite, expand, paraphrase, enhance, or lengthen any question.
-- NEVER add extra sub-parts like (A)-(D) or (a)-(d) unless they literally exist in the input.
-- NEVER invent new questions and NEVER generate or insert [SVG]...[/SVG] diagrams! Do NOT drop ANY question!
+      fullPaperSchemaPrompt = `You are a STRICT ZERO-ADDITION EXACT TRANSCRIBER. The teacher uploaded screenshot(s), PDF(s), or pasted text/LaTeX below.
+ULTRA-STRICT VERBATIM FIDELITY RULE (ZERO ADDITIONS, ZERO REWRITES):
+- Transcribe ONLY the exact questions visibly present across the uploaded image(s)/PDF/text — WORD-FOR-WORD!
+- DO NOT add EVEN A SINGLE EXTRA WORD, intro/outro text, explanation, hint, "(Note:...)", sub-question (i)/(ii)/(a)/(b)/(A)-(D), or "Draw a diagram" unless it is LITERALLY written in the uploaded image(s)/text!
+- NEVER invent new questions to pad to 80M or 100M! If the uploaded images contain 3, 5, or 8 questions, output ONLY those exact 3, 5, or 8 questions in the same sequence (#1 -> #2 -> #3).
+- NEVER generate or insert [SVG]...[/SVG] diagrams or [DIAGRAM_NOTE: ...].
+- If section headings (like "SECTION - A") are NOT visible in the source, place all extracted questions inside ONE clean section named "SECTION - A" (sectionType: "MIXED", instructions: "Answer the following questions.") without inventing artificial section splits.
+- Preserve printed question numbering cleanly (or sequential numbering if unnumbered), formatting math cleanly inside $...$ / $$...$$.
 CRITICAL TABLE EXTRACTION RULE FOR UPLOADED IMAGES/PDFs:
 - Reproduce every printed/handwritten table verbatim using pipe "|" rows (headers on row 1, NO Markdown |---|---| separator line).
 - If the right-hand cells of a 2-column table are blank/empty for students to fill in (e.g. "Lens / mirror | Object to be placed at" followed by "Concave mirror | "), keep every row as "Concave mirror | ".
@@ -846,34 +853,34 @@ CRITICAL TABLE EXTRACTION RULE FOR UPLOADED IMAGES/PDFs:
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
 
-Raw Input Content:
-${promptText || ''}
+Teacher Note / Copied Text:
+${promptText || '(Extract exact questions from attached files with zero extra words.)'}
 
 ${formattingRules}
 
 Return ONLY raw JSON (no markdown fences) matching:
 {
-  "examName": "Extracted or default Examination Title",
+  "examName": "Extracted exam title if clearly printed, else empty string",
   "examClass": "${examClass || ''}",
   "examSubject": "${subject || 'General'}",
-  "maxMarks": "Computed total attemptable marks as string",
-  "time": "Extracted time or 3 Hours",
-  "instructions": "Extracted general instructions separated by newline",
+  "maxMarks": "Extracted total marks ONLY if explicitly printed, else empty string",
+  "time": "Extracted time ONLY if explicitly printed, else empty string",
+  "instructions": "Extracted instructions ONLY if printed, else empty string",
   "sections": [
     {
       "name": "SECTION - A",
       "sectionType": "MCQ | ASSERTION_REASON | FILL_BLANKS | MATCH | VSA_2M | SA_4M | LA_8M | DIAGRAM | MIXED",
       "instructions": "Section instructions",
       "marksPerQuestion": "1",
-      "totalQuestions": "count",
-      "attemptCount": "count",
+      "totalQuestions": "exact count extracted",
+      "attemptCount": "exact count extracted",
       "layout": "1-col",
       "numberingMode": "restart or continue",
       "marksMode": "uniform",
-      "content": "All questions of this section"
+      "content": "Exact extracted questions separated by blank lines"
     }
   ],
-  "answerKey": "Brief answer key if determinable"
+  "answerKey": ""
 }`;
     } else {
       fullPaperSchemaPrompt = `You are an expert Indian School & Board Exam Paper Setter. Build a COMPLETE, ready-to-print multi-section question paper in ONE SHOT for ${totalMarks || '80'} Marks.

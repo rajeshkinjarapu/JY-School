@@ -70,7 +70,6 @@ const CLASS_OPTIONS = [
   '8th Class',
   '9th Class',
   '10th Class',
-  'Navodaya',
 ];
 
 const QUESTION_TYPE_PILLS = [
@@ -179,7 +178,7 @@ const EXTERNAL_AI_FORMAT_PROMPT = `Generate a school question paper in clean LaT
 - For MCQs use (A), (B), (C), (D) on separate lines; for math use $...$; for internal choices use [OR] between (a) and (b).
 - Keep exact question counts matching the marks formula (e.g. 4 questions for 4 × 4 = 16 Marks).`;
 
-export const NavodayaPaperGeneratorPage = () => {
+export const QuestionPaperGeneratorPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const paperId = searchParams.get('id');
@@ -1012,28 +1011,46 @@ export const NavodayaPaperGeneratorPage = () => {
     starterInstructions?: string;
   }) => {
     const promptVal = (opts?.promptOverride ?? aiPrompt).trim();
-    const targetMarks = opts?.targetMarksOverride || maxMarks || '80';
+
+    // If screenshots/PDFs are attached or raw numbered questions are pasted, extract strictly verbatim (zero extra words!)
+    const wantsInventNew =
+      /\b(invent|generate new|create new|model paper|sample paper|new questions|similar questions)\b/i.test(
+        promptVal,
+      );
+    const looksLikePastedQuestions =
+      /(?:^|\n)\s*\d+[\.\)]\s+\S+[\s\S]*\n\s*\d+[\.\)]\s+\S+/.test(promptVal);
+
+    if (!opts?.starterSections && ((aiAttachments.length > 0 && !wantsInventNew) || looksLikePastedQuestions)) {
+      await runParsePastedOrUploaded({ rawInputOverride: promptVal || undefined });
+      return;
+    }
+
+    const explicitMarksMatch = promptVal.match(/\b(\d+)\s*(?:m|marks?)\b/i);
+    const targetMarks = opts?.targetMarksOverride || explicitMarksMatch?.[1] || '';
     if (opts?.targetMarksOverride) {
       setMaxMarks(opts.targetMarksOverride);
       localStorage.setItem('qpg_max_marks', opts.targetMarksOverride);
     }
 
     setIsGenerating(true);
-    setGenerationStatus('Planning section blueprint...');
-    const toastId = toast.loading(`Planning ${targetMarks}M blueprint...`, { id: 'parallel-ai' });
+    setGenerationStatus('Planning custom paper layout...');
+    const toastId = toast.loading(
+      targetMarks ? `Planning ${targetMarks}M paper...` : 'Preparing custom question paper...',
+      { id: 'parallel-ai' },
+    );
 
     try {
       const typesText =
         selectedQuestionTypes.length > 0
           ? `Preferred Question Types: ${selectedQuestionTypes.join(', ')}.`
-          : 'Balanced board exam mix (MCQs, Assertion-Reason, Blanks, 2M, 4M, 8M [OR] choices, SVG Diagrams).';
+          : 'Balanced board exam mix (MCQs, Assertion-Reason, Blanks, 2M, 4M, 8M [OR] choices).';
 
       const fullPrompt = [
         typesText,
         `Difficulty Level: ${difficultyLevel}. Paper Language / Medium: ${paperLanguage}.`,
         promptVal
           ? `Teacher Instructions / Syllabus / Topics:\n${promptVal}`
-          : `Create an authentic complete ${targetMarks}M paper covering core syllabus of ${examClass} ${examSubject}.`,
+          : `Create a balanced paper covering core topics of ${examClass} ${examSubject}.`,
       ].join('\n\n');
 
       const attachmentPayload =
@@ -1184,7 +1201,7 @@ export const NavodayaPaperGeneratorPage = () => {
       if (combinedKeys) setAnswerKeyText(combinedKeys);
 
       setAiAttachments([]);
-      toast.success(`Complete ${targetMarks}M Question Paper & Answer Key ready!`, { id: toastId });
+      toast.success('Question Paper & Answer Key ready!', { id: toastId });
     } catch (err: any) {
       toast.error(err?.response?.data?.message || err?.message || 'AI generation failed.', {
         id: toastId,
@@ -2265,7 +2282,7 @@ export const NavodayaPaperGeneratorPage = () => {
       } else {
         const res = await api.post('/api/generated-papers', payload);
         toast.success('Paper saved to Saved Papers!', { id: 'save-qpg' });
-        navigate(`/question-bank/navodaya-generator?id=${res.data.id}`, { replace: true });
+        navigate(`/question-bank/question-paper-generator?id=${res.data.id}`, { replace: true });
       }
     } catch {
       toast.error('Failed to save paper.', { id: 'save-qpg' });
@@ -2834,74 +2851,9 @@ export const NavodayaPaperGeneratorPage = () => {
                 </div>
 
                 <div className="pt-2 border-t border-violet-200/70">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-violet-800 mb-2">
-                    1-Click Instant Paper Templates (Generates Immediately)
-                  </div>
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <button
-                      type="button"
-                      disabled={isGenerating}
-                      onClick={() => {
-                        persistAllDesignSettings();
-                        closeSettingsPage();
-                        runParallelPaperBuilder({
-                          targetMarksOverride: '80',
-                          starterSections: BLUEPRINT_STARTERS[0].sections,
-                          starterExamName: BLUEPRINT_STARTERS[0].examName,
-                          starterTime: BLUEPRINT_STARTERS[0].time,
-                          starterInstructions: BLUEPRINT_STARTERS[0].instructions,
-                          promptOverride:
-                            aiPrompt ||
-                            `Generate a complete 80M ${examClass} ${examSubject} Board Exam Paper with MCQs, Assertion-Reason, Blanks, 2M, 4M (including SVG Diagrams), and 8M [OR] choices.`,
-                        });
-                      }}
-                      className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-xs font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      ⚡ 80M Board
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isGenerating}
-                      onClick={() => {
-                        persistAllDesignSettings();
-                        closeSettingsPage();
-                        runParallelPaperBuilder({
-                          targetMarksOverride: '100',
-                          starterSections: BLUEPRINT_STARTERS[1].sections,
-                          starterExamName: BLUEPRINT_STARTERS[1].examName,
-                          starterTime: BLUEPRINT_STARTERS[1].time,
-                          starterInstructions: BLUEPRINT_STARTERS[1].instructions,
-                          promptOverride:
-                            aiPrompt ||
-                            `Generate a complete 100M ${examClass} ${examSubject} Grand Test Paper covering all sections with SVG diagrams where needed.`,
-                        });
-                      }}
-                      className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white text-xs font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      ⚡ 100M Grand
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isGenerating}
-                      onClick={() => {
-                        persistAllDesignSettings();
-                        closeSettingsPage();
-                        runParallelPaperBuilder({
-                          targetMarksOverride: '50',
-                          starterSections: BLUEPRINT_STARTERS[2].sections,
-                          starterExamName: BLUEPRINT_STARTERS[2].examName,
-                          starterTime: BLUEPRINT_STARTERS[2].time,
-                          starterInstructions: BLUEPRINT_STARTERS[2].instructions,
-                          promptOverride:
-                            aiPrompt ||
-                            `Generate a 50M ${examClass} ${examSubject} Unit Assessment Paper.`,
-                        });
-                      }}
-                      className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-xs font-extrabold text-center shadow-sm transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      ⚡ 50M Unit
-                    </button>
-                  </div>
+                  <p className="text-[11px] font-semibold text-violet-700">
+                    Sections and marks are completely flexible — add any questions first and customize section or total marks anytime later.
+                  </p>
                 </div>
               </div>
 
@@ -4355,6 +4307,15 @@ export const NavodayaPaperGeneratorPage = () => {
               }`}
             />
 
+            {commandMode === 'new' && aiAttachments.length > 0 && (
+              <div className="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-[11px] font-bold flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                <span>
+                  Exact Copy Mode: Questions from your {aiAttachments.length} attached file(s) will be generated verbatim with zero extra text.
+                </span>
+              </div>
+            )}
+
             {commandMode === 'paste' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
@@ -4427,7 +4388,9 @@ export const NavodayaPaperGeneratorPage = () => {
                   {isGenerating
                     ? generationStatus || 'Working...'
                     : commandMode === 'new'
-                      ? `Build ${maxMarks || '80'}M Paper with AI`
+                      ? aiAttachments.length > 0
+                        ? `Generate Exact Paper (${aiAttachments.length} ${aiAttachments.length === 1 ? 'File' : 'Files'})`
+                        : 'Generate Question Paper'
                       : 'Apply AI Edit to Paper'}
                 </span>
               </button>
@@ -5106,4 +5069,4 @@ export const NavodayaPaperGeneratorPage = () => {
   );
 };
 
-export default NavodayaPaperGeneratorPage;
+export default QuestionPaperGeneratorPage;

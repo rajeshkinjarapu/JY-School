@@ -372,10 +372,10 @@ export const BLUEPRINT_STARTERS: BlueprintStarter[] = [
     ],
   },
   {
-    id: 'navodaya-100m',
-    name: 'Navodaya Grand Test (100M)',
-    badge: 'Navodaya',
-    examName: 'NAVODAYA GRAND TEST',
+    id: 'grand-100m',
+    name: 'Model Grand Test (100M)',
+    badge: '100M',
+    examName: 'MODEL GRAND TEST',
     maxMarks: '100',
     time: '75 Mins',
     instructions:

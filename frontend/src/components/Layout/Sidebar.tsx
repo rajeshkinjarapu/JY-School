@@ -38,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   useEffect(() => {
     setForceDesktopCollapse(
       location.pathname.includes('/question-bank/mcq-generator') ||
+      location.pathname.includes('/question-bank/question-paper-generator') ||
       location.pathname.includes('/question-bank/navodaya-generator') ||
       location.pathname.includes('/question-bank/exam-generator') ||
       location.pathname.includes('/students/custom-report') ||

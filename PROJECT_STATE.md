@@ -1,5 +1,21 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Custom Flexible Question Paper Generation (No Forced 80M/100M) & Zero-Addition Exact Photo/Text Copy (December 01, 2026)
+- **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్:** `Generate 80M` / `100M` లాంటి ఫిక్స్‌డ్ టెంప్లేట్ నిర్బంధాలు ఉండకూడదు — తర్వాత నచ్చినట్టు మార్కులు వేసుకుంటాము; అలాగే అప్‌లోడ్ చేసిన 3 స్క్రీన్‌షాట్లు / పేస్ట్ చేసిన ప్రశ్నలలో ఒక్క అదనపు పదం లేదా కొత్త ప్రశ్న యాడ్ చేయకుండా అచ్చం అలాగే జనరేట్ కావాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **[NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx) ([QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx)):**
+     - Settings లోని `⚡ 80M Board`, `⚡ 100M Grand`, `⚡ 50M Unit` ఫోర్స్‌డ్ ప్రీసెట్ బటన్లను తొలగించాము; మెయిన్ బటన్‌ను `Build 80M Paper with AI` నుండి **`Generate Question Paper`** (లేదా ఫోటోలు ఉంటే **`Generate Exact Paper (3 Files)`**) గా మార్చాము.
+     - `Full Paper` ట్యాబ్‌లో స్క్రీన్‌షాట్లు/PDFలు అటాచ్ చేసినా లేదా ప్రశ్నలు పేస్ట్ చేసినా AI 80M బ్లూప్రింట్‌లోకి వెళ్ళకుండా ఆటోమేటిక్‌గా `runParsePastedOrUploaded` (**Exact Copy Mode**) లోకే వెళ్లేలా చేశాము.
+  2. **[import.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/question-bank/import.controller.ts#L678-L884):** `parse-pasted-paper` లో `ULTRA-STRICT ZERO-ADDITION VERBATIM RULE` జతచేశాము — అప్‌లోడ్ చేసిన `#1, #2, #3` ఫోటోలలో ఉన్న ప్రశ్నలను మాత్రమే అక్షరం మారకుండా, ఒక్క అదనపు పదం/డయాగ్రమ్ కలపకుండా అచ్చం అలాగే ట్రాన్స్‌క్రైబ్ చేస్తుంది; `plan-blueprint` లోనూ 80M/100M నిర్బంధం లేకుండా యూజర్ కోరినట్టే ఫ్లెక్సిబుల్‌గా ఉండేలా అప్‌డేట్ చేశాము (`MCQPaperGeneratorPage.tsx` 100% సురక్షితం).
+
+## చివరి సంభాషణ - Rename Question Paper Generator (Remove "Navodaya") & Fix `attachedFileName` Error (December 01, 2026)
+- **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్:** `Navodaya Paper Generator` పేరు & URL ఎక్కడా ఉండకూడదు — అంతా **`Question Paper Generator`** గా రావాలని, అలాగే స్క్రీన్‌షాట్‌లో కనిపించిన `ReferenceError: attachedFileName is not defined` పూర్తిగా లేకుండా సరిదిద్దాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **`attachedFileName` ReferenceError క్లియర్:** అన్ని పాత `attachedFileName` / `aiImageBase64` / `aiImageMimeType` రిఫరెన్స్‌లు లేకుండా పూర్తిగా కొత్త `aiAttachments` ట్రే తో క్లీన్ చేశాము; అలాగే [router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx#L695-L705) లో `withSuspense(<QuestionPaperGeneratorPage />)` జతచేశాము.
+  2. **పూర్తి Rename (`/question-bank/question-paper-generator`):**
+     - కొత్త [QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx) & `QuestionPaperGeneratorPage` కంపోనెంట్ ఏర్పాటు చేశాము (`CLASS_OPTIONS` నుండి `'Navodaya'` తొలగించాము).
+     - [QuestionBankDashboard.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionBankDashboard.tsx#L28-L35), [SavedPapersPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/SavedPapersPage.tsx#L94-L99), [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx#L39-L47), [academicPaperPresets.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/academicPaperPresets.ts#L374-L380), మరియు [router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx#L695-L705) లలో అన్ని `Navodaya` పేర్లు & రూట్లను `/question-bank/question-paper-generator` & **`Question Paper Generator`** గా మార్చాము (పాత బుక్‌మార్క్‌లు క్రాష్ కాకుండా `/question-bank/navodaya-generator` నుండి ఆటోమేటిక్ రీడైరెక్ట్ ఉంచాము; [MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx) 100% సురక్షితం).
+
 ## చివరి సంభాషణ - Dedicated Missing Attendance & Holiday Audit Page (`/attendance/missing-dates`) (December 01, 2026)
 - **యూజర్ అభ్యర్థన:** ఏయే రోజులు అటెండెన్స్ వేయలేదో స్పష్టంగా తెలియడానికి ఒక **ప్రత్యేకమైన Dedicated Page** కావాలి.
 - **చేసిన పూర్తి మార్పులు:**

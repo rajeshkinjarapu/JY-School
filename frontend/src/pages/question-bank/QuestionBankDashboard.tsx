@@ -26,10 +26,10 @@ export const QuestionBankDashboard = () => {
     },
     {
       title: 'Question Paper Generator',
-      description: 'Dynamic 80M / Board & Navodaya paper studio with MCQs, 2M/4M/8M, Blanks, Assertion-Reason & Diagrams.',
+      description: 'Dynamic 80M / Board & Academic paper studio with MCQs, 2M/4M/8M, Blanks, Assertion-Reason & Diagrams.',
       badge: 'Print Ready',
       icon: CheckCircle,
-      route: '/question-bank/navodaya-generator',
+      route: '/question-bank/question-paper-generator',
       cardBg: 'from-[#FEF3C7] via-[#FFFBEB] to-white border-[#FDE68A]',
       iconBg: 'from-[#F59E0B] to-[#D97706]',
       badgeCls: 'bg-amber-50 text-amber-800 border-amber-200',

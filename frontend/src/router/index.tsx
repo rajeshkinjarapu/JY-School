@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import { lazyWithRetry as lazy } from '../utils/lazyWithRetry';
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import DashboardLayout from '../components/Layout/DashboardLayout';
 import { LoadingSpinner } from '../components/UI/LoadingSpinner';
@@ -117,8 +117,13 @@ const AdmissionsManagementPage = lazy(() => import('../pages/admissions/Admissio
 const AdmissionRegistrationPage = lazy(() => import('../pages/admissions/AdmissionRegistrationPage').then(m => ({ default: m.default || m.AdmissionRegistrationPage })));
 const FeeReminderPage = lazy(() => import('../pages/fees/FeeReminderPage'));
 const QuestionBankDashboard = lazy(routeImports['/question-bank']);
-const NavodayaPaperGeneratorPage = lazy(() => import('../pages/question-bank/NavodayaPaperGeneratorPage'));
+const QuestionPaperGeneratorPage = lazy(() => import('../pages/question-bank/QuestionPaperGeneratorPage'));
 const MCQPaperGeneratorPage = lazy(() => import('../pages/question-bank/MCQPaperGeneratorPage'));
+
+const QuestionPaperGeneratorRedirect = () => {
+  const location = useLocation();
+  return <Navigate to={`/question-bank/question-paper-generator${location.search}`} replace />;
+};
 const SavedPapersPage = lazy(() => import('../pages/question-bank/SavedPapersPage'));
 const TransportDashboard = lazy(routeImports['/transport']);
 const TransportRoutesPage = lazy(() => import('../pages/transport/RoutesPage'));
@@ -687,12 +692,16 @@ export const router = createBrowserRouter([
         element: withSuspense(<StudentAdmitCardViewPage />),
       },
       {
-        path: 'question-bank/navodaya-generator',
+        path: 'question-bank/question-paper-generator',
         element: (
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
-            <NavodayaPaperGeneratorPage />
+            {withSuspense(<QuestionPaperGeneratorPage />)}
           </ProtectedRoute>
         ),
+      },
+      {
+        path: 'question-bank/navodaya-generator',
+        element: <QuestionPaperGeneratorRedirect />,
       },
 
       {

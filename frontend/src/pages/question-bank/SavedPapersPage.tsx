@@ -95,7 +95,7 @@ const SavedPapersPage = () => {
     if (paper?.content?.startsWith('<!--MCQ_DATA_V2-->')) {
       return `/question-bank/mcq-generator?id=${paper.id}`;
     }
-    return `/question-bank/navodaya-generator?id=${paper.id}`;
+    return `/question-bank/question-paper-generator?id=${paper.id}`;
   };
 
   const handleDelete = async () => {
@@ -180,7 +180,7 @@ const SavedPapersPage = () => {
                 <div className="fixed inset-0 z-10" onClick={() => setIsDropdownOpen(false)} />
                 <div className="absolute right-0 mt-2 w-60 bg-white border border-slate-200 rounded-2xl shadow-xl z-20 py-2 animate-in fade-in slide-in-from-top-2 duration-200">
                   <button
-                    onClick={() => { setIsDropdownOpen(false); navigate('/question-bank/navodaya-generator'); }}
+                    onClick={() => { setIsDropdownOpen(false); navigate('/question-bank/question-paper-generator'); }}
                     className="w-full text-left px-4 py-3 hover:bg-slate-50 flex flex-col transition-all"
                   >
                     <span className="font-black text-sm text-slate-800">Question Paper Generator</span>
