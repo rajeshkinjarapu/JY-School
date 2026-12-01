@@ -482,3 +482,378 @@ export function calculateSectionMarks(section: PaperSection): number {
 export function calculatePaperTotalMarks(sections: PaperSection[]): number {
   return sections.reduce((total, sec) => total + calculateSectionMarks(sec), 0);
 }
+
+const stripOuterLatexFormatting = (val: string): string => {
+  let out = val.trim();
+  for (let i = 0; i < 3; i++) {
+    out = out
+      .replace(/\\textbf\{([^{}]*)\}/g, '$1')
+      .replace(/\\textit\{([^{}]*)\}/g, '$1')
+      .replace(/\\emph\{([^{}]*)\}/g, '$1')
+      .replace(/\\underline\{([^{}]*)\}/g, '$1');
+  }
+  return out.replace(/\*\*([^*]+)\*\*/g, '$1').trim();
+};
+
+const convertLatexDocumentToStructuredText = (raw: string): string => {
+  let s = raw.replace(/\r\n/g, '\n');
+
+  // Discard preamble before \begin{document}
+  const docStart = s.indexOf('\\begin{document}');
+  if (docStart !== -1) {
+    s = s.slice(docStart + '\\begin{document}'.length);
+  }
+  s = s.replace(/\\end\{document\}[\s\S]*$/i, '');
+
+  // Remove non-escaped LaTeX % comments
+  s = s.replace(/(^|\n)\s*%[^\n]*/g, '$1');
+  s = s.replace(/([^\n\\])%[^\n]*/g, '$1');
+
+  // Remove harmless LaTeX layout commands
+  s = s.replace(/\\(?:maketitle|noindent|centering|medskip|bigskip|smallskip|clearpage|newpage)\b/g, '');
+  s = s.replace(/\\(?:vspace|hspace|setlength|pagestyle|thispagestyle)\*?\{[^}]*\}(?:\{[^}]*\})?/g, '');
+  s = s.replace(/\\(?:begin|end)\{multicols\}(?:\{\d+\})?/g, '');
+  s = s.replace(/\\underline\{\\hspace\*?\{[^}]*\}\}/g, '_____');
+  s = s.replace(/\\rule\{[^}]*\}\{[^}]*\}/g, '_____');
+
+  // Preserve marks hints inside \hfill [...] or \hfill (...)
+  s = s.replace(/\\hfill\s*(?:\[|\()([^\])]+)(?:\]|\))/g, ' [MARKS_HINT:$1]');
+  s = s.replace(/\\hfill/g, ' ');
+
+  // Normalize \section*{...} / \section{...} / \subsection*{...}
+  s = s.replace(/\\(?:sub)?section\*?\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g, '\n@@SEC@@ $1\n');
+
+  // Normalize \begin{center}...\end{center} that contain SECTION/PART headings
+  s = s.replace(/\\begin\{center\}([\s\S]*?)\\end\{center\}/g, (_, inner) => {
+    const cleaned = stripOuterLatexFormatting(inner.replace(/\\\\/g, ' '));
+    if (/(?:section|part)\s*[-–:\s]/i.test(cleaned)) {
+      return `\n@@SEC@@ ${cleaned}\n`;
+    }
+    return '';
+  });
+
+  // Convert \begin{tabular}...\end{tabular} into pipe table ("A | B")
+  s = s.replace(/\\begin\{tabular\}\{[^}]*\}([\s\S]*?)\\end\{tabular\}/g, (_, body) => {
+    const rows = body
+      .replace(/\\hline|\\cline\{[^}]*\}/g, '')
+      .split(/\\\\|\n/)
+      .map((r: string) => r.trim())
+      .filter((r: string) => r.includes('&'))
+      .map((r: string) => r.split('&').map((c: string) => c.trim()).join(' | '));
+    return rows.length > 0 ? `\n${rows.join('\n')}\n` : '';
+  });
+
+  // Convert enumerate/itemize lists line-by-line
+  const lines = s.split('\n');
+  const outLines: string[] = [];
+  const envStack: { type: 'enum' | 'item'; count: number }[] = [];
+
+  for (const rawLine of lines) {
+    let line = rawLine;
+    if (/\\begin\{enumerate\}/.test(line)) {
+      envStack.push({ type: 'enum', count: 0 });
+      line = line.replace(/\\begin\{enumerate\}(?:\[[^\]]*\])?/g, '').trim();
+      if (!line) continue;
+    }
+    if (/\\begin\{itemize\}/.test(line)) {
+      envStack.push({ type: 'item', count: 0 });
+      line = line.replace(/\\begin\{itemize\}/g, '').trim();
+      if (!line) continue;
+    }
+    if (/\\end\{(?:enumerate|itemize)\}/.test(line)) {
+      envStack.pop();
+      line = line.replace(/\\end\{(?:enumerate|itemize)\}/g, '').trim();
+      if (!line) continue;
+    }
+
+    if (/\\item\b/.test(line)) {
+      const top = envStack[envStack.length - 1];
+      if (top) {
+        top.count += 1;
+        if (top.type === 'enum' && envStack.length <= 1) {
+          line = line.replace(/\\item\b\s*/, `\n${top.count}. `);
+        } else if (top.type === 'enum') {
+          const letter = String.fromCharCode(96 + top.count);
+          line = line.replace(/\\item\b\s*/, `(${letter}) `);
+        } else {
+          line = line.replace(/\\item\b\s*/, '• ');
+        }
+      } else {
+        line = line.replace(/\\item\b\s*/, '• ');
+      }
+    }
+    outLines.push(line);
+  }
+
+  return outLines.join('\n');
+};
+
+/**
+ * Zero-AI local parser: converts copied LaTeX, JSON code, or plain/ChatGPT exam papers
+ * directly into structured PaperSection[] with Roman rows, marks formulas (e.g. 2 × 2 = 4 Marks),
+ * and click-to-edit question blocks.
+ */
+export function parseRawCodeToSections(rawInput: string): PaperSection[] | null {
+  const trimmed = (rawInput || '').trim();
+  if (!trimmed) return null;
+
+  // 1. Direct JSON paper payload support
+  const jsonWrap = trimmed.match(/<!--BOARD_EXAM_JSON:([\s\S]*?)-->/);
+  if (jsonWrap) {
+    try {
+      const parsed = JSON.parse(jsonWrap[1]);
+      if (Array.isArray(parsed.sections) && parsed.sections.length > 0) {
+        return parsed.sections;
+      }
+    } catch {
+      // fall through to text/LaTeX parser
+    }
+  }
+
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const arr = Array.isArray(parsed) ? parsed : parsed?.sections;
+      if (Array.isArray(arr) && arr.length > 0 && arr[0]?.content !== undefined) {
+        return arr;
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  // 2. Convert LaTeX commands into structured text lines
+  const normalized = convertLatexDocumentToStructuredText(trimmed);
+  const lines = normalized.split('\n');
+
+  interface DraftSec {
+    name: string;
+    marksHint: string;
+    rawInstrLines: string[];
+    bodyLines: string[];
+    inBody: boolean;
+  }
+
+  const hasExplicitSecHeading = lines.some((l) => {
+    const t = stripOuterLatexFormatting(l).replace(/^#{1,4}\s*/, '').trim();
+    return (
+      l.trim().startsWith('@@SEC@@') ||
+      /^(?:SECTION|PART)\s*[-–:\s]*[A-Z0-9IVXLCDM]+\b/i.test(t)
+    );
+  });
+
+  const sections: DraftSec[] = [];
+  let current: DraftSec | null = null;
+
+  const ensureSection = () => {
+    if (!current) {
+      current = {
+        name: `SECTION - ${String.fromCharCode(65 + sections.length)}`,
+        marksHint: '',
+        rawInstrLines: [],
+        bodyLines: [],
+        inBody: false,
+      };
+      sections.push(current);
+    }
+    return current;
+  };
+
+  for (const rawLine of lines) {
+    const trimmedLine = rawLine.trim();
+    if (!trimmedLine) {
+      if (current?.inBody) current.bodyLines.push('');
+      continue;
+    }
+
+    // Explicit @@SEC@@ marker or plain SECTION / PART line
+    const isTaggedSec = trimmedLine.startsWith('@@SEC@@');
+    const cleanForSec = stripOuterLatexFormatting(
+      trimmedLine.replace(/^@@SEC@@\s*/, '').replace(/^#{1,4}\s*/, ''),
+    );
+
+    const plainSecMatch = cleanForSec.match(
+      /^((?:SECTION|PART)\s*[-–:\s]*[A-Z0-9IVXLCDM]+(?:\s*[-–:]\s*[^[\]()]+)?)(.*)$/i,
+    );
+
+    if (isTaggedSec || plainSecMatch) {
+      let titlePart = cleanForSec;
+      let marksHint = '';
+
+      const hintMatch = titlePart.match(/\[MARKS_HINT:\s*([^\]]+)\]/i);
+      if (hintMatch) {
+        marksHint = hintMatch[1].trim();
+        titlePart = titlePart.replace(/\[MARKS_HINT:\s*[^\]]+\]/gi, '').trim();
+      }
+
+      const inlineFormula = titlePart.match(
+        /(?:\[|\()?\s*(\d+(?:\.\d+)?\s*[x×*]\s*\d+(?:\.\d+)?\s*=\s*\d+(?:\.\d+)?\s*(?:M|Marks?)?|\d+(?:\.\d+)?\s*Marks?)\s*(?:\]|\))?\s*$/i,
+      );
+      if (inlineFormula) {
+        if (!marksHint) marksHint = inlineFormula[1].trim();
+        titlePart = titlePart.slice(0, inlineFormula.index).replace(/[-–:\s]+$/, '').trim();
+      }
+
+      current = {
+        name: titlePart || `SECTION - ${String.fromCharCode(65 + sections.length)}`,
+        marksHint,
+        rawInstrLines: [],
+        bodyLines: [],
+        inBody: false,
+      };
+      sections.push(current);
+      continue;
+    }
+
+    // Roman-numbered section line when no explicit SECTION - A headings are present
+    const cleanLine = stripOuterLatexFormatting(trimmedLine);
+    const romanSecMatch = cleanLine.match(/^([IVXLCDM]+)\.\s+(.+)$/i);
+    if (!hasExplicitSecHeading && romanSecMatch && !/^(?:\d+)\.\s+/.test(cleanLine)) {
+      let instrRest = romanSecMatch[2].trim();
+      let marksHint = '';
+      const hintM = instrRest.match(/\[MARKS_HINT:\s*([^\]]+)\]/i);
+      if (hintM) {
+        marksHint = hintM[1].trim();
+        instrRest = instrRest.replace(/\[MARKS_HINT:\s*[^\]]+\]/gi, '').trim();
+      }
+      const endFormula = instrRest.match(
+        /\s+(\d+(?:\.\d+)?\s*[x×*]\s*\d+(?:\.\d+)?\s*=\s*\d+(?:\.\d+)?\s*(?:M|Marks?)?)\s*$/i,
+      );
+      if (endFormula) {
+        if (!marksHint) marksHint = endFormula[1].trim();
+        instrRest = instrRest.slice(0, endFormula.index).trim();
+      }
+
+      current = {
+        name: `SECTION - ${String.fromCharCode(65 + sections.length)}`,
+        marksHint,
+        rawInstrLines: [instrRest],
+        bodyLines: [],
+        inBody: false,
+      };
+      sections.push(current);
+      continue;
+    }
+
+    const sec = ensureSection();
+    const isQuestionStart = /^\d+\.\s+/.test(trimmedLine);
+    const isOptionOrSub = /^(?:\([A-Da-d]\)|[A-Da-d]\)|\([ivx]+\)|\[OR\]|---\s*OR\s*---|\|)/i.test(trimmedLine);
+    const isInstrCandidate =
+      !sec.inBody &&
+      !isQuestionStart &&
+      !isOptionOrSub &&
+      (/\\(?:textit|emph)\{/.test(trimmedLine) ||
+        /^(?:Note\s*:|[IVXLCDM]+\.\s+|\([ivxlcdm]+\)\s+|Answer\b|Attempt\b|Choose\b|Fill\b|Match\b|Read\b|Observe\b|Write\b|Solve\b)/i.test(cleanLine));
+
+    if (isInstrCandidate) {
+      let instrLine = cleanLine.replace(/^\s*(?:Note\s*:\s*|[IVXLCDM]+\.\s+)/i, '').trim();
+      const hintM = instrLine.match(/\[MARKS_HINT:\s*([^\]]+)\]/i);
+      if (hintM) {
+        if (!sec.marksHint) sec.marksHint = hintM[1].trim();
+        instrLine = instrLine.replace(/\[MARKS_HINT:\s*[^\]]+\]/gi, '').trim();
+      }
+      const endFormula = instrLine.match(
+        /\s+(\d+(?:\.\d+)?\s*[x×*]\s*\d+(?:\.\d+)?\s*=\s*\d+(?:\.\d+)?\s*(?:M|Marks?)?)\s*$/i,
+      );
+      if (endFormula) {
+        if (!sec.marksHint) sec.marksHint = endFormula[1].trim();
+        instrLine = instrLine.slice(0, endFormula.index).trim();
+      }
+      if (instrLine) sec.rawInstrLines.push(instrLine);
+    } else {
+      sec.inBody = true;
+      // Normalize inline [MARKS_HINT:...] on a question into [MARKS:...]
+      const bodyLine = trimmedLine.replace(/\[MARKS_HINT:\s*([^\]]+)\]/gi, '[MARKS:$1]');
+      sec.bodyLines.push(bodyLine);
+    }
+  }
+
+  // Filter out completely empty preamble-only sections
+  const validDrafts = sections.filter(
+    (s) => s.bodyLines.join('\n').trim().length > 0 || s.rawInstrLines.length > 0,
+  );
+  if (validDrafts.length === 0) return null;
+
+  let runningQ = 0;
+  return validDrafts.map((sec, idx) => {
+    let bodyText = sec.bodyLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    // Ensure top-level numbered questions split cleanly by \n\n
+    bodyText = bodyText.replace(/([^\n])\n(\d+\.\s+)/g, '$1\n\n$2');
+    // Keep (A)-(D) options attached to their question
+    bodyText = bodyText.replace(/(\n)\n+(\s*\(?[A-Da-d][\)\.]\s+)/gi, '$1$2');
+
+    const blocks = bodyText
+      .split(/\n{2,}/)
+      .map((b) => b.trim())
+      .filter(Boolean);
+
+    const questionBlocks = blocks.filter((b) => /^\d+\.\s+/.test(b));
+    const qCount = questionBlocks.length || blocks.length || 1;
+    const instrText = sec.rawInstrLines.join(' ').trim() || 'Answer the following questions.';
+
+    // Infer marks formula cleanly
+    let attemptCount = qCount;
+    let marksPerQuestion = 1;
+
+    const formulaM = sec.marksHint.match(/(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)/i) ||
+      instrText.match(/(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)/i);
+
+    const eachM =
+      instrText.match(/(?:carries|carry|worth|each)\s+(\d+(?:\.\d+)?)\s*(?:m|marks?)/i) ||
+      instrText.match(/(\d+(?:\.\d+)?)\s*(?:m|marks?)\s+each/i);
+
+    const anyCountM = instrText.match(/\bany\s+(\d+)\b/i);
+
+    const totalMarksHintM = sec.marksHint.match(/(\d+(?:\.\d+)?)\s*(?:m|marks?)?/i);
+    const totalHintNum = totalMarksHintM ? Number(totalMarksHintM[1]) : 0;
+
+    const qTagMarks = Array.from(bodyText.matchAll(/\[MARKS:\s*(\d+(?:\.\d+)?)\s*(?:M|Marks?)?\]/gi))
+      .map((m) => Number(m[1]))
+      .filter((n) => n > 0);
+
+    if (formulaM) {
+      attemptCount = Number(formulaM[1]);
+      marksPerQuestion = Number(formulaM[2]);
+    } else if (eachM) {
+      marksPerQuestion = Number(eachM[1]);
+      if (anyCountM) {
+        attemptCount = Number(anyCountM[1]);
+      } else if (totalHintNum > 0 && marksPerQuestion > 0) {
+        attemptCount = Math.max(1, Math.round(totalHintNum / marksPerQuestion));
+      } else {
+        attemptCount = qCount;
+      }
+    } else if (totalHintNum > 0 && qCount > 0) {
+      attemptCount = anyCountM ? Number(anyCountM[1]) : qCount;
+      marksPerQuestion = Math.max(0.5, Number((totalHintNum / attemptCount).toFixed(2)));
+    } else if (qTagMarks.length > 0) {
+      marksPerQuestion = qTagMarks[0];
+      attemptCount = anyCountM ? Number(anyCountM[1]) : qCount;
+    }
+
+    // Renumber questions continuously cleanly
+    const renumberedBody = blocks
+      .map((blk) => {
+        if (/^\d+\.\s+/.test(blk)) {
+          runningQ += 1;
+          return blk.replace(/^\d+\.\s+/, `${runningQ}. `);
+        }
+        return blk;
+      })
+      .join('\n\n');
+
+    return {
+      id: `sec-code-${Date.now()}-${idx}`,
+      name: sec.name,
+      instructions: instrText,
+      marksPerQuestion: String(marksPerQuestion),
+      totalQuestions: String(qCount),
+      attemptCount: String(attemptCount),
+      sectionType: 'MIXED',
+      layout: '1-col',
+      numberingMode: idx === 0 ? 'restart' : 'continue',
+      marksMode: 'uniform',
+      content: renumberedBody,
+    };
+  });
+}

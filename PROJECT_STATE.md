@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Zero-AI Instant LaTeX / Code Paste Parser (`parseRawCodeToSections`), `2 × 2 = 4 Marks` & Roman Row Support (December 01, 2026)
+- **సమస్య:** `Render Raw LaTeX Instantly` నొక్కినప్పుడు (`rawLatexFallback` మోడ్) రోమన్ నంబర్లు (`I.`, `II.`), ఇన్‌స్ట్రక్షన్ చివర `2 × 2 = 4 Marks` ఫార్ములా, `Sections: ON / OFF` టోగుల్, మరియు `✏️ Edit` క్లిక్-ఎడిట్ ఫీచర్లు రావడం లేదు.
+- **చేసిన పూర్తి మార్పులు ([academicPaperPresets.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/academicPaperPresets.ts), [NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+  1. **Zero-AI Structured Parser (`parseRawCodeToSections`):** బయటి AI (ChatGPT/Meta AI) లేదా స్టూడియో నుండి కాపీ చేసిన LaTeX (`\section*`, `\hfill [2 × 8 = 16 Marks]`, `\textit{...}`, `\begin{enumerate}`, `\begin{tabular}`) లేదా సాధారణ టెక్స్ట్/JSON ను AI కాల్ లేకుండానే 100% లోకల్‌గా స్ట్రక్చర్డ్ `PaperSection[]` (`I.`, `II.`, మార్క్స్ ఫార్ములా, కంటిన్యూయస్ ప్రశ్న నంబర్లు, క్లిక్-ఎడిట్ బ్లాక్స్) గా మారుస్తుంది.
+  2. **`sectionsToReadableLatex` Formula Preservation:** కోడ్ ఎక్స్‌పోర్ట్ చేసినప్పుడు `[16 Marks]` కాకుండా `[${cnt} × ${mpq} = ${cnt * mpq} Marks]` ఫార్ములా ఉండేలా అప్‌డేట్ చేశాము — తద్వారా Copy → Paste చేసినా ఖచ్చితమైన ఫార్ములా తిరిగి వస్తుంది.
+  3. **Direct `Code` Button & `Paste` Non-AI Button:** ప్రివ్యూ టూల్‌బార్ పైనే **`Code`** బటన్, `Paste` ట్యాబ్‌లో **`Apply Code Instantly (No AI)`** బటన్, మరియు కోడ్ మోడల్ లో **`Copy AI Prompt`** (Meta AI/ChatGPT లో సరైన ఫార్మాట్ పొందడానికి) జోడించాము (`McqPaperGeneratorPage.tsx` 100% సురక్షితం).
+
 ## చివరి సంభాషణ - Question Paper Studio: Roman Instruction Horizontal Alignment, Marks Placement & Show/Hide Section Headings Toggle (December 01, 2026)
 - **యూజర్ అభ్యర్థన:** ప్రింట్/ప్రివ్యూ పేపర్‌లో (1) రోమన్ నంబర్ (`I.`, `II.`) కిందకు ఇన్‌స్ట్రక్షన్ టెక్స్ట్ రాకుండా పక్కనే రావాలి, (2) మార్క్స్ (`2 × 8 = 16 Marks`) ఇన్‌స్ట్రక్షన్ చివర కుడివైపు/కిందకు చివరలో రావాలి, (3) `SECTION - A`, `SECTION - B` హెడ్డింగ్‌లు కావాలంటే కనిపించేలా లేదంటే దాచుకునేలా ఆప్షన్ ఇవ్వాలి.
 - **చేసిన పూర్తి మార్పులు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
