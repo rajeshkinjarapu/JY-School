@@ -72,6 +72,7 @@ export interface LiveLatexPreviewProps {
   showPageGuides?: boolean;
   generatingSectionIds?: string[];
   onEditQuestion?: (sectionId: string, rawBlockText: string) => void;
+  onAddQuestionToSection?: (sectionId: string, nextQuestionNumber: number) => void;
   onRegenerateQuestion?: (sectionId: string, rawBlockText: string) => void;
   onDeleteQuestion?: (sectionId: string, rawBlockText: string) => void;
   onEditSectionHeader?: (sectionId: string) => void;
@@ -135,6 +136,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   showPageGuides = false,
   generatingSectionIds = [],
   onEditQuestion,
+  onAddQuestionToSection,
   onRegenerateQuestion,
   onDeleteQuestion,
   onEditSectionHeader,
@@ -1356,6 +1358,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           const authoredCount = sectionBlocks.length;
           runningCounter.current += authoredCount;
         }
+        const nextQuestionNumInSection =
+          (useContinue ? runningCounter.current : sectionBlocks.length) + 1;
 
         const effectiveCount = Number(section.attemptCount || section.totalQuestions || 0);
         const mpq = Number(section.marksPerQuestion || 0);
@@ -1571,6 +1575,18 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               }
             >
               {sectionBlocks}
+              {interactiveMode && onAddQuestionToSection && !generatingSectionIds.includes(section.id) && (
+                <div className="print:hidden mt-2 mb-1 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onAddQuestionToSection(section.id, nextQuestionNumInSection)}
+                    className="px-3 py-1 rounded-full border border-dashed border-indigo-300 bg-indigo-50/75 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-sans font-extrabold cursor-pointer transition-all"
+                    title={`Type or paste question #${nextQuestionNumInSection} directly into ${section.name}`}
+                  >
+                    + Type / Paste Question #{nextQuestionNumInSection}
+                  </button>
+                </div>
+              )}
               {generatingSectionIds.includes(section.id) && sectionBlocks.length === 0 && (
                 <div className="print:hidden my-2 space-y-2 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 animate-pulse">
                   <div className="text-[10px] font-sans font-bold text-indigo-600 uppercase tracking-wider">

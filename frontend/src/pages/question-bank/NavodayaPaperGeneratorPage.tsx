@@ -1413,21 +1413,37 @@ export const NavodayaPaperGeneratorPage = () => {
     if (!editingTarget) return;
     const { sectionId, originalBlock, draftText } = editingTarget;
     const cleanDraft = draftText.trim();
+    const isNewQuestion = originalBlock === '__NEW_QUESTION__';
     if (!cleanDraft) {
+      if (isNewQuestion) {
+        setEditingTarget(null);
+        return;
+      }
       handleDeleteSingleQuestion(sectionId, originalBlock);
       return;
     }
     setSections((prev) =>
-      prev.map((sec) => {
-        if (sec.id !== sectionId) return sec;
-        const updatedContent = sec.content.includes(originalBlock)
-          ? sec.content.replace(originalBlock, cleanDraft)
-          : `${sec.content}\n\n${cleanDraft}`;
-        return { ...sec, content: updatedContent };
-      }),
+      renumberPaperSections(
+        prev.map((sec) => {
+          if (sec.id !== sectionId) return sec;
+          if (isNewQuestion) {
+            const withNumber = /^\d+[\.\)]\s+/.test(cleanDraft)
+              ? cleanDraft
+              : `1. ${cleanDraft}`;
+            return {
+              ...sec,
+              content: sec.content ? `${sec.content.trimEnd()}\n\n${withNumber}` : withNumber,
+            };
+          }
+          const updatedContent = sec.content.includes(originalBlock)
+            ? sec.content.replace(originalBlock, cleanDraft)
+            : `${sec.content}\n\n${cleanDraft}`;
+          return { ...sec, content: updatedContent };
+        }),
+      ),
     );
     setEditingTarget(null);
-    toast.success('Question updated on A4 paper!');
+    toast.success(isNewQuestion ? 'New question added to A4 paper!' : 'Question updated on A4 paper!');
   };
 
   const handleSelectSectionBuilderType = (typeId: SectionTypeId) => {
@@ -3934,15 +3950,30 @@ export const NavodayaPaperGeneratorPage = () => {
                     return (
                       <span
                         key={sec.id}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-sky-200 text-[10px] font-extrabold text-sky-800"
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-extrabold transition-colors ${
+                          sectionBuilderTargetId === sec.id
+                            ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                            : 'bg-white border-sky-200 text-sky-800 hover:bg-sky-50'
+                        }`}
                       >
-                        <span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSectionBuilderTargetId((cur) => (cur === sec.id ? '__new__' : sec.id))
+                          }
+                          className="cursor-pointer"
+                          title={`Click to add/append questions directly into SECTION - ${secLetter}`}
+                        >
                           {secLetter} ({qCount}Q{secM > 0 ? ` · ${secM}M` : ''})
-                        </span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleRemoveSectionById(sec.id)}
-                          className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                          className={
+                            sectionBuilderTargetId === sec.id
+                              ? 'text-sky-100 hover:text-white cursor-pointer'
+                              : 'text-slate-400 hover:text-rose-600 cursor-pointer'
+                          }
                           title={`Remove SECTION - ${secLetter}`}
                         >
                           ×
@@ -4270,6 +4301,13 @@ export const NavodayaPaperGeneratorPage = () => {
                       draftText: rawBlock,
                     })
                   }
+                  onAddQuestionToSection={(sectionId, nextNum) =>
+                    setEditingTarget({
+                      sectionId,
+                      originalBlock: '__NEW_QUESTION__',
+                      draftText: `${nextNum}. `,
+                    })
+                  }
                   onRegenerateQuestion={handleRegenerateSingleQuestion}
                   onDeleteQuestion={handleDeleteSingleQuestion}
                   onEditSectionHeader={(secId) => {
@@ -4354,7 +4392,11 @@ export const NavodayaPaperGeneratorPage = () => {
             <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <h3 className="font-extrabold text-sm text-slate-800 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-indigo-600" />
-                <span>Direct Question Editor</span>
+                <span>
+                  {editingTarget.originalBlock === '__NEW_QUESTION__'
+                    ? 'Type / Paste New Question'
+                    : 'Direct Question Editor'}
+                </span>
               </h3>
               <button
                 type="button"

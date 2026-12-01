@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Question Paper Studio: 1-Click `+ Type / Paste Question #N` Right on A4 Sheet & Section Append UX (December 01, 2026)
+- **సమస్య:** పేపర్‌లో Q.1–Q.4 ఉన్న తర్వాత Q.5 టైప్ చేయడానికి ఎక్కడ క్లిక్ చేయాలో తెలియక యూజర్ గందరగోళానికి గురయ్యారు (`Add To` డీఫాల్ట్ `+ New SECTION - B` లో ఉండటం, మరియు పేపర్ పైనే నేరుగా `+ Add Question` బటన్ లేకపోవడం).
+- **చేసిన పూర్తి మార్పులు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
+  1. **పేపర్ పైనే 1-క్లిక్ `+ Type / Paste Question #5` బటన్ (`onAddQuestionToSection`):** ప్రతి సెక్షన్ చివరన (`print:hidden` — ప్రింట్‌లో రాదు) స్పష్టమైన బటన్ ఇచ్చాము; క్లిక్ చేయగానే `5. ` ప్రీ-ఫిల్ అయి టైప్/పేస్ట్ ఎడిటర్ ఓపెన్ అవుతుంది, సేవ్ చేయగానే ఆటోమేటిక్‌గా Q.5 యాడ్ అయి `A (5Q · 20M)` అప్‌డేట్ అవుతుంది.
+  2. **క్లిక్ చేయగల `Active: A (4Q · 16M)` చిప్:** `+ Section` లో `A (4Q · 16M)` చిప్‌ను క్లిక్ చేస్తే వెంటనే `Append to SECTION - A` సెలెక్ట్ అయి `Use Exact Text (No AI)` ద్వారా Q.5 యాడ్ చేయవచ్చు.
+
 ## చివరి సంభాషణ - Question Paper Studio: Strict Exact Copy-Paste (`Use Exact Text (No AI)`), Zero Auto-Diagram & Zero AI Rewrite Protection (December 01, 2026)
 - **సమస్య:** టీచర్ తమ స్వంత ప్రశ్నలను కాపీ చేసి `+ Section` లేదా `Paste` లో ఇచ్చినప్పుడు AI వాటిని అనవసరంగా పెద్దగా విస్తరించి (enhance), అదనపు `(A)-(D)` / `(a)-(d)` ఉప-ప్రశ్నలు & `[SVG]` డయాగ్రమ్‌లు జతచేస్తోంది; యూజర్ తాను ఇచ్చిన టెక్స్ట్ మాత్రమే అచ్చం అలాగే రావాలని కోరారు.
 - **చేసిన పూర్తి మార్పులు:**
