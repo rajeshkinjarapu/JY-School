@@ -58,6 +58,7 @@ import websiteRoutes from './routes/website.routes';
 import addressCollectionRoutes from './routes/addressCollection.routes';
 import promotionRoutes from './routes/promotion';
 import chairmanRoutes from './routes/chairman.routes';
+import talentTestRoutes from './routes/talentTest.routes';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -154,6 +155,7 @@ app.use('/api/website', websiteRoutes);
 app.use('/api/address-collection', addressCollectionRoutes);
 app.use('/api/promotion', promotionRoutes);
 app.use('/api/chairman', chairmanRoutes);
+app.use('/api/talent-test', talentTestRoutes);
 app.get('/api/birthdays/today-poster', getTodayBirthdayPosters);
 
 // Health check
@@ -172,6 +174,7 @@ app.use(errorHandler);
 import { autoCleanDuplicateSubjectsAndMarks } from './utils/cleanupDuplicateSubjects';
 import { ensureChairmanUser } from './utils/ensureChairmanUser';
 import { ensureMasterQuestionSchema } from './controllers/masterQuestions.controller';
+import { ensureTalentTestTables } from './controllers/talentTest.controller';
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
 if (!process.env.VERCEL) {
@@ -188,6 +191,7 @@ if (!process.env.VERCEL) {
 
     // Ensure MasterQuestion & CompetitiveExamQuestion schema columns exist in DB
     ensureMasterQuestionSchema().catch(err => console.log('Auto-sync MasterQuestion notice:', err?.message));
+    ensureTalentTestTables().catch(err => console.log('Auto-sync TalentTest notice:', err?.message));
 
     // Ensure dedicated Group Chairman user account exists
     ensureChairmanUser().catch(err => {

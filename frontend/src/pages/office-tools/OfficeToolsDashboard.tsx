@@ -1,5 +1,5 @@
 import React from 'react';
-import { Briefcase, FileText, Settings, Database, Server, Image, Calendar, Book, ChevronRight } from 'lucide-react';
+import { Briefcase, FileText, Settings, Database, Server, Image, Calendar, Book, ChevronRight, Award } from 'lucide-react';
 
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -34,6 +34,13 @@ export const OfficeToolsDashboard = () => {
       icon: FileText,
       gradient: 'from-amber-500 to-yellow-400',
       shadow: 'shadow-amber-500/30'
+    },
+    {
+      title: 'SRINIVASA RAMANUJAN TALENT TEST',
+      description: 'Public registration link, UPI screenshots, Hall Tickets & Merit ranks',
+      icon: Award,
+      gradient: 'from-indigo-600 to-violet-500',
+      shadow: 'shadow-indigo-500/30'
     }
   ];
 
@@ -63,6 +70,8 @@ export const OfficeToolsDashboard = () => {
                     navigate('/office-tools/academic-progress-card');
                   } else if (tool.title === 'PAYSLIP') {
                     navigate('/hr/salary');
+                  } else if (tool.title === 'SRINIVASA RAMANUJAN TALENT TEST') {
+                    navigate('/office-tools/ramanujan-talent-test');
                   }
                 }}
                 className="group relative bg-white border border-[#DDD7F3] p-6 rounded-3xl shadow-sm hover:shadow-xl hover:border-[#C4B5FD] transition-all duration-300 hover:-translate-y-1 cursor-pointer overflow-hidden flex flex-col items-start gap-4 animate-fade-in-up"

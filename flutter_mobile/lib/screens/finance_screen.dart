@@ -17,6 +17,7 @@ import 'transactions_screen.dart';
 import 'student_fee_details_screen.dart';
 import 'admin_pending_fees_screen.dart';
 import 'admin_payment_settings_screen.dart';
+import 'daily_collection_teacher_screen.dart';
 
 class FinanceScreen extends StatefulWidget {
   const FinanceScreen({super.key});
@@ -88,17 +89,25 @@ class _FinanceScreenState extends State<FinanceScreen> {
     _pendingDues = 0.0;
     _totalExpected = 0.0;
 
-    final todayStr = DateTime.now().toIso8601String().split('T')[0];
+    final now = DateTime.now();
+    final todayStr = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
     for (var payment in _payments) {
       final amount = double.tryParse(payment['amountPaid']?.toString() ?? '0.0') ?? 0.0;
       
       _totalCollected += amount;
 
-      final payDate = payment['paymentDate']?.toString() ?? payment['createdAt']?.toString() ?? '';
-      
-      if (payDate.startsWith(todayStr)) {
-        _todayCollected += amount;
+      final rawPayDate = payment['paymentDate']?.toString() ?? payment['createdAt']?.toString() ?? '';
+      DateTime? parsedDate = rawPayDate.isNotEmpty ? DateTime.tryParse(rawPayDate)?.toLocal() : null;
+      if (parsedDate == null || parsedDate.year < 2000) {
+        final createdStr = payment['createdAt']?.toString() ?? '';
+        parsedDate = createdStr.isNotEmpty ? DateTime.tryParse(createdStr)?.toLocal() : null;
+      }
+      if (parsedDate != null) {
+        final dStr = '${parsedDate.year.toString().padLeft(4, '0')}-${parsedDate.month.toString().padLeft(2, '0')}-${parsedDate.day.toString().padLeft(2, '0')}';
+        if (dStr == todayStr) {
+          _todayCollected += amount;
+        }
       }
     }
 
@@ -194,11 +203,15 @@ class _FinanceScreenState extends State<FinanceScreen> {
           Row(
             children: [
               Expanded(
-                child: _buildStatCard(
-                  title: 'Today Collection',
-                  value: NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0).format(_todayCollected),
-                  icon: Icons.today_rounded,
-                  colors: [const Color(0xFF3B82F6), const Color(0xFF60A5FA)],
+                child: InkWell(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => const DailyCollectionTeacherScreen())),
+                  borderRadius: BorderRadius.circular(14),
+                  child: _buildStatCard(
+                    title: 'Today Collection',
+                    value: NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0).format(_todayCollected),
+                    icon: Icons.today_rounded,
+                    colors: [const Color(0xFF3B82F6), const Color(0xFF60A5FA)],
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -276,6 +289,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
       {'title': 'Collect Fee', 'desc': 'Search & Pay', 'icon': Icons.account_balance_wallet_rounded, 'color': const Color(0xFF10B981), 'asset': 'app icons/my salary.png', 'screen': const StudentFeeSearchScreen()},
       {'title': 'Receipts', 'desc': 'Print Invoices', 'icon': Icons.receipt_long_rounded, 'color': const Color(0xFF0EA5E9), 'asset': 'app icons/question papers.png', 'screen': const FeeReceiptsScreen()},
       {'title': 'Reports', 'desc': 'Class Analytics', 'icon': Icons.analytics_rounded, 'color': const Color(0xFF6366F1), 'asset': 'app icons/results.png', 'screen': const FinanceReportsScreen()},
+      {'title': "Today's Fee", 'desc': 'With Teacher', 'icon': Icons.fact_check_rounded, 'color': const Color(0xFF4F46E5), 'screen': const DailyCollectionTeacherScreen()},
       {'title': 'Installments', 'desc': 'Timeline View', 'icon': Icons.history_rounded, 'color': const Color(0xFF8B5CF6), 'asset': 'app icons/timetable.png', 'screen': const FeeInstallmentReportScreen()},
       {'title': 'Fee Structure', 'desc': 'Manage Templates', 'icon': Icons.account_tree_rounded, 'color': const Color(0xFFF59E0B), 'asset': 'app icons/settings.png', 'screen': const FeeStructureManagementScreen()},
       {'title': 'Payment Setup', 'desc': 'Bank & QR Code', 'icon': Icons.qr_code_2_rounded, 'color': const Color(0xFF64748B), 'asset': 'app icons/gate pass.png', 'screen': const AdminPaymentSettingsScreen()},

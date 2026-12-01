@@ -113,6 +113,8 @@ const SlipTestManualPage = lazy(() => import('../pages/office-tools/SlipTestManu
 const StudyCertificatePage = lazy(() => import('../pages/office-tools/StudyCertificatePage'));
 const TransferCertificatePage = lazy(() => import('../pages/office-tools/TransferCertificatePage'));
 const AcademicProgressCardPage = lazy(() => import('../pages/office-tools/AcademicProgressCardPage'));
+const RamanujanTalentTestPage = lazy(() => import('../pages/office-tools/RamanujanTalentTestPage'));
+const PublicTalentTestPage = lazy(() => import('../pages/office-tools/PublicTalentTestPage'));
 const AdmissionsManagementPage = lazy(() => import('../pages/admissions/AdmissionsManagementPage'));
 const AdmissionRegistrationPage = lazy(() => import('../pages/admissions/AdmissionRegistrationPage').then(m => ({ default: m.default || m.AdmissionRegistrationPage })));
 const FeeReminderPage = lazy(() => import('../pages/fees/FeeReminderPage'));
@@ -194,6 +196,14 @@ export const router = createBrowserRouter([
   {
     path: '/admissions/apply',
     element: withSuspense(<AdmissionRegistrationPage />),
+  },
+  {
+    path: '/talent-test',
+    element: withSuspense(<PublicTalentTestPage />),
+  },
+  {
+    path: '/srinivasa-ramanujan-talent-test',
+    element: withSuspense(<PublicTalentTestPage />),
   },
   {
     path: '/app/progress-card/:examId/:studentId',
@@ -793,6 +803,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <AcademicProgressCardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'office-tools/ramanujan-talent-test',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <RamanujanTalentTestPage />
           </ProtectedRoute>
         ),
       },

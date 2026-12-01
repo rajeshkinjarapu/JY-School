@@ -676,43 +676,9 @@ export const FinancePage: React.FC = () => {
       )}
 
 
-      {/* ══ PERSISTENT MODULE PILL NAV + CONTENT (when not on home) ══ */}
+      {/* ══ TAB CONTENT PANEL (when not on home) ══ */}
       {activeTab !== 'home' && (
         <>
-      <div className="bg-white border-b border-[#DDD7F3] px-4 md:px-6 py-2 flex items-center gap-1.5 overflow-x-auto md:flex-wrap">
-        <button
-          type="button"
-          onClick={() => setSearchParams({})}
-          className="px-3 py-1.5 rounded-xl bg-[#F5F3FF] text-[#5B21B6] border border-[#DDD6FE] text-xs font-bold shrink-0 cursor-pointer hover:bg-[#EDE9FE]"
-        >
-          All Finance Modules
-        </button>
-        {FINANCE_MENU.map(tab => {
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => {
-                if ((tab as any).isRoute) {
-                  navigate(`/${tab.key}`);
-                } else {
-                  setSearchParams({ tab: tab.key });
-                }
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] text-white shadow-xs'
-                  : 'bg-[#F8FAFC] text-slate-600 hover:bg-[#F5F3FF] hover:text-[#5B21B6] border border-slate-200'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ══ RIGHT CONTENT PANEL ══ */}
       <div className="flex-1 bg-[#F4F7FC] p-4 md:p-6 md:px-8">
         <>
           {/* ── 1. STUDENT FEE DETAILS TAB ── */}

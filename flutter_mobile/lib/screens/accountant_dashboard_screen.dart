@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import 'student_fee_search_screen.dart';
+import 'daily_collection_teacher_screen.dart';
 import '../widgets/app_drawer.dart';
 
 class AccountantDashboardScreen extends StatefulWidget {
@@ -229,6 +230,41 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> w
                       children: [
                         Text('Collect Fee', style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
                         Text('Record a new payment', style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          InkWell(
+            onTap: () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const DailyCollectionTeacherScreen())).then((_) => _fetchDashboardData());
+            },
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Color(0xFF4F46E5), Color(0xFF0284C7)]),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [BoxShadow(color: const Color(0xFF4F46E5).withOpacity(0.28), blurRadius: 8, offset: const Offset(0, 4))],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
+                    child: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Today's Fee & Teacher", style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+                        Text('Daily paid students with class teacher', style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11)),
                       ],
                     ),
                   ),

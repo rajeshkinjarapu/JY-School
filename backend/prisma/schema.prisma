@@ -1218,3 +1218,61 @@ model StudentAddressCollection {
   updatedAt          DateTime @updatedAt
 }
 
+model TalentTestConfig {
+  id                 String   @id @default("1")
+  title              String   @default("Srinivasa Ramanujan Mathematics Talent Test")
+  subtitle           String   @default("Annual Mathematics Scholarship & Merit Talent Hunt")
+  academicYear       String   @default("2026-2027")
+  examDate           String   @default("22 Dec 2026")
+  examTime           String   @default("10:00 AM - 12:00 PM")
+  reportingTime      String   @default("09:30 AM")
+  venue              String   @default("Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta")
+  eligibleClasses    String   @default("Class 3 to Class 10")
+  registrationFee    Int      @default(50)
+  upiId              String   @default("")
+  qrCodeUrl          String?
+  posterUrl          String?
+  hallTicketPrefix   String   @default("SRMT-2026-")
+  instructions       String   @default("Bring your printed Hall Ticket and valid School ID Card. Carry two black/blue ballpoint pens. Reach the examination centre 30 minutes before exam time.")
+  prizesInfo         String   @default("Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.")
+  contactPhone       String   @default("")
+  isRegistrationOpen Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+}
+
+model TalentTestRegistration {
+  id                   String   @id @default(uuid())
+  registrationNo       String   @unique
+  hallTicketNo         String   @unique
+  studentName          String
+  fatherName           String
+  motherName           String?
+  phone                String
+  alternatePhone       String?
+  schoolName           String
+  classStudying        String
+  medium               String   @default("English")
+  village              String?
+  dob                  String?
+  gender               String?  @default("MALE")
+  photoUrl             String?
+  feeAmount            Int      @default(50)
+  paymentMethod        String   @default("UPI")
+  utrNumber            String?
+  paymentScreenshotUrl String?
+  paymentStatus        String   @default("PENDING_VERIFICATION")
+  status               String   @default("REGISTERED")
+  seatOrRoom           String?
+  marksObtained        Float?
+  maxMarks             Float?   @default(100)
+  rank                 Int?
+  remarks              String?
+  registeredSource     String   @default("WEBSITE")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([phone])
+  @@index([classStudying])
+  @@index([paymentStatus])
+}
+
