@@ -594,13 +594,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
     let start = 0;
     let end = rawCells.length;
-    if (rawCells[0].trim() === '') start = 1;
-    if (end - start >= 2 && rawCells[end - 1].trim() === '') end -= 1;
+    if (line.trimStart().startsWith('|') && rawCells[0].trim() === '') start = 1;
+    if (end - start >= 3 && rawCells[end - 1].trim() === '') end -= 1;
     const cells = rawCells.slice(start, end).map((c) => c.trim());
     if (cells.length < 2) return null;
 
     const nonEmptyCount = cells.filter((c) => c.length > 0).length;
-    if (nonEmptyCount < 2) return null;
+    if (nonEmptyCount < 1) return null;
     return cells;
   };
 
@@ -620,7 +620,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       const joined = textBuf.join('\n').trim();
       if (joined) {
         segments.push(
-          <div key={`txt-${keyIdx}`} className="whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: renderLatex(joined) }} />
+          <div key={`txt-${keyIdx}`} className="whitespace-pre-wrap leading-[1.45]" dangerouslySetInnerHTML={{ __html: renderLatex(joined) }} />
         );
       }
       textBuf = [];
@@ -672,9 +672,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           /^\s*(?:\([a-z0-9ivx]+\)|(?:[a-z]|[ivx]{1,4}|\d{1,2})[\.\)])\s+\S/i.test(r[1]),
       );
 
+      const hasBlankOrEmptyCells = bodyRows.some((r) =>
+        r.some((c) => c.trim() === '' || /^_{3,}$/.test(c.trim())),
+      );
+
       const isMatchTable =
         allTwoCols &&
         bodyRows.length > 0 &&
+        !hasBlankOrEmptyCells &&
         (hasHeaderRow || precedingSuggestsMatch || hasPairPrefixes);
 
       if (isMatchTable) {
@@ -742,20 +747,50 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         return;
       }
 
+      const colCount = Math.max(...normalizedRows.map((r) => r.length), 1);
+      const firstRowLooksLikeHeader =
+        normalizedRows.length >= 2 &&
+        !/^\s*(?:\d+[\.\)]|\([A-Za-z0-9]+\)|•)\s+/.test(normalizedRows[0][0] || '');
+      const isEmptyRightWriteTable =
+        colCount === 2 &&
+        normalizedRows.length >= 2 &&
+        normalizedRows.slice(1).every((r) => !r[1]?.trim());
+
       segments.push(
-        <table key={`tbl-${keyIdx}`} className="w-full border-collapse my-1.5 text-[10pt]">
+        <table
+          key={`tbl-${keyIdx}`}
+          className={`${isEmptyRightWriteTable ? 'w-[82%] max-w-[480px]' : 'w-full'} border-collapse my-1.5 break-inside-avoid`}
+          style={{ fontSize: `${Math.max(8.5, bodyBasePt - 0.5)}pt` }}
+        >
           <tbody>
             {normalizedRows.map((cells, rIdx) => {
-              const isHeader = rIdx === 0 && /column|group|list|part|\u0C35\u0C3F\u0C2D\u0C3E\u0C17\u0C02|\u0C1C\u0C3E\u0C2C\u0C3F\u0C24\u0C3E|\u0938\u094D\u0924\u0902\u092D|\u0938\u0942\u091A\u0940|\u092D\u093E\u0917/i.test(cells.join(' '));
+              const isHeader = rIdx === 0 && firstRowLooksLikeHeader;
+              const isLastRow = rIdx === normalizedRows.length - 1;
               return (
-                <tr key={rIdx} className={isHeader ? 'bg-slate-100 font-bold' : ''}>
-                  {cells.map((cell, cIdx) => (
-                    <td
-                      key={cIdx}
-                      className="border border-slate-500 px-2.5 py-1 align-top"
-                      dangerouslySetInnerHTML={{ __html: renderLatex(cell.trim()) }}
-                    />
-                  ))}
+                <tr key={rIdx} className={isHeader ? 'bg-slate-100/90 print:bg-slate-100 font-bold' : ''}>
+                  {Array.from({ length: colCount }).map((_, cIdx) => {
+                    const rawCell = (cells[cIdx] ?? '').trim();
+                    const cellBorders = isEmptyRightWriteTable && !isHeader
+                      ? `border-x border-black ${isLastRow ? 'border-b border-black' : ''}`
+                      : 'border border-black';
+                    const colWidthClass = isEmptyRightWriteTable
+                      ? cIdx === 0
+                        ? 'w-[40%]'
+                        : 'w-[60%]'
+                      : '';
+                    return (
+                      <td
+                        key={cIdx}
+                        className={`${cellBorders} ${colWidthClass} px-2.5 py-1.5 align-top leading-snug`}
+                      >
+                        {rawCell ? (
+                          <span dangerouslySetInnerHTML={{ __html: renderLatex(rawCell) }} />
+                        ) : (
+                          <span className="inline-block min-w-[64px]">&nbsp;</span>
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               );
             })}

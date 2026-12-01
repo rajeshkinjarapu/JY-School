@@ -4286,6 +4286,22 @@ export const NavodayaPaperGeneratorPage = () => {
                   >
                     + Match Table
                   </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingTarget((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              draftText: `${prev.draftText.trimEnd()}\nColumn 1 | Column 2 | Column 3\nRow 1 | _____ | _____\nRow 2 | _____ | _____`,
+                            }
+                          : null,
+                      )
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-bold text-amber-800 cursor-pointer"
+                  >
+                    + Data Table
+                  </button>
                 </div>
 
                 {/* Insert & Pin Diagram Directly Inside This Question */}

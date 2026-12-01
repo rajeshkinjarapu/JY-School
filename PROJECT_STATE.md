@@ -1,5 +1,19 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Question Paper Studio: Textbook-Grade Data Tables, Empty-Cell Write Boxes & Fill-in Table Questions (December 01, 2026)
+- **యూజర్ అభ్యర్థన:** Q.6 (ఖాళీ రైట్ సెల్స్ ఉన్న `Lens / mirror | Object to be placed at` టేబుల్), Q.7 (బహుళ-కాలమ్ సైన్స్ అబ్జర్వేషన్ టేబుల్ + `(Note: ...)` + `(i)–(iv)`), మరియు Q.8 (బ్లాంక్స్ ఉన్న 4-కాలమ్ `Position of the object ...` టేబుల్) వంటి ప్రశ్నలు అచ్చం అలాగే రావాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **[LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx):**
+     - `splitPipeCellsOutsideMath` లో ఖాళీ సెల్స్ ఉన్న పైప్ వరుసలను (`Concave mirror | `) విడిచిపెట్టకుండా ఫిక్స్ చేశాము (`nonEmptyCount < 1`, కరెక్ట్ `trim` సరిహద్దులు).
+     - ఖాళీ / `_____` బ్లాంక్ సెల్స్ ఉన్న 2-కాలమ్ టేబుల్‌ను `isMatchTable` (`[ ]`) నుండి వేరుచేసి, పూర్తి బ్లాక్ బోర్డర్లు (`border-black`), బోల్డ్ హెడర్ Row (`firstRowLooksLikeHeader`), ఓపెన్ రైట్-కాలమ్ రైటింగ్ బాక్స్ (`isEmptyRightWriteTable`), మరియు టేబుల్ కింద `(Note: ...)` & `(i)–(iv)` సబ్-ప్రశ్నలతో బోర్డు పరీక్ష ఫార్మాట్‌లో రెండర్ చేశాము.
+  2. **[import.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/question-bank/import.controller.ts):** AI జనరేషన్ (`formattingRules`) & Photo/PDF ఎక్స్‌ట్రాక్షన్ (`parse-pasted-paper`) ప్రాంప్ట్‌లలో డేటా టేబుల్స్, ఖాళీ రైట్ సెల్స్, `_____` ఫిల్-ఇన్ టేబుల్స్, మరియు టేబుల్ కింది `(i)–(iv)` ఉప-ప్రశ్నలను యథాతథంగా ఉంచే నియమాలు జోడించాము.
+  3. **[NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx):** Direct Question Editor లో **`+ Data Table`** బటన్ జోడించాము (`McqPaperGeneratorPage.tsx` & `printPaper` 100% సురక్షితం).
+
+## చివరి సంభాషణ - Result Card (`ProgressCardTemplate.tsx`): Candidate Details Single-Column One-by-One Layout (December 01, 2026)
+- **సమస్య:** `/exams?tab=jee-progress-card` లోని `RESULT CARD` లో `Candidate Details` బాక్స్ 2-కాలమ్ గ్రిడ్‌గా ఉండటం వల్ల `STUDENT NAME:`, `ACADEMIC YEAR:` లేబుల్స్ రెండు లైన్లుగా కట్ అవుతున్నాయి; అన్ని వివరాలు ఒక్కొక్కటిగా కిందకు (one by one) రావాలని యూజర్ కోరారు.
+- **చేసిన మార్పు ([ProgressCardTemplate.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/exams/ProgressCardTemplate.tsx)):**
+  - ఇకపై నవోదయ మాత్రమే కాకుండా అన్ని పరీక్షల రిజల్ట్ కార్డులలోనూ `Student Name`, `Student ID`, `Class & Sec`, `Academic Year`, `Mobile`, `Location` వివరాలు ఎడమవైపు ఒక్కొక్కటిగా నిలువుగా (`flex-col`, `whitespace-nowrap`, `w-36`, సన్నని `divide-y`) కనిపిస్తాయి మరియు కుడివైపు విద్యార్థి ఫోటో (`w-28 h-36`) సమాన ఎత్తుతో అలైన్ అవుతుంది.
+
 ## చివరి సంభాషణ - Question Paper Studio: Perfect Match the Following Layout (`List A | [   ] | List B`) & MCQ Pipe-Row Collision Fix (December 01, 2026)
 - **సమస్య:** Q.9 వంటి **Match the Following** ప్రశ్నలలో `(A) Ammeter | (i) Potential Difference` వరుసలను `LiveLatexPreview.tsx` పొరపాటున MCQ ఆప్షన్లుగా పరిగణించి ముడి `|` సింబల్స్‌తో చూపిస్తోంది; అలాగే List A ఒక ఆర్డర్‌లో, మధ్యలో జవాబు రాసే **`[      ]` Bracket**, List B ఒక ఆర్డర్‌లో అమరిన అధికారిక బోర్డు పరీక్ష ఫార్మాట్ లేదు.
 - **చేసిన పూర్తి మార్పులు:**

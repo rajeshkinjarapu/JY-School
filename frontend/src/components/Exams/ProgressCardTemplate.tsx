@@ -135,89 +135,48 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
               ) : null}
             </div>
 
-            <div className={`flex items-center ${isNavodaya ? 'px-6 py-6' : 'p-3'} gap-5`}>
-              {isNavodaya ? (
-                <div className="flex-1 flex flex-col justify-center gap-4 text-sm">
-                  <div className="flex items-center gap-3">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-xs w-36 shrink-0 flex items-center gap-2">
-                      <User className="w-4 h-4 text-purple-600" /> STUDENT NAME:
-                    </span>
-                    <span className="font-black text-slate-900 uppercase text-sm leading-snug break-words">{safeData.studentName}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-xs w-36 shrink-0 flex items-center gap-2">
-                      <Hash className="w-4 h-4 text-indigo-600" /> STUDENT ID:
-                    </span>
-                    <span className="font-black text-slate-900 uppercase text-sm">{safeData.rollNo}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-xs w-36 shrink-0 flex items-center gap-2">
-                      <GraduationCap className="w-4 h-4 text-emerald-600" /> CLASS &amp; SEC:
-                    </span>
-                    <span className="font-black text-slate-900 uppercase text-sm">{safeData.className} {safeData.section ? `- ${safeData.section}` : ''}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-xs w-36 shrink-0 flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-rose-500" /> MOBILE:
-                    </span>
-                    <span className="font-black text-slate-900 uppercase text-sm">{safeData.mobile}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-xs w-36 shrink-0 flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-cyan-600" /> ACADEMIC YEAR:
-                    </span>
-                    <span className="font-black text-slate-900 uppercase text-sm">{safeData.academicYear}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-xs w-36 shrink-0 flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-pink-600" /> LOCATION:
-                    </span>
-                    <span className="font-black text-slate-900 uppercase text-sm">{safeData.location}</span>
-                  </div>
+            <div className={`flex items-center ${isNavodaya ? 'px-6 py-5' : 'px-5 py-3.5'} gap-5`}>
+              <div className={`flex-1 flex flex-col justify-center ${isNavodaya ? 'gap-2.5' : 'gap-1.5'} divide-y divide-slate-100`}>
+                <div className="flex items-center gap-3 pt-0.5">
+                  <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
+                    <User className="w-3.5 h-3.5 text-purple-600 shrink-0" /> Student Name:
+                  </span>
+                  <span className="font-black text-slate-900 uppercase text-[13px] leading-snug break-words">{safeData.studentName}</span>
                 </div>
-              ) : (
-                <div className="flex-1 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[10.5px] w-28 shrink-0 flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-purple-600" /> Student Name:
-                    </span>
-                    <span className="font-black text-slate-900 uppercase text-[12px] truncate">{safeData.studentName}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[10.5px] w-28 shrink-0 flex items-center gap-1.5">
-                      <Hash className="w-3.5 h-3.5 text-indigo-600" /> Student ID:
-                    </span>
-                    <span className="font-extrabold text-slate-800">{safeData.rollNo}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[10.5px] w-28 shrink-0 flex items-center gap-1.5">
-                      <GraduationCap className="w-3.5 h-3.5 text-emerald-600" /> Class & Sec:
-                    </span>
-                    <span className="font-extrabold text-slate-800">{safeData.className} {safeData.section ? `- ${safeData.section}` : ''}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[10.5px] w-28 shrink-0 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-cyan-600" /> Academic Year:
-                    </span>
-                    <span className="font-bold text-slate-800">{safeData.academicYear}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[10.5px] w-28 shrink-0 flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-rose-500" /> Mobile:
-                    </span>
-                    <span className="font-bold text-slate-800">{safeData.mobile}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[10.5px] w-28 shrink-0 flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-pink-600" /> Location:
-                    </span>
-                    <span className="font-bold text-slate-800">{safeData.location}</span>
-                  </div>
+                <div className="flex items-center gap-3 pt-1.5">
+                  <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
+                    <Hash className="w-3.5 h-3.5 text-indigo-600 shrink-0" /> Student ID:
+                  </span>
+                  <span className="font-extrabold text-slate-900 uppercase text-xs">{safeData.rollNo}</span>
                 </div>
-              )}
+                <div className="flex items-center gap-3 pt-1.5">
+                  <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
+                    <GraduationCap className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Class &amp; Sec:
+                  </span>
+                  <span className="font-extrabold text-slate-900 uppercase text-xs">{safeData.className} {safeData.section ? `- ${safeData.section}` : ''}</span>
+                </div>
+                <div className="flex items-center gap-3 pt-1.5">
+                  <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5 text-cyan-600 shrink-0" /> Academic Year:
+                  </span>
+                  <span className="font-bold text-slate-800 text-xs">{safeData.academicYear}</span>
+                </div>
+                <div className="flex items-center gap-3 pt-1.5">
+                  <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
+                    <Phone className="w-3.5 h-3.5 text-rose-500 shrink-0" /> Mobile:
+                  </span>
+                  <span className="font-bold text-slate-800 text-xs">{safeData.mobile}</span>
+                </div>
+                <div className="flex items-center gap-3 pt-1.5">
+                  <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
+                    <MapPin className="w-3.5 h-3.5 text-pink-600 shrink-0" /> Location:
+                  </span>
+                  <span className="font-bold text-slate-800 text-xs">{safeData.location}</span>
+                </div>
+              </div>
 
               {/* Student Photo */}
-              <div className={`shrink-0 ${isNavodaya ? 'w-32 h-36' : 'w-24 h-28'} p-1 bg-white border-2 border-[#f39c12] rounded-lg shadow-sm flex items-center justify-center overflow-hidden`}>
+              <div className={`shrink-0 ${isNavodaya ? 'w-32 h-36' : 'w-28 h-36'} p-1 bg-white border-2 border-[#f39c12] rounded-lg shadow-sm flex items-center justify-center overflow-hidden`}>
                 {resolveUrl(safeData.photo) ? (
                   <img src={resolveUrl(safeData.photo)} alt="Candidate Photo" className="w-full h-full object-cover rounded" />
                 ) : (

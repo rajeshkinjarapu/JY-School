@@ -608,7 +608,12 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
    2. Item 2 | (b) Matching choice in shuffled order
    3. Item 3 | (c) Matching choice in shuffled order
    4. Item 4 | (d) Matching choice in shuffled order
-7. Descriptive 2M / 4M / 8M questions:
+7. Data Tables, Observation Tables & Fill-in-the-Table Questions:
+   - Use pipe "|" rows with the column headers on the first table row (DO NOT output Markdown |---|---| separator lines).
+   - For open answer columns with empty right cells, end rows cleanly with " | " (e.g. "Concave mirror | ").
+   - For fill-in table cells, write "_____" inside blank cells (e.g. "1. Beyond $2F_1$ | _____ | _____ | Real and inverted").
+   - Keep any "(Note: ...)" line and sub-questions "(i)", "(ii)", "(iii)", "(iv)" immediately after the table inside the SAME question block!
+8. Descriptive 2M / 4M / 8M questions:
    - End the question text (or sub-part) with [MARKS:2], [MARKS:4], or [MARKS:8].
    - For internal choice questions (especially 4M or 8M), put "[OR]" on its own line between the (a) and (b) alternatives:
      ${questionStartNumber}. (a) Explain ... [MARKS:8]
@@ -755,7 +760,12 @@ Return ONLY raw JSON (no markdown fences):
 }`;
     } else if (mode === 'parse-pasted-paper') {
       fullPaperSchemaPrompt = `You are an expert exam parser. The teacher pasted a FULL raw question paper, LaTeX source code, or uploaded a PDF/Image below.
-Preserve ALL questions verbatim (convert \\section*, \\begin{enumerate}, \\item, \\tabular, \\underline{\\hspace{...}}, \\hfill [Marks] and messy copied text into clean structured blocks with $...$ math, options (A)-(D), [OR], _____ blanks, | match rows, and [MARKS:X]). Do NOT drop ANY question!
+Preserve ALL questions verbatim (convert \\section*, \\begin{enumerate}, \\item, \\tabular, \\underline{\\hspace{...}}, \\hfill [Marks] and messy copied text into clean structured blocks with $...$ math, options (A)-(D), [OR], _____ blanks, | tables, and [MARKS:X]). Do NOT drop ANY question!
+CRITICAL TABLE EXTRACTION RULE FOR UPLOADED IMAGES/PDFs:
+- Reproduce every printed/handwritten table verbatim using pipe "|" rows (headers on row 1, NO Markdown |---|---| separator line).
+- If the right-hand cells of a 2-column table are blank/empty for students to fill in (e.g. "Lens / mirror | Object to be placed at" followed by "Concave mirror | "), keep every row as "Concave mirror | ".
+- If a multi-column fill-in table has underlined blanks (including rows numbered "1. Beyond 2F1 | _____ | _____ | Real and inverted"), keep ALL rows with "|" inside that single parent question block without splitting rows 1..4 into new questions!
+- If an observation table is followed by "(Note: ...)" and sub-questions (i), (ii), (iii), (iv), keep them together inside that same parent question.
 Subject: ${subject}
 Class: ${examClass || 'School Level'}
 
