@@ -2,12 +2,13 @@ import React, { useMemo, useState } from 'react';
 import {
   Calendar,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Clock,
   CreditCard,
   FileSpreadsheet,
   FileText,
-  Filter,
   Layers,
   List,
   MessageCircle,
@@ -85,6 +86,12 @@ const toLocalYMD = (d: Date): string => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
+const formatReadableDate = (ymd: string): string => {
+  const d = new Date(`${ymd}T00:00:00`);
+  if (isNaN(d.getTime())) return ymd;
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
 const getEffectivePaymentDate = (p: any): Date => {
   let d = new Date(p.paymentDate || p.createdAt || Date.now());
   if (isNaN(d.getTime()) || d.getFullYear() < 2000) {
@@ -147,7 +154,22 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
     }
   };
 
-  // Pre-build fast lookup maps for students, classes, fee structures, and total student balances
+  const shiftDay = (deltaDays: number) => {
+    const base = new Date(`${fromDate}T00:00:00`);
+    if (isNaN(base.getTime())) return;
+    base.setDate(base.getDate() + deltaDays);
+    const nextYMD = toLocalYMD(base);
+    setFromDate(nextYMD);
+    setToDate(nextYMD);
+    if (nextYMD === todayStr) {
+      setDatePreset('TODAY');
+    } else {
+      const yest = new Date();
+      yest.setDate(yest.getDate() - 1);
+      setDatePreset(nextYMD === toLocalYMD(yest) ? 'YESTERDAY' : 'CUSTOM');
+    }
+  };
+
   const lookupMaps = useMemo(() => {
     const studentsById = new Map<string, any>();
     students.forEach((s) => {
@@ -187,7 +209,6 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
     return { studentsById, classesById, classesByNameSec, classFeeMap, studentFeeMap, studentTotalPaidMap };
   }, [students, classes, structures, payments]);
 
-  // Enrich all payments once and extract recent collection dates for quick switching
   const { allEnrichedPayments, recentCollectionDates } = useMemo(() => {
     const { studentsById, classesById, classesByNameSec, classFeeMap, studentFeeMap, studentTotalPaidMap } = lookupMaps;
     const dateTotals = new Map<string, { count: number; amount: number }>();
@@ -196,7 +217,6 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
       const studObj = studentsById.get(String(p.studentId)) || p.student || {};
       const paymentClass = p.student?.class;
 
-      // Resolve class with classTeacher metadata
       const rawClassId = String(studObj.classId || paymentClass?.id || '');
       let classObj = rawClassId ? classesById.get(rawClassId) : null;
 
@@ -284,19 +304,18 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
 
     const recentDates = Array.from(dateTotals.entries())
       .sort((a, b) => b[0].localeCompare(a[0]))
-      .slice(0, 5)
+      .slice(0, 6)
       .map(([dateKey, stat]) => ({ dateKey, ...stat }));
 
     return { allEnrichedPayments: enriched, recentCollectionDates: recentDates };
   }, [payments, lookupMaps]);
 
-  // All available Class Teachers for filter dropdown (including from classes list)
   const teacherFilterOptions = useMemo(() => {
     const map = new Map<string, { key: string; name: string; classesLabel: string }>();
     classes.forEach((c) => {
       const t = c.classTeacher;
       const key = t?.id ? String(t.id) : 'UNASSIGNED';
-      const name = t?.user?.name || t?.name || 'Not Assigned (No Class Teacher)';
+      const name = t?.user?.name || t?.name || 'Not Assigned (No Teacher)';
       const clsStr = `${c.name}${c.section ? `-${c.section}` : ''}`;
       const existing = map.get(key);
       if (existing) {
@@ -311,7 +330,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
       if (!map.has(p.teacherKey)) {
         map.set(p.teacherKey, {
           key: p.teacherKey,
-          name: p.teacherName === 'Not Assigned' ? 'Not Assigned (No Class Teacher)' : p.teacherName,
+          name: p.teacherName === 'Not Assigned' ? 'Not Assigned (No Teacher)' : p.teacherName,
           classesLabel: p.className,
         });
       }
@@ -323,7 +342,6 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
     });
   }, [classes, allEnrichedPayments]);
 
-  // Date-filtered + Attribute-filtered rows
   const filteredRows = useMemo(() => {
     const start = fromDate <= toDate ? fromDate : toDate;
     const end = fromDate <= toDate ? toDate : fromDate;
@@ -357,7 +375,6 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
       .sort((a, b) => b.sortTimestamp - a.sortTimestamp);
   }, [allEnrichedPayments, fromDate, toDate, selectedTeacherKey, selectedClassId, methodFilter, statusFilter, searchTerm]);
 
-  // Group filtered payments by Class Teacher
   const teacherGroups = useMemo<TeacherCollectionGroup[]>(() => {
     const groupsMap = new Map<string, TeacherCollectionGroup>();
 
@@ -406,7 +423,6 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
       });
   }, [filteredRows]);
 
-  // Overall Summary KPIs for the current view
   const summaryStats = useMemo(() => {
     let totalCollected = 0;
     let cashTotal = 0;
@@ -440,17 +456,20 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
 
   const dateRangeLabel = useMemo(() => {
     if (fromDate === toDate) {
-      const d = new Date(`${fromDate}T00:00:00`);
-      const formatted = isNaN(d.getTime())
-        ? fromDate
-        : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-      return fromDate === todayStr ? `Today (${formatted})` : formatted;
+      const formatted = formatReadableDate(fromDate);
+      return fromDate === todayStr ? `Today · ${formatted}` : formatted;
     }
-    return `${fromDate} to ${toDate}`;
+    return `${formatReadableDate(fromDate)} – ${formatReadableDate(toDate)}`;
   }, [fromDate, toDate, todayStr]);
 
   const toggleTeacherCollapse = (key: string) => {
     setCollapsedTeachers((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const selectSpecificDate = (ymd: string) => {
+    setDatePreset(ymd === todayStr ? 'TODAY' : 'CUSTOM');
+    setFromDate(ymd);
+    setToDate(ymd);
   };
 
   const resetFilters = () => {
@@ -462,7 +481,6 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
     setStatusFilter('ALL');
   };
 
-  // Export Consolidated or Single Class Teacher PDF
   const exportPDF = async (group?: TeacherCollectionGroup) => {
     const targetRows = group ? group.rows : filteredRows;
     if (targetRows.length === 0) {
@@ -502,7 +520,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(71, 85, 105);
-      doc.text(`Date Range: ${dateRangeLabel}`, 14, 27);
+      doc.text(`Date: ${dateRangeLabel}`, 14, 27);
       doc.text(
         `Total: Rs. ${totalAmt.toLocaleString('en-IN')} (Cash: Rs. ${cashAmt.toLocaleString('en-IN')} | UPI: Rs. ${upiAmt.toLocaleString('en-IN')} | Other: Rs. ${otherAmt.toLocaleString('en-IN')})`,
         148.5,
@@ -569,7 +587,6 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
     }
   };
 
-  // Export Excel (.xlsx)
   const exportExcel = async (group?: TeacherCollectionGroup) => {
     const targetRows = group ? group.rows : filteredRows;
     if (targetRows.length === 0) {
@@ -639,7 +656,6 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
     }
   };
 
-  // Share Class Teacher summary over WhatsApp
   const shareToClassTeacherWhatsApp = async (group: TeacherCollectionGroup) => {
     const lines = group.rows.slice(0, 25).map(
       (r, idx) =>
@@ -671,7 +687,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
     if (!shared) {
       try {
         await navigator.clipboard.writeText(message);
-        toast.success('Summary copied! No phone number on file for this teacher — paste in WhatsApp.');
+        toast.success('Summary copied! Paste it in WhatsApp.');
       } catch {
         toast.error('Teacher phone number not registered.');
       }
@@ -688,146 +704,142 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
     methodFilter !== 'ALL' ||
     statusFilter !== 'ALL';
 
+  const latestDay = recentCollectionDates[0] || null;
+
   return (
-    <div className="space-y-5 animate-fade-in">
-      {/* ── Top Filter & Date Control Card ── */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 md:p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
-                <UserCheck className="w-4 h-4" />
-              </span>
-              <h2 className="text-lg font-black text-slate-900">
-                Daily Fee Collection &amp; Class Teacher Report
-              </h2>
+    <div className="space-y-4 animate-fade-in max-w-[1600px] mx-auto">
+      {/* ── 1. Compact Header & Toolbar Card ── */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        {/* Top Row: Title + Quick Date Switcher + View Mode + Export */}
+        <div className="px-4 py-3.5 md:px-5 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-xs shrink-0">
+              <UserCheck className="w-5 h-5" />
             </div>
-            <p className="text-xs font-medium text-slate-500 mt-1">
-              Fee payments received for <strong className="text-indigo-700">{dateRangeLabel}</strong> with full student &amp; class teacher details.
-            </p>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base md:text-lg font-black text-slate-900 tracking-tight">
+                  Daily Fee Collection &amp; Class Teacher
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">
+                  {dateRangeLabel}
+                </span>
+              </div>
+              <p className="text-xs font-medium text-slate-500">
+                Track fee payments with full student details grouped by responsible Class Teacher
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* View Mode Toggle */}
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+            {/* Day Stepper + Presets */}
+            <div className="inline-flex items-center bg-slate-50 border border-slate-200 rounded-xl p-1 gap-0.5">
+              <button
+                type="button"
+                onClick={() => shiftDay(-1)}
+                title="Previous Day"
+                className="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-indigo-700 transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              {(
+                [
+                  { id: 'TODAY', label: 'Today' },
+                  { id: 'YESTERDAY', label: 'Yesterday' },
+                  { id: 'LAST_7_DAYS', label: '7 Days' },
+                  { id: 'THIS_MONTH', label: 'Month' },
+                ] as { id: DatePreset; label: string }[]
+              ).map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyDatePreset(preset.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    datePreset === preset.id
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => shiftDay(1)}
+                title="Next Day"
+                className="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-indigo-700 transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* View Toggle */}
+            <div className="inline-flex rounded-xl bg-slate-50 p-1 border border-slate-200">
               <button
                 type="button"
                 onClick={() => setViewMode('GROUPED')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   viewMode === 'GROUPED'
-                    ? 'bg-white text-indigo-700 shadow-xs'
+                    ? 'bg-white text-indigo-700 shadow-xs border border-slate-200/80'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                By Class Teacher
+                By Teacher
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('TABLE')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   viewMode === 'TABLE'
-                    ? 'bg-white text-indigo-700 shadow-xs'
+                    ? 'bg-white text-indigo-700 shadow-xs border border-slate-200/80'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <List className="w-3.5 h-3.5" />
-                All Payments Table
+                Flat Table
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => exportPDF()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200 text-xs font-bold transition-all cursor-pointer"
-            >
-              <FileText className="w-4 h-4" />
-              PDF
-            </button>
-            <button
-              type="button"
-              onClick={() => exportExcel()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-xs font-bold transition-all cursor-pointer"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Excel
-            </button>
-          </div>
-        </div>
-
-        {/* Date Preset Pills + Custom Range */}
-        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 mr-1">
-            <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-            Date:
-          </span>
-          {(
-            [
-              { id: 'TODAY', label: 'Today' },
-              { id: 'YESTERDAY', label: 'Yesterday' },
-              { id: 'LAST_7_DAYS', label: 'Last 7 Days' },
-              { id: 'THIS_MONTH', label: 'This Month' },
-            ] as { id: DatePreset; label: string }[]
-          ).map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => applyDatePreset(preset.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                datePreset === preset.id
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700'
-              }`}
-            >
-              {preset.label}
-            </button>
-          ))}
-
-          <div className="flex items-center gap-2 ml-auto flex-wrap">
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-              <span className="text-[11px] font-bold text-slate-500">From</span>
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(e) => {
-                  setDatePreset('CUSTOM');
-                  setFromDate(e.target.value);
-                }}
-                className="bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer"
-              />
-            </div>
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-              <span className="text-[11px] font-bold text-slate-500">To</span>
-              <input
-                type="date"
-                value={toDate}
-                onChange={(e) => {
-                  setDatePreset('CUSTOM');
-                  setToDate(e.target.value);
-                }}
-                className="bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer"
-              />
+            {/* Exports */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => exportPDF()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200 text-xs font-bold transition-all cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => exportExcel()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-xs font-bold transition-all cursor-pointer"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                Excel
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Search & Attribute Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="relative lg:col-span-2">
+        {/* Second Row: Clean Proportional Search + Filters + Date Inputs */}
+        <div className="px-4 py-3 md:px-5 bg-slate-50/60 flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[220px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search student, ID, receipt, phone, or class teacher..."
-              className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none"
+              placeholder="Search student, ID, receipt, or class teacher..."
+              className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none"
             />
           </div>
 
           <select
             value={selectedTeacherKey}
             onChange={(e) => setSelectedTeacherKey(e.target.value)}
-            className="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
+            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-400 cursor-pointer max-w-[220px]"
           >
             <option value="ALL">All Class Teachers ({teacherFilterOptions.length})</option>
             {teacherFilterOptions.map((opt) => (
@@ -840,7 +852,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
           <select
             value={selectedClassId}
             onChange={(e) => setSelectedClassId(e.target.value)}
-            className="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
+            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-400 cursor-pointer"
           >
             <option value="ALL">All Classes</option>
             {classes.map((c) => (
@@ -850,171 +862,189 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
             ))}
           </select>
 
-          <div className="flex items-center gap-2">
-            <select
-              value={methodFilter}
-              onChange={(e) => setMethodFilter(e.target.value)}
-              className="flex-1 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
+          <select
+            value={methodFilter}
+            onChange={(e) => setMethodFilter(e.target.value)}
+            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-400 cursor-pointer"
+          >
+            <option value="ALL">All Modes</option>
+            <option value="CASH">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="BANK_TRANSFER">Bank Transfer</option>
+            <option value="CARD">Card</option>
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-400 cursor-pointer"
+          >
+            <option value="ALL">All Status</option>
+            <option value="PAID">Paid</option>
+            <option value="PARTIAL">Partial</option>
+            <option value="PENDING">Pending</option>
+          </select>
+
+          {/* Compact Date Range Picker */}
+          <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <Calendar className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => {
+                setDatePreset('CUSTOM');
+                setFromDate(e.target.value);
+              }}
+              className="bg-transparent text-xs font-bold text-slate-700 outline-none cursor-pointer"
+            />
+            <span className="text-slate-300 text-xs font-bold">–</span>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => {
+                setDatePreset('CUSTOM');
+                setToDate(e.target.value);
+              }}
+              className="bg-transparent text-xs font-bold text-slate-700 outline-none cursor-pointer"
+            />
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-bold transition-colors cursor-pointer"
             >
-              <option value="ALL">All Modes</option>
-              <option value="CASH">Cash</option>
-              <option value="UPI">UPI</option>
-              <option value="BANK_TRANSFER">Bank Transfer</option>
-              <option value="CARD">Card</option>
-            </select>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="flex-1 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
-            >
-              <option value="ALL">All Status</option>
-              <option value="PAID">Paid</option>
-              <option value="PARTIAL">Partial</option>
-              <option value="PENDING">Pending</option>
-            </select>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                title="Reset Filters"
-                className="p-2.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer shrink-0"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Quick Recent Payment Date Chips */}
-        {recentCollectionDates.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-            <span className="font-bold text-slate-400 inline-flex items-center gap-1">
-              <Filter className="w-3 h-3" />
-              Recent Payment Dates:
-            </span>
-            {recentCollectionDates.map((d) => {
-              const isSelected = fromDate === d.dateKey && toDate === d.dateKey;
-              return (
-                <button
-                  key={d.dateKey}
-                  type="button"
-                  onClick={() => {
-                    setDatePreset(d.dateKey === todayStr ? 'TODAY' : 'CUSTOM');
-                    setFromDate(d.dateKey);
-                    setToDate(d.dateKey);
-                  }}
-                  className={`px-2.5 py-1 rounded-lg font-bold border transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-emerald-50/70 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                  }`}
-                >
-                  {d.dateKey === todayStr ? 'Today' : d.dateKey} · ₹{d.amount.toLocaleString('en-IN')} ({d.count})
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* ── 4 Light Telemetry KPI Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl p-4 bg-gradient-to-br from-emerald-50 via-white to-white border border-emerald-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Collected Amount</p>
-            <h3 className="text-2xl font-black text-slate-900 mt-0.5">
-              ₹{summaryStats.totalCollected.toLocaleString('en-IN')}
-            </h3>
-            <p className="text-xs font-semibold text-slate-500 mt-1">
-              {summaryStats.transactionCount} receipts · {summaryStats.uniqueStudentCount} students
-            </p>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
-            <Wallet className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="rounded-2xl p-4 bg-gradient-to-br from-indigo-50 via-white to-white border border-indigo-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Cash vs UPI Split</p>
-            <div className="text-sm font-black text-slate-900 mt-1 space-y-0.5">
-              <div>Cash: <span className="text-emerald-700">₹{summaryStats.cashTotal.toLocaleString('en-IN')}</span></div>
-              <div>UPI: <span className="text-indigo-700">₹{summaryStats.upiTotal.toLocaleString('en-IN')}</span></div>
-            </div>
-            {summaryStats.otherTotal > 0 && (
-              <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                Bank/Card: ₹{summaryStats.otherTotal.toLocaleString('en-IN')}
-              </p>
-            )}
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
-            <CreditCard className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="rounded-2xl p-4 bg-gradient-to-br from-sky-50 via-white to-white border border-sky-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">Class Teachers Active</p>
-            <h3 className="text-2xl font-black text-slate-900 mt-0.5">{summaryStats.assignedTeachersCount}</h3>
-            <p className="text-xs font-semibold text-slate-500 mt-1">
-              {teacherGroups.length} total class-teacher groups
-            </p>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-sky-600 text-white flex items-center justify-center shadow-sm shrink-0">
-            <Users className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="rounded-2xl p-4 bg-gradient-to-br from-amber-50 via-white to-white border border-amber-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Approval Status</p>
-            <h3 className="text-2xl font-black text-slate-900 mt-0.5">
-              {summaryStats.pendingCount === 0 ? 'All Verified' : `${summaryStats.pendingCount} Pending`}
-            </h3>
-            <p className="text-xs font-semibold text-slate-500 mt-1">
-              {summaryStats.pendingCount === 0
-                ? 'Every payment verified'
-                : 'Teacher entries awaiting review'}
-            </p>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* ── Empty State ── */}
-      {filteredRows.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm py-14 px-6 text-center space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-            <Receipt className="w-7 h-7" />
-          </div>
-          <h3 className="text-base font-black text-slate-800">
-            No Fee Payments Found for {dateRangeLabel}
-          </h3>
-          <p className="text-xs font-medium text-slate-500 max-w-md mx-auto">
-            Try picking one of the Recent Payment Dates above or change your date range / filters to view historical daily collections.
-          </p>
-          {recentCollectionDates.length > 0 && (
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
-              {recentCollectionDates.map((d) => (
-                <button
-                  key={d.dateKey}
-                  type="button"
-                  onClick={() => {
-                    setDatePreset('CUSTOM');
-                    setFromDate(d.dateKey);
-                    setToDate(d.dateKey);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold hover:bg-indigo-100 cursor-pointer"
-                >
-                  View {d.dateKey} (₹{d.amount.toLocaleString('en-IN')})
-                </button>
-              ))}
-            </div>
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset
+            </button>
           )}
+        </div>
+      </div>
+
+      {/* ── 2. Compact 4-Metric Summary Strip ── */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
+        <div className="px-4 py-3.5 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0">
+            <Wallet className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Collected</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-lg font-black text-slate-900">
+                ₹{summaryStats.totalCollected.toLocaleString('en-IN')}
+              </span>
+              <span className="text-[11px] font-bold text-emerald-700">
+                {summaryStats.uniqueStudentCount} students
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-4 py-3.5 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200 flex items-center justify-center shrink-0">
+            <CreditCard className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Cash &amp; UPI Split</p>
+            <div className="flex flex-wrap items-center gap-x-2.5 text-xs font-extrabold text-slate-800 mt-0.5">
+              <span>Cash: <span className="text-emerald-700">₹{summaryStats.cashTotal.toLocaleString('en-IN')}</span></span>
+              <span className="text-slate-300">|</span>
+              <span>UPI: <span className="text-indigo-700">₹{summaryStats.upiTotal.toLocaleString('en-IN')}</span></span>
+              {summaryStats.otherTotal > 0 && (
+                <>
+                  <span className="text-slate-300">|</span>
+                  <span>Other: <span className="text-sky-700">₹{summaryStats.otherTotal.toLocaleString('en-IN')}</span></span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-4 py-3.5 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 border border-sky-200 flex items-center justify-center shrink-0">
+            <Users className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Class Teachers</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-lg font-black text-slate-900">{summaryStats.assignedTeachersCount}</span>
+              <span className="text-[11px] font-semibold text-slate-500">
+                {summaryStats.transactionCount} receipts
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-4 py-3.5 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+            <Clock className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Approval Status</p>
+            <div className="mt-0.5">
+              {summaryStats.pendingCount === 0 ? (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  All Verified
+                </span>
+              ) : (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-50 text-amber-700 border border-amber-200">
+                  {summaryStats.pendingCount} Pending Approval
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 3. Main Content Area ── */}
+      {filteredRows.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 md:p-8 text-center">
+          <div className="max-w-2xl mx-auto space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100 mx-auto flex items-center justify-center">
+              <Receipt className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-black text-slate-900">
+                No Fee Payments Recorded on {dateRangeLabel}
+              </h3>
+              <p className="text-xs font-medium text-slate-500 mt-1">
+                {latestDay
+                  ? `Latest fee collection was on ${formatReadableDate(latestDay.dateKey)} (₹${latestDay.amount.toLocaleString('en-IN')}). Pick a recent collection date below to inspect students and class teachers:`
+                  : 'Select another date or adjust filters above to inspect payments.'}
+              </p>
+            </div>
+
+            {recentCollectionDates.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 pt-2 text-left">
+                {recentCollectionDates.map((d) => (
+                  <button
+                    key={d.dateKey}
+                    type="button"
+                    onClick={() => selectSpecificDate(d.dateKey)}
+                    className="group p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 transition-all flex items-center justify-between cursor-pointer"
+                  >
+                    <div>
+                      <div className="text-xs font-black text-slate-800 group-hover:text-indigo-700">
+                        {formatReadableDate(d.dateKey)}
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500">
+                        {d.count} {d.count === 1 ? 'payment' : 'payments'}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-black text-emerald-700">
+                        ₹{d.amount.toLocaleString('en-IN')}
+                      </div>
+                      <div className="text-[10px] font-bold text-indigo-600 group-hover:underline">
+                        View →
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       ) : viewMode === 'GROUPED' ? (
         /* ── VIEW MODE 1: GROUPED BY CLASS TEACHER ── */
@@ -1026,40 +1056,40 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
             return (
               <div
                 key={group.teacherKey}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+                className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
               >
-                {/* Class Teacher Header */}
-                <div className="p-4 md:p-5 bg-gradient-to-r from-slate-50 via-indigo-50/40 to-white border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="flex items-start sm:items-center gap-3.5">
+                {/* Teacher Header Card */}
+                <div className="px-4 py-3.5 md:px-5 bg-gradient-to-r from-indigo-50/70 via-white to-emerald-50/40 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3.5">
                     {group.teacherPhoto ? (
                       <img
                         src={group.teacherPhoto}
                         alt={group.teacherName}
-                        className="w-12 h-12 rounded-2xl object-cover border border-indigo-200 shrink-0"
+                        className="w-11 h-11 rounded-2xl object-cover border border-indigo-200 shrink-0"
                       />
                     ) : (
                       <div
-                        className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-base shrink-0 border ${
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-base shrink-0 border ${
                           isUnassigned
                             ? 'bg-amber-50 text-amber-700 border-amber-200'
-                            : 'bg-indigo-100 text-indigo-700 border-indigo-200'
+                            : 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
                         }`}
                       >
                         {group.teacherName.charAt(0).toUpperCase()}
                       </div>
                     )}
 
-                    <div className="space-y-1">
+                    <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700">
                           Class Teacher
                         </span>
-                        <h3 className="text-base font-black text-slate-900">
+                        <h3 className="text-base font-black text-slate-900 truncate">
                           {group.teacherName}
                         </h3>
                         {group.teacherEmpId && (
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
-                            ID: {group.teacherEmpId}
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200">
+                            {group.teacherEmpId}
                           </span>
                         )}
                         {group.teacherPhone && (
@@ -1077,14 +1107,14 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                         {group.classNames.map((cn) => (
                           <span
                             key={cn}
-                            className="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-700"
+                            className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-bold text-slate-700"
                           >
                             {cn}
                           </span>
                         ))}
-                        <span className="text-slate-400 mx-1">•</span>
+                        <span className="text-slate-300">•</span>
                         <span className="font-bold text-slate-600">
-                          {group.uniqueStudentCount} Students ({group.rows.length} Payments)
+                          {group.uniqueStudentCount} Students ({group.rows.length} Receipts)
                         </span>
                         {group.cashAmount > 0 && (
                           <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
@@ -1100,11 +1130,11 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                     </div>
                   </div>
 
-                  {/* Right Stats & Actions */}
+                  {/* Right Actions & Teacher Total */}
                   <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                    <div className="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-right mr-1">
+                    <div className="px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-right mr-1">
                       <div className="text-[10px] font-bold uppercase text-emerald-700">Collected</div>
-                      <div className="text-base font-black text-emerald-800">
+                      <div className="text-sm md:text-base font-black text-emerald-800">
                         ₹{group.totalCollected.toLocaleString('en-IN')}
                       </div>
                     </div>
@@ -1113,7 +1143,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                       type="button"
                       onClick={() => shareToClassTeacherWhatsApp(group)}
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all cursor-pointer"
-                      title="Send Summary to Class Teacher on WhatsApp"
+                      title="Send WhatsApp summary to Class Teacher"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       WhatsApp
@@ -1121,8 +1151,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                     <button
                       type="button"
                       onClick={() => exportPDF(group)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold transition-all cursor-pointer"
-                      title="Download PDF for this Class Teacher"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 hover:border-indigo-200 text-xs font-bold transition-all cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       PDF
@@ -1130,8 +1159,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                     <button
                       type="button"
                       onClick={() => exportExcel(group)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold transition-all cursor-pointer"
-                      title="Download Excel for this Class Teacher"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 hover:border-emerald-200 text-xs font-bold transition-all cursor-pointer"
                     >
                       <FileSpreadsheet className="w-3.5 h-3.5" />
                       Excel
@@ -1147,7 +1175,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                   </div>
                 </div>
 
-                {/* Inner Student Payment List */}
+                {/* Student Payments Table inside Class Teacher Card */}
                 {!isCollapsed && (
                   <>
                     {/* Mobile Cards */}
@@ -1176,9 +1204,9 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                               </span>
                             </div>
                           </div>
-                          <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
+                          <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-slate-100">
                             <span className="font-semibold text-slate-500">
-                              {r.feeCategory} · Receipt #{r.receiptNo}
+                              {r.feeCategory} · #{r.receiptNo}
                             </span>
                             <span className={`font-bold ${r.balanceDue > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
                               {r.balanceDue > 0 ? `Bal: ₹${r.balanceDue.toLocaleString('en-IN')}` : 'Fee Cleared'}
@@ -1192,17 +1220,17 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                     <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-black uppercase tracking-wider text-[11px]">
-                            <th className="px-4 py-3 text-center w-12">S.No</th>
-                            <th className="px-4 py-3">Date &amp; Receipt</th>
-                            <th className="px-4 py-3">Student Details</th>
-                            <th className="px-4 py-3">Father &amp; Phone</th>
-                            <th className="px-4 py-3">Class</th>
-                            <th className="px-4 py-3">Fee Head</th>
-                            <th className="px-4 py-3 text-center">Mode &amp; Status</th>
-                            <th className="px-4 py-3 text-right">Paid Today</th>
-                            <th className="px-4 py-3 text-right">Balance Due</th>
-                            {onPrintReceipt && <th className="px-4 py-3 text-center">Receipt</th>}
+                          <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-black uppercase tracking-wider text-[11px]">
+                            <th className="px-4 py-2.5 text-center w-12">S.No</th>
+                            <th className="px-4 py-2.5">Date &amp; Receipt</th>
+                            <th className="px-4 py-2.5">Student Details</th>
+                            <th className="px-4 py-2.5">Father &amp; Contact</th>
+                            <th className="px-4 py-2.5">Class</th>
+                            <th className="px-4 py-2.5">Fee Head</th>
+                            <th className="px-4 py-2.5 text-center">Mode &amp; Status</th>
+                            <th className="px-4 py-2.5 text-right">Paid</th>
+                            <th className="px-4 py-2.5 text-right">Balance</th>
+                            {onPrintReceipt && <th className="px-4 py-2.5 text-center">Receipt</th>}
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -1216,8 +1244,15 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                                 </div>
                               </td>
                               <td className="px-4 py-3">
-                                <div className="font-extrabold text-slate-900 text-sm">{r.studentName}</div>
-                                <div className="text-[11px] font-bold text-indigo-600 font-mono">ID: {r.rollNo}</div>
+                                <div className="flex items-center gap-2.5">
+                                  <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center justify-center font-black text-xs shrink-0">
+                                    {r.studentName.charAt(0).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <div className="font-extrabold text-slate-900 text-sm">{r.studentName}</div>
+                                    <div className="text-[11px] font-bold text-indigo-600 font-mono">ID: {r.rollNo}</div>
+                                  </div>
+                                </div>
                               </td>
                               <td className="px-4 py-3">
                                 <div className="font-semibold text-slate-700">{r.fatherName}</div>
@@ -1230,7 +1265,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                               </td>
                               <td className="px-4 py-3 font-semibold text-slate-700">{r.feeCategory}</td>
                               <td className="px-4 py-3 text-center">
-                                <div className="inline-flex flex-col items-center gap-1">
+                                <div className="inline-flex items-center gap-1.5">
                                   <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-black text-[10px]">
                                     {r.method}
                                   </span>
@@ -1251,8 +1286,14 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                                 ₹{r.amountPaid.toLocaleString('en-IN')}
                               </td>
                               <td className="px-4 py-3 text-right font-bold">
-                                <span className={r.balanceDue > 0 ? 'text-rose-600' : 'text-emerald-600'}>
-                                  {r.balanceDue > 0 ? `₹${r.balanceDue.toLocaleString('en-IN')}` : '₹0 (Cleared)'}
+                                <span
+                                  className={`px-2 py-0.5 rounded-md text-[11px] ${
+                                    r.balanceDue > 0
+                                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  }`}
+                                >
+                                  {r.balanceDue > 0 ? `₹${r.balanceDue.toLocaleString('en-IN')}` : 'Cleared'}
                                 </span>
                               </td>
                               {onPrintReceipt && (
@@ -1260,7 +1301,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                                   <button
                                     type="button"
                                     onClick={() => onPrintReceipt(r.id)}
-                                    className="p-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200 transition-colors cursor-pointer"
+                                    className="p-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200 transition-colors cursor-pointer"
                                     title="Download Fee Receipt"
                                   >
                                     <Printer className="w-3.5 h-3.5" />
@@ -1279,18 +1320,18 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
           })}
         </div>
       ) : (
-        /* ── VIEW MODE 2: FLAT TABLE WITH EXPLICIT CLASS TEACHER COLUMN ── */
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+        /* ── VIEW MODE 2: FLAT TABLE WITH CLASS TEACHER COLUMN ── */
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-black text-slate-900">
-                All Fee Payments ({filteredRows.length}) — {dateRangeLabel}
+                All Payments ({filteredRows.length}) — {dateRangeLabel}
               </h3>
               <p className="text-xs text-slate-500 font-medium">
-                Showing every paid transaction with student details and assigned Class Teacher.
+                Showing every paid transaction alongside Student &amp; Class Teacher details
               </p>
             </div>
-            <div className="text-sm font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+            <div className="text-sm font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl">
               Total: ₹{summaryStats.totalCollected.toLocaleString('en-IN')}
             </div>
           </div>
@@ -1299,16 +1340,16 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-indigo-600 text-white font-black uppercase tracking-wider text-[11px]">
-                  <th className="px-4 py-3.5 text-center w-12">S.No</th>
-                  <th className="px-4 py-3.5">Date &amp; Receipt</th>
-                  <th className="px-4 py-3.5">Student Details</th>
-                  <th className="px-4 py-3.5">Class</th>
-                  <th className="px-4 py-3.5">Class Teacher</th>
-                  <th className="px-4 py-3.5">Fee Head</th>
-                  <th className="px-4 py-3.5 text-center">Mode</th>
-                  <th className="px-4 py-3.5 text-right">Paid Amount</th>
-                  <th className="px-4 py-3.5 text-right">Balance Due</th>
-                  {onPrintReceipt && <th className="px-4 py-3.5 text-center">Receipt</th>}
+                  <th className="px-4 py-3 text-center w-12">S.No</th>
+                  <th className="px-4 py-3">Date &amp; Receipt</th>
+                  <th className="px-4 py-3">Student Details</th>
+                  <th className="px-4 py-3">Class</th>
+                  <th className="px-4 py-3">Class Teacher</th>
+                  <th className="px-4 py-3">Fee Head</th>
+                  <th className="px-4 py-3 text-center">Mode</th>
+                  <th className="px-4 py-3 text-right">Paid</th>
+                  <th className="px-4 py-3 text-right">Balance</th>
+                  {onPrintReceipt && <th className="px-4 py-3 text-center">Receipt</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1348,8 +1389,14 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                       ₹{r.amountPaid.toLocaleString('en-IN')}
                     </td>
                     <td className="px-4 py-3 text-right font-bold">
-                      <span className={r.balanceDue > 0 ? 'text-rose-600' : 'text-emerald-600'}>
-                        {r.balanceDue > 0 ? `₹${r.balanceDue.toLocaleString('en-IN')}` : '₹0 (Cleared)'}
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[11px] ${
+                          r.balanceDue > 0
+                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        }`}
+                      >
+                        {r.balanceDue > 0 ? `₹${r.balanceDue.toLocaleString('en-IN')}` : 'Cleared'}
                       </span>
                     </td>
                     {onPrintReceipt && (
@@ -1357,7 +1404,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
                         <button
                           type="button"
                           onClick={() => onPrintReceipt(r.id)}
-                          className="p-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200 transition-colors cursor-pointer"
                           title="Download Fee Receipt"
                         >
                           <Printer className="w-3.5 h-3.5" />

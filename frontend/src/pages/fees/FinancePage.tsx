@@ -679,7 +679,7 @@ export const FinancePage: React.FC = () => {
       {/* ══ PERSISTENT MODULE PILL NAV + CONTENT (when not on home) ══ */}
       {activeTab !== 'home' && (
         <>
-      <div className="bg-white border-b border-[#DDD7F3] px-4 md:px-6 py-2.5 flex items-center gap-2 overflow-x-auto">
+      <div className="bg-white border-b border-[#DDD7F3] px-4 md:px-6 py-2 flex items-center gap-1.5 overflow-x-auto md:flex-wrap">
         <button
           type="button"
           onClick={() => setSearchParams({})}
