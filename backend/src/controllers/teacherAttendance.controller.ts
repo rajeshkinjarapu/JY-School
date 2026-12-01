@@ -34,13 +34,15 @@ export const getTeacherAttendance = async (req: AuthRequest, res: Response, next
       where.teacherId = teacherId as string;
     }
 
-    if (month) {
+    if (month && String(month).toUpperCase() !== 'ALL') {
       const m = parseInt(month as string, 10);
       const y = year ? parseInt(year as string, 10) : new Date().getUTCFullYear();
-      // Include a 12-hour buffer before month start so legacy IST-shifted records on day 1 are still returned
-      const start = new Date(Date.UTC(y, m - 1, 1) - 12 * 60 * 60 * 1000);
-      const end = new Date(Date.UTC(y, m, 1) + 12 * 60 * 60 * 1000);
-      where.date = { gte: start, lt: end };
+      if (!isNaN(m) && !isNaN(y)) {
+        // Include a 12-hour buffer before month start so legacy IST-shifted records on day 1 are still returned
+        const start = new Date(Date.UTC(y, m - 1, 1) - 12 * 60 * 60 * 1000);
+        const end = new Date(Date.UTC(y, m, 1) + 12 * 60 * 60 * 1000);
+        where.date = { gte: start, lt: end };
+      }
     }
 
     const records = await prisma.teacherAttendance.findMany({
@@ -54,6 +56,59 @@ export const getTeacherAttendance = async (req: AuthRequest, res: Response, next
     });
 
     successResponse(res, records, 'Teacher attendance fetched');
+  } catch (e) { next(e); }
+};
+
+/* ── GET all months & total days that actually have saved TeacherAttendance records ── */
+export const getRecordedAttendanceMonths = async (_req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const allDates = await prisma.teacherAttendance.findMany({
+      select: { date: true },
+      orderBy: { date: 'desc' },
+    });
+
+    const monthDaySets: Record<string, { year: number; month: number; days: Set<string>; recordCount: number }> = {};
+    const overallDays = new Set<string>();
+
+    allDates.forEach((row) => {
+      if (!row.date) return;
+      // Normalize date to IST (+05:30) only when not stored at exact UTC midnight
+      const iso = row.date.toISOString();
+      const ymd = iso.includes('T00:00:00')
+        ? iso.split('T')[0]
+        : new Date(row.date.getTime() + 5.5 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const [yStr, mStr] = ymd.split('-');
+      const yearNum = Number(yStr);
+      const monthNum = Number(mStr);
+      if (!yearNum || !monthNum) return;
+
+      overallDays.add(ymd);
+      const key = `${yearNum}-${String(monthNum).padStart(2, '0')}`;
+      if (!monthDaySets[key]) {
+        monthDaySets[key] = { year: yearNum, month: monthNum, days: new Set<string>(), recordCount: 0 };
+      }
+      monthDaySets[key].days.add(ymd);
+      monthDaySets[key].recordCount += 1;
+    });
+
+    const months = Object.values(monthDaySets)
+      .sort((a, b) => (b.year !== a.year ? b.year - a.year : b.month - a.month))
+      .map((item) => ({
+        year: item.year,
+        month: item.month,
+        workingDays: item.days.size,
+        recordCount: item.recordCount,
+      }));
+
+    successResponse(
+      res,
+      {
+        totalRecords: allDates.length,
+        totalWorkingDays: overallDays.size,
+        months,
+      },
+      'Recorded attendance months fetched'
+    );
   } catch (e) { next(e); }
 };
 

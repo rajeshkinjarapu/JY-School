@@ -1,5 +1,19 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Staff Attendance: Day-by-Day Missing Attendance Audit & Holiday Reason Logger (Screen + PDF) (December 01, 2026)
+- **యూజర్ అభ్యర్థన:** ఏ ఏ తేదీలలో అటెండెన్స్ వేయలేదో స్పష్టంగా తెలియాలి, అలాగే ఏదైనా రోజు సెలవు ఇస్తే ఎందుకు సెలవు ఇచ్చారో కారణం రాసి ప్రొఫెషనల్‌గా చూపాలి.
+- **చేసిన పూర్తి మార్పులు ([TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx), `/api/events` ఇంటిగ్రేషన్):**
+  1. **`Day-by-Day Attendance Audit & Holiday Reasons` కార్డ్:** Monthly Report లో 1..31 రోజుల విజువల్ స్టేటస్ గ్రిడ్ (`Marked`, `Declared Holiday`, `Sunday`, `Not Marked`), మరియు రెండు ప్యానెళ్లు — (1) **Attendance Not Marked Dates** (`Mark Attendance` / `+ Holiday Reason` 1-క్లిక్ బటన్లతో), (2) **Holidays & Reasons** (Edit / Remove సదుపాయంతో).
+  2. **Holiday Reason Modal (Light Theme) & Daily Banner:** పండుగ/వర్షం/పబ్లిక్ హాలిడే ప్రీసెట్‌లతో నేరుగా `/api/events` లో సెలవు కారణాన్ని సేవ్ చేసే మోడల్, Daily Attendance పేజీలో **`Mark Holiday`** బటన్ + సెలవు రోజున అంబర్ రీజన్ బ్యానర్.
+  3. **Summary PDF & 31-Day Matrix Integration:** Summary PDF లో 7-కాలమ్ టేబుల్ కిందనే `Attendance Not Marked Dates` మరియు `Declared Holidays & Reasons` టేబుల్ చేర్చాము; 31-Day Matrix లో `HL` కోడ్ & రీజన్ టూల్‌టిప్ ఇచ్చాము.
+
+## చివరి సంభాషణ - Staff Attendance: `Overall (Till Date)`, `recorded-months` Discovery & `Saved in DB` Status Badge (December 01, 2026)
+- **సమస్య:** November 2026 Monthly Report PDF లో `0 Days` వచ్చింది — డేటాబేస్‌లో ఆ నెలలో రికార్డులు లేకపోవడం (లేదా వేరే నెలలో ఉండటం / Daily Register లో డిఫాల్ట్ ఆకుపచ్చ `Present` చూసి `Save Staff Attendance` నొక్కకపోవడం) దీనికి కారణం; పైగా ఇప్పటివరకు సేవ్ అయిన మొత్తం అటెండెన్స్ (`Overall`) చూసే ఆప్షన్ లేదు.
+- **చేసిన పూర్తి మార్పులు ([teacherAttendance.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/teacherAttendance.controller.ts), [teacherAttendance.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/teacherAttendance.ts), [TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx)):**
+  1. బ్యాకెండ్‌లో `month=ALL` సపోర్ట్ & కొత్త `GET /api/teacher-attendance/recorded-months` ఎండ్‌పాయింట్ జోడించాము.
+  2. Monthly Report లో **`This Month | Overall (Till Date)`** టోగుల్, మరియు selected month లో 0 రికార్డులు ఉన్నప్పుడు డేటాబేస్‌లో ఏ నెలల్లో అటెండెన్స్ సేవ్ అయిందో క్లిక్ చేయగల చిప్స్ + 1-క్లిక్ `View All` బ్యానర్ ఇచ్చాము.
+  3. Daily Register లో **`Saved in DB`** (Green) vs **`Not Saved Yet — Click "Save Staff Attendance"`** (Amber) స్టేటస్ పిల్ జోడించాము.
+
 ## చివరి సంభాషణ - Staff Attendance Manager: Monthly Summary Table UI & Executive A4 Portrait PDF (`TeacherAttendancePage.tsx`) (December 01, 2026)
 - **యూజర్ అభ్యర్థన:** `/teacher-attendance` లో Monthly Report కోసం `S.No`, `Teacher Name`, `Teacher ID`, `Total Working Days`, `No. of Present`, `No. of Absent`, `Percentage` కాలమ్‌లతో ప్రొఫెషనల్ టేబుల్ ఫార్మాట్ PDF మరియు స్క్రీన్ వ్యూ కావాలని కోరారు.
 - **చేసిన పూర్తి మార్పులు ([TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx)):**
