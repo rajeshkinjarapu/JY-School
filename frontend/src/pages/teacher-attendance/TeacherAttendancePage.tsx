@@ -1629,7 +1629,7 @@ export const TeacherAttendancePage: React.FC = () => {
 
                       <div className="p-4 sm:p-5 space-y-4">
                         {/* Visual 1..30/31 Interactive Day Grid */}
-                        <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-11 lg:grid-cols-16 gap-1.5">
+                        <div className="grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-1.5">
                           {monthDayAudit.dayItems.map((d) => {
                             const badgeClasses =
                               d.state === 'MARKED'
