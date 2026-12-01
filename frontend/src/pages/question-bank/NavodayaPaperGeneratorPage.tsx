@@ -1906,8 +1906,8 @@ export const NavodayaPaperGeneratorPage = () => {
     e.target.value = '';
   };
 
-  // Print clean A4 via isolated iframe
-  const handlePrintElement = (elementId: string, docTitle: string) => {
+  // Print clean A4 via isolated iframe (awaits full CSS stylesheet, font & image load before opening print dialog)
+  const handlePrintElement = async (elementId: string, docTitle: string) => {
     const paperEl = document.getElementById(elementId);
     if (!paperEl) {
       window.print();
@@ -1920,8 +1920,14 @@ export const NavodayaPaperGeneratorPage = () => {
     cloneEl.style.minHeight = '0';
     cloneEl.style.width = '210mm';
 
+    // Strip all screen-only controls (Edit/Swap/Delete, +Type, Page-Break guides, Diagram placeholders) before printing
+    cloneEl.querySelectorAll('.print\\:hidden').forEach((el) => el.remove());
+
     const oldIframe = document.getElementById('qpg-print-iframe');
     if (oldIframe) oldIframe.remove();
+
+    const toastId = 'qpg-print-prepare';
+    toast.loading('Preparing A4 print preview...', { id: toastId });
 
     const iframe = document.createElement('iframe');
     iframe.id = 'qpg-print-iframe';
@@ -1929,10 +1935,22 @@ export const NavodayaPaperGeneratorPage = () => {
       'position:fixed;top:0;left:0;width:210mm;height:100vh;border:0;opacity:0;pointer-events:none;z-index:-9999;';
     document.body.appendChild(iframe);
 
-    const printDoc = iframe.contentDocument!;
-    const styleLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
-      .map((n) => n.outerHTML)
+    const printDoc = iframe.contentDocument;
+    const printWin = iframe.contentWindow;
+    if (!printDoc || !printWin) {
+      toast.dismiss(toastId);
+      iframe.remove();
+      window.print();
+      return;
+    }
+
+    const safeTitle = docTitle.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const inlineStylesMarkup = Array.from(document.querySelectorAll('style'))
+      .map((s) => s.outerHTML)
       .join('\n');
+    const stylesheetLinks = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]'),
+    ) as HTMLLinkElement[];
 
     printDoc.open();
     printDoc.write(`<!doctype html>
@@ -1940,8 +1958,9 @@ export const NavodayaPaperGeneratorPage = () => {
 <head>
   <meta charset="utf-8" />
   <meta name="color-scheme" content="light" />
-  <title>${docTitle}</title>
-  ${styleLinks}
+  <title>${safeTitle}</title>
+  ${inlineStylesMarkup}
+  <meta id="qpg-print-style-anchor" />
   <style>
     @page { size: A4 portrait; margin: 10mm 0; }
     html, body {
@@ -1962,6 +1981,7 @@ export const NavodayaPaperGeneratorPage = () => {
       margin: 0 auto !important;
       box-shadow: none !important;
     }
+    .print\\:hidden { display: none !important; }
     .question-block { break-inside: avoid !important; page-break-inside: avoid !important; }
   </style>
 </head>
@@ -1969,18 +1989,127 @@ export const NavodayaPaperGeneratorPage = () => {
 </html>`);
     printDoc.close();
 
-    setTimeout(async () => {
-      if (printDoc.fonts) {
-        try {
-          await printDoc.fonts.ready;
-        } catch {
-          // ignore
-        }
+    const waitWithTimeout = (promise: Promise<unknown>, ms: number) =>
+      Promise.race([promise, new Promise<void>((resolve) => setTimeout(resolve, ms))]);
+
+    // Insert <link rel="stylesheet"> dynamically before override anchor so onload listeners cannot be missed
+    const anchorEl = printDoc.getElementById('qpg-print-style-anchor');
+    const pendingFallbackInjections: Array<() => void> = [];
+    const linkLoadPromises = stylesheetLinks.map(
+      (srcLink) =>
+        new Promise<void>((resolve) => {
+          const href = srcLink.href || srcLink.getAttribute('href');
+          if (!href) {
+            resolve();
+            return;
+          }
+          const clonedLink = printDoc.createElement('link');
+          clonedLink.rel = 'stylesheet';
+          if (srcLink.crossOrigin) clonedLink.crossOrigin = srcLink.crossOrigin;
+          if (srcLink.media) clonedLink.media = srcLink.media;
+
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          const injectFallbackIfMissing = () => {
+            if (!clonedLink.sheet) {
+              try {
+                if (srcLink.sheet?.cssRules) {
+                  const fallbackStyle = printDoc.createElement('style');
+                  fallbackStyle.textContent = Array.from(srcLink.sheet.cssRules)
+                    .map((r) => r.cssText)
+                    .join('\n');
+                  if (anchorEl && anchorEl.parentNode) {
+                    anchorEl.parentNode.insertBefore(fallbackStyle, anchorEl);
+                  } else {
+                    printDoc.head.appendChild(fallbackStyle);
+                  }
+                }
+              } catch {
+                // Cross-origin stylesheet cannot read cssRules; ignore
+              }
+            }
+          };
+          pendingFallbackInjections.push(injectFallbackIfMissing);
+
+          clonedLink.onload = finish;
+          clonedLink.onerror = () => {
+            injectFallbackIfMissing();
+            finish();
+          };
+          clonedLink.href = href;
+
+          if (anchorEl && anchorEl.parentNode) {
+            anchorEl.parentNode.insertBefore(clonedLink, anchorEl);
+          } else {
+            printDoc.head.appendChild(clonedLink);
+          }
+
+          if (clonedLink.sheet) {
+            finish();
+          }
+        }),
+    );
+
+    await waitWithTimeout(Promise.all(linkLoadPromises), 6000);
+    pendingFallbackInjections.forEach((fn) => fn());
+
+    // Wait for all images inside the paper (school logo + diagrams) to decode cleanly
+    const imgElements = Array.from(printDoc.querySelectorAll('img'));
+    const imgLoadPromises = imgElements.map(
+      (img) =>
+        new Promise<void>((resolve) => {
+          if (img.complete) {
+            if (typeof img.decode === 'function') {
+              img.decode().then(() => resolve()).catch(() => resolve());
+            } else {
+              resolve();
+            }
+            return;
+          }
+          const done = () => resolve();
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        }),
+    );
+    await waitWithTimeout(Promise.all(imgLoadPromises), 4000);
+
+    // Wait for web fonts (KaTeX, Schola, Telugu/Hindi) AFTER stylesheets finish loading
+    if (printDoc.fonts) {
+      try {
+        await waitWithTimeout(printDoc.fonts.ready, 3000);
+      } catch {
+        // ignore
       }
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-      setTimeout(() => iframe.remove(), 2500);
-    }, 500);
+    }
+
+    // Allow 2 animation frames for CSS layout and KaTeX equations to settle before printing
+    await waitWithTimeout(
+      new Promise<void>((resolve) => {
+        printWin.requestAnimationFrame(() => {
+          printWin.requestAnimationFrame(() => resolve());
+        });
+      }),
+      250,
+    );
+
+    toast.dismiss(toastId);
+
+    if (!iframe.isConnected) return;
+
+    const cleanupIframe = () => {
+      setTimeout(() => {
+        if (iframe.parentNode) iframe.remove();
+      }, 300);
+    };
+    printWin.addEventListener('afterprint', cleanupIframe, { once: true });
+    setTimeout(cleanupIframe, 60000);
+
+    printWin.focus();
+    printWin.print();
   };
 
   // Save / Update Paper

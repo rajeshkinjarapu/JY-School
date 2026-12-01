@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Question Paper Studio: Unstyled Print Preview Race Condition Fix (`NavodayaPaperGeneratorPage.tsx`) (December 01, 2026)
+- **సమస్య:** యూజర్ పంపిన స్క్రీన్‌షాట్ ప్రకారం కొన్నిసార్లు **Print A4** నొక్కినప్పుడు వెంటనే లోగో పెద్దగా, Edit/Delete బటన్లు & Page-Break లైన్ కనిపిస్తూ అన్‌స్టైల్డ్ ప్రివ్యూ వస్తోంది; కొద్దిసేపటి తర్వాత మళ్ళీ నొక్కితే సరిగ్గా వస్తోంది. కారణం: `handlePrintElement` లోని హిడెన్ `<iframe>` లో Tailwind `<link rel="stylesheet">` పూర్తిగా లోడ్ కాకముందే 500ms వద్ద `print()` ఫైర్ కావడం.
+- **చేసిన పరిష్కారం ([NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L1909-L2120)):**
+  1. ప్రింట్ క్లోన్ (`cloneEl`) నుండి అన్ని `.print:hidden` ఎలిమెంట్లను (Edit/Swap/Delete, +Type, Page-Break guides) ప్రింట్‌కు ముందే నేరుగా తొలగించాము.
+  2. `<link rel="stylesheet">` ఎలిమెంట్లను డైనమిక్‌గా `onload`/`onerror` లిజనర్లతో (`srcLink.sheet.cssRules` fallback సహా) జతచేసి, అన్ని స్టైల్‌షీట్లు + అన్ని `<img>` ఇమేజ్‌లు (`complete`/`decode`) + `fonts.ready` + 2 animation frames పూర్తిగా పూర్తయిన తర్వాత మాత్రమే `print()` ఓపెన్ అయ్యేలా అప్‌డేట్ చేశాము ([McqPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితం).
+
 ## చివరి సంభాషణ - Staff Attendance: Day-by-Day Missing Attendance Audit & Holiday Reason Logger (Screen + PDF) (December 01, 2026)
 - **యూజర్ అభ్యర్థన:** ఏ ఏ తేదీలలో అటెండెన్స్ వేయలేదో స్పష్టంగా తెలియాలి, అలాగే ఏదైనా రోజు సెలవు ఇస్తే ఎందుకు సెలవు ఇచ్చారో కారణం రాసి ప్రొఫెషనల్‌గా చూపాలి.
 - **చేసిన పూర్తి మార్పులు ([TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx), `/api/events` ఇంటిగ్రేషన్):**

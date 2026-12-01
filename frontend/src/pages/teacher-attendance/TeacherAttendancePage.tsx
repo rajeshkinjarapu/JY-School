@@ -8,7 +8,7 @@ import {
   CalendarCheck, CheckCircle2, XCircle, AlertCircle,
   ChevronLeft, ChevronRight, Save, UserCheck, FileText,
   Search, CheckCheck, Users, Calendar, CalendarDays,
-  X, Download, Award, Plus, Edit2, Trash2, Sun
+  X, Download, Award
 } from 'lucide-react';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { toast } from 'react-hot-toast';
@@ -42,10 +42,10 @@ const STATUS_OPTIONS = [
 ];
 
 const STATUS_COLORS: Record<string, { bg: string; text: string; border: string; icon: React.ElementType }> = {
-  PRESENT:  { bg: 'bg-[#DCFCE7]', text: 'text-[#15803D]', border: 'border-[#BBF7D0]', icon: CheckCircle2 },
-  ABSENT:   { bg: 'bg-rose-50',   text: 'text-rose-700',  border: 'border-rose-200',  icon: XCircle },
-  LEAVE:    { bg: 'bg-[#FFF6E5]', text: 'text-[#B45309]', border: 'border-[#FAD79B]', icon: AlertCircle },
-  HALF_DAY: { bg: 'bg-sky-50',    text: 'text-sky-700',   border: 'border-sky-200',   icon: CalendarCheck },
+  PRESENT: { bg: 'bg-[#DCFCE7]', text: 'text-[#15803D]', border: 'border-[#BBF7D0]', icon: CheckCircle2 },
+  ABSENT: { bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200', icon: XCircle },
+  LEAVE: { bg: 'bg-[#FFF6E5]', text: 'text-[#B45309]', border: 'border-[#FAD79B]', icon: AlertCircle },
+  HALF_DAY: { bg: 'bg-sky-50', text: 'text-sky-700', border: 'border-sky-200', icon: CalendarCheck },
 };
 
 const formatLocalYMD = (d: Date): string =>
@@ -96,16 +96,6 @@ export const TeacherAttendancePage: React.FC = () => {
     name: 'SRI VENKATESWARA JY HIGH SCHOOL',
     address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist.',
   });
-  const [holidays, setHolidays] = useState<any[]>([]);
-  const [savingHoliday, setSavingHoliday] = useState(false);
-  const [holidayModal, setHolidayModal] = useState<{
-    id?: string;
-    startDate: string;
-    endDate: string;
-    title: string;
-    category: string;
-    note: string;
-  } | null>(null);
 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [records, setRecords] = useState<AttRecord[]>([]);
@@ -125,15 +115,6 @@ export const TeacherAttendancePage: React.FC = () => {
       setTeachers(extractArray<Teacher>(res));
     } catch (err) {
       console.error(err);
-    }
-  };
-
-  const fetchHolidays = async () => {
-    try {
-      const res: any = await api.get('/api/events');
-      setHolidays(extractArray(res));
-    } catch {
-      // ignore fallback cleanly
     }
   };
 
@@ -214,7 +195,6 @@ export const TeacherAttendancePage: React.FC = () => {
     if (isAdmin) {
       fetchTeachers();
       fetchRecordedMonths();
-      fetchHolidays();
       api
         .get('/api/settings')
         .then((res: any) => {
@@ -226,7 +206,7 @@ export const TeacherAttendancePage: React.FC = () => {
             }));
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [isAdmin]);
 
@@ -350,187 +330,12 @@ export const TeacherAttendancePage: React.FC = () => {
     return {
       rows,
       totalMarkedDays,
-      markedYmdSet: markedDatesSet,
       totalPresentMarks,
       totalAbsentMarks,
       totalLeaveMarks,
       avgRate,
     };
   }, [teachers, records, selectedYear, selectedMonth, daysInMonth, reportScope]);
-
-  // Expand declared holidays from /api/events into YYYY-MM-DD lookup
-  const holidayByYmd = useMemo(() => {
-    const map: Record<
-      string,
-      { id: string; title: string; category: string; note: string; startDate: string; endDate: string }
-    > = {};
-    holidays.forEach((ev: any) => {
-      const startYmd = getRecordYMD(ev.startDate);
-      const endYmd = ev.endDate ? getRecordYMD(ev.endDate) : startYmd;
-      if (!startYmd) return;
-
-      const rolesStr = String(ev.targetRoles || '');
-      const isStaffApplicable =
-        !rolesStr || rolesStr.includes('TEACHER') || rolesStr.includes('ALL');
-      if (!isStaffApplicable) return;
-
-      const desc = String(ev.description || '');
-      let category = 'HOLIDAY';
-      let note = desc;
-      if (desc.startsWith('HOLIDAY:')) {
-        const parts = desc.split(' - ');
-        category = parts[0].replace('HOLIDAY:', '').trim() || 'HOLIDAY';
-        note = parts.slice(1).join(' - ').trim();
-      }
-
-      const [sy, sm, sd] = startYmd.split('-').map(Number);
-      const [ey, em, ed] = endYmd.split('-').map(Number);
-      if (!sy || !sm || !sd || !ey || !em || !ed) return;
-
-      const cur = new Date(sy, sm - 1, sd);
-      const endDt = new Date(ey, em - 1, ed);
-      let safety = 0;
-      while (cur <= endDt && safety < 90) {
-        const key = formatLocalYMD(cur);
-        map[key] = {
-          id: ev.id,
-          title: ev.title,
-          category,
-          note,
-          startDate: startYmd,
-          endDate: endYmd,
-        };
-        cur.setDate(cur.getDate() + 1);
-        safety++;
-      }
-    });
-    return map;
-  }, [holidays]);
-
-  // Month Day-by-Day Audit: separates Marked Days vs Declared Holidays (with Reason) vs Unmarked Working Days vs Sundays
-  const monthDayAudit = useMemo(() => {
-    const todayYmd = formatLocalYMD(new Date());
-    const dayItems = monthDayMeta.map((m) => {
-      const holiday = holidayByYmd[m.ymd] || null;
-      const isMarked = monthlyMatrix.markedYmdSet.has(m.ymd);
-      const isFuture = m.ymd > todayYmd;
-
-      let state: 'MARKED' | 'HOLIDAY' | 'SUNDAY' | 'UNMARKED' | 'UPCOMING' = 'UPCOMING';
-      if (isMarked) {
-        state = 'MARKED';
-      } else if (holiday) {
-        state = 'HOLIDAY';
-      } else if (m.isSunday) {
-        state = 'SUNDAY';
-      } else if (!isFuture) {
-        state = 'UNMARKED';
-      }
-      return { ...m, holiday, isMarked, isFuture, state };
-    });
-
-    const markedDays = dayItems.filter((d) => d.state === 'MARKED');
-    const holidayDays = dayItems.filter((d) => d.state === 'HOLIDAY');
-    const unmarkedDays = dayItems.filter((d) => d.state === 'UNMARKED');
-    const sundayDays = dayItems.filter((d) => d.state === 'SUNDAY');
-
-    const uniqueHolidaysMap = new Map<
-      string,
-      { id: string; title: string; category: string; note: string; startDate: string; endDate: string; dayLabels: string[] }
-    >();
-    holidayDays.forEach((d) => {
-      if (!d.holiday) return;
-      const existing = uniqueHolidaysMap.get(d.holiday.id);
-      const shortLabel = `${d.day} ${MONTHS[selectedMonth].slice(0, 3)}`;
-      if (existing) {
-        existing.dayLabels.push(shortLabel);
-      } else {
-        uniqueHolidaysMap.set(d.holiday.id, {
-          ...d.holiday,
-          dayLabels: [shortLabel],
-        });
-      }
-    });
-
-    return {
-      dayItems,
-      markedDays,
-      holidayDays,
-      unmarkedDays,
-      sundayDays,
-      uniqueMonthHolidays: Array.from(uniqueHolidaysMap.values()),
-    };
-  }, [monthDayMeta, holidayByYmd, monthlyMatrix.markedYmdSet, selectedMonth]);
-
-  const openHolidayModal = (ymd: string) => {
-    const existing = holidayByYmd[ymd];
-    if (existing) {
-      setHolidayModal({
-        id: existing.id,
-        startDate: existing.startDate,
-        endDate: existing.endDate,
-        title: existing.title,
-        category: existing.category || 'HOLIDAY',
-        note: existing.note || '',
-      });
-    } else {
-      setHolidayModal({
-        startDate: ymd,
-        endDate: ymd,
-        title: '',
-        category: 'FESTIVAL',
-        note: '',
-      });
-    }
-  };
-
-  const handleSaveHolidayReason = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!holidayModal) return;
-    if (!holidayModal.title.trim()) {
-      toast.error('Please enter the holiday reason (e.g. Festival, Heavy Rain, Local Holiday)');
-      return;
-    }
-    setSavingHoliday(true);
-    const toastId = toast.loading(holidayModal.id ? 'Updating holiday reason...' : 'Saving holiday reason...');
-    try {
-      const fullDescription = `HOLIDAY:${holidayModal.category}${
-        holidayModal.note.trim() ? ` - ${holidayModal.note.trim()}` : ''
-      }`;
-      const payload = {
-        title: holidayModal.title.trim(),
-        description: fullDescription,
-        startDate: holidayModal.startDate,
-        endDate: holidayModal.endDate || holidayModal.startDate,
-        allDay: true,
-        targetRoles: ['STUDENT', 'TEACHER'],
-      };
-      if (holidayModal.id) {
-        await api.put(`/api/events/${holidayModal.id}`, payload);
-        toast.success('Holiday reason updated!', { id: toastId });
-      } else {
-        await api.post('/api/events', payload);
-        toast.success('Holiday marked with reason!', { id: toastId });
-      }
-      setHolidayModal(null);
-      await fetchHolidays();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to save holiday reason', { id: toastId });
-    } finally {
-      setSavingHoliday(false);
-    }
-  };
-
-  const handleDeleteHolidayReason = async (id: string, title: string) => {
-    if (!window.confirm(`Remove declared holiday "${title}"?`)) return;
-    const toastId = toast.loading('Removing holiday...');
-    try {
-      await api.delete(`/api/events/${id}`);
-      toast.success('Holiday removed', { id: toastId });
-      await fetchHolidays();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to delete holiday', { id: toastId });
-    }
-  };
 
   const filteredMonthlyRows = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -803,86 +608,6 @@ export const TeacherAttendancePage: React.FC = () => {
         },
       });
 
-      // Day Audit Section in Monthly Summary PDF (Unmarked Dates + Holiday Reasons)
-      if (reportScope === 'month') {
-        const lastY = (doc as any).lastAutoTable?.finalY || 120;
-        const pageH = doc.internal.pageSize.getHeight();
-        let auditY = lastY + 8;
-        if (auditY > pageH - 52) {
-          doc.addPage();
-          auditY = 16;
-        }
-
-        doc.setFontSize(9.5);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(91, 33, 182);
-        doc.text(`MONTH DAY AUDIT & HOLIDAY REASONS (${monthName} ${selectedYear})`, marginX, auditY);
-
-        auditY += 4.5;
-        doc.setFontSize(7.8);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(51, 65, 85);
-        doc.text(
-          `Working Days Marked: ${monthDayAudit.markedDays.length}   |   Sundays: ${monthDayAudit.sundayDays.length}   |   Declared Holidays: ${monthDayAudit.holidayDays.length}   |   Not Marked: ${monthDayAudit.unmarkedDays.length}`,
-          marginX,
-          auditY
-        );
-
-        auditY += 4.5;
-        const unmarkedText =
-          monthDayAudit.unmarkedDays.length > 0
-            ? monthDayAudit.unmarkedDays
-                .map((d) => `${String(d.day).padStart(2, '0')} ${MONTHS[selectedMonth].slice(0, 3)} (${d.weekdayShort})`)
-                .join(', ')
-            : 'None — All working days in this month have attendance recorded.';
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(monthDayAudit.unmarkedDays.length > 0 ? 220 : 5, monthDayAudit.unmarkedDays.length > 0 ? 38 : 150, monthDayAudit.unmarkedDays.length > 0 ? 38 : 105);
-        const splitUnmarked = doc.splitTextToSize(`Attendance Not Marked Dates: ${unmarkedText}`, pageWidth - marginX * 2);
-        doc.text(splitUnmarked, marginX, auditY);
-        auditY += splitUnmarked.length * 3.8 + 2.5;
-
-        if (monthDayAudit.uniqueMonthHolidays.length > 0) {
-          const holBody = monthDayAudit.uniqueMonthHolidays.map((h, i) => [
-            String(i + 1),
-            h.dayLabels.join(', '),
-            h.title,
-            h.category,
-            h.note || '-',
-          ]);
-          autoTable(doc, {
-            head: [['#', 'Date(s)', 'Holiday Reason / Occasion', 'Category', 'Details / Remarks']],
-            body: holBody,
-            startY: auditY,
-            theme: 'grid',
-            margin: { left: marginX, right: marginX, bottom: 20 },
-            styles: {
-              font: 'helvetica',
-              fontSize: 8,
-              cellPadding: { top: 2, bottom: 2, left: 2, right: 2 },
-              lineColor: [253, 230, 138],
-              lineWidth: 0.2,
-              textColor: [51, 65, 85],
-            },
-            headStyles: {
-              fillColor: [180, 83, 9],
-              textColor: [255, 255, 255],
-              fontStyle: 'bold',
-              fontSize: 7.8,
-            },
-            alternateRowStyles: {
-              fillColor: [255, 251, 235],
-            },
-            columnStyles: {
-              0: { cellWidth: 10, halign: 'center', fontStyle: 'bold' },
-              1: { cellWidth: 38, halign: 'left', fontStyle: 'bold' },
-              2: { cellWidth: 55, halign: 'left', fontStyle: 'bold', textColor: [146, 64, 14] },
-              3: { cellWidth: 28, halign: 'center' },
-              4: { cellWidth: 55, halign: 'left' },
-            },
-          });
-        }
-      }
-
       const saveSuffix =
         reportScope === 'all' ? 'Overall_Till_Date' : `${MONTHS[selectedMonth]}_${selectedYear}`;
       doc.save(`JY_School_Staff_Attendance_Summary_${saveSuffix}.pdf`);
@@ -996,7 +721,7 @@ export const TeacherAttendancePage: React.FC = () => {
         columnStyles[3 + idx] = { cellWidth: dayColWidth, halign: 'center' };
       });
       const sumStart = 3 + monthDayMeta.length;
-      columnStyles[sumStart]     = { cellWidth: 7.5, halign: 'center', fontStyle: 'bold', textColor: [5, 150, 105] };
+      columnStyles[sumStart] = { cellWidth: 7.5, halign: 'center', fontStyle: 'bold', textColor: [5, 150, 105] };
       columnStyles[sumStart + 1] = { cellWidth: 7.5, halign: 'center', fontStyle: 'bold', textColor: [220, 38, 38] };
       columnStyles[sumStart + 2] = { cellWidth: 7.5, halign: 'center', fontStyle: 'bold', textColor: [217, 119, 6] };
       columnStyles[sumStart + 3] = { cellWidth: 7.5, halign: 'center', fontStyle: 'bold', textColor: [2, 132, 199] };
@@ -1216,22 +941,20 @@ export const TeacherAttendancePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAdminViewTab('daily')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
-                        adminViewTab === 'daily'
-                          ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${adminViewTab === 'daily'
+                        ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                        }`}
                     >
                       Daily Attendance
                     </button>
                     <button
                       type="button"
                       onClick={() => setAdminViewTab('monthly')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
-                        adminViewTab === 'monthly'
-                          ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${adminViewTab === 'monthly'
+                        ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                        }`}
                     >
                       Monthly Report ({MONTHS[selectedMonth].slice(0, 3)})
                     </button>
@@ -1269,9 +992,8 @@ export const TeacherAttendancePage: React.FC = () => {
                           key={chip.key}
                           type="button"
                           onClick={() => setStatusFilter(chip.key)}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all shrink-0 cursor-pointer ${
-                            statusFilter === chip.key ? `${chip.active} border-transparent shadow-xs` : chip.idle
-                          }`}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all shrink-0 cursor-pointer ${statusFilter === chip.key ? `${chip.active} border-transparent shadow-xs` : chip.idle
+                            }`}
                         >
                           {chip.label}
                         </button>
@@ -1280,36 +1002,25 @@ export const TeacherAttendancePage: React.FC = () => {
                   )}
 
                   {adminViewTab === 'daily' && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="flex items-center gap-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800">
-                        <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-                        <input
-                          type="date"
-                          value={selectedDate}
-                          max={formatLocalYMD(today)}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setSelectedDate(val);
-                            if (val) {
-                              const [y, m] = val.split('-').map(Number);
-                              if (y && m) {
-                                setSelectedYear(y);
-                                setSelectedMonth(m - 1);
-                              }
+                    <div className="flex items-center gap-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800">
+                      <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                      <input
+                        type="date"
+                        value={selectedDate}
+                        max={formatLocalYMD(today)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSelectedDate(val);
+                          if (val) {
+                            const [y, m] = val.split('-').map(Number);
+                            if (y && m) {
+                              setSelectedYear(y);
+                              setSelectedMonth(m - 1);
                             }
-                          }}
-                          className="bg-transparent border-none text-slate-800 text-xs font-bold focus:outline-none cursor-pointer"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => openHolidayModal(selectedDate)}
-                        className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition-all"
-                        title="Declare or edit holiday reason for the selected date"
-                      >
-                        <Sun className="w-3.5 h-3.5 text-amber-600" />
-                        <span>{holidayByYmd[selectedDate] ? 'Edit Holiday Reason' : 'Mark Holiday'}</span>
-                      </button>
+                          }
+                        }}
+                        className="bg-transparent border-none text-slate-800 text-xs font-bold focus:outline-none cursor-pointer"
+                      />
                     </div>
                   )}
 
@@ -1318,11 +1029,10 @@ export const TeacherAttendancePage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setReportScope('month')}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
-                          reportScope === 'month'
-                            ? 'bg-white text-[#5B21B6] shadow-2xs border border-indigo-100'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${reportScope === 'month'
+                          ? 'bg-white text-[#5B21B6] shadow-2xs border border-indigo-100'
+                          : 'text-slate-600 hover:text-slate-900'
+                          }`}
                       >
                         This Month
                       </button>
@@ -1332,11 +1042,10 @@ export const TeacherAttendancePage: React.FC = () => {
                           setReportScope('all');
                           setMonthlyDisplayMode('summary');
                         }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
-                          reportScope === 'all'
-                            ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${reportScope === 'all'
+                          ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                          }`}
                       >
                         Overall (Till Date)
                       </button>
@@ -1432,53 +1141,6 @@ export const TeacherAttendancePage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Declared Holiday Banner on Selected Date */}
-                  {holidayByYmd[selectedDate] && (
-                    <div className="px-5 py-3 bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7]/70 border-b border-amber-200 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-7 h-7 rounded-lg bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700 shrink-0">
-                          <Sun className="w-4 h-4" />
-                        </span>
-                        <div>
-                          <p className="text-xs font-black text-amber-900">
-                            Declared Holiday: {holidayByYmd[selectedDate].title}{' '}
-                            <span className="ml-1 px-2 py-0.5 rounded-full bg-white/90 border border-amber-200 text-[10px] font-extrabold text-amber-700 uppercase">
-                              {holidayByYmd[selectedDate].category}
-                            </span>
-                          </p>
-                          {holidayByYmd[selectedDate].note && (
-                            <p className="text-[11px] font-semibold text-amber-800">
-                              Reason / Notes: {holidayByYmd[selectedDate].note}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openHolidayModal(selectedDate)}
-                          className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Edit2 className="w-3 h-3" />
-                          <span>Edit Reason</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleDeleteHolidayReason(
-                              holidayByYmd[selectedDate].id,
-                              holidayByYmd[selectedDate].title
-                            )
-                          }
-                          className="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          <span>Remove</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
                   {filteredTeachers.length === 0 ? (
                     <div className="p-16 text-center text-slate-400">
                       <Users className="w-12 h-12 mx-auto stroke-1 mb-3 text-slate-300" />
@@ -1556,17 +1218,16 @@ export const TeacherAttendancePage: React.FC = () => {
                                           key={opt.key}
                                           type="button"
                                           onClick={() => handleSetStatus(t.id, opt.key)}
-                                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                                            isSelected
-                                              ? opt.color === 'emerald'
-                                                ? 'bg-emerald-600 text-white shadow-xs'
-                                                : opt.color === 'rose'
-                                                  ? 'bg-rose-600 text-white shadow-xs'
-                                                  : opt.color === 'amber'
-                                                    ? 'bg-amber-600 text-white shadow-xs'
-                                                    : 'bg-sky-600 text-white shadow-xs'
-                                              : 'text-slate-600 hover:text-slate-900 hover:bg-white/90'
-                                          }`}
+                                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${isSelected
+                                            ? opt.color === 'emerald'
+                                              ? 'bg-emerald-600 text-white shadow-xs'
+                                              : opt.color === 'rose'
+                                                ? 'bg-rose-600 text-white shadow-xs'
+                                                : opt.color === 'amber'
+                                                  ? 'bg-amber-600 text-white shadow-xs'
+                                                  : 'bg-sky-600 text-white shadow-xs'
+                                            : 'text-slate-600 hover:text-slate-900 hover:bg-white/90'
+                                            }`}
                                         >
                                           <span>{opt.short}</span>
                                           <span className="hidden sm:inline font-bold text-[11px]">{opt.label}</span>
@@ -1592,221 +1253,8 @@ export const TeacherAttendancePage: React.FC = () => {
                   )}
                 </div>
               ) : (
-                /* ── TAB 2: ALL TEACHERS MONTHLY REPORT (DAY AUDIT + SUMMARY TABLE + 31-DAY MATRIX) ── */
-                <div className="space-y-5">
-                  {reportScope === 'month' && (
-                    <div className="bg-white border border-[#DDD7F3] rounded-[20px] overflow-hidden shadow-[0_12px_32px_-6px_rgba(91,33,182,0.08)]">
-                      <div className="px-5 py-3.5 border-b border-indigo-100/80 bg-[#FAF9FF] flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          <CalendarDays className="w-4 h-4 text-[#5B21B6]" />
-                          <h3 className="text-xs font-black uppercase tracking-wider text-[#1E1B4B]">
-                            Day-by-Day Attendance Audit &amp; Holiday Reasons &bull; {MONTHS[selectedMonth]} {selectedYear}
-                          </h3>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2.5 py-1 rounded-full bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D] text-[10.5px] font-extrabold">
-                            Marked: {monthDayAudit.markedDays.length}
-                          </span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#FFF6E5] border border-[#FAD79B] text-[#B45309] text-[10.5px] font-extrabold">
-                            Holidays: {monthDayAudit.holidayDays.length}
-                          </span>
-                          <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10.5px] font-extrabold">
-                            Sundays: {monthDayAudit.sundayDays.length}
-                          </span>
-                          <span className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10.5px] font-extrabold">
-                            Not Marked: {monthDayAudit.unmarkedDays.length}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => openHolidayModal(`${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-01`)}
-                            className="px-3 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-2xs cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>Declare Holiday &amp; Reason</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="p-4 sm:p-5 space-y-4">
-                        {/* Visual 1..30/31 Interactive Day Grid */}
-                        <div className="grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-1.5">
-                          {monthDayAudit.dayItems.map((d) => {
-                            const badgeClasses =
-                              d.state === 'MARKED'
-                                ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46] hover:bg-[#D1FAE5]'
-                                : d.state === 'HOLIDAY'
-                                  ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E] hover:bg-[#FEF3C7]'
-                                  : d.state === 'UNMARKED'
-                                    ? 'bg-[#FFF1F2] border-[#FECDD3] text-[#BE123C] hover:bg-[#FFE4E6]'
-                                    : d.state === 'SUNDAY'
-                                      ? 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
-                                      : 'bg-slate-50/50 border-slate-100 text-slate-400 hover:bg-slate-100/70';
-
-                            const stateLabel =
-                              d.state === 'MARKED'
-                                ? 'Marked'
-                                : d.state === 'HOLIDAY'
-                                  ? 'Holiday'
-                                  : d.state === 'UNMARKED'
-                                    ? 'Missed'
-                                    : d.state === 'SUNDAY'
-                                      ? 'Sun'
-                                      : 'Soon';
-
-                            return (
-                              <button
-                                key={d.day}
-                                type="button"
-                                onClick={() => {
-                                  if (d.state === 'UNMARKED' || d.state === 'HOLIDAY') {
-                                    openHolidayModal(d.ymd);
-                                  } else {
-                                    setSelectedDate(d.ymd);
-                                    setAdminViewTab('daily');
-                                  }
-                                }}
-                                title={
-                                  d.holiday
-                                    ? `${d.ymd} (${d.weekdayShort}) — Holiday: ${d.holiday.title}${d.holiday.note ? ` (${d.holiday.note})` : ''}`
-                                    : `${d.ymd} (${d.weekdayShort}) — ${stateLabel}. Click to ${
-                                        d.state === 'UNMARKED' ? 'add Holiday Reason or mark' : 'open Daily Register'
-                                      }`
-                                }
-                                className={`rounded-xl border px-1.5 py-1.5 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${badgeClasses}`}
-                              >
-                                <span className="text-[11px] font-black leading-none">{d.day}</span>
-                                <span className="text-[8.5px] font-bold uppercase opacity-75 mt-0.5 leading-none">
-                                  {d.weekdayShort}
-                                </span>
-                                <span className="text-[8px] font-extrabold mt-1 leading-none truncate max-w-full">
-                                  {d.holiday ? d.holiday.title.slice(0, 7) : stateLabel}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {/* Unmarked Dates & Holiday Reasons Split Panels */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                          {/* Unmarked Working Dates */}
-                          <div className="rounded-2xl border border-rose-200/80 bg-[#FFFBFB] overflow-hidden">
-                            <div className="px-4 py-2.5 bg-rose-50/80 border-b border-rose-200/70 flex items-center justify-between">
-                              <span className="text-[11px] font-black uppercase tracking-wider text-rose-800 flex items-center gap-1.5">
-                                <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
-                                Attendance Not Marked Dates ({monthDayAudit.unmarkedDays.length})
-                              </span>
-                            </div>
-                            {monthDayAudit.unmarkedDays.length === 0 ? (
-                              <div className="p-4 text-xs font-bold text-emerald-700 flex items-center gap-2 bg-emerald-50/40">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                                <span>All working days so far in {MONTHS[selectedMonth]} are marked or declared as holidays!</span>
-                              </div>
-                            ) : (
-                              <div className="divide-y divide-rose-100 max-h-[210px] overflow-y-auto">
-                                {monthDayAudit.unmarkedDays.map((d) => {
-                                  const datePretty = new Date(`${d.ymd}T00:00:00`).toLocaleDateString('en-IN', {
-                                    day: '2-digit',
-                                    month: 'short',
-                                    weekday: 'short',
-                                  });
-                                  return (
-                                    <div key={d.ymd} className="px-4 py-2 flex items-center justify-between gap-2 hover:bg-rose-50/40">
-                                      <div className="flex items-center gap-2">
-                                        <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-                                        <span className="text-xs font-extrabold text-slate-800">{datePretty}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1.5 shrink-0">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setSelectedDate(d.ymd);
-                                            setAdminViewTab('daily');
-                                          }}
-                                          className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-extrabold cursor-pointer transition-all"
-                                        >
-                                          Mark Attendance
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => openHolidayModal(d.ymd)}
-                                          className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10.5px] font-extrabold cursor-pointer transition-all"
-                                        >
-                                          + Holiday Reason
-                                        </button>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Declared Holidays & Reasons */}
-                          <div className="rounded-2xl border border-amber-200/80 bg-[#FFFDF7] overflow-hidden">
-                            <div className="px-4 py-2.5 bg-amber-50/80 border-b border-amber-200/70 flex items-center justify-between">
-                              <span className="text-[11px] font-black uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-                                <Sun className="w-3.5 h-3.5 text-amber-600" />
-                                Holidays &amp; Reasons ({monthDayAudit.uniqueMonthHolidays.length})
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => openHolidayModal(`${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-01`)}
-                                className="text-[10.5px] font-extrabold text-amber-800 hover:underline cursor-pointer"
-                              >
-                                + Add New
-                              </button>
-                            </div>
-                            {monthDayAudit.uniqueMonthHolidays.length === 0 ? (
-                              <div className="p-4 text-xs font-semibold text-slate-500">
-                                No holidays declared in {MONTHS[selectedMonth]} {selectedYear}. Click &ldquo;+ Declare Holiday &amp; Reason&rdquo; if any working day was a holiday.
-                              </div>
-                            ) : (
-                              <div className="divide-y divide-amber-100 max-h-[210px] overflow-y-auto">
-                                {monthDayAudit.uniqueMonthHolidays.map((h) => (
-                                  <div key={h.id} className="px-4 py-2.5 flex items-start justify-between gap-2 hover:bg-amber-50/40">
-                                    <div className="min-w-0">
-                                      <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-black">
-                                          {h.dayLabels.join(', ')}
-                                        </span>
-                                        <span className="text-xs font-black text-slate-900 truncate">{h.title}</span>
-                                        <span className="px-1.5 py-0.5 rounded bg-white border border-amber-200 text-[9.5px] font-bold text-amber-700 uppercase">
-                                          {h.category}
-                                        </span>
-                                      </div>
-                                      {h.note && (
-                                        <p className="text-[11px] font-medium text-slate-600 mt-0.5">{h.note}</p>
-                                      )}
-                                    </div>
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      <button
-                                        type="button"
-                                        onClick={() => openHolidayModal(h.startDate)}
-                                        className="p-1.5 rounded-lg hover:bg-amber-100 text-amber-700 cursor-pointer"
-                                        title="Edit Holiday Reason"
-                                      >
-                                        <Edit2 className="w-3.5 h-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleDeleteHolidayReason(h.id, h.title)}
-                                        className="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 cursor-pointer"
-                                        title="Delete Holiday"
-                                      >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                      </button>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="bg-white border border-[#DDD7F3] rounded-[20px] overflow-hidden shadow-[0_12px_32px_-6px_rgba(91,33,182,0.10)]">
+                /* ── TAB 2: ALL TEACHERS MONTHLY REPORT (SUMMARY TABLE + 31-DAY MATRIX) ── */
+                <div className="bg-white border border-[#DDD7F3] rounded-[20px] overflow-hidden shadow-[0_12px_32px_-6px_rgba(91,33,182,0.10)]">
                   <div className="px-5 py-3.5 border-b border-indigo-100/80 bg-[#FAF9FF] flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <Award className="w-4 h-4 text-[#5B21B6]" />
@@ -1826,7 +1274,6 @@ export const TeacherAttendancePage: React.FC = () => {
                           <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-700">A = Absent</span>
                           <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800">L = Leave</span>
                           <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-700">H = Half Day</span>
-                          <span className="px-2 py-0.5 rounded bg-orange-100 text-orange-800">HL = Holiday</span>
                           <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-500">S = Sunday</span>
                         </div>
                       )}
@@ -1836,22 +1283,20 @@ export const TeacherAttendancePage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setMonthlyDisplayMode('summary')}
-                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
-                              monthlyDisplayMode === 'summary'
-                                ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-2xs'
-                                : 'text-slate-600 hover:text-indigo-700'
-                            }`}
+                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${monthlyDisplayMode === 'summary'
+                              ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-2xs'
+                              : 'text-slate-600 hover:text-indigo-700'
+                              }`}
                           >
                             Summary Table
                           </button>
                           <button
                             type="button"
                             onClick={() => setMonthlyDisplayMode('matrix')}
-                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
-                              monthlyDisplayMode === 'matrix'
-                                ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-2xs'
-                                : 'text-slate-600 hover:text-indigo-700'
-                            }`}
+                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${monthlyDisplayMode === 'matrix'
+                              ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-2xs'
+                              : 'text-slate-600 hover:text-indigo-700'
+                              }`}
                           >
                             31-Day Matrix
                           </button>
@@ -1988,13 +1433,12 @@ export const TeacherAttendancePage: React.FC = () => {
                                   </td>
                                   <td className={`py-3 px-4 text-center ${rowBorderBottom}`}>
                                     <span
-                                      className={`inline-flex items-center justify-center min-w-[54px] px-2.5 py-1 rounded-full text-[11px] font-black border ${
-                                        row.pct >= 85
-                                          ? 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]'
-                                          : row.pct >= 70
-                                            ? 'bg-[#FFF6E5] text-[#B45309] border-[#FAD79B]'
-                                            : 'bg-rose-50 text-rose-700 border-rose-200'
-                                      }`}
+                                      className={`inline-flex items-center justify-center min-w-[54px] px-2.5 py-1 rounded-full text-[11px] font-black border ${row.pct >= 85
+                                        ? 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]'
+                                        : row.pct >= 70
+                                          ? 'bg-[#FFF6E5] text-[#B45309] border-[#FAD79B]'
+                                          : 'bg-rose-50 text-rose-700 border-rose-200'
+                                        }`}
                                     >
                                       {row.pct}%
                                     </span>
@@ -2020,9 +1464,9 @@ export const TeacherAttendancePage: React.FC = () => {
                               <td className="py-3 px-4 text-center text-[#5B21B6]">
                                 {filteredMonthlyRows.length > 0 && monthlyMatrix.totalMarkedDays > 0
                                   ? Math.round(
-                                      filteredMonthlyRows.reduce((s, r) => s + r.pct, 0) /
-                                        filteredMonthlyRows.length
-                                    )
+                                    filteredMonthlyRows.reduce((s, r) => s + r.pct, 0) /
+                                    filteredMonthlyRows.length
+                                  )
                                   : 0}
                                 %
                               </td>
@@ -2047,9 +1491,8 @@ export const TeacherAttendancePage: React.FC = () => {
                                   setAdminViewTab('daily');
                                 }}
                                 title={`Click to mark/edit ${m.ymd}`}
-                                className={`py-2 px-1 text-center border-r border-white/15 min-w-[26px] cursor-pointer hover:bg-white/15 !text-white ${
-                                  m.isSunday ? 'bg-white/15' : ''
-                                }`}
+                                className={`py-2 px-1 text-center border-r border-white/15 min-w-[26px] cursor-pointer hover:bg-white/15 !text-white ${m.isSunday ? 'bg-black/15' : ''
+                                  }`}
                               >
                                 <div className="leading-tight">{m.day}</div>
                                 <div className="text-[8px] font-bold opacity-80">{m.weekdayShort}</div>
@@ -2080,13 +1523,8 @@ export const TeacherAttendancePage: React.FC = () => {
                                 </td>
                                 {monthDayMeta.map((m) => {
                                   const st = row.daysMap[m.day];
-                                  const hol = holidayByYmd[m.ymd];
-                                  let code = hol ? 'HL' : m.isSunday ? 'S' : '·';
-                                  let cellCls = hol
-                                    ? 'bg-orange-50 text-orange-700 font-extrabold'
-                                    : m.isSunday
-                                      ? 'bg-slate-50 text-slate-400'
-                                      : 'text-slate-300';
+                                  let code = m.isSunday ? 'S' : '·';
+                                  let cellCls = m.isSunday ? 'bg-slate-50 text-slate-400' : 'text-slate-300';
                                   if (st === 'PRESENT' || st === 'LATE') {
                                     code = 'P';
                                     cellCls = 'text-emerald-700 font-black bg-emerald-50/50';
@@ -2107,11 +1545,7 @@ export const TeacherAttendancePage: React.FC = () => {
                                         setSelectedDate(m.ymd);
                                         setAdminViewTab('daily');
                                       }}
-                                      title={
-                                        hol && !st
-                                          ? `${m.ymd} — Holiday: ${hol.title}${hol.note ? ` (${hol.note})` : ''}`
-                                          : `${row.teacher.user.name} (${m.ymd}): ${st || 'Not marked'}`
-                                      }
+                                      title={`${row.teacher.user.name} (${m.ymd}): ${st || 'Not marked'}`}
                                       className={`py-2 px-1 text-center border-r border-[#EAE7F6] cursor-pointer hover:ring-1 hover:ring-inset hover:ring-indigo-400 ${cellCls} ${rowBorderBottom}`}
                                     >
                                       {code}
@@ -2132,170 +1566,6 @@ export const TeacherAttendancePage: React.FC = () => {
                       </table>
                     </div>
                   )}
-                  </div>
-                </div>
-              )}
-
-              {/* ── DECLARE / EDIT HOLIDAY REASON MODAL (LIGHT THEME) ── */}
-              {holidayModal && (
-                <div className="fixed inset-0 z-[200] bg-slate-500/25 backdrop-blur-xs flex items-center justify-center p-4">
-                  <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-lg shadow-2xl overflow-hidden">
-                    <div className="px-5 py-4 bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7]/60 border-b border-amber-200 flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-8 h-8 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700">
-                          <Sun className="w-4 h-4" />
-                        </span>
-                        <div>
-                          <h3 className="text-sm font-black text-slate-900">
-                            {holidayModal.id ? 'Edit Holiday Reason' : 'Declare Holiday & Reason'}
-                          </h3>
-                          <p className="text-[11px] font-semibold text-amber-800">
-                            Record why attendance was not taken on this date
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setHolidayModal(null)}
-                        className="p-1.5 rounded-full hover:bg-amber-100 text-slate-500 cursor-pointer"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    <form onSubmit={handleSaveHolidayReason} className="p-5 space-y-4">
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                          Quick Reason Presets
-                        </label>
-                        <div className="flex flex-wrap gap-1.5">
-                          {[
-                            { title: 'Second Saturday Holiday', cat: 'PUBLIC' },
-                            { title: 'Festival Holiday', cat: 'FESTIVAL' },
-                            { title: 'Heavy Rain / Weather Holiday', cat: 'WEATHER' },
-                            { title: 'Government / Public Holiday', cat: 'NATIONAL' },
-                            { title: 'School Annual Function Off', cat: 'EVENT' },
-                          ].map((preset) => (
-                            <button
-                              key={preset.title}
-                              type="button"
-                              onClick={() =>
-                                setHolidayModal((prev) =>
-                                  prev ? { ...prev, title: preset.title, category: preset.cat } : null
-                                )
-                              }
-                              className="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-[11px] font-bold text-slate-700 cursor-pointer transition-all"
-                            >
-                              {preset.title}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-600 mb-1">Start Date</label>
-                          <input
-                            type="date"
-                            required
-                            value={holidayModal.startDate}
-                            onChange={(e) =>
-                              setHolidayModal((prev) =>
-                                prev
-                                  ? {
-                                      ...prev,
-                                      startDate: e.target.value,
-                                      endDate: prev.endDate < e.target.value ? e.target.value : prev.endDate,
-                                    }
-                                  : null
-                              )
-                            }
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-600 mb-1">End Date (Optional)</label>
-                          <input
-                            type="date"
-                            value={holidayModal.endDate}
-                            min={holidayModal.startDate}
-                            onChange={(e) =>
-                              setHolidayModal((prev) => (prev ? { ...prev, endDate: e.target.value } : null))
-                            }
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="sm:col-span-2">
-                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Holiday Reason / Occasion *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. Deepavali, Collector Rain Holiday..."
-                            value={holidayModal.title}
-                            onChange={(e) =>
-                              setHolidayModal((prev) => (prev ? { ...prev, title: e.target.value } : null))
-                            }
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-600 mb-1">Category</label>
-                          <select
-                            value={holidayModal.category}
-                            onChange={(e) =>
-                              setHolidayModal((prev) => (prev ? { ...prev, category: e.target.value } : null))
-                            }
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
-                          >
-                            <option value="FESTIVAL">Festival</option>
-                            <option value="NATIONAL">National / Govt</option>
-                            <option value="PUBLIC">Public / Bandh</option>
-                            <option value="WEATHER">Rain / Weather</option>
-                            <option value="EVENT">School Event</option>
-                            <option value="VACATION">Vacation</option>
-                            <option value="OTHER">Other</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          Additional Details / Circular Note (Optional)
-                        </label>
-                        <textarea
-                          rows={2}
-                          placeholder="e.g. Holiday declared as per District Collector order..."
-                          value={holidayModal.note}
-                          onChange={(e) =>
-                            setHolidayModal((prev) => (prev ? { ...prev, note: e.target.value } : null))
-                          }
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 resize-none"
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                        <button
-                          type="button"
-                          onClick={() => setHolidayModal(null)}
-                          className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={savingHoliday}
-                          className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white text-xs font-extrabold shadow-sm cursor-pointer disabled:opacity-50"
-                        >
-                          {savingHoliday ? 'Saving...' : holidayModal.id ? 'Update Holiday' : 'Save Holiday Reason'}
-                        </button>
-                      </div>
-                    </form>
-                  </div>
                 </div>
               )}
 
@@ -2423,9 +1693,8 @@ export const TeacherAttendancePage: React.FC = () => {
                   {historyLogs.map((log: any, idx) => (
                     <div key={idx} className="p-4 hover:bg-indigo-50/30 transition-colors flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                          log.logType === 'GATEPASS' ? 'bg-orange-50 text-orange-500 border border-orange-200' : 'bg-blue-50 text-blue-500 border border-blue-200'
-                        }`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${log.logType === 'GATEPASS' ? 'bg-orange-50 text-orange-500 border border-orange-200' : 'bg-blue-50 text-blue-500 border border-blue-200'
+                          }`}>
                           {log.logType === 'GATEPASS' ? <FileText className="w-5 h-5" /> : <UserCheck className="w-5 h-5" />}
                         </div>
                         <div>
@@ -2437,10 +1706,9 @@ export const TeacherAttendancePage: React.FC = () => {
                         </div>
                       </div>
 
-                      <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wide border ${
-                        log.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                      <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wide border ${log.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
                         log.status === 'REJECTED' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200'
-                      }`}>
+                        }`}>
                         {log.status}
                       </span>
                     </div>
