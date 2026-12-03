@@ -17,6 +17,7 @@ export interface TalentTestConfigData {
   instructions?: string;
   prizesInfo?: string;
   contactPhone?: string;
+  publicWebsiteUrl?: string;
   isRegistrationOpen?: boolean;
 }
 

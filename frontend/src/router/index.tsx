@@ -202,6 +202,10 @@ export const router = createBrowserRouter([
     element: withSuspense(<PublicTalentTestPage />),
   },
   {
+    path: '/srinivasaramanujantalenttest',
+    element: withSuspense(<PublicTalentTestPage />),
+  },
+  {
     path: '/srinivasa-ramanujan-talent-test',
     element: withSuspense(<PublicTalentTestPage />),
   },

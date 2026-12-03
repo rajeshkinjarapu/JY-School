@@ -7,7 +7,7 @@ const getApiUrl = () => {
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
     if (host.includes('vercel.app') || host.includes('duckdns.org')) {
-      return 'https://jy-school-production-f159.up.railway.app';
+      return '';
     }
     if (host !== 'localhost' && host !== '127.0.0.1') {
       return `http://${host}:5000`;

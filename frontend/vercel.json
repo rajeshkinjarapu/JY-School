@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://jy-school-production-f159.up.railway.app/api/$1"
+      "destination": "http://66.116.252.191:19998/api/$1"
     },
     {
       "source": "/uploads/(.*)",
-      "destination": "https://jy-school-production-f159.up.railway.app/uploads/$1"
+      "destination": "http://66.116.252.191:19998/uploads/$1"
     },
     {
       "source": "/(.*)",

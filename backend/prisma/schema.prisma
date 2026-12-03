@@ -1236,6 +1236,7 @@ model TalentTestConfig {
   instructions       String   @default("Bring your printed Hall Ticket and valid School ID Card. Carry two black/blue ballpoint pens. Reach the examination centre 30 minutes before exam time.")
   prizesInfo         String   @default("Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.")
   contactPhone       String   @default("")
+  publicWebsiteUrl   String?  @default("https://jyschool.vercel.app")
   isRegistrationOpen Boolean  @default(true)
   updatedAt          DateTime @updatedAt
 }

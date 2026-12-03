@@ -1,5 +1,22 @@
 # JY School Project State
 
+## చివరి సంభాషణ - MCQ Generator (`LiveLatexPreview.tsx`): Fixed Q5 Option Huge Horizontal Gap (`$\(...\)$` Double-Delimiter Bug) (December 03, 2026)
+- **సమస్య & స్క్రీన్‌షాట్:** `McqPaperGenerator` లో Q5 ఆప్షన్లు `$\(\frac{\sqrt{3}}{2}\)$` వంటి టెక్స్ట్ కలిగి ఉన్నప్పుడు `(A)` పక్కన పెద్ద ఖాళీ గ్యాప్ (`displayMode: true` center-aligned block) వస్తోంది.
+- **మూల కారణం & పరిష్కారం ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L435-L441)):** `$` లోపల `\(...\)` ఉంటే `replace(/\\\(([\s\S]*?)\\\)/g, '$$$1$$')` వాటిని `$$...$$` (Display Math Block) గా మార్చేసేది. దానికి ముందే సింగిల్ `$ ... $` లోపలి `\(` & `\)` లను తొలగించేలా నార్మలైజ్ చేశాము (`printPaper` & `McqPaperGeneratorPage.tsx` 100% సురక్షితం).
+
+## చివరి సంభాషణ - Talent Test Public Link: Clean Vercel Domain (`https://jyschool.vercel.app/srinivasaramanujantalenttest`) & Vercel VPS Proxy (December 03, 2026)
+- **యూజర్ అభ్యర్థన:** పబ్లిక్ రిజిస్ట్రేషన్ లింక్ `http://66.116.252.191:19998/9` లాగా IP తో కాకుండా, **`https://jyschool.vercel.app/srinivasaramanujantalenttest`** మాదిరిగా Vercel వెబ్‌సైట్ డొమైన్‌తో రావాలి.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Backend ([schema.prisma](file:///d:/JY%20School/JY-School-main/backend/prisma/schema.prisma#L1239), [talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts#L31)):** `TalentTestConfig` లో `publicWebsiteUrl` (డీఫాల్ట్ `https://jyschool.vercel.app`) ఫీల్డ్ & Auto-DDL జోడించాము.
+  2. **Admin Public Link & Settings ([RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx#L106-L110), [talentTestPdf.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestPdf.ts)):** పబ్లిక్ URL, QR కోడ్, WhatsApp షేర్, మరియు `Publish to Website Menu` అన్నీ ఇప్పుడు IP లేకుండా `<publicWebsiteUrl>/srinivasaramanujantalenttest` ను వాడతాయి; `Test Settings & UPI QR` లో మీ అసలు Vercel డొమైన్ మార్చుకోవచ్చు.
+  3. **Router & Vercel HTTPS -> VPS Proxy ([router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx#L204-L207), [frontend/vercel.json](file:///d:/JY%20School/JY-School-main/frontend/vercel.json), [axios.ts](file:///d:/JY%20School/JY-School-main/frontend/src/api/axios.ts#L9-L11), [PublicTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/PublicTalentTestPage.tsx)):** `/srinivasaramanujantalenttest` రూట్ జతచేసి, Vercel లో `/api/*` & `/uploads/*` అభ్యర్థనలు HTTPS నుండి నేరుగా `http://66.116.252.191:19998` VPS కు వెళ్ళేలా `vercel.json` రీరైట్స్ అప్‌డేట్ చేశాము.
+
+## చివరి సంభాషణ - Srinivasa Ramanujan Talent Test: Vercel Website Integration Clarification (December 03, 2026)
+- **యూజర్ సమాచారం:** స్కూల్ పబ్లిక్ వెబ్‌సైట్ **Vercel** లో బిల్డ్ అయి ఉంది (`media_1796271544702_dd641e2e.jpg` స్క్రీన్‌షాట్ ప్రకారం ERP Admin లోని `/office-tools/ramanujan-talent-test` చక్కగా ఓపెన్ అయింది).
+- **వివరణ & తదుపరి ఆప్షన్లు:**
+  1. `Publish to Website Menu` నొక్కితే `WebsiteNavLink` & `WebsiteDownload` (`/api/website/data`) లో `http://66.116.252.191:19999/talent-test` లింక్ పబ్లిష్ అవుతుంది.
+  2. ఒకవేళ Vercel వెబ్‌సైట్ ఫోల్డర్/రిపోజిటరీ వేరే చోట ఉంటే, దానిలో నేరుగా Talent Test పేజీ/లింక్ పెట్టడానికి ఆ Vercel ప్రాజెక్ట్ ఫోల్డర్/URL వివరాలు అడిగాము.
+
 ## చివరి సంభాషణ - Vite 8 `MISSING_EXPORT` Build Fix (`404 Not Found` Resolved) (December 03, 2026)
 - **సమస్య:** VPS `vite v8.1.3` (`Rolldown`) లో `npm run build` చేసినప్పుడు `talentTestPdf.ts` నుండి ఇంపోర్ట్ చేసిన టైప్‌స్క్రిప్ట్ ఇంటర్‌ఫేస్‌లు (`SchoolBrandingInfo`, `TalentTestConfigData`, `TalentTestRegistrationData`) వద్ద 6 `[MISSING_EXPORT]` ఎర్రర్లు వచ్చి `dist/index.html` బిల్డ్ కాకుండా పోయి `/dashboard` వద్ద `404 Not Found` వచ్చింది.
 - **పరిష్కారం ([RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx#L29-L34), [PublicTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/PublicTalentTestPage.tsx#L25-L30)):** `verbatimModuleSyntax` + Vite 8 కోసం ఆ మూడు ఇంటర్‌ఫేస్‌లకు `type` కీవర్డ్ జతచేశాము (`import { downloadHallTicketsPDF, type SchoolBrandingInfo, type TalentTestConfigData, type TalentTestRegistrationData } from './talentTestPdf';`).

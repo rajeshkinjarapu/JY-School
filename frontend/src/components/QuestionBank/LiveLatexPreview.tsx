@@ -432,7 +432,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         return `<img src="${src}" style="max-width:${maxWidth}; max-height:${maxHeight}; width:${width}; height:${height}; object-fit:contain; ${marginStyle} ${displayStyle} ${floatStyle}" />`;
       });
 
-      let normalized = withImages.replace(/\\\[([\s\S]*?)\\\]/g, '$$$$$1$$$$');
+      // Unwrap accidental double delimiters like $\(...\)$ before normalizing \(...\) -> $...$,
+      // otherwise $\(...\)$ turns into $$...$$ (centered displayMode block) and creates big horizontal gaps in options.
+      let normalized = withImages.replace(/(?<!\\)(?<!\$)\$(?!\$)([^$\n]*?)(?<!\\)(?<!\$)\$(?!\$)/g, (_m, inner) => {
+        return `$${inner.replace(/\\([()])/g, '')}$`;
+      });
+      normalized = normalized.replace(/\\\[([\s\S]*?)\\\]/g, '$$$$$1$$$$');
       normalized = normalized.replace(/\\\(([\s\S]*?)\\\)/g, '$$$1$$');
 
       // Auto-balance single $ line-by-line so an unclosed $ on one line never spans into subsequent lines

@@ -47,6 +47,9 @@ const resolveFileUrl = (url?: string | null) => {
   if (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:')) {
     return url;
   }
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
+    return `/${url.replace(/^\//, '')}`;
+  }
   const base = (api.defaults.baseURL || 'http://66.116.252.191:19998').replace(/\/$/, '');
   return `${base}/${url.replace(/^\//, '')}`;
 };

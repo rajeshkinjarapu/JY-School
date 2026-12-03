@@ -29,10 +29,13 @@ export async function ensureTalentTestTables(): Promise<void> {
         "instructions" TEXT NOT NULL DEFAULT 'Bring your printed Hall Ticket and valid School ID Card. Carry two black/blue ballpoint pens. Reach the examination centre 30 minutes before exam time.',
         "prizesInfo" TEXT NOT NULL DEFAULT 'Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.',
         "contactPhone" TEXT NOT NULL DEFAULT '',
+        "publicWebsiteUrl" TEXT DEFAULT 'https://jyschool.vercel.app',
         "isRegistrationOpen" BOOLEAN NOT NULL DEFAULT true,
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
     `);
+
+    await prisma.$executeRawUnsafe(`ALTER TABLE "TalentTestConfig" ADD COLUMN IF NOT EXISTS "publicWebsiteUrl" TEXT DEFAULT 'https://jyschool.vercel.app';`);
 
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "TalentTestRegistration" (
@@ -607,6 +610,7 @@ export const updateTalentTestConfig = async (req: AuthRequest, res: Response): P
       'instructions',
       'prizesInfo',
       'contactPhone',
+      'publicWebsiteUrl',
     ];
 
     const data: Record<string, any> = {};

@@ -51,6 +51,9 @@ const resolveFileUrl = (url?: string | null) => {
   if (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:')) {
     return url;
   }
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
+    return `/${url.replace(/^\//, '')}`;
+  }
   const base = (api.defaults.baseURL || 'http://66.116.252.191:19998').replace(/\/$/, '');
   return `${base}/${url.replace(/^\//, '')}`;
 };
@@ -103,7 +106,11 @@ export const RamanujanTalentTestPage: React.FC = () => {
   const qrInputRef = useRef<HTMLInputElement>(null);
   const posterInputRef = useRef<HTMLInputElement>(null);
 
-  const publicUrl = useMemo(() => `${window.location.origin}/talent-test`, []);
+  const publicUrl = useMemo(() => {
+    const rawBase = (config.publicWebsiteUrl || 'https://jyschool.vercel.app').trim();
+    const withProtocol = /^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`;
+    return `${withProtocol.replace(/\/+$/, '')}/srinivasaramanujantalenttest`;
+  }, [config.publicWebsiteUrl]);
   const qrShareImageUrl = useMemo(
     () =>
       `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(
@@ -1160,6 +1167,18 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   value={settingsForm.venue || ''}
                   onChange={(e) => setSettingsForm((p) => ({ ...p, venue: e.target.value }))}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
+                />
+              </div>
+              <div className="md:col-span-2 lg:col-span-3">
+                <label className="block text-xs font-black text-indigo-700 uppercase mb-1">
+                  Public Vercel Website Domain URL (for Shareable Link)
+                </label>
+                <input
+                  type="url"
+                  value={settingsForm.publicWebsiteUrl || 'https://jyschool.vercel.app'}
+                  onChange={(e) => setSettingsForm((p) => ({ ...p, publicWebsiteUrl: e.target.value }))}
+                  placeholder="https://jyschool.vercel.app"
+                  className="w-full px-3.5 py-2.5 bg-indigo-50/40 border border-indigo-200 rounded-xl text-sm font-bold text-indigo-900 outline-none focus:bg-white focus:border-indigo-500"
                 />
               </div>
             </div>
