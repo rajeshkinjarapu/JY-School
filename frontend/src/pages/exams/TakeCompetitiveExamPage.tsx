@@ -442,8 +442,19 @@ const TakeCompetitiveExamPage = () => {
       sessionStorage.removeItem(`exam_running_${id}`);
       exitFullScreen();
       if (res.data?.isPreview) {
+        if (res.data?.previewResult) {
+          try {
+            sessionStorage.setItem(`cbt_preview_result_${id}`, JSON.stringify(res.data.previewResult));
+          } catch {}
+          toast.success(res.data?.message || `Preview Completed! Score: ${res.data?.previewScore ?? 0}`);
+          navigate(`/competitive-exam-result/${id}?preview=1`, {
+            replace: true,
+            state: { previewResult: res.data.previewResult },
+          });
+          return;
+        }
         toast.success(res.data?.message || `Staff Preview Completed! Score: ${res.data?.previewScore ?? 0}`);
-        navigate('/competitive-exams', { replace: true });
+        navigate(`/competitive-exams/exams?examId=${id}`, { replace: true });
         return;
       }
       const submissionId = res.data?.submissionId || res.data?.data?.id;

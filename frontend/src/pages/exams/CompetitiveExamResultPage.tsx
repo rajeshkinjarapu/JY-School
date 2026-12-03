@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import api from "../../api/axios";
 import { useAuth } from "../../hooks/useAuth";
 import { CheckCircle, XCircle, Clock, Award, BarChart3, ChevronLeft, AlertTriangle, Play, Check, Printer, Trophy, Lightbulb } from "lucide-react";
@@ -93,7 +93,9 @@ const LatexRenderer: React.FC<{ text?: string; content?: string; className?: str
 export const CompetitiveExamResultPage = () => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const submissionId = searchParams.get('submissionId');
+  const isPreviewMode = searchParams.get('preview') === '1';
   const navigate = useNavigate();
   const { user } = useAuth();
   const isStaff = ['SUPER_ADMIN', 'ADMIN', 'TEACHER'].includes((user?.role || '').toUpperCase());
@@ -101,6 +103,7 @@ export const CompetitiveExamResultPage = () => {
   const [resultPending, setResultPending] = useState(false);
   const [resultPendingMsg, setResultPendingMsg] = useState('');
   const [answerKeyHidden, setAnswerKeyHidden] = useState(false);
+  const [questionFilter, setQuestionFilter] = useState<'ALL' | 'CORRECT' | 'INCORRECT' | 'SKIPPED'>('ALL');
   const [loading, setLoading] = useState(true);
   const [schoolInfo, setSchoolInfo] = useState<{ schoolName: string; logoUrl: string }>({
     schoolName: 'JY SCHOOL',
@@ -123,6 +126,27 @@ export const CompetitiveExamResultPage = () => {
     const fetchResult = async () => {
       setLoading(true);
       try {
+        const statePreview = (location.state as any)?.previewResult;
+        if (statePreview) {
+          setResultPending(false);
+          setAnswerKeyHidden(false);
+          setResult(statePreview);
+          setLoading(false);
+          return;
+        }
+        if (isPreviewMode && id) {
+          try {
+            const cachedRaw = sessionStorage.getItem(`cbt_preview_result_${id}`);
+            if (cachedRaw) {
+              setResultPending(false);
+              setAnswerKeyHidden(false);
+              setResult(JSON.parse(cachedRaw));
+              setLoading(false);
+              return;
+            }
+          } catch {}
+        }
+
         const query = submissionId ? `?submissionId=${submissionId}` : '';
         const res = await api.get(`/api/competitive-exams/${id}/result${query}`);
         if (res.data?.resultPending) {
@@ -142,7 +166,7 @@ export const CompetitiveExamResultPage = () => {
       }
     };
     fetchResult();
-  }, [id, submissionId]);
+  }, [id, submissionId, isPreviewMode]);
 
   if (loading) {
     return (
@@ -259,8 +283,20 @@ export const CompetitiveExamResultPage = () => {
   );
   const negativeMarksDeducted = Number((incorrect * negPerQ).toFixed(2));
   const isStaffBlueprintPreview = Boolean(result.previewOnly);
+  const isStaffInteractivePreview = Boolean(result.isStaffPreviewResult);
   const topperComp = result.topperComparison || null;
   const subjectBreakdown: any[] = Array.isArray(result.subjectBreakdown) ? result.subjectBreakdown : [];
+
+  const filteredResponses = responses.filter((r: any) => {
+    if (questionFilter === 'CORRECT') return Boolean(r.isCorrect);
+    if (questionFilter === 'INCORRECT') {
+      return !r.isCorrect && !r.isPartial && r.selectedOption && String(r.selectedOption).trim() !== '';
+    }
+    if (questionFilter === 'SKIPPED') {
+      return !r.selectedOption || String(r.selectedOption).trim() === '';
+    }
+    return true;
+  });
 
   const formatTime = (secs: number) => {
     const safe = Math.max(0, Number(secs) || 0);
@@ -272,6 +308,23 @@ export const CompetitiveExamResultPage = () => {
   return (
     <div className="min-h-screen bg-[#F4F7FC]">
       <div className="p-4 md:p-8 space-y-5 max-w-7xl mx-auto">
+        {isStaffInteractivePreview && (
+          <div className="bg-[#EFEAFE] border border-[#DDD4FE] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs font-bold text-[#4C1D95]">
+              <CheckCircle size={17} className="text-[#5B3DF5] shrink-0" />
+              <span>
+                Staff Preview Scorecard: Completed successfully! This preview attempt is not saved to student merit rankings. Real student scores appear automatically under Results &amp; Ranks.
+              </span>
+            </div>
+            <button
+              onClick={() => navigate(`/competitive-exams/exams?examId=${exam.id || id}`)}
+              className="px-4 py-2 rounded-xl bg-white border border-[#DDD4FE] text-[#5B3DF5] text-xs font-extrabold cursor-pointer hover:bg-indigo-50 transition"
+            >
+              ← Open Exam Workspace
+            </button>
+          </div>
+        )}
+
         {isStaffBlueprintPreview && (
           <div className="bg-[#FFF4E5] border border-[#FDE2BA] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs font-bold text-[#9A3412]">
@@ -291,9 +344,9 @@ export const CompetitiveExamResultPage = () => {
         <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
           <div className="flex items-center gap-4">
             <button 
-              onClick={() => navigate(isStaff ? "/competitive-exams/results" : "/competitive-exams")} 
+              onClick={() => navigate(isStaff ? `/competitive-exams/exams?examId=${exam.id || id}` : "/competitive-exams")} 
               className="p-2.5 bg-[#F4F7FC] hover:bg-slate-200/70 text-slate-700 rounded-xl border border-slate-200 transition cursor-pointer shrink-0"
-              title="Return to Exams"
+              title="Return to Exam Workspace"
             >
               <ChevronLeft size={20} />
             </button>
@@ -527,17 +580,41 @@ export const CompetitiveExamResultPage = () => {
 
         {/* Detailed Question Analysis */}
         <div className="bg-white rounded-2xl p-5 sm:p-7 shadow-[0_2px_10px_rgba(15,23,42,0.03)] border border-slate-200/80 space-y-5">
-          <div className="flex justify-between items-center pb-4 border-b border-slate-100">
-            <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-              <BarChart3 className="text-[#5B3DF5]" size={20} /> Detailed Question-by-Question Analysis
-            </h3>
-            <span className="text-xs font-bold text-slate-500">
-              {responses.length} Questions Reviewed
-            </span>
+          <div className="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                <BarChart3 className="text-[#5B3DF5]" size={20} /> Detailed Question-by-Question Analysis
+              </h3>
+              <p className="text-xs font-semibold text-slate-500 mt-0.5">
+                Showing {filteredResponses.length} of {responses.length} questions
+              </p>
+            </div>
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">
+              {[
+                { key: 'ALL' as const, label: `All (${responses.length})` },
+                { key: 'CORRECT' as const, label: `Correct (${correct})` },
+                { key: 'INCORRECT' as const, label: `Incorrect (${incorrect})` },
+                { key: 'SKIPPED' as const, label: `Skipped (${unattempted})` },
+              ].map((pill) => (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setQuestionFilter(pill.key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition ${
+                    questionFilter === pill.key
+                      ? 'bg-[#5B3DF5] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-white'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="space-y-4">
-            {responses.map((r: any, idx: number) => {
+            {filteredResponses.map((r: any, idx: number) => {
+              const qDisplayNum = responses.indexOf(r) + 1 || idx + 1;
               const isCorrect = r.isCorrect;
               const isPartial = Boolean(r.isPartial);
               const notAttempted = !r.selectedOption || String(r.selectedOption).trim() === '';
@@ -579,7 +656,7 @@ export const CompetitiveExamResultPage = () => {
                   <div className="flex flex-wrap justify-between items-start gap-3 mb-3">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white font-black text-xs flex items-center justify-center shrink-0">
-                        Q{idx + 1}
+                        Q{qDisplayNum}
                       </span>
                       {r.question?.chapterName && (
                         <span className="text-[11px] font-bold text-[#2563EB] bg-[#EAF3FF] px-2.5 py-0.5 rounded-lg border border-[#D4E6FF]">

@@ -1723,7 +1723,7 @@ export const submitCompetitiveExam = async (req: Request, res: Response) => {
 
     const exam = await prisma.competitiveExam.findUnique({
       where: { id },
-      include: { questions: true, class: true }
+      include: { questions: true, class: true, subject: true }
     });
     if (!exam) return res.status(404).json({ success: false, message: 'Exam not found' });
 
@@ -1731,17 +1731,67 @@ export const submitCompetitiveExam = async (req: Request, res: Response) => {
     const metaMap = await getExamMetaMap([id]);
     const examMeta = metaMap[id] || {};
 
-    // Staff Preview Mode: evaluate score in memory ONLY
+    // Staff Preview Mode: evaluate score + full question-by-question breakdown in memory
     if (isStaff) {
       let previewMarks = 0;
+      const explanationMap = await getQuestionExplanationMap(id);
       const ansMap = new Map<string, any>((answers || []).map((a: any) => [a.questionId, a]));
-      for (const q of exam.questions) {
+      const subjectAgg: Record<string, { subject: string; total: number; correct: number; incorrect: number; partial: number; unattempted: number; marksEarned: number; timeSpentSeconds: number }> = {};
+
+      const previewResponses = (exam.questions || []).map((q: any) => {
         const ans = ansMap.get(q.id);
         const rawOpt = ans?.selectedOption !== undefined && ans?.selectedOption !== null ? String(ans.selectedOption).trim() : '';
         const chosenOption = rawOpt !== '' ? rawOpt : null;
+        const timeSpentSeconds = Math.max(0, Number(ans?.timeTakenSeconds) || 0);
         const evalRes = evaluateQuestionResponse({ question: q, chosenRaw: chosenOption, exam, examMeta });
         previewMarks += evalRes.scoreDelta;
-      }
+
+        const chRaw = String(q?.chapterName || exam?.subject?.name || 'General').trim();
+        const subjKey = chRaw.includes(':') ? chRaw.split(':')[0].trim() : chRaw;
+        if (!subjectAgg[subjKey]) {
+          subjectAgg[subjKey] = {
+            subject: subjKey,
+            total: 0,
+            correct: 0,
+            incorrect: 0,
+            partial: 0,
+            unattempted: 0,
+            marksEarned: 0,
+            timeSpentSeconds: 0,
+          };
+        }
+        const bucket = subjectAgg[subjKey];
+        bucket.total += 1;
+        bucket.timeSpentSeconds += timeSpentSeconds;
+        bucket.marksEarned = Number((bucket.marksEarned + evalRes.scoreDelta).toFixed(2));
+        if (!chosenOption) bucket.unattempted += 1;
+        else if (evalRes.isCorrect) bucket.correct += 1;
+        else if (evalRes.isPartial) bucket.partial += 1;
+        else bucket.incorrect += 1;
+
+        return {
+          id: `prev-resp-${q.id}`,
+          questionId: q.id,
+          selectedOption: chosenOption,
+          isCorrect: evalRes.isCorrect,
+          isPartial: evalRes.isPartial,
+          marksAwarded: evalRes.scoreDelta,
+          timeTakenSeconds: timeSpentSeconds,
+          question: {
+            ...q,
+            explanation: explanationMap[q.id] || null,
+          },
+        };
+      });
+
+      const subjectBreakdown = Object.values(subjectAgg).map((s) => {
+        const att = s.correct + s.incorrect + s.partial;
+        return {
+          ...s,
+          accuracyPct: att > 0 ? Math.round((s.correct / att) * 100) : 0,
+        };
+      });
+
       previewMarks = Number(previewMarks.toFixed(2));
       return res.json({
         success: true,
@@ -1749,6 +1799,20 @@ export const submitCompetitiveExam = async (req: Request, res: Response) => {
         previewScore: previewMarks,
         totalQuestions: exam.questions.length,
         message: `Preview completed! Score: ${previewMarks} marks`,
+        previewResult: {
+          id: `preview-${Date.now()}`,
+          isStaffPreviewResult: true,
+          marksObtained: previewMarks,
+          totalTimeTaken: Math.max(0, Number(totalTimeTaken) || 0),
+          submittedAt: new Date().toISOString(),
+          student: {
+            user: { name: 'Staff Preview Attempt' },
+            class: exam.class || null,
+          },
+          exam: { ...exam, ...examMeta },
+          responses: previewResponses,
+          subjectBreakdown,
+        },
       });
     }
 

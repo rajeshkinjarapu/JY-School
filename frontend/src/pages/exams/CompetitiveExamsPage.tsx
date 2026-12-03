@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import {
-  Play, Plus, Clock, FileText, CheckCircle, Edit, ShieldAlert, Award, FileQuestion, Users, RefreshCw, Trash2, BarChart3, Activity, TrendingUp, AlertTriangle, BookOpen, ChevronRight, CheckCircle2, XCircle, MinusCircle, Database, LayoutDashboard, List, UploadCloud, Download, Sparkles, Zap, Shield, HelpCircle, Check, ArrowRight, ArrowLeft, ExternalLink, X, Calendar, Hash, Target, Layers, Settings2, Sliders, Eye, Printer, Upload, Image as ImageIcon, Search, Trophy, UserCheck, Menu, ZoomIn, ZoomOut, FileSpreadsheet, FolderOpen, Radio, FilePlus, KeyRound, FileBarChart2, Atom, FlaskConical, Leaf, Globe, Stethoscope, GraduationCap, School, Ban, FilePenLine, Settings
+  Play, Plus, Clock, FileText, CheckCircle, Edit, ShieldAlert, Award, FileQuestion, Users, RefreshCw, Trash2, BarChart3, Activity, TrendingUp, AlertTriangle, BookOpen, ChevronRight, CheckCircle2, XCircle, MinusCircle, Database, LayoutDashboard, List, UploadCloud, Download, Sparkles, Zap, Shield, HelpCircle, Check, ArrowRight, ArrowLeft, ExternalLink, X, Calendar, Hash, Target, Layers, Settings2, Sliders, Eye, Printer, Upload, Image as ImageIcon, Search, Trophy, UserCheck, Menu, ZoomIn, ZoomOut, FileSpreadsheet, FolderOpen, Radio, FilePlus, KeyRound, FileBarChart2, Atom, FlaskConical, Leaf, Globe, Stethoscope, GraduationCap, School, Ban, FilePenLine, Settings, MoreVertical
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -851,6 +851,25 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                 upcomingExams={upcomingExams}
                 isTeacher={isTeacher}
                 examFilter={searchParams.get('filter') || 'ALL'}
+                selectedExamId={searchParams.get('examId') || ''}
+                workspaceTab={(searchParams.get('wtab') || 'questions') as 'questions' | 'results' | 'monitor' | 'settings'}
+                onSelectExam={(id: string, tab?: string) => {
+                  const next = new URLSearchParams(searchParams);
+                  if (id) {
+                    next.set('examId', id);
+                    if (tab) next.set('wtab', tab);
+                    else next.set('wtab', 'questions');
+                  } else {
+                    next.delete('examId');
+                    next.delete('wtab');
+                  }
+                  setSearchParams(next, { replace: true });
+                }}
+                onChangeWorkspaceTab={(tab: string) => {
+                  const next = new URLSearchParams(searchParams);
+                  next.set('wtab', tab);
+                  setSearchParams(next, { replace: true });
+                }}
                 onChangeFilter={(filterVal: string) => {
                   const next = new URLSearchParams(searchParams);
                   if (filterVal === 'ALL') next.delete('filter');
@@ -1003,6 +1022,10 @@ const ManageExamsTab = ({
   upcomingExams = [],
   isTeacher = false,
   examFilter = 'ALL',
+  selectedExamId = '',
+  workspaceTab = 'questions',
+  onSelectExam,
+  onChangeWorkspaceTab,
   onChangeFilter,
   loading,
   showInlineCreate,
@@ -1018,13 +1041,26 @@ const ManageExamsTab = ({
   onPreviewPaper,
   navigate
 }: any) => {
+  const [searchExamQuery, setSearchExamQuery] = useState('');
+  const [openCardMenuId, setOpenCardMenuId] = useState<string | null>(null);
+
   const normalizedFilter = isTeacher ? 'ALL' : (examFilter || 'ALL').toUpperCase();
-  const visibleExams =
+  const baseVisibleExams =
     normalizedFilter === 'LIVE'
       ? liveExams
       : normalizedFilter === 'UPCOMING'
         ? upcomingExams
         : exams;
+
+  const visibleExams = useMemo(() => {
+    const q = searchExamQuery.trim().toLowerCase();
+    if (!q) return baseVisibleExams;
+    return baseVisibleExams.filter((ex: any) =>
+      String(ex.title || '').toLowerCase().includes(q) ||
+      String(ex.class?.name || '').toLowerCase().includes(q) ||
+      String(ex.subject?.name || '').toLowerCase().includes(q)
+    );
+  }, [baseVisibleExams, searchExamQuery]);
 
   // Dedicated clean view when creating an exam (no exam list clutter underneath)
   if (showInlineCreate) {
@@ -1041,13 +1077,501 @@ const ManageExamsTab = ({
     );
   }
 
+  // Dedicated Single-Exam 4-Tab Workspace when user clicks "Open Exam"
+  const activeWorkspaceExam = selectedExamId
+    ? exams.find((e: any) => e.id === selectedExamId)
+    : null;
+
+  if (activeWorkspaceExam) {
+    const ex = activeWorkspaceExam;
+    const qs: any[] = ex.questions || [];
+    const qCount = ex._count?.questions || qs.length || 0;
+    const subs: any[] = [...(ex.submissions || [])].sort((a: any, b: any) => {
+      if ((b.marksObtained || 0) !== (a.marksObtained || 0)) {
+        return (b.marksObtained || 0) - (a.marksObtained || 0);
+      }
+      return (a.totalTimeTaken || 0) - (b.totalTimeTaken || 0);
+    });
+    const subCount = ex._count?.submissions || subs.length || 0;
+    const mpq = Number(ex.marksPerQuestion || 2);
+    const negM = Number(ex.negativeMarks || 0);
+    const syncedMarks = Number(
+      qs.reduce((acc: number, q: any) => acc + Number(q.marks || mpq), 0).toFixed(2)
+    );
+    const passM = Number(ex.passMarks || Math.round((ex.totalMarks || 100) * 0.35));
+    const highestScore = subCount > 0 ? Math.max(...subs.map((s: any) => Number(s.marksObtained) || 0)) : 0;
+    const avgScore = subCount > 0 ? Math.round(subs.reduce((a: number, s: any) => a + (Number(s.marksObtained) || 0), 0) / subCount) : 0;
+    const passCount = subs.filter((s: any) => (Number(s.marksObtained) || 0) >= passM).length;
+    const passRate = subCount > 0 ? Math.round((passCount / subCount) * 100) : 0;
+    const win = getExamScheduleWindow(ex, Date.now());
+    const effectiveTab = isTeacher && (workspaceTab === 'results' || workspaceTab === 'monitor')
+      ? 'questions'
+      : workspaceTab;
+
+    const handleTogglePublish = async () => {
+      try {
+        await api.put(`/api/competitive-exams/${ex.id}`, { isPublished: ex.isPublished === false });
+        toast.success(ex.isPublished === false ? 'Exam Published & Live for Students!' : 'Moved to Draft Mode');
+        onRefresh();
+      } catch {
+        toast.error('Failed to update publish status');
+      }
+    };
+
+    const formatSecs = (secs: number) => {
+      const safe = Math.max(0, Number(secs) || 0);
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return m > 0 ? `${m}m ${s}s` : `${s}s`;
+    };
+
+    return (
+      <div className="space-y-4">
+        {/* Clean Workspace Header Card */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => onSelectExam && onSelectExam('')}
+                className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shrink-0 transition"
+              >
+                <ArrowLeft size={14} /> All Exams
+              </button>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#EAF3FF] text-[#2563EB] border border-[#D4E6FF] text-[10px] font-black uppercase">
+                    Class: {ex.class?.name || 'All'}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#EFEAFE] text-[#5B3DF5] border border-[#DDD4FE] text-[10px] font-black uppercase">
+                    {ex.duration} Mins • +{mpq} / -{negM}
+                  </span>
+                  <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-black ${
+                    win.status === 'UPCOMING'
+                      ? 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]'
+                      : win.status === 'ENDED'
+                        ? 'bg-slate-100 text-slate-600 border-slate-200'
+                        : 'bg-[#EAFAEE] text-[#15803D] border-[#CBEFD6]'
+                  }`}>
+                    {win.label}
+                  </span>
+                </div>
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 mt-1 truncate">
+                  {ex.title}
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {!isTeacher && (
+                <button
+                  type="button"
+                  onClick={handleTogglePublish}
+                  className={`px-3 py-2 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                    ex.isPublished !== false
+                      ? 'bg-[#EAFAEE] hover:bg-emerald-100 text-[#16A34A] border-[#CBEFD6]'
+                      : 'bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border-[#FDE2BA]'
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${ex.isPublished !== false ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
+                  {ex.isPublished !== false ? 'Published' : 'Draft'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate(`/competitive-exams/${ex.id}/paper`)}
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+              >
+                <Printer size={14} className="text-[#5B3DF5]" /> Print Paper
+              </button>
+              {!isTeacher && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/take-competitive-exam/${ex.id}`)}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer transition"
+                >
+                  <Play size={14} className="fill-white" /> Preview CBT
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Clean 4-Tab Bar */}
+          <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-100">
+            {[
+              { id: 'questions', label: `Questions (${qCount})`, icon: FileQuestion, show: true },
+              { id: 'results', label: `Results & Ranks (${subCount})`, icon: BarChart3, show: !isTeacher },
+              { id: 'monitor', label: 'Live Monitor', icon: Activity, show: !isTeacher },
+              { id: 'settings', label: 'Settings & Schedule', icon: Settings, show: true },
+            ].filter(t => t.show).map((tab) => {
+              const Icon = tab.icon;
+              const active = effectiveTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onChangeWorkspaceTab && onChangeWorkspaceTab(tab.id)}
+                  className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition ${
+                    active
+                      ? 'bg-[#5B3DF5] text-white shadow-xs'
+                      : 'bg-slate-50 text-slate-600 hover:bg-[#EFEAFE] hover:text-[#5B3DF5] border border-slate-200/70'
+                  }`}
+                >
+                  <Icon size={14} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* TAB 1: QUESTIONS & BUILDER */}
+        {effectiveTab === 'questions' && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900">
+                  Exam Questions ({qCount} Questions &bull; {syncedMarks} Total Question Marks)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Add questions manually, paste text, import from Saved Papers, or generate with AI.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenQuestionBank(ex.id)}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer transition"
+                >
+                  <Plus size={14} /> Manage / Add Questions
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/competitive-exams/${ex.id}/paste-ai`)}
+                  className="px-3.5 py-2 rounded-xl bg-[#EAFAEE] hover:bg-emerald-100 text-[#15803D] border border-[#CBEFD6] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                >
+                  <FileText size={14} /> Paste Text (AI)
+                </button>
+                {onOpenImportPaperModal && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenImportPaperModal(ex)}
+                    className="px-3.5 py-2 rounded-xl bg-[#EAF3FF] hover:bg-sky-100 text-[#2563EB] border border-[#D4E6FF] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <FolderOpen size={14} /> Saved Paper
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onOpenAiModal(ex)}
+                  className="px-3.5 py-2 rounded-xl bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border border-[#FDE2BA] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                >
+                  <Sparkles size={14} /> AI Generate
+                </button>
+              </div>
+            </div>
+
+            {qs.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center space-y-3">
+                <div className="w-14 h-14 rounded-2xl bg-[#EFEAFE] text-[#5B3DF5] flex items-center justify-center mx-auto">
+                  <FileQuestion size={26} />
+                </div>
+                <h4 className="text-base font-black text-slate-900">No Questions Added Yet</h4>
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  Click &quot;Manage / Add Questions&quot; above to add MCQs, Numerical, or Assertion-Reason questions into this exam.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {qs.map((q: any, idx: number) => {
+                  let opts: string[] = [];
+                  try {
+                    opts = typeof q.options === 'string' ? JSON.parse(q.options) : (q.options || []);
+                  } catch {}
+                  return (
+                    <div
+                      key={q.id || idx}
+                      className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-[0_2px_8px_rgba(15,23,42,0.02)] space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#EFEAFE] text-[#5B3DF5] font-black text-xs">
+                            Q{idx + 1}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold uppercase">
+                            {q.questionType || 'MCQ'}
+                          </span>
+                          {q.chapterName && (
+                            <span className="px-2 py-0.5 rounded-md bg-[#EAF3FF] text-[#2563EB] text-[10px] font-bold">
+                              {q.chapterName}
+                            </span>
+                          )}
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#EAFAEE] text-[#15803D] border border-[#CBEFD6] text-[11px] font-extrabold">
+                          +{q.marks || mpq} Marks
+                        </span>
+                      </div>
+
+                      <div className="text-sm font-bold text-slate-900 leading-relaxed">
+                        <LatexRenderer text={q.questionText} />
+                      </div>
+
+                      {q.imageUrl && (
+                        <img
+                          src={q.imageUrl}
+                          alt="Question diagram"
+                          className="max-h-40 rounded-xl border border-slate-200 object-contain"
+                        />
+                      )}
+
+                      {opts.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                          {opts.map((opt: string, oIdx: number) => {
+                            const letter = String.fromCharCode(65 + oIdx);
+                            const isAns =
+                              String(q.correctAnswer || '').trim() === String(opt).trim() ||
+                              String(q.correctAnswer || '').trim().toUpperCase() === letter;
+                            return (
+                              <div
+                                key={oIdx}
+                                className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                                  isAns
+                                    ? 'bg-[#EAFAEE] border-[#86EFAC] text-[#15803D]'
+                                    : 'bg-slate-50 border-slate-200/80 text-slate-700'
+                                }`}
+                              >
+                                <span className="font-black shrink-0">({letter})</span>
+                                <span className="min-w-0 truncate">
+                                  <LatexRenderer text={opt} />
+                                </span>
+                                {isAns && <Check size={13} className="ml-auto shrink-0 text-[#16A34A]" />}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="px-3 py-2 rounded-xl bg-[#EAFAEE] border border-[#CBEFD6] text-xs font-black text-[#15803D] w-fit">
+                          Answer Key: <LatexRenderer text={q.correctAnswer} />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: RESULTS & MERIT RANKS */}
+        {effectiveTab === 'results' && !isTeacher && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="rounded-2xl p-4 bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-sm">
+                <div className="text-[11px] font-bold text-indigo-100 uppercase">Submissions</div>
+                <div className="text-2xl font-black mt-0.5">{subCount}</div>
+              </div>
+              <div className="rounded-2xl p-4 bg-[#EAFAEE] border border-[#CBEFD6]">
+                <div className="text-[11px] font-bold text-[#16A34A] uppercase">Highest Score</div>
+                <div className="text-2xl font-black text-slate-900 mt-0.5">{highestScore}</div>
+              </div>
+              <div className="rounded-2xl p-4 bg-[#EAF3FF] border border-[#D4E6FF]">
+                <div className="text-[11px] font-bold text-[#2563EB] uppercase">Average Score</div>
+                <div className="text-2xl font-black text-slate-900 mt-0.5">{avgScore}</div>
+              </div>
+              <div className="rounded-2xl p-4 bg-[#FFF4E5] border border-[#FDE2BA]">
+                <div className="text-[11px] font-bold text-[#D97706] uppercase">Pass Rate</div>
+                <div className="text-2xl font-black text-slate-900 mt-0.5">{passRate}%</div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs font-bold text-slate-600">
+                Inspect individual student scorecards, publish answer keys, or view rank podium.
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/competitive-exams/answer-keys?examId=${ex.id}`)}
+                  className="px-3.5 py-2 rounded-xl bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border border-[#FDE2BA] text-xs font-extrabold cursor-pointer transition"
+                >
+                  Answer Keys &amp; Re-Evaluate
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/competitive-exam-leaderboard/${ex.id}`)}
+                  className="px-3.5 py-2 rounded-xl bg-[#EFEAFE] hover:bg-indigo-100 text-[#5B3DF5] border border-[#DDD4FE] text-xs font-extrabold cursor-pointer transition"
+                >
+                  Open Merit Leaderboard →
+                </button>
+              </div>
+            </div>
+
+            {subs.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center space-y-3">
+                <div className="w-14 h-14 rounded-2xl bg-[#EAF3FF] text-[#2563EB] flex items-center justify-center mx-auto">
+                  <BarChart3 size={26} />
+                </div>
+                <h4 className="text-base font-black text-slate-900">No Student Submissions Yet</h4>
+                <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                  Student attempts will appear here automatically once students submit from their portal or mobile app. Want to verify how the result screen looks? Run a quick preview test now!
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/take-competitive-exam/${ex.id}`)}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white text-xs font-black inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition"
+                >
+                  <Play size={14} className="fill-white" /> Preview CBT &amp; View Sample Result
+                </button>
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-[10.5px] font-black uppercase tracking-wider text-slate-500">
+                        <th className="py-3.5 px-4">Rank</th>
+                        <th className="py-3.5 px-4">Student</th>
+                        <th className="py-3.5 px-4 text-center">Class</th>
+                        <th className="py-3.5 px-4 text-center">Score</th>
+                        <th className="py-3.5 px-4 text-center">Time</th>
+                        <th className="py-3.5 px-4 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {subs.map((sub: any, idx: number) => (
+                        <tr key={sub.id} className="hover:bg-slate-50">
+                          <td className="py-3 px-4 font-black text-indigo-700">#{idx + 1}</td>
+                          <td className="py-3 px-4">
+                            <div className="font-black text-slate-900">{sub.student?.user?.name || 'Student'}</div>
+                            <div className="text-[11px] text-slate-500 font-semibold">Roll: {sub.student?.rollNo || '-'}</div>
+                          </td>
+                          <td className="py-3 px-4 text-center font-bold text-slate-600">
+                            {sub.student?.class?.name || '-'}
+                          </td>
+                          <td className="py-3 px-4 text-center font-black text-slate-900">
+                            {sub.marksObtained} / {ex.totalMarks || syncedMarks || 100}
+                          </td>
+                          <td className="py-3 px-4 text-center font-bold text-slate-600">
+                            {formatSecs(sub.totalTimeTaken)}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/competitive-exam-result/${ex.id}?submissionId=${sub.id}`)}
+                              className="px-3 py-1.5 rounded-lg bg-[#EFEAFE] hover:bg-indigo-100 text-[#5B3DF5] font-extrabold text-xs cursor-pointer transition"
+                            >
+                              View Scorecard →
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: LIVE PROCTORING MONITOR */}
+        {effectiveTab === 'monitor' && !isTeacher && (
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center space-y-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <div className="w-14 h-14 rounded-2xl bg-[#FEECEF] text-[#E11D48] flex items-center justify-center mx-auto">
+              <Activity size={28} />
+            </div>
+            <div>
+              <h3 className="text-base font-black text-slate-900">Real-Time CBT Proctoring &amp; Live Monitor</h3>
+              <p className="text-xs text-slate-500 max-w-lg mx-auto mt-1 leading-relaxed">
+                Track students currently writing the test, inspect tab-switch / fullscreen warnings, view question progress %, or force-submit active sessions.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate(`/live-exam-monitor/${ex.id}`)}
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#E11D48] to-[#BE123C] text-white text-xs font-black inline-flex items-center gap-2 shadow-sm cursor-pointer transition"
+            >
+              <Activity size={15} /> Open Live Exam Monitor →
+            </button>
+          </div>
+        )}
+
+        {/* TAB 4: SETTINGS & SCHEDULE */}
+        {effectiveTab === 'settings' && (
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-base font-black text-slate-900">Exam Configuration &amp; Rules</h3>
+                <p className="text-xs text-slate-500">Review duration, marking scheme, and student attempt controls</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {onEditExam && (
+                  <button
+                    type="button"
+                    onClick={() => onEditExam(ex)}
+                    className="px-4 py-2 rounded-xl bg-[#EFEAFE] hover:bg-indigo-100 text-[#5B3DF5] border border-[#DDD4FE] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <Edit size={14} /> Edit Settings
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onDelete(ex.id, ex.title)}
+                  className="px-4 py-2 rounded-xl bg-[#FEECEF] hover:bg-rose-100 text-[#E11D48] border border-[#FBD0D8] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                >
+                  <Trash2 size={14} /> Delete Exam
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                <div className="text-[10px] font-black uppercase text-slate-400">Configured Total Marks</div>
+                <div className="text-sm font-black text-slate-900 mt-1">
+                  {ex.totalMarks} Marks {qCount > 0 ? `(${syncedMarks}M from ${qCount} Qs)` : ''}
+                </div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                <div className="text-[10px] font-black uppercase text-slate-400">Marking &amp; Pass Marks</div>
+                <div className="text-sm font-black text-slate-900 mt-1">
+                  +{mpq} / -{negM} &bull; Pass: {passM}M
+                </div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                <div className="text-[10px] font-black uppercase text-slate-400">Duration</div>
+                <div className="text-sm font-black text-slate-900 mt-1">{ex.duration} Minutes</div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                <div className="text-[10px] font-black uppercase text-slate-400">Retakes &amp; Shuffle</div>
+                <div className="text-sm font-black text-slate-900 mt-1">
+                  Retake: {ex.allowRetake === false ? 'Disabled' : 'Allowed'} &bull; Shuffle: {ex.shuffleQuestions ? 'On' : 'Off'}
+                </div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                <div className="text-[10px] font-black uppercase text-slate-400">Result Visibility</div>
+                <div className="text-sm font-black text-slate-900 mt-1">
+                  {ex.showResultImmediately === false ? 'Held by Admin' : 'Instant After Submit'}
+                </div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                <div className="text-[10px] font-black uppercase text-slate-400">Answer Key Visibility</div>
+                <div className="text-sm font-black text-slate-900 mt-1">
+                  {ex.answerKeyPublished === false ? 'Hidden from Students' : 'Visible After Submit'}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const totalManageQs = exams.reduce((a: number, e: any) => a + (e._count?.questions || e.questions?.length || 0), 0);
   const totalManageSubs = exams.reduce((a: number, e: any) => a + (e._count?.submissions || e.submissions?.length || 0), 0);
   const readyPapersCount = exams.filter((e: any) => (e._count?.questions || e.questions?.length || 0) > 0).length;
 
   return (
     <div className="space-y-5">
-      {/* Unified Pastel KPI + Action Toolbar */}
+      {/* Unified Pastel KPI + Clean Search/Filter Toolbar (No Duplicate Create Button!) */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
         <div className={`grid grid-cols-2 sm:grid-cols-3 ${isTeacher ? 'lg:grid-cols-3' : 'lg:grid-cols-5'} gap-2.5`}>
           <button
@@ -1132,53 +1656,49 @@ const ManageExamsTab = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-0.5">
+          <div className="relative flex-1 sm:max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchExamQuery}
+              onChange={(e) => setSearchExamQuery(e.target.value)}
+              placeholder="Search exams by title, class or subject..."
+              className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition"
+            />
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
-            {!showInlineCreate && (
-              <button
-                onClick={() => setShowInlineCreate(true)}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
-              >
-                <Plus size={15} /> Create New Exam
-              </button>
-            )}
             <button
               type="button"
               onClick={() => navigate('/competitive-exams/question-bank')}
-              className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-xs flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
             >
               <Layers size={14} className="text-[#2563EB]" /> Question Bank
             </button>
-            <button
-              type="button"
-              onClick={onRefresh}
-              className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
-            >
-              <RefreshCw size={14} /> Refresh
-            </button>
-          </div>
 
-          {!isTeacher && exams.length > 0 && onChangeFilter && (
-            <div className="inline-flex items-center p-1 bg-slate-50 border border-slate-200 rounded-xl">
-              {[
-                { key: 'ALL', label: `All (${exams.length})` },
-                { key: 'LIVE', label: `Live (${liveExams.length})` },
-                { key: 'UPCOMING', label: `Upcoming (${upcomingExams.length})` },
-              ].map((pill) => (
-                <button
-                  key={pill.key}
-                  type="button"
-                  onClick={() => onChangeFilter(pill.key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${normalizedFilter === pill.key
-                      ? 'bg-[#5B3DF5] text-white shadow-2xs'
-                      : 'text-slate-600 hover:bg-white'
-                    }`}
-                >
-                  {pill.label}
-                </button>
-              ))}
-            </div>
-          )}
+            {!isTeacher && exams.length > 0 && onChangeFilter && (
+              <div className="inline-flex items-center p-1 bg-slate-50 border border-slate-200 rounded-xl">
+                {[
+                  { key: 'ALL', label: `All (${exams.length})` },
+                  { key: 'LIVE', label: `Live (${liveExams.length})` },
+                  { key: 'UPCOMING', label: `Upcoming (${upcomingExams.length})` },
+                ].map((pill) => (
+                  <button
+                    key={pill.key}
+                    type="button"
+                    onClick={() => onChangeFilter(pill.key)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${normalizedFilter === pill.key
+                        ? 'bg-[#5B3DF5] text-white shadow-2xs'
+                        : 'text-slate-600 hover:bg-white'
+                      }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1197,12 +1717,14 @@ const ManageExamsTab = ({
               ? 'No Live Exams Right Now'
               : normalizedFilter === 'UPCOMING'
                 ? 'No Upcoming Exams Scheduled'
-                : 'No Online Exams Created Yet'}
+                : 'No Online Exams Found'}
           </h3>
           <p className="text-slate-500 max-w-md mt-2 text-sm">
-            {normalizedFilter !== 'ALL'
-              ? 'Switch back to All Exams to view all tests, or create a new scheduled exam.'
-              : 'Create an objective CBT exam for your school classes (10th, 9th, 8th). Configure questions, answer options, time duration, and marking scheme.'}
+            {searchExamQuery
+              ? 'No exams match your search text. Clear the search box to see all exams.'
+              : normalizedFilter !== 'ALL'
+                ? 'Switch back to All Exams to view all tests, or create a new scheduled exam.'
+                : 'Create an objective CBT exam for your school classes (10th, 9th, 8th). Configure questions, answer options, time duration, and marking scheme.'}
           </p>
           <div className="flex items-center justify-center gap-3 mt-6">
             {normalizedFilter !== 'ALL' && onChangeFilter && (
@@ -1226,6 +1748,10 @@ const ManageExamsTab = ({
           {visibleExams.map((exam: any) => {
             const qCount = exam._count?.questions || exam.questions?.length || 0;
             const subCount = exam._count?.submissions || exam.submissions?.length || 0;
+            const mpq = Number(exam.marksPerQuestion || 2);
+            const syncedMarks = Number(
+              (exam.questions || []).reduce((acc: number, q: any) => acc + Number(q.marks || mpq), 0).toFixed(2)
+            );
             const isJee = exam.title.toUpperCase().includes('JEE');
             const isNeet = exam.title.toUpperCase().includes('NEET');
             const isNavodaya = exam.title.toUpperCase().includes('NAVODAYA');
@@ -1233,25 +1759,18 @@ const ManageExamsTab = ({
 
             let patternTag = exam.pattern && exam.pattern !== 'CUSTOM' ? `${exam.pattern.replace(/_/g, ' ')} PATTERN` : 'NTA CBT PATTERN';
             let patternBadgeBg = 'bg-[#EAF3FF] text-[#2563EB] border-[#D4E6FF]';
-            let sections: string[] = Array.isArray(exam.sections) && exam.sections.length > 0
-              ? exam.sections.map((s: any) => `${s.name} (${s.count}Q)`)
-              : ['General Objective Test'];
             if (isJee) {
               patternTag = 'JEE MAINS PATTERN (+4, -1)';
               patternBadgeBg = 'bg-[#F3EEFF] text-[#5B3DF5] border-[#DDD4FE]';
-              if (!exam.sections?.length) sections = ['Physics', 'Chemistry', 'Mathematics'];
             } else if (isNeet) {
               patternTag = 'NEET UG PATTERN (+4, -1)';
               patternBadgeBg = 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6]';
-              if (!exam.sections?.length) sections = ['Physics', 'Chemistry', 'Botany', 'Zoology'];
             } else if (isEamcet) {
               patternTag = 'EAMCET PATTERN (NO NEGATIVE)';
               patternBadgeBg = 'bg-[#EAF3FF] text-[#0284C7] border-[#D4E6FF]';
-              if (!exam.sections?.length) sections = ['Mathematics (80Q)', 'Physics (40Q)', 'Chemistry (40Q)'];
             } else if (isNavodaya) {
               patternTag = 'NAVODAYA ENTRANCE (+5, 0)';
               patternBadgeBg = 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]';
-              if (!exam.sections?.length) sections = ['Mental Ability', 'Arithmetic', 'Language'];
             }
 
             const handleTogglePublish = async () => {
@@ -1264,10 +1783,12 @@ const ManageExamsTab = ({
               }
             };
 
+            const isMenuOpen = openCardMenuId === exam.id;
+
             return (
               <div
                 key={exam.id}
-                className="bg-white rounded-2xl p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)] border border-slate-200/80 hover:shadow-md transition-all flex flex-col justify-between group"
+                className="bg-white rounded-2xl p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)] border border-slate-200/80 hover:shadow-md transition-all flex flex-col justify-between group relative"
               >
                 <div>
                   {/* Header row */}
@@ -1302,18 +1823,12 @@ const ManageExamsTab = ({
                   </div>
 
                   {/* Exam Title */}
-                  <h3 className="text-lg font-black text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-2">
+                  <h3
+                    onClick={() => onSelectExam && onSelectExam(exam.id, 'questions')}
+                    className="text-lg font-black text-slate-900 group-hover:text-[#5B3DF5] transition-colors line-clamp-2 cursor-pointer"
+                  >
                     {exam.title}
                   </h3>
-
-                  {/* Subject Sections Blueprint Badges */}
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-                    {sections.map((sec, sIdx) => (
-                      <span key={sIdx} className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                        {sec}
-                      </span>
-                    ))}
-                  </div>
 
                   {/* Meta Tags */}
                   <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 mt-2.5">
@@ -1350,6 +1865,9 @@ const ManageExamsTab = ({
                     <div>
                       <div className="text-[10px] text-slate-400 font-bold uppercase">Total Marks</div>
                       <div className="text-sm font-black text-indigo-600">{exam.totalMarks}</div>
+                      {qCount > 0 && syncedMarks !== Number(exam.totalMarks) && (
+                        <div className="text-[9.5px] font-bold text-amber-600">({syncedMarks}M added)</div>
+                      )}
                     </div>
                     <div>
                       <div className="text-[10px] text-slate-400 font-bold uppercase">Questions</div>
@@ -1357,158 +1875,116 @@ const ManageExamsTab = ({
                     </div>
                     <div>
                       <div className="text-[10px] text-slate-400 font-bold uppercase">Marking</div>
-                      <div className="text-sm font-black text-rose-600">+{exam.marksPerQuestion || 4} / -{exam.negativeMarks || 0}</div>
+                      <div className="text-sm font-black text-rose-600">+{mpq} / -{exam.negativeMarks || 0}</div>
                     </div>
                   </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="space-y-2 pt-2 border-t border-slate-100">
+                {/* Clean 3-Action Card Footer (Clutter-Free) */}
+                <div className="flex items-center gap-2 pt-3 border-t border-slate-100 relative">
+                  <button
+                    type="button"
+                    onClick={() => onSelectExam && onSelectExam(exam.id, 'questions')}
+                    className="flex-1 py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
+                  >
+                    <span>{isTeacher ? `Manage Questions (${qCount})` : 'Open Exam'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+
                   {isTeacher ? (
-                    <>
-                      {/* Teacher View: ONLY Preview & Download Paper + Add Questions */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <button
-                          onClick={() => navigate(`/competitive-exams/${exam.id}/paper`)}
-                          className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
-                        >
-                          <Printer className="w-4 h-4" />
-                          Preview &amp; Download Paper
-                        </button>
-                        <button
-                          onClick={() => onOpenQuestionBank(exam.id)}
-                          className="py-2.5 px-3 rounded-xl border border-[#CBEFD6] bg-[#EAFAEE] hover:bg-[#DCFCE7] text-[#16A34A] text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
-                          title="Add Questions in Master Question Bank"
-                        >
-                          <FileQuestion className="w-4 h-4" />
-                          Add Questions ({qCount})
-                        </button>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
-                        <button
-                          onClick={() => navigate(`/competitive-exams/${exam.id}/paste-ai`)}
-                          className="text-xs font-extrabold text-emerald-600 hover:text-emerald-800 flex items-center gap-1 cursor-pointer"
-                        >
-                          <FileText className="w-3.5 h-3.5 text-emerald-500" /> Paste Exam Text (AI)
-                        </button>
-                        {onOpenImportPaperModal && (
-                          <button
-                            onClick={() => onOpenImportPaperModal(exam)}
-                            className="text-xs font-extrabold text-sky-600 hover:text-sky-800 flex items-center gap-1 cursor-pointer"
-                          >
-                            <FolderOpen className="w-3.5 h-3.5 text-sky-500" /> Saved Paper
-                          </button>
-                        )}
-                        <button
-                          onClick={() => onOpenAiModal(exam)}
-                          className="text-xs font-extrabold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
-                        >
-                          <Sparkles className="w-3.5 h-3.5 text-amber-500" /> AI Generate Questions
-                        </button>
-                      </div>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/competitive-exams/${exam.id}/paper`)}
+                      className="py-2.5 px-3.5 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-800 hover:text-[#5B3DF5] font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-[#5B3DF5]" />
+                      <span>Print Paper</span>
+                    </button>
                   ) : (
-                    <>
-                      {/* Admin/Principal View */}
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          onClick={() => navigate(`/competitive-exams/${exam.id}/paper`)}
-                          className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#F3EEFF] border border-slate-200 hover:border-[#DDD4FE] text-slate-800 hover:text-[#5B3DF5] font-black text-xs flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
-                        >
-                          <Eye className="w-4 h-4 text-[#5B3DF5]" />
-                          View Exam Paper
-                        </button>
-                        <button
-                          onClick={() => navigate(`/take-competitive-exam/${exam.id}`)}
-                          className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
-                        >
-                          <Play className="w-4 h-4 fill-white" />
-                          Launch CBT Exam
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <button
-                          onClick={() => navigate(`/live-exam-monitor/${exam.id}`)}
-                          className="py-2 px-2 rounded-xl border border-[#FBD0D8] bg-[#FEECEF]/60 hover:bg-[#FEECEF] text-[#E11D48] text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer"
-                          title="Real-Time Live Monitor"
-                        >
-                          <Activity className="w-3.5 h-3.5" /> Live Monitor
-                        </button>
-
-                        <button
-                          onClick={() => navigate(`/competitive-exam-leaderboard/${exam.id}`)}
-                          className="py-2 px-2 rounded-xl border border-[#FDE2BA] bg-[#FFF4E5]/60 hover:bg-[#FFF4E5] text-[#D97706] text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer"
-                          title="View Merit Leaderboard"
-                        >
-                          <Award className="w-3.5 h-3.5" /> Ranks
-                        </button>
-
-                        <button
-                          onClick={() => navigate(`/competitive-exams/results?examId=${exam.id}`)}
-                          className="py-2 px-2 rounded-xl border border-[#D4E6FF] bg-[#EAF3FF]/60 hover:bg-[#EAF3FF] text-[#2563EB] text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer"
-                          title="View Submissions & Results"
-                        >
-                          <BarChart3 className="w-3.5 h-3.5" /> Results ({subCount})
-                        </button>
-
-                        <button
-                          onClick={() => onOpenQuestionBank(exam.id)}
-                          className="py-2 px-2 rounded-xl border border-[#CBEFD6] bg-[#EAFAEE]/60 hover:bg-[#EAFAEE] text-[#16A34A] text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer"
-                          title="Add/Manage Questions in Master Question Bank"
-                        >
-                          <FileQuestion className="w-3.5 h-3.5" /> Questions ({qCount})
-                        </button>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
-                        <div className="flex items-center gap-3 flex-wrap">
-                          <button
-                            onClick={() => navigate(`/competitive-exams/${exam.id}/paste-ai`)}
-                            className="text-xs font-extrabold text-emerald-600 hover:text-emerald-800 flex items-center gap-1 cursor-pointer"
-                            title="Open Dedicated AI Text Parser Workspace"
-                          >
-                            <FileText className="w-3.5 h-3.5 text-emerald-500" /> Paste Exam Text (AI)
-                          </button>
-
-                          {onOpenImportPaperModal && (
-                            <button
-                              onClick={() => onOpenImportPaperModal(exam)}
-                              className="text-xs font-extrabold text-sky-600 hover:text-sky-800 flex items-center gap-1 cursor-pointer"
-                              title="Import Questions from Saved Question Papers"
-                            >
-                              <FolderOpen className="w-3.5 h-3.5 text-sky-500" /> Saved Paper
-                            </button>
-                          )}
-
-                          <button
-                            onClick={() => onOpenAiModal(exam)}
-                            className="text-xs font-extrabold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
-                          >
-                            <Sparkles className="w-3.5 h-3.5 text-amber-500" /> AI Generate
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                          {onEditExam && (
-                            <button
-                              onClick={() => onEditExam(exam)}
-                              className="text-xs font-extrabold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
-                            >
-                              <Edit className="w-3.5 h-3.5" /> Edit
-                            </button>
-                          )}
-                          <button
-                            onClick={() => onDelete(exam.id, exam.title)}
-                            className="text-xs font-bold text-rose-500 hover:text-rose-700 flex items-center gap-1 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" /> Delete
-                          </button>
-                        </div>
-                      </div>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/take-competitive-exam/${exam.id}`)}
+                      className="py-2.5 px-3.5 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-800 hover:text-[#5B3DF5] font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
+                    >
+                      <Play className="w-3.5 h-3.5 text-[#5B3DF5]" />
+                      <span>Preview Test</span>
+                    </button>
                   )}
+
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setOpenCardMenuId(isMenuOpen ? null : exam.id)}
+                      className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer transition"
+                      title="More Exam Actions"
+                    >
+                      <MoreVertical className="w-4 h-4" />
+                    </button>
+
+                    {isMenuOpen && (
+                      <>
+                        <div className="fixed inset-0 z-30" onClick={() => setOpenCardMenuId(null)} />
+                        <div className="absolute right-0 bottom-full mb-2 w-52 bg-white rounded-2xl border border-slate-200 shadow-xl p-1.5 z-40 space-y-0.5 text-xs font-bold">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenCardMenuId(null);
+                              navigate(`/competitive-exams/${exam.id}/paper`);
+                            }}
+                            className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-[#5B3DF5]" /> View / Print Paper
+                          </button>
+                          {!isTeacher && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenCardMenuId(null);
+                                  onSelectExam && onSelectExam(exam.id, 'results');
+                                }}
+                                className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
+                              >
+                                <BarChart3 className="w-3.5 h-3.5 text-[#2563EB]" /> Results &amp; Ranks ({subCount})
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenCardMenuId(null);
+                                  navigate(`/live-exam-monitor/${exam.id}`);
+                                }}
+                                className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
+                              >
+                                <Activity className="w-3.5 h-3.5 text-[#E11D48]" /> Live Monitor
+                              </button>
+                              {onEditExam && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenCardMenuId(null);
+                                    onEditExam(exam);
+                                  }}
+                                  className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
+                                >
+                                  <Edit className="w-3.5 h-3.5 text-[#D97706]" /> Edit Settings
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenCardMenuId(null);
+                                  onDelete(exam.id, exam.title);
+                                }}
+                                className="w-full px-3 py-2 rounded-xl hover:bg-rose-50 text-rose-600 flex items-center gap-2 text-left cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" /> Delete Exam
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             );
