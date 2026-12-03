@@ -158,6 +158,7 @@ async function ensureTablesExist() {
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "allowRetake" BOOLEAN DEFAULT true`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "shuffleQuestions" BOOLEAN DEFAULT false`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "showResultImmediately" BOOLEAN DEFAULT true`,
+    `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "answerKeyPublished" BOOLEAN DEFAULT true`,
     `CREATE TABLE IF NOT EXISTS "CompetitiveExamQuestion" (
       "id" TEXT PRIMARY KEY,
       "competitiveExamId" TEXT NOT NULL,
@@ -261,11 +262,11 @@ async function getExamMetaMap(examIds?: string[]): Promise<Record<string, any>> 
   try {
     const rows: any[] = examIds && examIds.length === 1
       ? await prisma.$queryRawUnsafe(
-          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "allowRetake", "shuffleQuestions", "showResultImmediately" FROM "CompetitiveExam" WHERE "id" = $1`,
+          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished" FROM "CompetitiveExam" WHERE "id" = $1`,
           examIds[0]
         )
       : await prisma.$queryRawUnsafe(
-          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "allowRetake", "shuffleQuestions", "showResultImmediately" FROM "CompetitiveExam"`
+          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished" FROM "CompetitiveExam"`
         );
     for (const r of rows || []) {
       let sections: any[] = [];
@@ -284,10 +285,135 @@ async function getExamMetaMap(examIds?: string[]): Promise<Record<string, any>> 
         allowRetake: r.allowRetake !== false,
         shuffleQuestions: Boolean(r.shuffleQuestions),
         showResultImmediately: r.showResultImmediately !== false,
+        answerKeyPublished: r.answerKeyPublished !== false,
       };
     }
   } catch {}
   return map;
+}
+
+// Helper: Deterministic shuffle per student+exam so page refresh keeps the same question order
+function deterministicShuffle<T>(items: T[], seedStr: string): T[] {
+  const copy = [...items];
+  if (copy.length <= 1) return copy;
+  let hash = 2166136261;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash ^= seedStr.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const nextRand = () => {
+    hash += 0x6D2B79F5;
+    let t = Math.imul(hash ^ (hash >>> 15), 1 | hash);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRand() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Helper: Check whether a student belongs to the exam's class / targetClassNames
+function isStudentEligibleForExam(student: any, exam: any, examMeta: any): boolean {
+  if (!student || !exam) return false;
+  if (exam.classId && student.classId === exam.classId) return true;
+  const studentClassName = (student.class?.name || '').trim().toLowerCase();
+  const examClassName = (exam.class?.name || '').trim().toLowerCase();
+  if (studentClassName && examClassName && studentClassName === examClassName) return true;
+  const targets: string[] = Array.isArray(examMeta?.targetClassNames) ? examMeta.targetClassNames : [];
+  if (targets.length === 0) return true;
+  return targets.some((t) => String(t).trim().toLowerCase() === studentClassName);
+}
+
+// Helper: Convert session answersJson object into formatted submission answers array
+function sessionAnswersToArray(answersJson: string | null | undefined): Array<{ questionId: string; selectedOption: string | null; timeTakenSeconds: number }> {
+  if (!answersJson) return [];
+  try {
+    const parsed = JSON.parse(answersJson);
+    if (!parsed || typeof parsed !== 'object') return [];
+    return Object.entries(parsed).map(([questionId, val]: [string, any]) => ({
+      questionId,
+      selectedOption: val?.option !== undefined && val?.option !== null && String(val.option).trim() !== ''
+        ? String(val.option).trim()
+        : null,
+      timeTakenSeconds: Math.max(0, Number(val?.timeSpent) || 0),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+// Helper: Grade answers against exam questions and persist submission + responses
+async function evaluateAndCreateSubmission(params: {
+  exam: any;
+  examMeta: any;
+  studentId: string;
+  answers: Array<{ questionId: string; selectedOption?: string | null; timeTakenSeconds?: number }>;
+  totalTimeTaken: number;
+  allowReplaceExisting?: boolean;
+}) {
+  const { exam, examMeta, studentId, answers, totalTimeTaken, allowReplaceExisting = true } = params;
+  const existing = await prisma.competitiveExamSubmission.findUnique({
+    where: { competitiveExamId_studentId: { competitiveExamId: exam.id, studentId } },
+  });
+  if (existing) {
+    if (!allowReplaceExisting) return existing;
+    await prisma.competitiveExamResponse.deleteMany({ where: { submissionId: existing.id } }).catch(() => {});
+    await prisma.competitiveExamSubmission.delete({ where: { id: existing.id } }).catch(() => {});
+  }
+
+  let marksObtained = 0;
+  const responseRecords = [];
+  const ansMap = new Map<string, any>((answers || []).map((a: any) => [a.questionId, a]));
+
+  for (const q of exam.questions || []) {
+    const ans = ansMap.get(q.id);
+    const rawOpt = ans?.selectedOption !== undefined && ans?.selectedOption !== null ? String(ans.selectedOption).trim() : '';
+    const chosenOption = rawOpt !== '' ? rawOpt : null;
+    const isCorrect = isAnswerMatch(q.correctAnswer, chosenOption, q.options);
+
+    if (isCorrect) {
+      marksObtained += Number(q.marks || examMeta.marksPerQuestion || 4);
+    } else if (chosenOption !== null) {
+      marksObtained -= Number(exam.negativeMarks || 0);
+    }
+
+    responseRecords.push({
+      questionId: q.id,
+      selectedOption: chosenOption,
+      isCorrect,
+      timeTakenSeconds: Math.max(0, Number(ans?.timeTakenSeconds) || 0),
+    });
+  }
+
+  const submission = await prisma.competitiveExamSubmission.create({
+    data: {
+      competitiveExamId: exam.id,
+      studentId,
+      marksObtained,
+      totalTimeTaken: Math.max(0, Number(totalTimeTaken) || 0),
+      responses: { create: responseRecords },
+    },
+    include: {
+      student: {
+        include: {
+          user: { select: { name: true, email: true } },
+          class: { select: { name: true, section: true } },
+        },
+      },
+      responses: { include: { question: true } },
+      competitiveExam: { include: { questions: true, subject: true, class: true } },
+    },
+  });
+
+  await prisma.$executeRawUnsafe(
+    `UPDATE "CompetitiveExamSession" SET "status" = 'SUBMITTED', "lastHeartbeat" = CURRENT_TIMESTAMP WHERE "competitiveExamId" = $1 AND "studentId" = $2`,
+    exam.id,
+    studentId
+  ).catch(() => {});
+
+  return submission;
 }
 
 // Helper: Load question explanations safely via raw SQL
@@ -333,7 +459,8 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
       targetClassNames,
       allowRetake,
       shuffleQuestions,
-      showResultImmediately
+      showResultImmediately,
+      answerKeyPublished
     } = req.body;
     
     // 1. Resolve valid class safely (ensuring it exists in database)
@@ -424,7 +551,7 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
       ? targetClassNames
       : (selectedClassObj?.name ? [selectedClassObj.name] : []);
     await prisma.$executeRawUnsafe(
-      `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "allowRetake" = $5, "shuffleQuestions" = $6, "showResultImmediately" = $7 WHERE "id" = $8`,
+      `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "allowRetake" = $5, "shuffleQuestions" = $6, "showResultImmediately" = $7, "answerKeyPublished" = $8 WHERE "id" = $9`,
       String(pattern || 'CUSTOM'),
       Array.isArray(sections) ? JSON.stringify(sections) : null,
       Number(marksPerQuestion) || 4,
@@ -432,6 +559,7 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
       allowRetake !== undefined ? Boolean(allowRetake) : true,
       Boolean(shuffleQuestions),
       showResultImmediately !== undefined ? Boolean(showResultImmediately) : true,
+      answerKeyPublished !== undefined ? Boolean(answerKeyPublished) : true,
       exam.id
     ).catch(() => {});
 
@@ -1034,40 +1162,116 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
     const meta = metaMap[id] || {};
 
     let savedSession: any = null;
+    let studentIdForSeed = String(user?.id || '');
     if (!isStaff) {
       if (!exam.isPublished) {
         return res.status(403).json({ success: false, message: 'This exam is currently in draft mode and not open for students.' });
       }
-      const student = await prisma.student.findUnique({ where: { userId: user?.id } });
-      if (student) {
-        const existingSub = await prisma.competitiveExamSubmission.findUnique({
-          where: { competitiveExamId_studentId: { competitiveExamId: id, studentId: student.id } },
-        });
-        if (existingSub && meta.allowRetake === false) {
-          return res.json({
-            success: true,
-            alreadySubmitted: true,
-            submissionId: existingSub.id,
-            data: null,
-          });
-        }
+      const student = await prisma.student.findUnique({
+        where: { userId: user?.id },
+        include: { class: true },
+      });
+      if (!student) {
+        return res.status(403).json({ success: false, message: 'Student profile not found.' });
+      }
+      studentIdForSeed = student.id;
 
-        const sessRows = await prisma.$queryRawUnsafe<any[]>(
-          `SELECT * FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
-          id,
-          student.id
-        ).catch((): any[] => []);
-        if (sessRows && sessRows.length > 0 && sessRows[0].status === 'ACTIVE') {
+      if (!isStudentEligibleForExam(student, exam, meta)) {
+        return res.status(403).json({ success: false, message: 'You are not assigned to this exam class.' });
+      }
+
+      const nowMs = Date.now();
+      const startMs = exam.startTime ? new Date(exam.startTime).getTime() : 0;
+      const endMs = exam.endTime ? new Date(exam.endTime).getTime() : 0;
+      if (startMs && nowMs < startMs) {
+        return res.status(403).json({
+          success: false,
+          message: `This exam has not started yet. Scheduled start: ${new Date(exam.startTime).toLocaleString()}`,
+        });
+      }
+      if (endMs && nowMs > endMs) {
+        return res.status(403).json({
+          success: false,
+          message: 'The examination window has closed.',
+        });
+      }
+
+      const existingSub = await prisma.competitiveExamSubmission.findUnique({
+        where: { competitiveExamId_studentId: { competitiveExamId: id, studentId: student.id } },
+      });
+      if (existingSub && meta.allowRetake === false) {
+        return res.json({
+          success: true,
+          alreadySubmitted: true,
+          submissionId: existingSub.id,
+          data: null,
+        });
+      }
+
+      const sessRows = await prisma.$queryRawUnsafe<any[]>(
+        `SELECT * FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
+        id,
+        student.id
+      ).catch((): any[] => []);
+
+      if (sessRows && sessRows.length > 0) {
+        const sess = sessRows[0];
+        if (sess.status === 'ACTIVE') {
+          const durationSecs = (Number(exam.duration) || 180) * 60;
+          const elapsedSecs = Math.max(0, Math.floor((Date.now() - new Date(sess.startedAt).getTime()) / 1000));
+          const serverRemaining = Math.max(0, durationSecs - elapsedSecs);
+
+          if (serverRemaining <= 0) {
+            const autoSub = await evaluateAndCreateSubmission({
+              exam,
+              examMeta: meta,
+              studentId: student.id,
+              answers: sessionAnswersToArray(sess.answersJson),
+              totalTimeTaken: durationSecs,
+              allowReplaceExisting: meta.allowRetake !== false,
+            });
+            return res.json({
+              success: true,
+              alreadySubmitted: true,
+              submissionId: autoSub?.id,
+              data: null,
+            });
+          }
+
           let parsedAns = {};
           try {
-            if (sessRows[0].answersJson) parsedAns = JSON.parse(sessRows[0].answersJson);
+            if (sess.answersJson) parsedAns = JSON.parse(sess.answersJson);
           } catch {}
           savedSession = {
             answers: parsedAns,
-            remainingSeconds: Number(sessRows[0].remainingSeconds) || (exam.duration * 60),
-            warnings: Number(sessRows[0].warnings) || 0,
-            currentQuestionIndex: Number(sessRows[0].currentQuestionIndex) || 0,
+            remainingSeconds: serverRemaining,
+            warnings: Number(sess.warnings) || 0,
+            currentQuestionIndex: Number(sess.currentQuestionIndex) || 0,
           };
+        } else if (!existingSub && sess.status === 'FORCE_SUBMITTED') {
+          const durationSecs = (Number(exam.duration) || 180) * 60;
+          const elapsedSecs = Math.min(durationSecs, Math.max(0, Math.floor((Date.now() - new Date(sess.startedAt).getTime()) / 1000)));
+          const forcedSub = await evaluateAndCreateSubmission({
+            exam,
+            examMeta: meta,
+            studentId: student.id,
+            answers: sessionAnswersToArray(sess.answersJson),
+            totalTimeTaken: elapsedSecs,
+            allowReplaceExisting: false,
+          });
+          return res.json({
+            success: true,
+            alreadySubmitted: true,
+            submissionId: forcedSub?.id,
+            data: null,
+          });
+        } else if (meta.allowRetake !== false) {
+          // Clear completed prior session before a fresh retake so startedAt resets cleanly
+          await prisma.$executeRawUnsafe(
+            `DELETE FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2`,
+            id,
+            student.id
+          ).catch(() => {});
         }
       }
     }
@@ -1094,7 +1298,7 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
     });
 
     if (!isStaff && meta.shuffleQuestions && safeQuestions.length > 1) {
-      safeQuestions = [...safeQuestions].sort(() => Math.random() - 0.5);
+      safeQuestions = deterministicShuffle(safeQuestions, `${exam.id}:${studentIdForSeed}`);
     }
 
     res.json({
@@ -1112,7 +1316,7 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
   }
 };
 
-// REAL-TIME STUDENT EXAM HEARTBEAT & AUTO-SAVE
+// REAL-TIME STUDENT EXAM HEARTBEAT & AUTO-SAVE (Server-authoritative clock)
 export const saveExamHeartbeat = async (req: Request, res: Response) => {
   try {
     await ensureTablesExist();
@@ -1127,14 +1331,41 @@ export const saveExamHeartbeat = async (req: Request, res: Response) => {
     const student = await prisma.student.findUnique({ where: { userId: user?.id } });
     if (!student) return res.json({ success: true, status: 'OK' });
 
+    const exam = await prisma.competitiveExam.findUnique({
+      where: { id },
+      include: { questions: true },
+    });
+    if (!exam) return res.status(404).json({ success: false, message: 'Exam not found' });
+
     const existing = await prisma.$queryRawUnsafe<any[]>(
-      `SELECT "status" FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
+      `SELECT "status", "startedAt" FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
       id,
       student.id
     ).catch((): any[] => []);
 
     if (existing && existing.length > 0 && existing[0].status === 'FORCE_SUBMITTED') {
       return res.json({ success: true, status: 'FORCE_SUBMITTED' });
+    }
+
+    const durationSecs = (Number(exam.duration) || 180) * 60;
+    let serverRemaining = Math.max(0, Math.min(durationSecs, Number(remainingSeconds) || durationSecs));
+    if (existing && existing.length > 0 && existing[0].startedAt) {
+      const elapsedSecs = Math.max(0, Math.floor((Date.now() - new Date(existing[0].startedAt).getTime()) / 1000));
+      serverRemaining = Math.max(0, durationSecs - elapsedSecs);
+    }
+
+    if (serverRemaining <= 0) {
+      const metaMap = await getExamMetaMap([id]);
+      const meta = metaMap[id] || {};
+      const autoSub = await evaluateAndCreateSubmission({
+        exam,
+        examMeta: meta,
+        studentId: student.id,
+        answers: sessionAnswersToArray(JSON.stringify(answers || {})),
+        totalTimeTaken: durationSecs,
+        allowReplaceExisting: meta.allowRetake !== false,
+      });
+      return res.json({ success: true, status: 'TIME_UP', remainingSeconds: 0, submissionId: autoSub?.id });
     }
 
     const sessionId = `${id}_${student.id}`;
@@ -1147,12 +1378,12 @@ export const saveExamHeartbeat = async (req: Request, res: Response) => {
       id,
       student.id,
       JSON.stringify(answers || {}),
-      Math.max(0, Number(remainingSeconds) || 0),
+      serverRemaining,
       Math.max(0, Number(warnings) || 0),
       Math.max(0, Number(currentQuestionIndex) || 0)
     );
 
-    res.json({ success: true, status: 'ACTIVE' });
+    res.json({ success: true, status: 'ACTIVE', remainingSeconds: serverRemaining });
   } catch (error) {
     res.status(200).json({ success: true, status: 'OK' });
   }
@@ -1282,17 +1513,48 @@ export const getExamLiveMonitor = async (req: Request, res: Response) => {
   }
 };
 
-// FORCE SUBMIT AN ACTIVE STUDENT SESSION BY ADMIN/TEACHER
+// FORCE SUBMIT AN ACTIVE STUDENT SESSION BY ADMIN/TEACHER (Auto-grades & saves submission immediately)
 export const forceSubmitSession = async (req: Request, res: Response) => {
   try {
     await ensureTablesExist();
     const { id, studentId } = req.params;
+
+    const sessRows = await prisma.$queryRawUnsafe<any[]>(
+      `SELECT * FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
+      id,
+      studentId
+    ).catch((): any[] => []);
+
+    const exam = await prisma.competitiveExam.findUnique({
+      where: { id },
+      include: { questions: true },
+    });
+
+    if (exam && sessRows && sessRows.length > 0) {
+      const sess = sessRows[0];
+      const metaMap = await getExamMetaMap([id]);
+      const meta = metaMap[id] || {};
+      const durationSecs = (Number(exam.duration) || 180) * 60;
+      const elapsedSecs = Math.min(
+        durationSecs,
+        Math.max(0, Math.floor((Date.now() - new Date(sess.startedAt || Date.now()).getTime()) / 1000))
+      );
+      await evaluateAndCreateSubmission({
+        exam,
+        examMeta: meta,
+        studentId,
+        answers: sessionAnswersToArray(sess.answersJson),
+        totalTimeTaken: elapsedSecs,
+        allowReplaceExisting: true,
+      }).catch(() => {});
+    }
+
     await prisma.$executeRawUnsafe(
-      `UPDATE "CompetitiveExamSession" SET "status" = 'FORCE_SUBMITTED' WHERE "competitiveExamId" = $1 AND "studentId" = $2`,
+      `UPDATE "CompetitiveExamSession" SET "status" = 'FORCE_SUBMITTED', "lastHeartbeat" = CURRENT_TIMESTAMP WHERE "competitiveExamId" = $1 AND "studentId" = $2`,
       id,
       studentId
     );
-    res.json({ success: true, message: 'Force-submit signal sent to student exam session.' });
+    res.json({ success: true, message: 'Exam force-submitted and auto-graded for student.' });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error?.message || 'Failed to force submit session' });
   }
@@ -1308,7 +1570,7 @@ export const submitCompetitiveExam = async (req: Request, res: Response) => {
 
     const exam = await prisma.competitiveExam.findUnique({
       where: { id },
-      include: { questions: true }
+      include: { questions: true, class: true }
     });
     if (!exam) return res.status(404).json({ success: false, message: 'Exam not found' });
 
@@ -1316,7 +1578,7 @@ export const submitCompetitiveExam = async (req: Request, res: Response) => {
     const metaMap = await getExamMetaMap([id]);
     const examMeta = metaMap[id] || {};
 
-    // Staff Preview Mode: evaluate score in memory ONLY — NEVER create fake ATTEMPT-* Student rows or hijack a real student!
+    // Staff Preview Mode: evaluate score in memory ONLY
     if (isStaff) {
       let previewMarks = 0;
       const ansMap = new Map<string, any>((answers || []).map((a: any) => [a.questionId, a]));
@@ -1339,90 +1601,68 @@ export const submitCompetitiveExam = async (req: Request, res: Response) => {
       });
     }
 
-    const student = await prisma.student.findUnique({ where: { userId: studentUserId } })
-      || await prisma.student.findFirst({ where: { userId: studentUserId } });
+    if (!exam.isPublished) {
+      return res.status(403).json({ success: false, message: 'This exam is not published.' });
+    }
+
+    const student = await prisma.student.findUnique({
+      where: { userId: studentUserId },
+      include: { class: true },
+    }) || await prisma.student.findFirst({
+      where: { userId: studentUserId },
+      include: { class: true },
+    });
 
     if (!student) {
       return res.status(400).json({ success: false, message: 'Student profile not found for this account' });
     }
 
-    // Check existing submission & retake permission
+    if (!isStudentEligibleForExam(student, exam, examMeta)) {
+      return res.status(403).json({ success: false, message: 'You are not assigned to this exam class.' });
+    }
+
+    const nowMs = Date.now();
+    const startMs = exam.startTime ? new Date(exam.startTime).getTime() : 0;
+    const endMs = exam.endTime ? new Date(exam.endTime).getTime() : 0;
+    if (startMs && nowMs < startMs) {
+      return res.status(403).json({ success: false, message: 'Exam has not started yet.' });
+    }
+    if (endMs && nowMs > endMs + 120000) {
+      return res.status(403).json({ success: false, message: 'Submission deadline for this exam has passed.' });
+    }
+
     const existing = await prisma.competitiveExamSubmission.findUnique({
       where: { competitiveExamId_studentId: { competitiveExamId: id, studentId: student.id } }
     });
-    if (existing) {
-      if (!isStaff && examMeta.allowRetake === false) {
-        return res.status(403).json({
-          success: false,
-          message: 'Retakes are disabled for this examination. Your previous submission is final.',
-          submissionId: existing.id,
-        });
-      }
-      await prisma.competitiveExamResponse.deleteMany({ where: { submissionId: existing.id } }).catch(() => {});
-      await prisma.competitiveExamSubmission.delete({ where: { id: existing.id } }).catch(() => {});
-    }
-
-    let marksObtained = 0;
-    const responseRecords = [];
-    const ansMap = new Map<string, any>((answers || []).map((a: any) => [a.questionId, a]));
-
-    // Evaluate EVERY question in the exam (including unattempted ones so scorecard shows full breakdown)
-    for (const q of exam.questions) {
-      const ans = ansMap.get(q.id);
-      const rawOpt = ans?.selectedOption !== undefined && ans?.selectedOption !== null ? String(ans.selectedOption).trim() : '';
-      const chosenOption = rawOpt !== '' ? rawOpt : null;
-      const isCorrect = isAnswerMatch(q.correctAnswer, chosenOption, q.options);
-
-      if (isCorrect) {
-        marksObtained += Number(q.marks || examMeta.marksPerQuestion || 4);
-      } else if (chosenOption !== null) {
-        marksObtained -= Number(exam.negativeMarks || 0);
-      }
-
-      responseRecords.push({
-        questionId: q.id,
-        selectedOption: chosenOption,
-        isCorrect,
-        timeTakenSeconds: Math.max(0, Number(ans?.timeTakenSeconds) || 0)
+    if (existing && examMeta.allowRetake === false) {
+      return res.status(403).json({
+        success: false,
+        message: 'Retakes are disabled for this examination. Your previous submission is final.',
+        submissionId: existing.id,
       });
     }
 
-    const submission = await prisma.competitiveExamSubmission.create({
-      data: {
-        competitiveExamId: id,
-        studentId: student.id,
-        marksObtained,
-        totalTimeTaken: Math.max(0, Number(totalTimeTaken) || 0),
-        responses: {
-          create: responseRecords
-        }
-      },
-      include: {
-        student: {
-          include: {
-            user: { select: { name: true, email: true } },
-            class: { select: { name: true, section: true } }
-          }
-        },
-        responses: {
-          include: { question: true }
-        },
-        competitiveExam: {
-          include: {
-            questions: true,
-            subject: true,
-            class: true
-          }
-        }
-      }
-    });
-
-    // Mark active exam session as SUBMITTED
-    await prisma.$executeRawUnsafe(
-      `UPDATE "CompetitiveExamSession" SET "status" = 'SUBMITTED', "lastHeartbeat" = CURRENT_TIMESTAMP WHERE "competitiveExamId" = $1 AND "studentId" = $2`,
+    // Compute accurate elapsed time using session startedAt when available
+    const sessRows = await prisma.$queryRawUnsafe<any[]>(
+      `SELECT "startedAt" FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
       id,
       student.id
-    ).catch(() => {});
+    ).catch((): any[] => []);
+    const durationSecs = (Number(exam.duration) || 180) * 60;
+    let resolvedTimeTaken = Math.min(durationSecs, Math.max(0, Number(totalTimeTaken) || 0));
+    if (sessRows && sessRows.length > 0 && sessRows[0].startedAt) {
+      const serverElapsed = Math.max(0, Math.floor((Date.now() - new Date(sessRows[0].startedAt).getTime()) / 1000));
+      resolvedTimeTaken = Math.min(durationSecs, serverElapsed);
+    }
+
+    const submission = await evaluateAndCreateSubmission({
+      exam,
+      examMeta,
+      studentId: student.id,
+      answers: answers || [],
+      totalTimeTaken: resolvedTimeTaken,
+      allowReplaceExisting: examMeta.allowRetake !== false,
+    });
 
     res.json({ success: true, data: submission, submissionId: submission.id });
   } catch (error: any) {
@@ -1433,14 +1673,27 @@ export const submitCompetitiveExam = async (req: Request, res: Response) => {
 
 export const getExamLeaderboard = async (req: Request, res: Response) => {
   try {
+    await ensureTablesExist();
     const { id } = req.params;
+    const exam = await prisma.competitiveExam.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        title: true,
+        totalMarks: true,
+        passMarks: true,
+        negativeMarks: true,
+        duration: true,
+        isPublished: true,
+      },
+    });
     const submissions = await prisma.competitiveExamSubmission.findMany({
       where: { competitiveExamId: id },
       include: {
         student: {
           include: {
-            user: true,
-            class: true
+            user: { select: { name: true, photoUrl: true } },
+            class: { select: { name: true, section: true } }
           }
         }
       },
@@ -1449,7 +1702,7 @@ export const getExamLeaderboard = async (req: Request, res: Response) => {
         { totalTimeTaken: "asc" }
       ]
     });
-    res.json({ success: true, data: submissions });
+    res.json({ success: true, data: submissions, exam });
   } catch (error) {
     res.status(500).json({ success: false, message: "Failed to fetch leaderboard" });
   }
@@ -1457,11 +1710,36 @@ export const getExamLeaderboard = async (req: Request, res: Response) => {
 
 export const getStudentResult = async (req: Request, res: Response) => {
   try {
+    await ensureTablesExist();
     const { id } = req.params;
     const { submissionId, studentId } = req.query as { submissionId?: string; studentId?: string };
     const user = (req as any).user;
     const userRole = (user?.role || '').toUpperCase();
     const isStaff = ['SUPER_ADMIN', 'ADMIN', 'TEACHER'].includes(userRole);
+
+    const metaMap = await getExamMetaMap([id]);
+    const examMeta = metaMap[id] || {};
+
+    let currentStudentId: string | null = null;
+    if (!isStaff) {
+      const student = await prisma.student.findUnique({ where: { userId: user?.id }, select: { id: true } });
+      currentStudentId = student?.id || null;
+      if (!currentStudentId) {
+        return res.status(403).json({ success: false, message: 'Student profile not found' });
+      }
+      if (examMeta.showResultImmediately === false) {
+        const examInfo = await prisma.competitiveExam.findUnique({
+          where: { id },
+          select: { id: true, title: true, totalMarks: true, passMarks: true, duration: true, subject: true, class: true },
+        });
+        return res.json({
+          success: true,
+          resultPending: true,
+          message: 'Results are currently withheld by the administrator and will be published soon.',
+          data: { exam: { ...(examInfo || {}), ...examMeta } },
+        });
+      }
+    }
 
     let submission: any = null;
 
@@ -1471,7 +1749,7 @@ export const getStudentResult = async (req: Request, res: Response) => {
         include: {
           student: {
             include: {
-              user: { select: { name: true, email: true } },
+              user: { select: { name: true, photoUrl: true } },
               class: { select: { name: true, section: true } }
             }
           },
@@ -1479,16 +1757,19 @@ export const getStudentResult = async (req: Request, res: Response) => {
           competitiveExam: { include: { questions: true, subject: true, class: true } }
         }
       });
+      if (submission && !isStaff && submission.studentId !== currentStudentId) {
+        return res.status(403).json({ success: false, message: 'Unauthorized to view another student result' });
+      }
     }
 
-    if (!submission && studentId) {
+    if (!submission && studentId && isStaff) {
       submission = await prisma.competitiveExamSubmission.findFirst({
         where: { competitiveExamId: id, studentId },
         orderBy: { submittedAt: 'desc' },
         include: {
           student: {
             include: {
-              user: { select: { name: true, email: true } },
+              user: { select: { name: true, photoUrl: true } },
               class: { select: { name: true, section: true } }
             }
           },
@@ -1498,27 +1779,23 @@ export const getStudentResult = async (req: Request, res: Response) => {
       });
     }
 
-    if (!submission && !isStaff) {
-      const student = await prisma.student.findUnique({ where: { userId: user?.id } });
-      if (student) {
-        submission = await prisma.competitiveExamSubmission.findFirst({
-          where: { competitiveExamId: id, studentId: student.id },
-          orderBy: { submittedAt: 'desc' },
-          include: {
-            student: {
-              include: {
-                user: { select: { name: true, email: true } },
-                class: { select: { name: true, section: true } }
-              }
-            },
-            responses: { include: { question: true } },
-            competitiveExam: { include: { questions: true, subject: true, class: true } }
-          }
-        });
-      }
+    if (!submission && !isStaff && currentStudentId) {
+      submission = await prisma.competitiveExamSubmission.findFirst({
+        where: { competitiveExamId: id, studentId: currentStudentId },
+        orderBy: { submittedAt: 'desc' },
+        include: {
+          student: {
+            include: {
+              user: { select: { name: true, photoUrl: true } },
+              class: { select: { name: true, section: true } }
+            }
+          },
+          responses: { include: { question: true } },
+          competitiveExam: { include: { questions: true, subject: true, class: true } }
+        }
+      });
     }
 
-    // For staff preview or fallback: find any recent submission for this exam
     if (!submission && isStaff) {
       submission = await prisma.competitiveExamSubmission.findFirst({
         where: { competitiveExamId: id },
@@ -1526,7 +1803,7 @@ export const getStudentResult = async (req: Request, res: Response) => {
         include: {
           student: {
             include: {
-              user: { select: { name: true, email: true } },
+              user: { select: { name: true, photoUrl: true } },
               class: { select: { name: true, section: true } }
             }
           },
@@ -1536,7 +1813,6 @@ export const getStudentResult = async (req: Request, res: Response) => {
       });
     }
 
-    // Return null cleanly if no submission exists yet (no misleading fake 0-score dummy!)
     if (!submission) {
       const exam = await prisma.competitiveExam.findUnique({ where: { id }, select: { id: true } });
       if (!exam) {
@@ -1545,22 +1821,35 @@ export const getStudentResult = async (req: Request, res: Response) => {
       return res.json({ success: true, data: null });
     }
 
-    const [metaMap, explanationMap] = await Promise.all([
-      getExamMetaMap([id]),
-      getQuestionExplanationMap(id),
-    ]);
+    const explanationMap = await getQuestionExplanationMap(id);
+    const hideKeyForStudent = !isStaff && examMeta.answerKeyPublished === false;
 
     const enrichedResponses = (submission.responses || []).map((r: any) => ({
       ...r,
-      question: r.question ? { ...r.question, explanation: explanationMap[r.question.id] || null } : r.question,
+      question: r.question
+        ? {
+            ...r.question,
+            correctAnswer: hideKeyForStudent ? null : r.question.correctAnswer,
+            explanation: hideKeyForStudent ? null : (explanationMap[r.question.id] || null),
+          }
+        : r.question,
     }));
+
+    const examPayload = {
+      ...(submission.competitiveExam || {}),
+      ...examMeta,
+      questions: hideKeyForStudent
+        ? (submission.competitiveExam?.questions || []).map((q: any) => ({ ...q, correctAnswer: null }))
+        : submission.competitiveExam?.questions,
+    };
 
     res.json({ 
       success: true, 
+      answerKeyHidden: hideKeyForStudent,
       data: { 
         ...submission,
         responses: enrichedResponses,
-        exam: { ...(submission.competitiveExam || {}), ...(metaMap[id] || {}) }
+        exam: examPayload
       } 
     });
   } catch (error: any) {
@@ -1584,13 +1873,15 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
     await ensureTablesExist();
     const { id } = req.params;
     const {
-      title, duration, totalMarks, passMarks, negativeMarks, isPublished,
-      pattern, sections, marksPerQuestion, targetClassNames, allowRetake, shuffleQuestions, showResultImmediately
+      title, duration, startTime, endTime, totalMarks, passMarks, negativeMarks, isPublished,
+      pattern, sections, marksPerQuestion, targetClassNames, allowRetake, shuffleQuestions, showResultImmediately, answerKeyPublished
     } = req.body;
     
     const dataToUpdate: any = {};
     if (title !== undefined) dataToUpdate.title = title;
     if (duration !== undefined) dataToUpdate.duration = Number(duration);
+    if (startTime !== undefined) dataToUpdate.startTime = new Date(startTime);
+    if (endTime !== undefined) dataToUpdate.endTime = new Date(endTime);
     if (totalMarks !== undefined) dataToUpdate.totalMarks = Number(totalMarks);
     if (passMarks !== undefined) dataToUpdate.passMarks = Number(passMarks);
     if (negativeMarks !== undefined) dataToUpdate.negativeMarks = Number(negativeMarks);
@@ -1604,11 +1895,11 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
     if (
       pattern !== undefined || sections !== undefined || marksPerQuestion !== undefined ||
       targetClassNames !== undefined || allowRetake !== undefined ||
-      shuffleQuestions !== undefined || showResultImmediately !== undefined
+      shuffleQuestions !== undefined || showResultImmediately !== undefined || answerKeyPublished !== undefined
     ) {
       const existingMeta = (await getExamMetaMap([id]))[id] || {};
       await prisma.$executeRawUnsafe(
-        `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "allowRetake" = $5, "shuffleQuestions" = $6, "showResultImmediately" = $7 WHERE "id" = $8`,
+        `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "allowRetake" = $5, "shuffleQuestions" = $6, "showResultImmediately" = $7, "answerKeyPublished" = $8 WHERE "id" = $9`,
         String(pattern ?? existingMeta.pattern ?? 'CUSTOM'),
         sections !== undefined ? JSON.stringify(sections) : JSON.stringify(existingMeta.sections || []),
         Number(marksPerQuestion ?? existingMeta.marksPerQuestion ?? 4),
@@ -1616,11 +1907,13 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
         allowRetake !== undefined ? Boolean(allowRetake) : (existingMeta.allowRetake !== false),
         shuffleQuestions !== undefined ? Boolean(shuffleQuestions) : Boolean(existingMeta.shuffleQuestions),
         showResultImmediately !== undefined ? Boolean(showResultImmediately) : (existingMeta.showResultImmediately !== false),
+        answerKeyPublished !== undefined ? Boolean(answerKeyPublished) : (existingMeta.answerKeyPublished !== false),
         id
       ).catch(() => {});
     }
 
-    res.json({ success: true, data: exam });
+    const updatedMeta = (await getExamMetaMap([id]))[id] || {};
+    res.json({ success: true, data: { ...exam, ...updatedMeta } });
   } catch (error) {
     res.status(500).json({ success: false, message: "Failed to update exam" });
   }
@@ -1628,19 +1921,32 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
 
 export const updateCompetitiveQuestion = async (req: Request, res: Response) => {
   try {
+    await ensureTablesExist();
     const { questionId } = req.params;
-    const { questionText, options, correctAnswer, marks } = req.body;
+    const { questionText, questionType, imageUrl, options, correctAnswer, marks, chapterName, difficulty, explanation } = req.body;
     
+    const dataToUpdate: any = {};
+    if (questionText !== undefined) dataToUpdate.questionText = questionText;
+    if (questionType !== undefined) dataToUpdate.questionType = questionType;
+    if (imageUrl !== undefined) dataToUpdate.imageUrl = imageUrl;
+    if (options !== undefined) dataToUpdate.options = typeof options === 'string' ? options : JSON.stringify(options);
+    if (correctAnswer !== undefined) dataToUpdate.correctAnswer = correctAnswer;
+    if (marks !== undefined) dataToUpdate.marks = Number(marks);
+    if (chapterName !== undefined) dataToUpdate.chapterName = chapterName;
+    if (difficulty !== undefined) dataToUpdate.difficulty = difficulty;
+
     const q = await prisma.competitiveExamQuestion.update({
       where: { id: questionId },
-      data: {
-        questionText,
-        options: JSON.stringify(options),
-        correctAnswer,
-        marks
-      }
+      data: dataToUpdate
     });
-    res.json({ success: true, data: q });
+    if (explanation !== undefined) {
+      await prisma.$executeRawUnsafe(
+        `UPDATE "CompetitiveExamQuestion" SET "explanation" = $1 WHERE "id" = $2`,
+        explanation || null,
+        questionId
+      ).catch(() => {});
+    }
+    res.json({ success: true, data: { ...q, explanation: explanation ?? null } });
   } catch (error) {
     res.status(500).json({ success: false, message: "Failed to update question" });
   }

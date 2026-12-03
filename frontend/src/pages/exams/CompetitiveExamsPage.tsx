@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import { 
+import {
   Play, Plus, Clock, FileText, CheckCircle, Edit, ShieldAlert, Award, FileQuestion, Users, RefreshCw, Trash2, BarChart3, Activity, TrendingUp, AlertTriangle, BookOpen, ChevronRight, CheckCircle2, XCircle, MinusCircle, Database, LayoutDashboard, List, UploadCloud, Download, Sparkles, Zap, Shield, HelpCircle, Check, ArrowRight, ArrowLeft, ExternalLink, X, Calendar, Hash, Target, Layers, Settings2, Sliders, Eye, Printer, Upload, Image as ImageIcon, Search, Trophy, UserCheck, Menu, ZoomIn, ZoomOut, FileSpreadsheet, FolderOpen, Radio, FilePlus, KeyRound, FileBarChart2, Atom, FlaskConical, Leaf, Globe, Stethoscope, GraduationCap, School, Ban, FilePenLine, Settings
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -158,12 +158,13 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
 
   const [exams, setExams] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Inline Create Form & Modals
   const [showInlineCreate, setShowInlineCreate] = useState(false);
   const [aiModalExam, setAiModalExam] = useState<any | null>(null);
   const [selectedExamIdForQB, setSelectedExamIdForQB] = useState<string>('');
   const [createdExamModal, setCreatedExamModal] = useState<any | null>(null);
+  const [editingExam, setEditingExam] = useState<any | null>(null);
   const [previewExamPaper, setPreviewExamPaper] = useState<any | null>(null);
   const [masterQuestionsList, setMasterQuestionsList] = useState<any[]>([]);
   const [totalSchoolStudents, setTotalSchoolStudents] = useState<number>(0);
@@ -251,7 +252,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
             rawClassName: student.class?.name || '',
             attempts: 1,
             bestScore: sub.marksObtained || 0,
-            latestDate: sub.createdAt || sub.submittedAt,
+            latestDate: sub.submittedAt || sub.createdAt,
             latestExam: ex.title,
             examId: ex.id,
             submissionId: sub.id,
@@ -262,8 +263,8 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
           if ((sub.marksObtained || 0) > item.bestScore) {
             item.bestScore = sub.marksObtained || 0;
           }
-          const subDt = sub.createdAt || sub.submittedAt;
-          if (new Date(subDt) > new Date(item.latestDate)) {
+          const subDt = sub.submittedAt || sub.createdAt;
+          if (subDt && (!item.latestDate || new Date(subDt) > new Date(item.latestDate))) {
             item.latestDate = subDt;
             item.latestExam = ex.title;
             item.examId = ex.id;
@@ -333,9 +334,9 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
     const nextUpcomingLabel =
       sortedUpcoming.length > 0 && sortedUpcoming[0].startTime
         ? `Next: ${new Date(sortedUpcoming[0].startTime).toLocaleDateString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-          })}`
+          day: '2-digit',
+          month: 'short',
+        })}`
         : 'None scheduled';
 
     return {
@@ -369,7 +370,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
     navigate(`/competitive-exams/question-bank?examId=${examId}`);
   };
 
-  // Real subject question counts for the 6 Subject Wise Question Bank cards
+  // Real subject question counts for the 6 Subject Wise Question Bank cards + Other bucket
   const subjectQuestionCounts = useMemo(() => {
     const counts: Record<string, number> = {
       Mathematics: 0,
@@ -378,6 +379,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
       Biology: 0,
       English: 0,
       'Social Studies': 0,
+      Other: 0,
     };
     const pool = masterQuestionsList.length > 0
       ? masterQuestionsList
@@ -390,74 +392,11 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
       else if (s.includes('chem')) counts.Chemistry += 1;
       else if (s.includes('bio') || s.includes('botan') || s.includes('zool')) counts.Biology += 1;
       else if (s.includes('eng')) counts.English += 1;
-      else if (s.includes('soc') || s.includes('hist') || s.includes('geog') || s.includes('civ')) counts['Social Studies'] += 1;
+      else if (s.includes('soc') || s.includes('hist') || s.includes('geog') || s.includes('civ') || s.includes('econ')) counts['Social Studies'] += 1;
+      else counts.Other += 1;
     });
     return counts;
   }, [masterQuestionsList, exams]);
-
-  // Format relative time cleanly for Recent Activity
-  const formatRelativeTime = (dateInput?: string | Date) => {
-    if (!dateInput) return 'Recently';
-    const diffMs = Math.max(0, Date.now() - new Date(dateInput).getTime());
-    const mins = Math.floor(diffMs / 60000);
-    if (mins < 1) return 'Just now';
-    if (mins < 60) return `${mins} min ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs} ${hrs === 1 ? 'hour' : 'hours'} ago`;
-    const days = Math.floor(hrs / 24);
-    return `${days} ${days === 1 ? 'day' : 'days'} ago`;
-  };
-
-  // Real Recent Activity feed computed from live backend state
-  const recentActivities = useMemo(() => {
-    const sortedExams = [...exams].sort(
-      (a: any, b: any) =>
-        new Date(b.createdAt || b.startTime || 0).getTime() -
-        new Date(a.createdAt || a.startTime || 0).getTime()
-    );
-    const latestExam = sortedExams[0];
-    const latestLive = liveExams[0] || latestExam;
-    const sortedMq = [...masterQuestionsList].sort(
-      (a: any, b: any) =>
-        new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-    );
-    const latestMq = sortedMq[0];
-
-    return [
-      {
-        title: latestExam ? `${latestExam.title} created` : 'Online Exam Module ready',
-        subtitle: latestExam ? `by ${latestExam.teacher?.user?.name || 'Admin'}` : 'by Admin',
-        time: latestExam ? formatRelativeTime(latestExam.createdAt || latestExam.startTime) : 'Recently',
-        icon: <FileText className="w-4 h-4 text-[#6D28D9]" />,
-        iconBg: 'bg-[#EFEAFE]',
-      },
-      {
-        title: `Question Bank updated (${totalQuestions} questions)`,
-        subtitle: 'by Faculty / Admin',
-        time: latestMq ? formatRelativeTime(latestMq.createdAt) : 'Recently',
-        icon: <Layers className="w-4 h-4 text-[#D97706]" />,
-        iconBg: 'bg-[#FFF1DC]',
-      },
-      ...(!isTeacher
-        ? [
-            {
-              title: `Student data synced (${kpiMetrics.studentBase} records)`,
-              subtitle: 'School Roster',
-              time: 'Synced',
-              icon: <Upload className="w-4 h-4 text-[#16A34A]" />,
-              iconBg: 'bg-[#E3F8EC]',
-            },
-            {
-              title: liveExams.length > 0 ? 'Live exam started' : 'CBT Simulator standby',
-              subtitle: latestLive?.title || 'Ready for Online Testing',
-              time: latestLive ? formatRelativeTime(latestLive.startTime || latestLive.createdAt) : 'Recently',
-              icon: <Radio className="w-4 h-4 text-[#E11D48]" />,
-              iconBg: 'bg-[#FEE8EE]',
-            },
-          ]
-        : []),
-    ];
-  }, [exams, liveExams, masterQuestionsList, totalQuestions, kpiMetrics.studentBase, isTeacher]);
 
   const pageMeta: Record<string, { title: string; subtitle: string; badge: string }> = {
     DASHBOARD: {
@@ -558,135 +497,131 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
       />
 
       <div className="p-4 md:p-6 max-w-7xl w-full mx-auto space-y-5 flex-1">
-      {/* 100% EXACT PROFESSIONAL PASTEL DASHBOARD UI */}
-      {activeTab === 'DASHBOARD' && (
-        <div className="space-y-5">
-          {/* ROW 1: PASTEL KPI CARDS (Teacher sees only Exam/Question/Paper KPIs) */}
-          <div className={`grid grid-cols-1 sm:grid-cols-2 ${isTeacher ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-4`}>
-            {/* 1. Total Students — ADMIN/PRINCIPAL only */}
-            {!isTeacher && (
-              <button
-                type="button"
-                onClick={() => navigate('/competitive-exams/students')}
-                className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#EDF4FF] to-[#E2EEFF] border border-[#D4E4FF] shadow-[0_2px_8px_rgba(37,99,235,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-12 h-12 rounded-full bg-[#D7E8FF] text-[#2563EB] flex items-center justify-center shrink-0">
-                    <Users className="w-6 h-6" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Total Students</div>
-                    <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
-                      {kpiMetrics.studentBase}
+        {/* 100% EXACT PROFESSIONAL PASTEL DASHBOARD UI */}
+        {activeTab === 'DASHBOARD' && (
+          <div className="space-y-5">
+            {/* ROW 1: PASTEL KPI CARDS (Teacher sees only Exam/Question/Paper KPIs) */}
+            <div className={`grid grid-cols-1 sm:grid-cols-2 ${isTeacher ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-4`}>
+              {/* 1. Total Students — ADMIN/PRINCIPAL only */}
+              {!isTeacher && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/competitive-exams/students')}
+                  className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#EDF4FF] to-[#E2EEFF] border border-[#D4E4FF] shadow-[0_2px_8px_rgba(37,99,235,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-full bg-[#D7E8FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                      <Users className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Total Students</div>
+                      <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
+                        {kpiMetrics.studentBase}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-[#CCF5DF] text-[#059669] text-[11px] font-extrabold shrink-0">
-                  ↑ +{activeStudents.length > 0 ? activeStudents.length : 12}
-                </span>
-              </button>
-            )}
+                  <span className="px-2.5 py-1 rounded-full bg-[#CCF5DF] text-[#059669] text-[11px] font-extrabold shrink-0">
+                    {activeStudents.length > 0 ? `↑ ${activeStudents.length} active` : '0 active'}
+                  </span>
+                </button>
+              )}
 
-            {/* 2. Total Exams */}
-            <button
-              type="button"
-              onClick={() => navigate('/competitive-exams/exams')}
-              className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#F4EFFF] to-[#EAE2FF] border border-[#DDD2FE] shadow-[0_2px_8px_rgba(109,40,217,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center gap-3.5"
-            >
-              <div className="w-12 h-12 rounded-full bg-[#E5DCFE] text-[#6D28D9] flex items-center justify-center shrink-0">
-                <FileText className="w-6 h-6" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Total Exams</div>
-                <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
-                  {exams.length}
-                </div>
-              </div>
-            </button>
-
-            {/* Teacher-only Question Bank KPI Card */}
-            {isTeacher && (
-              <button
-                type="button"
-                onClick={() => navigate('/competitive-exams/question-bank')}
-                className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#EDF4FF] to-[#E2EEFF] border border-[#D4E4FF] shadow-[0_2px_8px_rgba(37,99,235,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center gap-3.5"
-              >
-                <div className="w-12 h-12 rounded-full bg-[#D7E8FF] text-[#2563EB] flex items-center justify-center shrink-0">
-                  <Layers className="w-6 h-6" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Question Bank</div>
-                  <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
-                    {totalQuestions}
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {/* Teacher-only Ready Papers KPI Card */}
-            {isTeacher && (
+              {/* 2. Total Exams */}
               <button
                 type="button"
                 onClick={() => navigate('/competitive-exams/exams')}
-                className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#ECFAF2] to-[#DCF6E7] border border-[#C6EED7] shadow-[0_2px_8px_rgba(22,163,74,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center gap-3.5"
+                className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#F4EFFF] to-[#EAE2FF] border border-[#DDD2FE] shadow-[0_2px_8px_rgba(109,40,217,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center gap-3.5"
               >
-                <div className="w-12 h-12 rounded-full bg-[#CEF3DD] text-[#16A34A] flex items-center justify-center shrink-0">
-                  <Printer className="w-6 h-6" />
+                <div className="w-12 h-12 rounded-full bg-[#E5DCFE] text-[#6D28D9] flex items-center justify-center shrink-0">
+                  <FileText className="w-6 h-6" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Papers Ready to Download</div>
+                  <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Total Exams</div>
                   <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
-                    {exams.filter((e: any) => (e._count?.questions || e.questions?.length || 0) > 0).length}
+                    {exams.length}
                   </div>
                 </div>
               </button>
-            )}
 
-            {/* 3. Live Exams — ADMIN/PRINCIPAL only */}
-            {!isTeacher && (
-              <button
-                type="button"
-                onClick={() => navigate('/competitive-exams/exams?filter=LIVE')}
-                className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#ECFAF2] to-[#DCF6E7] border border-[#C6EED7] shadow-[0_2px_8px_rgba(22,163,74,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center gap-3.5"
-              >
-                <div className="w-12 h-12 rounded-full bg-[#CEF3DD] text-[#16A34A] flex items-center justify-center shrink-0">
-                  <Radio className="w-6 h-6" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Live Exams</div>
-                  <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
-                    {liveExams.length}
+              {/* Teacher-only Question Bank KPI Card */}
+              {isTeacher && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/competitive-exams/question-bank')}
+                  className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#EDF4FF] to-[#E2EEFF] border border-[#D4E4FF] shadow-[0_2px_8px_rgba(37,99,235,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center gap-3.5"
+                >
+                  <div className="w-12 h-12 rounded-full bg-[#D7E8FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                    <Layers className="w-6 h-6" />
                   </div>
-                </div>
-              </button>
-            )}
-
-            {/* 4. Upcoming Exams — ADMIN/PRINCIPAL only */}
-            {!isTeacher && (
-              <button
-                type="button"
-                onClick={() => navigate('/competitive-exams/exams?filter=UPCOMING')}
-                className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#FFF6EA] to-[#FFEDD6] border border-[#FDE0B6] shadow-[0_2px_8px_rgba(234,88,12,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center gap-3.5"
-              >
-                <div className="w-12 h-12 rounded-full bg-[#FDE4C0] text-[#EA580C] flex items-center justify-center shrink-0">
-                  <Calendar className="w-6 h-6" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Upcoming Exams</div>
-                  <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
-                    {upcomingExams.length}
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Question Bank</div>
+                    <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
+                      {totalQuestions}
+                    </div>
                   </div>
-                </div>
-              </button>
-            )}
-          </div>
+                </button>
+              )}
 
-          {/* ROW 2: 2-COLUMN MAIN GRID (LEFT 8 COLS + RIGHT 4 COLS) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* LEFT COLUMN (8 COLS): QUICK ACTIONS + SUBJECT WISE QUESTION BANK */}
-            <div className="lg:col-span-8 space-y-5">
-          {/* ROW 2: FULL-WIDTH QUICK ACTIONS + SUBJECT WISE QUESTION BANK */}
-          <div className="space-y-5">
+              {/* Teacher-only Ready Papers KPI Card */}
+              {isTeacher && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/competitive-exams/exams')}
+                  className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#ECFAF2] to-[#DCF6E7] border border-[#C6EED7] shadow-[0_2px_8px_rgba(22,163,74,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center gap-3.5"
+                >
+                  <div className="w-12 h-12 rounded-full bg-[#CEF3DD] text-[#16A34A] flex items-center justify-center shrink-0">
+                    <Printer className="w-6 h-6" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Papers Ready to Download</div>
+                    <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
+                      {exams.filter((e: any) => (e._count?.questions || e.questions?.length || 0) > 0).length}
+                    </div>
+                  </div>
+                </button>
+              )}
+
+              {/* 3. Live Exams — ADMIN/PRINCIPAL only */}
+              {!isTeacher && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/competitive-exams/exams?filter=LIVE')}
+                  className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#ECFAF2] to-[#DCF6E7] border border-[#C6EED7] shadow-[0_2px_8px_rgba(22,163,74,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center gap-3.5"
+                >
+                  <div className="w-12 h-12 rounded-full bg-[#CEF3DD] text-[#16A34A] flex items-center justify-center shrink-0">
+                    <Radio className="w-6 h-6" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Live Exams</div>
+                    <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
+                      {liveExams.length}
+                    </div>
+                  </div>
+                </button>
+              )}
+
+              {/* 4. Upcoming Exams — ADMIN/PRINCIPAL only */}
+              {!isTeacher && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/competitive-exams/exams?filter=UPCOMING')}
+                  className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#FFF6EA] to-[#FFEDD6] border border-[#FDE0B6] shadow-[0_2px_8px_rgba(234,88,12,0.06)] hover:shadow-md transition-all text-left cursor-pointer flex items-center gap-3.5"
+                >
+                  <div className="w-12 h-12 rounded-full bg-[#FDE4C0] text-[#EA580C] flex items-center justify-center shrink-0">
+                    <Calendar className="w-6 h-6" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-[13px] font-bold text-slate-600 truncate">Upcoming Exams</div>
+                    <div className="text-2xl sm:text-[28px] font-black text-slate-900 leading-tight mt-0.5">
+                      {upcomingExams.length}
+                    </div>
+                  </div>
+                </button>
+              )}
+            </div>
+
+            {/* ROW 2: FULL-WIDTH QUICK ACTIONS + SUBJECT WISE QUESTION BANK */}
+            <div className="space-y-5">
               {/* Quick Actions Card */}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
                 <div className="flex items-center gap-2 mb-4">
@@ -802,9 +737,21 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <Layers className="w-4 h-4 text-indigo-600" />
                     <h3 className="text-base font-black text-slate-900">Subject Wise Question Bank</h3>
                   </div>
-                  <span className="px-3.5 py-1 rounded-full bg-[#EFEAFE] text-[#5B21B6] text-xs font-extrabold">
-                    Total Questions : {totalQuestions}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {subjectQuestionCounts.Other > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => navigate('/competitive-exams/question-bank')}
+                        className="px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition"
+                        title="Questions with other subject tags (e.g., General, Telugu, Hindi)"
+                      >
+                        Other Subjects : {subjectQuestionCounts.Other}
+                      </button>
+                    )}
+                    <span className="px-3.5 py-1 rounded-full bg-[#EFEAFE] text-[#5B21B6] text-xs font-extrabold">
+                      Total Questions : {totalQuestions}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
@@ -866,186 +813,89 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                 </div>
               </div>
             </div>
-
-            {/* RIGHT COLUMN (4 COLS): UPCOMING EXAMS + RECENT ACTIVITY */}
-            <div className="lg:col-span-4 space-y-5">
-              {/* Upcoming Exams Card */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
-                <div className="flex items-center justify-between gap-2 mb-3.5">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-[#6D28D9]" />
-                    <h3 className="text-base font-black text-slate-900">Upcoming Exams</h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/competitive-exams/exams?filter=UPCOMING')}
-                    className="text-xs font-extrabold text-[#4F46E5] hover:text-[#3730A3] inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>View All</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {upcomingExams.length === 0 ? (
-                  <div className="rounded-xl bg-[#F7F9FD] border border-slate-100 p-6 text-center space-y-2.5">
-                    <Calendar className="w-8 h-8 text-slate-400 mx-auto" />
-                    <div>
-                      <h4 className="text-sm font-black text-slate-800">No Upcoming Exams</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">Create a new exam to get started.</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowInlineCreate(true);
-                        navigate('/competitive-exams/exams?create=true');
-                      }}
-                      className="mt-1 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] hover:from-[#5B21B6] hover:to-[#6D28D9] text-white text-xs font-extrabold shadow-sm inline-flex items-center gap-1.5 cursor-pointer transition"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Create Exam</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {upcomingExams.slice(0, 3).map((ex: any) => (
-                      <div
-                        key={ex.id}
-                        onClick={() => navigate(`/competitive-exams/${ex.id}/paper`)}
-                        className="p-3 rounded-xl bg-[#F7F9FD] hover:bg-[#EFEAFE]/60 border border-slate-100 cursor-pointer transition flex items-center justify-between gap-2"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-black text-slate-900 truncate">{ex.title}</div>
-                          <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                            {new Date(ex.startTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} • {ex.duration} Mins
-                          </div>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Recent Activity Card */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
-                <div className="flex items-center justify-between gap-2 mb-3.5">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-[#6D28D9]" />
-                    <h3 className="text-base font-black text-slate-900">Recent Activity</h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/competitive-exams/exams')}
-                    className="text-xs font-extrabold text-[#4F46E5] hover:text-[#3730A3] inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>View All</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="divide-y divide-slate-100">
-                  {recentActivities.map((act, idx) => (
-                    <div key={idx} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${act.iconBg}`}>
-                          {act.icon}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-extrabold text-slate-800 truncate">{act.title}</div>
-                          <div className="text-[11px] font-medium text-slate-500 truncate">{act.subtitle}</div>
-                        </div>
-                      </div>
-                      <span className="text-[11px] font-semibold text-slate-400 shrink-0 whitespace-nowrap">
-                        {act.time}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
           </div>
-        </div>
-      )}
-
-      {/* Dedicated Sub-Page Contents (Dashboard stays clean with KPI cards only) */}
-      {activeTab !== 'DASHBOARD' && (
-      <div className="mt-2">
-        {activeTab === 'EXAMS' && (
-          <ManageExamsTab
-            exams={exams}
-            liveExams={liveExams}
-            upcomingExams={upcomingExams}
-            isTeacher={isTeacher}
-            examFilter={searchParams.get('filter') || 'ALL'}
-            onChangeFilter={(filterVal: string) => {
-              const next = new URLSearchParams(searchParams);
-              if (filterVal === 'ALL') next.delete('filter');
-              else next.set('filter', filterVal);
-              setSearchParams(next, { replace: true });
-            }}
-            loading={loading}
-            showInlineCreate={showInlineCreate}
-            setShowInlineCreate={setShowInlineCreate}
-            onCloseCreate={() => {
-              setShowInlineCreate(false);
-              if (searchParams.get('create')) {
-                const next = new URLSearchParams(searchParams);
-                next.delete('create');
-                setSearchParams(next, { replace: true });
-              }
-            }}
-            onRefresh={fetchExams}
-            onOpenAiModal={(exam: any) => setAiModalExam(exam)}
-            onOpenQuestionBank={handleOpenQuestionBankForExam}
-            onDelete={handleDeleteExam}
-            onExamCreated={(newExam: any) => {
-              setCreatedExamModal(newExam);
-            }}
-            onPreviewPaper={(exam: any) => navigate(`/competitive-exams/${exam.id}/paper`)}
-            navigate={navigate}
-          />
         )}
 
-        {activeTab === 'QUESTIONS' && (
-          <MasterQuestionBankWorkspace
-            exams={exams}
-            selectedExamId={searchParams.get('examId') || ''}
-            setSelectedExamId={(id: string) => {
-              setSelectedExamIdForQB(id);
-              const next = new URLSearchParams(searchParams);
-              if (id) next.set('examId', id);
-              else next.delete('examId');
-              setSearchParams(next, { replace: true });
-            }}
-            onExamsUpdated={fetchExams}
-            presetSubject={qbPresetSubject}
-            openBulkImportInitially={openBulkImportOnQB}
-            onConsumeBulkImportFlag={() => {
-              const next = new URLSearchParams(searchParams);
-              next.delete('bulkImport');
-              setSearchParams(next, { replace: true });
-            }}
-            navigate={navigate}
-          />
-        )}
+        {/* Dedicated Sub-Page Contents (Dashboard stays clean with KPI cards only) */}
+        {activeTab !== 'DASHBOARD' && (
+          <div className="mt-2">
+            {activeTab === 'EXAMS' && (
+              <ManageExamsTab
+                exams={exams}
+                liveExams={liveExams}
+                upcomingExams={upcomingExams}
+                isTeacher={isTeacher}
+                examFilter={searchParams.get('filter') || 'ALL'}
+                onChangeFilter={(filterVal: string) => {
+                  const next = new URLSearchParams(searchParams);
+                  if (filterVal === 'ALL') next.delete('filter');
+                  else next.set('filter', filterVal);
+                  setSearchParams(next, { replace: true });
+                }}
+                loading={loading}
+                showInlineCreate={showInlineCreate}
+                setShowInlineCreate={setShowInlineCreate}
+                onCloseCreate={() => {
+                  setShowInlineCreate(false);
+                  if (searchParams.get('create')) {
+                    const next = new URLSearchParams(searchParams);
+                    next.delete('create');
+                    setSearchParams(next, { replace: true });
+                  }
+                }}
+                onRefresh={fetchExams}
+                onOpenAiModal={(exam: any) => setAiModalExam(exam)}
+                onOpenQuestionBank={handleOpenQuestionBankForExam}
+                onDelete={handleDeleteExam}
+                onEditExam={(exam: any) => setEditingExam(exam)}
+                onExamCreated={(newExam: any) => {
+                  setCreatedExamModal(newExam);
+                }}
+                onPreviewPaper={(exam: any) => navigate(`/competitive-exams/${exam.id}/paper`)}
+                navigate={navigate}
+              />
+            )}
 
-        {activeTab === 'ANSWER_KEYS' && (
-          <OnlineAnswerKeysTab exams={exams} navigate={navigate} />
-        )}
+            {activeTab === 'QUESTIONS' && (
+              <MasterQuestionBankWorkspace
+                exams={exams}
+                selectedExamId={searchParams.get('examId') || ''}
+                setSelectedExamId={(id: string) => {
+                  setSelectedExamIdForQB(id);
+                  const next = new URLSearchParams(searchParams);
+                  if (id) next.set('examId', id);
+                  else next.delete('examId');
+                  setSearchParams(next, { replace: true });
+                }}
+                onExamsUpdated={fetchExams}
+                presetSubject={qbPresetSubject}
+                openBulkImportInitially={openBulkImportOnQB}
+                onConsumeBulkImportFlag={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete('bulkImport');
+                  setSearchParams(next, { replace: true });
+                }}
+                navigate={navigate}
+              />
+            )}
 
-        {activeTab === 'RESULTS' && (
-          <ResultsAndRanksTab exams={exams} navigate={navigate} />
-        )}
+            {activeTab === 'ANSWER_KEYS' && (
+              <OnlineAnswerKeysTab exams={exams} navigate={navigate} onRefresh={fetchExams} />
+            )}
 
-        {activeTab === 'STUDENTS' && (
-          <ActiveStudentsTab exams={exams} navigate={navigate} />
-        )}
+            {activeTab === 'RESULTS' && (
+              <ResultsAndRanksTab exams={exams} navigate={navigate} />
+            )}
 
-        {activeTab === 'REPORTS' && (
-          <OnlineExamReportsTab exams={exams} masterQuestionsList={masterQuestionsList} navigate={navigate} />
+            {activeTab === 'STUDENTS' && (
+              <ActiveStudentsTab exams={exams} navigate={navigate} />
+            )}
+
+            {activeTab === 'REPORTS' && (
+              <OnlineExamReportsTab exams={exams} masterQuestionsList={masterQuestionsList} navigate={navigate} />
+            )}
+          </div>
         )}
-      </div>
-      )}
       </div>
 
       {/* AI Question Generator Modal */}
@@ -1080,6 +930,18 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
         />
       )}
 
+      {/* Edit Exam Settings & Schedule Modal */}
+      {editingExam && (
+        <EditCompetitiveExamModal
+          exam={editingExam}
+          onClose={() => setEditingExam(null)}
+          onSaved={() => {
+            setEditingExam(null);
+            fetchExams();
+          }}
+        />
+      )}
+
       {/* Exam Paper Full Preview Modal */}
       {previewExamPaper && (
         <ExamPaperPreviewModal
@@ -1097,32 +959,33 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
 // MANAGE EXAMS TAB
 // ═══════════════════════════════════════════════════════════════
 
-const ManageExamsTab = ({ 
+const ManageExamsTab = ({
   exams,
   liveExams = [],
   upcomingExams = [],
   isTeacher = false,
   examFilter = 'ALL',
   onChangeFilter,
-  loading, 
-  showInlineCreate, 
+  loading,
+  showInlineCreate,
   setShowInlineCreate,
   onCloseCreate,
-  onRefresh, 
-  onOpenAiModal, 
-  onOpenQuestionBank, 
-  onDelete, 
+  onRefresh,
+  onOpenAiModal,
+  onOpenQuestionBank,
+  onDelete,
+  onEditExam,
   onExamCreated,
   onPreviewPaper,
-  navigate 
+  navigate
 }: any) => {
   const normalizedFilter = isTeacher ? 'ALL' : (examFilter || 'ALL').toUpperCase();
   const visibleExams =
     normalizedFilter === 'LIVE'
       ? liveExams
       : normalizedFilter === 'UPCOMING'
-      ? upcomingExams
-      : exams;
+        ? upcomingExams
+        : exams;
 
   // Dedicated clean view when creating an exam (no exam list clutter underneath)
   if (showInlineCreate) {
@@ -1151,9 +1014,8 @@ const ManageExamsTab = ({
           <button
             type="button"
             onClick={() => onChangeFilter && onChangeFilter('ALL')}
-            className={`rounded-xl px-3.5 py-2.5 bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-sm flex items-center gap-3 text-left cursor-pointer transition hover:opacity-95 ${
-              normalizedFilter === 'ALL' ? 'ring-2 ring-[#5B3DF5]/30' : ''
-            }`}
+            className={`rounded-xl px-3.5 py-2.5 bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-sm flex items-center gap-3 text-left cursor-pointer transition hover:opacity-95 ${normalizedFilter === 'ALL' ? 'ring-2 ring-[#5B3DF5]/30' : ''
+              }`}
           >
             <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
               <FileText className="w-5 h-5 text-white" />
@@ -1168,9 +1030,8 @@ const ManageExamsTab = ({
             <button
               type="button"
               onClick={() => onChangeFilter && onChangeFilter('LIVE')}
-              className={`rounded-xl px-3.5 py-2.5 bg-[#EAFAEE] border flex items-center gap-3 text-left cursor-pointer transition ${
-                normalizedFilter === 'LIVE' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-[#CBEFD6] hover:border-emerald-300'
-              }`}
+              className={`rounded-xl px-3.5 py-2.5 bg-[#EAFAEE] border flex items-center gap-3 text-left cursor-pointer transition ${normalizedFilter === 'LIVE' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-[#CBEFD6] hover:border-emerald-300'
+                }`}
             >
               <div className="w-9 h-9 rounded-xl bg-[#D1F4DC] text-[#16A34A] flex items-center justify-center shrink-0">
                 <Radio className="w-5 h-5" />
@@ -1186,9 +1047,8 @@ const ManageExamsTab = ({
             <button
               type="button"
               onClick={() => onChangeFilter && onChangeFilter('UPCOMING')}
-              className={`rounded-xl px-3.5 py-2.5 bg-[#FFF4E5] border flex items-center gap-3 text-left cursor-pointer transition ${
-                normalizedFilter === 'UPCOMING' ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-[#FDE2BA] hover:border-amber-300'
-              }`}
+              className={`rounded-xl px-3.5 py-2.5 bg-[#FFF4E5] border flex items-center gap-3 text-left cursor-pointer transition ${normalizedFilter === 'UPCOMING' ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-[#FDE2BA] hover:border-amber-300'
+                }`}
             >
               <div className="w-9 h-9 rounded-xl bg-[#FFE7C4] text-[#D97706] flex items-center justify-center shrink-0">
                 <Calendar className="w-5 h-5" />
@@ -1270,11 +1130,10 @@ const ManageExamsTab = ({
                   key={pill.key}
                   type="button"
                   onClick={() => onChangeFilter(pill.key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                    normalizedFilter === pill.key
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${normalizedFilter === pill.key
                       ? 'bg-[#5B3DF5] text-white shadow-2xs'
                       : 'text-slate-600 hover:bg-white'
-                  }`}
+                    }`}
                 >
                   {pill.label}
                 </button>
@@ -1298,8 +1157,8 @@ const ManageExamsTab = ({
             {normalizedFilter === 'LIVE'
               ? 'No Live Exams Right Now'
               : normalizedFilter === 'UPCOMING'
-              ? 'No Upcoming Exams Scheduled'
-              : 'No Online Exams Created Yet'}
+                ? 'No Upcoming Exams Scheduled'
+                : 'No Online Exams Created Yet'}
           </h3>
           <p className="text-slate-500 max-w-md mt-2 text-sm">
             {normalizedFilter !== 'ALL'
@@ -1381,11 +1240,10 @@ const ManageExamsTab = ({
                       <button
                         type="button"
                         onClick={handleTogglePublish}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border cursor-pointer transition ${
-                          exam.isPublished !== false
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border cursor-pointer transition ${exam.isPublished !== false
                             ? 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6] hover:bg-emerald-100'
                             : 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA] hover:bg-amber-100'
-                        }`}
+                          }`}
                         title="Click to toggle Published / Draft"
                       >
                         <span className={`w-2 h-2 rounded-full ${exam.isPublished !== false ? 'bg-[#16A34A] animate-pulse' : 'bg-[#D97706]'}`} />
@@ -1393,11 +1251,10 @@ const ManageExamsTab = ({
                       </button>
                     ) : (
                       <span
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border ${
-                          qCount > 0
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border ${qCount > 0
                             ? 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6]'
                             : 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]'
-                        }`}
+                          }`}
                       >
                         <span className={`w-2 h-2 rounded-full ${qCount > 0 ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
                         <span>{qCount > 0 ? 'Paper Ready' : 'Needs Questions'}</span>
@@ -1447,7 +1304,7 @@ const ManageExamsTab = ({
                     </div>
                     <div>
                       <div className="text-[10px] text-slate-400 font-bold uppercase">Marking</div>
-                      <div className="text-sm font-black text-rose-600">+{exam.totalMarks > 400 ? '4' : '4'} / -{exam.negativeMarks || 0}</div>
+                      <div className="text-sm font-black text-rose-600">+{exam.marksPerQuestion || 4} / -{exam.negativeMarks || 0}</div>
                     </div>
                   </div>
                 </div>
@@ -1562,12 +1419,22 @@ const ManageExamsTab = ({
                           </button>
                         </div>
 
-                        <button
-                          onClick={() => onDelete(exam.id, exam.title)}
-                          className="text-xs font-bold text-rose-500 hover:text-rose-700 flex items-center gap-1 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" /> Delete
-                        </button>
+                        <div className="flex items-center gap-3">
+                          {onEditExam && (
+                            <button
+                              onClick={() => onEditExam(exam)}
+                              className="text-xs font-extrabold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                            >
+                              <Edit className="w-3.5 h-3.5" /> Edit
+                            </button>
+                          )}
+                          <button
+                            onClick={() => onDelete(exam.id, exam.title)}
+                            className="text-xs font-bold text-rose-500 hover:text-rose-700 flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
                       </div>
                     </>
                   )}
@@ -2084,18 +1951,16 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
           <button
             type="button"
             onClick={() => setWizardStep('PATTERNS')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer inline-flex items-center gap-2 ${
-              wizardStep === 'PATTERNS'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer inline-flex items-center gap-2 ${wizardStep === 'PATTERNS'
                 ? 'bg-[#EFEAFE] text-[#5B21B6]'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-            }`}
+              }`}
           >
             <span
-              className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${
-                wizardStep === 'PATTERNS'
+              className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${wizardStep === 'PATTERNS'
                   ? 'bg-[#6D28D9] text-white'
                   : 'bg-[#10B981] text-white'
-              }`}
+                }`}
             >
               {wizardStep === 'SETTINGS' ? '✓' : '1'}
             </span>
@@ -2110,18 +1975,16 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
           <button
             type="button"
             onClick={() => setWizardStep('SETTINGS')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer inline-flex items-center gap-2 ${
-              wizardStep === 'SETTINGS'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer inline-flex items-center gap-2 ${wizardStep === 'SETTINGS'
                 ? 'bg-[#EFEAFE] text-[#5B21B6]'
                 : 'bg-[#F1F5F9] text-slate-600 hover:bg-slate-200/70'
-            }`}
+              }`}
           >
             <span
-              className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${
-                wizardStep === 'SETTINGS'
+              className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${wizardStep === 'SETTINGS'
                   ? 'bg-[#6D28D9] text-white'
                   : 'bg-[#94A3B8] text-white'
-              }`}
+                }`}
             >
               2
             </span>
@@ -2235,9 +2098,8 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
               <div
                 key={preset.id}
                 onClick={() => handleSelectPattern(preset)}
-                className={`relative overflow-hidden rounded-2xl p-4 sm:p-5 border transition-all duration-200 cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md ${theme.card} ${
-                  isSelected ? 'ring-2 ring-[#6D28D9]/35 shadow-sm' : 'shadow-[0_2px_8px_rgba(15,23,42,0.03)]'
-                }`}
+                className={`relative overflow-hidden rounded-2xl p-4 sm:p-5 border transition-all duration-200 cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md ${theme.card} ${isSelected ? 'ring-2 ring-[#6D28D9]/35 shadow-sm' : 'shadow-[0_2px_8px_rgba(15,23,42,0.03)]'
+                  }`}
               >
                 {/* Decorative soft wave accent */}
                 <div className={`pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full blur-2xl opacity-70 ${theme.wave}`} />
@@ -2511,11 +2373,10 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                         key={mins}
                         type="button"
                         onClick={() => setFormData(prev => ({ ...prev, duration: mins }))}
-                        className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-                          isAct
+                        className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer ${isAct
                             ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-2xs'
                             : 'bg-[#F4F7FC] text-slate-600 hover:bg-[#EFEAFE] hover:text-[#5B3DF5]'
-                        }`}
+                          }`}
                       >
                         {label}
                       </button>
@@ -2553,11 +2414,10 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                           key={m}
                           type="button"
                           onClick={() => handleMarksPerQuestionChange(m)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${
-                            marksPerQuestion === m
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${marksPerQuestion === m
                               ? 'bg-[#D97706] text-white'
                               : 'bg-[#FFF4E5] text-[#D97706] hover:bg-[#FFE9CC]'
-                          }`}
+                            }`}
                         >
                           +{m}
                         </button>
@@ -2571,11 +2431,10 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                       <button
                         type="button"
                         onClick={() => setFormData(prev => ({ ...prev, negativeMarks: 0 }))}
-                        className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center justify-between ${
-                          formData.negativeMarks === 0
+                        className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center justify-between ${formData.negativeMarks === 0
                             ? 'bg-[#EAFAEE] border-[#16A34A] text-[#15803D]'
                             : 'bg-[#F8FAFD] border-slate-200 text-slate-700 hover:bg-white'
-                        }`}
+                          }`}
                       >
                         <span className="text-xs font-black">No Negative (0)</span>
                         {formData.negativeMarks === 0 && <Check size={15} className="text-[#16A34A] stroke-[3]" />}
@@ -2587,11 +2446,10 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                             setFormData(prev => ({ ...prev, negativeMarks: 1 }));
                           }
                         }}
-                        className={`p-3 rounded-xl border transition cursor-pointer flex flex-col justify-between ${
-                          formData.negativeMarks > 0
+                        className={`p-3 rounded-xl border transition cursor-pointer flex flex-col justify-between ${formData.negativeMarks > 0
                             ? 'bg-[#FEECEF] border-[#E11D48] text-[#BE123C]'
                             : 'bg-[#F8FAFD] border-slate-200 text-slate-700 hover:bg-white'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-black">Deduct Marks</span>
@@ -2608,11 +2466,10 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                                   e.stopPropagation();
                                   setFormData(prev => ({ ...prev, negativeMarks: pen }));
                                 }}
-                                className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer ${
-                                  formData.negativeMarks === pen
+                                className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer ${formData.negativeMarks === pen
                                     ? 'bg-[#E11D48] text-white'
                                     : 'bg-white text-[#E11D48] border border-rose-200'
-                                }`}
+                                  }`}
                               >
                                 -{pen}
                               </button>
@@ -2708,11 +2565,10 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                   <button
                     type="button"
                     onClick={() => setEnableSections(v => !v)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                      enableSections
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${enableSections
                         ? 'bg-[#F3EEFF] text-[#5B3DF5] border-[#DDD4FE]'
                         : 'bg-[#F8FAFD] text-slate-700 border-slate-200 hover:bg-[#F3EEFF] hover:text-[#5B3DF5]'
-                    }`}
+                      }`}
                   >
                     {enableSections ? '✓ Multi-Section Enabled' : '+ Enable Sections (Optional)'}
                   </button>
@@ -2736,11 +2592,10 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                           key={cnt}
                           type="button"
                           onClick={() => handleTargetQuestionsChange(cnt)}
-                          className={`px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition ${
-                            questionCountTarget === cnt
+                          className={`px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition ${questionCountTarget === cnt
                               ? 'bg-[#5B3DF5] text-white'
                               : 'bg-[#F4F7FC] text-slate-600 hover:bg-[#F3EEFF] hover:text-[#5B3DF5]'
-                          }`}
+                            }`}
                         >
                           {cnt} Qs
                         </button>
@@ -3053,9 +2908,9 @@ const ExamPaperPreviewModal: React.FC<{ exam: any; isTeacher?: boolean; onClose:
   const filteredQuestions = activeSection === 'ALL'
     ? questions
     : questions.filter((q: any) => {
-        if (!q.chapterName) return activeSection === 'General';
-        return q.chapterName.startsWith(activeSection) || q.chapterName.includes(activeSection);
-      });
+      if (!q.chapterName) return activeSection === 'General';
+      return q.chapterName.startsWith(activeSection) || q.chapterName.includes(activeSection);
+    });
 
   // Convert questions into MCQ Paper Generator LiveLatexPreview format
   const formattedPaperContent = useMemo(() => {
@@ -3106,7 +2961,7 @@ const ExamPaperPreviewModal: React.FC<{ exam: any; isTeacher?: boolean; onClose:
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
       <div className="bg-white rounded-3xl max-w-6xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        
+
         {/* Modal Header */}
         <div className="p-4 sm:p-5 bg-gradient-to-r from-indigo-600 via-indigo-700 to-blue-700 text-white flex items-center justify-between gap-4 shrink-0">
           <div>
@@ -3197,11 +3052,10 @@ const ExamPaperPreviewModal: React.FC<{ exam: any; isTeacher?: boolean; onClose:
             <div className="flex items-center gap-1 overflow-x-auto py-1">
               <button
                 onClick={() => setActiveSection('ALL')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                  activeSection === 'ALL'
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${activeSection === 'ALL'
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200'
-                }`}
+                  }`}
               >
                 All Sections ({questions.length})
               </button>
@@ -3209,11 +3063,10 @@ const ExamPaperPreviewModal: React.FC<{ exam: any; isTeacher?: boolean; onClose:
                 <button
                   key={idx}
                   onClick={() => setActiveSection(sec)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                    activeSection === sec
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${activeSection === sec
                       ? 'bg-indigo-600 text-white shadow-sm'
                       : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200'
-                  }`}
+                    }`}
                 >
                   {sec}
                 </button>
@@ -3342,16 +3195,16 @@ const normalizeSubject = (chapterName: string = ''): string => {
   return chapterName.split(':')[0].trim();
 };
 
-const QuestionBankTab = ({ 
-  exams, 
-  selectedExamId, 
-  setSelectedExamId, 
-  onOpenAiModal, 
+const QuestionBankTab = ({
+  exams,
+  selectedExamId,
+  setSelectedExamId,
+  onOpenAiModal,
   onExamsUpdated,
   presetSubject,
   openBulkImportInitially,
   onConsumeBulkImportFlag,
-  navigate 
+  navigate
 }: any) => {
   const [bankSource, setBankSource] = useState<'MASTER' | 'EXAM'>(selectedExamId ? 'EXAM' : 'MASTER');
   const [questions, setQuestions] = useState<any[]>([]);
@@ -3361,7 +3214,7 @@ const QuestionBankTab = ({
   const [showMasterAiModal, setShowMasterAiModal] = useState(false);
   const [showExcelBulkModal, setShowExcelBulkModal] = useState(false);
   const [showPickFromBankModal, setShowPickFromBankModal] = useState(false);
-  
+
   // Subject, Topic, Category & Search Filters
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedSubject, setSelectedSubject] = useState<string>(presetSubject || 'ALL');
@@ -3409,7 +3262,7 @@ const QuestionBankTab = ({
     }
 
     if (examId === 'ALL') {
-      const allQ = exams.flatMap((ex: any) => 
+      const allQ = exams.flatMap((ex: any) =>
         (ex.questions || []).map((q: any) => ({
           ...q,
           examTitle: ex.title,
@@ -3503,8 +3356,8 @@ const QuestionBankTab = ({
       const qText = (q.questionText || '').toLowerCase();
       const chText = (q.chapterName || '').toLowerCase();
       const subText = (q.subjectName || '').toLowerCase();
-      const matchesSearch = !searchQuery.trim() || 
-        qText.includes(searchQuery.toLowerCase()) || 
+      const matchesSearch = !searchQuery.trim() ||
+        qText.includes(searchQuery.toLowerCase()) ||
         chText.includes(searchQuery.toLowerCase()) ||
         subText.includes(searchQuery.toLowerCase());
 
@@ -3615,11 +3468,10 @@ const QuestionBankTab = ({
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                    selectedCategory === cat
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${selectedCategory === cat
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   {cat === 'ALL' ? 'All' : cat === 'NAVODAYA' ? 'Navodaya' : cat === 'SCHOOL' ? 'School' : cat}
                 </button>
@@ -3686,14 +3538,12 @@ const QuestionBankTab = ({
                     setSelectedSubject(subName);
                     setSelectedTopic('ALL');
                   }}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 shrink-0 ${
-                    isSelected ? styling.active : styling.inactive
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 shrink-0 ${isSelected ? styling.active : styling.inactive
+                    }`}
                 >
                   <span>{subName === 'ALL' ? 'All Subjects' : subName}</span>
-                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none ${
-                    isSelected ? 'bg-white/20 text-white' : 'bg-white text-slate-600 border border-slate-200/70'
-                  }`}>
+                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none ${isSelected ? 'bg-white/20 text-white' : 'bg-white text-slate-600 border border-slate-200/70'
+                    }`}>
                     {count}
                   </span>
                 </button>
@@ -3710,9 +3560,8 @@ const QuestionBankTab = ({
               <button
                 type="button"
                 onClick={() => setSelectedTopic('ALL')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 ${
-                  selectedTopic === 'ALL' ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100'
-                }`}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 ${selectedTopic === 'ALL' ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                  }`}
               >
                 All Topics
               </button>
@@ -3721,9 +3570,8 @@ const QuestionBankTab = ({
                   key={tName}
                   type="button"
                   onClick={() => setSelectedTopic(tName)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 flex items-center gap-1 ${
-                    selectedTopic === tName ? 'bg-indigo-600 text-white' : 'bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/70'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 flex items-center gap-1 ${selectedTopic === tName ? 'bg-indigo-600 text-white' : 'bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/70'
+                    }`}
                 >
                   <span>{tName}</span>
                   <span className="opacity-75">({tCount})</span>
@@ -3823,8 +3671,8 @@ const QuestionBankTab = ({
             };
 
             return (
-              <div 
-                key={q.id || idx} 
+              <div
+                key={q.id || idx}
                 className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/90 hover:border-indigo-300 transition"
               >
                 {/* Header row */}
@@ -3896,15 +3744,13 @@ const QuestionBankTab = ({
                     return (
                       <div
                         key={oIdx}
-                        className={`p-3 rounded-xl border flex items-start gap-2.5 transition ${
-                          isCorrect
+                        className={`p-3 rounded-xl border flex items-start gap-2.5 transition ${isCorrect
                             ? 'bg-emerald-50/90 border-emerald-400 text-emerald-950 font-black ring-1 ring-emerald-400 shadow-xs'
                             : 'bg-slate-50/70 border-slate-200 text-slate-700 font-medium'
-                        }`}
+                          }`}
                       >
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
-                          isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
-                        }`}>
+                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+                          }`}>
                           {optLetter}
                         </span>
                         <div className="flex-1 leading-snug">
@@ -4294,9 +4140,8 @@ const PickFromMasterBankModal: React.FC<{ exam: any; onClose: () => void; onImpo
                 <div
                   key={q.id}
                   onClick={() => toggleSelect(q.id)}
-                  className={`p-4 rounded-2xl border cursor-pointer transition flex items-start gap-3 ${
-                    checked ? 'bg-indigo-50 border-indigo-400' : 'bg-white border-slate-200 hover:border-indigo-300'
-                  }`}
+                  className={`p-4 rounded-2xl border cursor-pointer transition flex items-start gap-3 ${checked ? 'bg-indigo-50 border-indigo-400' : 'bg-white border-slate-200 hover:border-indigo-300'
+                    }`}
                 >
                   <input type="checkbox" checked={checked} readOnly className="mt-1 w-4 h-4 text-indigo-600 rounded" />
                   <div className="flex-1 min-w-0">
@@ -4491,9 +4336,8 @@ const DashboardOverviewTab = ({ exams, totalQuestions, totalSubmissions, onOpenC
                 <div key={exam.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition">
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border ${
-                        isNeet ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-indigo-100 text-indigo-800 border-indigo-200'
-                      }`}>
+                      <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border ${isNeet ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                        }`}>
                         {isNeet ? 'NEET UG PATTERN (+4, -1)' : 'JEE MAINS PATTERN (+4, -1)'}
                       </span>
                       <span className="text-xs font-extrabold text-emerald-600 flex items-center gap-1">
@@ -4613,7 +4457,7 @@ const ResultsAndRanksTab = ({ exams, navigate }: any) => {
   const filteredSubmissions = useMemo(() => {
     if (!searchQuery.trim()) return allSubmissions;
     const q = searchQuery.toLowerCase();
-    return allSubmissions.filter((sub: any) => 
+    return allSubmissions.filter((sub: any) =>
       sub.studentName.toLowerCase().includes(q) ||
       sub.studentRollNo.toLowerCase().includes(q) ||
       sub.examTitle.toLowerCase().includes(q) ||
@@ -4794,8 +4638,8 @@ const ResultsAndRanksTab = ({ exams, navigate }: any) => {
               const isPassing = pct >= 40;
 
               return (
-                <div 
-                  key={sub.id || idx} 
+                <div
+                  key={sub.id || idx}
                   className="p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 hover:bg-slate-50/80 transition"
                 >
                   {/* Left: Rank & Student Profile */}
@@ -4838,9 +4682,8 @@ const ResultsAndRanksTab = ({ exams, navigate }: any) => {
                         <span className="text-xs text-slate-400 font-bold"> / {sub.examTotalMarks}</span>
                       </div>
                       <div className="flex items-center gap-1.5 justify-center sm:justify-end mt-0.5">
-                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-black ${
-                          isPassing ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                        }`}>
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-black ${isPassing ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                          }`}>
                           {pct}%
                         </span>
                         <span className="text-[10px] text-slate-400 font-semibold">
@@ -4903,7 +4746,7 @@ const ActiveStudentsTab = ({ exams, navigate }: any) => {
             rawClassName: student.class?.name || '',
             attempts: 1,
             bestScore: sub.marksObtained || 0,
-            latestDate: sub.createdAt,
+            latestDate: sub.submittedAt || sub.createdAt,
             latestExam: ex.title,
             examId: ex.id,
             submissionId: sub.id,
@@ -4914,8 +4757,9 @@ const ActiveStudentsTab = ({ exams, navigate }: any) => {
           if ((sub.marksObtained || 0) > item.bestScore) {
             item.bestScore = sub.marksObtained || 0;
           }
-          if (new Date(sub.createdAt) > new Date(item.latestDate)) {
-            item.latestDate = sub.createdAt;
+          const subDt = sub.submittedAt || sub.createdAt;
+          if (subDt && (!item.latestDate || new Date(subDt) > new Date(item.latestDate))) {
+            item.latestDate = subDt;
             item.latestExam = ex.title;
             item.examId = ex.id;
             item.submissionId = sub.id;
@@ -4936,8 +4780,8 @@ const ActiveStudentsTab = ({ exams, navigate }: any) => {
 
   const filteredStudents = useMemo(() => {
     return studentMap.filter((st: any) => {
-      const matchSearch = !searchQuery.trim() || 
-        st.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      const matchSearch = !searchQuery.trim() ||
+        st.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         st.rollNo.toLowerCase().includes(searchQuery.toLowerCase()) ||
         st.latestExam.toLowerCase().includes(searchQuery.toLowerCase());
       const matchClass = selectedClass === 'ALL' || st.rawClassName === selectedClass;
@@ -5082,8 +4926,9 @@ const ActiveStudentsTab = ({ exams, navigate }: any) => {
 // ONLINE EXAM ANSWER KEYS TAB (CONNECTED TO EXAM QUESTIONS & KEYS)
 // ═══════════════════════════════════════════════════════════════
 
-const OnlineAnswerKeysTab = ({ exams, navigate }: { exams: any[]; navigate: any }) => {
+const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; navigate: any; onRefresh?: () => void }) => {
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
+  const [togglingKey, setTogglingKey] = useState(false);
 
   useEffect(() => {
     if (!selectedExamId && exams.length > 0) {
@@ -5096,6 +4941,24 @@ const OnlineAnswerKeysTab = ({ exams, navigate }: { exams: any[]; navigate: any 
     [exams, selectedExamId]
   );
 
+  const isKeyPublished = activeExam ? activeExam.answerKeyPublished !== false : true;
+
+  const handleToggleAnswerKeyPublish = async () => {
+    if (!activeExam) return;
+    setTogglingKey(true);
+    try {
+      await api.put(`/api/competitive-exams/${activeExam.id}`, {
+        answerKeyPublished: !isKeyPublished,
+      });
+      toast.success(!isKeyPublished ? 'Answer Key published to students!' : 'Answer Key hidden from students!');
+      if (onRefresh) onRefresh();
+    } catch {
+      toast.error('Failed to update Answer Key visibility');
+    } finally {
+      setTogglingKey(false);
+    }
+  };
+
   const questions: any[] = activeExam?.questions || [];
 
   const handleExportAnswerKeyExcel = () => {
@@ -5107,7 +4970,7 @@ const OnlineAnswerKeysTab = ({ exams, navigate }: { exams: any[]; navigate: any 
       let opts: string[] = [];
       try {
         opts = typeof q.options === 'string' ? JSON.parse(q.options) : (q.options || []);
-      } catch {}
+      } catch { }
       const ansIdx = opts.findIndex((o) => String(o).trim() === String(q.correctAnswer || '').trim());
       const ansLetter = ansIdx >= 0 ? String.fromCharCode(65 + ansIdx) : String(q.correctAnswer || 'A');
       return {
@@ -5157,12 +5020,28 @@ const OnlineAnswerKeysTab = ({ exams, navigate }: { exams: any[]; navigate: any 
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {activeExam && (
+            <button
+              type="button"
+              onClick={handleToggleAnswerKeyPublish}
+              disabled={togglingKey}
+              className={`px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-60 ${
+                isKeyPublished
+                  ? 'bg-[#EAFAEE] hover:bg-emerald-100 text-[#15803D] border-[#CBEFD6]'
+                  : 'bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border-[#FDE2BA]'
+              }`}
+              title="Toggle whether students can see official Answer Key & Explanations on their scorecard"
+            >
+              <span className={`w-2 h-2 rounded-full ${isKeyPublished ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
+              <span>{isKeyPublished ? 'Key Visible to Students' : 'Key Hidden from Students'}</span>
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => navigate('/answer-key')}
+            onClick={() => navigate('/question-bank/saved-papers')}
             className="px-3.5 py-2 rounded-xl bg-[#EAF3FF] hover:bg-[#DCEAFE] text-[#2563EB] border border-[#D4E6FF] text-xs font-extrabold cursor-pointer transition"
           >
-            Offline Paper Keys →
+            Saved Offline Papers →
           </button>
           <button
             type="button"
@@ -5215,7 +5094,7 @@ const OnlineAnswerKeysTab = ({ exams, navigate }: { exams: any[]; navigate: any 
                 let opts: string[] = [];
                 try {
                   opts = typeof q.options === 'string' ? JSON.parse(q.options) : (q.options || []);
-                } catch {}
+                } catch { }
                 const ansIdx = opts.findIndex((o) => String(o).trim() === String(q.correctAnswer || '').trim());
                 const ansLetter = ansIdx >= 0 ? String.fromCharCode(65 + ansIdx) : String(q.correctAnswer || 'A');
                 return (
@@ -5367,11 +5246,10 @@ const StudentCompetitivePortal = ({ navigate }: { navigate: any }) => {
                   key={t.key}
                   type="button"
                   onClick={() => setFilter(t.key as any)}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-                    filter === t.key
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${filter === t.key
                       ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   {t.label}
                 </button>
@@ -5858,15 +5736,13 @@ const DedicatedAiParserView = ({ exam, onBack, onParsedAndAdded }: any) => {
                       return (
                         <div
                           key={oIdx}
-                          className={`p-2.5 rounded-xl border flex items-start gap-2 ${
-                            isCorrect
+                          className={`p-2.5 rounded-xl border flex items-start gap-2 ${isCorrect
                               ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold'
                               : 'bg-white border-slate-200 text-slate-700'
-                          }`}
+                            }`}
                         >
-                          <span className={`w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0 ${
-                            isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
-                          }`}>
+                          <span className={`w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0 ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
+                            }`}>
                             {optLabel}
                           </span>
                           <div className="flex-1">
@@ -6274,17 +6150,228 @@ const OnlineExamReportsTab: React.FC<{ exams: any[]; masterQuestionsList: any[];
 };
 
 // ═══════════════════════════════════════════════════════════════
+// EDIT COMPETITIVE EXAM MODAL (LIGHT THEME)
+// ═══════════════════════════════════════════════════════════════
+
+const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClose: () => void; onSaved: () => void }) => {
+  const toLocalDateTimeInput = (dt?: string | Date | null) => {
+    if (!dt) return '';
+    const d = new Date(dt);
+    if (isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const [title, setTitle] = useState(exam?.title || '');
+  const [duration, setDuration] = useState<number>(Number(exam?.duration) || 120);
+  const [totalMarks, setTotalMarks] = useState<number>(Number(exam?.totalMarks) || 100);
+  const [passMarks, setPassMarks] = useState<number>(Number(exam?.passMarks) || 35);
+  const [marksPerQuestion, setMarksPerQuestion] = useState<number>(Number(exam?.marksPerQuestion) || 4);
+  const [negativeMarks, setNegativeMarks] = useState<number>(Number(exam?.negativeMarks) || 0);
+  const [startTime, setStartTime] = useState(toLocalDateTimeInput(exam?.startTime));
+  const [endTime, setEndTime] = useState(toLocalDateTimeInput(exam?.endTime));
+  const [isPublished, setIsPublished] = useState(exam?.isPublished !== false);
+  const [allowRetake, setAllowRetake] = useState(exam?.allowRetake !== false);
+  const [shuffleQuestions, setShuffleQuestions] = useState(Boolean(exam?.shuffleQuestions));
+  const [showResultImmediately, setShowResultImmediately] = useState(exam?.showResultImmediately !== false);
+  const [answerKeyPublished, setAnswerKeyPublished] = useState(exam?.answerKeyPublished !== false);
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      toast.error('Exam title is required');
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.put(`/api/competitive-exams/${exam.id}`, {
+        title: title.trim(),
+        duration: Number(duration) || 120,
+        totalMarks: Number(totalMarks) || 100,
+        passMarks: Number(passMarks) || 0,
+        marksPerQuestion: Number(marksPerQuestion) || 4,
+        negativeMarks: Number(negativeMarks) || 0,
+        startTime: startTime ? new Date(startTime).toISOString() : undefined,
+        endTime: endTime ? new Date(endTime).toISOString() : undefined,
+        isPublished,
+        allowRetake,
+        shuffleQuestions,
+        showResultImmediately,
+        answerKeyPublished,
+      });
+      toast.success('Exam settings updated successfully!');
+      onSaved();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to update exam settings');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[200] bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 md:p-4">
+      <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+        <div className="px-6 py-4 bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white flex justify-between items-center shrink-0">
+          <div>
+            <h3 className="text-base md:text-lg font-black flex items-center gap-2">
+              <Edit className="w-5 h-5" /> Edit Online Exam Settings
+            </h3>
+            <p className="text-xs text-indigo-100 mt-0.5 truncate max-w-md">{exam?.title}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 hover:bg-white/20 rounded-full transition text-white cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSave} className="p-5 md:p-6 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
+          <div>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1">Exam Title</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-[#5B3DF5] text-sm font-bold text-slate-900 outline-none"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Duration (Mins)</label>
+              <input
+                type="number"
+                min={5}
+                value={duration}
+                onChange={(e) => setDuration(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white text-sm font-bold text-slate-900 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Total Marks</label>
+              <input
+                type="number"
+                min={1}
+                value={totalMarks}
+                onChange={(e) => setTotalMarks(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white text-sm font-bold text-slate-900 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Pass Marks</label>
+              <input
+                type="number"
+                min={0}
+                value={passMarks}
+                onChange={(e) => setPassMarks(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white text-sm font-bold text-slate-900 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Marks / Question</label>
+              <input
+                type="number"
+                min={0.5}
+                step={0.5}
+                value={marksPerQuestion}
+                onChange={(e) => setMarksPerQuestion(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white text-sm font-bold text-slate-900 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Negative Marks</label>
+              <input
+                type="number"
+                min={0}
+                step={0.25}
+                value={negativeMarks}
+                onChange={(e) => setNegativeMarks(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white text-sm font-bold text-slate-900 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Start Date &amp; Time</label>
+              <input
+                type="datetime-local"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white text-xs font-bold text-slate-900 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">End Date &amp; Time</label>
+              <input
+                type="datetime-local"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white text-xs font-bold text-slate-900 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+            {[
+              { label: 'Published (Live for Students)', val: isPublished, set: setIsPublished },
+              { label: 'Allow Retakes', val: allowRetake, set: setAllowRetake },
+              { label: 'Shuffle Question Order', val: shuffleQuestions, set: setShuffleQuestions },
+              { label: 'Show Scorecard Immediately', val: showResultImmediately, set: setShowResultImmediately },
+              { label: 'Publish Official Answer Key', val: answerKeyPublished, set: setAnswerKeyPublished },
+            ].map((toggle) => (
+              <label
+                key={toggle.label}
+                className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-indigo-300"
+              >
+                <span className="text-xs font-bold text-slate-700">{toggle.label}</span>
+                <input
+                  type="checkbox"
+                  checked={toggle.val}
+                  onChange={(e) => toggle.set(e.target.checked)}
+                  className="w-4 h-4 text-[#5B3DF5] rounded focus:ring-[#5B3DF5]"
+                />
+              </label>
+            ))}
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
 // UI REUSABLE HELPERS
 // ═══════════════════════════════════════════════════════════════
 
 const TabButton = ({ active, onClick, icon, label }: any) => (
-  <button 
-    onClick={onClick} 
-    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-xs transition-all whitespace-nowrap cursor-pointer ${
-      active 
-        ? 'bg-indigo-600 text-white shadow-md' 
+  <button
+    onClick={onClick}
+    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-xs transition-all whitespace-nowrap cursor-pointer ${active
+        ? 'bg-indigo-600 text-white shadow-md'
         : 'bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800'
-    }`}
+      }`}
   >
     {icon} {label}
   </button>
@@ -6357,9 +6444,8 @@ const StatCard: React.FC<StatCardProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className={`p-5 rounded-2xl border text-left transition-all duration-200 cursor-pointer relative overflow-hidden group w-full flex flex-col justify-between gap-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 ${
-        cardThemeMap[color]
-      } ${active ? 'ring-2 ring-indigo-500/30 shadow-md' : ''}`}
+      className={`p-5 rounded-2xl border text-left transition-all duration-200 cursor-pointer relative overflow-hidden group w-full flex flex-col justify-between gap-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 ${cardThemeMap[color]
+        } ${active ? 'ring-2 ring-indigo-500/30 shadow-md' : ''}`}
     >
       <div className="flex items-center justify-between w-full">
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors duration-200 ${iconThemeMap[color]}`}>

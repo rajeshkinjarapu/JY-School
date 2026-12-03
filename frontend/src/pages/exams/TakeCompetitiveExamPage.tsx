@@ -175,31 +175,63 @@ const TakeCompetitiveExamPage = () => {
     };
   }, [id]);
 
+  const flushHeartbeat = async (overrideAnswers?: Record<string, { option: string; timeSpent: number }>, overrideIndex?: number) => {
+    if (!hasStartedExam || isStaff || isSubmitting) return;
+    try {
+      const snap = latestStateRef.current;
+      const res = await api.post(`/api/competitive-exams/${id}/heartbeat`, {
+        answers: overrideAnswers ?? snap.answers,
+        remainingSeconds: snap.timeLeft,
+        warnings: snap.warnings,
+        currentQuestionIndex: overrideIndex ?? snap.currentQuestionIndex,
+      });
+      if (res.data?.status === 'FORCE_SUBMITTED' || res.data?.status === 'TIME_UP') {
+        toast.error(res.data?.status === 'TIME_UP' ? 'Exam time has ended. Submitting your responses.' : 'Exam has been force-submitted by the proctor.');
+        autoSubmit();
+      } else if (typeof res.data?.remainingSeconds === 'number' && Math.abs(res.data.remainingSeconds - snap.timeLeft) > 5) {
+        setTimeLeft(res.data.remainingSeconds);
+      }
+    } catch {}
+  };
+
   useEffect(() => {
     if (hasStartedExam && !isStaff) {
       setupAntiCheat();
-      // Periodic 10s heartbeat to save progress & check force-submit signal
-      heartbeatRef.current = setInterval(async () => {
-        try {
-          const snap = latestStateRef.current;
-          const res = await api.post(`/api/competitive-exams/${id}/heartbeat`, {
-            answers: snap.answers,
-            remainingSeconds: snap.timeLeft,
-            warnings: snap.warnings,
-            currentQuestionIndex: snap.currentQuestionIndex,
-          });
-          if (res.data?.status === 'FORCE_SUBMITTED') {
-            toast.error('Exam has been force-submitted by the proctor.');
-            autoSubmit();
-          }
-        } catch {}
+      // Periodic 10s heartbeat to save progress & sync server timer / force-submit signal
+      heartbeatRef.current = setInterval(() => {
+        flushHeartbeat();
       }, 10000);
+      const onBeforeUnload = () => {
+        flushHeartbeat();
+      };
+      window.addEventListener('beforeunload', onBeforeUnload);
+      return () => {
+        removeAntiCheat();
+        if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+        window.removeEventListener('beforeunload', onBeforeUnload);
+      };
     }
     return () => {
       removeAntiCheat();
       if (heartbeatRef.current) clearInterval(heartbeatRef.current);
     };
   }, [hasStartedExam, isStaff]);
+
+  // Accurate per-question timer bound cleanly to currentQuestionIndex & exam (no stale closure)
+  useEffect(() => {
+    if (!hasStartedExam || isSubmitting || !exam?.questions?.[currentQuestionIndex]) return;
+    const activeQId = exam.questions[currentQuestionIndex].id;
+    const qTimer = setInterval(() => {
+      setAnswers(prev => {
+        const currentAns = prev[activeQId] || { option: '', timeSpent: 0 };
+        return {
+          ...prev,
+          [activeQId]: { ...currentAns, timeSpent: (currentAns.timeSpent || 0) + 1 }
+        };
+      });
+    }, 1000);
+    return () => clearInterval(qTimer);
+  }, [hasStartedExam, isSubmitting, currentQuestionIndex, exam]);
 
   const fetchExam = async () => {
     try {
@@ -254,6 +286,7 @@ const TakeCompetitiveExamPage = () => {
   };
 
   const startTimers = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = setInterval(() => {
       setTimeLeft(prev => {
         if (prev <= 1) {
@@ -262,19 +295,6 @@ const TakeCompetitiveExamPage = () => {
           return 0;
         }
         return prev - 1;
-      });
-    }, 1000);
-
-    // Track time spent on active question
-    activeQuestionTimerRef.current = setInterval(() => {
-      setAnswers(prev => {
-        if (!exam || !exam.questions || !exam.questions[currentQuestionIndex]) return prev;
-        const qId = exam.questions[currentQuestionIndex].id;
-        const currentAns = prev[qId] || { option: '', timeSpent: 0 };
-        return {
-          ...prev,
-          [qId]: { ...currentAns, timeSpent: currentAns.timeSpent + 1 }
-        };
       });
     }, 1000);
   };
@@ -343,13 +363,18 @@ const TakeCompetitiveExamPage = () => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (activeQuestionTimerRef.current) clearInterval(activeQuestionTimerRef.current);
 
-    const formattedAnswers = Object.entries(answers).map(([questionId, data]) => ({
+    const snapAnswers = latestStateRef.current.answers;
+    const formattedAnswers = Object.entries(snapAnswers).map(([questionId, data]) => ({
       questionId,
       selectedOption: data.option ? String(data.option).trim() : null,
       timeTakenSeconds: Math.max(0, Number(data.timeSpent) || 0)
     }));
 
-    const totalTimeTaken = Math.max(0, Math.floor((Date.now() - startTimeRef.current) / 1000));
+    const examDurationSecs = (Number(exam?.duration) || 180) * 60;
+    const elapsedByClock = Math.max(0, examDurationSecs - Math.max(0, Number(latestStateRef.current.timeLeft) || 0));
+    const totalTimeTaken = elapsedByClock > 0
+      ? elapsedByClock
+      : Math.max(0, Math.floor((Date.now() - startTimeRef.current) / 1000));
 
     try {
       const res = await api.post(`/api/competitive-exams/${id}/submit`, {
@@ -374,10 +399,14 @@ const TakeCompetitiveExamPage = () => {
   };
 
   const handleOptionSelect = (qId: string, option: string) => {
-    setAnswers(prev => ({
-      ...prev,
-      [qId]: { ...prev[qId], option }
-    }));
+    setAnswers(prev => {
+      const next = {
+        ...prev,
+        [qId]: { ...prev[qId], option }
+      };
+      flushHeartbeat(next);
+      return next;
+    });
   };
 
   const handleSaveAndNext = () => {
@@ -568,7 +597,9 @@ const TakeCompetitiveExamPage = () => {
               </div>
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
                 <p className="text-sm font-bold text-slate-400 uppercase">Marking Scheme</p>
-                <p className="text-lg font-bold text-emerald-600">+{exam.questions?.[0]?.marks || 4} / <span className="text-red-500">-{exam.negativeMarks || 1}</span></p>
+                <p className="text-lg font-bold text-emerald-600">
+                  +{exam.marksPerQuestion || exam.questions?.[0]?.marks || 4} / <span className={Number(exam.negativeMarks ?? 0) > 0 ? 'text-red-500' : 'text-slate-600'}>-{Number(exam.negativeMarks ?? 0)}</span>
+                </p>
               </div>
             </div>
 

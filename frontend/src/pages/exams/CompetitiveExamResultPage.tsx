@@ -98,6 +98,9 @@ export const CompetitiveExamResultPage = () => {
   const { user } = useAuth();
   const isStaff = ['SUPER_ADMIN', 'ADMIN', 'TEACHER'].includes((user?.role || '').toUpperCase());
   const [result, setResult] = useState<any>(null);
+  const [resultPending, setResultPending] = useState(false);
+  const [resultPendingMsg, setResultPendingMsg] = useState('');
+  const [answerKeyHidden, setAnswerKeyHidden] = useState(false);
   const [loading, setLoading] = useState(true);
   const [schoolInfo, setSchoolInfo] = useState<{ schoolName: string; logoUrl: string }>({
     schoolName: 'JY SCHOOL',
@@ -122,7 +125,15 @@ export const CompetitiveExamResultPage = () => {
       try {
         const query = submissionId ? `?submissionId=${submissionId}` : '';
         const res = await api.get(`/api/competitive-exams/${id}/result${query}`);
-        setResult(res.data?.data || null);
+        if (res.data?.resultPending) {
+          setResultPending(true);
+          setResultPendingMsg(res.data?.message || 'Results will be published soon.');
+          setResult(res.data?.data || null);
+        } else {
+          setResultPending(false);
+          setAnswerKeyHidden(Boolean(res.data?.answerKeyHidden));
+          setResult(res.data?.data || null);
+        }
       } catch (err: any) {
         console.warn('Result fetch error:', err);
         setResult(null);
@@ -138,6 +149,38 @@ export const CompetitiveExamResultPage = () => {
       <div className="min-h-screen bg-[#F4F7FC] p-12 flex flex-col items-center justify-center space-y-3">
         <div className="w-10 h-10 border-4 border-[#5B3DF5] border-t-transparent rounded-full animate-spin"></div>
         <p className="text-slate-600 font-bold text-sm">Evaluating test score and loading result...</p>
+      </div>
+    );
+  }
+
+  if (resultPending) {
+    return (
+      <div className="min-h-screen bg-[#F4F7FC] p-4 md:p-8 flex items-center justify-center">
+        <div className="max-w-xl w-full space-y-5">
+          <button
+            onClick={() => navigate("/competitive-exams")}
+            className="px-4 py-2.5 bg-white rounded-xl shadow-[0_2px_10px_rgba(15,23,42,0.03)] border border-slate-200/80 hover:bg-slate-50 inline-flex items-center gap-2 text-xs font-bold text-slate-700 transition cursor-pointer"
+          >
+            <ChevronLeft size={16} /> Back to Online Exam Module
+          </button>
+
+          <div className="bg-white rounded-2xl p-8 sm:p-10 border border-slate-200/80 shadow-[0_4px_20px_rgba(15,23,42,0.05)] text-center space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-[#EFEAFE] text-[#5B3DF5] border border-[#DDD4FE] flex items-center justify-center mx-auto">
+              <Clock size={32} />
+            </div>
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-widest bg-[#FFF4E5] text-[#D97706] border border-[#FDE2BA] px-3 py-1 rounded-full">
+                Submission Recorded
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-3">
+                {result?.exam?.title || 'Results Pending Publication'}
+              </h2>
+              <p className="text-sm text-slate-500 max-w-md mx-auto mt-1.5 leading-relaxed">
+                {resultPendingMsg || 'Your exam has been submitted successfully. Scores and answer keys will be visible once published by the school administrator.'}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -288,12 +331,14 @@ export const CompetitiveExamResultPage = () => {
             >
               <Printer size={15} /> Print Scorecard
             </button>
-            <button
-              onClick={() => navigate(`/take-competitive-exam/${exam.id || id}`)}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
-            >
-              <Play size={14} className="fill-white" /> {isStaff ? 'Preview CBT' : 'Retake Test'}
-            </button>
+            {(isStaff || exam.allowRetake !== false) && (
+              <button
+                onClick={() => navigate(`/take-competitive-exam/${exam.id || id}`)}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+              >
+                <Play size={14} className="fill-white" /> {isStaff ? 'Preview CBT' : 'Retake Test'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -434,12 +479,16 @@ export const CompetitiveExamResultPage = () => {
                     <div className="bg-white p-3 rounded-xl border border-[#CBEFD6]">
                       <span className="text-[10px] uppercase font-black text-[#16A34A] block mb-1">Correct Answer Key</span>
                       <div className="text-xs font-bold text-[#15803D]">
-                        <LatexRenderer text={r.question?.correctAnswer || "A"} />
+                        {answerKeyHidden ? (
+                          <span className="text-slate-400 italic">Hidden until answer key is published</span>
+                        ) : (
+                          <LatexRenderer text={r.question?.correctAnswer || "A"} />
+                        )}
                       </div>
                     </div>
                   </div>
 
-                  {r.question?.explanation && (
+                  {!answerKeyHidden && r.question?.explanation && (
                     <div className="mt-3 p-3 rounded-xl bg-[#EAF3FF] border border-[#D4E6FF] text-xs text-slate-700 flex items-start gap-2">
                       <Lightbulb size={15} className="text-[#2563EB] shrink-0 mt-0.5" />
                       <div>

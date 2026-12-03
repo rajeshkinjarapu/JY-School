@@ -19,12 +19,9 @@ export const CompetitiveExamLeaderboardPage = () => {
     if (!id) return;
     setLoading(true);
     try {
-      const [lbRes, exRes] = await Promise.all([
-        api.get(`/api/competitive-exams/${id}/leaderboard`),
-        api.get(`/api/competitive-exams/${id}`).catch(() => null),
-      ]);
+      const lbRes = await api.get(`/api/competitive-exams/${id}/leaderboard`);
       setSubmissions(lbRes.data?.data || []);
-      if (exRes?.data?.data) setExam(exRes.data.data);
+      if (lbRes.data?.exam) setExam(lbRes.data.exam);
     } catch {
       // handled cleanly by empty state
     } finally {
@@ -53,7 +50,7 @@ export const CompetitiveExamLeaderboardPage = () => {
   }, [submissions]);
 
   const filteredSubmissions = useMemo(() => {
-    return submissions.filter((s) => {
+    const filtered = submissions.filter((s) => {
       const name = (s.student?.user?.name || '').toLowerCase();
       const roll = (s.student?.rollNo || '').toLowerCase();
       const cname = s.student?.class ? `${s.student.class.name}${s.student.class.section ? ` - ${s.student.class.section}` : ''}` : '';
@@ -61,6 +58,16 @@ export const CompetitiveExamLeaderboardPage = () => {
       const matchesQ = !q || name.includes(q) || roll.includes(q);
       const matchesClass = selectedClass === 'ALL' || cname === selectedClass;
       return matchesQ && matchesClass;
+    });
+    let currentRank = 1;
+    return filtered.map((s, idx) => {
+      if (idx > 0) {
+        const prev = filtered[idx - 1];
+        const sameMarks = Number(prev.marksObtained) === Number(s.marksObtained);
+        const sameTime = Number(prev.totalTimeTaken) === Number(s.totalTimeTaken);
+        if (!sameMarks || !sameTime) currentRank = idx + 1;
+      }
+      return { ...s, computedRank: currentRank };
     });
   }, [submissions, searchQuery, selectedClass]);
 
@@ -79,8 +86,8 @@ export const CompetitiveExamLeaderboardPage = () => {
     autoTable(doc, {
       startY: 22,
       head: [["Rank", "Student Name", "Class", "Score", "Time Taken"]],
-      body: filteredSubmissions.map((s, index) => [
-        index + 1,
+      body: filteredSubmissions.map((s) => [
+        s.computedRank,
         s.student?.user?.name || "Unknown",
         `${s.student?.class?.name || ''} ${s.student?.class?.section ? `- ${s.student.class.section}` : ''}`.trim(),
         `${s.marksObtained} / ${exam?.totalMarks || 100}`,
@@ -215,20 +222,20 @@ export const CompetitiveExamLeaderboardPage = () => {
                   {filteredSubmissions.map((sub, idx) => (
                     <tr key={sub.id} className="hover:bg-[#F8FAFD] transition">
                       <td className="py-3.5 px-5">
-                        {idx === 0 ? (
+                        {sub.computedRank === 1 ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFF4E5] text-[#D97706] border border-[#FDE2BA] font-black">
                             <Medal size={14} /> #1
                           </span>
-                        ) : idx === 1 ? (
+                        ) : sub.computedRank === 2 ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 font-black">
                             <Medal size={14} /> #2
                           </span>
-                        ) : idx === 2 ? (
+                        ) : sub.computedRank === 3 ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FEECEF] text-[#E11D48] border border-[#FBD0D8] font-black">
                             <Medal size={14} /> #3
                           </span>
                         ) : (
-                          <span className="font-bold text-slate-600 ml-2">#{idx + 1}</span>
+                          <span className="font-bold text-slate-600 ml-2">#{sub.computedRank}</span>
                         )}
                       </td>
                       <td className="py-3.5 px-5 font-black text-slate-900">

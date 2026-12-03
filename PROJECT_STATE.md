@@ -1,5 +1,19 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Online Exam Module Priority 1 Completed: Security, Server Timer, Force-Submit Auto-Grade, Edit Exam & Answer Key Controls (December 03, 2026)
+- **చేసిన పూర్తి బ్యాకెండ్ & ఫ్రంటెండ్ మార్పులు:**
+  1. **Security & IDOR Fixes ([competitiveExams.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/competitiveExams.routes.ts#L44), [competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts)):**
+     - `GET /api/competitive-exams/:id` కు `authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER')` లాక్ పెట్టాము (విద్యార్థులకు `correctAnswer`/`explanation` లీక్ ఆగింది).
+     - `getExamLeaderboard` లో కేవలం `user: { select: { name, photoUrl } }` మరియు `exam` సమ్మరీ మాత్రమే రిటర్న్ చేస్తున్నాము (పాస్‌వర్డ్/టోకెన్ లీక్ ఫిక్స్).
+     - `getStudentExamPaper` & `submitCompetitiveExam` లలో క్లాస్ అర్హత (`isStudentEligibleForExam`), `startTime` / `endTime` షెడ్యూల్ విండో చెక్, మరియు `getStudentResult` లో ఓనర్‌షిప్/IDOR చెక్ జతచేశాము.
+  2. **Server-Authoritative Timer, Force-Submit Auto-Grade & Seeded Shuffle ([competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts#L1147-L1620)):**
+     - `startedAt` ఆధారంగా `serverRemaining` లెక్కించి గడువు ముగిసినా లేదా Admin **`Force Submit`** నొక్కినా `evaluateAndCreateSubmission` ద్వారా `answersJson` ఆటోమేటిక్‌గా గ్రేడ్ అయి `CompetitiveExamSubmission` లో సేవ్ అవుతుంది; Retake అప్పుడు పాత సెషన్ క్లీన్ రీసెట్ అవుతుంది.
+     - `deterministicShuffle` (`examId:studentId` seed) తో రిఫ్రెష్ వద్ద ప్రశ్నల క్రమం మారదు. `updateCompetitiveQuestion` లో `explanation`, `questionType`, `difficulty`, `chapterName`, `imageUrl` అప్‌డేట్ సపోర్ట్ చేర్చాము.
+  3. **Student CBT, Result & Leaderboard ([TakeCompetitiveExamPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/TakeCompetitiveExamPage.tsx#L178-L240), [CompetitiveExamResultPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamResultPage.tsx), [CompetitiveExamLeaderboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamLeaderboardPage.tsx)):**
+     - `useEffect` ఆధారిత పెర్-క్వశ్చన్ టైమర్ (`stale closure` ఫిక్స్), ఆప్షన్ క్లిక్ వద్ద immediate `flushHeartbeat` + `beforeunload` సేవ్, `resultPending` / `answerKeyHidden` UI, `allowRetake === false` వద్ద `Retake Test` హైడ్, మరియు టై-అవేర్ ర్యాంకింగ్ అమలు చేశాము.
+  4. **Admin Exam Controls & Dashboard Cleanup ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L6156-L6362)):**
+     - `EditCompetitiveExamModal` (టైటిల్, డ్యూరేషన్, మార్కులు, షెడ్యూల్, Retake/Shuffle/Result/Key టోగుల్స్), `OnlineAnswerKeysTab` లో **`Key Visible / Hidden`** టోగుల్ & `/question-bank/saved-papers` లింక్, `Other Subjects` కౌంట్ బ్యాడ్జ్, `+12` డమ్మీ తొలగింపు, మరియు `submittedAt` తేదీ ఫిక్స్ పూర్తి చేశాము.
+
 ## చివరి సంభాషణ - Online Exam Module (`CompetitiveExamsPage.tsx`): Removed Redundant Top Tab Pill Bar Across Question Bank & Sub-Pages (December 03, 2026)
 - **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్ (`media_1796278086024_2d87e7bc.jpg`):** `Master Question Bank` మరియు ఇతర సబ్-పేజీల పైన మళ్ళీ `Dashboard | Exams (1) | Question Bank (45) | Answer Keys | Results & Ranks (0) | Students (0) | Reports` ట్యాబ్‌లు కనిపిస్తున్నాయని, వాటిని తొలగించాలని కోరారు.
 - **పరిష్కారం ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L445-L500)):** `Persistent Top Sub-Navigation Pill Bar` బ్లాక్‌ను పూర్తిగా తొలగించాము; ప్రతి సబ్-పేజీ పైన ఉన్న `← Exam Dashboard` బటన్ ద్వారా నేరుగా Dashboard కు తిరిగి రావచ్చు (`setShowInlineCreate(false)` రీసెట్ సహా).

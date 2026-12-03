@@ -41,7 +41,7 @@ router.get("/admin", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'),
 router.delete("/purge-dummy/all", authenticate, authorize('SUPER_ADMIN', 'ADMIN'), clearDummyExams);
 router.get("/:id/live-monitor", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getExamLiveMonitor);
 router.post("/:id/force-submit/:studentId", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), forceSubmitSession);
-router.get("/:id", authenticate, getCompetitiveExamDetails);
+router.get("/:id", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getCompetitiveExamDetails);
 router.post("/", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), createCompetitiveExam);
 router.put("/:id", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), updateCompetitiveExam);
 router.delete("/:id", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), deleteCompetitiveExam);
