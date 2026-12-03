@@ -140,6 +140,9 @@ const TakeCompetitiveExamPage = () => {
   const activeQuestionTimerRef = useRef<NodeJS.Timeout | null>(null);
   const heartbeatRef = useRef<NodeJS.Timeout | null>(null);
   const latestStateRef = useRef({ answers, timeLeft, warnings, currentQuestionIndex });
+  const pendingProctorEventsRef = useRef<Array<{ at: string; type: string; questionIndex: number }>>([]);
+  const lastWarningAtRef = useRef<number>(0);
+  const hadFullscreenRef = useRef<boolean>(false);
 
   useEffect(() => {
     latestStateRef.current = { answers, timeLeft, warnings, currentQuestionIndex };
@@ -177,6 +180,7 @@ const TakeCompetitiveExamPage = () => {
 
   const flushHeartbeat = async (overrideAnswers?: Record<string, { option: string; timeSpent: number }>, overrideIndex?: number) => {
     if (!hasStartedExam || isStaff || isSubmitting) return;
+    const eventsToSend = [...pendingProctorEventsRef.current];
     try {
       const snap = latestStateRef.current;
       const res = await api.post(`/api/competitive-exams/${id}/heartbeat`, {
@@ -184,7 +188,11 @@ const TakeCompetitiveExamPage = () => {
         remainingSeconds: snap.timeLeft,
         warnings: snap.warnings,
         currentQuestionIndex: overrideIndex ?? snap.currentQuestionIndex,
+        proctorEvents: eventsToSend,
       });
+      if (eventsToSend.length > 0) {
+        pendingProctorEventsRef.current = pendingProctorEventsRef.current.slice(eventsToSend.length);
+      }
       if (res.data?.status === 'FORCE_SUBMITTED' || res.data?.status === 'TIME_UP') {
         toast.error(res.data?.status === 'TIME_UP' ? 'Exam time has ended. Submitting your responses.' : 'Exam has been force-submitted by the proctor.');
         autoSubmit();
@@ -302,30 +310,79 @@ const TakeCompetitiveExamPage = () => {
   const setupAntiCheat = () => {
     if (isStaff) return; // Completely disabled for staff previewing exams
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('copy', handleCopyAttempt);
+    window.addEventListener('blur', handleWindowBlur);
   };
 
   const removeAntiCheat = () => {
     document.removeEventListener('visibilitychange', handleVisibilityChange);
+    document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    document.removeEventListener('copy', handleCopyAttempt);
+    window.removeEventListener('blur', handleWindowBlur);
   };
 
   const handleVisibilityChange = () => {
     if (isStaff || !hasStartedExam || isSubmitting) return;
     if (document.visibilityState === 'hidden') {
-      triggerWarning();
+      triggerWarning('Tab switch or window minimizing detected', 'TAB_SWITCH');
     }
   };
 
-  const triggerWarning = () => {
+  const handleFullscreenChange = () => {
+    if (document.fullscreenElement) {
+      hadFullscreenRef.current = true;
+      return;
+    }
+    if (hadFullscreenRef.current && !isStaff && hasStartedExam && !isSubmitting) {
+      triggerWarning('Fullscreen mode exited during exam', 'FULLSCREEN_EXIT');
+    }
+  };
+
+  const handleWindowBlur = () => {
+    if (isStaff || !hasStartedExam || isSubmitting) return;
+    if (!document.hidden) {
+      triggerWarning('Focus shifted outside the exam window', 'WINDOW_BLUR');
+    }
+  };
+
+  const handleCopyAttempt = (e: ClipboardEvent) => {
+    if (isStaff || !hasStartedExam || isSubmitting) return;
+    e.preventDefault();
+    pendingProctorEventsRef.current.push({
+      at: new Date().toISOString(),
+      type: 'COPY_ATTEMPT',
+      questionIndex: latestStateRef.current.currentQuestionIndex,
+    });
+    toast.error('Copying exam content is disabled.');
+    flushHeartbeat();
+  };
+
+  const triggerWarning = (reasonText = 'Tab switch or window minimizing detected', eventType = 'TAB_SWITCH') => {
     if (isSubmitting || isStaff) return;
+    const now = Date.now();
+    // Deduplicate simultaneous blur + visibilitychange triggers within 1.5s
+    if (now - lastWarningAtRef.current < 1500) return;
+    lastWarningAtRef.current = now;
+
+    pendingProctorEventsRef.current.push({
+      at: new Date(now).toISOString(),
+      type: eventType,
+      questionIndex: latestStateRef.current.currentQuestionIndex,
+    });
+
     setWarnings(w => {
       const newWarnings = w + 1;
+      latestStateRef.current.warnings = newWarnings;
       if (newWarnings >= 3) {
-        setWarningMessage("Maximum tab switches reached (3/3). Your exam is being automatically submitted for suspicious activity.");
+        setWarningMessage(`Maximum proctoring violations reached (3/3): ${reasonText}. Your exam is being automatically submitted.`);
         setShowWarningModal(true);
+        flushHeartbeat();
         setTimeout(() => autoSubmit(), 2000);
       } else {
-        setWarningMessage(`Tab switch or window minimizing detected (Attempt ${newWarnings}/3). Please remain on the exam screen. Further attempts will lead to auto-submission.`);
+        setWarningMessage(`${reasonText} (Warning ${newWarnings}/3). Please remain focused on the exam screen. Further violations will trigger auto-submission.`);
         setShowWarningModal(true);
+        flushHeartbeat();
       }
       return newWarnings;
     });
@@ -403,6 +460,40 @@ const TakeCompetitiveExamPage = () => {
       const next = {
         ...prev,
         [qId]: { ...prev[qId], option }
+      };
+      flushHeartbeat(next);
+      return next;
+    });
+  };
+
+  const getSelectedMultiLetters = (rawVal: string | undefined, opts: string[]): string[] => {
+    if (!rawVal) return [];
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+    return String(rawVal)
+      .split(/\s*(?:\|\||,|;)\s*/)
+      .map((tok) => {
+        const t = tok.trim();
+        if (!t) return '';
+        if (letters.includes(t.toUpperCase())) return t.toUpperCase();
+        const idx = opts.findIndex((o) => o === t || o.toLowerCase() === t.toLowerCase());
+        return idx >= 0 && letters[idx] ? letters[idx] : '';
+      })
+      .filter(Boolean);
+  };
+
+  const handleMultiOptionToggle = (qId: string, optionLabel: string, opts: string[]) => {
+    setAnswers(prev => {
+      const currentRaw = prev[qId]?.option || '';
+      const selected = new Set(getSelectedMultiLetters(currentRaw, opts));
+      if (selected.has(optionLabel)) {
+        selected.delete(optionLabel);
+      } else {
+        selected.add(optionLabel);
+      }
+      const nextVal = Array.from(selected).sort().join(',');
+      const next = {
+        ...prev,
+        [qId]: { ...prev[qId], option: nextVal }
       };
       flushHeartbeat(next);
       return next;
@@ -758,9 +849,41 @@ const TakeCompetitiveExamPage = () => {
       <div className="flex flex-1 overflow-hidden w-full relative">
         {/* Left Area: Question */}
         <div className="flex-1 flex flex-col border-r border-slate-200 overflow-hidden bg-white">
-          <div className="bg-slate-50 px-6 py-3 border-b border-slate-200 flex justify-between items-center font-bold text-slate-800 shrink-0">
-            <div className="flex items-center gap-2.5">
+          <div className="bg-slate-50 px-6 py-3 border-b border-slate-200 flex justify-between items-center font-bold text-slate-800 shrink-0 flex-wrap gap-2">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <span className="text-base font-black text-slate-900">Question No. {currentQuestionIndex + 1}</span>
+              {(() => {
+                const qt = String(currentQuestion.questionType || 'MCQ').toUpperCase();
+                if (qt === 'MCQ_MULTI') {
+                  return (
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 font-extrabold border border-violet-200">
+                      Multi-Correct (Partial Marking)
+                    </span>
+                  );
+                }
+                if (qt === 'NUMERIC' || qt === 'INTEGER') {
+                  return (
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 font-extrabold border border-sky-200">
+                      Numerical / Integer Value
+                    </span>
+                  );
+                }
+                if (qt === 'ASSERTION_REASON') {
+                  return (
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-extrabold border border-amber-200">
+                      Assertion & Reason
+                    </span>
+                  );
+                }
+                if (qt === 'TRUE_FALSE') {
+                  return (
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 font-extrabold border border-teal-200">
+                      True / False
+                    </span>
+                  );
+                }
+                return null;
+              })()}
               {currentQuestion.chapterName && (
                 <span className="text-xs px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
                   {currentQuestion.chapterName}
@@ -788,42 +911,159 @@ const TakeCompetitiveExamPage = () => {
               </div>
             )}
 
-            <div className="space-y-4 max-w-4xl">
-              {currentQuestion.options.map((opt: string, idx: number) => {
-                const isSelected = answers[qId]?.option === opt;
-                const optionLabel = String.fromCharCode(65 + idx);
+            {(() => {
+              const qt = String(currentQuestion.questionType || 'MCQ').toUpperCase();
+              const isNumeric = qt === 'NUMERIC' || qt === 'INTEGER';
+              const isMulti = qt === 'MCQ_MULTI';
+              const opts: string[] = Array.isArray(currentQuestion.options) ? currentQuestion.options : [];
+
+              if (isNumeric) {
+                const currentVal = String(answers[qId]?.option || '');
+                const pressKey = (k: string) => {
+                  if (k === 'CLEAR') {
+                    handleOptionSelect(qId, '');
+                  } else if (k === 'BACK') {
+                    handleOptionSelect(qId, currentVal.slice(0, -1));
+                  } else if (k === '-') {
+                    handleOptionSelect(qId, currentVal.startsWith('-') ? currentVal.slice(1) : `-${currentVal}`);
+                  } else if (k === '.') {
+                    if (!currentVal.includes('.')) handleOptionSelect(qId, currentVal ? `${currentVal}.` : '0.');
+                  } else {
+                    handleOptionSelect(qId, `${currentVal}${k}`);
+                  }
+                };
+
                 return (
-                  <label
-                    key={idx}
-                    className={`flex items-start p-4 md:p-5 border-2 rounded-2xl cursor-pointer transition-all ${isSelected
-                      ? 'bg-indigo-50/80 border-indigo-600 shadow-md ring-2 ring-indigo-500/20'
-                      : 'hover:bg-slate-50 border-slate-200 hover:border-slate-300 bg-white shadow-xs'
-                      }`}
-                  >
-                    <div className="flex items-center gap-3 shrink-0 mr-3">
-                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-sm transition-all ${isSelected
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-700 border border-slate-300'
-                        }`}>
-                        {optionLabel}
-                      </div>
+                  <div className="max-w-md bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                    <div>
+                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+                        Enter Numerical / Integer Answer
+                      </label>
                       <input
-                        type="radio"
-                        name={`question-${qId}`}
-                        checked={isSelected}
-                        onChange={() => handleOptionSelect(qId, opt)}
-                        className="w-5 h-5 text-indigo-600 border-slate-300 focus:ring-indigo-500"
+                        type="text"
+                        inputMode="decimal"
+                        value={currentVal}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          if (/^-?\d*\.?\d*$/.test(v)) handleOptionSelect(qId, v);
+                        }}
+                        placeholder="Type value or use keypad..."
+                        className="w-full px-4 py-3.5 text-xl font-black tracking-wide text-slate-900 bg-white border-2 border-indigo-200 focus:border-indigo-600 rounded-xl outline-none shadow-inner"
                       />
                     </div>
-                    <div className="flex-1 pt-0.5">
-                      <span className="text-slate-900 text-lg md:text-xl font-bold leading-relaxed">
-                        <LatexRenderer content={opt} />
-                      </span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '-', '0', '.'].map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => pressKey(k)}
+                          className="py-2.5 rounded-xl bg-white hover:bg-indigo-50 text-slate-800 font-black text-base border border-slate-200 shadow-2xs transition cursor-pointer"
+                        >
+                          {k}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => pressKey('BACK')}
+                        className="col-span-1 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-extrabold text-xs border border-amber-200 transition cursor-pointer"
+                      >
+                        Backspace
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => pressKey('CLEAR')}
+                        className="col-span-2 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold text-xs border border-rose-200 transition cursor-pointer"
+                      >
+                        Clear Answer
+                      </button>
                     </div>
-                  </label>
+                  </div>
                 );
-              })}
-            </div>
+              }
+
+              if (isMulti) {
+                const selectedLetters = getSelectedMultiLetters(answers[qId]?.option, opts);
+                return (
+                  <div className="space-y-4 max-w-4xl">
+                    <div className="text-xs font-bold text-violet-700 bg-violet-50 border border-violet-200 rounded-xl px-3.5 py-2 inline-flex items-center gap-2">
+                      One or more options may be correct. Partial marks awarded when only correct options are chosen.
+                    </div>
+                    {opts.map((opt: string, idx: number) => {
+                      const optionLabel = String.fromCharCode(65 + idx);
+                      const isSelected = selectedLetters.includes(optionLabel);
+                      return (
+                        <label
+                          key={idx}
+                          className={`flex items-start p-4 md:p-5 border-2 rounded-2xl cursor-pointer transition-all ${isSelected
+                            ? 'bg-violet-50/80 border-violet-600 shadow-md ring-2 ring-violet-500/20'
+                            : 'hover:bg-slate-50 border-slate-200 hover:border-slate-300 bg-white shadow-xs'
+                            }`}
+                        >
+                          <div className="flex items-center gap-3 shrink-0 mr-3">
+                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-sm transition-all ${isSelected
+                              ? 'bg-violet-600 text-white shadow-sm'
+                              : 'bg-slate-100 text-slate-700 border border-slate-300'
+                              }`}>
+                              {optionLabel}
+                            </div>
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => handleMultiOptionToggle(qId, optionLabel, opts)}
+                              className="w-5 h-5 text-violet-600 border-slate-300 rounded focus:ring-violet-500"
+                            />
+                          </div>
+                          <div className="flex-1 pt-0.5">
+                            <span className="text-slate-900 text-lg md:text-xl font-bold leading-relaxed">
+                              <LatexRenderer content={opt} />
+                            </span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="space-y-4 max-w-4xl">
+                  {opts.map((opt: string, idx: number) => {
+                    const isSelected = answers[qId]?.option === opt;
+                    const optionLabel = String.fromCharCode(65 + idx);
+                    return (
+                      <label
+                        key={idx}
+                        className={`flex items-start p-4 md:p-5 border-2 rounded-2xl cursor-pointer transition-all ${isSelected
+                          ? 'bg-indigo-50/80 border-indigo-600 shadow-md ring-2 ring-indigo-500/20'
+                          : 'hover:bg-slate-50 border-slate-200 hover:border-slate-300 bg-white shadow-xs'
+                          }`}
+                      >
+                        <div className="flex items-center gap-3 shrink-0 mr-3">
+                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-sm transition-all ${isSelected
+                            ? 'bg-indigo-600 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-700 border border-slate-300'
+                            }`}>
+                            {optionLabel}
+                          </div>
+                          <input
+                            type="radio"
+                            name={`question-${qId}`}
+                            checked={isSelected}
+                            onChange={() => handleOptionSelect(qId, opt)}
+                            className="w-5 h-5 text-indigo-600 border-slate-300 focus:ring-indigo-500"
+                          />
+                        </div>
+                        <div className="flex-1 pt-0.5">
+                          <span className="text-slate-900 text-lg md:text-xl font-bold leading-relaxed">
+                            <LatexRenderer content={opt} />
+                          </span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Action Buttons */}

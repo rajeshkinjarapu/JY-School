@@ -206,6 +206,7 @@ async function ensureTablesExist() {
       "lastHeartbeat" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT "CompetitiveExamSession_exam_student_key" UNIQUE ("competitiveExamId", "studentId")
     )`,
+    `ALTER TABLE "CompetitiveExamSession" ADD COLUMN IF NOT EXISTS "proctorLogsJson" TEXT`,
   ];
   for (const stmt of statements) {
     await prisma.$executeRawUnsafe(stmt).catch(() => {});
@@ -344,6 +345,121 @@ function sessionAnswersToArray(answersJson: string | null | undefined): Array<{ 
   }
 }
 
+// Helper: Parse options safely into clean string array
+function parseOptionsArray(rawOptions: any): string[] {
+  if (Array.isArray(rawOptions)) return rawOptions.map((o) => String(o ?? '').trim());
+  if (typeof rawOptions === 'string') {
+    try {
+      const parsed = JSON.parse(rawOptions);
+      if (Array.isArray(parsed)) return parsed.map((o) => String(o ?? '').trim());
+    } catch {}
+  }
+  return [];
+}
+
+// Helper: Normalize comma/array multi-select answers into canonical uppercase option letters (e.g. ["A", "C"])
+function normalizeOptionLettersSet(raw: string | null, opts: string[]): string[] {
+  if (!raw) return [];
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  let tokens: string[] = [];
+  const trimmed = String(raw).trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith('[')) {
+    try {
+      const arr = JSON.parse(trimmed);
+      if (Array.isArray(arr)) tokens = arr.map((x) => String(x ?? '').trim()).filter(Boolean);
+    } catch {}
+  }
+  if (tokens.length === 0) {
+    tokens = trimmed.split(/\s*(?:\|\||,|;)\s*/).map((s) => s.trim()).filter(Boolean);
+  }
+
+  const out = new Set<string>();
+  for (const tok of tokens) {
+    const upper = tok.toUpperCase();
+    if (letters.includes(upper)) {
+      out.add(upper);
+      continue;
+    }
+    const idx = opts.findIndex((o) => o === tok || o.toLowerCase() === tok.toLowerCase());
+    if (idx >= 0 && letters[idx]) {
+      out.add(letters[idx]);
+    } else {
+      out.add(upper);
+    }
+  }
+  return Array.from(out).sort();
+}
+
+// Helper: Evaluate response across MCQ, MCQ_MULTI (partial marking), NUMERIC/INTEGER, ASSERTION_REASON & TRUE_FALSE
+function evaluateQuestionResponse(params: {
+  question: any;
+  chosenRaw: string | null;
+  exam: any;
+  examMeta: any;
+}): { isCorrect: boolean; isPartial: boolean; scoreDelta: number } {
+  const { question, chosenRaw, exam, examMeta } = params;
+  const chosen = chosenRaw !== undefined && chosenRaw !== null ? String(chosenRaw).trim() : '';
+  if (!chosen) return { isCorrect: false, isPartial: false, scoreDelta: 0 };
+
+  const qType = String(question?.questionType || 'MCQ').toUpperCase();
+  const fullMarks = Number(question?.marks || examMeta?.marksPerQuestion || 4);
+  const negMarks = Number(exam?.negativeMarks || 0);
+
+  if (qType === 'NUMERIC' || qType === 'INTEGER') {
+    const correctStr = String(question?.correctAnswer || '').trim();
+    // Support range notation like "2.4..2.6"
+    const rangeMatch = correctStr.match(/^(-?\d+(?:\.\d+)?)\s*(?:\.\.|to)\s*(-?\d+(?:\.\d+)?)$/i);
+    const chosenNum = Number(chosen);
+    if (rangeMatch && !isNaN(chosenNum)) {
+      const minV = Number(rangeMatch[1]);
+      const maxV = Number(rangeMatch[2]);
+      const matched = chosenNum >= Math.min(minV, maxV) && chosenNum <= Math.max(minV, maxV);
+      return {
+        isCorrect: matched,
+        isPartial: false,
+        scoreDelta: matched ? fullMarks : -negMarks,
+      };
+    }
+    const correctNum = Number(correctStr);
+    const matched =
+      !isNaN(chosenNum) && !isNaN(correctNum)
+        ? Math.abs(chosenNum - correctNum) <= 0.01
+        : chosen.toLowerCase() === correctStr.toLowerCase();
+    return {
+      isCorrect: matched,
+      isPartial: false,
+      scoreDelta: matched ? fullMarks : -negMarks,
+    };
+  }
+
+  if (qType === 'MCQ_MULTI' || qType === 'MULTI_CORRECT') {
+    const opts = parseOptionsArray(question?.options);
+    const correctSet = normalizeOptionLettersSet(question?.correctAnswer, opts);
+    const chosenSet = normalizeOptionLettersSet(chosen, opts);
+    if (chosenSet.length === 0 || correctSet.length === 0) {
+      return { isCorrect: false, isPartial: false, scoreDelta: 0 };
+    }
+    const hasAnyWrong = chosenSet.some((c) => !correctSet.includes(c));
+    if (hasAnyWrong) {
+      return { isCorrect: false, isPartial: false, scoreDelta: -negMarks };
+    }
+    if (chosenSet.length === correctSet.length) {
+      return { isCorrect: true, isPartial: false, scoreDelta: fullMarks };
+    }
+    // Partial positive marking when subset of correct answers chosen with zero wrong options
+    const partial = Number(((fullMarks * chosenSet.length) / correctSet.length).toFixed(2));
+    return { isCorrect: false, isPartial: true, scoreDelta: partial };
+  }
+
+  const matched = isAnswerMatch(question?.correctAnswer, chosen, question?.options);
+  return {
+    isCorrect: matched,
+    isPartial: false,
+    scoreDelta: matched ? fullMarks : -negMarks,
+  };
+}
+
 // Helper: Grade answers against exam questions and persist submission + responses
 async function evaluateAndCreateSubmission(params: {
   exam: any;
@@ -371,21 +487,22 @@ async function evaluateAndCreateSubmission(params: {
     const ans = ansMap.get(q.id);
     const rawOpt = ans?.selectedOption !== undefined && ans?.selectedOption !== null ? String(ans.selectedOption).trim() : '';
     const chosenOption = rawOpt !== '' ? rawOpt : null;
-    const isCorrect = isAnswerMatch(q.correctAnswer, chosenOption, q.options);
-
-    if (isCorrect) {
-      marksObtained += Number(q.marks || examMeta.marksPerQuestion || 4);
-    } else if (chosenOption !== null) {
-      marksObtained -= Number(exam.negativeMarks || 0);
-    }
+    const evalRes = evaluateQuestionResponse({
+      question: q,
+      chosenRaw: chosenOption,
+      exam,
+      examMeta,
+    });
+    marksObtained += evalRes.scoreDelta;
 
     responseRecords.push({
       questionId: q.id,
       selectedOption: chosenOption,
-      isCorrect,
+      isCorrect: evalRes.isCorrect,
       timeTakenSeconds: Math.max(0, Number(ans?.timeTakenSeconds) || 0),
     });
   }
+  marksObtained = Number(marksObtained.toFixed(2));
 
   const submission = await prisma.competitiveExamSubmission.create({
     data: {
@@ -1321,7 +1438,7 @@ export const saveExamHeartbeat = async (req: Request, res: Response) => {
   try {
     await ensureTablesExist();
     const { id } = req.params;
-    const { answers, remainingSeconds, warnings, currentQuestionIndex } = req.body;
+    const { answers, remainingSeconds, warnings, currentQuestionIndex, proctorEvents } = req.body;
     const user = (req as any).user;
     const userRole = (user?.role || '').toUpperCase();
     if (['SUPER_ADMIN', 'ADMIN', 'TEACHER'].includes(userRole)) {
@@ -1338,13 +1455,38 @@ export const saveExamHeartbeat = async (req: Request, res: Response) => {
     if (!exam) return res.status(404).json({ success: false, message: 'Exam not found' });
 
     const existing = await prisma.$queryRawUnsafe<any[]>(
-      `SELECT "status", "startedAt" FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
+      `SELECT "status", "startedAt", "proctorLogsJson" FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
       id,
       student.id
     ).catch((): any[] => []);
 
     if (existing && existing.length > 0 && existing[0].status === 'FORCE_SUBMITTED') {
       return res.json({ success: true, status: 'FORCE_SUBMITTED' });
+    }
+
+    let mergedLogs: any[] = [];
+    if (existing && existing.length > 0 && existing[0].proctorLogsJson) {
+      try {
+        const parsedLogs = JSON.parse(existing[0].proctorLogsJson);
+        if (Array.isArray(parsedLogs)) mergedLogs = parsedLogs;
+      } catch {}
+    }
+    if (Array.isArray(proctorEvents) && proctorEvents.length > 0) {
+      const seen = new Set(mergedLogs.map((l: any) => `${l.at}|${l.type}`));
+      for (const ev of proctorEvents) {
+        if (!ev || !ev.type) continue;
+        const key = `${ev.at || ''}|${ev.type}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          mergedLogs.push({
+            type: String(ev.type),
+            at: ev.at || new Date().toISOString(),
+            questionIndex: ev.questionIndex !== undefined ? Number(ev.questionIndex) : undefined,
+            detail: ev.detail ? String(ev.detail) : undefined,
+          });
+        }
+      }
+      if (mergedLogs.length > 100) mergedLogs = mergedLogs.slice(-100);
     }
 
     const durationSecs = (Number(exam.duration) || 180) * 60;
@@ -1370,17 +1512,18 @@ export const saveExamHeartbeat = async (req: Request, res: Response) => {
 
     const sessionId = `${id}_${student.id}`;
     await prisma.$executeRawUnsafe(
-      `INSERT INTO "CompetitiveExamSession" ("id", "competitiveExamId", "studentId", "answersJson", "remainingSeconds", "warnings", "currentQuestionIndex", "status", "startedAt", "lastHeartbeat")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `INSERT INTO "CompetitiveExamSession" ("id", "competitiveExamId", "studentId", "answersJson", "remainingSeconds", "warnings", "currentQuestionIndex", "proctorLogsJson", "status", "startedAt", "lastHeartbeat")
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
        ON CONFLICT ("competitiveExamId", "studentId")
-       DO UPDATE SET "answersJson" = $4, "remainingSeconds" = $5, "warnings" = $6, "currentQuestionIndex" = $7, "status" = 'ACTIVE', "lastHeartbeat" = CURRENT_TIMESTAMP`,
+       DO UPDATE SET "answersJson" = $4, "remainingSeconds" = $5, "warnings" = $6, "currentQuestionIndex" = $7, "proctorLogsJson" = $8, "status" = 'ACTIVE', "lastHeartbeat" = CURRENT_TIMESTAMP`,
       sessionId,
       id,
       student.id,
       JSON.stringify(answers || {}),
       serverRemaining,
       Math.max(0, Number(warnings) || 0),
-      Math.max(0, Number(currentQuestionIndex) || 0)
+      Math.max(0, Number(currentQuestionIndex) || 0),
+      JSON.stringify(mergedLogs)
     );
 
     res.json({ success: true, status: 'ACTIVE', remainingSeconds: serverRemaining });
@@ -1445,6 +1588,13 @@ export const getExamLiveMonitor = async (req: Request, res: Response) => {
           answeredCount = Object.values(parsed || {}).filter((v: any) => v && String(v.option || '').trim() !== '').length;
         } catch {}
       }
+      let proctorLogs: any[] = [];
+      if (sess?.proctorLogsJson) {
+        try {
+          const parsedLogs = JSON.parse(sess.proctorLogsJson);
+          if (Array.isArray(parsedLogs)) proctorLogs = parsedLogs;
+        } catch {}
+      }
 
       if (sub) {
         return {
@@ -1456,6 +1606,7 @@ export const getExamLiveMonitor = async (req: Request, res: Response) => {
           status: 'Submitted',
           progress: 100,
           warnings: Number(sess?.warnings || 0),
+          proctorLogs,
           marksObtained: sub.marksObtained,
           lastActivity: sub.submittedAt,
         };
@@ -1472,6 +1623,7 @@ export const getExamLiveMonitor = async (req: Request, res: Response) => {
           progress,
           answeredCount,
           warnings: Number(sess.warnings || 0),
+          proctorLogs,
           remainingSeconds: Number(sess.remainingSeconds || 0),
           lastActivity: sess.lastHeartbeat,
         };
@@ -1485,6 +1637,7 @@ export const getExamLiveMonitor = async (req: Request, res: Response) => {
         status: 'Not Started',
         progress: 0,
         warnings: 0,
+        proctorLogs: [],
         lastActivity: null,
       };
     });
@@ -1586,12 +1739,10 @@ export const submitCompetitiveExam = async (req: Request, res: Response) => {
         const ans = ansMap.get(q.id);
         const rawOpt = ans?.selectedOption !== undefined && ans?.selectedOption !== null ? String(ans.selectedOption).trim() : '';
         const chosenOption = rawOpt !== '' ? rawOpt : null;
-        if (isAnswerMatch(q.correctAnswer, chosenOption, q.options)) {
-          previewMarks += Number(q.marks || examMeta.marksPerQuestion || 4);
-        } else if (chosenOption !== null) {
-          previewMarks -= Number(exam.negativeMarks || 0);
-        }
+        const evalRes = evaluateQuestionResponse({ question: q, chosenRaw: chosenOption, exam, examMeta });
+        previewMarks += evalRes.scoreDelta;
       }
+      previewMarks = Number(previewMarks.toFixed(2));
       return res.json({
         success: true,
         isPreview: true,
@@ -1823,20 +1974,96 @@ export const getStudentResult = async (req: Request, res: Response) => {
 
     const explanationMap = await getQuestionExplanationMap(id);
     const hideKeyForStudent = !isStaff && examMeta.answerKeyPublished === false;
+    const examInfoObj = submission.competitiveExam || {};
 
-    const enrichedResponses = (submission.responses || []).map((r: any) => ({
-      ...r,
-      question: r.question
-        ? {
-            ...r.question,
-            correctAnswer: hideKeyForStudent ? null : r.question.correctAnswer,
-            explanation: hideKeyForStudent ? null : (explanationMap[r.question.id] || null),
-          }
-        : r.question,
-    }));
+    // Per-response score & subject/chapter analytics
+    const subjectAgg: Record<string, { subject: string; total: number; correct: number; incorrect: number; partial: number; unattempted: number; marksEarned: number; timeSpentSeconds: number }> = {};
+
+    const enrichedResponses = (submission.responses || []).map((r: any) => {
+      const evalRes = evaluateQuestionResponse({
+        question: r.question,
+        chosenRaw: r.selectedOption,
+        exam: examInfoObj,
+        examMeta,
+      });
+
+      const chRaw = String(r.question?.chapterName || examInfoObj?.subject?.name || 'General').trim();
+      const subjKey = chRaw.includes(':') ? chRaw.split(':')[0].trim() : chRaw;
+      if (!subjectAgg[subjKey]) {
+        subjectAgg[subjKey] = {
+          subject: subjKey,
+          total: 0,
+          correct: 0,
+          incorrect: 0,
+          partial: 0,
+          unattempted: 0,
+          marksEarned: 0,
+          timeSpentSeconds: 0,
+        };
+      }
+      const bucket = subjectAgg[subjKey];
+      bucket.total += 1;
+      bucket.timeSpentSeconds += Number(r.timeTakenSeconds) || 0;
+      bucket.marksEarned = Number((bucket.marksEarned + evalRes.scoreDelta).toFixed(2));
+      const attempted = r.selectedOption !== null && String(r.selectedOption).trim() !== '';
+      if (!attempted) bucket.unattempted += 1;
+      else if (evalRes.isCorrect) bucket.correct += 1;
+      else if (evalRes.isPartial) bucket.partial += 1;
+      else bucket.incorrect += 1;
+
+      return {
+        ...r,
+        isPartial: evalRes.isPartial,
+        marksAwarded: evalRes.scoreDelta,
+        question: r.question
+          ? {
+              ...r.question,
+              correctAnswer: hideKeyForStudent ? null : r.question.correctAnswer,
+              explanation: hideKeyForStudent ? null : (explanationMap[r.question.id] || null),
+            }
+          : r.question,
+      };
+    });
+
+    const subjectBreakdown = Object.values(subjectAgg).map((s) => {
+      const att = s.correct + s.incorrect + s.partial;
+      return {
+        ...s,
+        accuracyPct: att > 0 ? Math.round((s.correct / att) * 100) : 0,
+      };
+    });
+
+    // Cohort / Topper Comparison
+    const allExamSubs = await prisma.competitiveExamSubmission.findMany({
+      where: { competitiveExamId: id },
+      select: { id: true, marksObtained: true, totalTimeTaken: true },
+      orderBy: [{ marksObtained: 'desc' }, { totalTimeTaken: 'asc' }],
+    });
+    const totalParticipants = allExamSubs.length;
+    const topperSub = allExamSubs[0] || null;
+    const avgScore =
+      totalParticipants > 0
+        ? Number((allExamSubs.reduce((acc, s) => acc + (Number(s.marksObtained) || 0), 0) / totalParticipants).toFixed(2))
+        : Number(submission.marksObtained) || 0;
+    const rankIdx = allExamSubs.findIndex((s) => s.id === submission.id);
+    const rank = rankIdx >= 0 ? rankIdx + 1 : 1;
+    const belowCount = allExamSubs.filter((s) => Number(s.marksObtained) < Number(submission.marksObtained)).length;
+    const percentile =
+      totalParticipants > 1 ? Math.round((belowCount / (totalParticipants - 1)) * 100) : 100;
+
+    const topperComparison = {
+      studentScore: Number(submission.marksObtained) || 0,
+      topperScore: topperSub ? Number(topperSub.marksObtained) : Number(submission.marksObtained) || 0,
+      averageScore: avgScore,
+      studentTime: Number(submission.totalTimeTaken) || 0,
+      topperTime: topperSub ? Number(topperSub.totalTimeTaken) : Number(submission.totalTimeTaken) || 0,
+      rank,
+      totalParticipants,
+      percentile,
+    };
 
     const examPayload = {
-      ...(submission.competitiveExam || {}),
+      ...examInfoObj,
       ...examMeta,
       questions: hideKeyForStudent
         ? (submission.competitiveExam?.questions || []).map((q: any) => ({ ...q, correctAnswer: null }))
@@ -1849,6 +2076,8 @@ export const getStudentResult = async (req: Request, res: Response) => {
       data: { 
         ...submission,
         responses: enrichedResponses,
+        subjectBreakdown,
+        topperComparison,
         exam: examPayload
       } 
     });
@@ -2036,7 +2265,7 @@ export const populateSampleQuestions = async (req: Request, res: Response) => {
       created.push(saved);
     }
 
-    res.json({
+    res.status(200).json({
       success: true,
       message: `Successfully populated ${created.length} sample NTA questions!`,
       data: created
@@ -2044,5 +2273,199 @@ export const populateSampleQuestions = async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('populateSampleQuestions error:', error);
     res.status(500).json({ success: false, message: error?.message || 'Failed to populate sample questions' });
+  }
+};
+
+// Re-evaluate all existing submissions for an exam after answer key or marking updates
+export const reEvaluateExamSubmissions = async (req: Request, res: Response) => {
+  try {
+    await ensureTablesExist();
+    const { id } = req.params;
+    const exam = await prisma.competitiveExam.findUnique({
+      where: { id },
+      include: { questions: true }
+    });
+    if (!exam) {
+      return res.status(404).json({ success: false, message: 'Competitive exam not found' });
+    }
+
+    const metaMap = await getExamMetaMap([id]);
+    const examMeta = metaMap[id] || {};
+    const submissions = await prisma.competitiveExamSubmission.findMany({
+      where: { competitiveExamId: id },
+      include: { responses: true }
+    });
+
+    let updatedCount = 0;
+    for (const sub of submissions) {
+      const respByQ = new Map(sub.responses.map((r) => [r.questionId, r]));
+      let marksObtained = 0;
+
+      for (const q of exam.questions) {
+        const resp = respByQ.get(q.id);
+        const chosenRaw = resp?.selectedOption !== undefined && resp?.selectedOption !== null
+          ? String(resp.selectedOption).trim()
+          : null;
+        const evalRes = evaluateQuestionResponse({
+          question: q,
+          chosenRaw,
+          exam,
+          examMeta,
+        });
+        marksObtained += evalRes.scoreDelta;
+
+        if (resp && resp.isCorrect !== evalRes.isCorrect) {
+          await prisma.competitiveExamResponse.update({
+            where: { id: resp.id },
+            data: { isCorrect: evalRes.isCorrect }
+          });
+        }
+      }
+
+      const finalMarks = Number(marksObtained.toFixed(2));
+      await prisma.competitiveExamSubmission.update({
+        where: { id: sub.id },
+        data: { marksObtained: finalMarks }
+      });
+      updatedCount += 1;
+    }
+
+    return res.json({
+      success: true,
+      message: `Re-evaluated ${updatedCount} submission(s) using the updated answer key & marking scheme.`,
+      data: { examId: id, updatedCount }
+    });
+  } catch (error: any) {
+    console.error('reEvaluateExamSubmissions error:', error);
+    return res.status(500).json({ success: false, message: error?.message || 'Failed to re-evaluate submissions' });
+  }
+};
+
+// Question-wise Item Analysis (accuracy %, error rate %, avg time, option distractor distribution)
+export const getExamItemAnalysis = async (req: Request, res: Response) => {
+  try {
+    await ensureTablesExist();
+    const { id } = req.params;
+    const exam = await prisma.competitiveExam.findUnique({
+      where: { id },
+      include: {
+        subject: true,
+        class: true,
+        questions: true,
+        submissions: { include: { responses: true } }
+      }
+    });
+    if (!exam) {
+      return res.status(404).json({ success: false, message: 'Competitive exam not found' });
+    }
+
+    const metaMap = await getExamMetaMap([id]);
+    const examMeta = metaMap[id] || {};
+    const totalSubmissions = exam.submissions.length;
+
+    const items = exam.questions.map((q, idx) => {
+      const opts = parseOptionsArray(q.options);
+      const qType = String(q.questionType || 'MCQ').toUpperCase();
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const optionCounts: Record<string, number> = {};
+      if (qType !== 'NUMERIC' && qType !== 'INTEGER') {
+        opts.forEach((_, i) => {
+          if (letters[i]) optionCounts[letters[i]] = 0;
+        });
+      }
+
+      let attemptedCount = 0;
+      let correctCount = 0;
+      let partialCount = 0;
+      let incorrectCount = 0;
+      let skippedCount = 0;
+      let totalTimeSeconds = 0;
+
+      for (const sub of exam.submissions) {
+        const resp = sub.responses.find((r) => r.questionId === q.id);
+        const chosen = resp?.selectedOption !== undefined && resp?.selectedOption !== null
+          ? String(resp.selectedOption).trim()
+          : '';
+        totalTimeSeconds += Math.max(0, Number(resp?.timeTakenSeconds) || 0);
+
+        if (!chosen) {
+          skippedCount += 1;
+          continue;
+        }
+
+        attemptedCount += 1;
+        const evalRes = evaluateQuestionResponse({
+          question: q,
+          chosenRaw: chosen,
+          exam,
+          examMeta,
+        });
+        if (evalRes.isCorrect) correctCount += 1;
+        else if (evalRes.isPartial) partialCount += 1;
+        else incorrectCount += 1;
+
+        if (qType === 'NUMERIC' || qType === 'INTEGER') {
+          optionCounts[chosen] = (optionCounts[chosen] || 0) + 1;
+        } else {
+          const pickedLetters = normalizeOptionLettersSet(chosen, opts);
+          for (const l of pickedLetters) {
+            optionCounts[l] = (optionCounts[l] || 0) + 1;
+          }
+        }
+      }
+
+      const accuracyPct = attemptedCount > 0 ? Math.round(((correctCount + partialCount * 0.5) / attemptedCount) * 100) : 0;
+      const overallCorrectPct = totalSubmissions > 0 ? Math.round((correctCount / totalSubmissions) * 100) : 0;
+      const errorRatePct = attemptedCount > 0 ? Math.round((incorrectCount / attemptedCount) * 100) : 0;
+      const avgTimeSeconds = totalSubmissions > 0 ? Math.round(totalTimeSeconds / totalSubmissions) : 0;
+
+      return {
+        id: q.id,
+        questionNumber: idx + 1,
+        questionText: q.questionText,
+        questionType: qType,
+        chapterName: q.chapterName || '',
+        difficulty: q.difficulty || 'MEDIUM',
+        marks: Number(q.marks || examMeta?.marksPerQuestion || 4),
+        correctAnswer: q.correctAnswer,
+        options: opts,
+        totalSubmissions,
+        attemptedCount,
+        correctCount,
+        partialCount,
+        incorrectCount,
+        skippedCount,
+        accuracyPct,
+        overallCorrectPct,
+        errorRatePct,
+        avgTimeSeconds,
+        optionDistribution: Object.entries(optionCounts).map(([key, count]) => ({
+          option: key,
+          count,
+          percentage: attemptedCount > 0 ? Math.round((count / attemptedCount) * 100) : 0,
+        })),
+      };
+    });
+
+    const avgExamAccuracy = items.length > 0
+      ? Math.round(items.reduce((acc, it) => acc + it.accuracyPct, 0) / items.length)
+      : 0;
+
+    return res.json({
+      success: true,
+      data: {
+        exam: {
+          id: exam.id,
+          title: exam.title,
+          totalQuestions: exam.questions.length,
+          totalSubmissions,
+          avgAccuracyPct: avgExamAccuracy,
+        },
+        items,
+      }
+    });
+  } catch (error: any) {
+    console.error('getExamItemAnalysis error:', error);
+    return res.status(500).json({ success: false, message: error?.message || 'Failed to compute item analysis' });
   }
 };
