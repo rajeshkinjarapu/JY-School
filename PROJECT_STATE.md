@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Online Exam Module Priority 3 (Part 1 Web & Backend Done + Flutter Shorebird Pre-Approval Requested) (December 03, 2026)
+- **పూర్తి చేసిన Web & Backend మార్పులు (Priority 3 - Part 1):**
+  1. **Legacy Online Exams `studentId` ఫిక్స్ ([onlineExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/onlineExams.controller.ts#L228-L390)):** `resolveStudentId(req)` ద్వారా `req.user.userId` నుండి `prisma.student` ను కనుగొనేలా సరిదిద్దాము (ఇంతకుముందు `req.user.studentId` undefined కావడం వల్ల మొబైల్/వెబ్ `Quizzes` రూట్లు ఫెయిల్ అవుతుండేవి).
+  2. **Saved Offline Paper (`GeneratedPaper`) -> Online CBT Sync ([competitiveExams.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/competitiveExams.routes.ts#L62), [competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts#L2473-L2696), [CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L6800-L6926)):** `POST /api/competitive-exams/:examId/import-saved-paper` మరియు `ImportSavedPaperModal` ద్వారా సేవ్ చేసిన పేపర్ల (`<!--MCQ_DATA_V2-->` / సాధారణ MCQ టెక్స్ట్ + `AnswerKey`) నుండి నేరుగా ఆన్‌లైన్ CBT ప్రశ్నలు ఇంపోర్ట్ అవుతాయి.
+  3. **Scheduled Window Countdown & Auto-Open/Close ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L128-L152)):** `getExamScheduleWindow` & 30s టైమర్ ద్వారా `Opens in ...`, `Closes in ...`, `Window Ended` బ్యాడ్జ్‌లు మరియు సమయం లోపల మాత్రమే స్టార్ట్ బటన్ యాక్టివ్ అయ్యేలా చేర్చాము.
+- **Flutter Mobile CBT & Results (Priority 3 - Part 2 — అనుమతి కోసం వేచి ఉంది):**
+  - `flutter_mobile/` (`1.0.4+5`) లోని ప్రస్తుత ప్యాకేజీలతోనే Dart-only మార్పుల ద్వారా **Shorebird Patch (OTA)** రూపంలో అప్‌డేట్ చేయవచ్చని యూజర్‌కు తెలియజేసి అనుమతి కోరాము (ఇంకా Flutter కోడ్ రాయలేదు).
+
 ## చివరి సంభాషణ - Online Exam Module Priority 2 Completed: Multi-Correct/Numeric CBT, Proctoring Audit Log, Key Re-Evaluation & Deep Item/Topper Analytics (December 03, 2026)
 - **పూర్తి చేసిన JEE/NEET/EAMCET ప్రో ఫీచర్లు (Priority 2):**
   1. **Question Types (`NUMERIC`/`INTEGER`, `MCQ_MULTI` Partial Marking, `ASSERTION_REASON`):**

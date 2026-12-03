@@ -26,6 +26,7 @@ import {
   parseTextQuestionsAI,
   bulkAddQuestions,
   importFromMasterBank,
+  importSavedPaperQuestions,
   populateSampleQuestions
 } from "../controllers/competitiveExams.controller";
 
@@ -59,6 +60,7 @@ router.post("/:examId/generate-ai", authenticate, authorize('SUPER_ADMIN', 'ADMI
 router.post("/:examId/ai-parse-text", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), parseTextQuestionsAI);
 router.post("/:examId/bulk-add-questions", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), bulkAddQuestions);
 router.post("/:examId/import-from-bank", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), importFromMasterBank);
+router.post("/:examId/import-saved-paper", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), importSavedPaperQuestions);
 router.put("/question/:questionId", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), updateCompetitiveQuestion);
 router.delete("/question/:questionId", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), deleteCompetitiveQuestion);
 

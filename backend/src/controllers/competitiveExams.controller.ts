@@ -2469,3 +2469,227 @@ export const getExamItemAnalysis = async (req: Request, res: Response) => {
     return res.status(500).json({ success: false, message: error?.message || 'Failed to compute item analysis' });
   }
 };
+
+// Parse questions from an offline GeneratedPaper and import directly into an online CompetitiveExam
+function parseMcqBlocksFromPaperText(rawText: string, subjectName: string): Array<{
+  qNum: number | null;
+  questionText: string;
+  options: string[];
+  correctAnswer: string;
+  chapterName: string;
+  questionType: string;
+}> {
+  const cleaned = String(rawText || '')
+    .replace(/\[(1x4|1x3|2x2|1x1|auto)\]/gi, '')
+    .replace(/\[img:[^\]]*\]/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .trim();
+  if (!cleaned) return [];
+
+  const lines = cleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const blocks: Array<{ qNum: number | null; rawLines: string[] }> = [];
+  let current: { qNum: number | null; rawLines: string[] } | null = null;
+
+  for (const line of lines) {
+    // Skip section titles like "I. Answer the following" or "5x1=5 Marks"
+    if (/^[IVXLCDM]+\.\s+/i.test(line) || /^\d+\s*[x×*]\s*\d+\s*=/.test(line) || /^marks\s*[:\-]/i.test(line)) {
+      continue;
+    }
+    const qMatch = line.match(/^(?:Q\.?\s*)?(\d+)\.\s*(.+)$/);
+    if (qMatch) {
+      if (current) blocks.push(current);
+      current = { qNum: Number(qMatch[1]), rawLines: [qMatch[2].trim()] };
+    } else if (current) {
+      current.rawLines.push(line);
+    }
+  }
+  if (current) blocks.push(current);
+
+  const parsed: Array<{
+    qNum: number | null;
+    questionText: string;
+    options: string[];
+    correctAnswer: string;
+    chapterName: string;
+    questionType: string;
+  }> = [];
+
+  for (const blk of blocks) {
+    let ansLine = '';
+    const contentLines: string[] = [];
+    for (const rl of blk.rawLines) {
+      const aMatch = rl.match(/^(?:Ans(?:wer)?|Key)\s*[:\-]\s*(.+)$/i);
+      if (aMatch) {
+        ansLine = aMatch[1].trim();
+      } else {
+        contentLines.push(rl);
+      }
+    }
+
+    const combined = contentLines.join('\n');
+    // Extract (A) ... (B) ... (C) ... (D) ...
+    const optRegex = /\(([A-D])\)\s*([\s\S]*?)(?=(?:\s*\([A-D]\)\s*)|$)/g;
+    const matches = Array.from(combined.matchAll(optRegex));
+    let qText = combined;
+    const opts: string[] = [];
+    if (matches.length >= 2) {
+      const firstIdx = matches[0].index ?? 0;
+      qText = combined.slice(0, firstIdx).trim();
+      for (const m of matches) {
+        opts.push(String(m[2] || '').trim());
+      }
+    }
+
+    if (!qText) continue;
+
+    let resolvedAnswer = '';
+    if (ansLine) {
+      const letterIdx = ['A', 'B', 'C', 'D'].indexOf(ansLine.replace(/[()]/g, '').trim().toUpperCase());
+      if (letterIdx >= 0 && opts[letterIdx]) {
+        resolvedAnswer = opts[letterIdx];
+      } else {
+        resolvedAnswer = ansLine;
+      }
+    } else if (opts.length > 0) {
+      resolvedAnswer = opts[0];
+    } else {
+      resolvedAnswer = '0';
+    }
+
+    parsed.push({
+      qNum: blk.qNum,
+      questionText: qText,
+      options: opts,
+      correctAnswer: resolvedAnswer,
+      chapterName: subjectName || 'General',
+      questionType: opts.length >= 2 ? 'MCQ' : 'INTEGER',
+    });
+  }
+
+  return parsed;
+}
+
+export const importSavedPaperQuestions = async (req: Request, res: Response) => {
+  try {
+    await ensureTablesExist();
+    const { examId } = req.params;
+    const { paperId } = req.body;
+
+    if (!paperId) {
+      return res.status(400).json({ success: false, message: 'paperId is required' });
+    }
+
+    const exam = await prisma.competitiveExam.findUnique({ where: { id: examId } });
+    if (!exam) {
+      return res.status(404).json({ success: false, message: 'Competitive exam not found' });
+    }
+
+    const paper = await prisma.generatedPaper.findUnique({ where: { id: paperId } });
+    if (!paper) {
+      return res.status(404).json({ success: false, message: 'Saved paper not found' });
+    }
+
+    const metaMap = await getExamMetaMap([examId]);
+    const defaultMarks = Number(metaMap[examId]?.marksPerQuestion || 4);
+
+    // Load optional AnswerKey record for this GeneratedPaper
+    const answerKeyRecord = await prisma.answerKey.findUnique({ where: { paperId } }).catch(() => null);
+    const keyMap: Record<string, string> = {};
+    if (answerKeyRecord?.answers) {
+      try {
+        const parsedKeys = JSON.parse(answerKeyRecord.answers);
+        if (Array.isArray(parsedKeys)) {
+          for (const item of parsedKeys) {
+            const qNo = item?.questionNo ?? item?.qNo ?? item?.number;
+            const ans = item?.answer ?? item?.correctAnswer ?? item?.key;
+            if (qNo !== undefined && ans !== undefined) keyMap[String(qNo)] = String(ans).trim();
+          }
+        } else if (parsedKeys && typeof parsedKeys === 'object') {
+          for (const [k, v] of Object.entries(parsedKeys)) {
+            if (v !== undefined && v !== null) keyMap[String(k)] = String(v).trim();
+          }
+        }
+      } catch {}
+    }
+
+    const extracted: Array<{
+      qNum: number | null;
+      questionText: string;
+      options: string[];
+      correctAnswer: string;
+      chapterName: string;
+      questionType: string;
+    }> = [];
+
+    const rawContent = String(paper.content || '');
+    if (rawContent.startsWith('<!--MCQ_DATA_V2-->')) {
+      try {
+        const payload = JSON.parse(rawContent.slice('<!--MCQ_DATA_V2-->'.length));
+        const subjects: any[] = Array.isArray(payload?.subjects) ? payload.subjects : [];
+        for (const sub of subjects) {
+          const subName = String(sub?.name || paper.examSubject || 'General').trim();
+          extracted.push(...parseMcqBlocksFromPaperText(String(sub?.content || ''), subName));
+        }
+      } catch {}
+    }
+
+    if (extracted.length === 0) {
+      extracted.push(...parseMcqBlocksFromPaperText(rawContent, paper.examSubject || 'General'));
+    }
+
+    if (extracted.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No numbered questions found in this saved paper to import.'
+      });
+    }
+
+    const savedQuestions = [];
+    for (let i = 0; i < extracted.length; i++) {
+      const q = extracted[i];
+      const qKeyNum = q.qNum !== null ? String(q.qNum) : String(i + 1);
+      let finalCorrect = q.correctAnswer;
+      if (keyMap[qKeyNum]) {
+        const mapped = keyMap[qKeyNum];
+        const lIdx = ['A', 'B', 'C', 'D'].indexOf(mapped.toUpperCase());
+        finalCorrect = lIdx >= 0 && q.options[lIdx] ? q.options[lIdx] : mapped;
+      }
+
+      const formattedOptions = JSON.stringify(q.options);
+      const masterQuestionId = await saveToMasterBankIfNew({
+        questionText: q.questionText,
+        questionType: q.questionType,
+        options: formattedOptions,
+        correctAnswer: finalCorrect,
+        marks: defaultMarks,
+        chapterName: q.chapterName,
+        difficulty: 'MEDIUM',
+      });
+
+      const saved = await prisma.competitiveExamQuestion.create({
+        data: {
+          competitiveExamId: examId,
+          masterQuestionId,
+          questionText: q.questionText,
+          questionType: q.questionType,
+          options: formattedOptions,
+          correctAnswer: finalCorrect,
+          marks: defaultMarks,
+          chapterName: q.chapterName,
+          difficulty: 'MEDIUM',
+        }
+      });
+      savedQuestions.push(saved);
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `Imported ${savedQuestions.length} question(s) from "${paper.examName}"!`,
+      count: savedQuestions.length,
+      data: savedQuestions,
+    });
+  } catch (error: any) {
+    console.error('importSavedPaperQuestions error:', error);
+    return res.status(500).json({ success: false, message: error?.message || 'Failed to import questions from saved paper' });
+  }
+};

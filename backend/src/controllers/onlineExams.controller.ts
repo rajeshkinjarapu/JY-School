@@ -225,12 +225,27 @@ export const getExamResults = async (req: Request, res: Response) => {
     }
 };
 
+// Helper: Resolve Student.id from JWT payload (supports both studentId claim & userId lookup)
+async function resolveStudentId(req: Request): Promise<string | null> {
+    const userObj = (req as any).user || {};
+    if (userObj.studentId) return userObj.studentId;
+    if (!userObj.userId) return null;
+    const st = await prisma.student.findUnique({
+        where: { userId: userObj.userId },
+        select: { id: true }
+    });
+    return st?.id || null;
+}
+
 // ----------------------------------------------------------------------
 // Student: Get Available Exams
 // ----------------------------------------------------------------------
 export const getStudentExams = async (req: Request, res: Response) => {
     try {
-        const studentId = (req as any).user.studentId;
+        const studentId = await resolveStudentId(req);
+        if (!studentId) {
+            return sendError(res, 404, 'Student profile not found');
+        }
         
         const student = await prisma.student.findUnique({
             where: { id: studentId },
@@ -304,7 +319,10 @@ export const getStudentExams = async (req: Request, res: Response) => {
 export const takeExam = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const studentId = (req as any).user.studentId;
+        const studentId = await resolveStudentId(req);
+        if (!studentId) {
+            return sendError(res, 404, 'Student profile not found');
+        }
 
         // Check if student already submitted
         const existingSubmission = await prisma.onlineExamSubmission.findUnique({
@@ -370,7 +388,10 @@ export const takeExam = async (req: Request, res: Response) => {
 export const submitExam = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const studentId = (req as any).user.studentId;
+        const studentId = await resolveStudentId(req);
+        if (!studentId) {
+            return sendError(res, 404, 'Student profile not found');
+        }
         const { answers } = req.body; // e.g. { "questionId1": "Option A", "questionId2": "Option C" }
 
         if (!answers || typeof answers !== 'object') {
