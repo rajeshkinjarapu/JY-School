@@ -237,6 +237,9 @@ export const MCQPaperGeneratorPage = () => {
   };
   const [isLatexHelpOpen, setIsLatexHelpOpen] = useState(false);
   const [isImageSizeModalOpen, setIsImageSizeModalOpen] = useState(false);
+  const [isOptionLayoutModalOpen, setIsOptionLayoutModalOpen] = useState(false);
+  const [optionLayoutSearch, setOptionLayoutSearch] = useState('');
+  const [optionLayoutFilter, setOptionLayoutFilter] = useState<'all' | 'custom'>('all');
   const [examName, setExamName] = useState<string>(() => localStorage.getItem('mcq_exam_name') || 'GRAND TEST');
   const [examClass, setExamClass] = useState<string>(() => localStorage.getItem('mcq_exam_class') || '10th Class');
   const [headerSubject, setHeaderSubject] = useState<string>(() => localStorage.getItem('mcq_exam_header_subject') || '');
@@ -433,6 +436,139 @@ export const MCQPaperGeneratorPage = () => {
   };
 
   const availableQuestions = getQuestionsInActiveSubject();
+
+  type OptionLayoutChoice = 'auto' | '1x4' | '1x3' | '2x2' | '1x1';
+
+  const stripOptionLayoutTags = (segmentRaw: string): { cleanedBody: string; trailingWS: string } => {
+    const trailingWsMatch = segmentRaw.match(/\s*$/);
+    const trailingWS = trailingWsMatch ? trailingWsMatch[0] : '';
+    const rawBody = segmentRaw.slice(0, segmentRaw.length - trailingWS.length);
+    const cleanedBody = rawBody
+      .replace(/^[ \t]*\[(?:LAYOUT:)?(?:1x4|1\*4|4cols?|1x3|1\*3|3cols?|horizontal|2x2|2\*2|2cols?|1x1|1\*1|4x1|4\*1|vertical|1col)\][ \t]*\r?\n?/gim, '')
+      .replace(/[ \t]*\[(?:LAYOUT:)?(?:1x4|1\*4|4cols?|1x3|1\*3|3cols?|horizontal|2x2|2\*2|2cols?|1x1|1\*1|4x1|4\*1|vertical|1col)\]/gi, '')
+      .trimEnd();
+    return { cleanedBody, trailingWS };
+  };
+
+  const detectSegmentOptionLayout = (segmentRaw: string): OptionLayoutChoice => {
+    const tagMatches = Array.from(
+      segmentRaw.matchAll(/\[(?:LAYOUT:)?(1x4|1\*4|4cols?|1x3|1\*3|3cols?|horizontal|2x2|2\*2|2cols?|1x1|1\*1|4x1|4\*1|vertical|1col)\]/gi),
+    );
+    if (tagMatches.length === 0) return 'auto';
+    const lastVal = tagMatches[tagMatches.length - 1][1].toLowerCase().replace('*', 'x');
+    if (lastVal === '1x4' || lastVal.startsWith('4col') || lastVal === 'horizontal') return '1x4';
+    if (lastVal === '1x3' || lastVal.startsWith('3col')) return '1x3';
+    if (lastVal === '2x2' || lastVal.startsWith('2col')) return '2x2';
+    if (lastVal === '1x1' || lastVal === '4x1' || lastVal.startsWith('1col') || lastVal === 'vertical') return '1x1';
+    return 'auto';
+  };
+
+  const splitQuestionSegmentsForLayout = (rawText: string) => {
+    const normalized = rawText.replace(/\r\n/g, '\n');
+    const lines = normalized.split('\n');
+    const rawChunks: string[] = [];
+    let currentLines: string[] = [];
+
+    const hasOptionsSet = (txt: string) =>
+      /(?:^|\n|\s{2,}|\t)\s*\([Aa]\)/.test(txt) &&
+      /(?:^|\n|\s{2,}|\t)\s*\([Bb]\)/.test(txt) &&
+      /(?:^|\n|\s{2,}|\t)\s*\([Cc]\)/.test(txt);
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const isQStart = /^\s*\d+\.\s+\S/.test(line);
+      if (isQStart && currentLines.length > 0) {
+        const currentJoined = currentLines.join('\n');
+        const prevWasBlank = currentLines[currentLines.length - 1].trim() === '';
+        const currentStartedWithQ = /^\s*\d+\.\s+\S/.test(currentLines.find((l) => l.trim() !== '') || '');
+        if (prevWasBlank || hasOptionsSet(currentJoined) || !currentStartedWithQ) {
+          rawChunks.push(currentJoined);
+          currentLines = [line];
+          continue;
+        }
+      }
+      currentLines.push(line);
+    }
+    if (currentLines.length > 0) {
+      rawChunks.push(currentLines.join('\n'));
+    }
+
+    return rawChunks.map((chunk, idx) => {
+      const nonPipe = chunk
+        .split('\n')
+        .filter((l) => !l.includes('|'))
+        .join('\n');
+      const isMcq = hasOptionsSet(nonPipe);
+      const qNumMatch = chunk.match(/^\s*(\d+)\.\s+/);
+      const qNum = qNumMatch ? qNumMatch[1] : String(idx + 1);
+      const layout = detectSegmentOptionLayout(chunk);
+
+      const { cleanedBody } = stripOptionLayoutTags(chunk);
+      const splitOptMatch = cleanedBody.match(/(?:^|\n|\s{2,}|\t)\s*\([Aa]\)/);
+      const splitIdx = splitOptMatch && splitOptMatch.index !== undefined
+        ? splitOptMatch.index + splitOptMatch[0].indexOf('(')
+        : -1;
+      const stemRaw = splitIdx >= 0 ? cleanedBody.slice(0, splitIdx) : cleanedBody;
+      const optsRaw = splitIdx >= 0 ? cleanedBody.slice(splitIdx) : '';
+
+      const questionPreview = stemRaw
+        .replace(/^\s*\d+\.\s+/, '')
+        .replace(/\[IMAGE:[^\]]+\]/gi, '[Image]')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const optionsPreview = optsRaw.replace(/\s+/g, ' ').trim();
+
+      return {
+        index: idx,
+        raw: chunk,
+        isMcq,
+        qNum,
+        questionPreview,
+        optionsPreview,
+        layout,
+      };
+    });
+  };
+
+  const optionLayoutSegments = splitQuestionSegmentsForLayout(subjectContents[activeSubjectTab] || '');
+  const mcqLayoutItems = optionLayoutSegments.filter((s) => s.isMcq);
+  const customLayoutCount = mcqLayoutItems.filter((s) => s.layout !== 'auto').length;
+
+  const applyOptionLayoutToSegment = (segmentRaw: string, layout: OptionLayoutChoice): string => {
+    const { cleanedBody, trailingWS } = stripOptionLayoutTags(segmentRaw);
+    if (layout === 'auto') {
+      return `${cleanedBody}${trailingWS}`;
+    }
+    return `${cleanedBody}\n[${layout}]${trailingWS}`;
+  };
+
+  const handleSetQuestionOptionLayout = (segmentIndex: number, layout: OptionLayoutChoice) => {
+    const nextChunks = optionLayoutSegments.map((seg, idx) =>
+      idx === segmentIndex ? applyOptionLayoutToSegment(seg.raw, layout) : seg.raw,
+    );
+    setSubjectContents((prev) => ({
+      ...prev,
+      [activeSubjectTab]: nextChunks.join('\n'),
+    }));
+  };
+
+  const handleSetAllQuestionOptionLayouts = (layout: OptionLayoutChoice) => {
+    const nextChunks = optionLayoutSegments.map((seg) =>
+      seg.isMcq ? applyOptionLayoutToSegment(seg.raw, layout) : seg.raw,
+    );
+    setSubjectContents((prev) => ({
+      ...prev,
+      [activeSubjectTab]: nextChunks.join('\n'),
+    }));
+    const labelMap: Record<OptionLayoutChoice, string> = {
+      auto: 'Auto (Smart Fit)',
+      '1x4': '1x4 (Single Row)',
+      '1x3': '1x3 (3 Columns)',
+      '2x2': '2x2 (Two Rows)',
+      '1x1': '1x1 (Vertical)',
+    };
+    toast.success(`All ${mcqLayoutItems.length} MCQs set to ${labelMap[layout]}!`);
+  };
 
   // Helper to parse image parameters (size & alignment)
   const parseImageParams = (fullMatch: string) => {
@@ -2101,6 +2237,35 @@ export const MCQPaperGeneratorPage = () => {
                     </div>
                     <span>Auto-Align Format</span>
                   </button>
+
+                  {/* 4. Option Layouts Button (1x4 / 2x2 / 1x1 Visual Manager) */}
+                  <button
+                    type="button"
+                    onClick={() => setIsOptionLayoutModalOpen(true)}
+                    className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-200 flex items-center gap-2 border shadow-sm cursor-pointer hover:scale-[1.02] active:scale-95 ${customLayoutCount > 0
+                      ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-700 hover:to-cyan-700 text-white border-emerald-400/30 shadow-emerald-500/25 hover:shadow-md'
+                      : 'bg-white hover:bg-emerald-50/60 text-slate-700 hover:text-emerald-700 border-slate-200 hover:border-emerald-300 shadow-slate-200/50 hover:shadow-xs'
+                      }`}
+                    title="Choose 1x4, 2x2, 1x1, or Auto option layout for any question without typing tags"
+                  >
+                    <div className={`w-5 h-5 rounded-lg flex items-center justify-center ${customLayoutCount > 0
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-50 text-emerald-600'
+                      }`}>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                        <rect width="7" height="7" x="3" y="3" rx="1.5" />
+                        <rect width="7" height="7" x="14" y="3" rx="1.5" />
+                        <rect width="7" height="7" x="14" y="14" rx="1.5" />
+                        <rect width="7" height="7" x="3" y="14" rx="1.5" />
+                      </svg>
+                    </div>
+                    <span>Option Layouts</span>
+                    {customLayoutCount > 0 && (
+                      <span className="bg-white text-emerald-700 font-black rounded-full px-2 py-0.5 text-[10px] leading-tight shadow-xs">
+                        {customLayoutCount}
+                      </span>
+                    )}
+                  </button>
                 </div>
 
                 {/* Status / Question Count indicator */}
@@ -2115,9 +2280,9 @@ export const MCQPaperGeneratorPage = () => {
               </div>
 
               {/* Mobile Quick Action Buttons Bar */}
-              <div className="md:hidden flex items-center justify-between gap-1.5 pb-2.5 border-b border-slate-100 mb-2.5">
+              <div className="md:hidden flex items-center justify-between gap-1.5 pb-2.5 border-b border-slate-100 mb-2.5 flex-wrap">
                 <span className="text-xs font-bold text-slate-700">Questions Editor</span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <button
                     onClick={() => imageInputRef.current?.click()}
                     className="px-2.5 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1"
@@ -2133,6 +2298,16 @@ export const MCQPaperGeneratorPage = () => {
                       }`}
                   >
                     <Sliders className="w-3 h-3" /> Sizes {(activeImages.length + floatingImagesList.length) > 0 && `(${activeImages.length + floatingImagesList.length})`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsOptionLayoutModalOpen(true)}
+                    className={`px-2.5 py-1.5 text-xs font-bold rounded-lg shadow-xs flex items-center gap-1 ${customLayoutCount > 0
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white'
+                      : 'bg-white text-slate-700 border border-slate-200'
+                      }`}
+                  >
+                    <span>Layouts {customLayoutCount > 0 && `(${customLayoutCount})`}</span>
                   </button>
                   <button
                     onClick={autoFormatText}
@@ -2259,32 +2434,90 @@ export const MCQPaperGeneratorPage = () => {
           </div>
 
           {/* Right Side: Live Preview */}
-          <div className={`w-full split-right overflow-y-auto bg-slate-100 print:w-full print:bg-white custom-scrollbar flex flex-col relative print:overflow-visible print:block pb-40 md:pb-0 ${mobileTab === 'preview' ? 'block' : 'hidden md:block'}`}>
+          <div className={`w-full split-right h-full bg-slate-100 print:w-full print:h-auto print:bg-white flex-col relative overflow-hidden print:overflow-visible print:block ${mobileTab === 'preview' ? 'flex' : 'hidden md:flex'}`}>
 
-            {/* Unified Executive Header Toolbar with Zoom Controls (Desktop + Mobile) */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 py-2.5 flex justify-between items-center print:hidden shadow-xs">
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                </span>
-                <h3 className="font-bold text-slate-800 text-xs md:text-sm tracking-wide">
-                  Live Preview
-                </h3>
-                <span className="text-[11px] text-slate-400 font-medium hidden lg:inline">
-                  • A4 Page Layout
-                </span>
+            {/* Dedicated Non-Scrolling Executive Header Toolbar (Separated from Paper Scroll Area) */}
+            <div className="flex-shrink-0 relative z-30 bg-white border-b border-slate-200 print:hidden shadow-xs">
+              <div className="px-3 md:px-5 py-2 flex justify-between items-center gap-2 flex-nowrap">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                  </span>
+                  <h3 className="font-bold text-slate-800 text-xs md:text-sm tracking-wide whitespace-nowrap">
+                    Live Preview
+                  </h3>
+                  <span className="text-[11px] text-slate-400 font-medium hidden xl:inline whitespace-nowrap">
+                    • A4 Page Layout
+                  </span>
+                </div>
+
+                {/* Professional Zoom Control Toolbar */}
+                <div className="flex items-center gap-1 md:gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200 shadow-inner flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setZoomLevel(z => Math.max(0.3, Number((z - 0.1).toFixed(2))))}
+                    className="p-1.5 bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 rounded-lg transition-all cursor-pointer shadow-2xs border border-slate-200/80 disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
+                    title="Zoom Out (-10%)"
+                    disabled={zoomLevel <= 0.3}
+                  >
+                    <ZoomOut className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  </button>
+
+                  <span className="text-xs font-black text-slate-800 min-w-[48px] text-center bg-white py-1 px-2 rounded-lg border border-slate-200/90 shadow-2xs select-none font-mono">
+                    {Math.round(zoomLevel * 100)}%
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => setZoomLevel(z => Math.min(1.8, Number((z + 0.1).toFixed(2))))}
+                    className="p-1.5 bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 rounded-lg transition-all cursor-pointer shadow-2xs border border-slate-200/80 disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
+                    title="Zoom In (+10%)"
+                    disabled={zoomLevel >= 1.8}
+                  >
+                    <ZoomIn className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  </button>
+
+                  <div className="h-5 w-[1px] bg-slate-200 mx-0.5 md:mx-1" />
+
+                  {/* Dedicated 100% Button */}
+                  <button
+                    type="button"
+                    onClick={() => setZoomLevel(1.0)}
+                    className={`px-2.5 md:px-3 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 whitespace-nowrap ${Math.round(zoomLevel * 100) === 100
+                      ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-xs border border-indigo-500/50'
+                      : 'bg-white hover:bg-indigo-50/50 text-slate-700 hover:text-indigo-600 border border-slate-200 hover:border-indigo-300'
+                      }`}
+                    title="Actual 100% A4 Print Size"
+                  >
+                    <span>100%</span>
+                  </button>
+
+                  {/* Dedicated Fit Button */}
+                  <button
+                    type="button"
+                    onClick={() => setZoomLevel(window.innerWidth <= 768 ? 0.52 : 0.85)}
+                    className={`px-2.5 md:px-3 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 whitespace-nowrap ${(window.innerWidth <= 768 ? Math.round(zoomLevel * 100) === 52 : Math.round(zoomLevel * 100) === 85)
+                      ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-xs border border-blue-500/50'
+                      : 'bg-blue-50/80 hover:bg-blue-100/80 text-blue-700 hover:text-blue-800 border border-blue-200/80'
+                      }`}
+                    title="Fit to Screen Width"
+                  >
+                    <Maximize className="w-3 h-3" />
+                    <span>Fit</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Quick Subject / Single Paper Switcher */}
+              {/* Clean Subject Filter Strip (Always readable without overlapping Zoom or Title) */}
               {selectedSubjects.length > 1 && (
-                <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200 shadow-inner">
+                <div className="px-3 md:px-5 py-1.5 bg-slate-50/90 border-t border-slate-200/70 flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
                   <button
                     type="button"
                     onClick={() => setPreviewSubjectFilter('all')}
-                    className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${previewSubjectFilter === 'all'
+                    className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex-shrink-0 ${previewSubjectFilter === 'all'
                       ? 'bg-blue-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-blue-600 hover:bg-white'
+                      : 'text-slate-600 hover:text-blue-600 bg-white border border-slate-200/80'
                       }`}
                     title="Preview and Print ALL subjects combined"
                   >
@@ -2298,15 +2531,15 @@ export const MCQPaperGeneratorPage = () => {
                         key={subj}
                         type="button"
                         onClick={() => setPreviewSubjectFilter(subj)}
-                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1 ${isFilterActive
+                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${isFilterActive
                           ? 'bg-indigo-600 text-white shadow-xs'
-                          : 'text-slate-600 hover:text-indigo-600 hover:bg-white'
+                          : 'text-slate-600 hover:text-indigo-600 bg-white border border-slate-200/80'
                           }`}
                         title={`Preview and Print ONLY ${subj} paper`}
                       >
                         <span>{subj}</span>
                         {count > 0 && (
-                          <span className={`text-[10px] px-1 py-0.2 rounded-full font-black ${isFilterActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                          <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${isFilterActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
                             }`}>
                             {count}
                           </span>
@@ -2316,107 +2549,53 @@ export const MCQPaperGeneratorPage = () => {
                   })}
                 </div>
               )}
-
-              {/* Professional Zoom Control Toolbar */}
-              <div className="flex items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-xl border border-slate-200 shadow-inner">
-                <button
-                  type="button"
-                  onClick={() => setZoomLevel(z => Math.max(0.3, Number((z - 0.1).toFixed(2))))}
-                  className="p-1.5 bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 rounded-lg transition-all cursor-pointer shadow-2xs border border-slate-200/80 disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
-                  title="Zoom Out (-10%)"
-                  disabled={zoomLevel <= 0.3}
-                >
-                  <ZoomOut className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                </button>
-
-                <span className="text-xs font-black text-slate-800 min-w-[52px] text-center bg-white py-1 px-2 rounded-lg border border-slate-200/90 shadow-2xs select-none font-mono">
-                  {Math.round(zoomLevel * 100)}%
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() => setZoomLevel(z => Math.min(1.8, Number((z + 0.1).toFixed(2))))}
-                  className="p-1.5 bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 rounded-lg transition-all cursor-pointer shadow-2xs border border-slate-200/80 disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
-                  title="Zoom In (+10%)"
-                  disabled={zoomLevel >= 1.8}
-                >
-                  <ZoomIn className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                </button>
-
-                <div className="h-5 w-[1px] bg-slate-200 mx-1" />
-
-                {/* Dedicated 100% Button */}
-                <button
-                  type="button"
-                  onClick={() => setZoomLevel(1.0)}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 ${Math.round(zoomLevel * 100) === 100
-                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-xs border border-indigo-500/50'
-                    : 'bg-white hover:bg-indigo-50/50 text-slate-700 hover:text-indigo-600 border border-slate-200 hover:border-indigo-300'
-                    }`}
-                  title="Actual 100% A4 Print Size"
-                >
-                  <span>100%</span>
-                </button>
-
-                {/* Dedicated Fit Button */}
-                <button
-                  type="button"
-                  onClick={() => setZoomLevel(window.innerWidth <= 768 ? 0.52 : 0.85)}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95 ${(window.innerWidth <= 768 ? Math.round(zoomLevel * 100) === 52 : Math.round(zoomLevel * 100) === 85)
-                    ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-xs border border-blue-500/50'
-                    : 'bg-blue-50/80 hover:bg-blue-100/80 text-blue-700 hover:text-blue-800 border border-blue-200/80'
-                    }`}
-                  title="Fit to Screen Width"
-                >
-                  <Maximize className="w-3 h-3" />
-                  <span>Fit</span>
-                </button>
-              </div>
             </div>
 
-            <div className="flex justify-center p-2 md:p-8 print:p-0 print:block overflow-x-auto custom-scrollbar">
-              <div
-                className="dynamic-paper-scale origin-top transition-all duration-150 print:!transform-none"
-                style={{
-                  zoom: zoomLevel,
-                  ['--paper-zoom' as any]: zoomLevel,
-                }}
-              >
-                <LiveLatexPreview
-                  subjectContents={subjectContents}
-                  examName={examName}
-                  examDate={examDate}
-                  examClass={examClass}
-                  realSubject={headerSubject.trim()}
-                  hideHeaderSubjectIfEmpty={true}
-                  examSubject={selectedSubjects.join(', ')}
-                  selectedSubjects={
-                    previewSubjectFilter !== 'all'
-                      ? [previewSubjectFilter]
-                      : selectedSubjects.length > 0
-                        ? selectedSubjects
-                        : Object.keys(subjectContents).length > 0
-                          ? Object.keys(subjectContents)
-                          : ['General']
-                  }
-                  logoBase64={logoBase64}
-                  maxMarks={maxMarks}
-                  time={time}
-                  instructions={instructions.split('\n').filter(i => i.trim() !== '')}
-                  isDoubleColumn={false}
-                  inlineImages={inlineImages}
-                  onImageUpdate={(id, updates) => setInlineImages(prev => ({ ...prev, [id]: { ...(prev[id] as FloatingImage), ...updates } }))}
-                  onImageDelete={(id) => {
-                    setInlineImages(prev => {
-                      const newImgs = { ...prev };
-                      delete newImgs[id];
-                      return newImgs;
-                    });
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto custom-scrollbar print:p-0 print:block print:overflow-visible">
+              <div className="min-w-full w-fit flex justify-center items-start p-2 md:p-8 pb-40 md:pb-10 print:p-0 print:block">
+                <div
+                  className="dynamic-paper-scale origin-top transition-all duration-150 print:!transform-none"
+                  style={{
+                    zoom: zoomLevel,
+                    ['--paper-zoom' as any]: zoomLevel,
                   }}
-                  fontSize={fontSize}
-                  questionSpacing={questionSpacing}
-                  showHeader={showPaperHeader}
-                />
+                >
+                  <LiveLatexPreview
+                    subjectContents={subjectContents}
+                    examName={examName}
+                    examDate={examDate}
+                    examClass={examClass}
+                    realSubject={headerSubject.trim()}
+                    hideHeaderSubjectIfEmpty={true}
+                    examSubject={selectedSubjects.join(', ')}
+                    selectedSubjects={
+                      previewSubjectFilter !== 'all'
+                        ? [previewSubjectFilter]
+                        : selectedSubjects.length > 0
+                          ? selectedSubjects
+                          : Object.keys(subjectContents).length > 0
+                            ? Object.keys(subjectContents)
+                            : ['General']
+                    }
+                    logoBase64={logoBase64}
+                    maxMarks={maxMarks}
+                    time={time}
+                    instructions={instructions.split('\n').filter(i => i.trim() !== '')}
+                    isDoubleColumn={false}
+                    inlineImages={inlineImages}
+                    onImageUpdate={(id, updates) => setInlineImages(prev => ({ ...prev, [id]: { ...(prev[id] as FloatingImage), ...updates } }))}
+                    onImageDelete={(id) => {
+                      setInlineImages(prev => {
+                        const newImgs = { ...prev };
+                        delete newImgs[id];
+                        return newImgs;
+                      });
+                    }}
+                    fontSize={fontSize}
+                    questionSpacing={questionSpacing}
+                    showHeader={showPaperHeader}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -2792,6 +2971,218 @@ export const MCQPaperGeneratorPage = () => {
               <button
                 onClick={() => setIsImageSizeModalOpen(false)}
                 className="px-6 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Option Layouts Manager Modal (1x4 / 1x3 / 2x2 / 1x1 / Auto) */}
+      {isOptionLayoutModalOpen && (
+        <div className="fixed inset-0 z-[200] bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 md:p-4">
+          <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white flex-shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                    <rect width="7" height="7" x="3" y="3" rx="1.5" />
+                    <rect width="7" height="7" x="14" y="3" rx="1.5" />
+                    <rect width="7" height="7" x="14" y="14" rx="1.5" />
+                    <rect width="7" height="7" x="3" y="14" rx="1.5" />
+                  </svg>
+                </div>
+                <div>
+                  <h2 className="font-bold text-base md:text-lg">
+                    Option Layouts Manager
+                  </h2>
+                  <p className="text-xs text-emerald-50">
+                    Subject: <span className="font-bold underline">{activeSubjectTab}</span> • {mcqLayoutItems.length} MCQs • {customLayoutCount} custom overrides
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsOptionLayoutModalOpen(false)}
+                className="p-2 hover:bg-white/20 rounded-full transition-colors text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Bulk Apply + Search/Filter Toolbar */}
+            {mcqLayoutItems.length > 0 && (
+              <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 space-y-2.5 flex-shrink-0">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-xs font-bold text-slate-700">
+                    Apply to All ({mcqLayoutItems.length} Questions):
+                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSetAllQuestionOptionLayouts('auto')}
+                      className="px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer"
+                    >
+                      All Auto (Smart)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetAllQuestionOptionLayouts('1x4')}
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all cursor-pointer"
+                    >
+                      All 1x4 (1 Row)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetAllQuestionOptionLayouts('2x2')}
+                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all cursor-pointer"
+                    >
+                      All 2x2 (2 Rows)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetAllQuestionOptionLayouts('1x1')}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer"
+                    >
+                      All 1x1 (Vertical)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <input
+                    type="text"
+                    value={optionLayoutSearch}
+                    onChange={(e) => setOptionLayoutSearch(e.target.value)}
+                    placeholder="Filter by question number or text (e.g. 51, periodic)..."
+                    className="flex-1 min-w-[200px] bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/15 outline-none"
+                  />
+                  <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setOptionLayoutFilter('all')}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${optionLayoutFilter === 'all'
+                        ? 'bg-emerald-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                    >
+                      All ({mcqLayoutItems.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOptionLayoutFilter('custom')}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${optionLayoutFilter === 'custom'
+                        ? 'bg-indigo-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                    >
+                      Custom ({customLayoutCount})
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Modal Body: Question Cards */}
+            <div className="p-4 md:p-5 overflow-y-auto flex-1 custom-scrollbar space-y-2.5 bg-slate-50/50">
+              {mcqLayoutItems.length === 0 ? (
+                <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">
+                  <p className="font-semibold text-slate-700">No MCQ questions with (A)-(C)/(D) options found in {activeSubjectTab}</p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Add numbered MCQ questions with options (A), (B), (C), (D) to configure their grid layout here.
+                  </p>
+                </div>
+              ) : (
+                (() => {
+                  const qSearch = optionLayoutSearch.trim().toLowerCase();
+                  const filtered = mcqLayoutItems.filter((item) => {
+                    if (optionLayoutFilter === 'custom' && item.layout === 'auto') return false;
+                    if (!qSearch) return true;
+                    return (
+                      item.qNum.toLowerCase().includes(qSearch) ||
+                      item.questionPreview.toLowerCase().includes(qSearch) ||
+                      item.optionsPreview.toLowerCase().includes(qSearch)
+                    );
+                  });
+
+                  if (filtered.length === 0) {
+                    return (
+                      <div className="text-center py-10 bg-white rounded-2xl border border-slate-200 text-slate-400 text-sm font-medium">
+                        No matching questions found.
+                      </div>
+                    );
+                  }
+
+                  const layoutChoices: { val: OptionLayoutChoice; label: string; hint: string }[] = [
+                    { val: 'auto', label: 'Auto', hint: 'Auto-fit based on option length' },
+                    { val: '1x4', label: '1x4', hint: 'All 4 options in 1 horizontal row' },
+                    { val: '1x3', label: '1x3', hint: '3 options in 1 horizontal row' },
+                    { val: '2x2', label: '2x2', hint: '2 options per row (2 rows)' },
+                    { val: '1x1', label: '1x1', hint: '1 option per line (vertical)' },
+                  ];
+
+                  return filtered.map((item) => (
+                    <div
+                      key={`${item.index}-${item.qNum}`}
+                      className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-300 shadow-2xs transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-start gap-2">
+                          <span className={`px-2 py-0.5 rounded-md text-xs font-black flex-shrink-0 ${item.layout !== 'auto'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            : 'bg-slate-100 text-slate-700 border border-slate-200'
+                            }`}>
+                            Q{item.qNum}
+                          </span>
+                          <p className="text-xs font-semibold text-slate-800 line-clamp-2 leading-relaxed">
+                            {item.questionPreview || '(Question text)'}
+                          </p>
+                        </div>
+                        {item.optionsPreview && (
+                          <p className="text-[11px] font-mono text-slate-500 truncate pl-9">
+                            {item.optionsPreview}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1 flex-shrink-0 bg-slate-50 p-1 rounded-xl border border-slate-200 self-end lg:self-center">
+                        {layoutChoices.map((choice) => {
+                          const isActive = item.layout === choice.val;
+                          return (
+                            <button
+                              key={choice.val}
+                              type="button"
+                              onClick={() => handleSetQuestionOptionLayout(item.index, choice.val)}
+                              title={choice.hint}
+                              className={`px-2.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${isActive
+                                ? choice.val === 'auto'
+                                  ? 'bg-indigo-600 text-white shadow-xs'
+                                  : 'bg-emerald-600 text-white shadow-xs'
+                                : 'bg-white text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200/80'
+                                }`}
+                            >
+                              {choice.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ));
+                })()
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-3.5 border-t border-slate-200 bg-white flex justify-between items-center gap-3 flex-shrink-0">
+              <span className="text-xs text-slate-500 font-medium">
+                1x4 = 1 Row • 2x2 = 2x2 Grid • 1x1 = Vertical • Updates Live Preview immediately
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsOptionLayoutModalOpen(false)}
+                className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
               >
                 Done
               </button>

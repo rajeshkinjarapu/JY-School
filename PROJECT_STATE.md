@@ -1,5 +1,23 @@
 # JY School Project State
 
+## చివరి సంభాషణ - MCQ Paper Generator (`MCQPaperGeneratorPage.tsx`): Added Visual `Option Layouts` Manager Button & Modal (December 03, 2026)
+- **యూజర్ అభ్యర్థన:** ఎడిటర్‌లో కోడ్ (`[1x4]`, `[2x2]` మొదలైనవి) మాన్యువల్‌గా టైప్ చేయకుండా, `Image Sizes & Move` బటన్ లాగానే ఒక ప్రత్యేక బటన్ నొక్కితే పేజీ/మోడల్ ఓపెన్ అయి, అక్కడ నుండే ప్రతి ప్రశ్నకు `1×4 / 2×2 / 1×1 / Auto` సెట్ చేసుకునేలా చేయాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx#L438-L572), [Toolbar](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx#L2228-L2285), [Modal](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx#L2982-L3190)):**
+  1. డెస్క్‌టాప్ & మొబైల్ టూల్‌బార్‌లలో **`Option Layouts`** బటన్ (కస్టమ్ కౌంట్ బ్యాడ్జ్‌తో) జోడించాము.
+  2. `Option Layouts Manager` లైట్-థీమ్ మోడల్‌లో ప్రతి MCQ ప్రశ్నకు 1-క్లిక్ **`Auto | 1x4 | 1x3 | 2x2 | 1x1`** బటన్లు, `Apply to All` (`All Auto`, `All 1x4`, `All 2x2`, `All 1x1`), మరియు Search / Custom-only ఫిల్టర్లు కల్పించాము.
+  3. క్లిక్ చేసిన వెంటనే ఎడిటర్ టెక్స్ట్ & లైవ్ ప్రివ్యూలో మార్పులు రియల్-టైమ్‌లో అప్‌డేట్ అవుతాయి (`printPaper` మరియు Saved Papers API 100% సురక్షితం).
+
+## చివరి సంభాషణ - MCQ Paper Generator (`LiveLatexPreview.tsx`): Explained Why Short Options Showed in `2×2` Layout (December 03, 2026)
+- **యూజర్ ప్రశ్న (`media_1796276503361_81e69b3c.jpg`):** కెమిస్ట్రీ ప్రశ్నలన్నీ (`Q51–Q55` మొదలైనవి) `1×4` కాకుండా `2×2` లేఅవుట్‌లో ఎందుకు వస్తున్నాయో వివరించమని అడిగారు.
+- **వివరణ ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L1369-L1427)):** `1×4` (`singleLineLimit`) కోసం ప్రస్తుతం `medium` లో **8 అక్షరాలు** (`small`: 10, `large`: 7) మాత్రమే పరిమితి ఉండటంతో, 9–44 అక్షరాల మధ్య ఉన్న `p-subshell` (10), `Group IIIA` (10) వంటి చిన్న ఆప్షన్లు కూడా `2×2` లోకి వెళ్తున్నాయని వివరించాము; మార్చడానికి అనుమతి/అభ్యర్థన కోసం అడిగాము.
+
+## చివరి సంభాషణ - MCQ Paper Generator (`MCQPaperGeneratorPage.tsx`): Fixed Live Preview Header Overlapping Paper Content (December 03, 2026)
+- **సమస్య & స్క్రీన్‌షాట్ (`media_1796276280978_ca9eb6ff.jpg`):** `Live Preview • A4 Page Layout` హెడర్ బార్, సబ్జెక్ట్ ఫిల్టర్ చిప్స్ (`All (3)`), మరియు స్క్రోల్ అవుతున్న A4 పేపర్ (`Q67`, `(C) Rutherford`) ఒకదానిలోకి ఒకటి కలిసిపోయి ఓవర్‌ల్యాప్ అయ్యాయి.
+- **మూల కారణం & పరిష్కారం ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx#L2261-L2425)):**
+  1. `split-right` కంటైనర్‌లో `md:block` వల్ల `flex-col` ఓవర్‌రైడ్ అయి, `sticky top-0 bg-white/95 backdrop-blur-md` హెడర్ మరియు `zoom` చేసిన పేపర్ ఒకే స్క్రోల్ బాక్స్‌లో ఉండి కాంపోజిట్ ఓవర్‌ల్యాప్ వచ్చింది.
+  2. `split-right` ను `flex-col h-full overflow-hidden` (`hidden md:flex`) గా మార్చి, పైన సాలిడ్ వైట్ నాన్-స్క్రోలింగ్ హెడర్ టూల్‌బార్ (`flex-shrink-0 bg-white z-30`) మరియు కింద ప్రత్యేక స్క్రోలబుల్ పేపర్ వ్యూపోర్ట్ (`flex-1 min-h-0 overflow-y-auto overflow-x-auto`) లను వేరు చేశాము — ఇక పేపర్ ఎప్పటికీ హెడర్‌లోకి కలవదు.
+  3. 2+ సబ్జెక్టులు ఉన్నప్పుడు `All (N)` + సబ్జెక్ట్ ఫిల్టర్ బటన్లను (`Physics`, `Maths`, `Chemistry` మొదలైనవి) హెడర్ కిందే ప్రత్యేక క్లీన్ సబ్జెక్ట్ స్ట్రిప్ లోకి మార్చాము, కాబట్టి `Live Preview` టైటిల్ & Zoom కంట్రోల్స్ ఒత్తుకుపోకుండా ఎప్పుడూ స్పష్టంగా ఉంటాయి.
+
 ## చివరి సంభాషణ - MCQ Paper Generator (`LiveLatexPreview.tsx`): Stacked Match-the-Following (`List-I` / `List-II`) Side-by-Side Layout Fix (December 03, 2026)
 - **సమస్య & స్క్రీన్‌షాట్ (`media_1796274964776_3f5e1aa6.jpg`):** Q2 (`Match the following:`) లో `List-I` (`(i), (ii), (iii)`) మరియు `List-II` (`(p), (q), (r)`) విడివిడిగా కిందికి స్టాక్ చేయబడి ఉండటంతో లైవ్ ప్రివ్యూలో పక్కపక్కన కాలమ్స్ లాగా కాకుండా ఒకదాని కింద ఒకటి వచ్చాయి.
 - **పరిష్కారం ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L614-L926)):**
