@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - MCQ Paper Generator (`LiveLatexPreview.tsx`): Fixed Match-the-Following Table Splitting When Column-I Uses `(A)–(D)` + MCQ Options `(A)–(D)` (December 03, 2026)
+- **సమస్య & స్క్రీన్‌షాట్ (`media_1796296064174_87e13fcd.jpg`):** `Q60. Match the following:` లో `Column - I` ఐటమ్స్ `(A), (B), (C), (D)` గా ఉండి, `Column - II` కింద మళ్ళీ MCQ ఆప్షన్లు `(A), (B), (C), (D)` వచ్చినప్పుడు లైవ్ ప్రివ్యూలో టేబుల్ కాకుండా `Column - I | Column - II` మరియు `(A) s-Subshell | (p) 7` అని నేరుగా పైప్ (`|`) లైన్లుగా ప్రింట్ అయింది.
+- **మూల కారణం & పరిష్కారం ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L706-L1330)):**
+  1. `splitIndexA` MCQ ఆప్షన్ `(A)` కోసం వెతికేటప్పుడు పైప్-టేబుల్ వరుస అయిన `(A) $s$-Subshell | (p) 7` లోని `(A)` నే తప్పుగా ఎంచుకోవడంతో, పైప్ టేబుల్ సగంలో కట్ అయి కేవలం 1 లైన్ మాత్రమే ప్రశ్న భాగంలో మిగిలింది (`hasPipeTable = false`), మిగతా పైప్ వరుసలన్నీ ఆప్షన్లలోకి వెళ్ళాయి.
+  2. `splitIndexA` & `hasOptionD` చెక్‌లలో పైప్-టేబుల్ వరుసలను (`splitPipeCellsOutsideMath(ln) !== null`) పూర్తిగా దాటి, అసలైన నాన్-పైప్ MCQ ఆప్షన్ల `(A)–(D)` ను మాత్రమే ఎంచుకునేలా సరిదిద్దాము.
+  3. అలాగే `normalizeStackedMatchLines` ను నంబర్డ్ బ్లాక్ స్ప్లిటింగ్ (`\n\n`) కంటే ముందే రన్ చేసి, `num` ఫ్యామిలీలో తర్వాతి ప్రశ్న సంఖ్య (`61.`) `Column-II` లో కలిసిపోకుండా గార్డ్ జతచేశాము (`printPaper` మరియు Saved Papers API 100% సురక్షితం).
+
 ## చివరి సంభాషణ - Online Exam Module Priority 3 Fully Completed (Web + Backend + Flutter Mobile CBT Across All 4 Flavors) (December 03, 2026)
 - **పూర్తి చేసిన Flutter Mobile App ఫీచర్లు (`flutter_mobile/lib/` — Shorebird Patch Ready on `1.0.4+5`):**
   1. **Competitive Exam API & Math Renderer ([api_service.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/services/api_service.dart#L384-L453), [exam_math_text.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/widgets/exam_math_text.dart)):** Student CBT పేపర్ లోడ్, రియల్-టైమ్ 10s హార్ట్‌బీట్, సబ్మిషన్, రిజల్ట్, లీడర్‌బోర్డ్, Admin/Teacher Live Monitor, Force Submit & Item Analysis APIs, మరియు లాగ్-ఫ్రీ KaTeX/Unicode గణిత రెండరింగ్ జతచేశాము.

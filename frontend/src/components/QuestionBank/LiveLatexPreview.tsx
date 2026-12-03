@@ -707,13 +707,20 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         if (
           rightItems.length > 0 &&
           /^\s*\(A\)\s+/.test(t) &&
-          /(?:^|\n|\s+)\(B\)/.test(rawLines.slice(k + 1).join('\n'))
+          /(?:^|\n|\s+)\(B\)/.test(rawLines.slice(k).join('\n'))
         ) {
           break;
         }
 
         const fam = getMatchPrefixFamily(t);
         if (fam !== null && (rightFamily === null || fam === rightFamily)) {
+          // Avoid swallowing next numbered question (e.g. "61. ...") after Column-II reaches Column-I count
+          if (fam === 'num' && rightItems.length >= leftItems.length) {
+            const numM = t.match(/^(\d+)[\.\)]/);
+            if (numM && Number(numM[1]) !== rightItems.length + 1) {
+              break;
+            }
+          }
           rightFamily = fam;
           rightItems.push(t);
           k++;
@@ -1120,6 +1127,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
     // Normalize text blocks so that questions are ALWAYS separated cleanly and options never detach
     let normalizedText = preparedText.replace(/\r\n/g, '\n');
+    // Pair stacked Column-I / Column-II or List-I / List-II blocks first so numbered match items aren't split into new questions
+    normalizedText = normalizeStackedMatchLines(normalizedText.split('\n')).join('\n');
     // Keep pipe-table rows attached so Match the Following tables never split into separate questions
     normalizedText = normalizedText.replace(/(\|[^\n]*\n)\n+([^\n]*\|)/g, '$1$2');
     // Keep stacked List-I / List-II headers attached even if separated by a blank line
@@ -1282,22 +1291,32 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               const optCRegex = /(?:^|\n|\s+)\(C\)\s*(.*?)(?=\n\s*\(D\)|\s+\(D\)|\t\(D\)|$)/s;
               const optDRegex = /(?:^|\n|\s+)\(D\)\s*(.*)/s;
 
-              const hasOptionD = optMatchD || /(?:^|\n|\s{2,}|\t)\s*\(D\)/.test(block);
+              const hasOptionD = optMatchD || /(?:^|\n|\s{2,}|\t)\s*\(D\)/.test(finalNonPipeBlock);
 
-              // Find the TRUE option (A) split point (not inside math functions like trace(A) or f(A))
+              // Find the TRUE option (A) split point outside pipe-table rows (so Match rows "(A) ... | (p) ..." are never split as MCQ options)
               let splitIndexA = -1;
+              let firstNonPipeA = -1;
               const aCandidates = Array.from(block.matchAll(/(?:^|\n|\s{2,}|\t)\s*\(A\)/g));
               for (const c of aCandidates) {
                 const idx = c.index! + c[0].indexOf('(A)');
-                const after = block.substring(idx);
-                const hasBC = /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(after) && /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(after);
-                if (hasBC && (!hasOptionD || /(?:^|\n|\s{2,}|\t)\s*\(D\)/.test(after))) {
+                const lineStart = block.lastIndexOf('\n', idx) + 1;
+                const lineEndRaw = block.indexOf('\n', idx);
+                const candidateLine = block.slice(lineStart, lineEndRaw === -1 ? block.length : lineEndRaw);
+                if (splitPipeCellsOutsideMath(candidateLine) !== null) continue;
+                if (firstNonPipeA === -1) firstNonPipeA = idx;
+                const afterNonPipe = block
+                  .substring(idx)
+                  .split('\n')
+                  .filter((ln) => splitPipeCellsOutsideMath(ln) === null)
+                  .join('\n');
+                const hasBC = /(?:^|\n|\s{2,}|\t)\s*\(B\)/.test(afterNonPipe) && /(?:^|\n|\s{2,}|\t)\s*\(C\)/.test(afterNonPipe);
+                if (hasBC && (!hasOptionD || /(?:^|\n|\s{2,}|\t)\s*\(D\)/.test(afterNonPipe))) {
                   splitIndexA = idx;
                   break;
                 }
               }
               if (splitIndexA === -1) {
-                splitIndexA = block.indexOf('(A)');
+                splitIndexA = firstNonPipeA !== -1 ? firstNonPipeA : block.indexOf('(A)');
               }
               const rawQuestionText = block.substring(0, splitIndexA);
               const questionText = rawQuestionText.replace(layoutTagRegex, '').trimEnd();
