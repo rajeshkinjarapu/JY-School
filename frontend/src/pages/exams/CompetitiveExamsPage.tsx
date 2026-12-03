@@ -508,7 +508,10 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
           <div className="flex flex-wrap items-center gap-2">
             {activeTab !== 'DASHBOARD' && (
               <button
-                onClick={() => navigate('/competitive-exams')}
+                onClick={() => {
+                  setShowInlineCreate(false);
+                  navigate('/competitive-exams');
+                }}
                 className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                 title="Back to Online Exam Dashboard"
               >
@@ -555,39 +558,6 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
       />
 
       <div className="p-4 md:p-6 max-w-7xl w-full mx-auto space-y-5 flex-1">
-        {/* Persistent Top Sub-Navigation Pill Bar */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-2 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center gap-1.5 overflow-x-auto">
-          {[
-            { key: 'DASHBOARD', label: 'Dashboard', path: '/competitive-exams', icon: <LayoutDashboard size={14} />, teacherAllowed: true },
-            { key: 'EXAMS', label: `Exams (${exams.length})`, path: '/competitive-exams/exams', icon: <FileText size={14} />, teacherAllowed: true },
-            { key: 'QUESTIONS', label: `Question Bank (${totalQuestions})`, path: '/competitive-exams/question-bank', icon: <Layers size={14} />, teacherAllowed: true },
-            { key: 'ANSWER_KEYS', label: 'Answer Keys', path: '/competitive-exams/answer-keys', icon: <KeyRound size={14} />, teacherAllowed: false },
-            { key: 'RESULTS', label: `Results & Ranks (${totalSubmissions})`, path: '/competitive-exams/results', icon: <Trophy size={14} />, teacherAllowed: false },
-            { key: 'STUDENTS', label: `Students (${activeStudents.length})`, path: '/competitive-exams/students', icon: <Users size={14} />, teacherAllowed: false },
-            { key: 'REPORTS', label: 'Reports', path: '/competitive-exams/reports', icon: <FileBarChart2 size={14} />, teacherAllowed: false },
-          ].filter(tab => !isTeacher || tab.teacherAllowed).map((tab) => {
-            const isActive = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => {
-                  if (tab.key === 'EXAMS') setShowInlineCreate(false);
-                  navigate(tab.path);
-                }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
-                  isActive
-                    ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-[#F4F7FC]'
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
       {/* 100% EXACT PROFESSIONAL PASTEL DASHBOARD UI */}
       {activeTab === 'DASHBOARD' && (
         <div className="space-y-5">
@@ -715,6 +685,8 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* LEFT COLUMN (8 COLS): QUICK ACTIONS + SUBJECT WISE QUESTION BANK */}
             <div className="lg:col-span-8 space-y-5">
+          {/* ROW 2: FULL-WIDTH QUICK ACTIONS + SUBJECT WISE QUESTION BANK */}
+          <div className="space-y-5">
               {/* Quick Actions Card */}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
                 <div className="flex items-center gap-2 mb-4">
