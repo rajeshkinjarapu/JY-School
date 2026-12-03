@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - MCQ Paper Generator (`MCQPaperGeneratorPage.tsx`): Unstyled Print Preview Race Condition & Auto-Align Guard Fix (December 03, 2026)
+- **సమస్య & స్క్రీన్‌షాట్:** `/question-bank/mcq-generator` లో కొన్నిసార్లు **Print** క్లిక్ చేసినప్పుడు CSS లోడ్ కాకముందే 600ms వద్ద `print()` ఓపెన్ అయి లోగో పెద్దగా, లేఅవుట్ చెదిరిపోయిన అన్‌స్టైల్డ్ ప్రివ్యూ కనిపించింది.
+- **పరిష్కారం ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx#L16-L132)):**
+  1. `printPaper` లోని `210mm` A4 & `@page { size: A4 portrait; margin: 10mm 0; }` CSS నియమాలను 100% సురక్షితంగా ఉంచుతూనే, ప్రతి `<link rel="stylesheet">` యొక్క `onload` + `srcLink.sheet.cssRules` fallback + అన్ని `<img>` (`decode`) + `fonts.ready` + 2 `requestAnimationFrame` లు పూర్తయ్యాకే `print()` ఫైర్ అయ్యేలా సరిదిద్దాము.
+  2. `formatMCQText` (`Auto-Align Format`) లో `\(\)` ఉన్న లైన్లను అదనంగా `$` తో డబుల్-ర్యాప్ చేయకుండా `!/\\\(|\\\[/.test(line)` గార్డ్ జతచేశాము.
+
 ## చివరి సంభాషణ - MCQ Generator (`LiveLatexPreview.tsx`): Fixed Q5 Option Huge Horizontal Gap (`$\(...\)$` Double-Delimiter Bug) (December 03, 2026)
 - **సమస్య & స్క్రీన్‌షాట్:** `McqPaperGenerator` లో Q5 ఆప్షన్లు `$\(\frac{\sqrt{3}}{2}\)$` వంటి టెక్స్ట్ కలిగి ఉన్నప్పుడు `(A)` పక్కన పెద్ద ఖాళీ గ్యాప్ (`displayMode: true` center-aligned block) వస్తోంది.
 - **మూల కారణం & పరిష్కారం ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L435-L441)):** `$` లోపల `\(...\)` ఉంటే `replace(/\\\(([\s\S]*?)\\\)/g, '$$$1$$')` వాటిని `$$...$$` (Display Math Block) గా మార్చేసేది. దానికి ముందే సింగిల్ `$ ... $` లోపలి `\(` & `\)` లను తొలగించేలా నార్మలైజ్ చేశాము (`printPaper` & `McqPaperGeneratorPage.tsx` 100% సురక్షితం).

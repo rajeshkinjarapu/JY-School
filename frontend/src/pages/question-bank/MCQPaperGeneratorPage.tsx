@@ -22,11 +22,14 @@ export async function printPaper(id = 'a4-preview-paper') {
   document.body.appendChild(iframe);
 
   const doc = iframe.contentDocument!;
-  const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
-    .map(n => n.outerHTML).join('');
+  const win = iframe.contentWindow!;
+  const inlineStyles = Array.from(document.querySelectorAll('style'))
+    .map(n => n.outerHTML).join('\n');
+  const stylesheetLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]')) as HTMLLinkElement[];
 
   doc.open();
-  doc.write(`<!doctype html><html><head><meta charset="utf-8">${styles}
+  doc.write(`<!doctype html><html><head><meta charset="utf-8">${inlineStyles}
+<meta id="mcq-print-style-anchor" />
 <style>
   @page { size: A4 portrait; margin: 10mm 0; }
   html, body {
@@ -54,17 +57,78 @@ export async function printPaper(id = 'a4-preview-paper') {
 </style></head><body>${el.outerHTML}</body></html>`);
   doc.close();
 
-  await new Promise(r => { iframe.onload = r; setTimeout(r, 600); });
-  if (iframe.contentDocument?.fonts) {
+  const waitWithTimeout = (promise: Promise<unknown>, ms: number) =>
+    Promise.race([promise, new Promise<void>(resolve => setTimeout(resolve, ms))]);
+
+  // Dynamically load each <link rel="stylesheet"> with onload + same-origin cssRules fallback so print never opens unstyled
+  const anchorEl = doc.getElementById('mcq-print-style-anchor');
+  const fallbackInjections: Array<() => void> = [];
+  const linkPromises = stylesheetLinks.map(srcLink => new Promise<void>(resolve => {
+    const href = srcLink.href || srcLink.getAttribute('href');
+    if (!href) { resolve(); return; }
+    const clonedLink = doc.createElement('link');
+    clonedLink.rel = 'stylesheet';
+    if (srcLink.crossOrigin) clonedLink.crossOrigin = srcLink.crossOrigin;
+    if (srcLink.media) clonedLink.media = srcLink.media;
+
+    let settled = false;
+    const finish = () => { if (!settled) { settled = true; resolve(); } };
+    const injectFallback = () => {
+      if (!clonedLink.sheet) {
+        try {
+          if (srcLink.sheet?.cssRules) {
+            const style = doc.createElement('style');
+            style.textContent = Array.from(srcLink.sheet.cssRules).map(r => r.cssText).join('\n');
+            if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(style, anchorEl);
+            else doc.head.appendChild(style);
+          }
+        } catch {
+          // Cross-origin stylesheet cannot read cssRules
+        }
+      }
+    };
+    fallbackInjections.push(injectFallback);
+
+    clonedLink.onload = finish;
+    clonedLink.onerror = () => { injectFallback(); finish(); };
+    clonedLink.href = href;
+
+    if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(clonedLink, anchorEl);
+    else doc.head.appendChild(clonedLink);
+
+    if (clonedLink.sheet) finish();
+  }));
+
+  await waitWithTimeout(Promise.all(linkPromises), 6000);
+  fallbackInjections.forEach(fn => fn());
+
+  // Wait for images (school logo + embedded diagrams) inside the print document
+  const imgPromises = Array.from(doc.querySelectorAll('img')).map(img => new Promise<void>(resolve => {
+    if (img.complete) {
+      if (typeof img.decode === 'function') img.decode().then(resolve).catch(resolve);
+      else resolve();
+      return;
+    }
+    img.addEventListener('load', () => resolve(), { once: true });
+    img.addEventListener('error', () => resolve(), { once: true });
+  }));
+  await waitWithTimeout(Promise.all(imgPromises), 4000);
+
+  if (doc.fonts) {
     try {
-      await iframe.contentDocument.fonts.ready;
+      await waitWithTimeout(doc.fonts.ready, 3000);
     } catch {
       // fonts ready fallback
     }
   }
 
-  iframe.contentWindow!.focus();
-  iframe.contentWindow!.print();
+  // Let CSS layout & KaTeX settle for 2 frames before opening native print dialog
+  await waitWithTimeout(new Promise<void>(resolve => {
+    win.requestAnimationFrame(() => win.requestAnimationFrame(() => resolve()));
+  }), 250);
+
+  win.focus();
+  win.print();
   setTimeout(() => iframe.remove(), 2500);
 }
 
@@ -113,8 +177,8 @@ export const formatMCQText = (rawText: string): string => {
     const singleDollars = (line.replace(/\$\$[\s\S]*?\$\$/g, '').match(/(?<!\\)\$/g) || []).length;
     if (singleDollars % 2 !== 0) {
       line = line + '$';
-    } else if (singleDollars === 0) {
-      // If an option contains raw LaTeX commands like \frac, \sqrt, \Delta, \ln without dollars, auto-wrap in $
+    } else if (singleDollars === 0 && !/\\\(|\\\[/.test(line)) {
+      // If an option contains raw LaTeX commands like \frac, \sqrt, \Delta, \ln without dollars or \(...\), auto-wrap in $
       if (/^\([A-D]\)\s+/.test(line) && /\\(?:frac|sqrt|Delta|pm|times|alpha|beta|theta|pi|le|ge|neq|ne|vec|hat|left|right|dots|ln|log|sin|cos|tan)/.test(line)) {
         line = line.replace(/^(\([A-D]\)\s+)(.+)$/, '$1$$$2$$');
       }
