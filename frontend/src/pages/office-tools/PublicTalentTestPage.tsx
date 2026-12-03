@@ -24,9 +24,9 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import {
   downloadHallTicketsPDF,
-  SchoolBrandingInfo,
-  TalentTestConfigData,
-  TalentTestRegistrationData,
+  type SchoolBrandingInfo,
+  type TalentTestConfigData,
+  type TalentTestRegistrationData,
 } from './talentTestPdf';
 
 const CLASS_OPTIONS = [

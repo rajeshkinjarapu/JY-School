@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Vite 8 `MISSING_EXPORT` Build Fix (`404 Not Found` Resolved) (December 03, 2026)
+- **సమస్య:** VPS `vite v8.1.3` (`Rolldown`) లో `npm run build` చేసినప్పుడు `talentTestPdf.ts` నుండి ఇంపోర్ట్ చేసిన టైప్‌స్క్రిప్ట్ ఇంటర్‌ఫేస్‌లు (`SchoolBrandingInfo`, `TalentTestConfigData`, `TalentTestRegistrationData`) వద్ద 6 `[MISSING_EXPORT]` ఎర్రర్లు వచ్చి `dist/index.html` బిల్డ్ కాకుండా పోయి `/dashboard` వద్ద `404 Not Found` వచ్చింది.
+- **పరిష్కారం ([RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx#L29-L34), [PublicTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/PublicTalentTestPage.tsx#L25-L30)):** `verbatimModuleSyntax` + Vite 8 కోసం ఆ మూడు ఇంటర్‌ఫేస్‌లకు `type` కీవర్డ్ జతచేశాము (`import { downloadHallTicketsPDF, type SchoolBrandingInfo, type TalentTestConfigData, type TalentTestRegistrationData } from './talentTestPdf';`).
+
+## చివరి సంభాషణ - VPS `/dashboard` `404 Not Found` స్క్రీన్‌షాట్ విశ్లేషణ & రికవరీ కమాండ్లు (December 03, 2026)
+- **యూజర్ స్క్రీన్‌షాట్:** `http://66.116.252.191:19999/dashboard` వద్ద ప్లెయిన్ `404 Not Found` వస్తోంది.
+- **కారణం & పరిష్కారం:** పోర్ట్ `19999` లో సర్వ్ అవుతున్న `frontend/dist/index.html` బిల్డ్ ఫెయిల్ అవడం వల్ల మిస్ అయి ఉండవచ్చు లేదా `pm2` / సర్వర్ రన్ కావడం లేదు. SSH (`ssh root@66.116.252.191`) ద్వారా `git pull`, `npx prisma generate`, `backend` & `frontend` (`npm run build`), `ls -la dist`, మరియు `pm2 status` చెక్ చేసి రీస్టార్ట్ చేసే కమాండ్లను అందించాము.
+
 ## చివరి సంభాషణ - Srinivasa Ramanujan Talent Test (Admin Office Tools + Public Website UPI & Hall Ticket Portal Implemented) (December 01, 2026)
 - **యూజర్ అభ్యర్థన:** Admin -> Office Tools లో **`Srinivasa Ramanujan Talent Test`** మాడ్యూల్ పెట్టి, దానికి వెబ్‌సైట్‌లో **Public Registration Link**, **UPI Fee Payment + Screenshot Upload**, **Unique Registration / Hall Ticket Number**, మరియు **Hall Ticket Generation** సదుపాయం కల్పించాలని కోరారు (`ok start`).
 - **చేసిన పూర్తి మార్పులు:**
