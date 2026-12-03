@@ -381,6 +381,74 @@ class ApiService {
     }, 'Failed to submit exam');
   }
 
+  // ==========================================
+  // COMPETITIVE EXAMS (ONLINE CBT & PROCTORING)
+  // ==========================================
+  static Future<Map<String, dynamic>> getStudentCompetitiveExams() async {
+    return _performGet('/api/competitive-exams/student', 'Failed to fetch competitive exams');
+  }
+
+  static Future<Map<String, dynamic>> getStudentCompetitiveExamPaper(String examId) async {
+    return _performGet('/api/competitive-exams/$examId/student', 'Failed to load exam paper');
+  }
+
+  static Future<Map<String, dynamic>> sendCompetitiveExamHeartbeat(
+      String examId, Map<String, dynamic> payload) async {
+    try {
+      final response = await _sendWithAuthRetry((token) => http.post(
+            Uri.parse('$baseUrl/api/competitive-exams/$examId/heartbeat'),
+            headers: _getHeaders(token: token),
+            body: jsonEncode(payload),
+          ).timeout(const Duration(seconds: 10)));
+      if (response == null) return {'success': false};
+      final dynamic decoded = _safeDecodeBody(response.body);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return {
+          'success': true,
+          'data': decoded is Map ? decoded : {},
+        };
+      }
+      return {'success': false};
+    } catch (_) {
+      return {'success': false};
+    }
+  }
+
+  static Future<Map<String, dynamic>> submitCompetitiveExam(
+      String examId, Map<String, dynamic> payload) async {
+    return _performPost('/api/competitive-exams/$examId/submit', payload, 'Failed to submit CBT exam');
+  }
+
+  static Future<Map<String, dynamic>> getCompetitiveExamResult(
+      String examId, {String? submissionId}) async {
+    final query = (submissionId != null && submissionId.isNotEmpty)
+        ? '?submissionId=${Uri.encodeComponent(submissionId)}'
+        : '';
+    return _performGet('/api/competitive-exams/$examId/result$query', 'Failed to load exam result');
+  }
+
+  static Future<Map<String, dynamic>> getCompetitiveExamLeaderboard(String examId) async {
+    return _performGet('/api/competitive-exams/$examId/leaderboard', 'Failed to load leaderboard');
+  }
+
+  static Future<Map<String, dynamic>> getAdminCompetitiveExams() async {
+    return _performGet('/api/competitive-exams/admin', 'Failed to fetch competitive exams');
+  }
+
+  static Future<Map<String, dynamic>> getCompetitiveExamLiveMonitor(String examId) async {
+    return _performGet('/api/competitive-exams/$examId/live-monitor', 'Failed to load live monitor');
+  }
+
+  static Future<Map<String, dynamic>> forceSubmitCompetitiveExamSession(
+      String examId, String studentId) async {
+    return _performPost(
+        '/api/competitive-exams/$examId/force-submit/$studentId', {}, 'Failed to force submit student session');
+  }
+
+  static Future<Map<String, dynamic>> getCompetitiveExamItemAnalysis(String examId) async {
+    return _performGet('/api/competitive-exams/$examId/item-analysis', 'Failed to load item analysis');
+  }
+
   static Future<Map<String, dynamic>> getExamById(String examId) async {
     return _performGet('/api/exams/$examId', 'Failed to get exam details');
   }

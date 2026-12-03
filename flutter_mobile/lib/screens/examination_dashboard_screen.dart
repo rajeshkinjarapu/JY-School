@@ -16,6 +16,7 @@ import 'answer_keys_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 import '../widgets/app_drawer.dart';
+import 'competitive_exams_list_screen.dart';
 
 class ExaminationDashboardScreen extends StatefulWidget {
   const ExaminationDashboardScreen({super.key});
@@ -119,6 +120,17 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
         color: const Color(0xFF64748B),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ExamSettingsScreen())),
       ),
+      _buildDashboardCard(
+        context,
+        title: 'Online CBT',
+        subtitle: 'Live & Analytics',
+        iconData: Icons.monitor_heart_rounded,
+        color: const Color(0xFF5B3DF5),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const CompetitiveExamsListScreen(isStaff: true)),
+        ),
+      ),
     ];
 
     return Scaffold(
@@ -133,7 +145,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF4C4296), Color(0xFF2E2A66)], // Signature JY School Purple
+              colors: [Color(0xFF5B3DF5), Color(0xFF7B3DF5)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -178,6 +190,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
     String? subtitle,
     String? imageUrl,
     String? assetPath,
+    IconData? iconData,
     required Color color,
     required VoidCallback onTap,
   }) {
@@ -219,8 +232,26 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
                 )
               : Container(
                   color: color.withOpacity(0.08),
-                  child: Center(
-                    child: Icon(Icons.quiz_rounded, color: color, size: 36),
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(iconData ?? Icons.quiz_rounded, color: color, size: 32),
+                      if (title != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF1E293B),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
         ),

@@ -6,6 +6,7 @@ import 'student_question_papers_screen.dart';
 import 'student_results_screen.dart';
 import 'student_progress_card_screen.dart';
 import 'quizzes_screen.dart';
+import 'competitive_exams_list_screen.dart';
 
 class StudentExamsDashboardScreen extends StatelessWidget {
   final Map<String, dynamic> user;
@@ -22,7 +23,7 @@ class StudentExamsDashboardScreen extends StatelessWidget {
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF2E2A66), Color(0xFF222854)],
+              colors: [Color(0xFF4F46E5), Color(0xFF6366F1)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -102,8 +103,19 @@ class StudentExamsDashboardScreen extends StatelessWidget {
                 ),
                 _buildModuleCard(
                   context: context,
+                  title: 'Online CBT Exams',
+                  subtitle: 'JEE / NEET / Mock Tests',
+                  icon: Icons.computer_rounded,
+                  colors: [const Color(0xFF5B3DF5), const Color(0xFF7B3DF5)],
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CompetitiveExamsListScreen(isStaff: false)),
+                  ),
+                ),
+                _buildModuleCard(
+                  context: context,
                   title: 'Online Quizzes',
-                  subtitle: 'Mock Tests',
+                  subtitle: 'Class Mock Quizzes',
                   icon: Icons.laptop_chromebook_rounded,
                   colors: [const Color(0xFF8B5CF6), const Color(0xFFA78BFA)],
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QuizzesScreen())),

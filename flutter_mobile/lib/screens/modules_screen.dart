@@ -41,6 +41,7 @@ import 'subjects_screen.dart';
 import 'fee_installment_report_screen.dart';
 import 'transactions_screen.dart';
 import 'admin_app_installs_screen.dart';
+import 'competitive_exams_list_screen.dart';
 
 class ModulesScreen extends StatefulWidget {
   const ModulesScreen({super.key});
@@ -103,6 +104,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
       {'title': 'Question Papers', 'icon': Icons.description_rounded, 'assetIcon': 'app icons/question papers.png', 'color': const Color(0xFFF59E0B), 'page': const QuestionPapersScreen()},
       {'title': 'Answer Keys', 'icon': Icons.vpn_key_rounded, 'assetIcon': 'app icons/answer key.png', 'color': const Color(0xFF10B981), 'page': const AnswerKeysScreen()},
       {'title': 'Marks Entry', 'icon': Icons.edit_note_rounded, 'assetIcon': 'app icons/marks entry.png', 'color': const Color(0xFFF97316), 'page': const MarksUploadScreen()},
+      {'title': 'Online CBT', 'icon': Icons.monitor_heart_rounded, 'color': const Color(0xFF5B3DF5), 'page': const CompetitiveExamsListScreen(isStaff: true)},
       {'title': 'Attendance', 'icon': Icons.how_to_reg_rounded, 'assetIcon': 'app icons/mark attendance.png', 'color': const Color(0xFFD97706), 'page': const AttendanceScreen()},
       {'title': 'Home Work', 'icon': Icons.edit_document, 'assetIcon': 'app icons/home work.png', 'color': const Color(0xFFD79F17), 'page': const HomeworkScreen()},
       {'title': 'Subjects', 'icon': Icons.menu_book_rounded, 'assetIcon': 'app icons/subjects.png', 'color': const Color(0xFF7CB342), 'page': const SubjectsScreen()},
@@ -123,6 +125,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
       {'title': 'ID Card', 'icon': Icons.badge_rounded, 'color': const Color(0xFF3B82F6), 'page': null},
       {'title': 'Message Teacher', 'icon': Icons.chat_rounded, 'assetIcon': 'app icons/messaging.png', 'color': const Color(0xFF14B8A6), 'page': const MessagesScreen()},
       {'title': 'Exam Schedule', 'icon': Icons.event_note_rounded, 'assetIcon': 'app icons/results.png', 'color': const Color(0xFF0284C7), 'page': StudentExamsDashboardScreen(user: _userMap)},
+      {'title': 'Online CBT', 'icon': Icons.computer_rounded, 'color': const Color(0xFF5B3DF5), 'page': const CompetitiveExamsListScreen(isStaff: false)},
       {'title': 'Timetable', 'icon': Icons.schedule_rounded, 'assetIcon': 'app icons/timetable.png', 'color': const Color(0xFFEA580C), 'page': const TimetableScreen()},
       {'title': 'Attendance', 'icon': Icons.how_to_reg_rounded, 'assetIcon': 'app icons/mark attendance.png', 'color': const Color(0xFF10B981), 'page': const AttendanceScreen()},
       {'title': 'Home Work', 'icon': Icons.edit_document, 'assetIcon': 'app icons/home work.png', 'color': const Color(0xFFEAB308), 'page': const HomeworkScreen()},
