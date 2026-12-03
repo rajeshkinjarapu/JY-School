@@ -548,7 +548,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   };
 
   // Helper to render text that may contain a Match-the-Following pipe table ("Left | Right") and/or inline [SVG]...[/SVG] diagrams
-  const renderRichQuestionBody = (rawText: string) => {
+  const renderRichQuestionBody = (rawText: string, isMcqWithOptions = false) => {
     const svgSplitRegex = /(\[SVG\][\s\S]*?\[\/SVG\])/gi;
     if (svgSplitRegex.test(rawText)) {
       const svgParts = rawText.split(svgSplitRegex);
@@ -568,12 +568,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               );
             }
             if (!part.trim()) return null;
-            return <React.Fragment key={`svgtxt-${pIdx}`}>{renderRichQuestionBodyWithoutSvg(part)}</React.Fragment>;
+            return <React.Fragment key={`svgtxt-${pIdx}`}>{renderRichQuestionBodyWithoutSvg(part, isMcqWithOptions)}</React.Fragment>;
           })}
         </>
       );
     }
-    return renderRichQuestionBodyWithoutSvg(rawText);
+    return renderRichQuestionBodyWithoutSvg(rawText, isMcqWithOptions);
   };
 
   const isMarkdownDividerRow = (line: string): boolean =>
@@ -611,8 +611,136 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     return cells;
   };
 
-  const renderRichQuestionBodyWithoutSvg = (rawText: string) => {
-    const lines = rawText.split('\n');
+  const extractStackedMatchHeader = (line: string, kind: 'first' | 'second'): string | null => {
+    let cleaned = line.trim();
+    if (!cleaned || cleaned.includes('|')) return null;
+    cleaned = cleaned
+      .replace(/\\(?:textbf|mathbf|mathrm|underline)\{([^{}]*)\}/g, '$1')
+      .replace(/^[*_`\s]+|[*_`\s]+$/g, '')
+      .replace(/:\s*$/, '')
+      .trim();
+    const re =
+      kind === 'first'
+        ? /^(?:column|col\.?|list|group|part|set)\s*[-–:]?\s*(?:i|1|a)(?:\s*\([^)]+\))?$/i
+        : /^(?:column|col\.?|list|group|part|set)\s*[-–:]?\s*(?:ii|2|b)(?:\s*\([^)]+\))?$/i;
+    return re.test(cleaned) ? cleaned : null;
+  };
+
+  const getMatchPrefixFamily = (line: string): 'paren' | 'alpha' | 'num' | 'bullet' | null => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.includes('|')) return null;
+    if (/^(?:\*\*|__)?\([A-Za-z0-9]{1,5}\)(?:\*\*|__)?\s+\S/.test(trimmed)) return 'paren';
+    if (/^(?:\*\*|__)?(?:[A-Za-z]|[ivxlcdmIVXLCDM]{1,5})[\.\)](?:\*\*|__)?\s+\S/.test(trimmed)) return 'alpha';
+    if (/^(?:\*\*|__)?\d{1,2}[\.\)](?:\*\*|__)?\s+\S/.test(trimmed)) return 'num';
+    if (/^[•\-*]\s+\S/.test(trimmed)) return 'bullet';
+    return null;
+  };
+
+  const normalizeStackedMatchLines = (rawLines: string[]): string[] => {
+    const out: string[] = [];
+    let idx = 0;
+
+    while (idx < rawLines.length) {
+      const h1 = extractStackedMatchHeader(rawLines[idx], 'first');
+      if (!h1) {
+        out.push(rawLines[idx]);
+        idx++;
+        continue;
+      }
+
+      const leftItems: string[] = [];
+      let j = idx + 1;
+      while (j < rawLines.length) {
+        const t = rawLines[j].trim();
+        if (!t) {
+          let peek = j + 1;
+          while (peek < rawLines.length && !rawLines[peek].trim()) peek++;
+          if (
+            peek < rawLines.length &&
+            (extractStackedMatchHeader(rawLines[peek], 'second') || getMatchPrefixFamily(rawLines[peek]) !== null)
+          ) {
+            j = peek;
+            continue;
+          }
+          break;
+        }
+        if (extractStackedMatchHeader(t, 'second')) break;
+        if (getMatchPrefixFamily(t) !== null) {
+          leftItems.push(t);
+          j++;
+          continue;
+        }
+        break;
+      }
+
+      let h2Idx = j;
+      while (h2Idx < rawLines.length && !rawLines[h2Idx].trim()) h2Idx++;
+      const h2 = h2Idx < rawLines.length ? extractStackedMatchHeader(rawLines[h2Idx], 'second') : null;
+
+      if (!h2 || leftItems.length === 0) {
+        out.push(rawLines[idx]);
+        idx++;
+        continue;
+      }
+
+      const rightItems: string[] = [];
+      let rightFamily: 'paren' | 'alpha' | 'num' | 'bullet' | null = null;
+      let k = h2Idx + 1;
+      while (k < rawLines.length) {
+        const t = rawLines[k].trim();
+        if (!t) {
+          let peek = k + 1;
+          while (peek < rawLines.length && !rawLines[peek].trim()) peek++;
+          const nextFamily = peek < rawLines.length ? getMatchPrefixFamily(rawLines[peek]) : null;
+          if (
+            peek < rawLines.length &&
+            nextFamily !== null &&
+            (rightItems.length === 0 || nextFamily === rightFamily)
+          ) {
+            k = peek;
+            continue;
+          }
+          break;
+        }
+
+        // Stop before MCQ options block like "(A) ... (B) ..."
+        if (
+          rightItems.length > 0 &&
+          /^\s*\(A\)\s+/.test(t) &&
+          /(?:^|\n|\s+)\(B\)/.test(rawLines.slice(k + 1).join('\n'))
+        ) {
+          break;
+        }
+
+        const fam = getMatchPrefixFamily(t);
+        if (fam !== null && (rightFamily === null || fam === rightFamily)) {
+          rightFamily = fam;
+          rightItems.push(t);
+          k++;
+          continue;
+        }
+        break;
+      }
+
+      if (rightItems.length === 0) {
+        out.push(rawLines[idx]);
+        idx++;
+        continue;
+      }
+
+      const pairCount = Math.max(leftItems.length, rightItems.length);
+      out.push(`${h1} | ${h2}`);
+      for (let p = 0; p < pairCount; p++) {
+        out.push(`${leftItems[p] ?? ''} | ${rightItems[p] ?? ''}`);
+      }
+      idx = k;
+    }
+
+    return out;
+  };
+
+  const renderRichQuestionBodyWithoutSvg = (rawText: string, isMcqWithOptions = false) => {
+    const lines = normalizeStackedMatchLines(rawText.split('\n'));
     const hasPipeTable = lines.filter((l) => splitPipeCellsOutsideMath(l) !== null).length >= 2;
     if (!hasPipeTable) {
       return <span dangerouslySetInnerHTML={{ __html: renderLatex(rawText) }} />;
@@ -635,8 +763,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
     const parseMatchCell = (cell: string, fallbackPrefix: string) => {
       const cleaned = cell.trim();
+      if (!cleaned) return { prefix: '', text: '' };
       const m = cleaned.match(
-        /^\s*(\([A-Za-z0-9]{1,4}\)|(?:\d{1,2}|[A-Za-z]|[ivxlcdmIVXLCDM]{1,4})[\.\)])\s+([\s\S]+)$/,
+        /^\s*(?:\*\*|__)?(\([A-Za-z0-9]{1,5}\)|(?:\d{1,2}|[A-Za-z]|[ivxlcdmIVXLCDM]{1,5})[\.\)])(?:\*\*|__)?\s+([\s\S]+)$/,
       );
       if (m) {
         return { prefix: m[1].trim(), text: m[2].trim() };
@@ -665,7 +794,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         (/^\s*(?:column|col\.?|list|group|part|set|section|\u0C1C\u0C3E\u0C2C\u0C3F\u0C24\u0C3E|\u0C35\u0C3F\u0C2D\u0C3E\u0C17\u0C02|\u0938\u094D\u0924\u0902\u092D|\u0938\u0942\u091A\u0940|\u092D\u093E\u0917)\b/i.test(
           firstRow[0],
         ) ||
-          /\b(?:column|col\.?|list|group|part)\s*[-–]?\s*[AB12I]\b/i.test(firstRow.join(' ')));
+          /\b(?:column|col\.?|list|group|part|set)\s*[-–:]?\s*[AB12I]\b/i.test(firstRow.join(' ')));
       const dataStartIdx = hasHeaderRow ? 1 : 0;
       const bodyRows = normalizedRows.slice(dataStartIdx);
       const precedingSuggestsMatch =
@@ -679,19 +808,53 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           /^\s*(?:\([a-z0-9ivx]+\)|(?:[a-z]|[ivx]{1,4}|\d{1,2})[\.\)])\s+\S/i.test(r[1]),
       );
 
-      const hasBlankOrEmptyCells = bodyRows.some((r) =>
-        r.some((c) => c.trim() === '' || /^_{3,}$/.test(c.trim())),
+      const hasFillBlankPlaceholder = bodyRows.some((r) =>
+        r.some((c) => /^_{3,}$/.test(c.trim())),
       );
+      const allRightEmpty = bodyRows.every((r) => r.length >= 2 && r[1].trim() === '');
+      const allLeftEmpty = bodyRows.every((r) => r.length >= 2 && r[0].trim() === '');
 
       const isMatchTable =
         allTwoCols &&
         bodyRows.length > 0 &&
-        !hasBlankOrEmptyCells &&
+        !hasFillBlankPlaceholder &&
+        !allRightEmpty &&
+        !allLeftEmpty &&
         (hasHeaderRow || precedingSuggestsMatch || hasPairPrefixes);
 
       if (isMatchTable) {
         const headerLeft = hasHeaderRow ? firstRow[0] : 'List - A';
         const headerRight = hasHeaderRow ? firstRow[1] : 'List - B';
+        const isMcqMatchLayout =
+          isMcqWithOptions ||
+          /\b(?:choose\s+the\s+correct|select\s+the\s+correct|correct\s+(?:answer|option|match|code)|codes?)\b/i.test(
+            rawText,
+          );
+
+        const approxCellChars = (cell: string) =>
+          cell
+            .replace(/\\\(|\\\)|\\\[|\\\]|\$/g, '')
+            .replace(/\\(?:frac|dfrac)\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2')
+            .replace(/\\[a-zA-Z]+/g, 'x')
+            .replace(/[{}]/g, '')
+            .trim().length;
+        const maxLeftChars = Math.max(...bodyRows.map((r) => approxCellChars(r[0] || '')), 8);
+        const maxRightChars = Math.max(...bodyRows.map((r) => approxCellChars(r[1] || '')), 8);
+
+        let leftWidthClass = 'w-[42%]';
+        let rightWidthClass = 'w-[42%]';
+        if (isMcqMatchLayout) {
+          if (maxLeftChars > maxRightChars * 1.35) {
+            leftWidthClass = 'w-[64%]';
+            rightWidthClass = 'w-[36%]';
+          } else if (maxRightChars > maxLeftChars * 1.35) {
+            leftWidthClass = 'w-[36%]';
+            rightWidthClass = 'w-[64%]';
+          } else {
+            leftWidthClass = 'w-[52%]';
+            rightWidthClass = 'w-[48%]';
+          }
+        }
 
         segments.push(
           <table
@@ -701,11 +864,13 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           >
             <thead>
               <tr>
-                <th className="w-[42%] text-left font-bold pb-1 pr-2 align-bottom border-b border-black/50">
+                <th className={`${leftWidthClass} text-left font-bold pb-1 ${isMcqMatchLayout ? 'pr-4' : 'pr-2'} align-bottom border-b border-black/50`}>
                   <span dangerouslySetInnerHTML={{ __html: renderLatex(headerLeft) }} />
                 </th>
-                <th className="w-[16%] pb-1 border-b border-black/50" aria-hidden="true" />
-                <th className="w-[42%] text-left font-bold pb-1 pl-2 align-bottom border-b border-black/50">
+                {!isMcqMatchLayout && (
+                  <th className="w-[16%] pb-1 border-b border-black/50" aria-hidden="true" />
+                )}
+                <th className={`${rightWidthClass} text-left font-bold pb-1 ${isMcqMatchLayout ? 'pl-4' : 'pl-2'} align-bottom border-b border-black/50`}>
                   <span dangerouslySetInnerHTML={{ __html: renderLatex(headerRight) }} />
                 </th>
               </tr>
@@ -719,30 +884,36 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 );
                 return (
                   <tr key={rIdx} className="align-baseline">
-                    <td className="w-[42%] py-[3px] pr-2 align-baseline">
-                      <div className="grid grid-cols-[1.95rem_minmax(0,1fr)] items-baseline gap-x-1">
-                        <span className="font-semibold text-left whitespace-nowrap">
-                          {leftItem.prefix}
-                        </span>
-                        <span
-                          className="min-w-0"
-                          dangerouslySetInnerHTML={{ __html: renderLatex(leftItem.text) }}
-                        />
-                      </div>
+                    <td className={`${leftWidthClass} py-[3px] ${isMcqMatchLayout ? 'pr-4' : 'pr-2'} align-baseline`}>
+                      {leftItem.text && (
+                        <div className="grid grid-cols-[1.9rem_minmax(0,1fr)] items-baseline gap-x-1">
+                          <span className="font-semibold text-left whitespace-nowrap">
+                            {leftItem.prefix}
+                          </span>
+                          <span
+                            className="min-w-0"
+                            dangerouslySetInnerHTML={{ __html: renderLatex(leftItem.text) }}
+                          />
+                        </div>
+                      )}
                     </td>
-                    <td className="w-[16%] py-[3px] text-center align-baseline whitespace-nowrap font-semibold">
-                      [&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;]
-                    </td>
-                    <td className="w-[42%] py-[3px] pl-2 align-baseline">
-                      <div className="grid grid-cols-[1.95rem_minmax(0,1fr)] items-baseline gap-x-1">
-                        <span className="font-semibold text-left whitespace-nowrap">
-                          {rightItem.prefix}
-                        </span>
-                        <span
-                          className="min-w-0"
-                          dangerouslySetInnerHTML={{ __html: renderLatex(rightItem.text) }}
-                        />
-                      </div>
+                    {!isMcqMatchLayout && (
+                      <td className="w-[16%] py-[3px] text-center align-baseline whitespace-nowrap font-semibold">
+                        {leftItem.text ? '[\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0]' : ''}
+                      </td>
+                    )}
+                    <td className={`${rightWidthClass} py-[3px] ${isMcqMatchLayout ? 'pl-4' : 'pl-2'} align-baseline`}>
+                      {rightItem.text && (
+                        <div className="grid grid-cols-[1.85rem_minmax(0,1fr)] items-baseline gap-x-1">
+                          <span className="font-semibold text-left whitespace-nowrap">
+                            {rightItem.prefix}
+                          </span>
+                          <span
+                            className="min-w-0"
+                            dangerouslySetInnerHTML={{ __html: renderLatex(rightItem.text) }}
+                          />
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
@@ -951,6 +1122,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     let normalizedText = preparedText.replace(/\r\n/g, '\n');
     // Keep pipe-table rows attached so Match the Following tables never split into separate questions
     normalizedText = normalizedText.replace(/(\|[^\n]*\n)\n+([^\n]*\|)/g, '$1$2');
+    // Keep stacked List-I / List-II headers attached even if separated by a blank line
+    normalizedText = normalizedText.replace(/(\n\s*)\n+(\s*(?:\*\*|__)?(?:Column|Col\.?|List|Group|Part|Set)\s*[-–:]?\s*(?:II|2|B)\b)/gi, '$1$2');
     // Ensure all options (A), (B), (C), (D) or (a), (b), (c), (d) are NEVER detached by double newlines
     normalizedText = normalizedText.replace(/(\n\s*)\n+(\s*\(?[A-Da-d][\)\.]\s+)/gi, '$1$2');
     // Ensure every question start (e.g. "\n2. ", "\n10. ", "\n18. ") is preceded by \n\n unless it is a pipe-table row
@@ -1005,6 +1178,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           return updated;
         })
         .join('\n');
+
+      // Normalize stacked List-I / List-II match blocks into pipe rows before MCQ option detection
+      block = normalizeStackedMatchLines(block.split('\n')).join('\n');
 
       // Inspect only non-pipe lines for MCQ options so "(A) ... | (i) ..." Match tables are never misparsed as MCQs
       const nonPipeBlock = block
@@ -1264,7 +1440,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                     ) : (
                       <div className="flex-shrink-0 w-8 md:w-9"></div>
                     )}
-                    <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(qRest)}</div>
+                    <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(qRest, true)}</div>
                     {marksBadge && (
                       <span className="flex-shrink-0 font-bold text-[9.5pt] ml-2 whitespace-nowrap">{marksBadge}</span>
                     )}

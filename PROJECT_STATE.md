@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - MCQ Paper Generator (`LiveLatexPreview.tsx`): Stacked Match-the-Following (`List-I` / `List-II`) Side-by-Side Layout Fix (December 03, 2026)
+- **సమస్య & స్క్రీన్‌షాట్ (`media_1796274964776_3f5e1aa6.jpg`):** Q2 (`Match the following:`) లో `List-I` (`(i), (ii), (iii)`) మరియు `List-II` (`(p), (q), (r)`) విడివిడిగా కిందికి స్టాక్ చేయబడి ఉండటంతో లైవ్ ప్రివ్యూలో పక్కపక్కన కాలమ్స్ లాగా కాకుండా ఒకదాని కింద ఒకటి వచ్చాయి.
+- **పరిష్కారం ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L614-L926)):**
+  1. **Stacked-to-Table Normalization:** `extractStackedMatchHeader`, `getMatchPrefixFamily`, మరియు `normalizeStackedMatchLines` ద్వారా `List-I / List-II` (`Column-I / Column-II`, `Group-A / Group-B`, `Set-1 / Set-2`) బ్లాక్‌లను ఆటోమేటిక్‌గా పక్కపక్కన 2-కాలమ్ మ్యాచింగ్ టేబుల్‌గా మార్చాము; `Choose the correct answer:` మరియు `(A)-(D)` ఆప్షన్లు సురక్షితంగా టేబుల్ కిందే ఉంటాయి.
+  2. **Smart MCQ Column Layout & Widths:** MCQ (`(A)-(D)` ఆప్షన్లు లేదా `Choose the correct answer:`) ఉన్నప్పుడు అనవసర `[      ]` బాక్సులు చూపకుండా క్లీన్ 2-కాలమ్ లేఅవుట్ (`64% / 36%` లేదా `52% / 48%` స్మార్ట్ కాలమ్ వెడల్పు) ఇస్తాము; సాధారణ డైరెక్ట్-మ్యాచింగ్ ప్రశ్నలలో `[      ]` బాక్స్ అలాగే కొనసాగుతుంది.
+  3. **Safety Guard (`parseTextToBlocks`):** `List-II` లో `(a), (b), (c)` ఉన్నప్పుడు అవి పొరపాటున MCQ ఆప్షన్లుగా మారకుండా `nonPipeBlock` కంటే ముందే నార్మలైజ్ చేశాము; `printPaper` మరియు Saved Paper API లలో ఎటువంటి మార్పు లేదు.
+
 ## చివరి సంభాషణ - MCQ Paper Generator (`MCQPaperGeneratorPage.tsx`): Unstyled Print Preview Race Condition & Auto-Align Guard Fix (December 03, 2026)
 - **సమస్య & స్క్రీన్‌షాట్:** `/question-bank/mcq-generator` లో కొన్నిసార్లు **Print** క్లిక్ చేసినప్పుడు CSS లోడ్ కాకముందే 600ms వద్ద `print()` ఓపెన్ అయి లోగో పెద్దగా, లేఅవుట్ చెదిరిపోయిన అన్‌స్టైల్డ్ ప్రివ్యూ కనిపించింది.
 - **పరిష్కారం ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx#L16-L132)):**
