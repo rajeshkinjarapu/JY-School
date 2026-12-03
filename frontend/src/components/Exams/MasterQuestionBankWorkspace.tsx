@@ -31,6 +31,7 @@ const STANDARD_SUBJECTS = [
 const QUESTION_TYPES = [
   { key: 'ALL', label: 'All Types' },
   { key: 'MCQ', label: 'MCQ Single' },
+  { key: 'MCQ_MULTI', label: 'MCQ Multi-Correct' },
   { key: 'INTEGER', label: 'Numerical / Integer' },
   { key: 'ASSERTION_REASON', label: 'Assertion & Reason' },
   { key: 'TRUE_FALSE', label: 'True / False' },
@@ -1124,6 +1125,19 @@ const QuestionStudioModal: React.FC<{
       )
       : 0;
 
+    const initMultiIndices: number[] = initialQuestion && String(initialQuestion.questionType || '').toUpperCase() === 'MCQ_MULTI'
+      ? String(initialQuestion.correctAnswer || '')
+          .split(/\s*(?:,|;|\|\|)\s*/)
+          .map((tok) => {
+            const t = tok.trim();
+            if (!t) return -1;
+            const letterIdx = ['A', 'B', 'C', 'D', 'E', 'F'].indexOf(t.toUpperCase());
+            if (letterIdx >= 0) return letterIdx;
+            return initOpts.findIndex((o) => o.trim().toLowerCase() === t.toLowerCase());
+          })
+          .filter((idx) => idx >= 0)
+      : [initAnsIndex];
+
     const [category, setCategory] = useState(initialQuestion?.category || defaultCategory);
     const [className, setClassName] = useState(initialQuestion?.className || defaultClass);
     const [subjectName, setSubjectName] = useState(
@@ -1142,8 +1156,13 @@ const QuestionStudioModal: React.FC<{
       initOpts[3] || '',
     ]);
     const [correctIndex, setCorrectIndex] = useState<number>(initAnsIndex);
+    const [multiCorrectIndices, setMultiCorrectIndices] = useState<number[]>(
+      initMultiIndices.length > 0 ? initMultiIndices : [0]
+    );
     const [integerAnswer, setIntegerAnswer] = useState<string>(
-      initialQuestion?.questionType === 'INTEGER' ? String(initialQuestion?.correctAnswer || '') : ''
+      initialQuestion?.questionType === 'INTEGER' || initialQuestion?.questionType === 'NUMERIC'
+        ? String(initialQuestion?.correctAnswer || '')
+        : ''
     );
     const [imageUrl, setImageUrl] = useState<string>(initialQuestion?.imageUrl || '');
     const [explanation, setExplanation] = useState<string>(initialQuestion?.explanation || '');
@@ -1209,16 +1228,26 @@ const QuestionStudioModal: React.FC<{
         return;
       }
 
+      const isNumericType = questionType === 'INTEGER' || questionType === 'NUMERIC';
       const finalOptions =
         questionType === 'TRUE_FALSE'
           ? ['True', 'False']
-          : questionType === 'INTEGER'
+          : isNumericType
             ? []
             : options.map((o, idx) => o.trim() || `Option ${String.fromCharCode(65 + idx)}`);
 
-      const finalAnswer =
-        questionType === 'INTEGER'
-          ? integerAnswer.trim() || '0'
+      if (questionType === 'MCQ_MULTI' && multiCorrectIndices.length === 0) {
+        toast.error('Please select at least one correct option');
+        return;
+      }
+
+      const finalAnswer = isNumericType
+        ? integerAnswer.trim() || '0'
+        : questionType === 'MCQ_MULTI'
+          ? [...multiCorrectIndices]
+              .sort((a, b) => a - b)
+              .map((idx) => String.fromCharCode(65 + idx))
+              .join(',')
           : finalOptions[correctIndex] || finalOptions[0] || 'A';
 
       const payload = {
@@ -1394,29 +1423,43 @@ const QuestionStudioModal: React.FC<{
               </div>
 
               {/* Options / Integer */}
-              {questionType === 'INTEGER' ? (
+              {questionType === 'INTEGER' || questionType === 'NUMERIC' ? (
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Correct Numerical Answer *</label>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Correct Numerical Answer * (single value or range e.g. 2.4..2.6)</label>
                   <input
                     type="text"
                     value={integerAnswer}
                     onChange={(e) => setIntegerAnswer(e.target.value)}
-                    placeholder="e.g., 42 or 3.14"
+                    placeholder="e.g., 42 or 3.14 or 2.4..2.6"
                     className="w-full p-2.5 rounded-xl bg-emerald-50/50 border border-emerald-300 text-sm font-black text-emerald-900 outline-none"
                   />
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <label className="block text-[11px] font-bold text-slate-600">Options (Click circle to mark Correct Answer)</label>
+                  <label className="block text-[11px] font-bold text-slate-600">
+                    {questionType === 'MCQ_MULTI'
+                      ? 'Options (Click circles to toggle MULTIPLE Correct Answers)'
+                      : 'Options (Click circle to mark Correct Answer)'}
+                  </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {(questionType === 'TRUE_FALSE' ? ['True', 'False'] : options).map((optVal, i) => {
-                      const isAns = correctIndex === i;
+                      const isAns = questionType === 'MCQ_MULTI'
+                        ? multiCorrectIndices.includes(i)
+                        : correctIndex === i;
                       return (
                         <div key={i} className={`flex items-center gap-2 p-2 rounded-xl border ${isAns ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200'}`}>
                           <button
                             type="button"
-                            onClick={() => setCorrectIndex(i)}
-                            className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center shrink-0 cursor-pointer ${isAns ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-600'
+                            onClick={() => {
+                              if (questionType === 'MCQ_MULTI') {
+                                setMultiCorrectIndices((prev) =>
+                                  prev.includes(i) ? prev.filter((idx) => idx !== i) : [...prev, i].sort((a, b) => a - b)
+                                );
+                              } else {
+                                setCorrectIndex(i);
+                              }
+                            }}
+                            className={`w-6 h-6 ${questionType === 'MCQ_MULTI' ? 'rounded-md' : 'rounded-full'} text-xs font-black flex items-center justify-center shrink-0 cursor-pointer ${isAns ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-600'
                               }`}
                           >
                             {String.fromCharCode(65 + i)}
@@ -1477,17 +1520,22 @@ const QuestionStudioModal: React.FC<{
                     />
                   )}
 
-                  {questionType === 'INTEGER' ? (
+                  {questionType === 'INTEGER' || questionType === 'NUMERIC' ? (
                     <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
                       Answer: {integerAnswer || '-'}
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 gap-1.5 text-xs">
-                      {(questionType === 'TRUE_FALSE' ? ['True', 'False'] : options).map((o, i) => (
-                        <div key={i} className={`p-2 rounded-lg border ${i === correctIndex ? 'bg-emerald-50 border-emerald-400 font-bold text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-700'}`}>
-                          <strong>({String.fromCharCode(65 + i)})</strong> <LatexRenderer text={o || '-'} />
-                        </div>
-                      ))}
+                      {(questionType === 'TRUE_FALSE' ? ['True', 'False'] : options).map((o, i) => {
+                        const isAns = questionType === 'MCQ_MULTI'
+                          ? multiCorrectIndices.includes(i)
+                          : i === correctIndex;
+                        return (
+                          <div key={i} className={`p-2 rounded-lg border ${isAns ? 'bg-emerald-50 border-emerald-400 font-bold text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-700'}`}>
+                            <strong>({String.fromCharCode(65 + i)})</strong> <LatexRenderer text={o || '-'} />
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 

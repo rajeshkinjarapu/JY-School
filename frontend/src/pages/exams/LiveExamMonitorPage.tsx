@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
-import { Activity, Users, Clock, CheckCircle2, AlertTriangle, RefreshCw, ChevronLeft, Search, ShieldAlert, Award, Radio, Send } from 'lucide-react';
+import { Activity, Users, Clock, CheckCircle2, AlertTriangle, RefreshCw, ChevronLeft, Search, ShieldAlert, Award, Radio, Send, X } from 'lucide-react';
 
 const LiveExamMonitorPage = () => {
   const { id } = useParams();
@@ -13,6 +13,7 @@ const LiveExamMonitorPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Submitted' | 'Not Started'>('ALL');
   const [forcingId, setForcingId] = useState<string | null>(null);
+  const [proctorModalStudent, setProctorModalStudent] = useState<any>(null);
 
   const fetchExamData = async (silent = false) => {
     if (!id) return;
@@ -274,10 +275,20 @@ const LiveExamMonitorPage = () => {
                         </div>
                       </td>
                       <td className="p-4">
-                        {s.warnings > 0 ? (
-                          <span className="px-2 py-0.5 rounded-lg bg-[#FEECEF] text-[#E11D48] border border-[#FBD0D8] font-black inline-flex items-center gap-1">
+                        {s.warnings > 0 || (Array.isArray(s.proctorLogs) && s.proctorLogs.length > 0) ? (
+                          <button
+                            type="button"
+                            onClick={() => setProctorModalStudent(s)}
+                            className="px-2.5 py-1 rounded-lg bg-[#FEECEF] hover:bg-[#FBD0D8] text-[#E11D48] border border-[#FBD0D8] font-black inline-flex items-center gap-1.5 transition cursor-pointer"
+                            title="View proctoring audit timeline"
+                          >
                             <ShieldAlert size={12} /> {s.warnings}/3
-                          </span>
+                            {Array.isArray(s.proctorLogs) && s.proctorLogs.length > 0 && (
+                              <span className="text-[10px] font-bold bg-white/80 px-1.5 py-0.2 rounded text-rose-700">
+                                {s.proctorLogs.length} log{s.proctorLogs.length > 1 ? 's' : ''}
+                              </span>
+                            )}
+                          </button>
                         ) : (
                           <span className="text-slate-400 font-semibold">0</span>
                         )}
@@ -318,6 +329,93 @@ const LiveExamMonitorPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Proctoring Audit Log Modal */}
+      {proctorModalStudent && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-lg w-full shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#FEECEF] text-[#E11D48] flex items-center justify-center">
+                  <ShieldAlert size={20} />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900">Proctoring Audit Log</h3>
+                  <p className="text-xs font-semibold text-slate-500">
+                    {proctorModalStudent.studentName} • Warnings: {proctorModalStudent.warnings}/3
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProctorModalStudent(null)}
+                className="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-6 max-h-[60vh] overflow-y-auto space-y-3 bg-white">
+              {!Array.isArray(proctorModalStudent.proctorLogs) || proctorModalStudent.proctorLogs.length === 0 ? (
+                <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs font-semibold text-slate-500">
+                  {proctorModalStudent.warnings} violation(s) recorded before detailed timestamps were enabled.
+                </div>
+              ) : (
+                proctorModalStudent.proctorLogs.map((ev: any, idx: number) => {
+                  const typeLabelMap: Record<string, string> = {
+                    TAB_SWITCH: 'Tab Switch / Minimized',
+                    FULLSCREEN_EXIT: 'Exited Fullscreen Mode',
+                    WINDOW_BLUR: 'Window Focus Lost',
+                    COPY_ATTEMPT: 'Copy Attempt Blocked',
+                  };
+                  const label = typeLabelMap[String(ev.type || '').toUpperCase()] || String(ev.type || 'Violation');
+                  return (
+                    <div key={idx} className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#FFF7F8] border border-[#FBD0D8]">
+                      <div className="flex items-center gap-3">
+                        <span className="w-7 h-7 rounded-lg bg-[#FEECEF] text-[#E11D48] text-xs font-black flex items-center justify-center">
+                          #{idx + 1}
+                        </span>
+                        <div>
+                          <p className="text-xs font-black text-slate-900">{label}</p>
+                          <p className="text-[11px] font-semibold text-slate-500">
+                            On Question {(Number(ev.questionIndex) || 0) + 1}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-bold text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+                        {ev.at ? new Date(ev.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Recorded'}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              {proctorModalStudent.status === 'Active' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = proctorModalStudent;
+                    setProctorModalStudent(null);
+                    handleForceSubmit(target.studentId, target.studentName);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer"
+                >
+                  Force Submit Student
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setProctorModalStudent(null)}
+                className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -4929,6 +4929,12 @@ const ActiveStudentsTab = ({ exams, navigate }: any) => {
 const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; navigate: any; onRefresh?: () => void }) => {
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [togglingKey, setTogglingKey] = useState(false);
+  const [reEvaluating, setReEvaluating] = useState(false);
+  const [editingKeyQ, setEditingKeyQ] = useState<any>(null);
+  const [editCorrectAnswer, setEditCorrectAnswer] = useState('');
+  const [editMarks, setEditMarks] = useState<number>(4);
+  const [editExplanation, setEditExplanation] = useState('');
+  const [savingKeyQ, setSavingKeyQ] = useState(false);
 
   useEffect(() => {
     if (!selectedExamId && exams.length > 0) {
@@ -4956,6 +4962,53 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
       toast.error('Failed to update Answer Key visibility');
     } finally {
       setTogglingKey(false);
+    }
+  };
+
+  const handleReEvaluateSubmissions = async () => {
+    if (!activeExam) return;
+    if (!window.confirm(`Re-evaluate all existing student submissions for "${activeExam.title}" using the current answer keys & marks?`)) {
+      return;
+    }
+    setReEvaluating(true);
+    try {
+      const res = await api.post(`/api/competitive-exams/${activeExam.id}/re-evaluate`);
+      toast.success(res.data?.message || 'All submissions re-evaluated successfully!');
+      if (onRefresh) onRefresh();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to re-evaluate submissions');
+    } finally {
+      setReEvaluating(false);
+    }
+  };
+
+  const openEditKeyModal = (q: any) => {
+    setEditingKeyQ(q);
+    setEditCorrectAnswer(String(q.correctAnswer || ''));
+    setEditMarks(Number(q.marks || activeExam?.marksPerQuestion || 4));
+    setEditExplanation(String(q.explanation || ''));
+  };
+
+  const handleSaveKeyQuestion = async () => {
+    if (!editingKeyQ) return;
+    if (!editCorrectAnswer.trim()) {
+      toast.error('Correct answer cannot be empty');
+      return;
+    }
+    setSavingKeyQ(true);
+    try {
+      await api.put(`/api/competitive-exams/question/${editingKeyQ.id}`, {
+        correctAnswer: editCorrectAnswer.trim(),
+        marks: Number(editMarks) || 4,
+        explanation: editExplanation.trim(),
+      });
+      toast.success('Answer key updated! Click "Re-evaluate Submissions" to recalculate student scores.');
+      setEditingKeyQ(null);
+      if (onRefresh) onRefresh();
+    } catch {
+      toast.error('Failed to save answer key change');
+    } finally {
+      setSavingKeyQ(false);
     }
   };
 
@@ -5021,20 +5074,32 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {activeExam && (
-            <button
-              type="button"
-              onClick={handleToggleAnswerKeyPublish}
-              disabled={togglingKey}
-              className={`px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-60 ${
-                isKeyPublished
-                  ? 'bg-[#EAFAEE] hover:bg-emerald-100 text-[#15803D] border-[#CBEFD6]'
-                  : 'bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border-[#FDE2BA]'
-              }`}
-              title="Toggle whether students can see official Answer Key & Explanations on their scorecard"
-            >
-              <span className={`w-2 h-2 rounded-full ${isKeyPublished ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
-              <span>{isKeyPublished ? 'Key Visible to Students' : 'Key Hidden from Students'}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleToggleAnswerKeyPublish}
+                disabled={togglingKey}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-60 ${
+                  isKeyPublished
+                    ? 'bg-[#EAFAEE] hover:bg-emerald-100 text-[#15803D] border-[#CBEFD6]'
+                    : 'bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border-[#FDE2BA]'
+                }`}
+                title="Toggle whether students can see official Answer Key & Explanations on their scorecard"
+              >
+                <span className={`w-2 h-2 rounded-full ${isKeyPublished ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
+                <span>{isKeyPublished ? 'Key Visible to Students' : 'Key Hidden from Students'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleReEvaluateSubmissions}
+                disabled={reEvaluating || questions.length === 0}
+                className="px-3.5 py-2 rounded-xl bg-[#EFEAFE] hover:bg-[#E2D9FD] text-[#5B3DF5] border border-[#DDD4FE] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-60"
+                title="Recalculate all submitted student scores using updated answer keys"
+              >
+                <RefreshCw size={13} className={reEvaluating ? 'animate-spin' : ''} />
+                <span>{reEvaluating ? 'Re-evaluating...' : 'Re-evaluate Submissions'}</span>
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -5121,11 +5186,129 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
                     <LatexRenderer text={q.questionText} />
                   </div>
                 </div>
-                <div className="px-3.5 py-2 rounded-xl bg-[#EAFAEE] border border-[#CBEFD6] text-xs font-black text-[#15803D] shrink-0">
-                  Ans: <LatexRenderer text={q.correctAnswer} />
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="px-3.5 py-2 rounded-xl bg-[#EAFAEE] border border-[#CBEFD6] text-xs font-black text-[#15803D]">
+                    Ans: <LatexRenderer text={q.correctAnswer} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openEditKeyModal(q)}
+                    className="px-3 py-2 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-700 hover:text-[#5B3DF5] text-xs font-bold flex items-center gap-1 cursor-pointer transition"
+                    title="Edit answer key, marks or explanation"
+                  >
+                    <Edit size={13} /> Edit Key
+                  </button>
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Inline Answer Key & Marks Editor Modal */}
+      {editingKeyQ && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-lg w-full shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-black text-slate-900">Edit Official Answer Key</h3>
+                <p className="text-xs font-semibold text-slate-500">Type: {editingKeyQ.questionType || 'MCQ'}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingKeyQ(null)}
+                className="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 max-h-28 overflow-y-auto">
+                <LatexRenderer text={editingKeyQ.questionText} />
+              </div>
+
+              {(() => {
+                let opts: string[] = [];
+                try {
+                  opts = typeof editingKeyQ.options === 'string' ? JSON.parse(editingKeyQ.options) : (editingKeyQ.options || []);
+                } catch {}
+                if (opts.length === 0) return null;
+                return (
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-bold text-slate-500 block">Quick Pick Option (or type custom / multi-correct like A,C below)</span>
+                    <div className="flex flex-wrap gap-2">
+                      {opts.map((opt, idx) => {
+                        const letter = String.fromCharCode(65 + idx);
+                        const isPicked = editCorrectAnswer.trim() === opt.trim() || editCorrectAnswer.trim().toUpperCase() === letter;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setEditCorrectAnswer(editingKeyQ.questionType === 'MCQ_MULTI' ? (editCorrectAnswer ? `${editCorrectAnswer},${letter}` : letter) : opt)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition ${
+                              isPicked ? 'bg-[#EAFAEE] border-[#86EFAC] text-[#15803D]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            ({letter}) {opt.slice(0, 24)}{opt.length > 24 ? '...' : ''}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Correct Answer *</label>
+                  <input
+                    type="text"
+                    value={editCorrectAnswer}
+                    onChange={(e) => setEditCorrectAnswer(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-black text-slate-900 outline-none focus:border-[#5B3DF5]"
+                    placeholder="Option text, A, A,C or numeric value"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Marks</label>
+                  <input
+                    type="number"
+                    step={0.5}
+                    value={editMarks}
+                    onChange={(e) => setEditMarks(Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-black text-slate-900 outline-none focus:border-[#5B3DF5]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Solution / Explanation</label>
+                <textarea
+                  rows={2}
+                  value={editExplanation}
+                  onChange={(e) => setEditExplanation(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 outline-none focus:border-[#5B3DF5]"
+                  placeholder="Optional step-by-step explanation..."
+                />
+              </div>
+            </div>
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingKeyQ(null)}
+                className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveKeyQuestion}
+                disabled={savingKeyQ}
+                className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white text-xs font-extrabold cursor-pointer disabled:opacity-60"
+              >
+                {savingKeyQ ? 'Saving...' : 'Save Key'}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -5985,6 +6168,24 @@ const OnlineExamReportsTab: React.FC<{ exams: any[]; masterQuestionsList: any[];
   masterQuestionsList,
   navigate,
 }) => {
+  const [itemAnalysisExam, setItemAnalysisExam] = useState<any>(null);
+  const [itemAnalysisData, setItemAnalysisData] = useState<any>(null);
+  const [loadingItemAnalysis, setLoadingItemAnalysis] = useState(false);
+
+  const handleOpenItemAnalysis = async (row: any) => {
+    setItemAnalysisExam(row);
+    setItemAnalysisData(null);
+    setLoadingItemAnalysis(true);
+    try {
+      const res = await api.get(`/api/competitive-exams/${row.id}/item-analysis`);
+      setItemAnalysisData(res.data?.data || null);
+    } catch {
+      toast.error('Failed to load question-wise item analysis');
+      setItemAnalysisExam(null);
+    } finally {
+      setLoadingItemAnalysis(false);
+    }
+  };
   const reportRows = useMemo(() => {
     return exams.map((ex: any) => {
       const subs: any[] = ex.submissions || [];
@@ -6113,7 +6314,7 @@ const OnlineExamReportsTab: React.FC<{ exams: any[]; masterQuestionsList: any[];
                   <th className="py-3.5 px-4 text-center">Pass Rate</th>
                   <th className="py-3.5 px-4 text-center">Avg Score</th>
                   <th className="py-3.5 px-4 text-center">Highest</th>
-                  <th className="py-3.5 px-4 text-right">Leaderboard</th>
+                  <th className="py-3.5 px-4 text-right">Analytics &amp; Ranks</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -6131,12 +6332,20 @@ const OnlineExamReportsTab: React.FC<{ exams: any[]; masterQuestionsList: any[];
                     <td className="py-3.5 px-4 text-center font-bold text-slate-700">{r.avgScore} / {r.totalMarks}</td>
                     <td className="py-3.5 px-4 text-center font-black text-amber-600">{r.highestScore}</td>
                     <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={() => navigate(`/competitive-exam-leaderboard/${r.id}`)}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs cursor-pointer"
-                      >
-                        View Ranks →
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          onClick={() => handleOpenItemAnalysis(r)}
+                          className="px-3 py-1.5 rounded-lg bg-[#EAF3FF] hover:bg-[#DCEAFE] text-[#2563EB] font-bold text-xs cursor-pointer"
+                        >
+                          Item Analysis
+                        </button>
+                        <button
+                          onClick={() => navigate(`/competitive-exam-leaderboard/${r.id}`)}
+                          className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs cursor-pointer"
+                        >
+                          View Ranks →
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -6145,6 +6354,112 @@ const OnlineExamReportsTab: React.FC<{ exams: any[]; masterQuestionsList: any[];
           </div>
         )}
       </div>
+
+      {/* Question-Wise Item Analysis Modal */}
+      {itemAnalysisExam && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <div>
+                <h3 className="text-base font-black text-slate-900">Question-Wise Item Analysis</h3>
+                <p className="text-xs font-semibold text-slate-500">
+                  {itemAnalysisExam.title} • {itemAnalysisData?.exam?.totalSubmissions ?? itemAnalysisExam.attempts} Submission(s) • Avg Accuracy: {itemAnalysisData?.exam?.avgAccuracyPct ?? 0}%
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setItemAnalysisExam(null)}
+                className="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-3 bg-[#F8FAFC]">
+              {loadingItemAnalysis ? (
+                <div className="py-16 text-center text-xs font-bold text-slate-500">
+                  Computing question-level accuracy &amp; distractor distribution...
+                </div>
+              ) : !itemAnalysisData?.items?.length ? (
+                <div className="py-16 text-center text-xs font-bold text-slate-500">
+                  No question items found for this exam.
+                </div>
+              ) : (
+                itemAnalysisData.items.map((it: any) => (
+                  <div key={it.id} className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3 shadow-2xs">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white font-black text-xs">
+                          Q{it.questionNumber}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-black uppercase">
+                          {it.questionType}
+                        </span>
+                        {it.chapterName && (
+                          <span className="px-2 py-0.5 rounded-md bg-[#EAF3FF] text-[#2563EB] text-[10px] font-bold">
+                            {it.chapterName}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-[11px] font-black">
+                        <span className={`px-2.5 py-1 rounded-lg border ${
+                          it.accuracyPct >= 70
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : it.accuracyPct >= 40
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                        }`}>
+                          Accuracy: {it.accuracyPct}%
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                          Error: {it.errorRatePct}%
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                          Avg Time: {it.avgTimeSeconds}s
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-xs font-bold text-slate-900 leading-relaxed">
+                      <LatexRenderer text={it.questionText} />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-[11px] font-bold">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Correct: {it.correctCount}</span>
+                        {it.partialCount > 0 && <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Partial: {it.partialCount}</span>}
+                        <span className="text-rose-700 bg-rose-50 px-2 py-0.5 rounded">Wrong: {it.incorrectCount}</span>
+                        <span className="text-slate-600 bg-slate-100 px-2 py-0.5 rounded">Skipped: {it.skippedCount}</span>
+                      </div>
+
+                      {Array.isArray(it.optionDistribution) && it.optionDistribution.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-slate-400 uppercase text-[10px] font-black">Responses:</span>
+                          {it.optionDistribution.map((od: any) => (
+                            <span key={od.option} className="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-700 font-bold">
+                              {od.option}: {od.percentage}% ({od.count})
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-white border-t border-slate-200 flex justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setItemAnalysisExam(null)}
+                className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

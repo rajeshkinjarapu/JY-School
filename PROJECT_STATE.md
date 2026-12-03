@@ -1,5 +1,21 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Online Exam Module Priority 2 Completed: Multi-Correct/Numeric CBT, Proctoring Audit Log, Key Re-Evaluation & Deep Item/Topper Analytics (December 03, 2026)
+- **పూర్తి చేసిన JEE/NEET/EAMCET ప్రో ఫీచర్లు (Priority 2):**
+  1. **Question Types (`NUMERIC`/`INTEGER`, `MCQ_MULTI` Partial Marking, `ASSERTION_REASON`):**
+     - **Backend ([competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts#L395-L468)):** `evaluateQuestionResponse` లో `MCQ_MULTI` పాక్షిక మార్కింగ్ (`scoreDelta` ప్రోపోర్షనల్ మార్కులు & `isPartial`), `NUMERIC`/`INTEGER` ఫ్లోట్ టాలరెన్స్ (`0.01`) మరియు రేంజ్ (`2.4..2.6`), అలాగే `ASSERTION_REASON` & `TRUE_FALSE` మూల్యాంకనం అమలు చేశాము.
+     - **Student CBT ([TakeCompetitiveExamPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/TakeCompetitiveExamPage.tsx#L884-L1060)):** `NUMERIC`/`INTEGER` ప్రశ్నలకు ఆన్‌స్క్రీన్ NTA కీప్యాడ్ (`0-9`, `.`, `-`, `Backspace`, `Clear`), `MCQ_MULTI` ప్రశ్నలకు మల్టీ-సెలెక్ట్ చెక్‌బాక్సులు + పాక్షిక మార్కింగ్ సూచన, మరియు టైప్ బ్యాడ్జీలు జతచేశాము.
+     - **Question Bank ([MasterQuestionBankWorkspace.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx#L31-L37)):** `MCQ_MULTI` (`MCQ Multi-Correct`) టైప్, మల్టీ-ఆప్షన్ కరెక్ట్ టోగుల్స్ (`A,C`), మరియు లైవ్ ప్రివ్యూ హైలైట్ జతచేశాము.
+  2. **Proctoring Audit Log (`TAB_SWITCH`, `FULLSCREEN_EXIT`, `WINDOW_BLUR`, `COPY_ATTEMPT`):**
+     - **Backend ([competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts#L209)):** `CompetitiveExamSession.proctorLogsJson` కాలమ్‌లో టైమ్‌స్టాంప్, ఈవెంట్ టైప్, మరియు `questionIndex` సేవ్ చేసి `getExamLiveMonitor` ద్వారా పంపిస్తున్నాము.
+     - **CBT & Live Monitor ([TakeCompetitiveExamPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/TakeCompetitiveExamPage.tsx#L307-L401), [LiveExamMonitorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/LiveExamMonitorPage.tsx#L277-L420)):** `TAB_SWITCH`, `FULLSCREEN_EXIT`, `WINDOW_BLUR`, `COPY_ATTEMPT` ఈవెంట్లను 1.5s కూల్‌డౌన్ గార్డ్‌తో ఫ్లష్ చేసి, Live Monitor లో క్లిక్ చేయగల **`Warnings`** బటన్ ద్వారా లైట్-థీమ్ **Proctoring Audit Log Modal** ఓపెన్ అయ్యేలా నిర్మించాము.
+  3. **Answer Key Inline Edit & Re-evaluate All Submissions:**
+     - **Backend ([competitiveExams.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/competitiveExams.routes.ts#L44), [competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts#L2280-L2340)):** `POST /api/competitive-exams/:id/re-evaluate` (`reEvaluateExamSubmissions`) ద్వారా అప్‌డేట్ చేసిన కీ/మార్కులతో అన్ని సబ్మిషన్లను తిరిగి లెక్కిస్తుంది.
+     - **UI ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L4929-L5300)):** `Answer Keys` ట్యాబ్‌లో ప్రతి ప్రశ్నకు **`Edit Key`** మోడల్ మరియు హెడర్‌లో **`Re-evaluate Submissions`** బటన్ చేర్చాము.
+  4. **Deep Analytics (Topper Comparison, Subject Breakdown & Item Analysis):**
+     - **Student Scorecard ([CompetitiveExamResultPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamResultPage.tsx#L396-L565)):** **Rank & Topper Benchmark** కార్డ్ (Your Score vs Class Avg vs Topper & Speed), **Subject & Section Breakdown** టేబుల్, మరియు **`Partial (+marks)`** బ్యాడ్జీలు జతచేశాము.
+     - **Admin Item Analysis ([competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts#L2343-L2471), [CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L6315-L6464)):** `GET /api/competitive-exams/:id/item-analysis` మరియు Reports ట్యాబ్‌లో **`Item Analysis`** మోడల్ (ప్రతి ప్రశ్నకు Accuracy %, Error Rate %, Avg Time, A/B/C/D ఆప్షన్ల పంపిణీ) పూర్తి చేశాము.
+
 ## చివరి సంభాషణ - Online Exam Module Priority 1 Completed: Security, Server Timer, Force-Submit Auto-Grade, Edit Exam & Answer Key Controls (December 03, 2026)
 - **అప్‌డేట్:** `ac566afc` VPS బిల్డ్ లో `CompetitiveExamsPage.tsx:968:8` ఎర్రర్ చూసిన తర్వాత, ప్రస్తుత [CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L438-L1449) లోని అన్ని JSX ట్యాగ్‌లను మళ్ళీ తనిఖీ చేశాము (ఇప్పుడు Priority 1 పూర్తి మార్పులతో సిద్ధంగా ఉంది; ముందుగా లోకల్ `npm run build` తో వెరిఫై చేసి పుష్ చేయడానికి కమాండ్లు అందించాము).
 - **చేసిన పూర్తి బ్యాకెండ్ & ఫ్రంటెండ్ మార్పులు:**
@@ -2039,51 +2055,4 @@
        - Class Teacher Signature Upload
      - **విభాగం 2: Evaluation & Grading Standards (మూల్యాంకన విధానం)**
        - Primary Evaluation System (CCE Grading A1-E2, 10-Point GPA Scale, Direct Percentage, Marks Range)
-       - Default Minimum Pass Marks % (పాస్ పర్సంటేజ్ ప్రమాణం)
-       - Grace Marks Limit (గ్రేస్ మార్కుల పరిమితి)
-     - **విభాగం 3: Hall Ticket & Admit Card Rules (అడ్మిట్ కార్డ్ నిబంధనలు)**
-       - Default Exam Timings (e.g., 09:30 AM - 12:30 PM)
-       - Show Grading Legend on Admit Card (గ్రేడింగ్ టేబుల్ చూపించాలా వద్దా)
-       - Candidate Exam Hall Instructions (హాల్ టికెట్ కింద వచ్చే పరీక్షా నియమావళి)
-     - **విభాగం 4: Result Publication & Privacy Controls (ఫలితాల నియంత్రణలు)**
-       - Show Class Rank to Students (రాంక్ చూపించాలా లేదా ప్రైవేట్ గా ఉంచాలా)
-       - Auto-Publish Results (టీచర్ మార్క్స్ వేయగానే విడుదల కావాలా లేదా ప్రిన్సిపాల్ అప్రూవల్ అవసరమా)
-       - Display Student Photograph on Marks Memo (ప్రోగ్రెస్ కార్డుపై ఫోటో ప్రదర్శన)
-       - Strict Moderation & Lock (రిజల్ట్స్ విడుదలయ్యాక మార్కులు మార్చకుండా లాక్ చేయడం)
-     - **విభాగం 5: Parent Communication & SMS Automation (తల్లిదండ్రులకు సమాచారం)**
-       - Auto-Send Marks SMS upon Result Publish (ఫలితాలు రాగానే పేరెంట్స్ కి ఆటోమేటిక్ SMS)
-       - Live DLT Approved SMS Template Preview
-- **చేసిన శాశ్వత పరిష్కారాలు & అప్‌గ్రేడ్‌లు (100% Functional & Completed):**
-  1. **Backend Integration (`backend/src/routes/settings.ts` & `backend/src/controllers/settings.controller.ts`):**
-     - `POST /api/settings` మరియు `PUT /api/settings` ఎండ్‌పాయింట్లను సిద్ధం చేసాము.
-     - `SchoolSettings` మోడల్‌లోని అసలైన కాలమ్స్ (`schoolName`, `address`, `logoUrl`, `principalSignatureUrl`, `teacherSignatureUrl`, `examGradingSystem`, `examAutoPublish`, `examSendSms`, `examShowGradesOnAdmitCard`, `examAdmitCardInstructions`) మరియు విస్తరించిన ఫీల్డ్స్ (`schoolSubtitle`, `examPassMarks`, `examGraceMarks`, `examShowRank`, `examStrictModeration`, `examDefaultTiming`, `examShowStudentPhoto`) అన్నీ సురక్షితంగా డేటాబేస్‌లో సేవ్ అయ్యేలా కంట్రోలర్ లాజిక్ అమలు చేశాము. ఎటువంటి రిస్కీ డేటాబేస్ మైగ్రేషన్ల అవసరం లేకుండా 100% అతుకులు లేకుండా సేవ్ అవుతుంది.
-  2. **Dedicated Settings Master Component (`frontend/src/pages/exams/ExamSettingsTab.tsx`):**
-     - పూర్తి ఇంటరాక్టివ్ స్టేట్ మరియు లైవ్ API కాల్స్‌తో 5 ప్రొఫెషనల్ సెక్షన్లను నిర్మించాము.
-     - లోగో, ప్రిన్సిపాల్ సంతకం, టీచర్ సంతకం నేరుగా అప్‌లోడ్ చేసుకునే ఇమేజ్ అప్‌లోడర్లు, లైవ్ ఇమేజ్ ప్రివ్యూ బాక్స్‌లు.
-     - స్మూత్ యానిమేటెడ్ టాగుల్ స్విచ్‌లు (క్లిక్ చేయగానే ఆన్/ఆఫ్ అవుతాయి).
-     - ఎగ్జామ్ హాల్ టికెట్ ఇన్స్ట్రక్షన్స్ ఎడిట్ చేసుకునే టెక్స్ట్‌ఏరియా.
-     - పేరెంట్స్ కి వెళ్లే లైవ్ SMS ఫార్మాట్ ప్రివ్యూ.
-     - స్క్రీన్ కింద ఫ్లోటింగ్ "Save Master Settings" బటన్ (సేవింగ్ స్పిన్నర్, సక్సెస్ టోస్ట్‌తో సహా).
-  3. **`ExamListPage.tsx` తో అనుసంధానం:**
-     - పాత డమ్మీ స్టాటిక్ HTML సెట్టింగ్స్ కోడ్‌ను తీసివేసి, కొత్త `<ExamSettingsTab />` కాంపోనెంట్‌ను పూర్తిస్థాయిలో ఇంటిగ్రేట్ చేశాము.
-
-## చివరి సంభాషణ - Progress Card PDF డిజైన్ & కంప్రెషన్ ఇష్యూ పరిష్కారం (A4 గోల్డ్ స్టాండర్డ్ అడ్మిట్ కార్డ్ రేషియో) (November 24, 2026)
-
-- **యూజర్ సమస్య & ఫిర్యాదు:**
-  - `progress card design change ayipoyi saginattu compress chesinattu undali andam ga ledu assalu`
-  - `live preview lo chupinchi nattu card ravatam ledu compress chesinattu daggaraki madichinattu vastundi`
-  - యూజర్ రెండు పిడిఎఫ్ స్క్రీన్‌షాట్‌లు పంపించారు:
-    1. `BORA GEHENAJNA_JEE_ProgressCard.pdf`: కార్డ్ మధ్యలోకి నలిగిపోయి, చుట్టూ భారీ తెల్లటి ఖాళీ మార్జిన్లు వచ్చి, పైకి కిందకి సాగిపోయినట్లు (stretched/compressed) కనిపించింది.
-    2. `PEDDINI LASYA PRIYA_AdmitCard.pdf`: అడ్మిట్ కార్డ్ ఎంత అందంగా, A4 పేజీ మొత్తం నిండుగా, డబుల్ బోర్డర్ మరియు సరైన మార్జిన్లతో ఉందో చూపించారు.
-- **లోతైన విశ్లేషణ & రూట్ కాజ్ (Root Cause Analysis):**
-  1. **కంటైనర్ కొలతల వ్యత్యాసం:** `ProgressCardTemplate.tsx` లో రూట్ కంటైనర్ `w-[794px]` గా ఉండి, `outline: 1.5px solid #f39c12` విత్ `outlineOffset: -8` వాడబడింది. Canvas rendering లో ఈ negative outline offset లోపాలను సృష్టించింది.
-  2. **పేరెంట్ ప్రింట్ కంటైనర్ అన్‌స్ట్రక్చర్డ్ డిస్‌ప్లే:** `JEEProgressCardTab.tsx` మరియు `ProgressCardTab.tsx` లలో `#progress-cards-print-container` పేరెంట్ `zIndex: -9999` మరియు అన్‌లిమిటెడ్ ఫ్లెక్స్ పేరెంట్‌గా ఉండటం వల్ల `toJpeg` కి ఎలిమెంట్ బాహ్య విడ్త్ కరెక్ట్‌గా అందలేదు.
-  3. **A4 రేషియో స్ట్రెచింగ్:** `toJpeg` క్యాప్చర్‌కు ఫిక్స్‌డ్ `width: 794, height: 1123` లేకుండా కేవలం `(0, 0, 210, 297)` కి ఫోర్స్ చేయడం వల్ల, ఎలిమెంట్ ఎత్తు తక్కువగా ఉన్నప్పుడు నిలువుగా సాగిపోయి, చుట్టూ భారీ వైట్ స్పేస్ ఏర్పడింది.
-- **చేసిన శాశ్వత పరిష్కారాలు (100% Fixed & Gold Standard Applied):**
-  1. **`ProgressCardTemplate.tsx` పూర్తి A4 రీఫ్యాక్టరింగ్:**
-     - అడ్మిట్ కార్డ్ లాగానే ఖచ్చితమైన A4 కొలతలు `w-[210mm] min-h-[297mm] h-[297mm] max-h-[297mm]` మరియు `p-6` ప్యాడింగ్ అందించాము.
-     - రాయల్ నేవీ బ్లూ (`#0b1a33`, 3px) మరియు గోల్డ్ (`#f39c12`, 1.5px) డబుల్ బోర్డర్ ఫ్రేమ్ ఏర్పాటు చేశాము.
-     - బ్యాక్‌గ్రౌండ్‌లో స్కూల్ లోగో వాటర్‌మార్క్ (`opacity-[0.035]`) జోడించాము.
-     - హెడర్‌లో జార్జియా సెరిఫ్ టైపోగ్రఫీ, సెంటర్ స్కివ్డ్ `RESULT CARD` బ్యాడ్జ్, కాండిడేట్ వివరాల బాక్స్ (క్లాస్ ర్యాంక్ బ్యాడ్జ్, ఫోటో ఫ్రేమ్), పెర్ఫార్మెన్స్ సమ్మరీ మార్క్స్ టేబుల్, ప్రొగ్రెస్ బార్ గేజ్, పెద్ద స్కోర్ పర్సంటేజ్, టీచర్ మరియు ప్రిన్సిపాల్ సంతకాల ప్లేస్‌మెంట్లను పేజీ మొత్తం సమతుల్యంగా నిండేలా `flex flex-col justify-between` తో డిజైన్ చేశాము.
-  2. **`JEEProgressCardTab.tsx` & `ProgressCardTab.tsx` లలో Admit Card స్థాయి రాక్-సాలిడ్ PDF క్యాప్చర్:**
 ... [truncated for diff preview]

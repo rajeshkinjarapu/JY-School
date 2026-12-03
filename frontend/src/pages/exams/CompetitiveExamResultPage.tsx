@@ -242,16 +242,25 @@ export const CompetitiveExamResultPage = () => {
   const responses = result.responses || [];
   const totalQuestions = exam.questions?.length || responses.length;
   const correctResponses = responses.filter((r: any) => r.isCorrect);
-  const incorrectResponses = responses.filter((r: any) => !r.isCorrect && r.selectedOption && String(r.selectedOption).trim() !== '');
+  const partialResponses = responses.filter((r: any) => !r.isCorrect && r.isPartial);
+  const incorrectResponses = responses.filter((r: any) => !r.isCorrect && !r.isPartial && r.selectedOption && String(r.selectedOption).trim() !== '');
   const correct = correctResponses.length;
+  const partialCount = partialResponses.length;
   const incorrect = incorrectResponses.length;
-  const unattempted = Math.max(0, totalQuestions - (correct + incorrect));
-  const accuracy = (correct + incorrect) > 0 ? Math.round((correct / (correct + incorrect)) * 100) : 0;
+  const unattempted = Math.max(0, totalQuestions - (correct + partialCount + incorrect));
+  const attemptedTotal = correct + partialCount + incorrect;
+  const accuracy = attemptedTotal > 0 ? Math.round(((correct + partialCount * 0.5) / attemptedTotal) * 100) : 0;
   const negPerQ = Number(exam.negativeMarks ?? 0);
   const marksPerQDefault = Number(exam.marksPerQuestion || responses[0]?.question?.marks || 4);
-  const positiveMarksEarned = correctResponses.reduce((sum: number, r: any) => sum + Number(r.question?.marks || marksPerQDefault), 0);
+  const positiveMarksEarned = Number(
+    [...correctResponses, ...partialResponses]
+      .reduce((sum: number, r: any) => sum + (r.marksAwarded !== undefined ? Number(r.marksAwarded) : Number(r.question?.marks || marksPerQDefault)), 0)
+      .toFixed(2)
+  );
   const negativeMarksDeducted = Number((incorrect * negPerQ).toFixed(2));
   const isStaffBlueprintPreview = Boolean(result.previewOnly);
+  const topperComp = result.topperComparison || null;
+  const subjectBreakdown: any[] = Array.isArray(result.subjectBreakdown) ? result.subjectBreakdown : [];
 
   const formatTime = (secs: number) => {
     const safe = Math.max(0, Number(secs) || 0);
@@ -394,6 +403,128 @@ export const CompetitiveExamResultPage = () => {
           </div>
         </div>
 
+        {/* Topper & Cohort Comparison + Subject-Wise Accuracy Breakdown */}
+        {!isStaffBlueprintPreview && (topperComp || subjectBreakdown.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {topperComp && (
+              <div className="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-9 h-9 rounded-xl bg-[#FFF4E5] text-[#D97706] flex items-center justify-center">
+                      <Trophy size={18} />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-black text-slate-900">Rank &amp; Topper Benchmark</h3>
+                      <p className="text-[11px] font-semibold text-slate-500">Cohort of {topperComp.totalParticipants} student(s)</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#EFEAFE] text-[#5B3DF5]">
+                      Rank #{topperComp.rank}
+                    </span>
+                    <p className="text-[11px] font-extrabold text-emerald-600 mt-1">{topperComp.percentile}%ile</p>
+                  </div>
+                </div>
+
+                {(() => {
+                  const maxScale = Math.max(Number(exam.totalMarks || 100), Number(topperComp.topperScore || 1), 1);
+                  const rows = [
+                    { label: 'Your Score', score: topperComp.studentScore, barClass: 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5]', textClass: 'text-[#5B3DF5]' },
+                    { label: 'Class Average', score: topperComp.averageScore, barClass: 'bg-sky-500', textClass: 'text-sky-700' },
+                    { label: 'Topper Score', score: topperComp.topperScore, barClass: 'bg-emerald-500', textClass: 'text-emerald-700' },
+                  ];
+                  return (
+                    <div className="space-y-3">
+                      {rows.map((row) => {
+                        const pct = Math.max(0, Math.min(100, Math.round((Number(row.score || 0) / maxScale) * 100)));
+                        return (
+                          <div key={row.label} className="space-y-1">
+                            <div className="flex justify-between text-xs font-bold">
+                              <span className="text-slate-600">{row.label}</span>
+                              <span className={`font-black tabular-nums ${row.textClass}`}>
+                                {row.score} / {exam.totalMarks || 100}
+                              </span>
+                            </div>
+                            <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                              <div className={`h-full rounded-full ${row.barClass}`} style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span className="text-[10px] font-black uppercase text-slate-400 block">Your Speed</span>
+                    <span className="font-black text-slate-800">{formatTime(topperComp.studentTime)}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                    <span className="text-[10px] font-black uppercase text-emerald-600 block">Topper Speed</span>
+                    <span className="font-black text-emerald-900">{formatTime(topperComp.topperTime)}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {subjectBreakdown.length > 0 && (
+              <div className={`${topperComp ? 'lg:col-span-7' : 'lg:col-span-12'} bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4`}>
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900">Subject &amp; Section Breakdown</h3>
+                    <p className="text-[11px] font-semibold text-slate-500">Accuracy, net marks, and time spent per section</p>
+                  </div>
+                  {partialCount > 0 && (
+                    <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                      {partialCount} Partial Credit
+                    </span>
+                  )}
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-50 text-slate-500 text-[10px] font-black uppercase tracking-wider border-b border-slate-200">
+                        <th className="py-2.5 px-3 rounded-tl-lg">Subject / Section</th>
+                        <th className="py-2.5 px-3 text-center">Qs</th>
+                        <th className="py-2.5 px-3 text-center text-emerald-700">Correct</th>
+                        <th className="py-2.5 px-3 text-center text-rose-600">Wrong</th>
+                        <th className="py-2.5 px-3 text-center text-slate-500">Skip</th>
+                        <th className="py-2.5 px-3 text-center">Accuracy</th>
+                        <th className="py-2.5 px-3 text-center">Marks</th>
+                        <th className="py-2.5 px-3 text-right rounded-tr-lg">Time</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-semibold">
+                      {subjectBreakdown.map((sec: any) => (
+                        <tr key={sec.subject} className="hover:bg-slate-50/70">
+                          <td className="py-2.5 px-3 font-black text-slate-900">{sec.subject}</td>
+                          <td className="py-2.5 px-3 text-center text-slate-600">{sec.total}</td>
+                          <td className="py-2.5 px-3 text-center font-black text-emerald-600">
+                            {sec.correct}{sec.partial > 0 ? <span className="text-amber-600 text-[10px]"> (+{sec.partial}P)</span> : ''}
+                          </td>
+                          <td className="py-2.5 px-3 text-center font-black text-rose-600">{sec.incorrect}</td>
+                          <td className="py-2.5 px-3 text-center text-slate-500">{sec.unattempted}</td>
+                          <td className="py-2.5 px-3 text-center">
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-black ${
+                              sec.accuracyPct >= 75 ? 'bg-emerald-50 text-emerald-700' : sec.accuracyPct >= 45 ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700'
+                            }`}>
+                              {sec.accuracyPct}%
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 text-center font-black text-indigo-700 tabular-nums">{sec.marksEarned}</td>
+                          <td className="py-2.5 px-3 text-right text-slate-600 tabular-nums">{formatTime(sec.timeSpentSeconds)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Detailed Question Analysis */}
         <div className="bg-white rounded-2xl p-5 sm:p-7 shadow-[0_2px_10px_rgba(15,23,42,0.03)] border border-slate-200/80 space-y-5">
           <div className="flex justify-between items-center pb-4 border-b border-slate-100">
@@ -408,8 +539,10 @@ export const CompetitiveExamResultPage = () => {
           <div className="space-y-4">
             {responses.map((r: any, idx: number) => {
               const isCorrect = r.isCorrect;
+              const isPartial = Boolean(r.isPartial);
               const notAttempted = !r.selectedOption || String(r.selectedOption).trim() === '';
               const qMarks = Number(r.question?.marks || marksPerQDefault);
+              const awardedMarks = r.marksAwarded !== undefined ? Number(r.marksAwarded) : (isCorrect ? qMarks : notAttempted ? 0 : -negPerQ);
 
               let borderBg = "border-slate-200 bg-slate-50/70";
               let statusBadge = (
@@ -422,14 +555,21 @@ export const CompetitiveExamResultPage = () => {
                 borderBg = "border-[#86EFAC] bg-[#F2FCF5]";
                 statusBadge = (
                   <span className="px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[10px] font-black uppercase flex items-center gap-1">
-                    <Check size={11} /> Correct (+{qMarks})
+                    <Check size={11} /> Correct (+{awardedMarks})
+                  </span>
+                );
+              } else if (isPartial) {
+                borderBg = "border-[#FCD34D] bg-[#FFFBEB]";
+                statusBadge = (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-black uppercase flex items-center gap-1">
+                    Partial (+{awardedMarks})
                   </span>
                 );
               } else if (!notAttempted) {
                 borderBg = "border-[#FDA4AF] bg-[#FFF5F7]";
                 statusBadge = (
                   <span className="px-2.5 py-0.5 rounded-full bg-[#FFE4E6] text-[#BE123C] text-[10px] font-black uppercase">
-                    Incorrect ({negPerQ > 0 ? `-${negPerQ}` : '0'})
+                    Incorrect ({awardedMarks})
                   </span>
                 );
               }
