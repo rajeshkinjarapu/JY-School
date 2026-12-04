@@ -86,14 +86,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       { to: '/university-demo', label: 'University View', icon: School },
     ];
     if (role === 'STUDENT') return [...base,
-      { to: '/exams',     label: 'My Grades',     icon: ClipboardList },
-      { to: '/competitive-exams', label: 'Online Exam Module', icon: PenTool },
-      { to: '/attendance',label: 'Attendance',    icon: CalendarCheck },
-      { to: '/timetable', label: 'Timetable',     icon: Calendar      },
-      { to: '/homework',  label: 'Homework',      icon: BookOpen      },
-      { to: '/finance',   label: 'My Fees',       icon: CreditCard    },
-      { to: '/announcements', label: 'Announcements', icon: Megaphone },
-      { to: '/messages',  label: 'Messages',      icon: MessageSquare },
+      { to: '/attendance',        label: 'Attendance',     icon: CalendarCheck },
+      { to: '/homework',          label: 'Homework',       icon: BookOpen },
+      { to: '/timetable',         label: 'Timetable',      icon: Calendar },
+      { to: '/competitive-exams', label: 'Class Tests',    icon: PenTool },
+      { to: '/exams',             label: 'Results',        icon: ClipboardList },
+      { to: '/announcements',     label: 'Circulars',      icon: Megaphone },
+      { to: '/leave',             label: 'Leave Request',  icon: UserCheck },
+      { to: '/leave/gate-pass',   label: 'Gatepass',       icon: MapPin },
+      { to: '/messages',          label: 'Messages',       icon: MessageSquare },
     ];
 
     const items: any[] = [...base];
@@ -101,8 +102,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     if (canAccessModule('students')) {
       if (role === 'TEACHER') {
         items.push(
+          { to: '/teachers/classes', label: 'My Classes', icon: School },
+          { to: '/teachers/students', label: 'Students', icon: Users },
           { to: '/admissions/register', label: 'Admissions', icon: UserPlus },
-          { to: '/students', label: 'Total Students', icon: Users },
           { to: '/students/birthdays', label: 'Birthdays', icon: Cake },
           { to: '/address-collection/teacher', label: 'Address Data', icon: Users },
         );
@@ -252,14 +254,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
               }}
               className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-bold transition-all duration-200 cursor-pointer select-none group border ${
                 isActive
-                  ? 'bg-white text-[#0B1F54] border-white shadow-[0_8px_20px_-4px_rgba(4,12,40,0.5)]'
+                  ? (role === 'STUDENT' || role === 'TEACHER'
+                      ? 'bg-[#0EA5E9] text-white border-[#38BDF8]/60 shadow-[0_6px_18px_rgba(14,165,233,0.42)]'
+                      : 'bg-white text-[#0B1F54] border-white shadow-[0_8px_20px_-4px_rgba(4,12,40,0.5)]')
                   : 'bg-transparent border-transparent text-blue-100/90 hover:text-white hover:bg-white/10 hover:border-white/15'
               }`}
             >
               <span
                 className={`flex items-center justify-center w-7 h-7 rounded-lg shrink-0 transition-transform duration-200 group-hover:scale-105 ${
                   isActive
-                    ? 'bg-[#E8F0FF] text-[#143D99]'
+                    ? (role === 'STUDENT' || role === 'TEACHER'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[#E8F0FF] text-[#143D99]')
                     : 'bg-white/12 text-blue-100 group-hover:bg-white/20 group-hover:text-white'
                 }`}
               >
@@ -269,7 +275,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                 {label}
               </span>
               {isActive && (
-                <span className="w-1 h-3.5 rounded-full bg-[#143D99] shrink-0" />
+                <span className={`w-1 h-3.5 rounded-full shrink-0 ${role === 'STUDENT' || role === 'TEACHER' ? 'bg-white' : 'bg-[#143D99]'}`} />
               )}
             </NavLink>
           );

@@ -7,8 +7,11 @@ import { Avatar } from '../../components/UI/Avatar';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { AccountantDashboard } from './AccountantDashboard';
-import { StudentMobileDashboard } from './StudentMobileDashboard';
 import { TransportDashboard } from '../transport/TransportDashboard';
+import {
+  StudentExecutiveDashboard,
+  TeacherExecutiveDashboard,
+} from '../../components/Dashboard/RoleDashboardViews';
 import { useQuery } from '@tanstack/react-query';
 import {
   Users, GraduationCap, School, Wallet, CalendarDays, CalendarCheck,
@@ -82,22 +85,16 @@ export const DashboardPage: React.FC = () => {
   if (!data)
     return <p className="text-center py-12 text-gray-400">Failed to load. Please refresh.</p>;
 
-  // Student on mobile → WhatsApp-style mobile dashboard
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
-  if (user?.role === 'STUDENT' && isMobile) {
-    return <StudentMobileDashboard data={data} />;
-  }
-
   return (
-    <div className={`space-y-4 sm:space-y-5 p-3 sm:p-5 lg:p-6 bg-[#EEF2F8] min-h-screen animate-fade-in-up pb-10 ${(user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN') ? 'dashboard-page-shell' : ''}`}>
+    <div className={`space-y-4 sm:space-y-5 p-3 sm:p-5 lg:p-6 bg-[#F4F7FC] min-h-screen animate-fade-in-up pb-10 ${(user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN') ? 'dashboard-page-shell' : ''}`}>
       {(user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN') ? (
         <AdminView data={data} user={user} />
+      ) : user?.role === 'TEACHER' ? (
+        <TeacherExecutiveDashboard data={data} user={user} />
+      ) : user?.role === 'STUDENT' ? (
+        <StudentExecutiveDashboard data={data} user={user} />
       ) : (
-        <>
-          <WelcomeBanner name={user?.name || ''} role={user?.role || ''} photoUrl={data?.teacherProfile?.photoUrl || data?.studentProfile?.photoUrl || user?.photoUrl} />
-          {user?.role === 'TEACHER' && <TeacherView data={data} />}
-          {user?.role === 'STUDENT' && <StudentView data={data} />}
-        </>
+        <WelcomeBanner name={user?.name || ''} role={user?.role || ''} photoUrl={user?.photoUrl} />
       )}
     </div>
   );

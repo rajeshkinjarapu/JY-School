@@ -1,5 +1,14 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Student & Teacher Login Dashboards WebView Redesign (Reference Mockups 1:1 — December 04, 2026)
+- **యూజర్ అభ్యర్థన & రిఫరెన్స్ ఇమేజ్‌లు (`media_1796398519141_eb7165bd.jpg`, `media_1796398573128_e90a7c59.jpg`):** Student Login Dashboard మరియు Teacher Login Dashboard వెబ్‌వ్యూలో అచ్చం రిఫరెన్స్ ఇమేజ్‌లలో ఉన్న విధంగానే ఉండేలా మార్చమన్నారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Executive Student & Teacher Dashboard Components ([RoleDashboardViews.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Dashboard/RoleDashboardViews.tsx), [DashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/dashboard/DashboardPage.tsx)):**
+     - **`CampusHeroBanner`:** రాయల్ నేవీ బ్లూ గ్రేడియంట్ + గోల్డ్ కర్వ్డ్ రిబ్బన్ + ప్రకాశవంతమైన స్కూల్ బిల్డింగ్ ఆర్కిటెక్చరల్ క్యాంపస్ ఇలస్ట్రేషన్, వైట్ రింగ్ వృత్తాకార ప్రొఫైల్ ఫోటో మరియు లైవ్ Student/Teacher వివరాలు (`Class`, `Section`, `Student ID` / `Teacher ID`, `Subject`).
+     - **`StudentExecutiveDashboard`:** 4 పాస్టెల్ KPI కార్డులు (`Attendance %`, `Homework Pending`, `Fees ₹ Pending / Paid`, `Last Exam %`) మరియు 5×2 తక్షణ షార్ట్‌కట్ టైల్స్ (`Timetable`, `Syllabus`, `Study Material`, `Class Test`, `Results`, `Progress Card`, `Gatepass`, `Apply Leave`, `Message to Teacher`, `PTM & Notices`), క్రింద Today's Classes + Admit Cards/Notices.
+     - **`TeacherExecutiveDashboard`:** 4 పాస్టెల్ KPI కార్డులు (`My Students`, `Assigned Classes`, `Today's Classes`, `Attendance (Today)`), ఎడమవైపు 3×3 యాక్షన్ గ్రిడ్ (`Mark Attendance`, `Add Homework`, `Upload Material`, `Syllabus`, `Class Test`, `Marks Entry`, `Timetable`, `Leave Request`, `My Students`), కుడివైపు లైవ్ **`Today's Timetable`** మరియు **`Recent Notices`** కార్డులు (`Marks Entry` ఎగ్జామ్/క్లాస్ మోడల్‌తో సహా).
+  2. **White Top Executive Header & Sky-Blue Active Pill Sidebar ([Header.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Header.tsx), [Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx)):** Student & Teacher లకు క్లీన్ వైట్ టాప్ బార్ (`Student Dashboard` / `Teacher Dashboard` పిల్, నోటిఫికేషన్ బెల్, Teacher ప్రొఫైల్/Student లాగౌట్) మరియు రాయల్ నేవీ సైడ్‌బార్‌లో స్కై-బ్లూ యాక్టివ్ పిల్లో (`#0EA5E9`) అమర్చాము.
+
 ## చివరి సంభాషణ - Header Login Button, Premium Card Dropdowns, Dedicated Pages & Staff Directory (December 04, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796398171844_66ad0a3c.jpg`):** టాప్ హెడర్‌లో `Login` బటన్ ఇవ్వమని, హెడర్ డ్రాప్‌డౌన్ మెనూలు మరింత అందమైన ఆధునిక రూపంలో ఉండాలని, డ్రాప్‌డౌన్‌లోని ప్రతి ఒక్క ఐటమ్‌కు ప్రత్యేక డెడికేటెడ్ పేజీ ఉండాలని, మరియు పూర్తి **Staff List / Faculty Directory** జోడించాలని కోరారు.
 - **చేసిన పూర్తి మార్పులు:**

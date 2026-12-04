@@ -254,6 +254,119 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick, title, forceShow, h
     }
   };
 
+  const isRoleExecutiveHeader = user?.role === 'STUDENT' || user?.role === 'TEACHER';
+
+  if (isRoleExecutiveHeader) {
+    return (
+      <header className="print:hidden sticky top-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 bg-white border-b border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.04)] text-slate-800">
+        {/* Left: Hamburger Toggle + School Brand + Dashboard Pill */}
+        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+          {!hideMenuButton && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+                  window.dispatchEvent(new CustomEvent('toggleDesktopSidebar'));
+                } else {
+                  onMenuClick?.();
+                  window.dispatchEvent(new CustomEvent('toggleSidebar'));
+                }
+              }}
+              className="p-2 rounded-xl text-slate-700 hover:text-[#0C2E7A] hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+              aria-label="Toggle Menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          )}
+
+          {showBackButton && (
+            <button
+              type="button"
+              onClick={handleBack}
+              className="p-1.5 sm:p-2 rounded-xl text-slate-700 hover:text-[#0C2E7A] border border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
+              title="Go Back"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
+
+          <span className="text-sm sm:text-lg font-black text-[#0B1F54] tracking-tight truncate">
+            JY Educational Institution
+          </span>
+
+          <span className="hidden sm:inline-flex items-center px-3.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 text-xs font-extrabold shrink-0">
+            {user?.role === 'STUDENT' ? 'Student Dashboard' : 'Teacher Dashboard'}
+          </span>
+        </div>
+
+        {/* Right: Notification Bell + Academic Year + Teacher Profile / Student Logout */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0 relative">
+          <div className="hidden md:block">
+            <AcademicYearSelector variant="light" />
+          </div>
+          <NotificationBell variant="light" />
+
+          {user?.role === 'TEACHER' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setProfileOpen(!profileOpen)}
+                className="inline-flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
+              >
+                <div className="w-7 h-7 rounded-full border border-slate-300 overflow-hidden bg-blue-50 flex items-center justify-center shrink-0">
+                  {getPhotoUrl(user?.photoUrl) ? (
+                    <img src={getPhotoUrl(user?.photoUrl)} alt="Profile" className="w-full h-full object-cover" />
+                  ) : (
+                    <User className="w-4 h-4 text-[#0C2E7A]" />
+                  )}
+                </div>
+                <span className="hidden sm:inline text-xs font-extrabold text-slate-700">Teacher</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+              </button>
+
+              {profileOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
+                  <div className="absolute top-11 right-0 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50">
+                    <Link
+                      to="/profile"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
+                    >
+                      <User className="w-4 h-4 text-slate-400" />
+                      Profile Update
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        logout();
+                      }}
+                      className="w-full flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Logout
+                    </button>
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={logout}
+              title="Logout"
+              className="p-2 rounded-xl text-slate-700 hover:text-rose-600 hover:bg-rose-50 border border-slate-200/80 transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+          )}
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header className="print:hidden sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 bg-gradient-to-r from-[#0E2666] via-[#13338A] to-[#0E2666] border-b border-blue-900/60 shadow-md text-white">
       {/* Left: Hamburger Menu + Back Button + Page Title */}
