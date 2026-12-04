@@ -30,21 +30,28 @@
     </script>
     <script>
         (function () {
+            function syncHeaderHeight() {
+                var header = document.getElementById('site-header');
+                if (header) {
+                    document.documentElement.style.setProperty('--site-header-h', header.offsetHeight + 'px');
+                }
+            }
             function adjustWebsiteViewport() {
                 var root = document.documentElement;
                 if (window.innerWidth >= 1024) {
-                    var wScale = window.innerWidth / 1536;
-                    var hScale = window.innerHeight / 800;
+                    // Calibrated to crisp 1180x625 visual density so 100% zoom matches bold executive framing across all monitors
+                    var wScale = window.innerWidth / 1180;
+                    var hScale = window.innerHeight / 625;
                     var scale = Math.min(wScale, hScale);
-                    if (scale < 0.72) scale = 0.72;
-                    if (scale > 1.24) scale = 1.24;
+                    if (scale < 0.88) scale = 0.88;
+                    if (scale > 1.52) scale = 1.52;
                     root.style.fontSize = (16 * scale) + 'px';
                 } else {
                     root.style.fontSize = '';
                 }
-                var header = document.getElementById('site-header');
-                if (header) {
-                    root.style.setProperty('--site-header-h', header.offsetHeight + 'px');
+                syncHeaderHeight();
+                if (typeof requestAnimationFrame === 'function') {
+                    requestAnimationFrame(syncHeaderHeight);
                 }
             }
             window.addEventListener('resize', adjustWebsiteViewport);
@@ -331,7 +338,7 @@
                 <div class="hidden lg:flex items-center gap-5 xl:gap-8">
                     <div class="h-11 w-px bg-slate-200"></div>
 
-                    <div class="relative flex items-center justify-center w-[124px] h-[54px] select-none" title="Established 2010">
+                    <div class="relative flex items-center justify-center w-[7.8rem] h-[3.4rem] select-none" title="Established 2010">
                         <svg viewBox="0 0 130 62" class="w-full h-full" aria-hidden="true">
                             <defs>
                                 <linearGradient id="goldLaurelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -368,13 +375,13 @@
 
                     <!-- Center-Right: IIT-JEE / NEET Foundation Badge -->
                     <div class="text-center leading-tight px-1">
-                        <div class="text-[#0F2A6B] text-xl leading-none mb-0.5">
+                        <div class="text-[#0F2A6B] text-[1.2rem] leading-none mb-0.5">
                             <i class="fa-solid fa-graduation-cap"></i>
                         </div>
-                        <div class="text-[13px] font-extrabold text-[#0F2A6B] tracking-tight font-display">
+                        <div class="text-[0.82rem] font-extrabold text-[#0F2A6B] tracking-tight font-display">
                             IIT-JEE / NEET
                         </div>
-                        <div class="text-[11.5px] font-bold text-[#1E3A8A]">
+                        <div class="text-[0.72rem] font-bold text-[#1E3A8A]">
                             Foundation – Olympiads
                         </div>
                     </div>
@@ -387,22 +394,22 @@
                     <!-- Social Media Icons (Desktop / Tablet) -->
                     <div class="hidden md:flex items-center gap-2">
                         <a id="social-youtube-header" href="#hero-page-3" aria-label="YouTube"
-                           class="w-9 h-7 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
-                            <i class="fa-brands fa-youtube text-sm"></i>
+                           class="w-[2.25rem] h-[1.75rem] rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                            <i class="fa-brands fa-youtube text-[0.9rem]"></i>
                         </a>
                         <a id="social-facebook-header" href="#hero-page-3" aria-label="Facebook"
                            class="w-8 h-8 rounded-full bg-[#1877F2] hover:bg-[#145DBB] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
-                            <i class="fa-brands fa-facebook-f text-sm"></i>
+                            <i class="fa-brands fa-facebook-f text-[0.9rem]"></i>
                         </a>
                         <a id="social-instagram-header" href="#hero-page-3" aria-label="Instagram"
                            class="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
-                            <i class="fa-brands fa-instagram text-sm"></i>
+                            <i class="fa-brands fa-instagram text-[0.95rem]"></i>
                         </a>
                     </div>
 
                     <!-- Apply Now Golden Yellow Pill Button -->
                     <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
-                       class="inline-flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] hover:from-[#FACC15] hover:to-[#EAB308] text-[#0F172A] text-xs sm:text-sm font-extrabold shadow-sm border border-[#EAB308]/60 transition hover:-translate-y-0.5">
+                       class="inline-flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] hover:from-[#FACC15] hover:to-[#EAB308] text-[#0F172A] text-xs sm:text-[0.9rem] font-extrabold shadow-sm border border-[#EAB308]/60 transition hover:-translate-y-0.5">
                         <i class="fa-regular fa-pen-to-square text-sm sm:text-base"></i>
                         <span>Apply Now</span>
                     </a>
@@ -418,7 +425,7 @@
 
         <!-- ROW 2: ROYAL BLUE PRIMARY NAVIGATION BAR (Exact 8-Item Bar with Active Yellow Home Pill) -->
         <nav class="hidden lg:block bg-gradient-to-b from-[#0E368B] to-[#082463] border-t border-[#1D4ED8]/30">
-            <div class="screen-fit h-[46px] flex items-center justify-between gap-1 text-[13px] font-bold">
+            <div class="screen-fit h-[2.95rem] flex items-center justify-between gap-1 text-[0.84rem] font-bold">
 
                 <!-- 1. Home (Golden Yellow Pill when Active on /home) -->
                 <div class="nav-item">
@@ -647,8 +654,8 @@
 
         <!-- ── ABOVE-THE-FOLD FIRST MONITOR VIEW (Exact 100dvh Fit on All Desktop/Laptop Screens) ── -->
         <section id="hero-page-1" class="relative bg-[#F8FAFC]">
-            <div id="above-the-fold" class="lg:h-[calc(100dvh-var(--site-header-h,6.85rem))] lg:min-h-[500px] flex flex-col justify-between bg-[#F8FAFC]">
-            <div class="hero-banner-shell flex-1 min-h-[360px] sm:min-h-[410px] lg:min-h-0 flex items-center">
+            <div id="above-the-fold" class="lg:h-[calc(100dvh-var(--site-header-h,7.2rem))] lg:min-h-0 flex flex-col justify-between bg-[#F8FAFC]">
+            <div class="hero-banner-shell flex-1 min-h-[340px] sm:min-h-[390px] lg:min-h-0 flex items-center">
 
                 <!-- Full-Bleed Campus + Students Background Photograph (Framed cleanly on Building Signage + Smiling Students) -->
                 <img id="hero-image"
@@ -785,7 +792,7 @@
                 </div>
 
                 <!-- 3 Centered Slide Indicator Dots -->
-                <div class="absolute bottom-8 sm:bottom-11 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5">
+                <div class="absolute bottom-[1.75rem] sm:bottom-[2.45rem] left-1/2 -translate-x-1/2 z-20 flex items-center gap-[0.6rem]">
                     <button type="button" id="slide-dot-1" onclick="switchHeroSlide(1)" aria-label="Slide 1"
                             class="w-3.5 h-3.5 rounded-full bg-[#FACC15] ring-2 ring-white/55 shadow transition cursor-pointer"></button>
                     <button type="button" id="slide-dot-2" onclick="switchHeroSlide(2)" aria-label="Slide 2"
@@ -796,7 +803,7 @@
 
                 <!-- Smooth Curved White Bottom Edge with Gold Accent Border (Exact Mockup Arch) -->
                 <svg viewBox="0 0 1440 72" preserveAspectRatio="none" aria-hidden="true"
-                     class="absolute bottom-0 left-0 right-0 w-full h-[36px] sm:h-[52px] z-10 pointer-events-none">
+                     class="absolute bottom-0 left-0 right-0 w-full h-[2.1rem] sm:h-[2.9rem] z-10 pointer-events-none">
                     <!-- White lower curve filling cleanly into light background below -->
                     <path d="M0,12 Q720,70 1440,12 L1440,72 L0,72 Z" fill="#F8FAFC"/>
                     <!-- Crisp Golden Accent Strip tracing the arch -->
@@ -805,7 +812,7 @@
             </div>
 
             <!-- ── ROW 4: FLOATING 6-CARD SHORTCUT DOCK (Pinned cleanly inside 100dvh fold) ── -->
-            <div class="screen-fit shrink-0 relative z-20 -mt-5 sm:-mt-7 pb-3.5 sm:pb-4">
+            <div class="screen-fit shrink-0 relative z-20 -mt-[1.15rem] sm:-mt-[1.6rem] pb-[0.8rem] sm:pb-[0.95rem]">
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
 
                     <!-- 1. Our Vision -->

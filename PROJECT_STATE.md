@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Public Website 100% View Calibrated to 150% Executive Proportions (December 04, 2026)
+- **యూజర్ అభ్యర్థన & కంపారిజన్ ఇమేజ్‌లు (`media_1796397761843_231c2f2a.jpg` vs `media_1796397776637_8b4ba32c.jpg`):** 150% జూమ్ (Image 2) చాలా ప్రీమియంగా ఉందని, కాబట్టి 100% నార్మల్ బ్రౌజర్ వ్యూ లోనే అచ్చం Image 2 లాంటి డెన్సిటీ & ప్రపోర్షన్లతో మొత్తం స్క్రీన్‌కు ఫిట్ అయ్యేలా చేయమన్నారు.
+- **చేసిన ఖచ్చితమైన మార్పులు ([website/index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/index.html)):**
+  1. **Calibrated `1180×625` Design Baseline (`adjustWebsiteViewport`):** పాత `1536×800` స్కేలింగ్‌ను `1180×625` (`0.88x`–`1.52x`) కి క్యాలిబ్రేట్ చేసి, `requestAnimationFrame` తో `--site-header-h` ను రీఫ్లో తర్వాత ఖచ్చితంగా లెక్కించాము.
+  2. **Pure `rem` Unified Header, Navbar & Hero Typography:** హెడర్‌లోని `Est. 2010`, `IIT-JEE / NEET`, సోషల్ ఐకాన్లు, `Apply Now`, Royal Blue నావ్‌బార్ (`h-[2.95rem]`), హీరో హెడ్‌లైన్స్ & కర్వ్డ్ డాట్స్/SVG ఆర్చ్ లో ఉన్న హార్డ్‌కోడెడ్ `px` క్లాసులన్నీ `rem` లోకి మార్చి 100% జూమ్‌లోనే Image 2 బోల్డ్ ప్రపోర్షన్లు వచ్చేలా చేశాము.
+  3. **`lg:min-h-0` Exact Fold:** `#above-the-fold` పై `lg:min-h-0` ఇవ్వడంతో ఏ స్క్రీన్ హైట్ లోనూ 6 షార్ట్‌కట్ కార్డులు టాస్క్‌బార్ క్రిందికి వెళ్లకుండా 100dvh అంచునే అమరుతాయి.
+
 ## చివరి సంభాషణ - Public Website 100dvh Full-Monitor Fit & Hero Student Framing Fix (December 04, 2026)
 - **యూజర్ అభ్యర్థన & లైవ్ స్క్రీన్‌షాట్ (`media_1796396888541_d03eb2ba.jpg`):** చిన్న స్క్రీన్ అయినా లేదా పెద్ద మానిటర్ అయినా సరే, ప్రక్కన ఖాళీలు లేకుండా మొత్తం స్క్రీన్‌కు అచ్చం రిఫరెన్స్ ఇమేజ్ (`media_1796396909447_aac99153.jpg`) లాగా ఖచ్చితంగా ఫిట్ అయ్యేలా రీడిజైన్ చేయమన్నారు.
 - **చేసిన పూర్తి మార్పులు ([website/index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/index.html), [website/pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/pages.js)):**
