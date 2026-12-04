@@ -1297,7 +1297,7 @@ const PAGE_TEMPLATES = {
                         </div>
                     </aside>
 
-                    <!-- Right Content: Total Count + Search Bar + 6x2 (12 Per Page) Staff Grid -->
+                    <!-- Right Content: Total Count + Search Bar + 6-Column Full-Photo Staff Grid -->
                     <div class="space-y-2.5 min-w-0">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5 flex-wrap">
@@ -1305,7 +1305,6 @@ const PAGE_TEMPLATES = {
                                 <span id="faculty-total-count" class="inline-flex items-center justify-center min-w-[2.1rem] px-2.5 py-0.5 rounded-full bg-[#0B245B] text-white text-xs font-black tabular-nums shadow-xs">
                                     0
                                 </span>
-                                <span id="staff-showing-label" class="text-[11px] font-bold text-slate-500"></span>
                             </div>
 
                             <div class="relative w-full sm:w-72 md:w-80 bg-white border border-slate-200/90 rounded-full shadow-xs focus-within:border-[#0B245B] focus-within:ring-2 focus-within:ring-[#0B245B]/10 transition">
@@ -1316,7 +1315,6 @@ const PAGE_TEMPLATES = {
                         </div>
 
                         <div id="page-faculty-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5"></div>
-                        <div id="staff-pagination" class="flex flex-wrap items-center justify-between gap-2 pt-1"></div>
                     </div>
                 </div>
             </div>

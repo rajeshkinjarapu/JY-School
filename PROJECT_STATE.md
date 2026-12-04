@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website WhatsApp Button & Pagination Removal + Full Uncropped Staff Photos (December 04, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796402351123_fcdd3784.jpg`):** ఫ్లోటింగ్ WhatsApp బటన్ మరియు క్రింద ఉన్న `1, 2, 3` పేజినేషన్ తీసివేసి, పేజీ ఓపెన్ చేయగానే **12 మంది సిబ్బంది (6×2)** కట్ కాని **పూర్తి ఫోటోలతో** స్పష్టంగా కనిపించేలా చేయమన్నారు.
+- **చేసిన మార్పులు:**
+  1. [website/index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/index.html#L1405-L1420): ఫ్లోటింగ్ WhatsApp బటన్ (`#whatsapp-float`) పూర్తిగా తొలగించాము.
+  2. [website/pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/pages.js#L1300-L1322) & [website/cms.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/cms.js#L926-L1018): క్రింది `1, 2, 3` పేజినేషన్ బార్ తొలగించాము; `h-[154px]` + `object-contain object-center` తో ప్రతీ ఫోటో 100% పూర్తిగా కనిపించేలా చేసి, మొదటి వ్యూ లో **6×2 = 12 మంది** పర్ఫెక్ట్‌గా సరిపోయేలా తీర్చిదిద్దాము.
+
 ## చివరి సంభాషణ - Website Compact Header Height & Proportional Scaling (December 04, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796401969532_0eddfd8c.png`):** పబ్లిక్ వెబ్‌సైట్ టాప్ హెడర్ ఎత్తును 2-3 పాయింట్లు తగ్గించి, అందులోని లోగో, టెక్స్ట్ & బటన్ల సైజులను కూడా దానికి తగ్గట్టుగా అందంగా మార్చమన్నారు.
 - **చేసిన మార్పులు ([website/index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/index.html#L409-L530)):** టాప్ ఐడెంటిటీ బార్ (`py-1 sm:py-1.5`), స్కూల్ లోగో (`3.05rem`), `SRI VENKATESWARA JY SCHOOL` టైపోగ్రఫీ (`1.35rem`), `Est. 2010` లాurel బ్యాడ్జ్ (`6.5rem × 2.75rem`), `IIT-JEE / NEET`, సోషల్ ఐకాన్లు, `Apply Now` / `Login` బటన్లు, మరియు బ్లూ నావ్‌బార్ (`h-[2.5rem]`, `text-[0.78rem]`) లను దామాషాగా స్కేల్ తగ్గించి మరింత కాంపాక్ట్‌గా తీర్చిదిద్దాము.
