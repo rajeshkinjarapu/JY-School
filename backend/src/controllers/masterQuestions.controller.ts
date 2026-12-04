@@ -448,11 +448,50 @@ Return ONLY a valid JSON array. Each object must have: "questionText", "options"
 export const deleteMasterQuestion = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    await prisma.masterQuestion.delete({ where: { id } });
+    await prisma.$transaction([
+      prisma.competitiveExamQuestion.updateMany({
+        where: { masterQuestionId: id },
+        data: { masterQuestionId: null },
+      }),
+      prisma.masterQuestion.delete({ where: { id } }),
+    ]);
     res.json({ success: true, message: 'Question deleted successfully' });
   } catch (error) {
     console.error(error);
     res.status(500).json({ success: false, message: 'Failed to delete question' });
+  }
+};
+
+export const bulkDeleteMasterQuestions = async (req: Request, res: Response) => {
+  try {
+    await ensureMasterQuestionSchema();
+    const rawIds = Array.isArray(req.body?.ids) ? req.body.ids : [];
+    const cleanIds: string[] = Array.from(
+      new Set(rawIds.map((x: unknown) => String(x ?? '').trim()).filter(Boolean))
+    );
+
+    if (cleanIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'Select at least one question to delete' });
+    }
+
+    const [, deleteResult] = await prisma.$transaction([
+      prisma.competitiveExamQuestion.updateMany({
+        where: { masterQuestionId: { in: cleanIds } },
+        data: { masterQuestionId: null },
+      }),
+      prisma.masterQuestion.deleteMany({
+        where: { id: { in: cleanIds } },
+      }),
+    ]);
+
+    res.json({
+      success: true,
+      deletedCount: deleteResult.count,
+      message: `Deleted ${deleteResult.count} question${deleteResult.count === 1 ? '' : 's'} successfully`,
+    });
+  } catch (error: any) {
+    console.error('bulkDeleteMasterQuestions error:', error);
+    res.status(500).json({ success: false, message: error?.message || 'Failed to delete selected questions' });
   }
 };
 

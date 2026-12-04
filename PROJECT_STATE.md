@@ -1,5 +1,20 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Master Question Bank: Single & Bulk Multi-Select Delete సదుపాయం (December 04, 2026)
+- **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్ (`media_1796393375085_b97f63bb.jpg`):** `Master Question Bank` (`/competitive-exams/question-bank`) లో వ్యక్తిగత ప్రశ్నలను స్పష్టంగా Delete చేసే ఆప్షన్, అలాగే `Select All` / చెక్‌బాక్స్‌లతో పలు ప్రశ్నలను ఎంచుకుని ఒకేసారి Bulk Delete చేసే ఆప్షన్ ఇవ్వమని కోరారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Backend Bulk Delete API ([masterQuestions.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/masterQuestions.controller.ts#L448-L497), [masterQuestions.routes.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/masterQuestions.routes.ts#L28-L36)):**
+     - `POST /api/master-questions/bulk-delete` (`bulkDeleteMasterQuestions`) ను `prisma.$transaction` ద్వారా జోడించాము (`CompetitiveExamQuestion.masterQuestionId` ను `null` గా అన్‌లింక్ చేసి ఆ తర్వాత selected questions ను `deleteMany` చేస్తుంది; ఏవైనా existing exams లోని ప్రశ్న కాపీలు సురక్షితంగా ఉంటాయి).
+     - `deleteMasterQuestion` ను కూడా సురక్షిత `$transaction` అన్‌లింకింగ్‌తో అప్‌డేట్ చేశాము.
+  2. **Frontend Single & Bulk Delete UI ([MasterQuestionBankWorkspace.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx)):**
+     - Card View మరియు Compact View లోని ప్రతి ప్రశ్నకు స్పష్టమైన **Light-Theme `Delete` బటన్** (`bg-rose-50`, `text-rose-600`) అమర్చాము.
+     - Top List Action Bar లో (`Select All (N)` ప్రక్కన) మరియు Bottom Sticky Floating Selection Bar లో (ప్రశ్నలు select చేసిన వెంటనే) **`Delete Selected (N)`** & `Clear Selection` బటన్లను జోడించాము.
+     - బ్రౌజర్ `window.confirm` కు బదులుగా ప్రొఫెషనల్ **Light-Theme Delete Confirmation Modal** (`deleteConfirmState`, loading state & count preview తో) నిర్మించాము (`MCQPaperGeneratorPage.tsx` `printPaper` మరియు Saved Papers API 100% సురక్షితం).
+
+## చివరి సంభాషణ - Git Updates Pull (`50f5e5db..c8ff2234` HR Payroll Updates) & `PROJECT_STATE.md` Conflict పరిష్కారం (December 04, 2026)
+- **యూజర్ అభ్యర్థన:** `git pull --rebase --autostash origin main` ద్వారా HR & Staff Payroll అప్‌డేట్స్ (`salary.controller.ts`, `salary.ts`, `PayrollModals.tsx`, `SalaryPage.tsx`) లోకల్ PC లోకి డౌన్‌లోడ్ అయ్యాయి; కేవలం `PROJECT_STATE.md` వద్ద autostash కన్ఫ్లిక్ట్ వచ్చింది.
+- **పరిష్కారం:** [PROJECT_STATE.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/PROJECT_STATE.md) లోని అన్ని conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) తొలగించి అప్‌స్ట్రీమ్ & లోకల్ చరిత్రను శుభ్రంగా సింక్ చేశాము.
+
 ## చివరి సంభాషణ - HR & Staff Payroll Build Fix (`TS2740` & Vite 8 `MISSING_EXPORT` Type-Only Imports) (December 04, 2026)
 - **VPS బిల్డ్ లాగ్ లో గుర్తించిన లోపాలు:**
   1. [salary.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/salary.controller.ts#L71-L92) లో `$queryRawUnsafe(...).catch(() => [])` వద్ద TypeScript `TS2740` (`Type '{}' is missing properties from type 'any[]'`) వచ్చింది.
@@ -15,6 +30,10 @@
   1. **Admin 2-Tab Light-Theme Workspace:** `Monthly Payroll & Analytics` + `Staff Pay Structures & Bank` ట్యాబ్, రియల్ Empty-State & ఖచ్చితమైన ట్రెండ్ చార్ట్ టూల్‌టిప్ (`Gross Pay` / `Net Pay`).
   2. **Interactive Dry-Run Preview Modal, Inline Edit Modal & Payment Mode/UTR Modal (`BANK_TRANSFER`, `UPI`, `CASH`, `CHEQUE`).**
   3. **Real School PDF Payslip (`/api/settings` నుండి అసలు వివరాలు) + Bank NEFT Payout Excel (`Bank Sheet`) + Teacher Self-Service `My Payslips & Earnings` View.**
+
+## చివరి సంభాషణ - VPS `git pull` Prisma Generated Client Conflict పరిష్కారం (December 04, 2026)
+- **సమస్య:** VPS లో `git pull origin main` చేసినప్పుడు, క్రితం బిల్డ్ లో `prisma generate` మార్చిన `backend/prisma/generated/local-client/{edge.js,index.js}` ఫైళ్ల వల్ల merge ఆగిపోయింది (`client_loop: send disconnect` తో కనెక్షన్ కట్ అయింది).
+- **పరిష్కారం:** `git checkout -- backend/prisma/generated/local-client/` తో ఆ ఆటో-జనరేటెడ్ ఫైళ్లను క్లీన్ చేసి, `git pull origin main`, `backend` & `frontend` బిల్డ్, మరియు `pm2 restart all` చేయడానికి పూర్తి SSH కమాండ్ బ్లాక్ ఇచ్చాము.
 
 ## చివరి సంభాషణ - Online Exam Module Redesign: Instant Staff Preview Scorecard + Clean Exam Cards & 4-Tab Workspace (December 03, 2026)
 - **యూజర్ ఆమోదం:** క్లీన్ 3-స్టెప్ Testbook/Allen తరహా రీడిజైన్ మరియు Admin Preview Result ఫిక్స్ కోసం యూజర్ `start` అని అనుమతి ఇచ్చారు.

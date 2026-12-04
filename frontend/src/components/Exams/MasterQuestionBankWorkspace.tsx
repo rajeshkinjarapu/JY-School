@@ -4,7 +4,7 @@ import {
   Search, Plus, Trash2, Edit, Copy, RefreshCw, Sparkles, BookOpen,
   Database, X, FileSpreadsheet, Download, Upload, Image as ImageIcon,
   FolderOpen, ChevronRight, Zap, CheckSquare, Square, Eye, EyeOff, Printer, Layers,
-  CheckCircle2, LayoutGrid, List
+  CheckCircle2, LayoutGrid, List, AlertTriangle
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import api from '../../api/axios';
@@ -116,8 +116,14 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
   const [showEmptySubjects, setShowEmptySubjects] = useState<boolean>(false);
   const [expandedSubjects, setExpandedSubjects] = useState<Record<string, boolean>>({});
 
-  // Multi-Select Cart
+  // Multi-Select Cart & Delete State
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [deletingQuestions, setDeletingQuestions] = useState<boolean>(false);
+  const [deleteConfirmState, setDeleteConfirmState] = useState<
+    | { mode: 'SINGLE'; id: string; title: string }
+    | { mode: 'BULK'; ids: string[] }
+    | null
+  >(null);
 
   // Modals
   const [composerState, setComposerState] = useState<{ open: boolean; mode: 'ADD' | 'EDIT' | 'DUPLICATE'; question?: any }>({
@@ -265,16 +271,44 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     }
   };
 
-  const handleDeleteQuestion = async (id: string) => {
-    if (!window.confirm('Delete this question permanently from Master Question Bank?')) return;
+  const handleDeleteQuestion = (q: any) => {
+    const snippet = String(q?.questionText || '').replace(/\s+/g, ' ').trim();
+    const preview = snippet.length > 90 ? `${snippet.slice(0, 90)}...` : snippet || 'this question';
+    setDeleteConfirmState({ mode: 'SINGLE', id: q.id, title: preview });
+  };
+
+  const handleRequestBulkDelete = () => {
+    if (selectedIds.length === 0) {
+      toast.error('Select at least one question to delete');
+      return;
+    }
+    setDeleteConfirmState({ mode: 'BULK', ids: [...selectedIds] });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteConfirmState || deletingQuestions) return;
+    setDeletingQuestions(true);
     try {
-      await api.delete(`/api/master-questions/${id}`);
-      toast.success('Question deleted');
-      setSelectedIds((prev) => prev.filter((x) => x !== id));
+      if (deleteConfirmState.mode === 'SINGLE') {
+        const targetId = deleteConfirmState.id;
+        await api.delete(`/api/master-questions/${targetId}`);
+        toast.success('Question deleted');
+        setSelectedIds((prev) => prev.filter((x) => x !== targetId));
+      } else {
+        const idsToDelete = deleteConfirmState.ids;
+        const res = await api.post('/api/master-questions/bulk-delete', { ids: idsToDelete });
+        const deletedCount = res.data?.deletedCount ?? idsToDelete.length;
+        toast.success(`Deleted ${deletedCount} selected question${deletedCount === 1 ? '' : 's'}`);
+        const deletedSet = new Set(idsToDelete);
+        setSelectedIds((prev) => prev.filter((x) => !deletedSet.has(x)));
+      }
+      setDeleteConfirmState(null);
       await fetchMasterQuestions();
       onExamsUpdated();
-    } catch {
-      toast.error('Failed to delete question');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Failed to delete question(s)');
+    } finally {
+      setDeletingQuestions(false);
     }
   };
 
@@ -661,6 +695,26 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               <span className="text-xs font-semibold text-slate-500">
                 Showing <strong className="text-slate-800">{filteredQuestions.length}</strong> of {questions.length}
               </span>
+              {selectedIds.length > 0 && (
+                <>
+                  <span className="text-slate-300">|</span>
+                  <button
+                    type="button"
+                    onClick={handleRequestBulkDelete}
+                    disabled={deletingQuestions}
+                    className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 size={13} /> Delete Selected ({selectedIds.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIds([])}
+                    className="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                  >
+                    Clear Selection
+                  </button>
+                </>
+              )}
               {(selectedSubject !== 'ALL' || selectedChapter !== 'ALL' || selectedCategory !== 'ALL' || selectedClass !== 'ALL' || difficultyFilter !== 'ALL') && (
                 <button
                   type="button"
@@ -819,11 +873,16 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
                         <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black">
                           Ans: {ansBadge}
                         </span>
-                        <button type="button" onClick={() => setComposerState({ open: true, mode: 'EDIT', question: q })} className="p-1 text-slate-400 hover:text-indigo-600 cursor-pointer">
+                        <button type="button" onClick={() => setComposerState({ open: true, mode: 'EDIT', question: q })} className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer" title="Edit">
                           <Edit size={14} />
                         </button>
-                        <button type="button" onClick={() => handleDeleteQuestion(q.id)} className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer">
-                          <Trash2 size={14} />
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteQuestion(q)}
+                          className="px-2 py-1 rounded-lg bg-rose-50/80 hover:bg-rose-100 text-rose-600 border border-rose-200/70 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition"
+                          title="Delete Question"
+                        >
+                          <Trash2 size={12} /> Delete
                         </button>
                       </div>
                     </div>
@@ -886,30 +945,31 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => setComposerState({ open: true, mode: 'EDIT', question: q })}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"
+                          className="p-1.5 rounded-lg bg-slate-50 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 border border-slate-200/80 transition cursor-pointer"
                           title="Edit"
                         >
-                          <Edit size={15} />
+                          <Edit size={14} />
                         </button>
                         <button
                           type="button"
                           onClick={() => setComposerState({ open: true, mode: 'DUPLICATE', question: q })}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                          className="p-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-500 hover:text-blue-600 border border-slate-200/80 transition cursor-pointer"
                           title="Duplicate"
                         >
-                          <Copy size={15} />
+                          <Copy size={14} />
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteQuestion(q.id)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                          title="Delete"
+                          onClick={() => handleDeleteQuestion(q)}
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-50/90 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                          title="Delete Question"
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={13} />
+                          <span>Delete</span>
                         </button>
                       </div>
                     </div>
@@ -1006,6 +1066,14 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                onClick={handleRequestBulkDelete}
+                disabled={deletingQuestions}
+                className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
+              >
+                <Trash2 size={14} /> Delete Selected ({selectedIds.length})
+              </button>
+              <button
+                type="button"
                 onClick={() => setShowSendToExamModal(true)}
                 className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
               >
@@ -1018,6 +1086,82 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               >
                 <Printer size={14} /> Send to A4 Paper Generator
               </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* LIGHT-THEME DELETE CONFIRMATION MODAL */}
+      {deleteConfirmState && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[70] bg-slate-200/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-rose-50/90 border-b border-rose-100 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                  <AlertTriangle size={18} />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black text-slate-900">
+                    {deleteConfirmState.mode === 'BULK'
+                      ? `Delete ${deleteConfirmState.ids.length} Selected Question${deleteConfirmState.ids.length === 1 ? '' : 's'}?`
+                      : 'Delete Question?'}
+                  </h4>
+                  <p className="text-[11px] font-semibold text-rose-700">
+                    This action permanently removes from Master Question Bank
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !deletingQuestions && setDeleteConfirmState(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white cursor-pointer"
+                disabled={deletingQuestions}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {deleteConfirmState.mode === 'BULK' ? (
+                <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                  Are you sure you want to permanently delete{' '}
+                  <strong className="text-slate-900">{deleteConfirmState.ids.length} selected question(s)</strong> from the Master Question Bank? Existing Online Exams that already copied these questions will keep their own exam copies safely.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-slate-600">
+                    Are you sure you want to delete this question permanently?
+                  </p>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 line-clamp-3">
+                    {deleteConfirmState.title}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirmState(null)}
+                  disabled={deletingQuestions}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  disabled={deletingQuestions}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-60"
+                >
+                  <Trash2 size={14} />
+                  {deletingQuestions
+                    ? 'Deleting...'
+                    : deleteConfirmState.mode === 'BULK'
+                      ? `Delete ${deleteConfirmState.ids.length} Questions`
+                      : 'Delete Question'}
+                </button>
+              </div>
             </div>
           </div>
         </div>,
