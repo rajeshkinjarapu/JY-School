@@ -1905,6 +1905,17 @@ export const getExamLeaderboard = async (req: Request, res: Response) => {
     const submissions = await prisma.competitiveExamSubmission.findMany({
       where: { competitiveExamId: id },
       include: {
+        competitiveExam: {
+          select: {
+            id: true,
+            title: true,
+            totalMarks: true,
+            passMarks: true,
+            negativeMarks: true,
+            duration: true,
+            isPublished: true,
+          },
+        },
         student: {
           include: {
             user: { select: { name: true, photoUrl: true } },
@@ -1937,7 +1948,9 @@ export const getStudentResult = async (req: Request, res: Response) => {
 
     let currentStudentId: string | null = null;
     if (!isStaff) {
-      const student = await prisma.student.findUnique({ where: { userId: user?.id }, select: { id: true } });
+      const student =
+        (await prisma.student.findUnique({ where: { userId: user?.id }, select: { id: true } })) ||
+        (await prisma.student.findFirst({ where: { userId: user?.id }, select: { id: true } }));
       currentStudentId = student?.id || null;
       if (!currentStudentId) {
         return res.status(403).json({ success: false, message: 'Student profile not found' });
@@ -1947,11 +1960,16 @@ export const getStudentResult = async (req: Request, res: Response) => {
           where: { id },
           select: { id: true, title: true, totalMarks: true, passMarks: true, duration: true, subject: true, class: true },
         });
+        const pendingMsg = 'Results are currently withheld by the administrator and will be published soon.';
         return res.json({
           success: true,
           resultPending: true,
-          message: 'Results are currently withheld by the administrator and will be published soon.',
-          data: { exam: { ...(examInfo || {}), ...examMeta } },
+          message: pendingMsg,
+          data: {
+            resultPending: true,
+            message: pendingMsg,
+            exam: { ...(examInfo || {}), ...examMeta },
+          },
         });
       }
     }
@@ -2139,6 +2157,7 @@ export const getStudentResult = async (req: Request, res: Response) => {
       answerKeyHidden: hideKeyForStudent,
       data: { 
         ...submission,
+        answerKeyHidden: hideKeyForStudent,
         responses: enrichedResponses,
         subjectBreakdown,
         topperComparison,

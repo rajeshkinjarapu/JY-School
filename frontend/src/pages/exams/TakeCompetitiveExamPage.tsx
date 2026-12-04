@@ -244,9 +244,11 @@ const TakeCompetitiveExamPage = () => {
   const fetchExam = async () => {
     try {
       const res = await api.get(`/api/competitive-exams/${id}/student`);
-      if (res.data?.alreadySubmitted) {
+      const alreadySub = res.data?.alreadySubmitted ?? res.data?.data?.alreadySubmitted;
+      const existingSubId = res.data?.submissionId ?? res.data?.data?.submissionId;
+      if (alreadySub) {
         toast.success('You have already submitted this exam. Opening your scorecard.');
-        navigate(`/competitive-exam-result/${id}${res.data.submissionId ? `?submissionId=${res.data.submissionId}` : ''}`, { replace: true });
+        navigate(`/competitive-exam-result/${id}${existingSubId ? `?submissionId=${existingSubId}` : ''}`, { replace: true });
         return;
       }
       const examData = res.data?.data || res.data;
@@ -457,7 +459,7 @@ const TakeCompetitiveExamPage = () => {
         navigate(`/competitive-exams/exams?examId=${id}`, { replace: true });
         return;
       }
-      const submissionId = res.data?.submissionId || res.data?.data?.id;
+      const submissionId = res.data?.submissionId || res.data?.data?.id || res.data?.id;
       toast.success("Exam submitted successfully!");
       navigate(`/competitive-exam-result/${id}${submissionId ? `?submissionId=${submissionId}` : ''}`, { replace: true });
     } catch (error: any) {

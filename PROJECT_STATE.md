@@ -1,12 +1,22 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Student CBT Exam Submit & Scorecard "No Exam Submission Found" Fix (December 04, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796400910158_9196ef45.png`):** విద్యార్థి లాగిన్‌లో ఆన్‌లైన్ CBT ఎగ్జామ్ సబ్మిట్ చేసిన వెంటనే `/competitive-exam-result/:id` పేజీకి వెళ్లి **"No Exam Submission Found"** అని చూపిస్తున్న సమస్యను పరిష్కరించాలి.
+- **మూల కారణం ([axios.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/api/axios.ts#L30-L43)):** `unwrapResponseData` ఇంటర్‌సెప్టర్ `{ success: true, data: X }` రెస్పాన్స్‌ను నేరుగా `X` గా అన్‌ర్యాప్ చేయడం వల్ల `TakeCompetitiveExamPage` లో `res.data?.submissionId`, `CompetitiveExamResultPage` లో `res.data?.data` / `resultPending` / `answerKeyHidden`, మరియు Leaderboard / Live Monitor లో `res.data?.data` / `exam` అన్నీ `undefined` అయిపోయాయి.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Backend ([competitiveExams.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/competitiveExams.controller.ts#L1905-L2167)):** `getStudentResult` లో `resultPending`, `message`, మరియు `answerKeyHidden` లను `data` ఆబ్జెక్ట్ లోపల కూడా పంపాము (`findFirst` ఫాల్‌బ్యాక్ సహా); `getExamLeaderboard` లో `competitiveExam` వివరాలు జతచేశాము.
+  2. **Submit & Redirect ([TakeCompetitiveExamPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/Exams/TakeCompetitiveExamPage.tsx#L246-L465)):** `res.data?.submissionId || res.data?.data?.id || res.data?.id` తో సబ్మిట్ వెంటనే ఖచ్చితమైన `?submissionId=...` పారామీటర్ తో స్కోర్‌కార్డ్ పేజీకి వెళ్లేలా సరిదిద్దాము.
+  3. **Scorecard, Leaderboard & Live Monitor ([CompetitiveExamResultPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/Exams/CompetitiveExamResultPage.tsx#L126-L280), [CompetitiveExamLeaderboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/Exams/CompetitiveExamLeaderboardPage.tsx#L21-L28), [LiveExamMonitorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/Exams/LiveExamMonitorPage.tsx#L21-L26)):** Wrapped మరియు unwrapped రెస్పాన్స్ రెండింటినీ సురక్షితంగా చదివేలా ఫిక్స్ చేసి, స్కోర్‌కార్డ్ లో లోడింగ్ ఫెయిల్ అయితే `Retry Loading Result` బటన్ జతచేశాము.
+
 ## చివరి సంభాషణ - Website Staff Directory Compact Heading & Filter Fit (December 04, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1796400307601_506baf5a.png`):** `jyschool.vercel.app/#/staffs` పేజీలో పైన ఉన్న పెద్ద `pageBanner` (వృథా స్థలం) ను తొలగించి, తక్కువ ప్యాడింగ్ & క్లీన్ ప్రొఫెషనల్ హెడ్డింగ్ తో డిజైన్ చేయమన్నారు.
 - **చేసిన పూర్తి మార్పులు ([website/pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/pages.js#L1235-L1345)):**
   1. పెద్ద `pageBanner` సెక్షన్ తొలగించి, కాంపాక్ట్ వైట్ **Faculty & Staff Directory** హెడ్డింగ్ బార్ (`Home / Staff Directory` + `Contact Campus Office` పిల్) అమర్చాము.
   2. ఎడమవైపు `Filter Staff` సైడ్‌బార్ వెడల్పు `268px` కు పెంచి `All Departments`, `All Designations`, `All Qualifications` డ్రాప్‌డౌన్ టెక్స్ట్ కట్ కాకుండా సరిదిద్దాము.
 
 ## చివరి సంభాషణ - Student Gate Pass Simplification & Sidebar "School ERP Portal" Badge Removal (December 04, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1796399833793_69099258.jpg`):** విద్యార్థి గేట్ పాస్ మోడల్ లో `Teacher / Staff Pass`, `All Classes`, `0 students` డ్రాప్‌డౌన్ వంటి Admin ఆప్షన్లు అన్నీ కనిపిస్తున్నాయని వాటిని తొలగించాలని, మరియు సైడ్‌బార్‌లో ఉన్న `School ERP Portal` బ్యాడ్జ్‌ను అన్ని లాగిన్ల నుండి తొలగించాలని కోరారు.
 - **చేసిన పూర్తి మార్పులు:**
   1. **Sidebar Header Clean-up ([Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx#L212-L216)):** అన్ని లాగిన్ల (`Super Admin`, `Admin`, `Teacher`, `Student`, `Accountant`, `Transport`, `Security`) సైడ్‌బార్ నుండి `School ERP Portal` బ్యాడ్జ్‌ను తొలగించి క్లీన్ స్కూల్ నేమ్ హెడర్ ఉంచాము.

@@ -105,6 +105,7 @@ export const CompetitiveExamResultPage = () => {
   const [answerKeyHidden, setAnswerKeyHidden] = useState(false);
   const [questionFilter, setQuestionFilter] = useState<'ALL' | 'CORRECT' | 'INCORRECT' | 'SKIPPED'>('ALL');
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [schoolInfo, setSchoolInfo] = useState<{ schoolName: string; logoUrl: string }>({
     schoolName: 'JY SCHOOL',
     logoUrl: '/logo.png?v=1'
@@ -122,49 +123,57 @@ export const CompetitiveExamResultPage = () => {
     }).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    const fetchResult = async () => {
-      setLoading(true);
-      try {
-        const statePreview = (location.state as any)?.previewResult;
-        if (statePreview) {
-          setResultPending(false);
-          setAnswerKeyHidden(false);
-          setResult(statePreview);
-          setLoading(false);
-          return;
-        }
-        if (isPreviewMode && id) {
-          try {
-            const cachedRaw = sessionStorage.getItem(`cbt_preview_result_${id}`);
-            if (cachedRaw) {
-              setResultPending(false);
-              setAnswerKeyHidden(false);
-              setResult(JSON.parse(cachedRaw));
-              setLoading(false);
-              return;
-            }
-          } catch {}
-        }
-
-        const query = submissionId ? `?submissionId=${submissionId}` : '';
-        const res = await api.get(`/api/competitive-exams/${id}/result${query}`);
-        if (res.data?.resultPending) {
-          setResultPending(true);
-          setResultPendingMsg(res.data?.message || 'Results will be published soon.');
-          setResult(res.data?.data || null);
-        } else {
-          setResultPending(false);
-          setAnswerKeyHidden(Boolean(res.data?.answerKeyHidden));
-          setResult(res.data?.data || null);
-        }
-      } catch (err: any) {
-        console.warn('Result fetch error:', err);
-        setResult(null);
-      } finally {
+  const fetchResult = async () => {
+    setLoading(true);
+    setFetchError(null);
+    try {
+      const statePreview = (location.state as any)?.previewResult;
+      if (statePreview) {
+        setResultPending(false);
+        setAnswerKeyHidden(false);
+        setResult(statePreview);
         setLoading(false);
+        return;
       }
-    };
+      if (isPreviewMode && id) {
+        try {
+          const cachedRaw = sessionStorage.getItem(`cbt_preview_result_${id}`);
+          if (cachedRaw) {
+            setResultPending(false);
+            setAnswerKeyHidden(false);
+            setResult(JSON.parse(cachedRaw));
+            setLoading(false);
+            return;
+          }
+        } catch {}
+      }
+
+      const query = submissionId ? `?submissionId=${submissionId}` : '';
+      const res = await api.get(`/api/competitive-exams/${id}/result${query}`);
+      const payload = res.data?.data !== undefined ? res.data.data : res.data;
+      if (res.data?.resultPending || payload?.resultPending) {
+        setResultPending(true);
+        setResultPendingMsg(res.data?.message || payload?.message || 'Results will be published soon.');
+        setResult(payload || null);
+      } else {
+        setResultPending(false);
+        setAnswerKeyHidden(Boolean(res.data?.answerKeyHidden ?? payload?.answerKeyHidden));
+        const resolvedResult = payload && (payload.id || payload.responses || payload.exam || payload.previewOnly) ? payload : null;
+        setResult(resolvedResult);
+      }
+    } catch (err: any) {
+      console.warn('Result fetch error:', err);
+      setResult(null);
+      const status = err?.response?.status;
+      if (status !== 404) {
+        setFetchError(err?.response?.data?.message || 'Unable to load exam result right now. Please try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchResult();
   }, [id, submissionId, isPreviewMode]);
 
@@ -226,17 +235,31 @@ export const CompetitiveExamResultPage = () => {
             </div>
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                {isStaff ? 'No Student Submission Yet' : 'No Exam Submission Found'}
+                {fetchError
+                  ? 'Could Not Load Scorecard'
+                  : isStaff
+                    ? 'No Student Submission Yet'
+                    : 'No Exam Submission Found'}
               </h2>
               <p className="text-sm text-slate-500 max-w-md mx-auto mt-1.5 leading-relaxed">
-                {isStaff
-                  ? 'No student has submitted an attempt for this exam yet. You can view the exam merit leaderboard or launch a CBT preview.'
-                  : "No test attempt record is available for this exam yet. If you haven't taken this CBT test, you can launch it now."}
+                {fetchError
+                  ? fetchError
+                  : isStaff
+                    ? 'No student has submitted an attempt for this exam yet. You can view the exam merit leaderboard or launch a CBT preview.'
+                    : "No test attempt record is available for this exam yet. If you haven't taken this CBT test, you can launch it now."}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              {fetchError && (
+                <button
+                  onClick={fetchResult}
+                  className="px-5 py-2.5 rounded-xl bg-[#EFEAFE] hover:bg-[#E2D8FD] text-[#5B3DF5] border border-[#DDD4FE] font-extrabold text-xs transition cursor-pointer"
+                >
+                  Retry Loading Result
+                </button>
+              )}
               <button
-                onClick={() => navigate("/competitive-exams/results")}
+                onClick={() => navigate(isStaff ? "/competitive-exams/results" : "/competitive-exams")}
                 className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
               >
                 {isStaff ? 'View All Results' : 'Return to Exams List'}

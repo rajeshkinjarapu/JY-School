@@ -20,7 +20,8 @@ const LiveExamMonitorPage = () => {
     if (!silent) setLoading(true);
     try {
       const res = await api.get(`/api/competitive-exams/${id}/live-monitor`);
-      setMonitorData(res.data?.data || null);
+      const payload = res.data?.data !== undefined ? res.data.data : res.data;
+      setMonitorData(payload || null);
     } catch (err) {
       console.error(err);
       if (!silent) toast.error('Failed to load live monitor data');

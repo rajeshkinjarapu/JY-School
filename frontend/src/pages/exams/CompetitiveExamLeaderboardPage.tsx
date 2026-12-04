@@ -20,8 +20,10 @@ export const CompetitiveExamLeaderboardPage = () => {
     setLoading(true);
     try {
       const lbRes = await api.get(`/api/competitive-exams/${id}/leaderboard`);
-      setSubmissions(lbRes.data?.data || []);
-      if (lbRes.data?.exam) setExam(lbRes.data.exam);
+      const list = Array.isArray(lbRes.data) ? lbRes.data : (lbRes.data?.data || []);
+      setSubmissions(list);
+      const resolvedExam = lbRes.data?.exam || list[0]?.competitiveExam || null;
+      if (resolvedExam) setExam(resolvedExam);
     } catch {
       // handled cleanly by empty state
     } finally {
