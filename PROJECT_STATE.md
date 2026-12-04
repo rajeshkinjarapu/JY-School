@@ -1,6 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Staff Directory 10 Members Per Page View (December 04, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796401337124_f00fcdd8.jpg`):** `jyschool.vercel.app/#/staffs` పేజీలో ఒక పేజీ వ్యూలో **10 మంది సిబ్బంది (2 వరుసలు × 5 కాలమ్స్)** స్పష్టంగా కనిపించేలా చేయమన్నారు.
+- **చేసిన పూర్తి మార్పులు ([website/pages.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/pages.js#L1235-L1350), [website/cms.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/cms.js#L818-L1097)):**
+  1. **Compact Viewport & Card Sizing:** పేజీ ప్యాడింగ్, హెడ్డింగ్ బార్, గ్రిడ్ గ్యాప్ (`gap-2.5`), మరియు కార్డ్ ఫోటో ఎత్తు (`h-[104px]`) తగ్గించడం ద్వారా ఒకే స్క్రీన్ వ్యూ లో **5×2 = 10 మంది సభ్యులు** కట్ కాకుండా పూర్తిగా సరిపోయేలా తీర్చిదిద్దాము (అలాగే ఇమేజ్ లోడ్ కాకపోతే నీట్ Initials Fallback అమర్చాము).
+  2. **10-Per-Page Pagination:** `STAFF_PAGE_SIZE = 10` తో `Showing 1–10 of 33 (10 per view)` లేబుల్, `Prev / 1 2 3 4 / Next` పేజ్ బటన్లు, మరియు అవసరమైతే అందరినీ చూడటానికి `View All` టోగుల్ జతచేశాము.
+
 ## చివరి సంభాషణ - Student CBT Exam Submit & Scorecard "No Exam Submission Found" Fix (December 04, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1796400910158_9196ef45.png`):** విద్యార్థి లాగిన్‌లో ఆన్‌లైన్ CBT ఎగ్జామ్ సబ్మిట్ చేసిన వెంటనే `/competitive-exam-result/:id` పేజీకి వెళ్లి **"No Exam Submission Found"** అని చూపిస్తున్న సమస్యను పరిష్కరించాలి.
 - **మూల కారణం ([axios.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/api/axios.ts#L30-L43)):** `unwrapResponseData` ఇంటర్‌సెప్టర్ `{ success: true, data: X }` రెస్పాన్స్‌ను నేరుగా `X` గా అన్‌ర్యాప్ చేయడం వల్ల `TakeCompetitiveExamPage` లో `res.data?.submissionId`, `CompetitiveExamResultPage` లో `res.data?.data` / `resultPending` / `answerKeyHidden`, మరియు Leaderboard / Live Monitor లో `res.data?.data` / `exam` అన్నీ `undefined` అయిపోయాయి.
 - **చేసిన పూర్తి మార్పులు:**

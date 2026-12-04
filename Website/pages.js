@@ -1233,17 +1233,17 @@ const PAGE_TEMPLATES = {
     // STAFFS, DOWNLOADS, CONTACT, PAY FEES ONLINE
     // ─────────────────────────────────────────────────────────────────────
     '/staffs': () => `
-        <section class="py-3.5 sm:py-4 bg-[#F4F7FC] min-h-[75vh]">
-            <div class="screen-fit space-y-3.5">
+        <section class="py-2.5 sm:py-3 bg-[#F4F7FC] min-h-[75vh]">
+            <div class="screen-fit space-y-2.5">
                 <!-- Sleek Compact Page Heading Bar -->
-                <div class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-xl bg-[#0B245B] text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <div class="w-7 h-7 rounded-lg bg-[#0B245B] text-white flex items-center justify-center shrink-0 shadow-xs">
                             <i class="fa-solid fa-chalkboard-user text-xs"></i>
                         </div>
                         <div class="flex items-baseline gap-2.5 min-w-0 flex-wrap">
-                            <h1 class="text-base sm:text-lg font-black text-[#0B245B] tracking-tight truncate">Faculty &amp; Staff Directory</h1>
-                            <span class="hidden md:inline text-xs font-semibold text-slate-500">· Principal, Mentors &amp; Teaching Staff</span>
+                            <h1 class="text-sm sm:text-base font-black text-[#0B245B] tracking-tight truncate">Faculty &amp; Staff Directory</h1>
+                            <span class="hidden md:inline text-[11px] font-semibold text-slate-500">· Principal, Mentors &amp; Teaching Staff</span>
                         </div>
                     </div>
 
@@ -1254,33 +1254,33 @@ const PAGE_TEMPLATES = {
                             <span class="text-[#0B245B]">Staff Directory</span>
                         </div>
                         <a href="#/contact" onclick="navigateTo('/contact'); return false;"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0B245B] hover:bg-blue-900 text-white text-[11px] font-extrabold transition shadow-xs">
+                           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0B245B] hover:bg-blue-900 text-white text-[11px] font-extrabold transition shadow-xs">
                             <i class="fa-solid fa-phone text-[10px]"></i>
                             <span>Contact Campus Office</span>
                         </a>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-[268px_minmax(0,1fr)] gap-4 items-start">
+                <div class="grid grid-cols-1 lg:grid-cols-[268px_minmax(0,1fr)] gap-3.5 items-start">
                     <!-- Left Sidebar: Filter Staff Card -->
-                    <aside class="bg-white rounded-2xl border border-slate-200/90 shadow-[0_6px_24px_rgba(11,36,91,0.06)] overflow-hidden lg:sticky lg:top-24">
-                        <div class="bg-[#0B245B] px-4 py-2.5 flex items-center justify-between">
+                    <aside class="bg-white rounded-2xl border border-slate-200/90 shadow-[0_6px_24px_rgba(11,36,91,0.06)] overflow-hidden lg:sticky lg:top-20">
+                        <div class="bg-[#0B245B] px-4 py-2 flex items-center justify-between">
                             <div class="flex items-center gap-2 text-white">
                                 <i class="fa-solid fa-filter text-xs"></i>
-                                <h3 class="text-[14px] font-black tracking-tight">Filter Staff</h3>
+                                <h3 class="text-[13.5px] font-black tracking-tight">Filter Staff</h3>
                             </div>
                             <button type="button" id="staff-reset-btn" onclick="resetStaffFilters()" class="hidden text-[10px] font-extrabold text-amber-300 hover:text-white uppercase tracking-wider cursor-pointer">
                                 Reset
                             </button>
                         </div>
 
-                        <div class="p-3.5 space-y-3">
+                        <div class="p-3 space-y-2.5">
                             <div>
-                                <label for="staff-filter-dept" class="block text-xs font-extrabold text-slate-800 mb-1">Department</label>
+                                <label for="staff-filter-dept" class="block text-[11px] font-extrabold text-slate-800 mb-1">Department</label>
                                 <div class="relative">
                                     <i class="fa-solid fa-users text-[#0B245B] text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                                     <select id="staff-filter-dept" onchange="filterStaffDirectory()"
-                                            class="w-full appearance-none pl-8 pr-6 py-2 bg-white border border-slate-200 rounded-xl text-[12px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
+                                            class="w-full appearance-none pl-8 pr-6 py-1.5 bg-white border border-slate-200 rounded-xl text-[12px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
                                         <option value="ALL">All Departments</option>
                                         <option value="LEADERSHIP">Leadership &amp; Admin</option>
                                         <option value="STEM">Maths &amp; Sciences</option>
@@ -1292,11 +1292,11 @@ const PAGE_TEMPLATES = {
                             </div>
 
                             <div>
-                                <label for="staff-filter-desig" class="block text-xs font-extrabold text-slate-800 mb-1">Designation</label>
+                                <label for="staff-filter-desig" class="block text-[11px] font-extrabold text-slate-800 mb-1">Designation</label>
                                 <div class="relative">
                                     <i class="fa-solid fa-briefcase text-[#0B245B] text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                                     <select id="staff-filter-desig" onchange="filterStaffDirectory()"
-                                            class="w-full appearance-none pl-8 pr-6 py-2 bg-white border border-slate-200 rounded-xl text-[12px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
+                                            class="w-full appearance-none pl-8 pr-6 py-1.5 bg-white border border-slate-200 rounded-xl text-[12px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
                                         <option value="ALL">All Designations</option>
                                     </select>
                                     <i class="fa-solid fa-chevron-down text-slate-500 text-[10px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -1304,11 +1304,11 @@ const PAGE_TEMPLATES = {
                             </div>
 
                             <div>
-                                <label for="staff-filter-qual" class="block text-xs font-extrabold text-slate-800 mb-1">Qualification</label>
+                                <label for="staff-filter-qual" class="block text-[11px] font-extrabold text-slate-800 mb-1">Qualification</label>
                                 <div class="relative">
                                     <i class="fa-solid fa-graduation-cap text-[#0B245B] text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                                     <select id="staff-filter-qual" onchange="filterStaffDirectory()"
-                                            class="w-full appearance-none pl-8 pr-6 py-2 bg-white border border-slate-200 rounded-xl text-[12px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
+                                            class="w-full appearance-none pl-8 pr-6 py-1.5 bg-white border border-slate-200 rounded-xl text-[12px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
                                         <option value="ALL">All Qualifications</option>
                                     </select>
                                     <i class="fa-solid fa-chevron-down text-slate-500 text-[10px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -1316,31 +1316,33 @@ const PAGE_TEMPLATES = {
                             </div>
 
                             <button type="button" onclick="filterStaffDirectory()"
-                                    class="w-full py-2.5 px-4 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-slate-900 font-black text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                                    class="w-full py-2 px-4 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-slate-900 font-black text-xs shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
                                 <i class="fa-solid fa-magnifying-glass text-xs"></i>
                                 <span>Search</span>
                             </button>
                         </div>
                     </aside>
 
-                    <!-- Right Content: Total Count + Search Bar + 5-Column Staff Grid -->
-                    <div class="space-y-4 min-w-0">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="flex items-center gap-2.5">
-                                <span class="text-sm sm:text-[15px] font-black text-slate-900">Total Staff:</span>
-                                <span id="faculty-total-count" class="inline-flex items-center justify-center min-w-[2.25rem] px-3 py-0.5 rounded-full bg-[#0B245B] text-white text-xs font-black tabular-nums shadow-xs">
+                    <!-- Right Content: Total Count + Search Bar + 5x2 (10 Per View) Staff Grid -->
+                    <div class="space-y-2.5 min-w-0">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span class="text-sm font-black text-slate-900">Total Staff:</span>
+                                <span id="faculty-total-count" class="inline-flex items-center justify-center min-w-[2.1rem] px-2.5 py-0.5 rounded-full bg-[#0B245B] text-white text-xs font-black tabular-nums shadow-xs">
                                     0
                                 </span>
+                                <span id="staff-showing-label" class="text-[11px] font-bold text-slate-500"></span>
                             </div>
 
                             <div class="relative w-full sm:w-72 md:w-80 bg-white border border-slate-200/90 rounded-full shadow-xs focus-within:border-[#0B245B] focus-within:ring-2 focus-within:ring-[#0B245B]/10 transition">
                                 <input id="staff-search-input" type="text" oninput="filterStaffDirectory()" placeholder="Search by Name, ID or Subject..."
-                                       class="w-full pl-4 pr-9 py-2 bg-transparent text-xs font-semibold text-slate-700 placeholder:text-slate-400 outline-none rounded-full">
+                                       class="w-full pl-4 pr-9 py-1.5 bg-transparent text-xs font-semibold text-slate-700 placeholder:text-slate-400 outline-none rounded-full">
                                 <i class="fa-solid fa-magnifying-glass text-slate-600 text-xs absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                             </div>
                         </div>
 
-                        <div id="page-faculty-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5"></div>
+                        <div id="page-faculty-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5"></div>
+                        <div id="staff-pagination" class="flex flex-wrap items-center justify-between gap-2 pt-1"></div>
                     </div>
                 </div>
             </div>

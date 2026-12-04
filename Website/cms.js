@@ -817,6 +817,9 @@ const bindPageForms = () => {
 // ─────────────────────────────────────────────────────────────────────────────
 let ACTIVE_STAFF_DEPT = 'ALL';
 let CACHED_STAFF_LIST = [];
+let STAFF_CURRENT_PAGE = 1;
+const STAFF_PAGE_SIZE = 10;
+let STAFF_SHOW_ALL = false;
 
 const DEFAULT_STAFF_FALLBACK = [
     { employeeId: 'ST001', name: 'Principal Desk', specialization: 'Principal', qualification: 'M.Sc., M.Ed.', phone: '+91 94400 12345', email: 'principal@jyschool.in', photoUrl: null },
@@ -928,7 +931,12 @@ const drawStaffCards = () => {
         totalBadge.textContent = String(filtered.length);
     }
 
+    const showingLabel = document.getElementById('staff-showing-label');
+    const paginationEl = document.getElementById('staff-pagination');
+
     if (filtered.length === 0) {
+        if (showingLabel) showingLabel.textContent = '';
+        if (paginationEl) paginationEl.innerHTML = '';
         facultyGrid.innerHTML = `
             <div class="col-span-full p-10 rounded-2xl bg-white border border-slate-200 text-center space-y-2.5 shadow-xs">
                 <i class="fa-solid fa-users-slash text-2xl text-slate-400"></i>
@@ -938,60 +946,108 @@ const drawStaffCards = () => {
         return;
     }
 
-    facultyGrid.innerHTML = filtered.map((f, idx) => {
+    const totalPages = Math.max(1, Math.ceil(filtered.length / STAFF_PAGE_SIZE));
+    if (STAFF_CURRENT_PAGE > totalPages) STAFF_CURRENT_PAGE = totalPages;
+    if (STAFF_CURRENT_PAGE < 1) STAFF_CURRENT_PAGE = 1;
+
+    const startIdx = STAFF_SHOW_ALL ? 0 : (STAFF_CURRENT_PAGE - 1) * STAFF_PAGE_SIZE;
+    const pageItems = STAFF_SHOW_ALL ? filtered : filtered.slice(startIdx, startIdx + STAFF_PAGE_SIZE);
+
+    if (showingLabel) {
+        showingLabel.textContent = STAFF_SHOW_ALL
+            ? `Showing all ${filtered.length} members`
+            : `Showing ${startIdx + 1}–${startIdx + pageItems.length} of ${filtered.length} (10 per view)`;
+    }
+
+    facultyGrid.innerHTML = pageItems.map((f, idx) => {
         const desig = getStaffDesignation(f);
         const pillClass = getDesignationPillClass(desig);
         const staffIdText = f.employeeId && String(f.employeeId).trim()
             ? String(f.employeeId).trim()
-            : `ST${String(idx + 1).padStart(3, '0')}`;
+            : `ST${String(startIdx + idx + 1).padStart(3, '0')}`;
         const qualText = (f.qualification && String(f.qualification).trim()) || 'Qualified Faculty';
         const phoneText = (f.phone && String(f.phone).trim()) || 'Campus Office';
         const emailText = (f.email && String(f.email).trim()) || 'office@jyschool.in';
+        const initialChar = esc(String(f.name || 'S').charAt(0).toUpperCase());
+        const fallbackHtml = `<div class="w-full h-full flex flex-col items-center justify-center gap-1 text-[#0B245B]"><div class="w-11 h-11 rounded-xl bg-gradient-to-b from-[#0E368B] to-[#0B245B] text-white font-black text-lg flex items-center justify-center shadow-sm">${initialChar}</div><span class="text-[8px] font-extrabold uppercase tracking-widest text-blue-700">SVJY Faculty</span></div>`;
 
         return `
-        <article class="bg-white border border-slate-200/90 rounded-2xl p-2.5 shadow-[0_3px_14px_rgba(15,23,42,0.04)] hover:shadow-[0_10px_26px_rgba(11,36,91,0.10)] hover:-translate-y-0.5 transition-all flex flex-col">
+        <article class="bg-white border border-slate-200/90 rounded-2xl p-2 shadow-[0_3px_12px_rgba(15,23,42,0.04)] hover:shadow-[0_10px_24px_rgba(11,36,91,0.10)] hover:-translate-y-0.5 transition-all flex flex-col">
             <div class="relative">
-                <div class="w-full aspect-[4/3.7] rounded-xl overflow-hidden bg-gradient-to-b from-[#DDE8F8] via-[#EBF2FC] to-[#F5F8FE] border border-slate-100">
+                <div class="w-full h-28 sm:h-[104px] rounded-xl overflow-hidden bg-gradient-to-b from-[#DDE8F8] via-[#EBF2FC] to-[#F5F8FE] border border-slate-100">
                     ${f.photoUrl
-                        ? `<img src="${esc(resolveMediaUrl(f.photoUrl))}" alt="${esc(f.name)}" class="w-full h-full object-cover object-top transition-transform duration-300 hover:scale-105">`
-                        : `<div class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-[#0B245B]">
-                                <div class="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#0E368B] to-[#0B245B] text-white font-black text-2xl flex items-center justify-center shadow-sm">${esc(String(f.name || 'S').charAt(0).toUpperCase())}</div>
-                                <span class="text-[9px] font-extrabold uppercase tracking-widest text-blue-700">SVJY Faculty</span>
-                           </div>`
+                        ? `<img src="${esc(resolveMediaUrl(f.photoUrl))}" alt="${esc(f.name)}" loading="lazy" class="w-full h-full object-cover object-top transition-transform duration-300 hover:scale-105" onerror="this.parentElement.innerHTML=decodeURIComponent('${encodeURIComponent(fallbackHtml)}')">`
+                        : fallbackHtml
                     }
                 </div>
-                <div class="-mt-3.5 relative z-10 flex justify-center px-2">
-                    <span class="inline-block px-3.5 py-1 rounded-full text-[11px] font-extrabold tracking-tight shadow-sm truncate max-w-full border border-white/80 ${pillClass}">
+                <div class="-mt-3 relative z-10 flex justify-center px-1.5">
+                    <span class="inline-block px-3 py-0.5 rounded-full text-[10px] font-extrabold tracking-tight shadow-sm truncate max-w-full border border-white/80 ${pillClass}">
                         ${esc(desig)}
                     </span>
                 </div>
             </div>
 
-            <div class="text-center pt-2 pb-2 px-1">
-                <h4 class="font-black text-slate-900 text-[13px] leading-snug line-clamp-1">${esc(f.name)}</h4>
-                <p class="text-[11px] font-semibold text-slate-600 mt-0.5">Staff ID : <span class="font-bold text-slate-800">${esc(staffIdText)}</span></p>
+            <div class="text-center pt-1 pb-1 px-0.5">
+                <h4 class="font-black text-slate-900 text-[12px] leading-tight line-clamp-1">${esc(f.name)}</h4>
+                <p class="text-[10px] font-semibold text-slate-600">Staff ID : <span class="font-bold text-slate-800">${esc(staffIdText)}</span></p>
             </div>
 
-            <div class="mt-auto pt-2 border-t border-slate-100 space-y-1.5 text-[11px] font-semibold text-slate-700 px-1 pb-0.5">
-                <div class="flex items-center gap-2 min-w-0" title="${esc(qualText)}">
-                    <i class="fa-solid fa-graduation-cap text-[#0B245B] text-[11px] w-3.5 text-center shrink-0"></i>
+            <div class="mt-auto pt-1 border-t border-slate-100 space-y-0.5 text-[10.5px] leading-tight font-semibold text-slate-700 px-0.5">
+                <div class="flex items-center gap-1.5 min-w-0" title="${esc(qualText)}">
+                    <i class="fa-solid fa-graduation-cap text-[#0B245B] text-[10px] w-3 text-center shrink-0"></i>
                     <span class="truncate">${esc(qualText)}</span>
                 </div>
-                <div class="flex items-center gap-2 min-w-0 bg-slate-50/90 rounded-md px-1 -mx-1 py-0.5" title="${esc(phoneText)}">
-                    <i class="fa-solid fa-phone text-[#0B245B] text-[10.5px] w-3.5 text-center shrink-0"></i>
+                <div class="flex items-center gap-1.5 min-w-0 bg-slate-50/90 rounded px-1 -mx-1 py-0.5" title="${esc(phoneText)}">
+                    <i class="fa-solid fa-phone text-[#0B245B] text-[9.5px] w-3 text-center shrink-0"></i>
                     <span class="truncate tabular-nums">${esc(phoneText)}</span>
                 </div>
-                <div class="flex items-center gap-2 min-w-0" title="${esc(emailText)}">
-                    <i class="fa-solid fa-envelope text-[#0B245B] text-[10.5px] w-3.5 text-center shrink-0"></i>
+                <div class="flex items-center gap-1.5 min-w-0" title="${esc(emailText)}">
+                    <i class="fa-solid fa-envelope text-[#0B245B] text-[9.5px] w-3 text-center shrink-0"></i>
                     <span class="truncate">${esc(emailText)}</span>
                 </div>
             </div>
         </article>`;
     }).join('');
+
+    if (paginationEl) {
+        if (filtered.length <= STAFF_PAGE_SIZE) {
+            paginationEl.innerHTML = '';
+        } else {
+            const pageButtons = Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => `
+                <button type="button" onclick="setStaffPage(${p})"
+                        class="min-w-[2rem] h-8 px-2.5 rounded-xl text-xs font-black transition cursor-pointer ${!STAFF_SHOW_ALL && p === STAFF_CURRENT_PAGE
+                            ? 'bg-[#0B245B] text-white shadow-xs'
+                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">
+                    ${p}
+                </button>`).join('');
+
+            paginationEl.innerHTML = `
+                <div class="text-[11px] font-bold text-slate-500">
+                    ${STAFF_SHOW_ALL ? `Displaying all ${filtered.length} staff` : `Page ${STAFF_CURRENT_PAGE} of ${totalPages}`}
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    ${!STAFF_SHOW_ALL ? `
+                    <button type="button" onclick="setStaffPage(${STAFF_CURRENT_PAGE - 1})" ${STAFF_CURRENT_PAGE <= 1 ? 'disabled' : ''}
+                            class="px-3 h-8 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition">
+                        Prev
+                    </button>
+                    ${pageButtons}
+                    <button type="button" onclick="setStaffPage(${STAFF_CURRENT_PAGE + 1})" ${STAFF_CURRENT_PAGE >= totalPages ? 'disabled' : ''}
+                            class="px-3 h-8 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition">
+                        Next
+                    </button>` : ''}
+                    <button type="button" onclick="toggleStaffShowAll()"
+                            class="px-3 h-8 rounded-xl ${STAFF_SHOW_ALL ? 'bg-[#0B245B] text-white' : 'bg-[#EAF3FF] text-[#0B245B] border border-[#D4E6FF]'} text-xs font-extrabold cursor-pointer transition">
+                        ${STAFF_SHOW_ALL ? '10 Per Page' : `View All (${filtered.length})`}
+                    </button>
+                </div>`;
+        }
+    }
 };
 
 const renderStaffDirectory = (facultyList) => {
     ACTIVE_STAFF_DEPT = 'ALL';
+    STAFF_CURRENT_PAGE = 1;
     CACHED_STAFF_LIST = [...(facultyList || [])].sort((a, b) => {
         const pa = getFacultyPriority(a);
         const pb = getFacultyPriority(b);
@@ -1003,8 +1059,21 @@ const renderStaffDirectory = (facultyList) => {
     drawStaffCards();
 };
 
+window.setStaffPage = (page) => {
+    STAFF_SHOW_ALL = false;
+    STAFF_CURRENT_PAGE = Number(page) || 1;
+    drawStaffCards();
+};
+
+window.toggleStaffShowAll = () => {
+    STAFF_SHOW_ALL = !STAFF_SHOW_ALL;
+    STAFF_CURRENT_PAGE = 1;
+    drawStaffCards();
+};
+
 window.resetStaffFilters = () => {
     ACTIVE_STAFF_DEPT = 'ALL';
+    STAFF_CURRENT_PAGE = 1;
     const deptEl = document.getElementById('staff-filter-dept');
     const desigEl = document.getElementById('staff-filter-desig');
     const qualEl = document.getElementById('staff-filter-qual');
@@ -1017,6 +1086,7 @@ window.resetStaffFilters = () => {
 };
 
 window.filterStaffDirectory = (dept) => {
+    STAFF_CURRENT_PAGE = 1;
     if (dept) {
         ACTIVE_STAFF_DEPT = dept;
         const deptEl = document.getElementById('staff-filter-dept');
