@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Master Question Bank: Excel Export (`.xlsx`) సదుపాయం (December 04, 2026)
+- **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్ (`media_1796394651664_325ee6dc.jpg`):** `Master Question Bank` (`/competitive-exams/question-bank`) లో ఉన్న ప్రశ్నలను Excel ద్వారా Export చేసుకునే ఆప్షన్ కావాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు ([MasterQuestionBankWorkspace.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx)):**
+  1. **Round-Trip Compatible Excel Export (`handleExportToExcel`):** `XLSX` లైబ్రరీతో `Q.No, Category, Class, Subject, Chapter, Question, Option A-D, Correct Answer, Difficulty, Type, Marks, Negative Marks, Explanation` కాలమ్‌లు మరియు Auto Column Widths తో `Master_Question_Bank_<Subject/All/Selected>_<YYYY-MM-DD>.xlsx` ఫైల్ జనరేట్ అయ్యేలా నిర్మించాము (`Bulk Excel` ఇంపోర్ట్‌తో 100% రౌండ్-ట్రిప్ కంపాటిబుల్).
+  2. **Top Toolbar & Multi-Select Bar Buttons:** పై టూల్‌బార్‌లో **`Export Excel (N)`** (ప్రస్తుత ఫిల్టర్ / ఆల్ క్వశ్చన్స్ ఎక్స్‌పోర్ట్) మరియు ప్రశ్నలు సెలెక్ట్ చేసినప్పుడు క్రింది స్టికీ బార్‌లో **`Export Excel`** (ఎంచుకున్న ప్రశ్నల మాత్రమే ఎక్స్‌పోర్ట్) బటన్లను Light-Theme డిజైన్‌లో జోడించాము.
+
 ## చివరి సంభాషణ - Master Question Bank: Single & Bulk Multi-Select Delete సదుపాయం (December 04, 2026)
 - **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్ (`media_1796393375085_b97f63bb.jpg`):** `Master Question Bank` (`/competitive-exams/question-bank`) లో వ్యక్తిగత ప్రశ్నలను స్పష్టంగా Delete చేసే ఆప్షన్, అలాగే `Select All` / చెక్‌బాక్స్‌లతో పలు ప్రశ్నలను ఎంచుకుని ఒకేసారి Bulk Delete చేసే ఆప్షన్ ఇవ్వమని కోరారు.
 - **చేసిన పూర్తి మార్పులు:**

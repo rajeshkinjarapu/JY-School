@@ -329,6 +329,76 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     }
   };
 
+  const handleExportToExcel = (list: any[], fileTag: string = 'All') => {
+    if (!list || list.length === 0) {
+      toast.error('No questions available to export');
+      return;
+    }
+
+    const rows = list.map((q, idx) => {
+      const opts = safeParseOptions(q.options);
+      const qType = String(q.questionType || 'MCQ').toUpperCase();
+      const rawAns = String(q.correctAnswer ?? '').trim();
+      let formattedAnswer = rawAns;
+
+      if (qType !== 'INTEGER' && qType !== 'NUMERIC' && qType !== 'MCQ_MULTI') {
+        const matchIdx = opts.slice(0, 4).findIndex((o) => o.trim() === rawAns);
+        if (matchIdx >= 0) {
+          formattedAnswer = String.fromCharCode(65 + matchIdx);
+        }
+      }
+
+      return {
+        'Q.No': idx + 1,
+        Category: String(q.category || 'SCHOOL').toUpperCase(),
+        Class: q.className || '',
+        Subject: normalizeSubjectLabel(q.subjectName || q.subject?.name || q.chapterName),
+        Chapter: extractChapterLabel(q),
+        Question: String(q.questionText || ''),
+        'Option A': opts[0] ?? '',
+        'Option B': opts[1] ?? '',
+        'Option C': opts[2] ?? '',
+        'Option D': opts[3] ?? '',
+        'Correct Answer': formattedAnswer,
+        Difficulty: String(q.difficulty || 'MEDIUM').toUpperCase(),
+        Type: qType,
+        Marks: Number(q.marks ?? 4),
+        'Negative Marks': Number(q.negativeMarks ?? 0),
+        Explanation: String(q.explanation || ''),
+      };
+    });
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [
+      { wch: 6 },
+      { wch: 11 },
+      { wch: 10 },
+      { wch: 15 },
+      { wch: 22 },
+      { wch: 52 },
+      { wch: 22 },
+      { wch: 22 },
+      { wch: 22 },
+      { wch: 22 },
+      { wch: 15 },
+      { wch: 11 },
+      { wch: 14 },
+      { wch: 8 },
+      { wch: 14 },
+      { wch: 42 },
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Questions');
+    const safeTag =
+      fileTag
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'All';
+    const dateStr = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `Master_Question_Bank_${safeTag}_${dateStr}.xlsx`);
+    toast.success(`Exported ${list.length} question${list.length === 1 ? '' : 's'} to Excel!`);
+  };
+
   const handleSendToPaperGenerator = (idsToSend: string[]) => {
     const picked = questions.filter((q) => idsToSend.includes(q.id));
     if (picked.length === 0) {
@@ -440,6 +510,22 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
             >
               <FileSpreadsheet size={14} />
               <span>Bulk Excel</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleExportToExcel(
+                  filteredQuestions,
+                  selectedSubject !== 'ALL' ? selectedSubject : 'All'
+                )
+              }
+              disabled={filteredQuestions.length === 0}
+              className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40"
+              title="Export filtered questions to Excel (.xlsx)"
+            >
+              <Download size={14} />
+              <span>Export Excel{filteredQuestions.length > 0 ? ` (${filteredQuestions.length})` : ''}</span>
             </button>
 
             <button
@@ -1071,6 +1157,18 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
                 className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
               >
                 <Trash2 size={14} /> Delete Selected ({selectedIds.length})
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleExportToExcel(
+                    questions.filter((q) => selectedIds.includes(q.id)),
+                    'Selected'
+                  )
+                }
+                className="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+              >
+                <Download size={14} /> Export Excel
               </button>
               <button
                 type="button"
