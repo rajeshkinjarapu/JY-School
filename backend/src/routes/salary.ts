@@ -10,19 +10,19 @@ import {
 const router = Router();
 router.use(authenticate);
 
-router.get('/analytics', authorize('SUPER_ADMIN', 'ADMIN'), getSalaryAnalytics);
-router.get('/profiles', authorize('SUPER_ADMIN', 'ADMIN'), getStaffSalaryProfiles);
-router.put('/profiles/:teacherId', authorize('SUPER_ADMIN', 'ADMIN'), upsertStaffSalaryProfile);
-router.get('/preview', authorize('SUPER_ADMIN', 'ADMIN'), previewMonthlyPayroll);
-router.post('/process-payroll', authorize('SUPER_ADMIN', 'ADMIN'), processPayroll);
-router.post('/bulk-pay', authorize('SUPER_ADMIN', 'ADMIN'), bulkMarkPaid);
+router.get('/analytics', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), getSalaryAnalytics);
+router.get('/profiles', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), getStaffSalaryProfiles);
+router.put('/profiles/:teacherId', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), upsertStaffSalaryProfile);
+router.get('/preview', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), previewMonthlyPayroll);
+router.post('/process-payroll', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), processPayroll);
+router.post('/bulk-pay', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), bulkMarkPaid);
 
-router.get('/', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getSalaries);
-router.get('/summary', authorize('SUPER_ADMIN', 'ADMIN'), getSalarySummary);
-router.get('/:id', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getSalaryById);
-router.post('/', authorize('SUPER_ADMIN', 'ADMIN'), createSalary);
-router.put('/:id', authorize('SUPER_ADMIN', 'ADMIN'), updateSalary);
-router.patch('/:id/mark-paid', authorize('SUPER_ADMIN', 'ADMIN'), markSalaryPaid);
-router.delete('/:id', authorize('SUPER_ADMIN', 'ADMIN'), deleteSalary);
+router.get('/', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER'), getSalaries);
+router.get('/summary', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), getSalarySummary);
+router.get('/:id', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER'), getSalaryById);
+router.post('/', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), createSalary);
+router.put('/:id', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), updateSalary);
+router.patch('/:id/mark-paid', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), markSalaryPaid);
+router.delete('/:id', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), deleteSalary);
 
 export default router;

@@ -13,18 +13,26 @@ import { formatExamOptionLabel } from '../../utils/formatters';
 import { LoadingSpinner } from '../UI/LoadingSpinner';
 
 /* ── Shared Architectural School Campus Illustration + Curved Gold Ribbon Banner ── */
-interface CampusHeroBannerProps {
+export interface CampusHeroBannerProps {
   name: string;
   subtitle: string;
   photoUrl?: string | null;
   emoji?: string;
+  headingPrefix?: string;
+  hideAvatar?: boolean;
+  titleRightBadge?: React.ReactNode;
+  titleNoUppercase?: boolean;
 }
 
-const CampusHeroBanner: React.FC<CampusHeroBannerProps> = ({
+export const CampusHeroBanner: React.FC<CampusHeroBannerProps> = ({
   name,
   subtitle,
   photoUrl,
   emoji = '👋',
+  headingPrefix = 'Welcome,',
+  hideAvatar = false,
+  titleRightBadge,
+  titleNoUppercase = false,
 }) => {
   const resolvedPhoto = getPhotoUrl(photoUrl);
   const initials = (name || 'U')
@@ -129,28 +137,32 @@ const CampusHeroBanner: React.FC<CampusHeroBannerProps> = ({
 
       {/* Foreground Identity Content */}
       <div className="relative z-10 px-5 sm:px-7 py-4 sm:py-5 flex items-center gap-4 sm:gap-5 w-full md:w-[68%]">
-        <div className="w-16 h-16 sm:w-[5.25rem] sm:h-[5.25rem] rounded-full border-[3px] border-white bg-white shadow-lg overflow-hidden shrink-0 flex items-center justify-center">
-          {resolvedPhoto ? (
-            <img
-              src={resolvedPhoto}
-              alt={name}
-              className="w-full h-full object-cover object-top"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-                e.currentTarget.nextElementSibling?.classList.remove('hidden');
-              }}
-            />
-          ) : null}
-          <span className={`text-lg sm:text-2xl font-black text-[#0B2A74] ${resolvedPhoto ? 'hidden' : ''}`}>
-            {initials}
-          </span>
-        </div>
+        {!hideAvatar && (
+          <div className="w-16 h-16 sm:w-[5.25rem] sm:h-[5.25rem] rounded-full border-[3px] border-white bg-white shadow-lg overflow-hidden shrink-0 flex items-center justify-center">
+            {resolvedPhoto ? (
+              <img
+                src={resolvedPhoto}
+                alt={name}
+                className="w-full h-full object-cover object-top"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                }}
+              />
+            ) : null}
+            <span className={`text-lg sm:text-2xl font-black text-[#0B2A74] ${resolvedPhoto ? 'hidden' : ''}`}>
+              {initials}
+            </span>
+          </div>
+        )}
 
         <div className="min-w-0 flex-1 text-white">
-          <p className="text-xs sm:text-sm font-bold text-blue-100/95 leading-tight">Welcome,</p>
-          <h1 className="text-lg sm:text-[1.65rem] font-black tracking-tight uppercase leading-tight truncate mt-0.5 flex items-center gap-2">
+          {headingPrefix && (
+            <p className="text-xs sm:text-sm font-bold text-blue-100/95 leading-tight">{headingPrefix}</p>
+          )}
+          <h1 className={`text-lg sm:text-[1.65rem] font-black tracking-tight ${titleNoUppercase ? '' : 'uppercase'} leading-tight truncate mt-0.5 flex items-center gap-2.5`}>
             <span className="truncate">{name || 'User'}</span>
-            {emoji && <span className="text-lg sm:text-2xl shrink-0">{emoji}</span>}
+            {titleRightBadge || (emoji ? <span className="text-lg sm:text-2xl shrink-0">{emoji}</span> : null)}
           </h1>
           <p className="text-[11px] sm:text-xs font-semibold text-blue-100/90 mt-1.5 truncate">
             {subtitle}
@@ -162,7 +174,7 @@ const CampusHeroBanner: React.FC<CampusHeroBannerProps> = ({
 };
 
 /* ── Shared Pastel KPI Card (Matches Exact Reference Cards) ── */
-interface PastelKpiProps {
+export interface PastelKpiProps {
   label: string;
   value: React.ReactNode;
   subLabel?: string;
@@ -173,7 +185,7 @@ interface PastelKpiProps {
   onClick?: () => void;
 }
 
-const PastelKpiCard: React.FC<PastelKpiProps> = ({
+export const PastelKpiCard: React.FC<PastelKpiProps> = ({
   label,
   value,
   subLabel,

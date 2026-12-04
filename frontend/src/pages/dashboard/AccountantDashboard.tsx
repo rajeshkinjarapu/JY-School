@@ -1,24 +1,48 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
-import { Badge } from '../../components/UI/Badge';
-import { Wallet, Clock, TrendingUp, AlertTriangle, FileDown, Plus, CreditCard, User, Upload, Sparkles, Receipt, ArrowRight } from 'lucide-react';
+import { CampusHeroBanner, PastelKpiCard } from '../../components/Dashboard/RoleDashboardViews';
+import {
+  Users,
+  IndianRupee,
+  CalendarCheck,
+  AlertCircle,
+  BarChart3,
+  Printer,
+  FileBarChart2,
+  Wallet,
+  Receipt,
+  FileDown,
+  CreditCard,
+  User,
+  Plus,
+  X,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
-  AreaChart,
-  Area,
+  BarChart,
+  Bar,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
 } from 'recharts';
 
+const BAR_SHADES = ['#93C5FD', '#7DD3FC', '#38BDF8', '#0EA5E9', '#0284C7', '#0B4FC5'];
+
+const formatCompactRupee = (val: number): string => {
+  const num = Number(val) || 0;
+  if (num >= 100000) return `${(num / 100000).toFixed(num % 100000 === 0 ? 0 : 1)}L`;
+  if (num >= 1000) return `${Math.round(num / 1000)}K`;
+  return String(num);
+};
+
 export const AccountantDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -31,16 +55,13 @@ export const AccountantDashboard: React.FC = () => {
   const [amountPaid, setAmountPaid] = useState('');
   const [method, setMethod] = useState('CASH');
   const [remarks, setRemarks] = useState('');
-  const [utrNumber, setUtrNumber] = useState('');
-  const [receiptUrl, setReceiptUrl] = useState('');
-  const [isUploading, setIsUploading] = useState(false);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
 
   const fetchDashboardData = async () => {
     try {
       const res: any = await api.get('/api/dashboard/accountant');
-      setData(res.data);
+      setData(res.data?.data ?? res.data);
     } catch (e) {
       console.error(e);
       toast.error('Failed to load financial overview metrics');
@@ -55,8 +76,8 @@ export const AccountantDashboard: React.FC = () => {
         api.get('/api/students?limit=500'),
         api.get('/api/fees/structures?limit=500'),
       ]);
-      setStudents(studRes.data.data || studRes.data || []);
-      setStructures(structRes.data || structRes || []);
+      setStudents(studRes.data?.data || studRes.data || []);
+      setStructures(structRes.data?.data || structRes.data || structRes || []);
     } catch (e) {
       console.error(e);
       toast.error('Failed to load student or structure details');
@@ -79,7 +100,9 @@ export const AccountantDashboard: React.FC = () => {
       const response: any = await api.get(`/api/fees/payments/${paymentId}/invoice`, {
         responseType: 'blob',
       });
-      const url = window.URL.createObjectURL(new Blob([response.data || response], { type: 'application/pdf' }));
+      const url = window.URL.createObjectURL(
+        new Blob([response.data || response], { type: 'application/pdf' })
+      );
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', `invoice_${paymentId}.pdf`);
@@ -87,13 +110,13 @@ export const AccountantDashboard: React.FC = () => {
       link.click();
       link.parentNode?.removeChild(link);
       toast.success('Invoice downloaded successfully!', { id: importToast });
-    } catch (e: any) {
+    } catch {
       toast.error('Failed to export invoice PDF.', { id: importToast });
     }
   };
 
   const handleExportReport = async () => {
-    const importToast = toast.loading('Exporting tuition ledger...');
+    const importToast = toast.loading('Exporting fee collection ledger...');
     try {
       const response: any = await api.get('/api/reports/fees', {
         responseType: 'blob',
@@ -101,34 +124,13 @@ export const AccountantDashboard: React.FC = () => {
       const url = window.URL.createObjectURL(new Blob([response.data || response]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `Fee_Ledger_Export.xlsx`);
+      link.setAttribute('download', 'Fee_Ledger_Export.xlsx');
       document.body.appendChild(link);
       link.click();
       link.parentNode?.removeChild(link);
       toast.success('Ledger exported successfully!', { id: importToast });
-    } catch (e) {
-      toast.error('Failed to export tuition ledger excel.', { id: importToast });
-    }
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsUploading(true);
-    const uploadToast = toast.loading('Uploading payment receipt...');
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res: any = await api.post('/api/uploads/document', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      const url = res.data.data?.url || res.data.url;
-      setReceiptUrl(url);
-      toast.success('Payment receipt uploaded successfully!', { id: uploadToast });
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to upload payment receipt.', { id: uploadToast });
-    } finally {
-      setIsUploading(false);
+    } catch {
+      toast.error('Failed to export fee ledger.', { id: importToast });
     }
   };
 
@@ -147,389 +149,423 @@ export const AccountantDashboard: React.FC = () => {
         amountPaid: Number(amountPaid),
         method,
         remarks,
-        utrNumber: method === 'UPI' ? utrNumber : null,
-        receiptUrl: method === 'UPI' ? receiptUrl : null,
         paymentDate,
       });
-      toast.success('Tuition payment collected successfully!');
+      toast.success('Fee payment recorded successfully!');
       setShowModal(false);
       setSelectedStudent('');
       setSelectedStructure('');
       setAmountPaid('');
       setRemarks('');
-      setUtrNumber('');
-      setReceiptUrl('');
       setPaymentDate(new Date().toISOString().split('T')[0]);
       fetchDashboardData();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to record tuition collection.');
+      toast.error(error?.response?.data?.message || error?.message || 'Failed to record payment.');
     } finally {
       setIsSubmittingPayment(false);
     }
   };
 
-  if (loading) return <LoadingSpinner size="lg" className="h-[50vh]" />;
-  if (!data) return <div className="text-center py-12">No data returned.</div>;
+  const monthlyBarData = useMemo(() => {
+    const raw: any[] = data?.monthlyCollection || [];
+    const sliced = raw.slice(-6);
+    return sliced.map((item) => ({
+      shortMonth: String(item.month || '').split(' ')[0] || item.month,
+      fullMonth: item.month,
+      amount: Number(item.amount) || 0,
+    }));
+  }, [data]);
 
-  // Prepare charts data
-  const chartData = data.monthlyCollection || [];
-  const pieData = [
-    { name: 'Cash', value: data.paymentModes?.cash || 0, color: '#10b981' },
-    { name: 'Online', value: data.paymentModes?.online || 0, color: '#6366f1' },
-    { name: 'Bank Transfer', value: data.paymentModes?.bankTransfer || 0, color: '#3b82f6' },
-    { name: 'Cheque', value: data.paymentModes?.cheque || 0, color: '#f59e0b' },
-    { name: 'UPI', value: data.paymentModes?.upi || 0, color: '#ec4899' },
-  ].filter(p => p.value > 0);
+  if (loading) {
+    return (
+      <div className="bg-[#F4F7FC] min-h-screen flex items-center justify-center">
+        <LoadingSpinner size="lg" className="h-[50vh]" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="bg-[#F4F7FC] min-h-screen p-6 text-center text-slate-500 font-semibold">
+        No financial data available. Please refresh.
+      </div>
+    );
+  }
+
+  const totalStudents = Number(data.totalStudents) || 0;
+  const todayCollection = Number(data.todayCollection) || 0;
+  const thisMonthCollection = Number(data.thisMonthCollection) || 0;
+  const totalCollected = Number(data.totalCollected) || 0;
+  const pendingDues = Number(data.pendingDues) || 0;
+  const totalExpected = Number(data.totalExpected) || totalCollected + pendingDues;
+  const collectedPct = totalExpected > 0
+    ? Math.min(100, Math.round((totalCollected / totalExpected) * 100))
+    : totalCollected > 0 ? 100 : 0;
+
+  const ringRadius = 52;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - collectedPct / 100);
 
   return (
-    <div className="space-y-6">
-      {/* Page Header Welcome Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-teal-600 via-indigo-650 to-primary-600 rounded-3xl p-6 md:p-8 text-white shadow-xl shadow-teal-500/10 animate-fade-in-up">
-        {/* Background decorative blobs */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 animate-float" />
-        <div className="absolute bottom-0 left-1/4 w-60 h-60 bg-teal-400/20 rounded-full blur-2xl -ml-20 -mb-20 animate-pulse" />
-        
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-              Finance Operations
-            </span>
-            <h2 className="text-3xl font-extrabold tracking-tight">Cashier & Accountant Portal</h2>
-            <p className="text-primary-100 text-sm md:text-base font-medium max-w-xl">
-              Real-time tuition cash flows, payments tracking, and billing targets.
-            </p>
-          </div>
-          <div className="flex gap-3">
+    <div className="p-3 sm:p-5 lg:p-6 bg-[#F4F7FC] min-h-screen space-y-4 sm:space-y-5 pb-10">
+      {/* 1. Royal Navy + Curved Gold Ribbon + School Campus Banner */}
+      <CampusHeroBanner
+        headingPrefix=""
+        hideAvatar
+        titleNoUppercase
+        name="Accountant Dashboard"
+        subtitle="Manage fee collection, receipts, pending dues & financial records"
+        titleRightBadge={
+          <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-amber-400 text-[#0B245B] shadow-md font-black text-lg shrink-0">
+            ₹
+          </span>
+        }
+      />
+
+      {/* 2. Row 1: 4 Pastel KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <PastelKpiCard
+          label="Total Students"
+          value={totalStudents.toLocaleString('en-IN')}
+          icon={Users}
+          cardCls="bg-[#EBF4FF] border-[#D4E6FF]"
+          iconWrapCls="bg-[#D7E8FF] text-[#2563EB]"
+          valueCls="text-slate-900"
+          onClick={() => navigate('/fee-payment')}
+        />
+        <PastelKpiCard
+          label="Today's Collection"
+          value={`₹ ${todayCollection.toLocaleString('en-IN')}`}
+          icon={IndianRupee}
+          cardCls="bg-[#EAFAEE] border-[#CBEFD6]"
+          iconWrapCls="bg-[#D1F4DC] text-[#16A34A]"
+          valueCls="text-slate-900"
+          onClick={() => navigate('/collect-payment')}
+        />
+        <PastelKpiCard
+          label="This Month"
+          value={`₹ ${thisMonthCollection.toLocaleString('en-IN')}`}
+          icon={CalendarCheck}
+          cardCls="bg-[#FFF4E5] border-[#FDE2BA]"
+          iconWrapCls="bg-[#FFE7C4] text-[#D97706]"
+          valueCls="text-slate-900"
+          onClick={() => navigate('/finance')}
+        />
+        <PastelKpiCard
+          label="Pending Dues"
+          value={`₹ ${pendingDues.toLocaleString('en-IN')}`}
+          icon={AlertCircle}
+          cardCls="bg-[#FEECEF] border-[#FBD0D8]"
+          iconWrapCls="bg-[#FAD8DF] text-[#DC2626]"
+          valueCls="text-[#DC2626]"
+          onClick={() => navigate('/fee-reminder')}
+        />
+      </div>
+
+      {/* 3. Row 2: Monthly Fee Collection Bar Chart + Collection Overview Donut */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Left: Fee Collection Monthly Bar Chart */}
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[#EAF2FF] text-[#0B4FC5] flex items-center justify-center shrink-0">
+                <BarChart3 className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm sm:text-base font-black text-slate-900">
+                Fee Collection <span className="font-semibold text-slate-500 text-xs">(Last 6 Months)</span>
+              </h3>
+            </div>
             <button
+              type="button"
               onClick={handleExportReport}
-              className="px-4 py-2.5 rounded-xl border border-white/20 hover:bg-white/10 text-white text-xs font-bold transition-all duration-200 flex items-center gap-2 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer"
             >
-              <FileDown className="w-4.5 h-4.5" />
+              <FileDown className="w-3.5 h-3.5 text-[#0B4FC5]" />
               <span>Export Ledger</span>
             </button>
+          </div>
+
+          <div className="h-56 w-full">
+            {monthlyBarData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthlyBarData} margin={{ top: 8, right: 10, left: -12, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <XAxis
+                    dataKey="shortMonth"
+                    tickLine={false}
+                    axisLine={{ stroke: '#CBD5E1' }}
+                    tick={{ fill: '#475569', fontSize: 12, fontWeight: 700 }}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={formatCompactRupee}
+                    tick={{ fill: '#64748B', fontSize: 11, fontWeight: 700 }}
+                  />
+                  <Tooltip
+                    cursor={{ fill: '#F1F5F9' }}
+                    contentStyle={{
+                      backgroundColor: '#FFFFFF',
+                      borderColor: '#E2E8F0',
+                      borderRadius: '12px',
+                      color: '#0F172A',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
+                    }}
+                    formatter={(val: any) => [`₹ ${Number(val || 0).toLocaleString('en-IN')}`, 'Collected']}
+                    labelFormatter={(_, payload) => payload?.[0]?.payload?.fullMonth || ''}
+                  />
+                  <Bar dataKey="amount" radius={[8, 8, 0, 0]} maxBarSize={54}>
+                    {monthlyBarData.map((_, idx) => (
+                      <Cell key={idx} fill={BAR_SHADES[idx % BAR_SHADES.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs font-semibold text-slate-400">
+                No monthly fee collections recorded yet.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Collection Overview Donut Card */}
+        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-[#0B4FC5] text-white flex items-center justify-center font-black text-sm shrink-0">
+                ₹
+              </div>
+              <h3 className="text-sm sm:text-base font-black text-slate-900">Collection Overview</h3>
+            </div>
             <button
-              onClick={() => window.location.href = '/collect-payment'}
-              className="bg-white hover:bg-teal-50 text-indigo-700 px-4 py-2.5 rounded-xl text-xs font-black shadow-lg shadow-black/10 transition-all duration-200 flex items-center gap-2 hover:scale-102 active:scale-[0.98] cursor-pointer"
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="px-3 py-1.5 rounded-xl bg-[#0B245B] hover:bg-blue-900 text-white text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer"
             >
-              <Plus className="w-4.5 h-4.5 text-teal-650" />
-              <span>Quick Collect</span>
+              <Plus className="w-3.5 h-3.5" /> Quick Collect
             </button>
           </div>
-        </div>
-      </div>
 
-      {/* Top Stat row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="card p-6 flex items-start gap-4 hover:scale-102 hover:-translate-y-1 transition-all duration-300 shadow-glow-teal border-l-4 border-l-transparent hover:border-l-teal-500 dark:bg-gray-900/80 backdrop-blur-md">
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-md">
-            <Wallet className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">Total Collected</span>
-            <span className="text-2xl font-black text-gray-950 dark:text-white mt-1 block">
-              ₹{data.totalCollected.toLocaleString()}
-            </span>
-          </div>
-        </div>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-5 my-auto py-2">
+            {/* Crisp Emerald SVG Progress Ring */}
+            <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 132 132">
+                <circle
+                  cx="66"
+                  cy="66"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#E2E8F0"
+                  strokeWidth="16"
+                />
+                <circle
+                  cx="66"
+                  cy="66"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#16A34A"
+                  strokeWidth="16"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="text-2xl font-black text-slate-900 leading-none">{collectedPct}%</span>
+                <span className="text-[11px] font-bold text-slate-500 mt-1">Collected</span>
+              </div>
+            </div>
 
-        <div className="card p-6 flex items-start gap-4 hover:scale-102 hover:-translate-y-1 transition-all duration-300 shadow-glow-amber border-l-4 border-l-transparent hover:border-l-amber-500 dark:bg-gray-900/80 backdrop-blur-md">
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md">
-            <Clock className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">Pending Dues</span>
-            <span className="text-2xl font-black text-gray-950 dark:text-white mt-1 block">
-              ₹{data.pendingDues.toLocaleString()}
-            </span>
-          </div>
-        </div>
+            {/* Aligned Breakdown Legend */}
+            <div className="flex-1 w-full space-y-3.5">
+              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                <div className="flex items-center gap-2 font-bold text-slate-700">
+                  <span className="w-3.5 h-3.5 rounded-sm bg-[#16A34A] shrink-0" />
+                  <span>Collected</span>
+                </div>
+                <span className="font-black text-slate-900 tabular-nums">
+                  ₹ {totalCollected.toLocaleString('en-IN')}
+                </span>
+              </div>
 
-        <div className="card p-6 flex items-start gap-4 hover:scale-102 hover:-translate-y-1 transition-all duration-300 shadow-glow-primary border-l-4 border-l-transparent hover:border-l-primary-500 dark:bg-gray-900/80 backdrop-blur-md">
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-md">
-            <TrendingUp className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">Collection Target</span>
-            <span className="text-2xl font-black text-gray-950 dark:text-white mt-1 block">
-              ₹{data.totalExpected.toLocaleString()}
-            </span>
-          </div>
-        </div>
+              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                <div className="flex items-center gap-2 font-bold text-slate-700">
+                  <span className="w-3.5 h-3.5 rounded-sm bg-[#CBD5E1] shrink-0" />
+                  <span>Pending</span>
+                </div>
+                <span className="font-black text-slate-900 tabular-nums">
+                  ₹ {pendingDues.toLocaleString('en-IN')}
+                </span>
+              </div>
 
-        <div className="card p-6 flex items-start gap-4 hover:scale-102 hover:-translate-y-1 transition-all duration-300 shadow-glow-red border-l-4 border-l-transparent hover:border-l-red-500 dark:bg-gray-900/80 backdrop-blur-md">
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-red-400 to-rose-500 text-white shadow-md animate-pulse">
-            <AlertTriangle className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">Overdue Invoices</span>
-            <span className="text-2xl font-black text-gray-950 dark:text-white mt-1 block">
-              {data.overdueInvoicesCount} Active
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Charts section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="card p-6 lg:col-span-2 space-y-4 dark:bg-gray-900/80 backdrop-blur-md">
-          <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
-            <div>
-              <h3 className="font-extrabold text-lg text-gray-955 dark:text-white flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-indigo-500" />
-                Tuition Income Analytics
-              </h3>
-              <p className="text-xs text-gray-400">Monthly breakdown of fee collection trends</p>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs sm:text-sm">
+                <div className="flex items-center gap-2 font-bold text-slate-700">
+                  <span className="w-3.5 h-3.5 rounded-sm bg-[#94A3B8] shrink-0" />
+                  <span>Total</span>
+                </div>
+                <span className="font-black text-[#0B245B] tabular-nums">
+                  ₹ {totalExpected.toLocaleString('en-IN')}
+                </span>
+              </div>
             </div>
           </div>
-          <div className="h-72">
-            {chartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData}>
-                  <defs>
-                    <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                    </linearGradient>
-                    <filter id="areaGlow" x="-20%" y="-20%" width="140%" height="140%">
-                      <feGaussianBlur stdDeviation="3" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(156, 163, 175, 0.15)" />
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#9ca3af', fontSize: 11 }} />
-                  <YAxis tickLine={false} axisLine={false} tick={{ fill: '#9ca3af', fontSize: 11 }} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: 'rgba(31, 41, 55, 0.9)', borderColor: '#374151', borderRadius: '16px', color: '#fff' }}
-                  />
-                  <Area 
-                    type="monotone" 
-                    dataKey="amount" 
-                    stroke="#6366f1" 
-                    strokeWidth={3} 
-                    fillOpacity={1} 
-                    fill="url(#colorAmount)" 
-                    filter="url(#areaGlow)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-full text-xs text-gray-450">No monthly metrics recorded.</div>
-            )}
-          </div>
-        </div>
-
-        <div className="card p-6 space-y-4 flex flex-col justify-between dark:bg-gray-900/80 backdrop-blur-md">
-          <div>
-            <h3 className="font-extrabold text-lg text-gray-955 dark:text-white flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-indigo-500" />
-              Payment Mode Share
-            </h3>
-            <p className="text-xs text-gray-400">Tuition payments breakdown by method</p>
-          </div>
-          <div className="h-60 flex justify-center items-center">
-            {pieData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(value) => `${value} payments`} />
-                  <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="text-xs text-gray-450">No payments share recorded.</div>
-            )}
-          </div>
         </div>
       </div>
 
-      {/* Middle row: Overdue payments and Fee summary details */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Overdue Accounts list */}
-        <div className="card p-6 space-y-4 dark:bg-gray-900/80 backdrop-blur-md">
-          <div>
-            <h3 className="font-extrabold text-lg text-gray-950 dark:text-white flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-red-500" />
-              Overdue Collections Checklist
-            </h3>
-            <p className="text-xs text-gray-400">Students with unpaid items past the deadline</p>
+      {/* 4. Row 3: 4 Pastel Quick Action Shortcut Tiles (Matching Mockup Bottom Bar) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <button
+          type="button"
+          onClick={() => navigate('/collect-payment')}
+          className="rounded-2xl border border-[#C6EED7] bg-[#EAFBF0] hover:bg-[#DCF7E6] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-[#16A34A] text-white flex items-center justify-center shadow-xs">
+            <Wallet className="w-6 h-6" />
           </div>
-          <div className="space-y-3.5 max-h-[350px] overflow-y-auto pr-1">
-            {data.overduePayments?.length > 0 ? (
-              data.overduePayments.map((p: any, idx: number) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between p-3.5 bg-red-50/20 dark:bg-red-950/5 rounded-2xl border border-red-100/50 dark:border-red-900/20 hover:scale-102 transition-all duration-300"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-400 to-rose-500 text-white flex items-center justify-center font-bold text-sm shadow-md">
-                      {p.studentName.charAt(0)}
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-gray-950 dark:text-white leading-snug">{p.studentName}</h4>
-                      <p className="text-xs text-gray-400 font-medium">
-                        {p.className} • ID: {p.rollNo}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-base font-black text-red-550 dark:text-red-400 block">
-                      ₹{p.amountDue.toLocaleString()}
-                    </span>
-                    <span className="text-[10px] text-gray-400 block font-bold mt-0.5">
-                      Due: {new Date(p.dueDate).toLocaleDateString()}
-                    </span>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-center py-12 text-xs text-gray-400">No overdue balances detected!</div>
-            )}
-          </div>
-        </div>
+          <span className="text-sm font-black text-slate-900">Collect Fees</span>
+        </button>
 
-        {/* Collection details by fee components */}
-        <div className="card p-6 space-y-4 dark:bg-gray-900/80 backdrop-blur-md">
-          <div>
-            <h3 className="font-extrabold text-lg text-gray-950 dark:text-white flex items-center gap-2">
-              <Receipt className="w-5 h-5 text-indigo-500" />
-              Fee Component Analysis
-            </h3>
-            <p className="text-xs text-gray-400">Target totals and collection stats per structured component</p>
+        <button
+          type="button"
+          onClick={() => navigate('/fee-payment')}
+          className="rounded-2xl border border-[#CFE3FF] bg-[#EBF4FF] hover:bg-[#DCEAFE] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-[#D7E8FF] text-[#0284C7] flex items-center justify-center">
+            <Printer className="w-6 h-6" />
           </div>
-          <div className="space-y-4.5 max-h-[350px] overflow-y-auto pr-1">
-            {data.structureSummary?.length > 0 ? (
-              data.structureSummary.map((s: any) => {
-                const percentage = s.target > 0 ? Math.round((s.collected / s.target) * 100) : 0;
-                return (
-                  <div key={s.id} className="space-y-2 bg-gray-50/50 dark:bg-gray-800/10 p-3 rounded-2xl border border-gray-100/50 dark:border-gray-800/50">
-                    <div className="flex justify-between text-xs font-bold text-gray-800 dark:text-gray-200">
-                      <span>
-                        {s.name} <span className="text-[10px] text-gray-400 font-medium">({s.className})</span>
-                      </span>
-                      <span className="text-indigo-600 dark:text-indigo-400">{percentage}%</span>
-                    </div>
-                    {/* Progress bar */}
-                    <div className="w-full bg-gray-150 dark:bg-gray-800 rounded-full h-2">
-                      <div
-                        className="bg-gradient-to-r from-primary-500 to-indigo-600 h-2 rounded-full transition-all duration-500"
-                        style={{ width: `${Math.min(100, percentage)}%` }}
-                      />
-                    </div>
-                    <div className="flex justify-between text-[10px] text-gray-400 font-medium">
-                      <span>Paid: ₹{s.collected.toLocaleString()}</span>
-                      <span>Target: ₹{s.target.toLocaleString()}</span>
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="text-center py-12 text-xs text-gray-400">No fee components configured.</div>
-            )}
+          <span className="text-sm font-black text-slate-900">Generate Receipt</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('/fee-reminder')}
+          className="rounded-2xl border border-[#E0D4FE] bg-[#F3EEFF] hover:bg-[#EAE1FF] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-[#E5DCFE] text-[#7C3AED] flex items-center justify-center">
+            <Users className="w-6 h-6" />
           </div>
-        </div>
+          <span className="text-sm font-black text-slate-900">Student Dues</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('/reports')}
+          className="rounded-2xl border border-[#FDE2BA] bg-[#FFF4E5] hover:bg-[#FFE9CB] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-[#FFE7C4] text-[#D97706] flex items-center justify-center">
+            <FileBarChart2 className="w-6 h-6" />
+          </div>
+          <span className="text-sm font-black text-slate-900">Collection Report</span>
+        </button>
       </div>
 
-      {/* Recent Payments Table */}
-      <div className="card overflow-hidden dark:bg-gray-900/80 backdrop-blur-md">
-        <div className="p-6 border-b border-gray-150 dark:border-gray-800 flex justify-between items-center">
-          <div>
-            <h3 className="font-extrabold text-lg text-gray-950 dark:text-white flex items-center gap-2">
-              <Receipt className="w-5 h-5 text-indigo-500" />
-              Transactions Ledger
-            </h3>
-            <p className="text-xs text-gray-400">8 latest tuition invoice collection statements</p>
+      {/* 5. Recent Fee Transactions Ledger (Clean Light Table below fold) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Receipt className="w-4 h-4 text-[#0B4FC5]" />
+            <h3 className="text-sm font-black text-slate-900">Recent Fee Receipts</h3>
           </div>
+          <button
+            type="button"
+            onClick={() => navigate('/fee-payment')}
+            className="text-xs font-extrabold text-[#0B4FC5] hover:underline cursor-pointer"
+          >
+            View All Records →
+          </button>
         </div>
+
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left border-collapse">
+          <table className="w-full text-xs sm:text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-gray-50/50 dark:bg-gray-800/40 text-gray-500 font-semibold border-b border-gray-150 dark:border-gray-850">
-                <th className="px-6 py-4 font-bold text-xs uppercase tracking-wider">Receipt</th>
-                <th className="px-6 py-4 font-bold text-xs uppercase tracking-wider">Student</th>
-                <th className="px-6 py-4 font-bold text-xs uppercase tracking-wider">Component</th>
-                <th className="px-6 py-4 font-bold text-xs uppercase tracking-wider">Method</th>
-                <th className="px-6 py-4 font-bold text-xs uppercase tracking-wider">Amount</th>
-                <th className="px-6 py-4 text-right font-bold text-xs uppercase tracking-wider">Invoice</th>
+              <tr className="bg-slate-50 text-slate-500 border-b border-slate-200/80">
+                <th className="px-5 py-3 font-extrabold text-[11px] uppercase tracking-wider">Receipt No</th>
+                <th className="px-5 py-3 font-extrabold text-[11px] uppercase tracking-wider">Student</th>
+                <th className="px-5 py-3 font-extrabold text-[11px] uppercase tracking-wider">Fee Component</th>
+                <th className="px-5 py-3 font-extrabold text-[11px] uppercase tracking-wider">Mode</th>
+                <th className="px-5 py-3 font-extrabold text-[11px] uppercase tracking-wider">Amount</th>
+                <th className="px-5 py-3 text-right font-extrabold text-[11px] uppercase tracking-wider">Invoice</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800/50">
-              {data.recentPayments?.map((p: any) => (
-                <tr key={p.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/10 transition-colors">
-                  <td className="px-6 py-4 font-mono text-xs text-gray-900 dark:text-gray-300">
-                    {p.receiptNo.slice(0, 18)}...
-                  </td>
-                  <td className="px-6 py-4 font-semibold text-gray-900 dark:text-white">
-                    {p.student?.user?.name}
-                  </td>
-                  <td className="px-6 py-4 text-gray-500 dark:text-gray-400 font-medium">
-                    {p.feeStructure?.name}
-                  </td>
-                  <td className="px-6 py-4">
-                    <Badge variant={p.method === 'UPI' ? 'danger' : 'info'}>{p.method}</Badge>
-                  </td>
-                  <td className="px-6 py-4 font-black text-gray-950 dark:text-white">
-                    ₹{p.amountPaid.toLocaleString()}
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <button
-                      onClick={() => handleDownloadInvoice(p.id)}
-                      className="p-2 rounded-xl text-gray-400 hover:text-primary-650 hover:bg-primary-50 dark:hover:bg-primary-950/20 transition-all cursor-pointer border border-transparent hover:border-primary-100/50 dark:hover:border-primary-900/30 shadow-sm"
-                      title="Download PDF Invoice"
-                    >
-                      <FileDown className="w-4.5 h-4.5" />
-                    </button>
+            <tbody className="divide-y divide-slate-100">
+              {data.recentPayments?.length > 0 ? (
+                data.recentPayments.slice(0, 8).map((p: any) => (
+                  <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="px-5 py-3 font-mono text-xs text-slate-600">{p.receiptNo || p.id.slice(0, 10)}</td>
+                    <td className="px-5 py-3 font-bold text-slate-900">{p.student?.user?.name || 'Student'}</td>
+                    <td className="px-5 py-3 text-slate-600 font-medium">{p.feeStructure?.name || 'Tuition Fee'}</td>
+                    <td className="px-5 py-3">
+                      <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0B4FC5] border border-blue-200/70 text-[10px] font-black uppercase">
+                        {p.method}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3 font-black text-slate-900 tabular-nums">
+                      ₹{(Number(p.amountPaid) || 0).toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadInvoice(p.id)}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-[#0B4FC5] hover:bg-blue-50 border border-slate-200 transition cursor-pointer"
+                        title="Download PDF Invoice"
+                      >
+                        <FileDown className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="px-5 py-8 text-center text-xs font-semibold text-slate-400">
+                    No fee receipts recorded yet.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Collect Payment Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-950/45 backdrop-blur-xs">
+      {/* Quick Collect Payment Modal */}
+      {showModal && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-200/75 backdrop-blur-xs">
           <div className="fixed inset-0" onClick={() => setShowModal(false)} />
-          <div className="relative card w-full max-w-md p-6 space-y-5 animate-scale-in z-10 bg-white dark:bg-gray-900">
-            <div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <Receipt className="w-5 h-5 text-teal-500" />
-                Quick Tuition Collection
-              </h3>
-              <p className="text-xs text-gray-400 mt-1">Record a payment transaction directly to the database ledger.</p>
+          <div className="relative bg-white rounded-2xl border border-slate-200 w-full max-w-md p-6 space-y-4 shadow-2xl z-10">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                  <Receipt className="w-5 h-5 text-[#16A34A]" />
+                  Quick Fee Collection
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">Record a student payment directly into the fee ledger.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <form onSubmit={handleSubmitPayment} className="space-y-4">
+            <form onSubmit={handleSubmitPayment} className="space-y-3.5">
               <div>
-                <label className="label">Select Student</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Select Student *</label>
                 <div className="relative">
-                  <User className="absolute left-3 top-3 w-4.5 h-4.5 text-gray-450" />
+                  <User className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
                   <select
                     required
                     value={selectedStudent}
                     onChange={(e) => setSelectedStudent(e.target.value)}
-                    className="input pl-10 text-xs focus:ring-teal-500"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 outline-none focus:border-[#0B4FC5]"
                   >
                     <option value="">-- Choose Student --</option>
                     {students.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.user.name} ({s.rollNo})
+                        {s.user?.name || 'Student'} ({s.rollNo})
                       </option>
                     ))}
                   </select>
@@ -537,99 +573,99 @@ export const AccountantDashboard: React.FC = () => {
               </div>
 
               <div>
-                <label className="label">Fee Structure Component</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Fee Component *</label>
                 <div className="relative">
-                  <CreditCard className="absolute left-3 top-3 w-4.5 h-4.5 text-gray-450" />
+                  <CreditCard className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
                   <select
                     required
                     value={selectedStructure}
                     onChange={(e) => setSelectedStructure(e.target.value)}
-                    className="input pl-10 text-xs focus:ring-teal-500"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 outline-none focus:border-[#0B4FC5]"
                   >
-                    <option value="">-- Select Structure --</option>
+                    <option value="">-- Select Fee Head --</option>
                     {structures.map((st) => (
                       <option key={st.id} value={st.id}>
-                        {st.name} - ₹{st.amount.toLocaleString()} ({st.class?.name || 'All'})
+                        {st.name} - ₹{Number(st.amount || 0).toLocaleString('en-IN')} ({st.class?.name || 'All'})
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              <div>
-                <label className="label">Amount Paid (₹)</label>
-                <input
-                  type="number"
-                  required
-                  placeholder="e.g. 5000"
-                  value={amountPaid}
-                  onChange={(e) => setAmountPaid(e.target.value)}
-                  className="input text-xs focus:ring-teal-500"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Amount Paid (₹) *</label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    placeholder="e.g. 5000"
+                    value={amountPaid}
+                    onChange={(e) => setAmountPaid(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 outline-none focus:border-[#0B4FC5]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Payment Date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={paymentDate}
+                    onChange={(e) => setPaymentDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 outline-none focus:border-[#0B4FC5]"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="label">Payment Date</label>
-                <input
-                  type="date"
-                  required
-                  value={paymentDate}
-                  onChange={(e) => setPaymentDate(e.target.value)}
-                  className="input text-xs focus:ring-teal-500"
-                />
-              </div>
-
-              <div>
-                <label className="label">Payment Mode</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Payment Mode</label>
                 <select
                   value={method}
                   onChange={(e) => setMethod(e.target.value)}
-                  className="input text-xs focus:ring-teal-500"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 outline-none focus:border-[#0B4FC5]"
                 >
                   <option value="CASH">Cash</option>
+                  <option value="UPI">UPI / QR Code</option>
                   <option value="ONLINE">Online Transfer</option>
                   <option value="BANK_TRANSFER">Bank Deposit</option>
                   <option value="CHEQUE">Cheque</option>
-                  <option value="UPI">UPI / QR Code</option>
                 </select>
               </div>
 
-
-
               <div>
-                <label className="label">Remarks (Optional)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Remarks (Optional)</label>
                 <textarea
                   rows={2}
-                  placeholder="Reference codes, cheque details..."
+                  placeholder="Receipt note, UTR, or cheque number..."
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
-                  className="input text-xs focus:ring-teal-500"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 outline-none focus:border-[#0B4FC5]"
                 />
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="btn-secondary flex-1 py-2 text-xs font-bold"
+                  className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmittingPayment || isUploading}
-                  className="btn-primary flex-1 py-2 text-xs font-bold flex items-center justify-center gap-2 focus:ring-teal-500 bg-teal-600 hover:bg-teal-700 shadow-teal-550/20"
+                  disabled={isSubmittingPayment}
+                  className="flex-1 py-2.5 rounded-xl bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60"
                 >
-                  <span>{isSubmittingPayment ? 'Saving...' : 'Record Payment'}</span>
+                  {isSubmittingPayment ? 'Saving...' : 'Record Payment'}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
 };
 
 export default AccountantDashboard;
-

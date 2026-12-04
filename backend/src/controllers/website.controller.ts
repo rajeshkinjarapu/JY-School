@@ -263,7 +263,13 @@ export const getWebsiteData = async (_req: Request, res: Response) => {
         where: { user: { isActive: true } },
         take: 100,
         orderBy: { user: { name: 'asc' } },
-        include: { user: { select: { name: true, photoUrl: true } } },
+        include: {
+          user: { select: { name: true, photoUrl: true, phone: true, email: true, role: true } },
+          classSubjectTeachers: {
+            take: 6,
+            include: { subject: { select: { name: true } } },
+          },
+        },
       }).catch(() => []),
       prisma.student.count().catch(() => 0),
       prisma.teacher.count().catch(() => 0),
@@ -278,13 +284,27 @@ export const getWebsiteData = async (_req: Request, res: Response) => {
     const faculty =
       settings?.showFacultySection === false
         ? []
-        : teachers.map(t => ({
-            id: t.id,
-            name: t.user?.name || 'Faculty',
-            photoUrl: t.user?.photoUrl || null,
-            qualification: t.qualification || '',
-            specialization: t.specialization || '',
-          }));
+        : teachers.map((t: any) => {
+            const subjectList = Array.from(
+              new Set(
+                (t.classSubjectTeachers || [])
+                  .map((cst: any) => cst.subject?.name)
+                  .filter(Boolean)
+              )
+            );
+            return {
+              id: t.id,
+              employeeId: t.employeeId || '',
+              name: t.user?.name || 'Faculty',
+              photoUrl: t.user?.photoUrl || null,
+              qualification: t.qualification || '',
+              specialization: t.specialization || '',
+              subjects: subjectList,
+              phone: t.user?.phone || '',
+              email: t.user?.email || '',
+              role: t.user?.role || 'TEACHER',
+            };
+          });
 
     res.status(200).json({
       success: true,

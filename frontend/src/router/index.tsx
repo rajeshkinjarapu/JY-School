@@ -749,7 +749,7 @@ export const router = createBrowserRouter([
       {
         path: 'collect-payment',
         element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER']}>
             <CollectPaymentPage />
           </ProtectedRoute>
         ),
@@ -765,7 +765,7 @@ export const router = createBrowserRouter([
       {
         path: 'reports',
         element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT']}>
             <ReportsPage />
           </ProtectedRoute>
         ),
@@ -965,7 +965,7 @@ export const router = createBrowserRouter([
       {
         path: 'leave',
         element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT']}>
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'STUDENT']}>
             <LeaveDashboardPage />
           </ProtectedRoute>
         ),
@@ -1013,7 +1013,7 @@ export const router = createBrowserRouter([
       {
         path: 'hr/salary',
         element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT']}>
             <SalaryPage />
           </ProtectedRoute>
         ),
@@ -1021,7 +1021,7 @@ export const router = createBrowserRouter([
       {
         path: 'salary',
         element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER']}>
             <SalaryPage />
           </ProtectedRoute>
         ),
@@ -1029,7 +1029,7 @@ export const router = createBrowserRouter([
       {
         path: 'fee-reminder',
         element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER']}>
             <FeeReminderPage />
           </ProtectedRoute>
         ),

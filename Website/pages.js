@@ -1240,29 +1240,90 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-indigo-100 text-[#0C2E7A]',
             ctaHtml: `<a href="#/contact" onclick="navigateTo('/contact'); return false;" class="px-5 py-2.5 rounded-full bg-[#0C2E7A] text-white text-xs font-black hover:bg-blue-900 transition"><i class="fa-solid fa-phone mr-1.5"></i>Contact Campus Office</a>`
         })}
-        <section class="py-7 sm:py-9">
-            <div class="screen-fit space-y-5">
-                <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-xs">
-                    <div class="flex flex-wrap items-center gap-1.5" id="staff-dept-pills">
-                        <button type="button" data-dept="ALL" onclick="filterStaffDirectory('ALL')" class="staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-black bg-[#0C2E7A] text-white cursor-pointer">All Staff</button>
-                        <button type="button" data-dept="LEADERSHIP" onclick="filterStaffDirectory('LEADERSHIP')" class="staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 cursor-pointer">Leadership</button>
-                        <button type="button" data-dept="STEM" onclick="filterStaffDirectory('STEM')" class="staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 cursor-pointer">Maths &amp; Science</button>
-                        <button type="button" data-dept="LANGUAGES" onclick="filterStaffDirectory('LANGUAGES')" class="staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 cursor-pointer">Languages</button>
-                        <button type="button" data-dept="HUMANITIES" onclick="filterStaffDirectory('HUMANITIES')" class="staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 cursor-pointer">Social &amp; General</button>
-                    </div>
-                    <div class="flex items-center gap-2.5">
-                        <div class="relative flex-1 md:w-64">
-                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                            <input id="staff-search-input" type="text" oninput="filterStaffDirectory()" placeholder="Search staff name or subject..."
-                                   class="w-full pl-9 pr-3 py-2 bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-[#0C2E7A]">
+        <section class="py-6 sm:py-8 bg-[#F4F7FC] min-h-[60vh]">
+            <div class="screen-fit">
+                <div class="grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)] gap-5 items-start">
+                    <!-- Left Sidebar: Filter Staff Card -->
+                    <aside class="bg-white rounded-2xl border border-slate-200/90 shadow-[0_6px_24px_rgba(11,36,91,0.06)] overflow-hidden lg:sticky lg:top-24">
+                        <div class="bg-[#0B245B] px-4 py-3 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5 text-white">
+                                <i class="fa-solid fa-filter text-xs"></i>
+                                <h3 class="text-[15px] font-black tracking-tight">Filter Staff</h3>
+                            </div>
+                            <button type="button" id="staff-reset-btn" onclick="resetStaffFilters()" class="hidden text-[10px] font-extrabold text-amber-300 hover:text-white uppercase tracking-wider cursor-pointer">
+                                Reset
+                            </button>
                         </div>
-                        <div id="faculty-pager" class="shrink-0">
-                            <span class="px-3 py-1.5 rounded-full bg-blue-50 text-[#0C2E7A] text-[11px] font-black">Loading Staff...</span>
+
+                        <div class="p-4 space-y-3.5">
+                            <div>
+                                <label for="staff-filter-dept" class="block text-xs font-extrabold text-slate-800 mb-1.5">Department</label>
+                                <div class="relative">
+                                    <i class="fa-solid fa-users text-[#0B245B] text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <select id="staff-filter-dept" onchange="filterStaffDirectory()"
+                                            class="w-full appearance-none pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
+                                        <option value="ALL">All Departments</option>
+                                        <option value="LEADERSHIP">Leadership &amp; Admin</option>
+                                        <option value="STEM">Maths &amp; Sciences</option>
+                                        <option value="LANGUAGES">Languages &amp; Literature</option>
+                                        <option value="HUMANITIES">Social &amp; General</option>
+                                    </select>
+                                    <i class="fa-solid fa-chevron-down text-slate-500 text-[10px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="staff-filter-desig" class="block text-xs font-extrabold text-slate-800 mb-1.5">Designation</label>
+                                <div class="relative">
+                                    <i class="fa-solid fa-briefcase text-[#0B245B] text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <select id="staff-filter-desig" onchange="filterStaffDirectory()"
+                                            class="w-full appearance-none pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
+                                        <option value="ALL">All Designations</option>
+                                    </select>
+                                    <i class="fa-solid fa-chevron-down text-slate-500 text-[10px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="staff-filter-qual" class="block text-xs font-extrabold text-slate-800 mb-1.5">Qualification</label>
+                                <div class="relative">
+                                    <i class="fa-solid fa-graduation-cap text-[#0B245B] text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <select id="staff-filter-qual" onchange="filterStaffDirectory()"
+                                            class="w-full appearance-none pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
+                                        <option value="ALL">All Qualifications</option>
+                                    </select>
+                                    <i class="fa-solid fa-chevron-down text-slate-500 text-[10px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="filterStaffDirectory()"
+                                    class="w-full py-2.5 px-4 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-slate-900 font-black text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                                <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                                <span>Search</span>
+                            </button>
                         </div>
+                    </aside>
+
+                    <!-- Right Content: Total Count + Search Bar + 5-Column Staff Grid -->
+                    <div class="space-y-4 min-w-0">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-sm sm:text-[15px] font-black text-slate-900">Total Staff:</span>
+                                <span id="faculty-total-count" class="inline-flex items-center justify-center min-w-[2.25rem] px-3 py-0.5 rounded-full bg-[#0B245B] text-white text-xs font-black tabular-nums shadow-xs">
+                                    0
+                                </span>
+                            </div>
+
+                            <div class="relative w-full sm:w-72 md:w-80 bg-white border border-slate-200/90 rounded-full shadow-xs focus-within:border-[#0B245B] focus-within:ring-2 focus-within:ring-[#0B245B]/10 transition">
+                                <input id="staff-search-input" type="text" oninput="filterStaffDirectory()" placeholder="Search by Name, ID or Subject..."
+                                       class="w-full pl-4 pr-9 py-2 bg-transparent text-xs font-semibold text-slate-700 placeholder:text-slate-400 outline-none rounded-full">
+                                <i class="fa-solid fa-magnifying-glass text-slate-600 text-xs absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <div id="page-faculty-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5"></div>
                     </div>
                 </div>
-
-                <div id="page-faculty-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4"></div>
             </div>
         </section>
     `,

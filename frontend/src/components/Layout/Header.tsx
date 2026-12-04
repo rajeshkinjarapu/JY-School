@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
-import { Menu, ArrowLeft, User, LogOut, Settings, Home, Calendar, ChevronDown, Plus, Check, Sparkles, Loader2, X } from 'lucide-react';
+import { Menu, ArrowLeft, User, LogOut, Settings, Home, Calendar, ChevronDown, Plus, Check, Sparkles, Loader2, X, Coins } from 'lucide-react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { getPhotoUrl } from '../../utils/photo';
 import { NotificationBell } from '../UI/NotificationBell';
@@ -254,7 +254,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick, title, forceShow, h
     }
   };
 
-  const isRoleExecutiveHeader = user?.role === 'STUDENT' || user?.role === 'TEACHER';
+  const isRoleExecutiveHeader = user?.role === 'STUDENT' || user?.role === 'TEACHER' || user?.role === 'ACCOUNTANT';
 
   if (isRoleExecutiveHeader) {
     return (
@@ -295,19 +295,26 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick, title, forceShow, h
             JY Educational Institution
           </span>
 
-          <span className="hidden sm:inline-flex items-center px-3.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 text-xs font-extrabold shrink-0">
-            {user?.role === 'STUDENT' ? 'Student Dashboard' : 'Teacher Dashboard'}
-          </span>
+          {user?.role === 'ACCOUNTANT' ? (
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0B245B] text-white text-xs font-extrabold shadow-xs shrink-0">
+              <Coins className="w-3.5 h-3.5 text-amber-400" />
+              <span>Accountant Dashboard</span>
+            </span>
+          ) : (
+            <span className="hidden sm:inline-flex items-center px-3.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 text-xs font-extrabold shrink-0">
+              {user?.role === 'STUDENT' ? 'Student Dashboard' : 'Teacher Dashboard'}
+            </span>
+          )}
         </div>
 
-        {/* Right: Notification Bell + Academic Year + Teacher Profile / Student Logout */}
+        {/* Right: Notification Bell + Academic Year + Teacher/Accountant Profile / Student Logout */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0 relative">
           <div className="hidden md:block">
             <AcademicYearSelector variant="light" />
           </div>
           <NotificationBell variant="light" />
 
-          {user?.role === 'TEACHER' ? (
+          {(user?.role === 'TEACHER' || user?.role === 'ACCOUNTANT') ? (
             <>
               <button
                 type="button"
@@ -321,7 +328,9 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick, title, forceShow, h
                     <User className="w-4 h-4 text-[#0C2E7A]" />
                   )}
                 </div>
-                <span className="hidden sm:inline text-xs font-extrabold text-slate-700">Teacher</span>
+                <span className="hidden sm:inline text-xs font-extrabold text-slate-700">
+                  {user?.role === 'ACCOUNTANT' ? 'Accountant' : 'Teacher'}
+                </span>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
               </button>
 

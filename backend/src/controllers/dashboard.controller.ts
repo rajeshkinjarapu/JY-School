@@ -637,10 +637,30 @@ export const getStudentDashboard = async (req: AuthRequest, res: Response, next:
 
 export const getAccountantDashboard = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const revenueResult = await prisma.feePayment.aggregate({
-      _sum: { amountPaid: true }
-    });
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const tomorrowStart = new Date(todayStart);
+    tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+
+    const monthStart = new Date(todayStart.getFullYear(), todayStart.getMonth(), 1);
+    const nextMonthStart = new Date(todayStart.getFullYear(), todayStart.getMonth() + 1, 1);
+
+    const [totalStudents, revenueResult, todayResult, monthResult] = await Promise.all([
+      prisma.student.count(),
+      prisma.feePayment.aggregate({ _sum: { amountPaid: true } }),
+      prisma.feePayment.aggregate({
+        where: { paymentDate: { gte: todayStart, lt: tomorrowStart } },
+        _sum: { amountPaid: true },
+      }),
+      prisma.feePayment.aggregate({
+        where: { paymentDate: { gte: monthStart, lt: nextMonthStart } },
+        _sum: { amountPaid: true },
+      }),
+    ]);
+
     const totalCollected = revenueResult._sum.amountPaid || 0;
+    const todayCollection = todayResult._sum.amountPaid || 0;
+    const thisMonthCollection = monthResult._sum.amountPaid || 0;
 
     const structures = await prisma.feeStructure.findMany({
       include: { class: { include: { _count: { select: { students: true } } } } }
@@ -683,16 +703,20 @@ export const getAccountantDashboard = async (req: AuthRequest, res: Response, ne
       .map(month => ({ month, amount: monthlyCollectionMap[month] }))
       .reverse();
 
-    const cashCount = await prisma.feePayment.count({ where: { method: 'CASH' } });
-    const onlineCount = await prisma.feePayment.count({ where: { method: 'ONLINE' } });
-    const bankTransferCount = await prisma.feePayment.count({ where: { method: 'BANK_TRANSFER' } });
-    const chequeCount = await prisma.feePayment.count({ where: { method: 'CHEQUE' } });
+    const [cashCount, onlineCount, bankTransferCount, chequeCount, upiCount] = await Promise.all([
+      prisma.feePayment.count({ where: { method: 'CASH' } }),
+      prisma.feePayment.count({ where: { method: 'ONLINE' } }),
+      prisma.feePayment.count({ where: { method: 'BANK_TRANSFER' } }),
+      prisma.feePayment.count({ where: { method: 'CHEQUE' } }),
+      prisma.feePayment.count({ where: { method: 'UPI' } }),
+    ]);
 
     const paymentModes = {
       cash: cashCount,
       online: onlineCount,
       bankTransfer: bankTransferCount,
-      cheque: chequeCount
+      cheque: chequeCount,
+      upi: upiCount,
     };
 
     const recentPayments = await prisma.feePayment.findMany({
@@ -769,6 +793,9 @@ export const getAccountantDashboard = async (req: AuthRequest, res: Response, ne
     }
 
     successResponse(res, {
+      totalStudents,
+      todayCollection,
+      thisMonthCollection,
       totalCollected,
       pendingDues,
       totalExpected,

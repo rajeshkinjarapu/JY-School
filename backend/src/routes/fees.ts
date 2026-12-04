@@ -18,25 +18,25 @@ router.use(authenticate);
 
 // Fee Structures
 router.get('/structures', getStructures);
-router.post('/structures/bulk-import', authorize('SUPER_ADMIN', 'ADMIN'), upload.single('file'), bulkImportFees);
-router.post('/structures', authorize('SUPER_ADMIN', 'ADMIN'), createStructure);
-router.put('/structures/:id', authorize('SUPER_ADMIN', 'ADMIN'), updateStructure);
-router.delete('/structures/:id', authorize('SUPER_ADMIN', 'ADMIN'), deleteStructure);
+router.post('/structures/bulk-import', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), upload.single('file'), bulkImportFees);
+router.post('/structures', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), createStructure);
+router.put('/structures/:id', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), updateStructure);
+router.delete('/structures/:id', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), deleteStructure);
 
 // Fee Groups
 router.get('/groups', getFeeGroups);
-router.post('/groups', authorize('SUPER_ADMIN', 'ADMIN'), createFeeGroup);
-router.delete('/groups/:id', authorize('SUPER_ADMIN', 'ADMIN'), deleteFeeGroup);
+router.post('/groups', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), createFeeGroup);
+router.delete('/groups/:id', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), deleteFeeGroup);
 
 // Fee Heads
 router.get('/heads', getFeeHeads);
-router.post('/heads', authorize('SUPER_ADMIN', 'ADMIN'), createFeeHead);
-router.delete('/heads/:id', authorize('SUPER_ADMIN', 'ADMIN'), deleteFeeHead);
+router.post('/heads', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), createFeeHead);
+router.delete('/heads/:id', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), deleteFeeHead);
 
 // Fee Concessions
 router.get('/concessions', getFeeConcessions);
-router.post('/concessions', authorize('SUPER_ADMIN', 'ADMIN'), createFeeConcession);
-router.delete('/concessions/:id', authorize('SUPER_ADMIN', 'ADMIN'), deleteFeeConcession);
+router.post('/concessions', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), createFeeConcession);
+router.delete('/concessions/:id', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'), deleteFeeConcession);
 
 // Payments — static routes MUST come before parameterised routes
 router.get('/payments', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'STUDENT'), getPayments);
