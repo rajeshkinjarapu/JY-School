@@ -55,11 +55,16 @@ export const createGatePass = async (req: AuthRequest, res: Response, next: Next
     const user = req.user!;
     const { reason, destination, exitTime, returnTime, notes, requestType, studentId, staffId } = req.body;
 
-    const studentRecord = studentId ? await prisma.student.findUnique({ where: { id: studentId } }) : null;
-    if (studentId && !studentRecord) return next(createError('Student not found', 404));
+    let studentRecord = studentId ? await prisma.student.findUnique({ where: { id: studentId } }) : null;
+    if (user.role === 'STUDENT') {
+      studentRecord = await prisma.student.findFirst({ where: { userId: user.id } });
+      if (!studentRecord) return next(createError('Student profile not found', 404));
+    } else if (studentId && !studentRecord) {
+      return next(createError('Student not found', 404));
+    }
 
     const finalRequesterId = (staffId && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN')) ? staffId : user.id;
-    const finalRequestType = requestType || (studentId ? 'STUDENT' : 'TEACHER');
+    const finalRequestType = user.role === 'STUDENT' ? 'STUDENT' : (requestType || (studentRecord ? 'STUDENT' : 'TEACHER'));
     const isAdminOrSecurity = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'SECURITY';
     
     const slipNumber = `GP-${Date.now().toString().slice(-6)}`;

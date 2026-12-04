@@ -162,8 +162,12 @@ export const GatePassPage: React.FC = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
   const isSecurity = user?.role === 'SECURITY';
+  const isStudent = user?.role === 'STUDENT';
+  const isTeacherRole = user?.role === 'TEACHER';
   const canManage = isAdmin || isSecurity;
   const canApprove = isAdmin;
+
+  const [myStudentProfile, setMyStudentProfile] = useState<StudentOption | null>(null);
 
   const [items, setItems] = useState<GatePassItem[]>([]);
   const [stats, setStats] = useState<GatePassStats>({
@@ -254,6 +258,25 @@ export const GatePassPage: React.FC = () => {
 
   const loadSupportingData = async () => {
     try {
+      if (isStudent) {
+        const [settingsRes, profileRes] = await Promise.all([
+          api.get('/api/settings').catch(() => null),
+          api.get('/api/students/my-profile').catch(() => null),
+        ]);
+        if (settingsRes?.data) {
+          const s = settingsRes.data?.data ?? settingsRes.data;
+          if (s && typeof s === 'object') setSchoolSettings(s);
+        }
+        if (profileRes?.data) {
+          const prof = profileRes.data?.data ?? profileRes.data;
+          if (prof && prof.id) {
+            setMyStudentProfile(prof);
+            setSelectedStudentId(prof.id);
+          }
+        }
+        return;
+      }
+
       const requests: Promise<any>[] = [
         api.get('/api/settings').catch(() => null),
         api.get('/api/students?limit=500').catch(() => null),
@@ -434,10 +457,10 @@ export const GatePassPage: React.FC = () => {
   );
 
   const resetIssueForm = () => {
-    setFormType('STUDENT');
+    setFormType(isTeacherRole ? 'TEACHER' : 'STUDENT');
     setStudentSearch('');
     setModalClassFilter('ALL');
-    setSelectedStudentId('');
+    setSelectedStudentId(isStudent ? (myStudentProfile?.id || '') : '');
     setTeacherSearch('');
     setSelectedStaffUserId('');
     setReason('');
@@ -458,7 +481,7 @@ export const GatePassPage: React.FC = () => {
       toast.error('Please enter a reason for the gate pass');
       return;
     }
-    if (formType === 'STUDENT' && !selectedStudentId) {
+    if (!isStudent && formType === 'STUDENT' && !selectedStudentId) {
       toast.error('Please select a student');
       return;
     }
@@ -470,7 +493,7 @@ export const GatePassPage: React.FC = () => {
     setSubmitting(true);
     try {
       const payload: Record<string, any> = {
-        requestType: formType,
+        requestType: isStudent ? 'STUDENT' : formType,
         reason: reason.trim(),
         destination: destination.trim() || undefined,
         exitTime: exitTime || undefined,
@@ -478,7 +501,9 @@ export const GatePassPage: React.FC = () => {
         notes: notes.trim() || undefined,
       };
 
-      if (formType === 'STUDENT') {
+      if (isStudent) {
+        if (myStudentProfile?.id) payload.studentId = myStudentProfile.id;
+      } else if (formType === 'STUDENT') {
         payload.studentId = selectedStudentId;
       } else if (isAdmin && selectedStaffUserId) {
         payload.staffId = selectedStaffUserId;
@@ -623,7 +648,7 @@ export const GatePassPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F4F7FC] pb-12">
       <PageHeader
-        title="Gate Pass Command Center"
+        title={isStudent ? 'My Gate Passes' : 'Gate Pass Command Center'}
         icon={<ShieldCheck className="w-5 h-5" />}
         action={
           <div className="flex flex-wrap items-center gap-2.5">
@@ -637,14 +662,16 @@ export const GatePassPage: React.FC = () => {
               <span>Refresh</span>
             </button>
 
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs sm:text-sm font-semibold backdrop-blur-sm transition-all cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              <span>Export CSV</span>
-            </button>
+            {!isStudent && (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs sm:text-sm font-semibold backdrop-blur-sm transition-all cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Export CSV</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -652,7 +679,7 @@ export const GatePassPage: React.FC = () => {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-[#5B21B6] hover:bg-[#F5F3FF] text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Issue Gate Pass</span>
+              <span>{isStudent || isTeacherRole ? 'Request Gate Pass' : 'Issue Gate Pass'}</span>
             </button>
           </div>
         }
@@ -796,7 +823,7 @@ export const GatePassPage: React.FC = () => {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search student, staff, roll no, slip #, reason, destination..."
+                placeholder={isStudent ? 'Search slip #, reason, or destination...' : 'Search student, staff, roll no, slip #, reason, destination...'}
                 className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-[#DDD7F3] bg-[#F8FAFC] focus:bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25 focus:border-[#7C3AED] transition-all"
               />
               {searchTerm && (
@@ -810,38 +837,41 @@ export const GatePassPage: React.FC = () => {
               )}
             </div>
 
-            {/* Type Filter */}
+            {/* Type & Class Filters (Staff / Admin / Security only) */}
             <div className="flex flex-wrap items-center gap-2.5">
-              <select
-                value={typeFilter}
-                onChange={(e) => {
-                  const val = e.target.value as TypeFilter;
-                  setTypeFilter(val);
-                  if (val === 'TEACHER') setClassFilter('ALL');
-                }}
-                className="px-3.5 py-2.5 rounded-xl border border-[#DDD7F3] bg-[#F8FAFC] text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25 focus:border-[#7C3AED]"
-              >
-                <option value="ALL">All Types ({items.length})</option>
-                <option value="STUDENT">Students Only</option>
-                <option value="TEACHER">Teachers / Staff</option>
-              </select>
+              {!isStudent && (
+                <>
+                  <select
+                    value={typeFilter}
+                    onChange={(e) => {
+                      const val = e.target.value as TypeFilter;
+                      setTypeFilter(val);
+                      if (val === 'TEACHER') setClassFilter('ALL');
+                    }}
+                    className="px-3.5 py-2.5 rounded-xl border border-[#DDD7F3] bg-[#F8FAFC] text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25 focus:border-[#7C3AED]"
+                  >
+                    <option value="ALL">All Types ({items.length})</option>
+                    <option value="STUDENT">Students Only</option>
+                    <option value="TEACHER">Teachers / Staff</option>
+                  </select>
 
-              {/* Class Filter */}
-              <select
-                value={classFilter}
-                onChange={(e) => {
-                  setClassFilter(e.target.value);
-                  if (e.target.value !== 'ALL') setTypeFilter('STUDENT');
-                }}
-                className="px-3.5 py-2.5 rounded-xl border border-[#DDD7F3] bg-[#F8FAFC] text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25 focus:border-[#7C3AED]"
-              >
-                <option value="ALL">All Classes</option>
-                {uniqueClassNames.map((clsName) => (
-                  <option key={clsName} value={clsName}>
-                    {clsName}
-                  </option>
-                ))}
-              </select>
+                  <select
+                    value={classFilter}
+                    onChange={(e) => {
+                      setClassFilter(e.target.value);
+                      if (e.target.value !== 'ALL') setTypeFilter('STUDENT');
+                    }}
+                    className="px-3.5 py-2.5 rounded-xl border border-[#DDD7F3] bg-[#F8FAFC] text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25 focus:border-[#7C3AED]"
+                  >
+                    <option value="ALL">All Classes</option>
+                    {uniqueClassNames.map((clsName) => (
+                      <option key={clsName} value={clsName}>
+                        {clsName}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
 
               {/* Date Range Segmented Toggle */}
               <div className="inline-flex rounded-xl border border-[#DDD7F3] bg-[#F4F7FC] p-1">
@@ -1374,7 +1404,9 @@ export const GatePassPage: React.FC = () => {
                   <Shield className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold">Issue New Gate Pass</h2>
+                  <h2 className="text-lg font-bold">
+                    {isStudent || isTeacherRole ? 'Request Gate Pass' : 'Issue New Gate Pass'}
+                  </h2>
                   <p className="text-xs text-violet-100">
                     {isAdmin
                       ? 'Admin passes are automatically approved for immediate gate print'
@@ -1392,34 +1424,58 @@ export const GatePassPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleIssuePass} className="p-6 overflow-y-auto space-y-5">
-              {/* Pass Type Switch */}
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setFormType('STUDENT')}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${formType === 'STUDENT'
-                    ? 'bg-[#F5F3FF] border-[#7C3AED] text-[#5B21B6] shadow-sm'
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                >
-                  <GraduationCap className="w-4 h-4" />
-                  <span>Student Gate Pass</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormType('TEACHER')}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${formType === 'TEACHER'
-                    ? 'bg-[#F5F3FF] border-[#7C3AED] text-[#5B21B6] shadow-sm'
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                >
-                  <Users className="w-4 h-4" />
-                  <span>Teacher / Staff Pass</span>
-                </button>
-              </div>
+              {/* Pass Type Switch (Only for Admin / Security — Students & Teachers request for themselves) */}
+              {!isStudent && !isTeacherRole && (
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFormType('STUDENT')}
+                    className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${formType === 'STUDENT'
+                      ? 'bg-[#F5F3FF] border-[#7C3AED] text-[#5B21B6] shadow-sm'
+                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                  >
+                    <GraduationCap className="w-4 h-4" />
+                    <span>Student Gate Pass</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormType('TEACHER')}
+                    className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${formType === 'TEACHER'
+                      ? 'bg-[#F5F3FF] border-[#7C3AED] text-[#5B21B6] shadow-sm'
+                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                  >
+                    <Users className="w-4 h-4" />
+                    <span>Teacher / Staff Pass</span>
+                  </button>
+                </div>
+              )}
 
               {/* Person Selector */}
-              {formType === 'STUDENT' ? (
+              {isStudent ? (
+                <div className="rounded-xl bg-[#F5F3FF] border border-[#DDD6FE] p-3.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-[#5B21B6] text-white font-black text-sm flex items-center justify-center shrink-0">
+                      {(myStudentProfile?.user?.name || user?.name || 'S').charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#6D28D9]">
+                        Applicant (Student)
+                      </p>
+                      <p className="text-sm font-black text-slate-900 truncate">
+                        {myStudentProfile?.user?.name || user?.name || 'Student'}
+                      </p>
+                    </div>
+                  </div>
+                  {(myStudentProfile?.class?.name || myStudentProfile?.rollNo) && (
+                    <span className="px-2.5 py-1 rounded-lg bg-white border border-[#DDD6FE] text-[#5B21B6] text-xs font-extrabold shrink-0">
+                      {myStudentProfile.class?.name ? `${myStudentProfile.class.name}${myStudentProfile.class.section ? `-${myStudentProfile.class.section}` : ''}` : ''}
+                      {myStudentProfile.rollNo ? ` • ${myStudentProfile.rollNo}` : ''}
+                    </span>
+                  )}
+                </div>
+              ) : formType === 'STUDENT' ? (
                 <div className="space-y-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4">
                   <div className="flex flex-col sm:flex-row gap-2.5">
                     <div className="relative flex-1">
@@ -1555,7 +1611,10 @@ export const GatePassPage: React.FC = () => {
                   Reason for Departure *
                 </label>
                 <div className="flex flex-wrap gap-1.5 mb-2">
-                  {PRESET_REASONS.map((preset) => (
+                  {(isStudent
+                    ? PRESET_REASONS.filter((p) => p !== 'Official School Duty')
+                    : PRESET_REASONS
+                  ).map((preset) => (
                     <button
                       key={preset}
                       type="button"
@@ -1620,13 +1679,17 @@ export const GatePassPage: React.FC = () => {
               {/* Notes */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Security / Escort Notes (Optional)
+                  {isStudent ? 'Parent / Guardian Pickup Details (Optional)' : 'Security / Escort Notes (Optional)'}
                 </label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Parent ID verified, vehicle number, or special gate instructions..."
+                  placeholder={
+                    isStudent
+                      ? 'Parent or guardian name & contact number picking you up...'
+                      : 'Parent ID verified, vehicle number, or special gate instructions...'
+                  }
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD7F3] bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25 focus:border-[#7C3AED]"
                 />
               </div>

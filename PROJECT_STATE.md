@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Student Gate Pass Simplification & Sidebar "School ERP Portal" Badge Removal (December 04, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796399833793_69099258.jpg`):** విద్యార్థి గేట్ పాస్ మోడల్ లో `Teacher / Staff Pass`, `All Classes`, `0 students` డ్రాప్‌డౌన్ వంటి Admin ఆప్షన్లు అన్నీ కనిపిస్తున్నాయని వాటిని తొలగించాలని, మరియు సైడ్‌బార్‌లో ఉన్న `School ERP Portal` బ్యాడ్జ్‌ను అన్ని లాగిన్ల నుండి తొలగించాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Sidebar Header Clean-up ([Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx#L212-L216)):** అన్ని లాగిన్ల (`Super Admin`, `Admin`, `Teacher`, `Student`, `Accountant`, `Transport`, `Security`) సైడ్‌బార్ నుండి `School ERP Portal` బ్యాడ్జ్‌ను తొలగించి క్లీన్ స్కూల్ నేమ్ హెడర్ ఉంచాము.
+  2. **Backend Auto-Resolve Student ([gatePass.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/gatePass.controller.ts#L53-L70)):** `STUDENT` గేట్ పాస్ అభ్యర్థించినప్పుడు సర్వర్ నుంచే ఆ విద్యార్థి `studentId` ఆటోమేటిక్‌గా లింక్ అయ్యేలా చేశాము.
+  3. **Student Gate Pass UI & Request Modal ([GatePassPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/gate-pass/GatePassPage.tsx)):** `STUDENT` కోసం `/api/students?limit=500` కాకుండా `/api/students/my-profile` వాడి, అభ్యర్థన మోడల్ లో `Teacher / Staff Pass` స్విచర్ & `0 students` సెలెక్టర్ తొలగించి నేరుగా విద్యార్థి పేరు/క్లాస్ కార్డ్, `Request Gate Pass` హెడర్, మరియు `Parent / Guardian Pickup Details` ఫీల్డ్‌ను ఉంచాము (ప్రధాన పేజీలో కూడా `Export CSV`, `All Types`, `All Classes` హైడ్ చేశాము).
+
 ## చివరి సంభాషణ - Student Leave Requests Page Redesign & Name/Balance Fix (December 04, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796399809983_ed616167.jpg`):** విద్యార్థి లాగిన్ లోని `/leave` (Leave Request) పేజీలో HR ఉద్యోగుల `Casual/Sick/Earned Balance` కార్డులు వస్తున్నాయని, విద్యార్థి పేరు బదులు `Staff` అని కనిపిస్తోందని, పేజీ పర్ఫెక్ట్ గా లేదని సరిదిద్దమన్నారు.
 - **చేసిన పూర్తి మార్పులు:**

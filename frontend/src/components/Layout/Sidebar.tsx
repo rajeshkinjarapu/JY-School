@@ -222,10 +222,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
             <h1 className="text-sm font-black text-white leading-tight truncate tracking-tight drop-shadow-2xs">
               {schoolName || 'JY School'}
             </h1>
-            <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-white/12 text-blue-100 border border-white/20 text-[9px] font-extrabold uppercase tracking-wider w-fit">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              School ERP Portal
-            </span>
           </div>
         </div>
       </div>
