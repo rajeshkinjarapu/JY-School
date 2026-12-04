@@ -71,8 +71,8 @@ const toIstYmd = (dateVal: Date): string => {
 async function getProfileMap(): Promise<Record<string, any>> {
   await ensurePayrollSchema();
   const rows: any[] = await prisma
-    .$queryRawUnsafe(`SELECT * FROM "StaffSalaryProfile"`)
-    .catch(() => []);
+    .$queryRawUnsafe<any[]>(`SELECT * FROM "StaffSalaryProfile"`)
+    .catch(() => [] as any[]);
   const map: Record<string, any> = {};
   for (const r of rows || []) {
     map[r.teacherId] = r;
@@ -84,11 +84,11 @@ async function getSalaryExtendedMap(salaryIds: string[]): Promise<Record<string,
   if (!salaryIds.length) return {};
   await ensurePayrollSchema();
   const rows: any[] = await prisma
-    .$queryRawUnsafe(
+    .$queryRawUnsafe<any[]>(
       `SELECT "id", "hra", "da", "ta", "specialAllowance", "bonus", "pfDeduction", "ptDeduction", "advanceDeduction", "workingDays", "presentDays", "halfDays", "approvedLeaveDays", "absentDays", "lopDays", "lopAmount", "paymentMode", "transactionRef" FROM "Salary" WHERE "id" = ANY($1::text[])`,
       salaryIds
     )
-    .catch(() => []);
+    .catch(() => [] as any[]);
   const map: Record<string, any> = {};
   for (const r of rows || []) {
     map[r.id] = r;

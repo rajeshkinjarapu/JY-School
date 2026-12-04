@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - HR & Staff Payroll Build Fix (`TS2740` & Vite 8 `MISSING_EXPORT` Type-Only Imports) (December 04, 2026)
+- **VPS బిల్డ్ లాగ్ లో గుర్తించిన లోపాలు:**
+  1. [salary.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/salary.controller.ts#L71-L92) లో `$queryRawUnsafe(...).catch(() => [])` వద్ద TypeScript `TS2740` (`Type '{}' is missing properties from type 'any[]'`) వచ్చింది.
+  2. [SalaryPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/SalaryPage.tsx#L21-L28) లో Vite 8 Rolldown కోసం `StaffProfileRecord`, `SalaryRecord` ఇంటర్‌ఫేస్‌లకు `type` కీవర్డ్ లేకపోవడంతో `MISSING_EXPORT` బిల్డ్ ఎర్రర్ వచ్చింది.
+- **పరిష్కారం:** `$queryRawUnsafe<any[]>()` + `.catch(() => [] as any[])` జతచేశాము మరియు `type StaffProfileRecord, type SalaryRecord` గా సరిదిద్దాము.
+
 ## చివరి సంభాషణ - HR & Staff Payroll (`/hr/salary`) Fully Rebuilt With Real Pay Structures, LOP Engine, Bank NEFT & Genuine Analytics (December 04, 2026)
 - **పూర్తి చేసిన Backend మార్పులు ([salary.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/salary.ts), [salary.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/salary.controller.ts)):**
   1. **Staff Pay Structures & Bank Profiles (`StaffSalaryProfile`):** ఆటో-డిడిఎల్ (`ensurePayrollSchema`) ద్వారా ప్రతి ఉద్యోగికి విడిగా Basic Pay, HRA, DA, TA, Special Allowance, PF, PT/TDS, Paid Leaves/Month, Bank Name, Account No, IFSC, UPI & PAN సేవ్ చేసే `GET /api/salary/profiles` & `PUT /api/salary/profiles/:teacherId` నిర్మించాము.

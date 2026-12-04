@@ -19,8 +19,8 @@ import * as XLSX from 'xlsx';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import {
-  StaffProfileRecord,
-  SalaryRecord,
+  type StaffProfileRecord,
+  type SalaryRecord,
   StaffProfileModal,
   PayrollDryRunModal,
   EditSalarySlipModal,
