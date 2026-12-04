@@ -17,21 +17,42 @@ export const getAll = async (req: AuthRequest, res: Response): Promise<void> => 
 
   let where: any = {};
 
-  // Admins see all; others see only published & active
+  // Admins see all; others see only published & active matching their role (and class for students)
   if (userRole === Role.SUPER_ADMIN || userRole === Role.ADMIN) {
     if (statusFilter) where.status = statusFilter;
   } else {
+    const andConditions: any[] = [
+      { OR: [{ targetRoles: '' }, { targetRoles: 'ALL' }, { targetRoles: { contains: 'ALL' } }, { targetRoles: { contains: userRole } }] },
+      { OR: [{ scheduledAt: null }, { scheduledAt: { lte: now } }] },
+      { OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] },
+    ];
+
+    if (userRole === Role.STUDENT && req.user?.id) {
+      const student = await prisma.student.findUnique({
+        where: { userId: req.user.id },
+        select: { class: { select: { name: true, section: true } } },
+      });
+      if (student?.class) {
+        const clsName = student.class.name;
+        const clsFull = `${student.class.name}-${student.class.section}`;
+        const clsSpace = `${student.class.name} ${student.class.section}`;
+        andConditions.push({
+          OR: [
+            { targetClass: null },
+            { targetClass: '' },
+            { targetClass: { equals: 'ALL', mode: 'insensitive' } },
+            { targetClass: { equals: clsName, mode: 'insensitive' } },
+            { targetClass: { equals: clsFull, mode: 'insensitive' } },
+            { targetClass: { equals: clsSpace, mode: 'insensitive' } },
+          ],
+        });
+      }
+    }
+
     where = {
       isActive: true,
       status: 'PUBLISHED',
-      OR: [
-        { targetRoles: '' },
-        { targetRoles: { contains: userRole } },
-      ],
-      AND: [
-        { OR: [{ scheduledAt: null }, { scheduledAt: { lte: now } }] },
-        { OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] },
-      ],
+      AND: andConditions,
     };
   }
 

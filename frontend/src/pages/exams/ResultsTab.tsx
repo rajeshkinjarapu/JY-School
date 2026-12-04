@@ -120,6 +120,7 @@ export const formatSubjectShortCode = (subjectName: string): string => {
 export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   const { user } = useAuth();
   const isTeacher = user?.role === 'TEACHER';
+  const isStudent = user?.role === 'STUDENT';
   const [searchParams] = useSearchParams();
   const [selectedExamId, setSelectedExamId] = useState(searchParams.get('examId') || '');
   const [selectedClassId, setSelectedClassId] = useState(searchParams.get('classId') || '');
@@ -146,11 +147,20 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   const selectedExam = exams.find(e => e.id === selectedExamId);
 
   useEffect(() => {
-    if (selectedExam && !selectedClassId && selectedExam.classes?.length > 0) {
-      const sorted = sortClasses(selectedExam.classes);
-      setSelectedClassId(sorted[0].id);
+    if (isStudent && !selectedExamId && exams.length > 0) {
+      setSelectedExamId(exams[0].id);
     }
-  }, [selectedExamId]);
+  }, [isStudent, selectedExamId, exams]);
+
+  useEffect(() => {
+    if (selectedExam && selectedExam.classes?.length > 0) {
+      const hasValidClass = selectedExam.classes.some((c: any) => c.id === selectedClassId);
+      if (!selectedClassId || (isStudent && !hasValidClass)) {
+        const sorted = sortClasses(selectedExam.classes);
+        setSelectedClassId(sorted[0].id);
+      }
+    }
+  }, [selectedExamId, selectedExam, isStudent, selectedClassId]);
 
   useEffect(() => {
     if (!selectedExamId) return;
@@ -434,17 +444,24 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
 
       {/* Header Selection */}
       {!isTeacher && (
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white/60 dark:bg-slate-900/50 backdrop-blur-md p-6 rounded-3xl border border-white/20 shadow-[0_8px_30px_rgb(0,0,0,0.04)] print:hidden gap-4 no-print animate-fade-in-up">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-6 rounded-3xl border border-slate-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] print:hidden gap-4 no-print animate-fade-in-up">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full sm:w-auto">
             <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-3.5 rounded-2xl shadow-lg shadow-indigo-500/30 text-white shrink-0 hidden sm:block">
               <Award className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-white tracking-tight">
-                Examination Result
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
+                  {isStudent ? 'My Examination Result' : 'Examination Result'}
+                </h2>
+                {isStudent && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-black uppercase tracking-wider">
+                    Personal Scorecard
+                  </span>
+                )}
+              </div>
               {selectedExam && (
-                <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                <p className="text-xs font-bold text-indigo-600 mt-0.5">
                   {selectedExam.name} {selectedClassId ? `· Class ${selectedExam.classes?.find((c: any) => c.id === selectedClassId)?.name || ''}-${selectedExam.classes?.find((c: any) => c.id === selectedClassId)?.section || ''}` : ''}
                 </p>
               )}
@@ -453,23 +470,29 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
               <select 
                 value={selectedExamId} 
                 onChange={e => { setSelectedExamId(e.target.value); setSelectedClassId(''); }} 
-                className="appearance-none bg-white dark:bg-slate-800 border-2 border-indigo-100 dark:border-indigo-900/30 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 focus:border-indigo-400 transition-all shadow-sm cursor-pointer w-full sm:min-w-[180px] truncate"
+                className="appearance-none bg-white border-2 border-indigo-100 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 focus:border-indigo-400 transition-all shadow-sm cursor-pointer w-full sm:min-w-[180px] truncate"
               >
                 <option value="" className="text-xs font-medium">-- Choose Exam --</option>
                 {exams.map(e => <option key={e.id} value={e.id} className="text-xs font-medium">{formatExamOptionLabel(e.name)}</option>)}
               </select>
               
               {selectedExam && (
-                <select 
-                  value={selectedClassId} 
-                  onChange={e => setSelectedClassId(e.target.value)} 
-                  className="appearance-none bg-white dark:bg-slate-800 border-2 border-indigo-100 dark:border-indigo-900/30 rounded-xl px-4 py-2.5 text-xs font-extrabold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 focus:border-indigo-400 transition-all shadow-sm cursor-pointer w-full sm:min-w-[160px]"
-                >
-                  <option value="">-- Choose Class --</option>
-                  {sortClasses(selectedExam.classes || []).map((c: any) => (
-                    <option key={c.id} value={c.id}>{c.name}-{c.section}</option>
-                  ))}
-                </select>
+                isStudent && (selectedExam.classes?.length || 0) <= 1 ? (
+                  <div className="bg-indigo-50 border-2 border-indigo-100 rounded-xl px-4 py-2.5 text-xs font-extrabold text-indigo-800 flex items-center whitespace-nowrap">
+                    Class: {selectedExam.classes?.[0] ? `${selectedExam.classes[0].name}-${selectedExam.classes[0].section}` : 'My Class'}
+                  </div>
+                ) : (
+                  <select 
+                    value={selectedClassId} 
+                    onChange={e => setSelectedClassId(e.target.value)} 
+                    className="appearance-none bg-white border-2 border-indigo-100 rounded-xl px-4 py-2.5 text-xs font-extrabold text-slate-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 focus:border-indigo-400 transition-all shadow-sm cursor-pointer w-full sm:min-w-[160px]"
+                  >
+                    <option value="">-- Choose Class --</option>
+                    {sortClasses(selectedExam.classes || []).map((c: any) => (
+                      <option key={c.id} value={c.id}>{c.name}-{c.section}</option>
+                    ))}
+                  </select>
+                )
               )}
             </div>
           </div>

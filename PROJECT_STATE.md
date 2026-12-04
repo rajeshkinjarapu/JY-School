@@ -1,5 +1,23 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Announcements & Circulars Role-Aware Redesign & Filter Fix (December 04, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796399763033_6ffa20e1.jpg`):** విద్యార్థి లాగిన్‌లోని `/announcements` (Circulars) పేజీ సరిగ్గా లేదని — అడ్మిన్ టెక్స్ట్ (`Saved Drafts`, `Visible to parents & teachers`, `create a new announcement`), నల్ల ఫోకస్ బోర్డర్ మరియు ఖాళీ డిజైన్ సరిదిద్దాలని కోరారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Backend Circular Scoping ([announcements.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/announcements.controller.ts#L18-L62)):** `targetRoles` లో `''`, `'ALL'`, `userRole` మద్దతుతో పాటు, `STUDENT` లాగిన్‌లో `targetClass` ను (`null` / `''` / `'ALL'` / విద్యార్థి తన క్లాస్) ఖచ్చితంగా సరిపోల్చి సంబంధిత సర్క్యులర్లు మాత్రమే వచ్చేలా చేశాము.
+  2. **Frontend Role-Aware KPI, Quick Pills & Polish ([AnnouncementsPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/announcements/AnnouncementsPage.tsx)):**
+     - స్టూడెంట్ లాగిన్‌లో `Published Live` / `Saved Drafts` బదులు **`Unread Notices`** & **`Acknowledged`** పాస్టెల్ కార్డులు, మరియు అన్ని KPI బటన్లపై `focus:outline-none` (నల్ల ఫోకస్ బాక్స్ తొలగింపు) అమర్చాము.
+     - సెర్చ్ బార్‌లో క్విక్ ఫిల్టర్ పిల్స్ (`All Notices`, `Unread`/`Pinned`, `Urgent`) + `Reset` బటన్, మరియు స్టూడెంట్లకు తగ్గట్టు క్లీన్ లైట్-థీమ్ ఎంప్టీ స్టేట్ (`No Circulars Available Right Now`) రూపొందించాము.
+
+## చివరి సంభాషణ - Student Exam Results & Class Scope Privacy Fix (December 04, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796399689557_c3724d79.jpg`):** విద్యార్థి లాగిన్ లో `/exams?tab=results` ఓపెన్ చేసినప్పుడు తన క్లాసులోని అందరి విద్యార్థుల మార్కులు, ర్యాంకులు మరియు ఇతర క్లాసుల ఆప్షన్లు కనిపిస్తున్నాయని; ప్రతి విద్యార్థికి **కేవలం తన సొంత ఫలితం మరియు తన క్లాస్ వివరాలు మాత్రమే** కనిపించేలా చేయమని కోరారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Backend Server-Side Isolation ([exams.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/exams.controller.ts#L13-L75)):**
+     - `getAll` (`GET /api/exams`): `STUDENT` రోల్ అయినప్పుడు `prisma.student` నుండి తన `classId` తీసుకొని, ఆ క్లాస్ పరీక్షలు & `classes` లో తన సొంత క్లాస్ ను మాత్రమే రిటర్న్ చేసేలా చేశాము.
+     - `getResults` (`GET /api/exams/:id/results`): `STUDENT` రోల్ అయినప్పుడు బలవంతంగా తన `classId` తో పూర్తి క్లాస్ ర్యాంక్ లెక్కించి, రిటర్న్ చేసే ముందు కేవలం `r.studentId === loggedStudent.id` ఉన్న **ఒక్క సొంత రిజల్ట్** మాత్రమే పంపేలా సరిదిద్దాము.
+  2. **Frontend Role Cache & Tab Class Locking ([ExamListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx#L185-L190), [ResultsTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ResultsTab.tsx), [ProgressCardTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ProgressCardTab.tsx), [JEEProgressCardTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/JEEProgressCardTab.tsx), [AdmitCardTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/AdmitCardTab.tsx)):**
+     - `jy_exams_cache_${user?.id || user?.role}` తో అడ్మిన్/టీచర్ పరీక్షల క్యాష్ విద్యార్థి సెషన్ లోకి రాకుండా వేరు చేశాము.
+     - `Results`, `Progress Card`, `JEE Progress Card`, `Admit Card` ట్యాబ్‌లలో స్టూడెంట్ కోసం తన ఎగ్జామ్ & క్లాస్ ఆటోమేటిక్‌గా లాక్ అయ్యేలా (`My Examination Result · Personal Scorecard`), మరియు `AdmitCardTab` లో స్టూడెంట్ తన సొంత అడ్మిట్ కార్డు మాత్రమే చూసేలా ఫిల్టర్ చేశాము.
+
 ## చివరి సంభాషణ - Accountant Role + Executive Dashboard, Website Staff Directory & CompetitiveExams Crash Fix (December 04, 2026)
 - **యూజర్ అభ్యర్థనలు (`media_1796398654693_0d3ae4af.jpg`, `media_1796398802689_ef6ce8b7.jpg`, `media_1796399126994_d1c115bb.jpg`):**
   1. పబ్లిక్ వెబ్‌సైట్ (`website/`) లో ఎడమవైపు `Filter Staff` కార్డ్ + కుడివైపు 5-కాలమ్ కార్డ్ గ్రిడ్ తో Staff List పేజీ డిజైన్ చేయాలి (మరియు `/competitive-exams` లో వచ్చిన `ReferenceError: activeTab is not defined` క్రాష్ పరిష్కరించాలి).

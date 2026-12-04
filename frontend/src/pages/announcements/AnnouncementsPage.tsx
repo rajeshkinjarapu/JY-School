@@ -115,6 +115,7 @@ export const AnnouncementsPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPriority, setFilterPriority] = useState('ALL');
   const [filterStatus, setFilterStatus] = useState('ALL');
+  const [filterReadState, setFilterReadState] = useState<'ALL' | 'UNREAD' | 'READ' | 'PINNED'>('ALL');
   const [form, setForm] = useState(defaultForm);
   const [saving, setSaving] = useState(false);
 
@@ -253,6 +254,9 @@ export const AnnouncementsPage: React.FC = () => {
     }
     if (filterPriority !== 'ALL' && a.priority !== filterPriority) return false;
     if (filterStatus !== 'ALL' && a.status !== filterStatus) return false;
+    if (filterReadState === 'UNREAD' && a.hasRead) return false;
+    if (filterReadState === 'READ' && !a.hasRead) return false;
+    if (filterReadState === 'PINNED' && !a.isPinned) return false;
     return true;
   });
 
@@ -262,6 +266,16 @@ export const AnnouncementsPage: React.FC = () => {
   const totalPublished = announcements.filter((a) => a.status === 'PUBLISHED').length;
   const totalUrgent = announcements.filter((a) => a.priority === 'HIGH').length;
   const totalDraft = announcements.filter((a) => a.status === 'DRAFT').length;
+  const totalUnread = announcements.filter((a) => !a.hasRead).length;
+  const totalRead = announcements.filter((a) => !!a.hasRead).length;
+  const hasActiveFilter = Boolean(searchTerm || filterPriority !== 'ALL' || filterStatus !== 'ALL' || filterReadState !== 'ALL');
+
+  const resetAllFilters = () => {
+    setSearchTerm('');
+    setFilterPriority('ALL');
+    setFilterStatus('ALL');
+    setFilterReadState('ALL');
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F4F7FC] pb-12">
@@ -294,18 +308,15 @@ export const AnnouncementsPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
-        {/* 4 Glossy Light Pastel KPI Cards */}
+      <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+        {/* 4 Glossy Light Pastel KPI Cards (Role-Aware: Student sees Unread/Read instead of Admin Drafts) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <button
             type="button"
-            onClick={() => {
-              setFilterPriority('ALL');
-              setFilterStatus('ALL');
-            }}
-            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#EDE9FE] via-[#F5F3FF] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${
-              filterPriority === 'ALL' && filterStatus === 'ALL'
-                ? 'border-[#7C3AED] ring-2 ring-[#7C3AED]/25'
+            onClick={resetAllFilters}
+            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#EDE9FE] via-[#F5F3FF] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/40 ${
+              !hasActiveFilter
+                ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20'
                 : 'border-[#DDD6FE]'
             }`}
           >
@@ -318,7 +329,7 @@ export const AnnouncementsPage: React.FC = () => {
                   {announcements.length}
                 </p>
                 <p className="mt-1 text-xs text-slate-600 font-medium">
-                  All campus notices &amp; updates
+                  {canCreate ? 'All campus notices & updates' : 'School & class circulars for you'}
                 </p>
               </div>
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#5B21B6] text-white flex items-center justify-center shadow-md shadow-violet-500/20 group-hover:scale-105 transition-transform">
@@ -327,43 +338,75 @@ export const AnnouncementsPage: React.FC = () => {
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setFilterPriority('ALL');
-              setFilterStatus(filterStatus === 'PUBLISHED' ? 'ALL' : 'PUBLISHED');
-            }}
-            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#D1FAE5] via-[#ECFDF5] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${
-              filterStatus === 'PUBLISHED'
-                ? 'border-[#059669] ring-2 ring-[#059669]/25'
-                : 'border-[#A7F3D0]'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#047857]">
-                  Published Live
-                </p>
-                <p className="mt-1.5 text-3xl font-extrabold text-slate-800">{totalPublished}</p>
-                <p className="mt-1 text-xs text-slate-600 font-medium">
-                  Visible to parents &amp; teachers
-                </p>
+          {canCreate ? (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterPriority('ALL');
+                setFilterReadState('ALL');
+                setFilterStatus(filterStatus === 'PUBLISHED' ? 'ALL' : 'PUBLISHED');
+              }}
+              className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#D1FAE5] via-[#ECFDF5] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#059669]/40 ${
+                filterStatus === 'PUBLISHED'
+                  ? 'border-[#059669] ring-2 ring-[#059669]/20'
+                  : 'border-[#A7F3D0]'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#047857]">
+                    Published Live
+                  </p>
+                  <p className="mt-1.5 text-3xl font-extrabold text-slate-800">{totalPublished}</p>
+                  <p className="mt-1 text-xs text-slate-600 font-medium">
+                    Visible to parents &amp; teachers
+                  </p>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#059669] text-white flex items-center justify-center shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+                  <CheckCircle className="w-5 h-5" />
+                </div>
               </div>
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#059669] text-white flex items-center justify-center shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
-                <CheckCircle className="w-5 h-5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterPriority('ALL');
+                setFilterReadState(filterReadState === 'UNREAD' ? 'ALL' : 'UNREAD');
+              }}
+              className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#FEF3C7] via-[#FFFBEB] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]/40 ${
+                filterReadState === 'UNREAD'
+                  ? 'border-[#D97706] ring-2 ring-[#D97706]/20'
+                  : 'border-[#FDE68A]'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+                    Unread Notices
+                  </p>
+                  <p className="mt-1.5 text-3xl font-extrabold text-slate-800">{totalUnread}</p>
+                  <p className="mt-1 text-xs text-slate-600 font-medium">
+                    New circulars to review
+                  </p>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform">
+                  <Bell className="w-5 h-5" />
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          )}
 
           <button
             type="button"
             onClick={() => {
               setFilterStatus('ALL');
+              setFilterReadState('ALL');
               setFilterPriority(filterPriority === 'HIGH' ? 'ALL' : 'HIGH');
             }}
-            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#FFE4E6] via-[#FFF1F2] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${
+            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#FFE4E6] via-[#FFF1F2] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]/40 ${
               filterPriority === 'HIGH'
-                ? 'border-[#E11D48] ring-2 ring-[#E11D48]/25'
+                ? 'border-[#E11D48] ring-2 ring-[#E11D48]/20'
                 : 'border-[#FECDD3]'
             }`}
           >
@@ -383,54 +426,119 @@ export const AnnouncementsPage: React.FC = () => {
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setFilterPriority('ALL');
-              setFilterStatus(filterStatus === 'DRAFT' ? 'ALL' : 'DRAFT');
-            }}
-            className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#FEF3C7] via-[#FFFBEB] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 ${
-              filterStatus === 'DRAFT'
-                ? 'border-[#D97706] ring-2 ring-[#D97706]/25'
-                : 'border-[#FDE68A]'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
-                  Saved Drafts
-                </p>
-                <p className="mt-1.5 text-3xl font-extrabold text-slate-800">{totalDraft}</p>
-                <p className="mt-1 text-xs text-slate-600 font-medium">
-                  Unpublished notice drafts
-                </p>
+          {canCreate ? (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterPriority('ALL');
+                setFilterReadState('ALL');
+                setFilterStatus(filterStatus === 'DRAFT' ? 'ALL' : 'DRAFT');
+              }}
+              className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#FEF3C7] via-[#FFFBEB] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]/40 ${
+                filterStatus === 'DRAFT'
+                  ? 'border-[#D97706] ring-2 ring-[#D97706]/20'
+                  : 'border-[#FDE68A]'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+                    Saved Drafts
+                  </p>
+                  <p className="mt-1.5 text-3xl font-extrabold text-slate-800">{totalDraft}</p>
+                  <p className="mt-1 text-xs text-slate-600 font-medium">
+                    Unpublished notice drafts
+                  </p>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform">
+                  <Edit3 className="w-5 h-5" />
+                </div>
               </div>
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform">
-                <Edit3 className="w-5 h-5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterPriority('ALL');
+                setFilterReadState(filterReadState === 'READ' ? 'ALL' : 'READ');
+              }}
+              className={`group text-left rounded-2xl p-5 bg-gradient-to-br from-[#D1FAE5] via-[#ECFDF5] to-white border transition-all cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#059669]/40 ${
+                filterReadState === 'READ'
+                  ? 'border-[#059669] ring-2 ring-[#059669]/20'
+                  : 'border-[#A7F3D0]'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#047857]">
+                    Acknowledged
+                  </p>
+                  <p className="mt-1.5 text-3xl font-extrabold text-slate-800">{totalRead}</p>
+                  <p className="mt-1 text-xs text-slate-600 font-medium">
+                    Circulars marked as read
+                  </p>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#059669] text-white flex items-center justify-center shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+                  <CheckCircle className="w-5 h-5" />
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          )}
         </div>
 
-        {/* Search & Filters */}
-        <div className="bg-white p-4 rounded-2xl shadow-sm border border-[#DDD7F3] flex flex-col sm:flex-row gap-3 items-center justify-between">
-          <div className="relative w-full sm:flex-1 max-w-lg">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search announcements, circulars, class..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DDD7F3] rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-[#7C3AED]/20 focus:border-[#7C3AED] outline-none transition-all"
-            />
+        {/* Search, Quick Filter Pills & Priority Controls */}
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border border-[#DDD7F3] flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search circulars, notices, or class..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] focus:bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-800 focus:ring-2 focus:ring-[#7C3AED]/20 focus:border-[#7C3AED] outline-none transition-all"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { key: 'ALL', label: 'All Notices', active: !hasActiveFilter, onClick: resetAllFilters },
+                {
+                  key: 'UNREAD',
+                  label: canCreate ? 'Pinned' : 'Unread',
+                  active: canCreate ? filterReadState === 'PINNED' : filterReadState === 'UNREAD',
+                  onClick: () => setFilterReadState((prev) => (prev === (canCreate ? 'PINNED' : 'UNREAD') ? 'ALL' : (canCreate ? 'PINNED' : 'UNREAD'))),
+                },
+                {
+                  key: 'HIGH',
+                  label: 'Urgent',
+                  active: filterPriority === 'HIGH',
+                  onClick: () => setFilterPriority((prev) => (prev === 'HIGH' ? 'ALL' : 'HIGH')),
+                },
+              ].map((pill) => (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={pill.onClick}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    pill.active
+                      ? 'bg-[#0C2E7A] text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex items-center gap-2.5 w-full sm:w-auto">
-            <div className="flex items-center gap-2 bg-[#F8FAFC] border border-[#DDD7F3] rounded-xl px-3 py-2 shrink-0">
-              <Filter className="w-4 h-4 text-[#6D28D9]" />
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 shrink-0">
+              <Filter className="w-3.5 h-3.5 text-[#6D28D9]" />
               <select
                 value={filterPriority}
                 onChange={(e) => setFilterPriority(e.target.value)}
-                className="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 outline-none cursor-pointer"
+                className="bg-transparent text-xs font-bold text-slate-700 outline-none cursor-pointer"
               >
                 <option value="ALL">All Priority</option>
                 <option value="HIGH">Urgent</option>
@@ -439,11 +547,11 @@ export const AnnouncementsPage: React.FC = () => {
               </select>
             </div>
             {isManagement && (
-              <div className="flex items-center gap-2 bg-[#F8FAFC] border border-[#DDD7F3] rounded-xl px-3 py-2 shrink-0">
+              <div className="flex items-center gap-2 bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2 shrink-0">
                 <select
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
-                  className="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-bold text-slate-700 outline-none cursor-pointer"
                 >
                   <option value="ALL">All Status</option>
                   <option value="PUBLISHED">Published</option>
@@ -452,24 +560,63 @@ export const AnnouncementsPage: React.FC = () => {
                 </select>
               </div>
             )}
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
           </div>
         </div>
 
         {/* Content Area */}
         <div>
           {loading ? (
-            <div className="flex items-center justify-center py-24">
+            <div className="flex items-center justify-center py-20">
               <LoadingSpinner size="lg" />
             </div>
           ) : filtered.length === 0 ? (
-            <div className="bg-white rounded-2xl shadow-sm border border-[#DDD7F3] flex flex-col items-center justify-center py-20 px-4 text-center">
-              <div className="p-5 bg-[#F5F3FF] border border-[#DDD6FE] rounded-2xl mb-4">
-                <Megaphone className="w-10 h-10 text-[#7C3AED]" />
+            <div className="bg-white rounded-2xl shadow-sm border border-[#DDD7F3] flex flex-col items-center justify-center py-14 px-6 text-center">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#EDE9FE] to-[#F5F3FF] border border-[#DDD6FE] flex items-center justify-center mb-4 shadow-xs">
+                <Megaphone className="w-8 h-8 text-[#6D28D9]" />
               </div>
-              <p className="text-lg font-bold text-slate-800 mb-1">No Announcements Found</p>
-              <p className="text-sm text-slate-500">
-                Try adjusting filters or create a new announcement.
+              <h3 className="text-base sm:text-lg font-black text-slate-900 mb-1">
+                {hasActiveFilter
+                  ? 'No Matching Circulars Found'
+                  : canCreate
+                    ? 'No Announcements Published Yet'
+                    : 'No Circulars Available Right Now'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 max-w-md font-medium">
+                {hasActiveFilter
+                  ? 'Try clearing or adjusting your search and priority filters to view all notices.'
+                  : canCreate
+                    ? 'Publish your first school circular or campus alert to notify students and faculty.'
+                    : 'School announcements, holiday circulars, and class notices will appear here once published.'}
               </p>
+              <div className="mt-4 flex items-center gap-2.5">
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition cursor-pointer"
+                  >
+                    Clear All Filters
+                  </button>
+                )}
+                {canCreate && (
+                  <button
+                    type="button"
+                    onClick={openCreate}
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white text-xs font-black shadow-sm hover:opacity-95 transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" /> Create Announcement
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="space-y-8">

@@ -29,6 +29,7 @@ export interface LeaveBalanceData {
 const LeaveDashboardPage: React.FC = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === "SUPER_ADMIN" || user?.role === "ADMIN";
+  const isStudent = user?.role === "STUDENT";
 
   const [activeTab, setActiveTab] = useState<"requests" | "types">("requests");
   const [requests, setRequests] = useState<any[]>([]);
@@ -66,6 +67,7 @@ const LeaveDashboardPage: React.FC = () => {
     let approved = 0;
     let rejected = 0;
     let activeToday = 0;
+    let approvedDays = 0;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -79,7 +81,11 @@ const LeaveDashboardPage: React.FC = () => {
           start.setHours(0, 0, 0, 0);
           const end = r.endDate ? new Date(r.endDate) : new Date(r.startDate);
           end.setHours(23, 59, 59, 999);
+          const daysCount = Math.max(1, Math.round((new Date(end).setHours(0, 0, 0, 0) - start.getTime()) / (1000 * 3600 * 24)) + 1);
+          approvedDays += daysCount;
           if (today >= start && today <= end) activeToday++;
+        } else {
+          approvedDays += 1;
         }
       } else if (st === "REJECTED") rejected++;
     });
@@ -90,13 +96,14 @@ const LeaveDashboardPage: React.FC = () => {
       approved,
       rejected,
       activeToday,
+      approvedDays,
     };
   }, [requests]);
 
   return (
     <div className="flex flex-col h-full bg-[#F4F7FC] animate-fade-in" style={{ minHeight: "calc(100vh - 64px)" }}>
       <PageHeader
-        title="Leave Management Dashboard"
+        title={isStudent ? "My Leave Requests" : "Leave Management Dashboard"}
         icon={<Calendar className="w-5 h-5" />}
         action={
           <button
@@ -196,6 +203,100 @@ const LeaveDashboardPage: React.FC = () => {
                 </div>
               </div>
             </div>
+          ) : isStudent ? (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+              <button
+                type="button"
+                onClick={() => setStatusFilter("ALL")}
+                className={`text-left bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border rounded-[22px] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs cursor-pointer hover:-translate-y-0.5 transition-all focus:outline-none ${
+                  statusFilter === "ALL" ? "border-[#7C3AED] ring-2 ring-[#7C3AED]/20" : "border-[#D8CEF6]"
+                }`}
+              >
+                <div>
+                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-[#5B21B6] block">
+                    Total Applied
+                  </span>
+                  <span className="text-2xl sm:text-3xl font-black text-[#1E1B4B] mt-1 block">
+                    {metrics.total}
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-600 mt-0.5 block">
+                    My leave applications
+                  </span>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-[#5B21B6] text-white flex items-center justify-center shadow-sm shrink-0">
+                  <ClipboardList className="w-5 h-5" />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStatusFilter(statusFilter === "PENDING" ? "ALL" : "PENDING")}
+                className={`text-left bg-gradient-to-br from-[#FFF6E5] to-[#FFE4B8] border rounded-[22px] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs cursor-pointer hover:-translate-y-0.5 transition-all focus:outline-none ${
+                  statusFilter === "PENDING" ? "border-amber-500 ring-2 ring-amber-500/20" : "border-amber-200"
+                }`}
+              >
+                <div>
+                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-amber-800 block">
+                    Pending Review
+                  </span>
+                  <span className="text-2xl sm:text-3xl font-black text-amber-950 mt-1 block">
+                    {metrics.pending}
+                  </span>
+                  <span className="text-[11px] font-bold text-amber-800/80 mt-0.5 block">
+                    Awaiting approval
+                  </span>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Clock className="w-5 h-5" />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStatusFilter(statusFilter === "APPROVED" ? "ALL" : "APPROVED")}
+                className={`text-left bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border rounded-[22px] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs cursor-pointer hover:-translate-y-0.5 transition-all focus:outline-none ${
+                  statusFilter === "APPROVED" ? "border-emerald-600 ring-2 ring-emerald-500/20" : "border-emerald-200"
+                }`}
+              >
+                <div>
+                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-emerald-700 block">
+                    Approved
+                  </span>
+                  <span className="text-2xl sm:text-3xl font-black text-emerald-950 mt-1 block">
+                    {metrics.approved}
+                  </span>
+                  <span className="text-[11px] font-bold text-emerald-800/80 mt-0.5 block">
+                    {metrics.approvedDays} {metrics.approvedDays === 1 ? "day" : "days"} sanctioned
+                  </span>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <CheckCircle className="w-5 h-5" />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStatusFilter(statusFilter === "REJECTED" ? "ALL" : "REJECTED")}
+                className={`text-left bg-gradient-to-br from-[#FFEFEF] to-[#FFD2D7] border rounded-[22px] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs cursor-pointer hover:-translate-y-0.5 transition-all focus:outline-none ${
+                  statusFilter === "REJECTED" ? "border-rose-500 ring-2 ring-rose-500/20" : "border-rose-200"
+                }`}
+              >
+                <div>
+                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-rose-700 block">
+                    Declined
+                  </span>
+                  <span className="text-2xl sm:text-3xl font-black text-rose-950 mt-1 block">
+                    {metrics.rejected}
+                  </span>
+                  <span className="text-[11px] font-bold text-rose-800/80 mt-0.5 block">
+                    Not approved
+                  </span>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-rose-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <XCircle className="w-5 h-5" />
+                </div>
+              </button>
+            </div>
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
               <div className="bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border border-[#D8CEF6] rounded-[22px] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs">
@@ -250,21 +351,21 @@ const LeaveDashboardPage: React.FC = () => {
             </div>
           )}
 
-          {/* ══ UNIFIED ERP PILL TAB BAR ══ */}
-          <div className="bg-white rounded-[20px] border border-[#DDD7F3] shadow-[0_4px_18px_-6px_rgba(79,70,229,0.1)] p-2 flex items-center gap-2 overflow-x-auto">
-            <button
-              type="button"
-              onClick={() => setActiveTab("requests")}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${activeTab === "requests"
-                ? "bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-sm shadow-indigo-500/25"
-                : "text-slate-600 hover:bg-[#F8FAFF] hover:text-[#5B21B6]"
-                }`}
-            >
-              <FileText className="w-4 h-4" />
-              <span>Leave Requests ({requests.length})</span>
-            </button>
+          {/* ══ UNIFIED ERP PILL TAB BAR (Only shown to Admins who have Types & Policies tab) ══ */}
+          {isAdmin && (
+            <div className="bg-white rounded-[20px] border border-[#DDD7F3] shadow-[0_4px_18px_-6px_rgba(79,70,229,0.1)] p-2 flex items-center gap-2 overflow-x-auto">
+              <button
+                type="button"
+                onClick={() => setActiveTab("requests")}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${activeTab === "requests"
+                  ? "bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-sm shadow-indigo-500/25"
+                  : "text-slate-600 hover:bg-[#F8FAFF] hover:text-[#5B21B6]"
+                  }`}
+              >
+                <FileText className="w-4 h-4" />
+                <span>Leave Requests ({requests.length})</span>
+              </button>
 
-            {isAdmin && (
               <button
                 type="button"
                 onClick={() => setActiveTab("types")}
@@ -276,8 +377,8 @@ const LeaveDashboardPage: React.FC = () => {
                 <Briefcase className="w-4 h-4" />
                 <span>Leave Types & Policies</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* ══ TAB CONTENT ══ */}
           {activeTab === "requests" && (

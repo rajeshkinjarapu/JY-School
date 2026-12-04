@@ -35,6 +35,7 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
   const isTeacher = user?.role === "TEACHER";
+  const isStudent = user?.role === "STUDENT";
   const [selectedExamId, setSelectedExamId] = useState("");
   const [selectedClassId, setSelectedClassId] = useState("");
   const [students, setStudents] = useState<any[]>([]);
@@ -45,6 +46,22 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   const [isDoubleSided, setIsDoubleSided] = useState(false);
 
   const selectedExam = exams.find((e) => e.id === selectedExamId);
+
+  useEffect(() => {
+    if (isStudent && !selectedExamId && exams.length > 0) {
+      setSelectedExamId(exams[0].id);
+    }
+  }, [isStudent, selectedExamId, exams]);
+
+  useEffect(() => {
+    if (isStudent && selectedExam?.classes?.length > 0) {
+      const hasValid = selectedExam.classes.some((c: any) => c.id === selectedClassId);
+      if (!selectedClassId || !hasValid) {
+        const sorted = sortClasses(selectedExam.classes);
+        setSelectedClassId(sorted[0].id);
+      }
+    }
+  }, [isStudent, selectedExam, selectedClassId]);
   const selectedClass = selectedExam?.classes?.find(
     (c: any) => c.id === selectedClassId,
   );
@@ -158,7 +175,11 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
           api.get(`/api/classes/${selectedClassId}/students?includePhoto=true`),
           api.get(`/api/exams-extended/plans?examId=${selectedExamId}`),
         ]);
-        setStudents(studentsRes.data?.data || studentsRes.data || []);
+        const rawList = studentsRes.data?.data || studentsRes.data || [];
+        const scopedStudents = isStudent
+          ? rawList.filter((s: any) => s.userId === user?.id || s.user?.id === user?.id)
+          : rawList;
+        setStudents(scopedStudents);
         const fetchedPlans = plansRes.data?.data || plansRes.data || [];
         
         // Sort examPlans by exam's subjects order

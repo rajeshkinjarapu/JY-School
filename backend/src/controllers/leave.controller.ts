@@ -56,18 +56,26 @@ export const getMyLeaves = async (req: AuthRequest, res: Response) => {
 
     const leaves = await prisma.leaveRequest.findMany({
       where: { userId },
+      include: {
+        requester: {
+          select: { name: true, role: true, photoUrl: true },
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
 
-    let balance = await prisma.leaveBalance.findUnique({
-      where: { userId },
-    });
-
-    if (!balance) {
-      // Auto-create balance if it doesn't exist
-      balance = await prisma.leaveBalance.create({
-        data: { userId },
+    const isStudent = req.user?.role === 'STUDENT';
+    let balance = null;
+    if (!isStudent) {
+      balance = await prisma.leaveBalance.findUnique({
+        where: { userId },
       });
+
+      if (!balance) {
+        balance = await prisma.leaveBalance.create({
+          data: { userId },
+        });
+      }
     }
 
     res.status(200).json({ success: true, data: { leaves, balance } });
@@ -196,12 +204,19 @@ export const updateLeave = async (req: AuthRequest, res: Response) => {
 export const deleteLeave = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const adminId = req.user?.id;
-    if (!adminId || (req.user?.role !== 'SUPER_ADMIN' && req.user?.role !== 'ADMIN')) {
-      return res.status(403).json({ success: false, message: 'Forbidden' });
+    const currentUserId = req.user?.id;
+    const isAdmin = req.user?.role === 'SUPER_ADMIN' || req.user?.role === 'ADMIN';
+    if (!currentUserId) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
     }
     const leave = await prisma.leaveRequest.findUnique({ where: { id } });
     if (!leave) return res.status(404).json({ success: false, message: 'Leave not found' });
+
+    const isOwnerPending = leave.userId === currentUserId && leave.status === 'PENDING';
+    if (!isAdmin && !isOwnerPending) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+
     await prisma.leaveRequest.delete({ where: { id } });
     res.status(200).json({ success: true, message: 'Leave deleted successfully' });
   } catch (error) {

@@ -19,6 +19,7 @@ export const JEEProgressCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const isTeacher = user?.role === 'TEACHER' || user?.role === 'ADMIN'; // Treated the same for this view per instructions
+  const isStudent = user?.role === 'STUDENT';
   
   const [selectedExamId, setSelectedExamId] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('');
@@ -45,6 +46,22 @@ export const JEEProgressCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   };
 
   const selectedExam = exams.find(e => e.id === selectedExamId);
+
+  useEffect(() => {
+    if (isStudent && !selectedExamId && exams.length > 0) {
+      setSelectedExamId(exams[0].id);
+    }
+  }, [isStudent, selectedExamId, exams]);
+
+  useEffect(() => {
+    if (isStudent && selectedExam?.classes?.length > 0) {
+      const hasValid = selectedExam.classes.some((c: any) => c.id === selectedClassId);
+      if (!selectedClassId || !hasValid) {
+        const sorted = sortClasses(selectedExam.classes);
+        setSelectedClassId(sorted[0].id);
+      }
+    }
+  }, [isStudent, selectedExam, selectedClassId]);
 
   useEffect(() => {
     if (!selectedExamId) return;
@@ -683,16 +700,22 @@ export const JEEProgressCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
             </select>
 
             {selectedExam && (
-              <select 
-                value={selectedClassId} 
-                onChange={e => setSelectedClassId(e.target.value)} 
-                className="appearance-none bg-white dark:bg-slate-800 border-2 border-fuchsia-100 dark:border-fuchsia-900/30 rounded-xl px-4 py-3 text-sm font-extrabold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-fuchsia-500/20 focus:border-fuchsia-400 transition-all shadow-sm cursor-pointer w-full sm:min-w-[180px]"
-              >
-                <option value="">-- Choose Class --</option>
-                {sortClasses(selectedExam.classes || []).map((c: any) => (
-                  <option key={c.id} value={c.id}>{c.name}-{c.section}</option>
-                ))}
-              </select>
+              isStudent && (selectedExam.classes?.length || 0) <= 1 ? (
+                <div className="bg-fuchsia-50 border-2 border-fuchsia-100 rounded-xl px-4 py-3 text-sm font-extrabold text-fuchsia-800 flex items-center whitespace-nowrap">
+                  Class: {selectedExam.classes?.[0] ? `${selectedExam.classes[0].name}-${selectedExam.classes[0].section}` : 'My Class'}
+                </div>
+              ) : (
+                <select 
+                  value={selectedClassId} 
+                  onChange={e => setSelectedClassId(e.target.value)} 
+                  className="appearance-none bg-white border-2 border-fuchsia-100 rounded-xl px-4 py-3 text-sm font-extrabold text-slate-700 focus:outline-none focus:ring-4 focus:ring-fuchsia-500/20 focus:border-fuchsia-400 transition-all shadow-sm cursor-pointer w-full sm:min-w-[180px]"
+                >
+                  <option value="">-- Choose Class --</option>
+                  {sortClasses(selectedExam.classes || []).map((c: any) => (
+                    <option key={c.id} value={c.id}>{c.name}-{c.section}</option>
+                  ))}
+                </select>
+              )
             )}
           </div>
         </div>
