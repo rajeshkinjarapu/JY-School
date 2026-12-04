@@ -41,6 +41,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       location.pathname.includes('/question-bank/question-paper-generator') ||
       location.pathname.includes('/question-bank/navodaya-generator') ||
       location.pathname.includes('/question-bank/exam-generator') ||
+      location.pathname.includes('/competitive-exams/question-bank') ||
       location.pathname.includes('/students/custom-report') ||
       location.pathname.includes('/students/report')
     );

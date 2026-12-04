@@ -29,7 +29,9 @@ window.toggleMobileDrawer = () => {
 };
 
 let HERO_AUTO_TIMER = null;
+let CURRENT_HERO_SLIDE = 1;
 window.switchHeroSlide = (slideNum, isAuto = false) => {
+    CURRENT_HERO_SLIDE = slideNum;
     if (!isAuto && HERO_AUTO_TIMER) {
         clearInterval(HERO_AUTO_TIMER);
         HERO_AUTO_TIMER = null;
@@ -37,15 +39,37 @@ window.switchHeroSlide = (slideNum, isAuto = false) => {
     [1, 2, 3].forEach((n) => {
         const slide = document.getElementById(`hero-slide-${n}`);
         const btn = document.getElementById(`slide-btn-${n}`);
-        if (slide) slide.classList.toggle('hidden-slide', n !== slideNum);
+        const dot = document.getElementById(`slide-dot-${n}`);
+        const isCurrent = n === slideNum;
+        if (slide) slide.classList.toggle('hidden-slide', !isCurrent);
         if (btn) {
-            btn.classList.toggle('bg-brandBlue', n === slideNum);
-            btn.classList.toggle('text-white', n === slideNum);
-            btn.classList.toggle('font-black', n === slideNum);
-            btn.classList.toggle('text-slate-600', n !== slideNum);
-            btn.classList.toggle('font-bold', n !== slideNum);
+            btn.classList.toggle('bg-brandBlue', isCurrent);
+            btn.classList.toggle('text-white', isCurrent);
+            btn.classList.toggle('font-black', isCurrent);
+            btn.classList.toggle('text-slate-600', !isCurrent);
+            btn.classList.toggle('font-bold', !isCurrent);
+        }
+        if (dot) {
+            dot.classList.toggle('bg-[#FACC15]', isCurrent);
+            dot.classList.toggle('w-3.5', isCurrent);
+            dot.classList.toggle('h-3.5', isCurrent);
+            dot.classList.toggle('ring-2', isCurrent);
+            dot.classList.toggle('ring-white/55', isCurrent);
+            dot.classList.toggle('bg-white/90', !isCurrent);
+            dot.classList.toggle('w-3', !isCurrent);
+            dot.classList.toggle('h-3', !isCurrent);
         }
     });
+};
+
+window.prevHeroSlide = () => {
+    const prev = CURRENT_HERO_SLIDE <= 1 ? 3 : CURRENT_HERO_SLIDE - 1;
+    window.switchHeroSlide(prev, false);
+};
+
+window.nextHeroSlide = () => {
+    const next = CURRENT_HERO_SLIDE >= 3 ? 1 : CURRENT_HERO_SLIDE + 1;
+    window.switchHeroSlide(next, false);
 };
 
 // Interactive FAQ & Holiday & Transport Filters
@@ -1215,9 +1239,14 @@ window.navigateTo = (rawRoute, subTab) => {
 
     document.querySelectorAll('.header-nav-link').forEach((el) => {
         const root = el.getAttribute('data-nav-root');
-        const isActive = root === '/home' ? route === '/home' : route.startsWith(root);
-        el.classList.toggle('bg-white/20', isActive);
-        el.classList.toggle('text-white', isActive);
+        const isHomeBtn = root === '/home';
+        const isActive = isHomeBtn
+            ? route === '/home'
+            : (root === '/admission'
+                ? (route.startsWith('/admission') && route !== '/admission/campus') || route === '/pay-fees'
+                : route.startsWith(root));
+        el.classList.toggle('active-gold', isHomeBtn && isActive);
+        el.classList.toggle('active-sub', !isHomeBtn && isActive);
     });
     document.querySelectorAll('.bnav-item[data-bnav]').forEach((el) => {
         const b = el.getAttribute('data-bnav');
@@ -1248,7 +1277,7 @@ window.navigateTo = (rawRoute, subTab) => {
 
 window.addEventListener('hashchange', () => {
     const h = window.location.hash || '#/home';
-    if (h === '#hero-page-2' || h === '#hero-page-3') return;
+    if (h === '#hero-page-2' || h === '#hero-page-3' || h === '#about-vision' || h === '#principal-section') return;
     const target = LEGACY_HASH_MAP[h] || h.replace(/^#/, '') || '/home';
     if (target !== window.CURRENT_ROUTE) {
         window.navigateTo(target);
@@ -1267,11 +1296,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Gentle auto-advance across the 3 hero slides while user hasn't clicked manually
-    let currentSlide = 1;
     HERO_AUTO_TIMER = setInterval(() => {
         if (window.CURRENT_ROUTE === '/home') {
-            currentSlide = (currentSlide % 3) + 1;
-            window.switchHeroSlide(currentSlide, true);
+            const nextSlide = CURRENT_HERO_SLIDE >= 3 ? 1 : CURRENT_HERO_SLIDE + 1;
+            window.switchHeroSlide(nextSlide, true);
         }
     }, 6500);
 

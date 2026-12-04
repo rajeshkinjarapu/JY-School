@@ -468,6 +468,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
       <PageHeader
         title={currentMeta.title}
         icon={<BookOpen className="w-5 h-5" />}
+        showDesktopSidebarToggle={activeTab === 'QUESTIONS'}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {activeTab !== 'DASHBOARD' && (
@@ -521,7 +522,13 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
         }
       />
 
-      <div className="p-4 md:p-6 max-w-7xl w-full mx-auto space-y-5 flex-1">
+      <div
+        className={`w-full mx-auto flex-1 ${
+          activeTab === 'QUESTIONS'
+            ? 'px-3 sm:px-5 lg:px-7 py-4 max-w-[1680px] space-y-4'
+            : 'p-4 md:p-6 max-w-7xl space-y-5'
+        }`}
+      >
         {/* 100% EXACT PROFESSIONAL PASTEL DASHBOARD UI */}
         {activeTab === 'DASHBOARD' && (
           <div className="space-y-5">
@@ -5926,7 +5933,13 @@ const StudentCompetitivePortal = ({ navigate }: { navigate: any }) => {
         }
       />
 
-      <div className="p-4 md:p-6 max-w-7xl w-full mx-auto space-y-5 flex-1">
+      <div
+        className={`w-full mx-auto flex-1 ${
+          activeTab === 'QUESTIONS'
+            ? 'px-3 sm:px-5 lg:px-7 py-4 max-w-[1680px] space-y-4'
+            : 'p-4 md:p-6 max-w-7xl space-y-5'
+        }`}
+      >
         {/* Pastel Student KPI Summary Ribbon */}
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

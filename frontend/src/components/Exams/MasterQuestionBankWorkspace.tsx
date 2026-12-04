@@ -4,7 +4,7 @@ import {
   Search, Plus, Trash2, Edit, Copy, RefreshCw, Sparkles, BookOpen,
   Database, X, FileSpreadsheet, Download, Upload, Image as ImageIcon,
   FolderOpen, ChevronRight, Zap, CheckSquare, Square, Eye, EyeOff, Printer, Layers,
-  CheckCircle2, LayoutGrid, List, AlertTriangle
+  CheckCircle2, LayoutGrid, List, AlertTriangle, PanelLeft
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import api from '../../api/axios';
@@ -113,6 +113,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showSolutions, setShowSolutions] = useState<boolean>(true);
   const [compactView, setCompactView] = useState<boolean>(false);
+  const [showSubjectsExplorer, setShowSubjectsExplorer] = useState<boolean>(true);
   const [showEmptySubjects, setShowEmptySubjects] = useState<boolean>(false);
   const [expandedSubjects, setExpandedSubjects] = useState<Record<string, boolean>>({});
 
@@ -628,14 +629,23 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
       </div>
 
       {/* 2. SPLIT WORKSPACE: LEFT SUBJECT & CHAPTER TREE + RIGHT QUESTIONS LIST */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className={`grid grid-cols-1 ${showSubjectsExplorer ? 'lg:grid-cols-[276px_minmax(0,1fr)]' : ''} gap-5 items-start`}>
         {/* Left Sidebar: Smart Subject & Chapter Explorer */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-2xs space-y-2 lg:sticky lg:top-4 max-h-[78vh] overflow-y-auto custom-scrollbar">
-          <div className="px-2 py-1 flex items-center justify-between">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-indigo-500" /> Subjects & Chapters
-            </span>
-          </div>
+        {showSubjectsExplorer && (
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-2xs space-y-2 lg:sticky lg:top-4 lg:max-h-[calc(100vh-140px)] overflow-y-auto custom-scrollbar">
+            <div className="px-2 py-1 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-indigo-500" /> Subjects & Chapters
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowSubjectsExplorer(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"
+                title="Collapse Subjects Panel"
+              >
+                <PanelLeft size={14} />
+              </button>
+            </div>
 
           <button
             type="button"
@@ -757,13 +767,27 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               </div>
             );
           })()}
-        </div>
+          </div>
+        )}
 
         {/* Right Panel: Question List */}
-        <div className="lg:col-span-9 space-y-3.5">
+        <div className="min-w-0 space-y-3.5">
           {/* Top List Action Bar */}
           <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
             <div className="flex flex-wrap items-center gap-2.5">
+              {!showSubjectsExplorer && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowSubjectsExplorer(true)}
+                    className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                    title="Show Subjects & Chapters Panel"
+                  >
+                    <PanelLeft size={13} /> Subjects
+                  </button>
+                  <span className="text-slate-300">|</span>
+                </>
+              )}
               <button
                 type="button"
                 onClick={toggleSelectAllFiltered}

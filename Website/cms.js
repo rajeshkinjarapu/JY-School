@@ -827,10 +827,28 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
             const hs = document.getElementById('hero-subtitle');
             const hd = document.getElementById('hero-description');
             const hi = document.getElementById('hero-image');
-            if (hs && settings.heroSubtitle) hs.innerHTML = `<i class="fa-solid fa-graduation-cap text-brandOrange"></i> ${esc(settings.heroSubtitle)}`;
-            if (ht && settings.heroTitle) ht.textContent = settings.heroTitle;
+            const hy = document.getElementById('hero-admissions-year');
+            const LEGACY_TITLES = new Set([
+                'Shaping Brilliant Minds, Building Futures',
+                'Shape a Brighter Future for Your Child'
+            ]);
+            const LEGACY_SUBTITLES = new Set([
+                'Narasannapeta Premier Campus',
+                'Academic Excellence with Values & Discipline'
+            ]);
+            if (hs && settings.heroSubtitle && !LEGACY_SUBTITLES.has(settings.heroSubtitle.trim())) {
+                hs.innerHTML = `<i class="fa-solid fa-graduation-cap text-[#FACC15] text-lg sm:text-xl mt-0.5 shrink-0"></i><span>${esc(settings.heroSubtitle)}</span>`;
+            }
+            if (ht && settings.heroTitle && !LEGACY_TITLES.has(settings.heroTitle.trim())) {
+                ht.textContent = settings.heroTitle;
+            }
             if (hd && settings.heroDescription) hd.textContent = settings.heroDescription;
-            if (hi && settings.heroImageUrl) hi.src = resolveMediaUrl(settings.heroImageUrl);
+            if (hi && settings.heroImageUrl && !String(settings.heroImageUrl).endsWith('image.png')) {
+                hi.src = resolveMediaUrl(settings.heroImageUrl);
+            }
+            if (hy && settings.admissionsYear) {
+                hy.textContent = settings.admissionsYear;
+            }
             if (settings.heroVideoUrl) document.getElementById('hero-video-btn')?.classList.remove('hidden');
 
             if (settings.missionText && document.getElementById('mission-text')) document.getElementById('mission-text').textContent = settings.missionText;
@@ -874,8 +892,18 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
                 const digits = String(settings.whatsappNumber).replace(/\D/g, '');
                 if (digits) document.getElementById('whatsapp-float').href = `https://wa.me/${digits}?text=Hello!%20I%20am%20contacting%20from%20the%20JY%20School%20website.`;
             }
-            [['#social-facebook-footer', settings.facebookUrl], ['#social-instagram-footer', settings.instagramUrl], ['#social-youtube-footer', settings.youtubeUrl]].forEach(([sel, url]) => {
-                if (url) document.querySelectorAll(sel).forEach((el) => { el.href = url; });
+            [
+                ['#social-facebook-footer, #social-facebook-header', settings.facebookUrl],
+                ['#social-instagram-footer, #social-instagram-header', settings.instagramUrl],
+                ['#social-youtube-footer, #social-youtube-header', settings.youtubeUrl]
+            ].forEach(([sel, url]) => {
+                if (url) {
+                    document.querySelectorAll(sel).forEach((el) => {
+                        el.href = url;
+                        el.target = '_blank';
+                        el.rel = 'noopener';
+                    });
+                }
             });
         }
 

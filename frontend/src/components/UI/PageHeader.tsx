@@ -1,14 +1,20 @@
 import React from 'react';
-import { Menu, Home } from 'lucide-react';
+import { Menu, Home, PanelLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface PageHeaderProps {
   title: React.ReactNode;
   icon?: React.ReactNode;
   action?: React.ReactNode;
+  showDesktopSidebarToggle?: boolean;
 }
 
-export const PageHeader: React.FC<PageHeaderProps> = ({ title, icon, action }) => {
+export const PageHeader: React.FC<PageHeaderProps> = ({
+  title,
+  icon,
+  action,
+  showDesktopSidebarToggle = false,
+}) => {
   return (
     <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gradient-to-r from-indigo-900 via-blue-800 to-indigo-900 px-3 py-3 sm:px-8 sm:py-3 shadow-md border-b border-indigo-900/50 shrink-0 print:hidden">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -25,6 +31,19 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, icon, action }) =
         >
           <Menu className="w-5 h-5" />
         </button>
+
+        {/* Desktop Sidebar Toggle (for full-width studio pages) */}
+        {showDesktopSidebarToggle && (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('toggleDesktopSidebar'))}
+            className="hidden lg:inline-flex p-1.5 rounded-lg text-white/90 hover:text-white hover:bg-white/20 transition-all duration-200 cursor-pointer shrink-0 items-center justify-center border border-white/20 bg-white/10"
+            title="Show / Hide Navigation Sidebar"
+            aria-label="Show / Hide Navigation Sidebar"
+          >
+            <PanelLeft className="w-4 h-4 text-white" />
+          </button>
+        )}
 
         {/* Home Button */}
         <Link
