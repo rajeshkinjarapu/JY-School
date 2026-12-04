@@ -11,7 +11,21 @@ import fs from 'fs';
 import { scanOMRWithGemini } from '../utils/gemini_omr';
 
 export const getAll = async (req: AuthRequest, res: Response): Promise<void> => {
-  const classId = (req.query.classId as string) || '';
+  const isStudent = req.user?.role === 'STUDENT';
+  let studentClassId = '';
+  if (isStudent && req.user?.id) {
+    const loggedStudent = await prisma.student.findUnique({
+      where: { userId: req.user.id },
+      select: { id: true, classId: true },
+    });
+    if (!loggedStudent?.classId) {
+      successResponse(res, [], 'Exams fetched');
+      return;
+    }
+    studentClassId = loggedStudent.classId;
+  }
+
+  const classId = isStudent ? studentClassId : ((req.query.classId as string) || '');
   const term = (req.query.term as string) || '';
 
   const where: any = {};
@@ -47,10 +61,15 @@ export const getAll = async (req: AuthRequest, res: Response): Promise<void> => 
     ],
   });
 
-  const sortedExams = exams.map(e => ({
-    ...e,
-    classes: sortClasses(e.classes || [])
-  }));
+  const sortedExams = exams.map(e => {
+    const filteredClasses = isStudent
+      ? (e.classes || []).filter((c: any) => c.id === studentClassId)
+      : (e.classes || []);
+    return {
+      ...e,
+      classes: sortClasses(filteredClasses),
+    };
+  });
 
   successResponse(res, sortedExams, 'Exams fetched');
 };
@@ -535,7 +554,23 @@ export const getSubjectsForClassHelper = (subjectsConfig: any, classId?: string)
 
 export const getResults = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const id = req.params.id as string;
-  const classId = req.query.classId as string;
+  let classId = req.query.classId as string;
+
+  // Enforce strict student privacy: Students can ONLY view their OWN result from their own class
+  let restrictedStudentId = '';
+  if (req.user?.role === 'STUDENT' && req.user?.id) {
+    const loggedStudent = await prisma.student.findUnique({
+      where: { userId: req.user.id },
+      select: { id: true, classId: true },
+    });
+    if (!loggedStudent?.classId) {
+      successResponse(res, [], 'Exam results fetched');
+      return;
+    }
+    classId = loggedStudent.classId;
+    restrictedStudentId = loggedStudent.id;
+  }
+
   // includePhoto=true is ONLY for ProgressCard. Results list doesn't need photos (saves 16MB per request)
   const includePhoto = req.query.includePhoto === 'true';
 
@@ -746,11 +781,14 @@ export const getResults = async (req: AuthRequest, res: Response, next: NextFunc
     return { ...s, percentage, grade: calculateGrade(s.total, totalMax) };
   });
 
-  // Sort by total desc and add rank
+  // Sort by total desc and add true class rank before scoping to single student
   results.sort((a, b) => b.total - a.total);
   const ranked = results.map((r, i) => ({ ...r, rank: i + 1 }));
+  const scopedResults = restrictedStudentId
+    ? ranked.filter((r) => r.studentId === restrictedStudentId)
+    : ranked;
 
-  successResponse(res, ranked, 'Exam results fetched');
+  successResponse(res, scopedResults, 'Exam results fetched');
 };
 
 export const syncSubjectsFromMarks = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {

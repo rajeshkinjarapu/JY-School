@@ -184,8 +184,8 @@ export const ExamListPage: React.FC = () => {
 
   const fetchExams = async (silent = false) => {
     try {
-      // Serve from localStorage cache instantly, then refresh in background
-      const CACHE_KEY = 'jy_exams_cache';
+      // Serve from role/user-scoped localStorage cache instantly, then refresh in background
+      const CACHE_KEY = `jy_exams_cache_${user?.id || user?.role || 'anon'}`;
       const CACHE_TTL = 5 * 60 * 1000; // 5 min
       if (!silent) {
         try {
