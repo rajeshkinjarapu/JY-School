@@ -1301,7 +1301,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const nextSlide = CURRENT_HERO_SLIDE >= 3 ? 1 : CURRENT_HERO_SLIDE + 1;
             window.switchHeroSlide(nextSlide, true);
         }
-    }, 6500);
+    }, 9000);
 
     const initHash = window.location.hash;
     if (initHash && initHash !== '#/home' && initHash !== '#hero-page-2' && initHash !== '#hero-page-3') {

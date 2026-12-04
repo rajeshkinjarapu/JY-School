@@ -213,6 +213,9 @@ export const MCQPaperGeneratorPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const paperId = searchParams.get('id');
+  const returnToPath =
+    searchParams.get('returnTo') ||
+    (searchParams.get('fromBank') === 'true' ? '/competitive-exams/question-bank' : '/question-bank');
   const [isSaving, setIsSaving] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<number>(() => {
@@ -2063,9 +2066,9 @@ export const MCQPaperGeneratorPage = () => {
               <Menu className="w-5 h-5" />
             </button>
             <button
-              onClick={() => navigate('/question-bank')}
+              onClick={() => navigate(returnToPath)}
               className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors flex items-center justify-center cursor-pointer"
-              title="Go Back"
+              title={returnToPath.includes('competitive-exams') ? 'Back to Master Question Bank' : 'Go Back'}
             >
               <ChevronLeft className="w-5 h-5" />
             </button>

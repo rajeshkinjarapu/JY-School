@@ -4,7 +4,7 @@ import {
   Search, Plus, Trash2, Edit, Copy, RefreshCw, Sparkles, BookOpen,
   Database, X, FileSpreadsheet, Download, Upload, Image as ImageIcon,
   FolderOpen, ChevronRight, Zap, CheckSquare, Square, Eye, EyeOff, Printer, Layers,
-  CheckCircle2, LayoutGrid, List, AlertTriangle, PanelLeft
+  CheckCircle2, LayoutGrid, List, AlertTriangle, PanelLeft, ArrowLeft, RotateCcw, Check
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import api from '../../api/axios';
@@ -78,6 +78,25 @@ const safeParseOptions = (raw: any): string[] => {
   return ['Option A', 'Option B', 'Option C', 'Option D'];
 };
 
+const normalizeQuestionKey = (txt: string = '') =>
+  String(txt).replace(/\s+/g, ' ').trim().toLowerCase();
+
+const buildExamQuestionLookup = (exam: any) => {
+  const eqs: any[] = exam?.questions || [];
+  const masterIds = new Set<string>();
+  const texts = new Set<string>();
+  eqs.forEach((eq: any) => {
+    if (eq?.masterQuestionId) masterIds.add(eq.masterQuestionId);
+    const t = normalizeQuestionKey(eq?.questionText);
+    if (t) texts.add(t);
+  });
+  return {
+    count: exam?._count?.questions ?? eqs.length,
+    hasQuestion: (mq: any) =>
+      Boolean(exam && (masterIds.has(mq?.id) || texts.has(normalizeQuestionKey(mq?.questionText)))),
+  };
+};
+
 export interface MasterQuestionBankWorkspaceProps {
   exams: any[];
   selectedExamId?: string;
@@ -91,6 +110,8 @@ export interface MasterQuestionBankWorkspaceProps {
 
 export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspaceProps> = ({
   exams,
+  selectedExamId = '',
+  setSelectedExamId,
   onExamsUpdated,
   presetSubject,
   openBulkImportInitially,
@@ -102,6 +123,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
   const [schoolClasses, setSchoolClasses] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [syncing, setSyncing] = useState<boolean>(false);
+  const [hideAlreadyInExam, setHideAlreadyInExam] = useState<boolean>(false);
 
   // Filters
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -223,9 +245,22 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     return ['ALL', ...Array.from(new Set([...schoolClasses, ...CLASS_PRESETS, ...fromQs]))];
   }, [questions, schoolClasses]);
 
+  const targetExam = useMemo(
+    () => (selectedExamId ? exams.find((e: any) => e.id === selectedExamId) || null : null),
+    [exams, selectedExamId]
+  );
+
+  const targetExamLookup = useMemo(
+    () => buildExamQuestionLookup(targetExam),
+    [targetExam]
+  );
+
   const filteredQuestions = useMemo(() => {
     const qLower = searchQuery.trim().toLowerCase();
     return questions.filter((q: any) => {
+      if (targetExam && hideAlreadyInExam && targetExamLookup.hasQuestion(q)) {
+        return false;
+      }
       const catOk = selectedCategory === 'ALL' || (q.category || 'GENERAL').toUpperCase() === selectedCategory;
       const clsOk = selectedClass === 'ALL' || (q.className || '').toLowerCase() === selectedClass.toLowerCase();
       const sub = normalizeSubjectLabel(q.subjectName || q.subject?.name || q.chapterName);
@@ -243,7 +278,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
 
       return catOk && clsOk && subOk && chOk && typeOk && diffOk && searchOk;
     });
-  }, [questions, selectedCategory, selectedClass, selectedSubject, selectedChapter, selectedType, difficultyFilter, searchQuery]);
+  }, [questions, targetExam, hideAlreadyInExam, targetExamLookup, selectedCategory, selectedClass, selectedSubject, selectedChapter, selectedType, difficultyFilter, searchQuery]);
 
   const difficultyStats = useMemo(() => {
     let easy = 0;
@@ -453,11 +488,109 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
       })
     );
     toast.success(`Opening ${picked.length} questions in A4 Paper Generator!`);
-    navigate('/question-bank/mcq-generator?fromBank=true');
+    const returnUrl = `/competitive-exams/question-bank${typeof window !== 'undefined' ? window.location.search : ''}`;
+    navigate(`/question-bank/mcq-generator?fromBank=true&returnTo=${encodeURIComponent(returnUrl)}`);
   };
+
+  const targetExpectedCount = useMemo(() => {
+    if (!targetExam) return 0;
+    const mpq = Number(targetExam.marksPerQuestion || 0);
+    const total = Number(targetExam.totalMarks || 0);
+    if (mpq > 0 && total > 0) return Math.max(1, Math.round(total / mpq));
+    return 0;
+  }, [targetExam]);
 
   return (
     <div className="space-y-4 pb-24">
+      {/* ACTIVE TARGET EXAM CONTEXT BANNER (Shows when picking questions for a specific Online Exam) */}
+      {targetExam && (
+        <div className="bg-gradient-to-r from-indigo-50 via-white to-sky-50 rounded-2xl border border-indigo-200 p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate(`/competitive-exams/exams?examId=${targetExam.id}&wtab=questions`)}
+              className="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer transition shadow-2xs"
+            >
+              <ArrowLeft size={14} /> Back to Exam
+            </button>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">
+                  Target Exam
+                </span>
+                <span className="text-sm font-black text-slate-900 truncate">
+                  {targetExam.title}
+                </span>
+              </div>
+              <p className="text-xs font-semibold text-slate-600 mt-1 flex flex-wrap items-center gap-2">
+                <span>
+                  Current:{' '}
+                  <strong className="text-indigo-700">
+                    {targetExamLookup.count}{targetExpectedCount > 0 ? ` / ${targetExpectedCount}` : ''} Questions
+                  </strong>
+                </span>
+                {targetExpectedCount > targetExamLookup.count && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
+                    {targetExpectedCount - targetExamLookup.count} More Needed
+                  </span>
+                )}
+                {targetExam.class?.name && (
+                  <span className="text-slate-400">· Class: {targetExam.class.name}</span>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {exams.length > 1 && setSelectedExamId && (
+              <select
+                value={selectedExamId}
+                onChange={(e) => setSelectedExamId(e.target.value)}
+                className="px-3 py-1.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-700 outline-none cursor-pointer max-w-[200px]"
+                title="Switch target exam"
+              >
+                {exams.map((ex: any) => (
+                  <option key={ex.id} value={ex.id}>
+                    {ex.title} ({ex._count?.questions ?? ex.questions?.length ?? 0} Qs)
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setHideAlreadyInExam((v) => !v)}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition ${
+                hideAlreadyInExam
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+              }`}
+            >
+              {hideAlreadyInExam ? 'Showing New Only' : 'Hide Already in Exam'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowAutoPickModal(true)}
+              className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
+            >
+              <Zap size={13} /> Auto-Pick
+            </button>
+
+            {setSelectedExamId && (
+              <button
+                type="button"
+                onClick={() => setSelectedExamId('')}
+                className="p-1.5 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 cursor-pointer transition"
+                title="Exit Exam Selection Mode"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 1. CLEAN SINGLE-LINE SUMMARY & UNIFIED FILTER BAR (Soft Light-Colorful) */}
       <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3.5">
         {/* Top Row: Live Summary Pills + Primary Action Buttons (Never wraps Stream awkwardly) */}
@@ -940,6 +1073,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
             <div className={compactView ? 'space-y-2' : 'space-y-3.5'}>
               {filteredQuestions.map((q: any, idx: number) => {
                 const isSelected = selectedIds.includes(q.id);
+                const alreadyInTarget = Boolean(targetExam && targetExamLookup.hasQuestion(q));
                 const opts = safeParseOptions(q.options);
                 const qSub = normalizeSubjectLabel(q.subjectName || q.subject?.name || q.chapterName);
                 const qCh = extractChapterLabel(q);
@@ -977,6 +1111,11 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
+                        {alreadyInTarget && (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black inline-flex items-center gap-1">
+                            <Check size={10} /> In Exam
+                          </span>
+                        )}
                         <span className="hidden md:inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
                           {qSub}{qCh && qCh !== 'General' ? ` › ${qCh}` : ''}
                         </span>
@@ -1045,6 +1184,12 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
                         {qType !== 'MCQ' && (
                           <span className="px-2 py-0.5 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-200 text-[10px] font-bold">
                             {qType}
+                          </span>
+                        )}
+
+                        {alreadyInTarget && (
+                          <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black inline-flex items-center gap-1">
+                            <Check size={11} /> In Exam
                           </span>
                         )}
 
@@ -1324,6 +1469,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
         <AutoPickPaperModal
           questions={filteredQuestions}
           exams={exams}
+          selectedExamId={selectedExamId}
           onClose={() => setShowAutoPickModal(false)}
           onSendToPaper={(ids) => {
             setShowAutoPickModal(false);
@@ -1340,7 +1486,9 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
       {showSendToExamModal && (
         <SendSelectedToExamModal
           selectedIds={selectedIds}
+          questions={questions}
           exams={exams}
+          selectedExamId={selectedExamId}
           onClose={() => setShowSendToExamModal(false)}
           onDone={() => {
             setShowSendToExamModal(false);
@@ -1973,55 +2121,196 @@ const MasterExcelBulkModal: React.FC<{ onClose: () => void; onSaved: () => void 
 };
 
 // ═══════════════════════════════════════════════════════════════
-// 4. AUTO-PICK SMART PAPER GENERATOR MODAL
+// 4. AUTO-PICK SMART PAPER GENERATOR MODAL (Preview + Re-Roll + Dedup)
 // ═══════════════════════════════════════════════════════════════
 
 const AutoPickPaperModal: React.FC<{
   questions: any[];
   exams: any[];
+  selectedExamId?: string;
   onClose: () => void;
   onSendToPaper: (ids: string[]) => void;
   onAddedToExam: () => void;
-}> = ({ questions, exams, onClose, onSendToPaper, onAddedToExam }) => {
-  const easyPool = useMemo(() => questions.filter((q) => (q.difficulty || 'MEDIUM').toUpperCase() === 'EASY'), [questions]);
-  const medPool = useMemo(() => questions.filter((q) => (q.difficulty || 'MEDIUM').toUpperCase() === 'MEDIUM'), [questions]);
-  const hardPool = useMemo(() => questions.filter((q) => (q.difficulty || 'MEDIUM').toUpperCase() === 'HARD'), [questions]);
+}> = ({ questions, exams, selectedExamId = '', onClose, onSendToPaper, onAddedToExam }) => {
+  const [targetExamId, setTargetExamId] = useState<string>(selectedExamId || exams[0]?.id || '');
+  const [excludeExisting, setExcludeExisting] = useState<boolean>(true);
+  const [balanceBySubject, setBalanceBySubject] = useState<boolean>(false);
+  const [importing, setImporting] = useState<boolean>(false);
+  const [previewList, setPreviewList] = useState<any[] | null>(null);
 
-  const [easyCount, setEasyCount] = useState(Math.min(5, easyPool.length));
-  const [medCount, setMedCount] = useState(Math.min(5, medPool.length));
-  const [hardCount, setHardCount] = useState(Math.min(2, hardPool.length));
-  const [targetExamId, setTargetExamId] = useState(exams[0]?.id || '');
-  const [importing, setImporting] = useState(false);
+  useEffect(() => {
+    if (selectedExamId) {
+      setTargetExamId(selectedExamId);
+    }
+  }, [selectedExamId]);
 
-  const shufflePick = (arr: any[], count: number) => {
+  const targetExam = useMemo(
+    () => exams.find((ex: any) => ex.id === targetExamId) || null,
+    [exams, targetExamId]
+  );
+
+  const targetLookup = useMemo(() => buildExamQuestionLookup(targetExam), [targetExam]);
+
+  const eligiblePool = useMemo(() => {
+    if (!targetExam || !excludeExisting) return questions;
+    return questions.filter((q) => !targetLookup.hasQuestion(q));
+  }, [questions, targetExam, excludeExisting, targetLookup]);
+
+  const easyPool = useMemo(
+    () => eligiblePool.filter((q) => (q.difficulty || 'MEDIUM').toUpperCase() === 'EASY'),
+    [eligiblePool]
+  );
+  const medPool = useMemo(
+    () => eligiblePool.filter((q) => (q.difficulty || 'MEDIUM').toUpperCase() === 'MEDIUM'),
+    [eligiblePool]
+  );
+  const hardPool = useMemo(
+    () => eligiblePool.filter((q) => (q.difficulty || 'MEDIUM').toUpperCase() === 'HARD'),
+    [eligiblePool]
+  );
+
+  const [easyCount, setEasyCount] = useState<number>(() => Math.min(5, easyPool.length));
+  const [medCount, setMedCount] = useState<number>(() => Math.min(5, medPool.length));
+  const [hardCount, setHardCount] = useState<number>(() => Math.min(2, hardPool.length));
+
+  // Clamp counts cleanly whenever pool sizes change (e.g. toggling duplicate exclusion or switching target exam)
+  useEffect(() => {
+    setEasyCount((c) => Math.max(0, Math.min(c, easyPool.length)));
+  }, [easyPool.length]);
+  useEffect(() => {
+    setMedCount((c) => Math.max(0, Math.min(c, medPool.length)));
+  }, [medPool.length]);
+  useEffect(() => {
+    setHardCount((c) => Math.max(0, Math.min(c, hardPool.length)));
+  }, [hardPool.length]);
+
+  const expectedTotal = useMemo(() => {
+    if (!targetExam) return 0;
+    const mpq = Number(targetExam.marksPerQuestion || 0);
+    const total = Number(targetExam.totalMarks || 0);
+    return mpq > 0 && total > 0 ? Math.max(1, Math.round(total / mpq)) : 0;
+  }, [targetExam]);
+  const remainingNeeded = expectedTotal > 0 ? Math.max(0, expectedTotal - targetLookup.count) : 0;
+
+  const shuffleArray = (arr: any[]) => {
     const copy = [...arr];
     for (let i = copy.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
-    return copy.slice(0, Math.max(0, count)).map((q) => q.id);
+    return copy;
   };
 
-  const getPickedIds = () => [
-    ...shufflePick(easyPool, easyCount),
-    ...shufflePick(medPool, medCount),
-    ...shufflePick(hardPool, hardCount),
+  const pickFromPool = (pool: any[], count: number): any[] => {
+    const targetCount = Math.max(0, Math.min(count, pool.length));
+    if (targetCount === 0) return [];
+    if (!balanceBySubject) {
+      return shuffleArray(pool).slice(0, targetCount);
+    }
+    // Round-robin across subjects for balanced paper distribution
+    const buckets: Record<string, any[]> = {};
+    pool.forEach((q) => {
+      const sub = normalizeSubjectLabel(q.subjectName || q.subject?.name || q.chapterName);
+      if (!buckets[sub]) buckets[sub] = [];
+      buckets[sub].push(q);
+    });
+    const subjectKeys = shuffleArray(Object.keys(buckets));
+    subjectKeys.forEach((k) => {
+      buckets[k] = shuffleArray(buckets[k]);
+    });
+    const result: any[] = [];
+    while (result.length < targetCount) {
+      let addedInRound = false;
+      for (const k of subjectKeys) {
+        if (result.length >= targetCount) break;
+        const nextItem = buckets[k].pop();
+        if (nextItem) {
+          result.push(nextItem);
+          addedInRound = true;
+        }
+      }
+      if (!addedInRound) break;
+    }
+    return result;
+  };
+
+  const generatePickedQuestions = () => [
+    ...pickFromPool(easyPool, easyCount),
+    ...pickFromPool(medPool, medCount),
+    ...pickFromPool(hardPool, hardCount),
   ];
 
+  const handleFillRemaining = () => {
+    const needed = remainingNeeded > 0 ? remainingNeeded : Math.min(20, eligiblePool.length);
+    let left = Math.min(needed, eligiblePool.length);
+    // Distribute 40% Easy, 45% Medium, 15% Hard capped by availability
+    const wantEasy = Math.min(easyPool.length, Math.round(needed * 0.4));
+    left -= wantEasy;
+    const wantHard = Math.min(hardPool.length, Math.min(left, Math.round(needed * 0.15)));
+    left -= wantHard;
+    const wantMed = Math.min(medPool.length, left);
+    left -= wantMed;
+
+    // Spill any remaining need across whichever pools still have room
+    let e = wantEasy;
+    let m = wantMed;
+    let h = wantHard;
+    if (left > 0) {
+      const addE = Math.min(left, easyPool.length - e);
+      e += addE;
+      left -= addE;
+    }
+    if (left > 0) {
+      const addM = Math.min(left, medPool.length - m);
+      m += addM;
+      left -= addM;
+    }
+    if (left > 0) {
+      const addH = Math.min(left, hardPool.length - h);
+      h += addH;
+    }
+    setEasyCount(e);
+    setMedCount(m);
+    setHardCount(h);
+  };
+
+  const handleSwapSingle = (indexToSwap: number) => {
+    if (!previewList) return;
+    const currentItem = previewList[indexToSwap];
+    if (!currentItem) return;
+    const usedSet = new Set(previewList.map((q) => q.id));
+    const currentDiff = (currentItem.difficulty || 'MEDIUM').toUpperCase();
+    const sameDiffUnused = eligiblePool.filter(
+      (q) => !usedSet.has(q.id) && (q.difficulty || 'MEDIUM').toUpperCase() === currentDiff
+    );
+    const anyUnused = sameDiffUnused.length > 0 ? sameDiffUnused : eligiblePool.filter((q) => !usedSet.has(q.id));
+    if (anyUnused.length === 0) {
+      toast.error('No more unused questions available to swap');
+      return;
+    }
+    const replacement = anyUnused[Math.floor(Math.random() * anyUnused.length)];
+    const updated = [...previewList];
+    updated[indexToSwap] = replacement;
+    setPreviewList(updated);
+  };
+
+  const activeIds = previewList ? previewList.map((q) => q.id) : generatePickedQuestions().map((q) => q.id);
+  const totalPicked = previewList ? previewList.length : easyCount + medCount + hardCount;
+
   const handleAddToExam = async () => {
-    const ids = getPickedIds();
+    const ids = previewList ? previewList.map((q) => q.id) : generatePickedQuestions().map((q) => q.id);
     if (ids.length === 0) {
       toast.error('Select at least 1 question count');
       return;
     }
     if (!targetExamId) {
-      toast.error('Please select an exam');
+      toast.error('Please select a target exam');
       return;
     }
     setImporting(true);
     try {
-      await api.post(`/api/competitive-exams/${targetExamId}/import-from-bank`, { masterQuestionIds: ids });
-      toast.success(`Added ${ids.length} randomly picked questions to exam!`);
+      const res = await api.post(`/api/competitive-exams/${targetExamId}/import-from-bank`, { masterQuestionIds: ids });
+      toast.success(res.data?.message || `Added ${ids.length} randomly picked questions to exam!`);
       onAddedToExam();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to add to exam');
@@ -2030,57 +2319,237 @@ const AutoPickPaperModal: React.FC<{
     }
   };
 
-  const totalPicked = easyCount + medCount + hardCount;
-
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
-        <div className="px-5 py-4 bg-gradient-to-r from-white to-purple-50/80 border-b border-slate-200 flex justify-between items-center">
-          <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-            <Zap className="w-5 h-5 text-purple-600" /> Auto-Pick Random Paper
-          </h3>
+    <div className="fixed inset-0 z-50 bg-slate-200/70 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+        <div className="px-5 py-4 bg-gradient-to-r from-white to-purple-50/80 border-b border-slate-200 flex justify-between items-center shrink-0">
+          <div>
+            <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+              <Zap className="w-5 h-5 text-purple-600" />
+              {previewList ? `Preview Picked Questions (${previewList.length})` : 'Auto-Pick Smart Paper Builder'}
+            </h3>
+            <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
+              {eligiblePool.length} eligible question{eligiblePool.length === 1 ? '' : 's'} in current view
+              {targetExam && excludeExisting && questions.length > eligiblePool.length
+                ? ` · ${questions.length - eligiblePool.length} already in exam excluded`
+                : ''}
+            </p>
+          </div>
           <button type="button" onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full text-slate-500 cursor-pointer"><X size={20} /></button>
         </div>
 
-        <div className="p-5 space-y-4">
-          <p className="text-xs text-slate-500 font-semibold">
-            Randomly selects questions from current filtered list ({questions.length} available).
-          </p>
+        <div className="p-5 space-y-4 overflow-y-auto flex-1">
+          {!previewList ? (
+            <>
+              {exams.length > 0 && (
+                <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-extrabold text-indigo-900">Target Online Exam</label>
+                    {targetExam && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold text-indigo-700">
+                          Current: {targetLookup.count}{expectedTotal > 0 ? ` / ${expectedTotal}` : ''} Qs
+                        </span>
+                        {remainingNeeded > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleFillRemaining}
+                            className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black cursor-pointer transition"
+                          >
+                            Fill {remainingNeeded} Needed
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <select
+                    value={targetExamId}
+                    onChange={(e) => setTargetExamId(e.target.value)}
+                    className="w-full p-2.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-800 outline-none"
+                  >
+                    <option value="">-- No Online Exam (A4 Paper Only) --</option>
+                    {exams.map((ex: any) => (
+                      <option key={ex.id} value={ex.id}>
+                        {ex.title} ({ex._count?.questions ?? ex.questions?.length ?? 0} Qs)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-              <div className="text-[11px] font-bold text-emerald-700">Easy ({easyPool.length})</div>
-              <input type="number" min={0} max={easyPool.length} value={easyCount} onChange={(e) => setEasyCount(Number(e.target.value))} className="mt-1.5 w-full p-2 rounded-lg bg-white border border-emerald-200 text-sm font-black text-center" />
-            </div>
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-              <div className="text-[11px] font-bold text-amber-700">Medium ({medPool.length})</div>
-              <input type="number" min={0} max={medPool.length} value={medCount} onChange={(e) => setMedCount(Number(e.target.value))} className="mt-1.5 w-full p-2 rounded-lg bg-white border border-amber-200 text-sm font-black text-center" />
-            </div>
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
-              <div className="text-[11px] font-bold text-rose-700">Hard ({hardPool.length})</div>
-              <input type="number" min={0} max={hardPool.length} value={hardCount} onChange={(e) => setHardCount(Number(e.target.value))} className="mt-1.5 w-full p-2 rounded-lg bg-white border border-rose-200 text-sm font-black text-center" />
-            </div>
-          </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <div className="text-[11px] font-bold text-emerald-700">Easy ({easyPool.length})</div>
+                  <input
+                    type="number"
+                    min={0}
+                    max={easyPool.length}
+                    value={easyCount}
+                    onChange={(e) => setEasyCount(Math.max(0, Math.min(easyPool.length, Number(e.target.value) || 0)))}
+                    className="mt-1.5 w-full p-2 rounded-lg bg-white border border-emerald-200 text-sm font-black text-center"
+                  />
+                </div>
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                  <div className="text-[11px] font-bold text-amber-700">Medium ({medPool.length})</div>
+                  <input
+                    type="number"
+                    min={0}
+                    max={medPool.length}
+                    value={medCount}
+                    onChange={(e) => setMedCount(Math.max(0, Math.min(medPool.length, Number(e.target.value) || 0)))}
+                    className="mt-1.5 w-full p-2 rounded-lg bg-white border border-amber-200 text-sm font-black text-center"
+                  />
+                </div>
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                  <div className="text-[11px] font-bold text-rose-700">Hard ({hardPool.length})</div>
+                  <input
+                    type="number"
+                    min={0}
+                    max={hardPool.length}
+                    value={hardCount}
+                    onChange={(e) => setHardCount(Math.max(0, Math.min(hardPool.length, Number(e.target.value) || 0)))}
+                    className="mt-1.5 w-full p-2 rounded-lg bg-white border border-rose-200 text-sm font-black text-center"
+                  />
+                </div>
+              </div>
 
-          {exams.length > 0 && (
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">Target Online Exam (optional)</label>
-              <select value={targetExamId} onChange={(e) => setTargetExamId(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
-                {exams.map((ex: any) => <option key={ex.id} value={ex.id}>{ex.title}</option>)}
-              </select>
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                {targetExam && (
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={excludeExisting}
+                      onChange={(e) => setExcludeExisting(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-600"
+                    />
+                    Exclude questions already in target exam
+                  </label>
+                )}
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={balanceBySubject}
+                    onChange={(e) => setBalanceBySubject(e.target.checked)}
+                    className="rounded border-slate-300 text-purple-600"
+                  />
+                  Balance equally across subjects
+                </label>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+                <button
+                  type="button"
+                  onClick={() => setPreviewList(null)}
+                  className="text-xs font-extrabold text-indigo-600 hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <ArrowLeft size={13} /> Adjust Difficulty Counts
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewList(generatePickedQuestions())}
+                  className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                >
+                  <RotateCcw size={13} /> Re-Shuffle All
+                </button>
+              </div>
+
+              {previewList.length === 0 ? (
+                <div className="p-8 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-500">
+                  No questions remaining in preview. Go back to adjust counts.
+                </div>
+              ) : (
+                previewList.map((q, pIdx) => {
+                  const qSub = normalizeSubjectLabel(q.subjectName || q.subject?.name || q.chapterName);
+                  const diff = (q.difficulty || 'MEDIUM').toUpperCase();
+                  return (
+                    <div
+                      key={`${q.id}-${pIdx}`}
+                      className="p-3 rounded-xl bg-slate-50 border border-slate-200/90 flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-black">
+                            Q{pIdx + 1}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold">
+                            {qSub}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${
+                            diff === 'EASY'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : diff === 'HARD'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                          }`}>
+                            {diff}
+                          </span>
+                        </div>
+                        <div className="text-xs font-bold text-slate-800 line-clamp-2">
+                          <LatexRenderer text={q.questionText} />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleSwapSingle(pIdx)}
+                          className="p-1.5 rounded-lg bg-white hover:bg-purple-50 text-purple-600 border border-slate-200 cursor-pointer transition"
+                          title="Swap with another question"
+                        >
+                          <RotateCcw size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewList((prev) => prev ? prev.filter((_, i) => i !== pIdx) : null)}
+                          className="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 cursor-pointer transition"
+                          title="Remove from pick"
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           )}
         </div>
 
-        <div className="px-5 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2">
-          {exams.length > 0 && (
-            <button type="button" onClick={handleAddToExam} disabled={importing || totalPicked === 0} className="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black cursor-pointer disabled:opacity-50">
-              {importing ? 'Adding...' : `Add ${totalPicked} to Exam`}
+        <div className="px-5 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <span className="text-xs font-bold text-slate-500">
+            Selected: <strong className="text-slate-900">{totalPicked}</strong> question{totalPicked === 1 ? '' : 's'}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {!previewList && (
+              <button
+                type="button"
+                onClick={() => setPreviewList(generatePickedQuestions())}
+                disabled={totalPicked === 0}
+                className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Eye size={13} /> Preview &amp; Swap ({totalPicked})
+              </button>
+            )}
+            {targetExamId && (
+              <button
+                type="button"
+                onClick={handleAddToExam}
+                disabled={importing || totalPicked === 0}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer disabled:opacity-50"
+              >
+                {importing ? 'Adding...' : `Add ${totalPicked} to Exam`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onSendToPaper(activeIds)}
+              disabled={totalPicked === 0}
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer disabled:opacity-50"
+            >
+              Send {totalPicked} to A4 Paper
             </button>
-          )}
-          <button type="button" onClick={() => onSendToPaper(getPickedIds())} disabled={totalPicked === 0} className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer disabled:opacity-50">
-            Send {totalPicked} to A4 Paper
-          </button>
+          </div>
         </div>
       </div>
     </div>
@@ -2093,12 +2562,34 @@ const AutoPickPaperModal: React.FC<{
 
 const SendSelectedToExamModal: React.FC<{
   selectedIds: string[];
+  questions: any[];
   exams: any[];
+  selectedExamId?: string;
   onClose: () => void;
   onDone: () => void;
-}> = ({ selectedIds, exams, onClose, onDone }) => {
-  const [targetExamId, setTargetExamId] = useState(exams[0]?.id || '');
+}> = ({ selectedIds, questions, exams, selectedExamId = '', onClose, onDone }) => {
+  const [targetExamId, setTargetExamId] = useState(selectedExamId || exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
+
+  useEffect(() => {
+    if (selectedExamId) setTargetExamId(selectedExamId);
+  }, [selectedExamId]);
+
+  const targetExam = useMemo(
+    () => exams.find((ex: any) => ex.id === targetExamId) || null,
+    [exams, targetExamId]
+  );
+
+  const selectionSummary = useMemo(() => {
+    const picked = questions.filter((q) => selectedIds.includes(q.id));
+    if (!targetExam) return { newCount: picked.length, dupCount: 0 };
+    const lookup = buildExamQuestionLookup(targetExam);
+    let dupCount = 0;
+    picked.forEach((q) => {
+      if (lookup.hasQuestion(q)) dupCount += 1;
+    });
+    return { newCount: picked.length - dupCount, dupCount };
+  }, [questions, selectedIds, targetExam]);
 
   const handleConfirm = async () => {
     if (!targetExamId) {
@@ -2107,10 +2598,10 @@ const SendSelectedToExamModal: React.FC<{
     }
     setImporting(true);
     try {
-      await api.post(`/api/competitive-exams/${targetExamId}/import-from-bank`, {
+      const res = await api.post(`/api/competitive-exams/${targetExamId}/import-from-bank`, {
         masterQuestionIds: selectedIds,
       });
-      toast.success(`Added ${selectedIds.length} questions to exam!`);
+      toast.success(res.data?.message || `Added ${selectionSummary.newCount} questions to exam!`);
       onDone();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to add questions');
@@ -2120,7 +2611,7 @@ const SendSelectedToExamModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-slate-200/70 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
         <div className="px-5 py-4 bg-gradient-to-r from-white to-indigo-50 border-b border-slate-200 flex justify-between items-center">
           <h3 className="text-base font-black text-slate-900">Add {selectedIds.length} Questions to Exam</h3>
@@ -2130,18 +2621,41 @@ const SendSelectedToExamModal: React.FC<{
           {exams.length === 0 ? (
             <p className="text-xs font-semibold text-slate-500">No Online Exams created yet. Create an exam first in Exam Management.</p>
           ) : (
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">Select Target Online Exam</label>
-              <select value={targetExamId} onChange={(e) => setTargetExamId(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
-                {exams.map((ex: any) => <option key={ex.id} value={ex.id}>{ex.title}</option>)}
-              </select>
-            </div>
+            <>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1.5">Select Target Online Exam</label>
+                <select value={targetExamId} onChange={(e) => setTargetExamId(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+                  {exams.map((ex: any) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.title} ({ex._count?.questions ?? ex.questions?.length ?? 0} Qs)
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {targetExam && (
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Ready to add: <strong className="text-emerald-700">{selectionSummary.newCount} New</strong>
+                  </span>
+                  {selectionSummary.dupCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">
+                      {selectionSummary.dupCount} already in exam (skipped)
+                    </span>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
         <div className="px-5 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Cancel</button>
-          <button type="button" onClick={handleConfirm} disabled={importing || exams.length === 0} className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer disabled:opacity-50">
-            {importing ? 'Importing...' : `Import (${selectedIds.length})`}
+          <button
+            type="button"
+            onClick={handleConfirm}
+            disabled={importing || exams.length === 0 || selectionSummary.newCount === 0}
+            className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer disabled:opacity-50"
+          >
+            {importing ? 'Importing...' : `Import New (${selectionSummary.newCount})`}
           </button>
         </div>
       </div>

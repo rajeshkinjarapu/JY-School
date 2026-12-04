@@ -979,6 +979,11 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
             setCreatedExamModal(null);
             navigate(`/competitive-exams/question-bank?examId=${createdExamModal.id}`);
           }}
+          onOpenWorkspace={() => {
+            const targetId = createdExamModal.id;
+            setCreatedExamModal(null);
+            navigate(`/competitive-exams/exams?examId=${targetId}&wtab=questions`);
+          }}
         />
       )}
 
@@ -1050,6 +1055,8 @@ const ManageExamsTab = ({
 }: any) => {
   const [searchExamQuery, setSearchExamQuery] = useState('');
   const [openCardMenuId, setOpenCardMenuId] = useState<string | null>(null);
+  const [removingQuestion, setRemovingQuestion] = useState<{ id: string; text: string } | null>(null);
+  const [removingQuestionBusy, setRemovingQuestionBusy] = useState(false);
 
   const normalizedFilter = isTeacher ? 'ALL' : (examFilter || 'ALL').toUpperCase();
   const baseVisibleExams =
@@ -1314,9 +1321,24 @@ const ManageExamsTab = ({
                             </span>
                           )}
                         </div>
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#EAFAEE] text-[#15803D] border border-[#CBEFD6] text-[11px] font-extrabold">
-                          +{q.marks || mpq} Marks
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#EAFAEE] text-[#15803D] border border-[#CBEFD6] text-[11px] font-extrabold">
+                            +{q.marks || mpq} Marks
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRemovingQuestion({
+                                id: q.id,
+                                text: String(q.questionText || '').slice(0, 120),
+                              })
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                            title="Remove question from this exam"
+                          >
+                            <Trash2 size={12} /> Remove
+                          </button>
+                        </div>
                       </div>
 
                       <div className="text-sm font-bold text-slate-900 leading-relaxed">
@@ -1364,6 +1386,65 @@ const ManageExamsTab = ({
                     </div>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Light-Theme Question Removal Confirmation Modal */}
+            {removingQuestion && (
+              <div className="fixed inset-0 z-50 bg-slate-200/70 backdrop-blur-xs flex items-center justify-center p-4">
+                <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full shadow-2xl overflow-hidden">
+                  <div className="px-5 py-4 bg-rose-50 border-b border-rose-100 flex items-center justify-between">
+                    <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <Trash2 size={16} className="text-rose-600" /> Remove Question from Exam?
+                    </h4>
+                    <button
+                      type="button"
+                      disabled={removingQuestionBusy}
+                      onClick={() => setRemovingQuestion(null)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white cursor-pointer"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div className="p-5 space-y-3">
+                    <p className="text-xs font-medium text-slate-600">
+                      This removes the question from this exam only. Your Master Question Bank copy remains safe.
+                    </p>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 line-clamp-3">
+                      {removingQuestion.text || 'Selected question'}
+                    </div>
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={removingQuestionBusy}
+                        onClick={() => setRemovingQuestion(null)}
+                        className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={removingQuestionBusy}
+                        onClick={async () => {
+                          setRemovingQuestionBusy(true);
+                          try {
+                            await api.delete(`/api/competitive-exams/question/${removingQuestion.id}`);
+                            toast.success('Question removed from exam');
+                            setRemovingQuestion(null);
+                            onRefresh();
+                          } catch {
+                            toast.error('Failed to remove question');
+                          } finally {
+                            setRemovingQuestionBusy(false);
+                          }
+                        }}
+                        className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-60"
+                      >
+                        {removingQuestionBusy ? 'Removing...' : 'Remove Question'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -3346,17 +3427,24 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
 // EXAM LAUNCH SUCCESS MODAL
 // ═══════════════════════════════════════════════════════════════
 
-const ExamLaunchSuccessModal = ({ exam, isTeacher = false, onClose, onLaunchExam, onPreviewPaper, onOpenQuestionBank }: any) => {
+const ExamLaunchSuccessModal = ({ exam, isTeacher = false, onClose, onLaunchExam, onPreviewPaper, onOpenQuestionBank, onOpenWorkspace }: any) => {
+  const qCount = exam?._count?.questions || exam?.questions?.length || 0;
+  const hasNoQuestions = qCount === 0;
+
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-slate-200/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
         <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white p-6 text-center relative">
           <div className="w-16 h-16 rounded-3xl bg-white/20 backdrop-blur-md flex items-center justify-center mx-auto mb-3 shadow-inner">
             <CheckCircle2 size={36} className="text-emerald-300" />
           </div>
-          <h3 className="text-xl font-black">{isTeacher ? 'Exam Created Successfully!' : 'CBT Examination Published!'}</h3>
+          <h3 className="text-xl font-black">{isTeacher ? 'Exam Created Successfully!' : 'CBT Examination Created!'}</h3>
           <p className="text-xs text-indigo-100 mt-1">
-            {isTeacher ? 'Now add questions or preview & download the question paper' : 'Configured for Eduracle Computer Based Testing'}
+            {hasNoQuestions
+              ? 'Next step: Select or Auto-Pick questions for this exam'
+              : isTeacher
+                ? 'Add more questions or preview & download the question paper'
+                : 'Configured for Eduracle Computer Based Testing'}
           </p>
         </div>
 
@@ -3364,47 +3452,80 @@ const ExamLaunchSuccessModal = ({ exam, isTeacher = false, onClose, onLaunchExam
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
             <p className="text-[10px] font-bold text-slate-400 uppercase">Exam Title</p>
             <h4 className="text-base font-black text-slate-900 mt-0.5">{exam?.title}</h4>
-            <div className="flex items-center gap-4 text-xs text-slate-600 font-bold mt-2">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 font-bold mt-2">
               <span>⏱️ {exam?.duration} Mins</span>
               <span>•</span>
               <span>🎯 {exam?.totalMarks} Marks</span>
               <span>•</span>
               <span className="text-rose-600">Neg: -{exam?.negativeMarks || 0}</span>
+              <span>•</span>
+              <span className={hasNoQuestions ? 'text-amber-600' : 'text-emerald-700'}>
+                {qCount} Questions
+              </span>
             </div>
           </div>
 
-          <div className="space-y-2 pt-2">
-            {isTeacher ? (
-              <button
-                onClick={onPreviewPaper}
-                className="w-full py-3.5 px-4 rounded-xl text-white font-black text-xs shadow-lg bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01]"
-              >
-                <Printer className="w-4 h-4" />
-                Preview &amp; Download Question Paper
-              </button>
+          <div className="space-y-2 pt-1">
+            {hasNoQuestions ? (
+              <>
+                <button
+                  onClick={onOpenQuestionBank}
+                  className="w-full py-3.5 px-4 rounded-xl text-white font-black text-xs shadow-lg bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:opacity-95 transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <FileQuestion size={16} />
+                  Select / Auto-Pick Questions from Bank
+                </button>
+                {onOpenWorkspace && (
+                  <button
+                    onClick={onOpenWorkspace}
+                    className="w-full py-3 px-4 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                  >
+                    <Layers size={15} />
+                    Open Exam Builder Workspace (Paste Text / AI / Saved Paper)
+                  </button>
+                )}
+              </>
+            ) : isTeacher ? (
+              <>
+                <button
+                  onClick={onPreviewPaper}
+                  className="w-full py-3.5 px-4 rounded-xl text-white font-black text-xs shadow-lg bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" />
+                  Preview &amp; Download Question Paper
+                </button>
+                <button
+                  onClick={onOpenQuestionBank}
+                  className="w-full py-3 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <FileQuestion size={16} className="text-indigo-600" />
+                  Add Questions in Question Bank
+                </button>
+              </>
             ) : (
-              <button
-                onClick={onLaunchExam}
-                className="w-full py-3.5 px-4 rounded-xl text-white font-black text-xs shadow-lg bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01]"
-              >
-                <Play className="w-4 h-4 fill-white" />
-                Launch CBT Exam Simulator Now (Test Mode)
-              </button>
+              <>
+                <button
+                  onClick={onLaunchExam}
+                  className="w-full py-3.5 px-4 rounded-xl text-white font-black text-xs shadow-lg bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-white" />
+                  Launch CBT Exam Simulator Now (Test Mode)
+                </button>
+                <button
+                  onClick={onOpenQuestionBank}
+                  className="w-full py-3 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <FileQuestion size={16} className="text-indigo-600" />
+                  Add Questions in Question Bank
+                </button>
+              </>
             )}
-
-            <button
-              onClick={onOpenQuestionBank}
-              className="w-full py-3 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
-            >
-              <FileQuestion size={16} className="text-indigo-600" />
-              Add Questions in Question Bank
-            </button>
 
             <button
               onClick={onClose}
               className="w-full py-2.5 text-slate-400 hover:text-slate-600 font-bold text-xs transition cursor-pointer"
             >
-              Close & Back to Exams Directory
+              Close &amp; Back to Exams Directory
             </button>
           </div>
         </div>

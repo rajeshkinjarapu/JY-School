@@ -1861,7 +1861,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       case 'tiro-hindi':
         return `'Tiro Devanagari Hindi', 'TeX Gyre Schola', '${resolvedTelugu}', serif`;
       default:
-        return `'TeX Gyre Schola', 'TeXGyreSchola', '${resolvedTelugu}', '${resolvedHindi}', serif`;
+        return `'TeX Gyre Schola', 'TeXGyreSchola', 'C059', 'Century Schoolbook', 'New Century Schoolbook', 'STIX Two Text', 'Times New Roman', '${resolvedTelugu}', '${resolvedHindi}', serif`;
     }
   })();
 
