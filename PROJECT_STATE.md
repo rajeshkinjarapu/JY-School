@@ -1,5 +1,15 @@
 # JY School Project State
 
+## చివరి సంభాషణ - HR & Staff Payroll (`/hr/salary`) Fully Rebuilt With Real Pay Structures, LOP Engine, Bank NEFT & Genuine Analytics (December 04, 2026)
+- **పూర్తి చేసిన Backend మార్పులు ([salary.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/salary.ts), [salary.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/salary.controller.ts)):**
+  1. **Staff Pay Structures & Bank Profiles (`StaffSalaryProfile`):** ఆటో-డిడిఎల్ (`ensurePayrollSchema`) ద్వారా ప్రతి ఉద్యోగికి విడిగా Basic Pay, HRA, DA, TA, Special Allowance, PF, PT/TDS, Paid Leaves/Month, Bank Name, Account No, IFSC, UPI & PAN సేవ్ చేసే `GET /api/salary/profiles` & `PUT /api/salary/profiles/:teacherId` నిర్మించాము.
+  2. **Attendance + Half-Day + Approved Leaves LOP Engine & Dry-Run Preview (`GET /api/salary/preview`):** `TeacherAttendance` (IST UTC నార్మలైజేషన్ + `ABSENT`=1, `HALF_DAY`=0.5) + `LeaveRequest (APPROVED)` + ఆ నెల అసలు రోజుల సంఖ్య (`28–31`) తో LOP లెక్కించి `processPayroll` లో అమలు చేశాము (`PAID` స్లిప్పులను రక్షిస్తుంది, ఫేక్ ₹25,000 హార్డ్‌కోడ్ తొలగించాము).
+  3. **100% Real Analytics & Audit Trail:** `getSalaryAnalytics` నుండి కల్పిత `₹25,000` Donut డేటాను తొలగించాము; `Salary` లో `paymentMode`, `transactionRef`, `bonus`, `advanceDeduction`, `lopDays` సేవ్ & Edit సదుపాయం కల్పించాము.
+- **పూర్తి చేసిన Frontend UI ([SalaryPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/SalaryPage.tsx), [PayrollModals.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/PayrollModals.tsx)):**
+  1. **Admin 2-Tab Light-Theme Workspace:** `Monthly Payroll & Analytics` + `Staff Pay Structures & Bank` ట్యాబ్, రియల్ Empty-State & ఖచ్చితమైన ట్రెండ్ చార్ట్ టూల్‌టిప్ (`Gross Pay` / `Net Pay`).
+  2. **Interactive Dry-Run Preview Modal, Inline Edit Modal & Payment Mode/UTR Modal (`BANK_TRANSFER`, `UPI`, `CASH`, `CHEQUE`).**
+  3. **Real School PDF Payslip (`/api/settings` నుండి అసలు వివరాలు) + Bank NEFT Payout Excel (`Bank Sheet`) + Teacher Self-Service `My Payslips & Earnings` View.**
+
 ## చివరి సంభాషణ - Online Exam Module Redesign: Instant Staff Preview Scorecard + Clean Exam Cards & 4-Tab Workspace (December 03, 2026)
 - **యూజర్ ఆమోదం:** క్లీన్ 3-స్టెప్ Testbook/Allen తరహా రీడిజైన్ మరియు Admin Preview Result ఫిక్స్ కోసం యూజర్ `start` అని అనుమతి ఇచ్చారు.
 - **చేసిన పూర్తి మార్పులు:**

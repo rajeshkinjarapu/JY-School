@@ -4,12 +4,16 @@ import {
   getSalaries, getSalaryById, createSalary, updateSalary,
   markSalaryPaid, deleteSalary, getSalarySummary,
   getSalaryAnalytics, processPayroll, bulkMarkPaid,
+  getStaffSalaryProfiles, upsertStaffSalaryProfile, previewMonthlyPayroll,
 } from '../controllers/salary.controller';
 
 const router = Router();
 router.use(authenticate);
 
 router.get('/analytics', authorize('SUPER_ADMIN', 'ADMIN'), getSalaryAnalytics);
+router.get('/profiles', authorize('SUPER_ADMIN', 'ADMIN'), getStaffSalaryProfiles);
+router.put('/profiles/:teacherId', authorize('SUPER_ADMIN', 'ADMIN'), upsertStaffSalaryProfile);
+router.get('/preview', authorize('SUPER_ADMIN', 'ADMIN'), previewMonthlyPayroll);
 router.post('/process-payroll', authorize('SUPER_ADMIN', 'ADMIN'), processPayroll);
 router.post('/bulk-pay', authorize('SUPER_ADMIN', 'ADMIN'), bulkMarkPaid);
 
