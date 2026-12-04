@@ -182,6 +182,161 @@ const BUS_CORRIDORS = [
 // 3. Dedicated Page Templates
 const PAGE_TEMPLATES = {
     // ─────────────────────────────────────────────────────────────────────
+    // ABOUT US SECTION DEDICATED PAGES
+    // ─────────────────────────────────────────────────────────────────────
+    '/about/vision': () => `
+        ${pageBanner({
+            category: 'About Us',
+            title: 'Vision, Mission & Core Values',
+            subtitle: 'Established in 2010 in Narasannapeta — shaping curious young minds into confident, ethical, and academically strong achievers.',
+            badgeColor: 'bg-sky-100 text-sky-800',
+            ctaHtml: `
+                <a href="#/about/principal" onclick="navigateTo('/about/principal'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-indigo-200 text-brandBlue text-xs font-black hover:bg-indigo-50 transition">Principal's Desk</a>
+                <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="px-6 py-2.5 rounded-full bg-[#FACC15] hover:bg-[#EAB308] text-[#0F172A] text-xs font-black shadow-sm transition">Apply Now <i class="fa-solid fa-arrow-right ml-1"></i></a>
+            `
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit space-y-8">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-gradient-to-br from-[#FFFBEB] via-white to-[#FEF3C7]/40 border border-amber-200 rounded-3xl p-7 hover-lift space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-sm"><i class="fa-solid fa-eye text-xl"></i></div>
+                        <span class="inline-block text-[10px] font-black uppercase tracking-wider text-brandBlue">Our Direction</span>
+                        <h2 class="text-xl font-black text-slate-900">Our School Vision</h2>
+                        <p id="page-vision-text" class="text-sm text-slate-700 leading-relaxed">
+                            Being a benchmark school in Andhra Pradesh for academic excellence, competitive readiness, and smart digital mentorship.
+                        </p>
+                    </div>
+                    <div class="bg-gradient-to-br from-[#EFF6FF] via-white to-[#DBEAFE]/40 border border-blue-200 rounded-3xl p-7 hover-lift space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-[#0C2E7A] text-white flex items-center justify-center shadow-sm"><i class="fa-solid fa-bullseye text-xl"></i></div>
+                        <span class="inline-block text-[10px] font-black uppercase tracking-wider text-[#C81E1E]">Our Purpose</span>
+                        <h2 class="text-xl font-black text-slate-900">Our School Mission</h2>
+                        <p id="page-mission-text" class="text-sm text-slate-700 leading-relaxed">
+                            Nurturing curious learners into confident, disciplined achievers through conceptual clarity, foundation coaching, and moral values.
+                        </p>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-black text-slate-900 mb-4"><i class="fa-solid fa-compass text-[#0C2E7A] mr-2"></i>Four Institutional Pillars</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        ${[
+                            ['fa-lightbulb', 'bg-blue-50 text-[#0C2E7A]', 'Concept-First Learning', 'Moving away from rote memorization to true analytical mastery in Maths, Science &amp; Languages.'],
+                            ['fa-atom', 'bg-purple-50 text-purple-700', 'Foundation Integration', 'Seamless IIT-JEE, NEET, Navodaya &amp; Olympiad mentoring built cleanly into regular school hours.'],
+                            ['fa-heart-circle-check', 'bg-rose-50 text-[#C81E1E]', 'Values &amp; Discipline', 'Respect, punctuality, ethical conduct, and stage confidence practiced in daily campus life.'],
+                            ['fa-laptop-code', 'bg-emerald-50 text-emerald-700', 'Connected Parent ERP', '100% transparent attendance, homework, exam marks, hall tickets, and fee portals for parents.']
+                        ].map(([ic, cls, title, desc]) => `
+                            <div class="bg-white border border-slate-200 rounded-2xl p-5 hover-lift space-y-2.5">
+                                <div class="w-11 h-11 rounded-xl ${cls} flex items-center justify-center"><i class="fa-solid ${ic} text-lg"></i></div>
+                                <h4 class="text-sm font-black text-slate-900">${title}</h4>
+                                <p class="text-xs text-slate-600 leading-relaxed">${desc}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="bg-white border border-indigo-200 rounded-3xl p-6 sm:p-7 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div>
+                        <span class="px-3 py-1 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black uppercase">Since 2010 &bull; Narasannapeta</span>
+                        <h3 class="text-lg font-black text-slate-900 mt-2">Meet the Mentors Behind Our Results</h3>
+                        <p class="text-xs text-slate-600 mt-1">Explore our qualified teaching faculty directory and leadership desk.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5 shrink-0">
+                        <a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="px-5 py-2.5 rounded-xl bg-[#0C2E7A] hover:bg-[#072268] text-white text-xs font-black transition">View Faculty &amp; Staffs</a>
+                        <a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-800 text-xs font-black transition">Explore Academics</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/about/principal': () => `
+        ${pageBanner({
+            category: 'About Us',
+            title: "From the Principal's Desk",
+            subtitle: 'Institutional leadership, academic philosophy, and our commitment to every student and parent.',
+            badgeColor: 'bg-amber-100 text-amber-800',
+            ctaHtml: `<a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="px-5 py-2.5 rounded-full bg-[#0C2E7A] text-white text-xs font-black hover:bg-blue-900 transition"><i class="fa-solid fa-chalkboard-user mr-1.5"></i>Meet Our Faculty</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit space-y-8">
+                <div class="bg-white border border-indigo-100 rounded-3xl p-6 sm:p-8 shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+                    <div class="lg:col-span-4 text-center space-y-3">
+                        <div class="w-48 h-48 mx-auto rounded-3xl overflow-hidden border-4 border-indigo-50 shadow-md bg-gradient-to-br from-blue-50 to-amber-50">
+                            <img id="page-principal-photo" src="./logo_.png" alt="Principal" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase">Principal &amp; Academic Head</span>
+                            <h2 id="page-principal-name" class="text-lg font-black text-slate-900 mt-1.5">Principal, JY School</h2>
+                            <p class="text-xs font-semibold text-slate-500">Sri Venkateswara JY School, Narasannapeta</p>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-8 space-y-4">
+                        <span class="text-xs font-black text-[#C81E1E] uppercase tracking-wider"><i class="fa-solid fa-quote-left mr-1.5"></i>Leadership Message</span>
+                        <blockquote id="page-principal-message" class="text-base sm:text-lg font-semibold text-slate-800 italic leading-relaxed border-l-4 border-[#FACC15] pl-4">
+                            "Education is not merely memorizing facts, but training young minds to think critically, act ethically, and excel fearlessly."
+                        </blockquote>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            At Sri Venkateswara JY School, we believe every child carries unique potential. By pairing caring personal attention with disciplined daily practice, weekly OMR/CBT diagnostics, and strong parent collaboration through our Digital ERP, we empower students to succeed confidently in both SSC board examinations and competitive entrances.
+                        </p>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                            <div class="p-3 rounded-2xl bg-blue-50 text-center"><div class="font-black text-[#0C2E7A] text-sm">Est. 2010</div><div class="text-[10px] font-bold text-slate-600">Trusted Legacy</div></div>
+                            <div class="p-3 rounded-2xl bg-emerald-50 text-center"><div class="font-black text-emerald-700 text-sm">100% Pass</div><div class="text-[10px] font-bold text-slate-600">SSC Board Track</div></div>
+                            <div class="p-3 rounded-2xl bg-amber-50 text-center"><div class="font-black text-amber-700 text-sm">IIT / NEET</div><div class="text-[10px] font-bold text-slate-600">Integrated Wing</div></div>
+                            <div class="p-3 rounded-2xl bg-purple-50 text-center"><div class="font-black text-purple-700 text-sm">Parent App</div><div class="text-[10px] font-bold text-slate-600">Daily Updates</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/student-life/holidays': () => `
+        ${pageBanner({
+            category: 'Academics & Calendar',
+            title: 'Holidays & Academic Calendar 2026–2027',
+            subtitle: 'Official public holidays, festival vacations, term assessment windows, and academic reopening dates.',
+            badgeColor: 'bg-emerald-100 text-emerald-800',
+            ctaHtml: `<a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="px-5 py-2.5 rounded-full bg-[#0C2E7A] text-white text-xs font-black hover:bg-blue-900 transition"><i class="fa-solid fa-file-pdf mr-1.5"></i>Download Official Circulars</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit space-y-6">
+                <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex flex-wrap gap-1.5" id="hol-cat-pills">
+                            <button type="button" data-cat="ALL" onclick="filterHolidays('ALL')" class="px-3.5 py-1.5 rounded-full text-xs font-black bg-brandBlue text-white cursor-pointer">All</button>
+                            <button type="button" data-cat="ACADEMIC" onclick="filterHolidays('ACADEMIC')" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Academic</button>
+                            <button type="button" data-cat="FESTIVAL" onclick="filterHolidays('FESTIVAL')" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Festivals</button>
+                            <button type="button" data-cat="NATIONAL" onclick="filterHolidays('NATIONAL')" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">National Days</button>
+                            <button type="button" data-cat="BREAK" onclick="filterHolidays('BREAK')" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Term Vacations</button>
+                        </div>
+                        <input id="hol-search" type="text" oninput="filterHolidays()" placeholder="Search holiday or month..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue sm:w-64">
+                    </div>
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-50 text-slate-600 font-black uppercase text-[10px]">
+                                <tr>
+                                    <th class="px-4 py-3 border-b border-slate-200">Date / Period</th>
+                                    <th class="px-4 py-3 border-b border-slate-200">Occasion / Academic Event</th>
+                                    <th class="px-4 py-3 border-b border-slate-200">Category</th>
+                                </tr>
+                            </thead>
+                            <tbody id="holiday-tbody" class="divide-y divide-slate-100 bg-white">
+                                ${HOLIDAY_ROWS.map(([dt, name, cat, badge]) => `
+                                    <tr data-cat="${cat}" class="hover:bg-blue-50/40">
+                                        <td class="px-4 py-3 font-black text-[#0C2E7A] whitespace-nowrap">${dt}</td>
+                                        <td class="px-4 py-3 font-bold text-slate-800">${name}</td>
+                                        <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${badge}">${cat}</span></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    `,
+
+    // ─────────────────────────────────────────────────────────────────────
     // ADMISSION SECTION PAGES
     // ─────────────────────────────────────────────────────────────────────
     '/admission/existing-student': () => `
@@ -1078,18 +1233,36 @@ const PAGE_TEMPLATES = {
     // STAFFS, DOWNLOADS, CONTACT, PAY FEES ONLINE
     // ─────────────────────────────────────────────────────────────────────
     '/staffs': () => `
-        <section class="py-2.5 sm:py-3">
-            <div class="screen-fit space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                    <div class="flex items-center gap-3">
-                        <h1 class="text-lg sm:text-xl font-black text-slate-900"><i class="fa-solid fa-chalkboard-user text-brandBlue mr-2"></i>Our Teaching Faculty</h1>
-                        <span class="hidden md:inline text-xs font-medium text-slate-500">&bull; Dedicated Subject Mentors</span>
+        ${pageBanner({
+            category: 'About Us & Mentors',
+            title: 'Faculty & Staff Directory',
+            subtitle: 'Meet our Principal, Department Heads, IIT-JEE/NEET Foundation Mentors & Dedicated Teaching Staff.',
+            badgeColor: 'bg-indigo-100 text-[#0C2E7A]',
+            ctaHtml: `<a href="#/contact" onclick="navigateTo('/contact'); return false;" class="px-5 py-2.5 rounded-full bg-[#0C2E7A] text-white text-xs font-black hover:bg-blue-900 transition"><i class="fa-solid fa-phone mr-1.5"></i>Contact Campus Office</a>`
+        })}
+        <section class="py-7 sm:py-9">
+            <div class="screen-fit space-y-5">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-xs">
+                    <div class="flex flex-wrap items-center gap-1.5" id="staff-dept-pills">
+                        <button type="button" data-dept="ALL" onclick="filterStaffDirectory('ALL')" class="staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-black bg-[#0C2E7A] text-white cursor-pointer">All Staff</button>
+                        <button type="button" data-dept="LEADERSHIP" onclick="filterStaffDirectory('LEADERSHIP')" class="staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 cursor-pointer">Leadership</button>
+                        <button type="button" data-dept="STEM" onclick="filterStaffDirectory('STEM')" class="staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 cursor-pointer">Maths &amp; Science</button>
+                        <button type="button" data-dept="LANGUAGES" onclick="filterStaffDirectory('LANGUAGES')" class="staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 cursor-pointer">Languages</button>
+                        <button type="button" data-dept="HUMANITIES" onclick="filterStaffDirectory('HUMANITIES')" class="staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 cursor-pointer">Social &amp; General</button>
                     </div>
-                    <div id="faculty-pager" class="flex items-center gap-2">
-                        <span class="px-3 py-1 rounded-full bg-indigo-50 text-brandBlue text-[11px] font-black">All Faculty Members</span>
+                    <div class="flex items-center gap-2.5">
+                        <div class="relative flex-1 md:w-64">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input id="staff-search-input" type="text" oninput="filterStaffDirectory()" placeholder="Search staff name or subject..."
+                                   class="w-full pl-9 pr-3 py-2 bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-[#0C2E7A]">
+                        </div>
+                        <div id="faculty-pager" class="shrink-0">
+                            <span class="px-3 py-1.5 rounded-full bg-blue-50 text-[#0C2E7A] text-[11px] font-black">Loading Staff...</span>
+                        </div>
                     </div>
                 </div>
-                <div id="page-faculty-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+
+                <div id="page-faculty-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4"></div>
             </div>
         </section>
     `,
@@ -1242,9 +1415,11 @@ window.navigateTo = (rawRoute, subTab) => {
         const isHomeBtn = root === '/home';
         const isActive = isHomeBtn
             ? route === '/home'
-            : (root === '/admission'
-                ? (route.startsWith('/admission') && route !== '/admission/campus') || route === '/pay-fees'
-                : route.startsWith(root));
+            : (root === '/about'
+                ? route.startsWith('/about') || route === '/staffs'
+                : root === '/admission'
+                    ? (route.startsWith('/admission') && route !== '/admission/campus') || route === '/pay-fees'
+                    : route.startsWith(root));
         el.classList.toggle('active-gold', isHomeBtn && isActive);
         el.classList.toggle('active-sub', !isHomeBtn && isActive);
     });

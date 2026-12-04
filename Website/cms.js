@@ -813,6 +813,130 @@ const bindPageForms = () => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
+// FACULTY & STAFF DIRECTORY RENDERER (Live ERP Data + Filters + Search)
+// ─────────────────────────────────────────────────────────────────────────────
+let ACTIVE_STAFF_DEPT = 'ALL';
+let CACHED_STAFF_LIST = [];
+
+const DEFAULT_STAFF_FALLBACK = [
+    { name: 'Director & Chairman Desk', specialization: 'School Leadership', qualification: 'M.A., B.Ed. · Administration', photoUrl: null },
+    { name: 'Principal Desk', specialization: 'Principal & Academics', qualification: 'M.Sc., M.Ed. · Academic Head', photoUrl: null },
+    { name: 'Senior Mathematics Faculty', specialization: 'Mathematics & IIT Foundation', qualification: 'M.Sc. Mathematics, B.Ed.', photoUrl: null },
+    { name: 'Physical Sciences Faculty', specialization: 'Physics & Chemistry', qualification: 'M.Sc. Physics, B.Ed.', photoUrl: null },
+    { name: 'Biological Sciences Faculty', specialization: 'Biology & NEET Foundation', qualification: 'M.Sc. Life Sciences, B.Ed.', photoUrl: null },
+    { name: 'English Language Faculty', specialization: 'English & Communication', qualification: 'M.A. English, B.Ed.', photoUrl: null },
+    { name: 'Telugu & Hindi Faculty', specialization: 'Languages Department', qualification: 'M.A., Pandit Training', photoUrl: null },
+    { name: 'Social & Olympiad Faculty', specialization: 'Social Studies & GK', qualification: 'M.A., B.Ed.', photoUrl: null }
+];
+
+const classifyStaffDept = (member) => {
+    const txt = `${member?.specialization || ''} ${member?.qualification || ''} ${member?.name || ''}`.toLowerCase();
+    if (/(director|principal|head|vice|admin|coordinator|leadership|bora)/.test(txt)) return 'LEADERSHIP';
+    if (/(math|phys|chem|bio|botan|zool|scien|stem|computer|jee|neet|navodaya)/.test(txt)) return 'STEM';
+    if (/(eng|telugu|hindi|sanskrit|language|lit)/.test(txt)) return 'LANGUAGES';
+    return 'HUMANITIES';
+};
+
+const getFacultyPriority = (f) => {
+    const name = String(f?.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const role = `${f?.qualification || ''} ${f?.specialization || ''}`.toLowerCase();
+    if (name.includes('bora') || role.includes('director')) return 0;
+    if (name.includes('ramana murthy')) return 1;
+    if (name.includes('venkata ramana')) return 2;
+    if (name.includes('pradeep')) return 3;
+    if (name.includes('rajesh')) return 4;
+    if (name.includes('govind')) return 5;
+    if (role.includes('principal')) return 6;
+    return f?.photoUrl ? 10 : 20;
+};
+
+const drawStaffCards = () => {
+    const facultyGrid = document.getElementById('page-faculty-grid');
+    if (!facultyGrid) return;
+
+    const q = (document.getElementById('staff-search-input')?.value || '').trim().toLowerCase();
+    const source = CACHED_STAFF_LIST.length > 0 ? CACHED_STAFF_LIST : DEFAULT_STAFF_FALLBACK;
+    const filtered = source.filter((f) => {
+        const deptOk = ACTIVE_STAFF_DEPT === 'ALL' || classifyStaffDept(f) === ACTIVE_STAFF_DEPT;
+        const text = `${f.name || ''} ${f.specialization || ''} ${f.qualification || ''}`.toLowerCase();
+        const searchOk = !q || text.includes(q);
+        return deptOk && searchOk;
+    });
+
+    const pager = document.getElementById('faculty-pager');
+    if (pager) {
+        const isLive = CACHED_STAFF_LIST.length > 0;
+        pager.innerHTML = `<span class="px-3 py-1.5 rounded-full bg-blue-50 text-[#0C2E7A] text-[11px] font-black">${filtered.length} ${isLive ? 'Staff Members' : 'Departments'}</span>`;
+    }
+
+    if (filtered.length === 0) {
+        facultyGrid.innerHTML = `
+            <div class="col-span-full p-8 rounded-2xl bg-white border border-slate-200 text-center space-y-2">
+                <i class="fa-solid fa-users-slash text-2xl text-slate-400"></i>
+                <p class="text-xs font-bold text-slate-600">No faculty members match your filter or search query.</p>
+                <button type="button" onclick="filterStaffDirectory('ALL'); document.getElementById('staff-search-input').value='';" class="px-4 py-1.5 rounded-xl bg-blue-50 text-[#0C2E7A] text-xs font-black cursor-pointer">Show All Staff</button>
+            </div>`;
+        return;
+    }
+
+    facultyGrid.innerHTML = filtered.map((f) => {
+        const dept = f.specialization || f.qualification || 'Faculty Mentor';
+        const subText = f.qualification && f.specialization && f.qualification !== f.specialization
+            ? f.qualification
+            : 'Sri Venkateswara JY School';
+        const deptBucket = classifyStaffDept(f);
+        const badgeColors = deptBucket === 'LEADERSHIP'
+            ? 'bg-amber-50 text-amber-800 border border-amber-200'
+            : deptBucket === 'STEM'
+                ? 'bg-blue-50 text-[#0C2E7A] border border-blue-200'
+                : deptBucket === 'LANGUAGES'
+                    ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+        return `
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover-lift flex flex-col justify-between">
+            <div class="w-full h-44 sm:h-48 bg-gradient-to-br from-blue-50 via-indigo-50 to-slate-100 overflow-hidden relative">
+                ${f.photoUrl
+                    ? `<img src="${esc(resolveMediaUrl(f.photoUrl))}" alt="${esc(f.name)}" class="w-full h-full object-cover object-top transition-transform duration-300 hover:scale-105">`
+                    : `<div class="w-full h-full flex flex-col items-center justify-center gap-2 text-[#0C2E7A]">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#0E368B] to-[#082463] text-white font-black text-2xl flex items-center justify-center shadow-sm">${esc(String(f.name || 'S').charAt(0).toUpperCase())}</div>
+                            <span class="text-[9px] font-extrabold uppercase tracking-widest text-blue-600">JY Faculty</span>
+                       </div>`
+                }
+            </div>
+            <div class="p-3 text-center flex flex-col justify-center gap-1 border-t border-slate-100 bg-white">
+                <span class="inline-block mx-auto px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider truncate max-w-full ${badgeColors}">${esc(dept)}</span>
+                <h4 class="font-black text-slate-900 text-xs sm:text-[13px] leading-snug line-clamp-1 mt-0.5">${esc(f.name)}</h4>
+                <p class="text-[10px] font-semibold text-slate-500 line-clamp-1">${esc(subText)}</p>
+            </div>
+        </div>`;
+    }).join('');
+};
+
+const renderStaffDirectory = (facultyList) => {
+    ACTIVE_STAFF_DEPT = 'ALL';
+    CACHED_STAFF_LIST = [...(facultyList || [])].sort((a, b) => {
+        const pa = getFacultyPriority(a);
+        const pb = getFacultyPriority(b);
+        if (pa !== pb) return pa - pb;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+    });
+    drawStaffCards();
+};
+
+window.filterStaffDirectory = (dept) => {
+    if (dept) {
+        ACTIVE_STAFF_DEPT = dept;
+        document.querySelectorAll('#staff-dept-pills .staff-dept-btn').forEach((btn) => {
+            const match = btn.dataset.dept === dept;
+            btn.className = match
+                ? 'staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-black bg-[#0C2E7A] text-white cursor-pointer transition'
+                : 'staff-dept-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 cursor-pointer transition';
+        });
+    }
+    drawStaffCards();
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 // HYDRATE HOME + CURRENT SUB-PAGE WITH LIVE CMS DATA
 // ─────────────────────────────────────────────────────────────────────────────
 window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
@@ -851,8 +975,14 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
             }
             if (settings.heroVideoUrl) document.getElementById('hero-video-btn')?.classList.remove('hidden');
 
-            if (settings.missionText && document.getElementById('mission-text')) document.getElementById('mission-text').textContent = settings.missionText;
-            if (settings.visionText && document.getElementById('vision-text')) document.getElementById('vision-text').textContent = settings.visionText;
+            if (settings.missionText) {
+                if (document.getElementById('mission-text')) document.getElementById('mission-text').textContent = settings.missionText;
+                if (document.getElementById('page-mission-text')) document.getElementById('page-mission-text').textContent = settings.missionText;
+            }
+            if (settings.visionText) {
+                if (document.getElementById('vision-text')) document.getElementById('vision-text').textContent = settings.visionText;
+                if (document.getElementById('page-vision-text')) document.getElementById('page-vision-text').textContent = settings.visionText;
+            }
 
             if (settings.principalMessage) {
                 ['principal-name', 'page-principal-name'].forEach((id) => {
@@ -1039,62 +1169,9 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
             }
         }
 
-        // Staffs Faculty Roster (Custom Priority Row 1 + 6 per row × 2 rows = 12 per page)
-        const facultyGrid = document.getElementById('page-faculty-grid');
-        if (facultyGrid) {
-            if (Array.isArray(faculty) && faculty.length > 0) {
-                const getFacultyPriority = (f) => {
-                    const name = String(f.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
-                    const role = `${f.qualification || ''} ${f.specialization || ''}`.toLowerCase();
-                    if (name.includes('bora') || role.includes('director')) return 0;
-                    if (name.includes('ramana murthy')) return 1;
-                    if (name.includes('venkata ramana')) return 2;
-                    if (name.includes('pradeep')) return 3;
-                    if (name.includes('rajesh')) return 4;
-                    if (name.includes('govind')) return 5;
-                    return f.photoUrl ? 10 : 20;
-                };
-                const ordered = [...faculty].sort((a, b) => {
-                    const pa = getFacultyPriority(a);
-                    const pb = getFacultyPriority(b);
-                    if (pa !== pb) return pa - pb;
-                    return String(a.name || '').localeCompare(String(b.name || ''));
-                });
-
-                facultyGrid.innerHTML = ordered.map((f) => {
-                    const dept = f.specialization || f.qualification || 'Faculty Mentor';
-                    const subText = f.qualification && f.specialization && f.qualification !== f.specialization
-                        ? f.qualification
-                        : 'Sri Venkateswara JY School';
-                    return `
-                    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover-lift flex flex-col justify-between">
-                        <div class="w-full bg-gradient-to-br from-indigo-50 via-blue-50 to-slate-100 overflow-hidden relative" style="height: clamp(166px, calc(50vh - 152px), 270px);">
-                            ${f.photoUrl
-                                ? `<img src="${esc(resolveMediaUrl(f.photoUrl))}" alt="${esc(f.name)}" class="w-full h-full object-cover object-top transition-transform duration-300 hover:scale-105">`
-                                : `<div class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-brandBlue">
-                                        <div class="w-12 h-12 rounded-xl bg-brandBlue text-white font-black text-xl flex items-center justify-center shadow-sm">${esc(f.name.charAt(0).toUpperCase())}</div>
-                                        <span class="text-[9px] font-bold uppercase tracking-widest text-indigo-400">JY Faculty</span>
-                                   </div>`
-                            }
-                        </div>
-                        <div class="px-2.5 py-2 text-center flex flex-col justify-center gap-0.5 border-t border-slate-100 bg-white">
-                            <span class="inline-block mx-auto px-2 py-0.5 rounded bg-indigo-50 text-brandBlue text-[9px] font-black uppercase tracking-wider truncate max-w-full">${esc(dept)}</span>
-                            <h4 class="font-black text-slate-900 text-xs leading-tight line-clamp-1 mt-0.5">${esc(f.name)}</h4>
-                            <p class="text-[10px] font-semibold text-slate-500 line-clamp-1">${esc(subText)}</p>
-                        </div>
-                    </div>`;
-                }).join('');
-
-                const pager = document.getElementById('faculty-pager');
-                if (pager) {
-                    pager.innerHTML = `<span class="px-3 py-1 rounded-full bg-indigo-50 text-brandBlue text-[11px] font-black">Total ${ordered.length} Faculty Members</span>`;
-                }
-            } else {
-                facultyGrid.innerHTML = `
-                    <div class="col-span-full p-6 rounded-2xl bg-indigo-50 border border-indigo-100 text-center text-xs font-bold text-brandBlue">
-                        45+ Qualified Subject Experts across Pre-Primary, Primary, High School &amp; IIT-JEE/NEET Foundation Departments.
-                    </div>`;
-            }
+        // Staffs Faculty Directory (Live ERP Teachers + Department Filter & Search)
+        if (document.getElementById('page-faculty-grid')) {
+            renderStaffDirectory(Array.isArray(faculty) ? faculty : []);
         }
 
         // Footer custom CMS links (once)
@@ -1106,6 +1183,8 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
             if (extraFooter) footerLinks.innerHTML += extraFooter;
             footerLinks.dataset.cmsInjected = 'true';
         }
+    } else if (document.getElementById('page-faculty-grid')) {
+        renderStaffDirectory([]);
     }
 
     // Always render Downloads filter & re-bind interactive forms on current route
