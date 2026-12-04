@@ -49,6 +49,7 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
 }) => {
   const { user } = useAuth();
   const isAdmin = user?.role === "SUPER_ADMIN" || user?.role === "ADMIN";
+  const isStudent = user?.role === "STUDENT";
 
   const [teachers, setTeachers] = useState<any[]>([]);
   const [leaveTypes, setLeaveTypes] = useState<any[]>([]);
@@ -69,17 +70,24 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
   const [rejectReason, setRejectReason] = useState("");
 
   useEffect(() => {
-    const storedTypes = localStorage.getItem("fin_leave_types");
-    const defaults = [
-      { id: "1", name: "Casual Leave", code: "CASUAL" },
-      { id: "2", name: "Sick Leave", code: "SICK" },
-      { id: "3", name: "Earned Leave", code: "EARNED" },
-    ];
-    try {
-      const parsed = storedTypes ? JSON.parse(storedTypes) : defaults;
-      setLeaveTypes(parsed.length ? parsed : defaults);
-    } catch {
-      setLeaveTypes(defaults);
+    if (isStudent) {
+      setLeaveTypes([
+        { id: "1", name: "Personal / Family Leave", code: "CASUAL" },
+        { id: "2", name: "Medical / Sick Leave", code: "SICK" },
+      ]);
+    } else {
+      const storedTypes = localStorage.getItem("fin_leave_types");
+      const defaults = [
+        { id: "1", name: "Casual Leave", code: "CASUAL" },
+        { id: "2", name: "Sick Leave", code: "SICK" },
+        { id: "3", name: "Earned Leave", code: "EARNED" },
+      ];
+      try {
+        const parsed = storedTypes ? JSON.parse(storedTypes) : defaults;
+        setLeaveTypes(parsed.length ? parsed : defaults);
+      } catch {
+        setLeaveTypes(defaults);
+      }
     }
 
     if (isAdmin) {
@@ -207,7 +215,7 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search applicant or reason..."
+              placeholder={isStudent ? "Search by reason or leave type..." : "Search applicant or reason..."}
               className="w-full pl-10 pr-4 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6]"
             />
           </div>
@@ -234,20 +242,31 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
             className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3 py-2 text-xs font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6] cursor-pointer"
           >
             <option value="ALL">All Leave Types</option>
-            <option value="CASUAL">Casual Leave</option>
-            <option value="SICK">Sick Leave</option>
-            <option value="EARNED">Earned Leave</option>
+            {isStudent ? (
+              <>
+                <option value="CASUAL">Personal / Family</option>
+                <option value="SICK">Medical / Sick</option>
+              </>
+            ) : (
+              <>
+                <option value="CASUAL">Casual Leave</option>
+                <option value="SICK">Sick Leave</option>
+                <option value="EARNED">Earned Leave</option>
+              </>
+            )}
           </select>
         </div>
 
         <div className="flex items-center gap-2 justify-end">
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <Download className="w-3.5 h-3.5" /> CSV
-          </button>
+          {!isStudent && (
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-black flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" /> CSV
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowModal(true)}
@@ -273,7 +292,7 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
                   <div key={r.id} className="p-4 rounded-2xl bg-[#F8FAFF] border border-indigo-100 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-black text-sm text-[#1E1B4B]">{r.requester?.name || r.applicant}</div>
+                        <div className="font-black text-sm text-[#1E1B4B]">{r.requester?.name || r.applicant || user?.name || "Student"}</div>
                         <span className="text-[10px] font-black uppercase text-[#5B21B6]">{r.type || r.typeName} · {days} Day(s)</span>
                       </div>
                       <span
@@ -292,7 +311,7 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
                       <span>
                         {new Date(r.startDate).toLocaleDateString()} {r.endDate ? `→ ${new Date(r.endDate).toLocaleDateString()}` : ""}
                       </span>
-                      {isAdmin && (
+                      {isAdmin ? (
                         <div className="flex items-center gap-1.5">
                           {statusUpper === "PENDING" && (
                             <>
@@ -304,7 +323,15 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                      )}
+                      ) : statusUpper === "PENDING" ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(r.id)}
+                          className="px-2.5 py-1 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-[10px] font-black cursor-pointer"
+                        >
+                          Withdraw
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 );
@@ -325,7 +352,7 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
                     <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Reason</th>
                     <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Status</th>
                     <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider text-right">
-                      {isAdmin ? "Actions" : "Updated"}
+                      {isAdmin ? "Actions" : "Applied / Action"}
                     </th>
                   </tr>
                 </thead>
@@ -333,7 +360,8 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
                   {filteredRequests.map((r) => {
                     const statusUpper = (r.status || "PENDING").toUpperCase();
                     const days = calcLeaveDays(r.startDate, r.endDate);
-                    const name = r.requester?.name || r.applicant || "Staff";
+                    const name = r.requester?.name || r.applicant || user?.name || "Applicant";
+                    const roleBadge = r.requester?.role || (!isAdmin ? user?.role : "") || "";
                     return (
                       <tr key={r.id} className="hover:bg-[#F8FAFF] transition-colors">
                         <td className="py-3.5 px-4">
@@ -343,9 +371,9 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
                             </div>
                             <div>
                               <div className="font-black text-[#1E1B4B] text-sm">{name}</div>
-                              {r.requester?.role && (
+                              {roleBadge && (
                                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                                  {r.requester.role}
+                                  {roleBadge}
                                 </span>
                               )}
                             </div>
@@ -424,9 +452,21 @@ const LeaveRequestTab: React.FC<LeaveRequestTabProps> = ({
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] font-semibold text-slate-400">
-                              {r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "—"}
-                            </span>
+                            <div className="inline-flex items-center gap-2 justify-end">
+                              <span className="text-[11px] font-semibold text-slate-500">
+                                {r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "—"}
+                              </span>
+                              {statusUpper === "PENDING" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(r.id)}
+                                  className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[10px] font-black transition cursor-pointer"
+                                  title="Withdraw Pending Leave Request"
+                                >
+                                  Withdraw
+                                </button>
+                              )}
+                            </div>
                           )}
                         </td>
                       </tr>

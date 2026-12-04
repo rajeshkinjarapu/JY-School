@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Student Leave Requests Page Redesign & Name/Balance Fix (December 04, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796399809983_ed616167.jpg`):** విద్యార్థి లాగిన్ లోని `/leave` (Leave Request) పేజీలో HR ఉద్యోగుల `Casual/Sick/Earned Balance` కార్డులు వస్తున్నాయని, విద్యార్థి పేరు బదులు `Staff` అని కనిపిస్తోందని, పేజీ పర్ఫెక్ట్ గా లేదని సరిదిద్దమన్నారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Backend Requester Details & Self-Withdraw ([leave.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/leave.controller.ts#L50-L87)):** `getMyLeaves` లో `requester: { select: { name, role, photoUrl } }` జతచేసి అభ్యర్థి పేరు ఖచ్చితంగా పంపించాము, విద్యార్థికి HR `leaveBalance` సృష్టించకుండా ఆపాము, మరియు `deleteLeave` ద్వారా విద్యార్థి/స్టాఫ్ తమ `PENDING` లీవ్ ను తామే Withdraw చేసుకునే వీలు కల్పించాము.
+  2. **Student Leave KPIs & Cleaner Layout ([LeaveDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/leave/LeaveDashboardPage.tsx)):** విద్యార్థులకు **`My Leave Requests`** హెడ్డింగ్, ఫిల్టరబుల్ **Total Applied / Pending Review / Approved / Declined** పాస్టెల్ కార్డులు ఇచ్చి, అనవసరమైన సింగిల్ `Leave Requests (1)` ట్యాబ్ బార్ తొలగించాము.
+  3. **Table & Modal Fixes ([LeaveRequestTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/leave/tabs/LeaveRequestTab.tsx)):** పట్టికలో `Staff` బదులు నిజమైన విద్యార్థి పేరు & రోల్ (`STUDENT`), విద్యార్థికి సరిపోయే లీవ్ రకాలు (`Personal / Family Leave`, `Medical / Sick Leave`), మరియు `PENDING` అభ్యర్థనలపై **`Withdraw`** బటన్ జోడించాము.
+
 ## చివరి సంభాషణ - Announcements & Circulars Role-Aware Redesign & Filter Fix (December 04, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796399763033_6ffa20e1.jpg`):** విద్యార్థి లాగిన్‌లోని `/announcements` (Circulars) పేజీ సరిగ్గా లేదని — అడ్మిన్ టెక్స్ట్ (`Saved Drafts`, `Visible to parents & teachers`, `create a new announcement`), నల్ల ఫోకస్ బోర్డర్ మరియు ఖాళీ డిజైన్ సరిదిద్దాలని కోరారు.
 - **చేసిన పూర్తి మార్పులు:**
