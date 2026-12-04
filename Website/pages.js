@@ -1233,41 +1233,15 @@ const PAGE_TEMPLATES = {
     // STAFFS, DOWNLOADS, CONTACT, PAY FEES ONLINE
     // ─────────────────────────────────────────────────────────────────────
     '/staffs': () => `
-        <section class="py-2.5 sm:py-3 bg-[#F4F7FC] min-h-[75vh]">
-            <div class="screen-fit space-y-2.5">
-                <!-- Sleek Compact Page Heading Bar -->
-                <div class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-7 h-7 rounded-lg bg-[#0B245B] text-white flex items-center justify-center shrink-0 shadow-xs">
-                            <i class="fa-solid fa-chalkboard-user text-xs"></i>
-                        </div>
-                        <div class="flex items-baseline gap-2.5 min-w-0 flex-wrap">
-                            <h1 class="text-sm sm:text-base font-black text-[#0B245B] tracking-tight truncate">Faculty &amp; Staff Directory</h1>
-                            <span class="hidden md:inline text-[11px] font-semibold text-slate-500">· Principal, Mentors &amp; Teaching Staff</span>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-3 shrink-0">
-                        <div class="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
-                            <a href="#/home" onclick="navigateTo('/home'); return false;" class="hover:text-[#0B245B]">Home</a>
-                            <span class="text-slate-300">/</span>
-                            <span class="text-[#0B245B]">Staff Directory</span>
-                        </div>
-                        <a href="#/contact" onclick="navigateTo('/contact'); return false;"
-                           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0B245B] hover:bg-blue-900 text-white text-[11px] font-extrabold transition shadow-xs">
-                            <i class="fa-solid fa-phone text-[10px]"></i>
-                            <span>Contact Campus Office</span>
-                        </a>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-[268px_minmax(0,1fr)] gap-3.5 items-start">
+        <section class="py-3 bg-[#F4F7FC] min-h-[75vh]">
+            <div class="screen-fit">
+                <div class="grid grid-cols-1 lg:grid-cols-[242px_minmax(0,1fr)] gap-3.5 items-start">
                     <!-- Left Sidebar: Filter Staff Card -->
                     <aside class="bg-white rounded-2xl border border-slate-200/90 shadow-[0_6px_24px_rgba(11,36,91,0.06)] overflow-hidden lg:sticky lg:top-20">
-                        <div class="bg-[#0B245B] px-4 py-2 flex items-center justify-between">
+                        <div class="bg-[#0B245B] px-3.5 py-2 flex items-center justify-between">
                             <div class="flex items-center gap-2 text-white">
                                 <i class="fa-solid fa-filter text-xs"></i>
-                                <h3 class="text-[13.5px] font-black tracking-tight">Filter Staff</h3>
+                                <h3 class="text-[13px] font-black tracking-tight">Filter Staff</h3>
                             </div>
                             <button type="button" id="staff-reset-btn" onclick="resetStaffFilters()" class="hidden text-[10px] font-extrabold text-amber-300 hover:text-white uppercase tracking-wider cursor-pointer">
                                 Reset
@@ -1278,9 +1252,9 @@ const PAGE_TEMPLATES = {
                             <div>
                                 <label for="staff-filter-dept" class="block text-[11px] font-extrabold text-slate-800 mb-1">Department</label>
                                 <div class="relative">
-                                    <i class="fa-solid fa-users text-[#0B245B] text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <i class="fa-solid fa-users text-[#0B245B] text-[10.5px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                                     <select id="staff-filter-dept" onchange="filterStaffDirectory()"
-                                            class="w-full appearance-none pl-8 pr-6 py-1.5 bg-white border border-slate-200 rounded-xl text-[12px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
+                                            class="w-full appearance-none pl-7 pr-6 py-1.5 bg-white border border-slate-200 rounded-xl text-[11.5px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
                                         <option value="ALL">All Departments</option>
                                         <option value="LEADERSHIP">Leadership &amp; Admin</option>
                                         <option value="STEM">Maths &amp; Sciences</option>
@@ -1294,9 +1268,9 @@ const PAGE_TEMPLATES = {
                             <div>
                                 <label for="staff-filter-desig" class="block text-[11px] font-extrabold text-slate-800 mb-1">Designation</label>
                                 <div class="relative">
-                                    <i class="fa-solid fa-briefcase text-[#0B245B] text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <i class="fa-solid fa-briefcase text-[#0B245B] text-[10.5px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                                     <select id="staff-filter-desig" onchange="filterStaffDirectory()"
-                                            class="w-full appearance-none pl-8 pr-6 py-1.5 bg-white border border-slate-200 rounded-xl text-[12px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
+                                            class="w-full appearance-none pl-7 pr-6 py-1.5 bg-white border border-slate-200 rounded-xl text-[11.5px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
                                         <option value="ALL">All Designations</option>
                                     </select>
                                     <i class="fa-solid fa-chevron-down text-slate-500 text-[10px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -1306,9 +1280,9 @@ const PAGE_TEMPLATES = {
                             <div>
                                 <label for="staff-filter-qual" class="block text-[11px] font-extrabold text-slate-800 mb-1">Qualification</label>
                                 <div class="relative">
-                                    <i class="fa-solid fa-graduation-cap text-[#0B245B] text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <i class="fa-solid fa-graduation-cap text-[#0B245B] text-[10.5px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                                     <select id="staff-filter-qual" onchange="filterStaffDirectory()"
-                                            class="w-full appearance-none pl-8 pr-6 py-1.5 bg-white border border-slate-200 rounded-xl text-[12px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
+                                            class="w-full appearance-none pl-7 pr-6 py-1.5 bg-white border border-slate-200 rounded-xl text-[11.5px] font-semibold text-slate-700 outline-none focus:border-[#0B245B] cursor-pointer">
                                         <option value="ALL">All Qualifications</option>
                                     </select>
                                     <i class="fa-solid fa-chevron-down text-slate-500 text-[10px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -1323,7 +1297,7 @@ const PAGE_TEMPLATES = {
                         </div>
                     </aside>
 
-                    <!-- Right Content: Total Count + Search Bar + 5x2 (10 Per View) Staff Grid -->
+                    <!-- Right Content: Total Count + Search Bar + 6x2 (12 Per Page) Staff Grid -->
                     <div class="space-y-2.5 min-w-0">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5 flex-wrap">
@@ -1341,7 +1315,7 @@ const PAGE_TEMPLATES = {
                             </div>
                         </div>
 
-                        <div id="page-faculty-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5"></div>
+                        <div id="page-faculty-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5"></div>
                         <div id="staff-pagination" class="flex flex-wrap items-center justify-between gap-2 pt-1"></div>
                     </div>
                 </div>
@@ -1475,7 +1449,17 @@ const LEGACY_HASH_MAP = {
 
 window.CURRENT_ROUTE = '/home';
 
+window.closeNavDropdowns = () => {
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+    }
+    document.querySelectorAll('.nav-item').forEach((item) => {
+        item.classList.add('nav-force-closed');
+    });
+};
+
 window.navigateTo = (rawRoute, subTab) => {
+    window.closeNavDropdowns();
     let route = rawRoute || '/home';
     if (LEGACY_HASH_MAP[route]) route = LEGACY_HASH_MAP[route];
     route = route.replace(/^#/, '');
@@ -1542,6 +1526,17 @@ window.addEventListener('hashchange', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.nav-item').forEach((item) => {
+        item.addEventListener('mouseleave', () => {
+            item.classList.remove('nav-force-closed');
+        });
+    });
+    document.querySelectorAll('.nav-dropdown a').forEach((link) => {
+        link.addEventListener('click', () => {
+            window.closeNavDropdowns();
+        });
+    });
+
     const btn = document.getElementById('mobile-menu-btn');
     const menu = document.getElementById('mobile-menu');
     const icon = document.getElementById('hamburger-icon');

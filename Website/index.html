@@ -82,49 +82,48 @@
             padding-right: clamp(14px, 2.4vw, 42px);
         }
 
-        /* ===== TOP ROYAL-BLUE EXECUTIVE CARD DROPDOWNS ===== */
+        /* ===== TOP ROYAL-BLUE EXECUTIVE COMPACT DROPDOWNS ===== */
         .nav-item { position: relative; height: 100%; display: flex; align-items: center; }
         .nav-dropdown {
             position: absolute;
-            top: calc(100% + 0.35rem);
+            top: calc(100% + 0.3rem);
             left: 0;
-            min-width: 21.5rem;
+            min-width: 14.75rem;
             background: #FFFFFF;
-            border-radius: 1.15rem;
-            box-shadow: 0 24px 54px -12px rgba(12, 46, 122, 0.24), 0 6px 18px -4px rgba(15, 23, 42, 0.08);
+            border-radius: 0.85rem;
+            box-shadow: 0 16px 34px -10px rgba(12, 46, 122, 0.20), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
             border: 1px solid #DBEAFE;
-            padding: 0.6rem;
+            padding: 0.35rem;
             z-index: 999;
             opacity: 0;
             visibility: hidden;
-            transform: translateY(-8px) scale(0.98);
+            transform: translateY(-6px) scale(0.98);
             transform-origin: top left;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
             pointer-events: none;
         }
         .nav-dropdown::before {
             content: '';
             position: absolute;
-            top: -0.35rem;
-            left: 1.85rem;
-            width: 0.7rem;
-            height: 0.7rem;
+            top: -0.32rem;
+            left: 1.5rem;
+            width: 0.62rem;
+            height: 0.62rem;
             background: #FFFFFF;
             border-left: 1px solid #DBEAFE;
             border-top: 1px solid #DBEAFE;
             transform: rotate(45deg);
         }
-        /* Invisible bridge so hover stays active over the 0.35rem gap */
+        /* Invisible bridge so hover stays active over the 0.3rem gap */
         .nav-dropdown::after {
             content: '';
             position: absolute;
-            top: -0.65rem;
+            top: -0.55rem;
             left: 0;
             right: 0;
-            height: 0.7rem;
+            height: 0.6rem;
         }
-        .nav-item:hover .nav-dropdown,
-        .nav-item:focus-within .nav-dropdown {
+        .nav-item:hover:not(.nav-force-closed) .nav-dropdown {
             opacity: 1;
             visibility: visible;
             transform: translateY(0) scale(1);
@@ -134,70 +133,79 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0.42rem 0.7rem;
-            margin-bottom: 0.35rem;
-            border-radius: 0.65rem;
-            background: linear-gradient(90deg, #EFF6FF 0%, #F8FAFC 100%);
-            border: 1px solid #E0E7FF;
-            font-size: 0.64rem;
+            padding: 0.22rem 0.5rem 0.28rem;
+            margin-bottom: 0.18rem;
+            border-bottom: 1px solid #EEF2FF;
+            font-size: 0.58rem;
             font-weight: 900;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: #0C2E7A;
+            color: #64748B;
         }
         .nav-dropdown a {
             display: flex;
             align-items: center;
-            gap: 0.72rem;
-            padding: 0.5rem 0.65rem;
-            border-radius: 0.78rem;
-            font-size: 0.82rem;
+            gap: 0.55rem;
+            padding: 0.38rem 0.55rem;
+            border-radius: 0.62rem;
+            font-size: 0.78rem;
             font-weight: 700;
             color: #1E293B;
             text-decoration: none;
             border: 1px solid transparent;
-            transition: all 0.16s ease;
+            outline: none;
+            transition: all 0.14s ease;
+        }
+        .nav-dropdown a:focus,
+        .nav-dropdown a:focus-visible {
+            outline: none;
+            border-color: #BFDBFE;
+            background: #EFF6FF;
         }
         .nav-dropdown a .dd-icon {
-            width: 2.15rem;
-            height: 2.15rem;
-            border-radius: 0.68rem;
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 0.52rem;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.88rem;
+            font-size: 0.76rem;
             flex-shrink: 0;
-            transition: transform 0.16s ease;
+            transition: transform 0.14s ease;
         }
         .nav-dropdown a .dd-text {
             flex: 1;
             min-width: 0;
-            line-height: 1.2;
+            line-height: 1.15;
         }
         .nav-dropdown a .dd-title {
             display: block;
-            font-size: 0.8rem;
+            font-size: 0.76rem;
             font-weight: 800;
             color: #0F172A;
+            white-space: nowrap;
         }
         .nav-dropdown a .dd-sub {
             display: block;
-            font-size: 0.66rem;
-            font-weight: 600;
+            font-size: 0.62rem;
+            font-weight: 500;
             color: #64748B;
-            margin-top: 0.1rem;
+            margin-top: 0.05rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .nav-dropdown a .dd-arrow {
-            font-size: 0.65rem;
+            font-size: 0.6rem;
             color: #94A3B8;
             opacity: 0;
-            transform: translateX(-4px);
-            transition: all 0.16s ease;
+            transform: translateX(-3px);
+            transition: all 0.14s ease;
         }
         .nav-dropdown a:hover {
             background: #EFF6FF;
             border-color: #BFDBFE;
-            transform: translateX(3px);
+            transform: translateX(2px);
         }
         .nav-dropdown a:hover .dd-icon {
             transform: scale(1.08);
@@ -400,30 +408,30 @@
 
         <!-- ROW 1: WHITE SCHOOL IDENTITY & UTILITY BAR -->
         <div class="bg-white border-b border-slate-100">
-            <div class="screen-fit py-1.5 sm:py-2 flex items-center justify-between gap-3">
+            <div class="screen-fit py-1 sm:py-1.5 flex items-center justify-between gap-2.5">
 
                 <!-- Left: School Emblem + Stacked 3-Line School Identity -->
-                <a href="#/home" onclick="navigateTo('/home'); return false;" class="flex items-center gap-2.5 sm:gap-3.5 shrink-0 group">
+                <a href="#/home" onclick="navigateTo('/home'); return false;" class="flex items-center gap-2 sm:gap-2.5 shrink-0 group">
                     <img src="./logo_.png" alt="Sri Venkateswara JY School Logo"
-                         class="w-11 h-11 sm:w-[3.75rem] sm:h-[3.75rem] object-contain shrink-0 transition-transform group-hover:scale-105">
+                         class="w-10 h-10 sm:w-[3.05rem] sm:h-[3.05rem] object-contain shrink-0 transition-transform group-hover:scale-105">
                     <div class="leading-none">
-                        <span class="block text-[10px] sm:text-[0.8rem] font-extrabold text-[#0F2A6B] tracking-[0.06em] uppercase font-display">
+                        <span class="block text-[9px] sm:text-[0.68rem] font-extrabold text-[#0F2A6B] tracking-[0.06em] uppercase font-display">
                             SRI VENKATESWARA
                         </span>
-                        <span class="block text-[19px] sm:text-[1.68rem] font-black text-[#C81E1E] tracking-tight leading-[1.02] uppercase font-display">
+                        <span class="block text-[16.5px] sm:text-[1.35rem] font-black text-[#C81E1E] tracking-tight leading-[1.03] uppercase font-display">
                             JY SCHOOL
                         </span>
-                        <span class="block text-[10px] sm:text-[0.78rem] font-extrabold text-[#0F2A6B] tracking-[0.08em] uppercase font-display mt-0.5">
+                        <span class="block text-[9px] sm:text-[0.66rem] font-extrabold text-[#0F2A6B] tracking-[0.08em] uppercase font-display mt-0.5">
                             NARASANNAPETA
                         </span>
                     </div>
                 </a>
 
                 <!-- Center-Left: Gold Laurel Wreath Est. 2010 Badge -->
-                <div class="hidden lg:flex items-center gap-5 xl:gap-8">
-                    <div class="h-11 w-px bg-slate-200"></div>
+                <div class="hidden lg:flex items-center gap-4 xl:gap-7">
+                    <div class="h-8 w-px bg-slate-200"></div>
 
-                    <div class="relative flex items-center justify-center w-[7.8rem] h-[3.4rem] select-none" title="Established 2010">
+                    <div class="relative flex items-center justify-center w-[6.5rem] h-[2.75rem] select-none" title="Established 2010">
                         <svg viewBox="0 0 130 62" class="w-full h-full" aria-hidden="true">
                             <defs>
                                 <linearGradient id="goldLaurelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -456,61 +464,61 @@
                         </svg>
                     </div>
 
-                    <div class="h-11 w-px bg-slate-200"></div>
+                    <div class="h-8 w-px bg-slate-200"></div>
 
                     <!-- Center-Right: IIT-JEE / NEET Foundation Badge -->
                     <div class="text-center leading-tight px-1">
-                        <div class="text-[#0F2A6B] text-[1.2rem] leading-none mb-0.5">
+                        <div class="text-[#0F2A6B] text-[1rem] leading-none mb-0.5">
                             <i class="fa-solid fa-graduation-cap"></i>
                         </div>
-                        <div class="text-[0.82rem] font-extrabold text-[#0F2A6B] tracking-tight font-display">
+                        <div class="text-[0.74rem] font-extrabold text-[#0F2A6B] tracking-tight font-display">
                             IIT-JEE / NEET
                         </div>
-                        <div class="text-[0.72rem] font-bold text-[#1E3A8A]">
+                        <div class="text-[0.64rem] font-bold text-[#1E3A8A]">
                             Foundation – Olympiads
                         </div>
                     </div>
 
-                    <div class="h-11 w-px bg-slate-200 hidden xl:block"></div>
+                    <div class="h-8 w-px bg-slate-200 hidden xl:block"></div>
                 </div>
 
                 <!-- Right: Social Icons + Apply Now Golden Pill + Mobile Hamburger -->
-                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
                     <!-- Social Media Icons (Desktop / Tablet) -->
-                    <div class="hidden md:flex items-center gap-2">
+                    <div class="hidden md:flex items-center gap-1.5">
                         <a id="social-youtube-header" href="#hero-page-3" aria-label="YouTube"
-                           class="w-[2.25rem] h-[1.75rem] rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
-                            <i class="fa-brands fa-youtube text-[0.9rem]"></i>
+                           class="w-[1.95rem] h-[1.5rem] rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                            <i class="fa-brands fa-youtube text-[0.78rem]"></i>
                         </a>
                         <a id="social-facebook-header" href="#hero-page-3" aria-label="Facebook"
-                           class="w-8 h-8 rounded-full bg-[#1877F2] hover:bg-[#145DBB] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
-                            <i class="fa-brands fa-facebook-f text-[0.9rem]"></i>
+                           class="w-7 h-7 rounded-full bg-[#1877F2] hover:bg-[#145DBB] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                            <i class="fa-brands fa-facebook-f text-[0.78rem]"></i>
                         </a>
                         <a id="social-instagram-header" href="#hero-page-3" aria-label="Instagram"
-                           class="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
-                            <i class="fa-brands fa-instagram text-[0.95rem]"></i>
+                           class="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                            <i class="fa-brands fa-instagram text-[0.82rem]"></i>
                         </a>
                     </div>
 
                     <!-- Apply Now Golden Yellow Pill Button -->
                     <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
-                       class="inline-flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] hover:from-[#FACC15] hover:to-[#EAB308] text-[#0F172A] text-xs sm:text-[0.9rem] font-extrabold shadow-sm border border-[#EAB308]/60 transition hover:-translate-y-0.5">
-                        <i class="fa-regular fa-pen-to-square text-sm sm:text-base"></i>
+                       class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-[0.42rem] rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] hover:from-[#FACC15] hover:to-[#EAB308] text-[#0F172A] text-[11px] sm:text-[0.8rem] font-extrabold shadow-sm border border-[#EAB308]/60 transition hover:-translate-y-0.5">
+                        <i class="fa-regular fa-pen-to-square text-xs sm:text-sm"></i>
                         <span>Apply Now</span>
                     </a>
 
                     <!-- ERP Login Pill Button (Staff / Parent Portal) -->
                     <a href="http://66.116.252.191:19999/login"
-                       class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full bg-gradient-to-b from-[#0E368B] to-[#082463] hover:from-[#1D4ED8] hover:to-[#0C2E7A] text-white text-xs sm:text-[0.88rem] font-extrabold shadow-sm border border-[#0C2E7A] transition hover:-translate-y-0.5"
+                       class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-[0.42rem] rounded-full bg-gradient-to-b from-[#0E368B] to-[#082463] hover:from-[#1D4ED8] hover:to-[#0C2E7A] text-white text-[11px] sm:text-[0.78rem] font-extrabold shadow-sm border border-[#0C2E7A] transition hover:-translate-y-0.5"
                        title="School ERP Login for Parents, Students &amp; Staff">
-                        <i class="fa-solid fa-right-to-bracket text-xs sm:text-sm text-[#FACC15]"></i>
+                        <i class="fa-solid fa-right-to-bracket text-[11px] sm:text-xs text-[#FACC15]"></i>
                         <span>Login</span>
                     </a>
 
                     <!-- Mobile Menu Toggle -->
                     <button id="mobile-menu-btn" type="button" aria-label="Toggle Menu"
-                            class="lg:hidden w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 text-[#0C2E7A] flex items-center justify-center hover:bg-blue-50 transition">
-                        <i id="hamburger-icon" class="fa-solid fa-bars text-base"></i>
+                            class="lg:hidden w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 text-[#0C2E7A] flex items-center justify-center hover:bg-blue-50 transition">
+                        <i id="hamburger-icon" class="fa-solid fa-bars text-sm"></i>
                     </button>
                 </div>
             </div>
@@ -518,7 +526,7 @@
 
         <!-- ROW 2: ROYAL BLUE PRIMARY NAVIGATION BAR (Exact 8-Item Bar with Active Yellow Home Pill) -->
         <nav class="hidden lg:block bg-gradient-to-b from-[#0E368B] to-[#082463] border-t border-[#1D4ED8]/30">
-            <div class="screen-fit h-[2.95rem] flex items-center justify-between gap-1 text-[0.84rem] font-bold">
+            <div class="screen-fit h-[2.5rem] flex items-center justify-between gap-1 text-[0.78rem] font-bold">
 
                 <!-- 1. Home (Golden Yellow Pill when Active on /home) -->
                 <div class="nav-item">
