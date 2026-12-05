@@ -7,9 +7,116 @@ const db = prisma as any;
 
 let talentTablesEnsured = false;
 
+const DEFAULT_CLASS_OPTIONS = [
+  'Class 3',
+  'Class 4',
+  'Class 5',
+  'Class 6',
+  'Class 7',
+  'Class 8',
+  'Class 9',
+  'Class 10',
+];
+
+export interface DynamicCustomFieldDef {
+  key: string;
+  label: string;
+  type: 'TEXT' | 'NUMBER' | 'SELECT' | 'TEXTAREA';
+  required?: boolean;
+  placeholder?: string;
+  options?: string[];
+}
+
+export interface DynamicFormConfig {
+  showMedium?: boolean;
+  showDob?: boolean;
+  showVillage?: boolean;
+  showSchoolName?: boolean;
+  showGender?: boolean;
+  showMotherName?: boolean;
+  showPhotoUpload?: boolean;
+  showHallTicketDownload?: boolean;
+  enableMarksAndRanks?: boolean;
+  defaultSchoolName?: string;
+  customFields?: DynamicCustomFieldDef[];
+}
+
+const DEFAULT_FORM_CONFIG: DynamicFormConfig = {
+  showMedium: true,
+  showDob: true,
+  showVillage: true,
+  showSchoolName: true,
+  showGender: false,
+  showMotherName: false,
+  showPhotoUpload: false,
+  showHallTicketDownload: true,
+  enableMarksAndRanks: true,
+  defaultSchoolName: 'Sri Venkateswara JY School',
+  customFields: [],
+};
+
+function safeJsonParse<T>(raw: any, fallback: T): T {
+  if (raw === null || raw === undefined || raw === '') return fallback;
+  if (typeof raw !== 'string') return raw as T;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function slugifyTitle(input: string): string {
+  const cleaned = String(input || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || `event-${Date.now()}`;
+}
+
+function normalizeLegacySlug(rawSlug: string): string {
+  const s = String(rawSlug || '')
+    .toLowerCase()
+    .trim()
+    .replace(/^\/+|\/+$/g, '')
+    .replace(/^events\//, '')
+    .replace(/^register\//, '');
+  if (
+    s === 'exam-registration' ||
+    s === 'srinivasaramanujantalenttest' ||
+    s === 'talent-test'
+  ) {
+    return 'srinivasa-ramanujan-talent-test';
+  }
+  return s;
+}
+
+async function ensureUniqueSlug(desired: string, excludeId?: string): Promise<string> {
+  const base = slugifyTitle(desired);
+  let candidate = base;
+  let counter = 2;
+
+  while (true) {
+    const rows: any[] = excludeId
+      ? await prisma.$queryRawUnsafe(
+          `SELECT "id" FROM "TalentTestEvent" WHERE "slug" = $1 AND "id" <> $2 LIMIT 1;`,
+          candidate,
+          excludeId
+        )
+      : await prisma.$queryRawUnsafe(
+          `SELECT "id" FROM "TalentTestEvent" WHERE "slug" = $1 LIMIT 1;`,
+          candidate
+        );
+    if (!rows || rows.length === 0) return candidate;
+    candidate = `${base}-${counter}`;
+    counter++;
+  }
+}
+
 export async function ensureTalentTestTables(): Promise<void> {
   if (talentTablesEnsured) return;
   try {
+    // 1. Legacy single-row config table (kept intact for zero-downtime compatibility)
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "TalentTestConfig" (
         "id" TEXT NOT NULL PRIMARY KEY DEFAULT '1',
@@ -34,12 +141,62 @@ export async function ensureTalentTestTables(): Promise<void> {
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
     `);
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TalentTestConfig" ADD COLUMN IF NOT EXISTS "publicWebsiteUrl" TEXT DEFAULT 'https://jyschool.vercel.app';`
+    );
 
-    await prisma.$executeRawUnsafe(`ALTER TABLE "TalentTestConfig" ADD COLUMN IF NOT EXISTS "publicWebsiteUrl" TEXT DEFAULT 'https://jyschool.vercel.app';`);
+    // 2. Multi-Event Dynamic Studio table
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "TalentTestEvent" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "slug" TEXT NOT NULL UNIQUE,
+        "eventType" TEXT NOT NULL DEFAULT 'TALENT_TEST',
+        "title" TEXT NOT NULL DEFAULT 'Srinivasa Ramanujan Mathematics Talent Test',
+        "subtitle" TEXT NOT NULL DEFAULT 'Annual Mathematics Scholarship & Merit Talent Hunt',
+        "badgeText" TEXT NOT NULL DEFAULT 'CLASS 3 TO CLASS 10',
+        "academicYear" TEXT NOT NULL DEFAULT '2026-2027',
+        "examDate" TEXT NOT NULL DEFAULT '22 Dec 2026',
+        "examTime" TEXT NOT NULL DEFAULT '10:00 AM - 12:00 PM',
+        "reportingTime" TEXT NOT NULL DEFAULT '09:30 AM',
+        "lastRegistrationDate" TEXT DEFAULT '',
+        "venue" TEXT NOT NULL DEFAULT 'Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta',
+        "eligibleClasses" TEXT NOT NULL DEFAULT 'Class 3 to Class 10',
+        "classOptionsJson" TEXT NOT NULL DEFAULT '["Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10"]',
+        "isFreeEvent" BOOLEAN NOT NULL DEFAULT false,
+        "registrationFee" INTEGER NOT NULL DEFAULT 50,
+        "upiId" TEXT NOT NULL DEFAULT '',
+        "qrCodeUrl" TEXT,
+        "posterUrl" TEXT,
+        "heroImageUrl" TEXT DEFAULT 'ramanujan-tribute.svg',
+        "heroImageCaption" TEXT DEFAULT '1887 - 1920',
+        "themeAccent" TEXT NOT NULL DEFAULT 'royal-indigo',
+        "passTitle" TEXT NOT NULL DEFAULT 'HALL TICKET',
+        "hallTicketPrefix" TEXT NOT NULL DEFAULT 'SRMT-2026-',
+        "instructions" TEXT NOT NULL DEFAULT 'Bring your printed Hall Ticket and valid School ID Card. Carry two black/blue ballpoint pens. Reach the examination centre 30 minutes before exam time.',
+        "prizesInfo" TEXT NOT NULL DEFAULT 'Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.',
+        "contactPhone" TEXT NOT NULL DEFAULT '',
+        "publicWebsiteUrl" TEXT DEFAULT 'https://jyschool.vercel.app',
+        "formConfigJson" TEXT NOT NULL DEFAULT '{"showMedium":true,"showDob":true,"showVillage":true,"showSchoolName":true,"showGender":false,"showMotherName":false,"showPhotoUpload":false,"showHallTicketDownload":true,"enableMarksAndRanks":true,"defaultSchoolName":"Sri Venkateswara JY School","customFields":[]}',
+        "maxRegistrations" INTEGER NOT NULL DEFAULT 0,
+        "isRegistrationOpen" BOOLEAN NOT NULL DEFAULT true,
+        "isPublishedToWebsite" BOOLEAN NOT NULL DEFAULT true,
+        "status" TEXT NOT NULL DEFAULT 'OPEN',
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestEvent_slug_idx" ON "TalentTestEvent"("slug");`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestEvent_status_idx" ON "TalentTestEvent"("status", "isPublishedToWebsite");`
+    );
 
+    // 3. Registrations table + Multi-event columns (Zero Data Loss)
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "TalentTestRegistration" (
         "id" TEXT NOT NULL PRIMARY KEY,
+        "eventId" TEXT NOT NULL DEFAULT '1',
         "registrationNo" TEXT NOT NULL UNIQUE,
         "hallTicketNo" TEXT NOT NULL UNIQUE,
         "studentName" TEXT NOT NULL,
@@ -54,6 +211,7 @@ export async function ensureTalentTestTables(): Promise<void> {
         "dob" TEXT,
         "gender" TEXT DEFAULT 'MALE',
         "photoUrl" TEXT,
+        "customFieldsJson" TEXT,
         "feeAmount" INTEGER NOT NULL DEFAULT 50,
         "paymentMethod" TEXT NOT NULL DEFAULT 'UPI',
         "utrNumber" TEXT,
@@ -71,14 +229,87 @@ export async function ensureTalentTestTables(): Promise<void> {
       );
     `);
 
-    await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "TalentTestRegistration_phone_idx" ON "TalentTestRegistration"("phone");`);
-    await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "TalentTestRegistration_class_idx" ON "TalentTestRegistration"("classStudying");`);
-    await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "TalentTestRegistration_payStatus_idx" ON "TalentTestRegistration"("paymentStatus");`);
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "eventId" TEXT NOT NULL DEFAULT '1';`
+    );
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "customFieldsJson" TEXT;`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_phone_idx" ON "TalentTestRegistration"("phone");`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_class_idx" ON "TalentTestRegistration"("classStudying");`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_payStatus_idx" ON "TalentTestRegistration"("paymentStatus");`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_eventId_idx" ON "TalentTestRegistration"("eventId");`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_event_class_idx" ON "TalentTestRegistration"("eventId", "classStudying");`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_event_phone_idx" ON "TalentTestRegistration"("eventId", "phone");`
+    );
 
-    // Seed default config row if missing
+    // 4. Seed legacy config row if missing
     await prisma.$executeRawUnsafe(`
       INSERT INTO "TalentTestConfig" ("id") VALUES ('1') ON CONFLICT ("id") DO NOTHING;
     `);
+
+    // 5. Auto-migrate existing id='1' config into TalentTestEvent on first run
+    const existingDefaultEvent: any[] = await prisma.$queryRawUnsafe(
+      `SELECT "id" FROM "TalentTestEvent" WHERE "id" = '1' LIMIT 1;`
+    );
+    if (!existingDefaultEvent || existingDefaultEvent.length === 0) {
+      const legacyCfgRows: any[] = await prisma.$queryRawUnsafe(
+        `SELECT * FROM "TalentTestConfig" WHERE "id" = '1' LIMIT 1;`
+      );
+      const legacyCfg = legacyCfgRows?.[0] || {};
+      const fee = Number(legacyCfg.registrationFee ?? 50);
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO "TalentTestEvent" (
+          "id", "slug", "eventType", "title", "subtitle", "badgeText",
+          "academicYear", "examDate", "examTime", "reportingTime", "venue",
+          "eligibleClasses", "isFreeEvent", "registrationFee", "upiId", "qrCodeUrl",
+          "posterUrl", "heroImageUrl", "heroImageCaption", "themeAccent",
+          "passTitle", "hallTicketPrefix", "instructions", "prizesInfo",
+          "contactPhone", "publicWebsiteUrl", "isRegistrationOpen",
+          "isPublishedToWebsite", "status", "createdAt", "updatedAt"
+        ) VALUES (
+          '1', 'srinivasa-ramanujan-talent-test', 'TALENT_TEST', $1, $2, $3,
+          $4, $5, $6, $7, $8,
+          $9, $10, $11, $12, $13,
+          $14, 'ramanujan-tribute.svg', '1887 - 1920', 'royal-indigo',
+          'HALL TICKET', $15, $16, $17,
+          $18, $19, $20,
+          true, $21, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        ) ON CONFLICT ("id") DO NOTHING;`,
+        legacyCfg.title || 'Srinivasa Ramanujan Mathematics Talent Test',
+        legacyCfg.subtitle || 'Annual Mathematics Scholarship & Merit Talent Hunt',
+        (legacyCfg.eligibleClasses || 'CLASS 3 TO CLASS 10').toUpperCase(),
+        legacyCfg.academicYear || '2026-2027',
+        legacyCfg.examDate || '22 Dec 2026',
+        legacyCfg.examTime || '10:00 AM - 12:00 PM',
+        legacyCfg.reportingTime || '09:30 AM',
+        legacyCfg.venue || 'Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta',
+        legacyCfg.eligibleClasses || 'Class 3 to Class 10',
+        fee <= 0,
+        fee,
+        legacyCfg.upiId || '',
+        legacyCfg.qrCodeUrl || null,
+        legacyCfg.posterUrl || null,
+        legacyCfg.hallTicketPrefix || 'SRMT-2026-',
+        legacyCfg.instructions || 'Bring your printed Hall Ticket and valid School ID Card. Carry two black/blue ballpoint pens. Reach the examination centre 30 minutes before exam time.',
+        legacyCfg.prizesInfo || 'Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.',
+        legacyCfg.contactPhone || '',
+        legacyCfg.publicWebsiteUrl || 'https://jyschool.vercel.app',
+        legacyCfg.isRegistrationOpen !== false,
+        legacyCfg.isRegistrationOpen === false ? 'CLOSED' : 'OPEN'
+      );
+    }
 
     talentTablesEnsured = true;
   } catch (err: any) {
@@ -106,11 +337,82 @@ async function getSchoolBrandingAndUpi() {
   return { schoolName, schoolAddress, schoolPhone, schoolLogo, upiId, qrCodeUrl };
 }
 
-async function generateUniqueRegistrationNumber(prefix: string): Promise<string> {
+function hydrateEvent(row: any, school?: any) {
+  if (!row) return null;
+  const classOptions = safeJsonParse<string[]>(row.classOptionsJson, DEFAULT_CLASS_OPTIONS);
+  const parsedForm = safeJsonParse<DynamicFormConfig>(row.formConfigJson, {});
+  const formConfig: DynamicFormConfig = {
+    ...DEFAULT_FORM_CONFIG,
+    ...parsedForm,
+    customFields: Array.isArray(parsedForm.customFields) ? parsedForm.customFields : [],
+  };
+
+  const slug = String(row.slug || 'srinivasa-ramanujan-talent-test');
+  const baseWebsite = String(row.publicWebsiteUrl || 'https://jyschool.vercel.app').replace(/\/+$/, '');
+  const publicRoute =
+    slug === 'srinivasa-ramanujan-talent-test'
+      ? '/srinivasa-ramanujan-talent-test'
+      : `/events/${slug}`;
+  const fullPublicUrl = `${baseWebsite}/#${publicRoute}`;
+  const effectiveUpiId = String(row.upiId || '').trim() || school?.upiId || 'jyschool@upi';
+  const effectiveQrUrl = String(row.qrCodeUrl || '').trim() || school?.qrCodeUrl || '';
+
+  return {
+    ...row,
+    isFreeEvent: Boolean(row.isFreeEvent) || Number(row.registrationFee ?? 0) <= 0,
+    registrationFee: Number(row.registrationFee ?? 0),
+    maxRegistrations: Number(row.maxRegistrations ?? 0),
+    isRegistrationOpen: row.isRegistrationOpen !== false,
+    isPublishedToWebsite: row.isPublishedToWebsite !== false,
+    classOptions: Array.isArray(classOptions) && classOptions.length > 0 ? classOptions : DEFAULT_CLASS_OPTIONS,
+    formConfig,
+    publicRoute,
+    fullPublicUrl,
+    effectiveUpiId,
+    effectiveQrUrl,
+  };
+}
+
+function hydrateRegistration(row: any) {
+  if (!row) return null;
+  const customFields = safeJsonParse<Record<string, any>>(row.customFieldsJson, {});
+  return {
+    ...row,
+    eventId: row.eventId || '1',
+    customFields,
+  };
+}
+
+async function findEventBySlugOrId(slugOrId?: string | null): Promise<any | null> {
+  const raw = String(slugOrId || '').trim();
+  if (raw) {
+    const normalizedSlug = normalizeLegacySlug(raw);
+    const rows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "TalentTestEvent" WHERE "id" = $1 OR "slug" = $2 OR "slug" = $1 LIMIT 1;`,
+      raw,
+      normalizedSlug
+    );
+    if (rows && rows.length > 0) return rows[0];
+  }
+
+  // Default fallback: id='1', else latest open published event, else latest event
+  const defRows: any[] = await prisma.$queryRawUnsafe(
+    `SELECT * FROM "TalentTestEvent" WHERE "id" = '1' LIMIT 1;`
+  );
+  if (defRows && defRows.length > 0) return defRows[0];
+
+  const anyRows: any[] = await prisma.$queryRawUnsafe(
+    `SELECT * FROM "TalentTestEvent" ORDER BY "createdAt" DESC LIMIT 1;`
+  );
+  return anyRows?.[0] || null;
+}
+
+async function generateUniqueRegistrationNumber(eventId: string, prefix: string): Promise<string> {
   const cleanPrefix = (prefix || 'SRMT-2026-').trim();
-  const existingRows: any[] = await db.talentTestRegistration.findMany({
-    select: { registrationNo: true },
-  });
+  const existingRows: any[] = await prisma.$queryRawUnsafe(
+    `SELECT "registrationNo" FROM "TalentTestRegistration" WHERE "eventId" = $1;`,
+    eventId
+  );
 
   let maxNum = 0;
   for (const row of existingRows) {
@@ -125,53 +427,125 @@ async function generateUniqueRegistrationNumber(prefix: string): Promise<string>
   let nextNum = maxNum + 1;
   while (true) {
     const candidate = `${cleanPrefix}${String(nextNum).padStart(4, '0')}`;
-    const collision = await db.talentTestRegistration.findFirst({
-      where: {
-        OR: [{ registrationNo: candidate }, { hallTicketNo: candidate }],
-      },
-      select: { id: true },
-    });
-    if (!collision) return candidate;
+    const collision: any[] = await prisma.$queryRawUnsafe(
+      `SELECT "id" FROM "TalentTestRegistration" WHERE "registrationNo" = $1 OR "hallTicketNo" = $1 LIMIT 1;`,
+      candidate
+    );
+    if (!collision || collision.length === 0) return candidate;
     nextNum++;
   }
 }
 
-// 1. PUBLIC: Get Exam Config, School Info & Fallback UPI QR
-export const getPublicTalentTestInfo = async (_req: Request, res: Response): Promise<void> => {
+async function getEventRegistrationCount(eventId: string): Promise<number> {
+  const rows: any[] = await prisma.$queryRawUnsafe(
+    `SELECT COUNT(*)::int AS cnt FROM "TalentTestRegistration" WHERE "eventId" = $1;`,
+    eventId
+  );
+  return Number(rows?.[0]?.cnt ?? 0);
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// PUBLIC ENDPOINTS (Zero Auth Required — Dynamic Event Engine)
+// ═════════════════════════════════════════════════════════════════════════════
+
+// 1A. PUBLIC: List all active/published Events & Talent Tests for Website Menu / Hub
+export const getPublicEventsList = async (_req: Request, res: Response): Promise<void> => {
   try {
     await ensureTalentTestTables();
-    const config = await db.talentTestConfig.findUnique({ where: { id: '1' } });
     const school = await getSchoolBrandingAndUpi();
+    const rows: any[] = await prisma.$queryRawUnsafe(`
+      SELECT e.*,
+        (SELECT COUNT(*)::int FROM "TalentTestRegistration" r WHERE r."eventId" = e."id") AS "registrationCount"
+      FROM "TalentTestEvent" e
+      WHERE e."isPublishedToWebsite" = true AND e."status" IN ('OPEN', 'CLOSED')
+      ORDER BY (CASE WHEN e."isRegistrationOpen" = true THEN 0 ELSE 1 END), e."createdAt" DESC;
+    `);
 
-    const effectiveUpiId = (config?.upiId || '').trim() || school.upiId || 'jyschool@upi';
-    const effectiveQrUrl = (config?.qrCodeUrl || '').trim() || school.qrCodeUrl || '';
+    const events = rows.map((row) => hydrateEvent(row, school));
+    res.json({
+      success: true,
+      data: {
+        events,
+        school,
+      },
+    });
+  } catch (err: any) {
+    console.error('getPublicEventsList error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load public events' });
+  }
+};
+
+// 1B. PUBLIC: Get Event Config by Slug/ID (supports /public/info & /public/event/:slug)
+export const getPublicTalentTestInfo = async (req: Request, res: Response): Promise<void> => {
+  try {
+    await ensureTalentTestTables();
+    const slugOrId =
+      (req.params.slug as string) ||
+      (req.query.slug as string) ||
+      (req.query.eventId as string) ||
+      '';
+
+    const rawEvent = await findEventBySlugOrId(slugOrId);
+    if (!rawEvent) {
+      res.status(404).json({ success: false, message: 'Requested registration event not found.' });
+      return;
+    }
+
+    const school = await getSchoolBrandingAndUpi();
+    const registrationCount = await getEventRegistrationCount(rawEvent.id);
+    const hydrated = hydrateEvent({ ...rawEvent, registrationCount }, school);
 
     res.json({
       success: true,
       data: {
-        config: {
-          ...config,
-          effectiveUpiId,
-          effectiveQrUrl,
-        },
+        config: hydrated,
+        event: hydrated,
         school,
       },
     });
   } catch (err: any) {
     console.error('getPublicTalentTestInfo error:', err);
-    res.status(500).json({ success: false, message: 'Failed to load Talent Test details' });
+    res.status(500).json({ success: false, message: 'Failed to load event details' });
   }
 };
 
-// 2. PUBLIC: Submit Registration (with UPI Screenshot Upload & Auto Unique Hall Ticket No)
+// 2. PUBLIC: Submit Registration for Specific Event (or default '1')
 export const registerPublicTalentTest = async (req: Request, res: Response): Promise<void> => {
   try {
     await ensureTalentTestTables();
-    const config = await db.talentTestConfig.findUnique({ where: { id: '1' } });
+    const slugOrId =
+      (req.params.slug as string) ||
+      (req.body.slug as string) ||
+      (req.body.eventId as string) ||
+      (req.query.slug as string) ||
+      '1';
 
-    if (config && config.isRegistrationOpen === false) {
-      res.status(400).json({ success: false, message: 'Registrations for this Talent Test are currently closed.' });
+    const rawEvent = await findEventBySlugOrId(slugOrId);
+    if (!rawEvent) {
+      res.status(404).json({ success: false, message: 'Event not found.' });
       return;
+    }
+
+    const school = await getSchoolBrandingAndUpi();
+    const config = hydrateEvent(rawEvent, school)!;
+
+    if (config.isRegistrationOpen === false || config.status === 'CLOSED' || config.status === 'ARCHIVED') {
+      res.status(400).json({
+        success: false,
+        message: `Registrations for "${config.title}" are currently closed.`,
+      });
+      return;
+    }
+
+    if (config.maxRegistrations > 0) {
+      const currentCount = await getEventRegistrationCount(config.id);
+      if (currentCount >= config.maxRegistrations) {
+        res.status(400).json({
+          success: false,
+          message: `Maximum seat limit (${config.maxRegistrations}) reached for "${config.title}".`,
+        });
+        return;
+      }
     }
 
     const {
@@ -190,18 +564,23 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
       paymentMethod,
       utrNumber,
       paymentScreenshotUrl,
+      customFields,
     } = req.body;
 
     const cleanName = String(studentName || '').trim();
     const cleanFather = String(fatherName || '').trim();
     const cleanPhone = String(phone || '').replace(/\s+/g, '').trim();
-    const cleanSchool = String(schoolName || '').trim();
+    const cleanSchool =
+      String(schoolName || '').trim() ||
+      (config.formConfig?.showSchoolName === false
+        ? config.formConfig?.defaultSchoolName || school.schoolName
+        : '');
     const cleanClass = String(classStudying || '').trim();
 
-    if (!cleanName || !cleanFather || !cleanPhone || !cleanSchool || !cleanClass) {
+    if (!cleanName || !cleanFather || !cleanPhone || !cleanClass || (!cleanSchool && config.formConfig?.showSchoolName !== false)) {
       res.status(400).json({
         success: false,
-        message: 'Student Name, Father Name, Mobile Number, School Name, and Class are required.',
+        message: 'Student Name, Father Name, Mobile Number, School Name, and Class/Category are required.',
       });
       return;
     }
@@ -211,7 +590,20 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
       return;
     }
 
-    const feeAmount = Number(config?.registrationFee ?? 50);
+    // Validate required custom fields if configured
+    const safeCustomFields: Record<string, any> =
+      customFields && typeof customFields === 'object' ? { ...customFields } : {};
+    for (const def of config.formConfig?.customFields || []) {
+      if (def.required && !String(safeCustomFields[def.key] ?? '').trim()) {
+        res.status(400).json({
+          success: false,
+          message: `"${def.label}" is required for this registration.`,
+        });
+        return;
+      }
+    }
+
+    const feeAmount = config.isFreeEvent ? 0 : Number(config.registrationFee ?? 0);
     const chosenMethod = feeAmount <= 0 ? 'FREE' : String(paymentMethod || 'UPI').toUpperCase();
 
     if (feeAmount > 0 && chosenMethod === 'UPI' && !String(paymentScreenshotUrl || '').trim()) {
@@ -222,60 +614,83 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
       return;
     }
 
-    // Prevent accidental duplicate submission for same student + phone + class
-    const existing = await db.talentTestRegistration.findFirst({
-      where: {
-        phone: cleanPhone,
-        studentName: { equals: cleanName, mode: 'insensitive' },
-        classStudying: cleanClass,
-      },
-    });
+    // Deduplicate strictly inside this eventId
+    const existingRows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "TalentTestRegistration"
+       WHERE "eventId" = $1 AND "phone" = $2 AND LOWER("studentName") = LOWER($3) AND "classStudying" = $4
+       LIMIT 1;`,
+      config.id,
+      cleanPhone,
+      cleanName,
+      cleanClass
+    );
 
-    if (existing) {
-      const school = await getSchoolBrandingAndUpi();
+    if (existingRows && existingRows.length > 0) {
       res.status(409).json({
         success: false,
-        message: `Already registered! Your Registration / Hall Ticket No is ${existing.registrationNo}.`,
-        data: { registration: existing, config, school },
+        message: `Already registered for this event! Your ${config.passTitle || 'Hall Ticket'} No is ${existingRows[0].registrationNo}.`,
+        data: { registration: hydrateRegistration(existingRows[0]), config, event: config, school },
       });
       return;
     }
 
-    const uniqueNo = await generateUniqueRegistrationNumber(config?.hallTicketPrefix || 'SRMT-2026-');
-    const created = await db.talentTestRegistration.create({
-      data: {
-        id: randomUUID(),
-        registrationNo: uniqueNo,
-        hallTicketNo: uniqueNo,
-        studentName: cleanName.toUpperCase(),
-        fatherName: cleanFather.toUpperCase(),
-        motherName: motherName ? String(motherName).trim().toUpperCase() : null,
-        phone: cleanPhone,
-        alternatePhone: alternatePhone ? String(alternatePhone).trim() : null,
-        schoolName: cleanSchool.toUpperCase(),
-        classStudying: cleanClass,
-        medium: String(medium || 'English').trim(),
-        village: village ? String(village).trim().toUpperCase() : null,
-        dob: dob ? String(dob).trim() : null,
-        gender: gender ? String(gender).trim().toUpperCase() : 'MALE',
-        photoUrl: photoUrl ? String(photoUrl).trim() : null,
-        feeAmount,
-        paymentMethod: chosenMethod,
-        utrNumber: utrNumber ? String(utrNumber).trim().toUpperCase() : null,
-        paymentScreenshotUrl: paymentScreenshotUrl ? String(paymentScreenshotUrl).trim() : null,
-        paymentStatus: feeAmount <= 0 ? 'VERIFIED' : 'PENDING_VERIFICATION',
-        status: 'REGISTERED',
-        registeredSource: 'WEBSITE',
-      },
-    });
+    const uniqueNo = await generateUniqueRegistrationNumber(config.id, config.hallTicketPrefix || 'EVT-2026-');
+    const newId = randomUUID();
+    const customFieldsStr = Object.keys(safeCustomFields).length > 0 ? JSON.stringify(safeCustomFields) : null;
 
-    const school = await getSchoolBrandingAndUpi();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "TalentTestRegistration" (
+        "id", "eventId", "registrationNo", "hallTicketNo",
+        "studentName", "fatherName", "motherName", "phone", "alternatePhone",
+        "schoolName", "classStudying", "medium", "village", "dob", "gender",
+        "photoUrl", "customFieldsJson", "feeAmount", "paymentMethod",
+        "utrNumber", "paymentScreenshotUrl", "paymentStatus", "status",
+        "registeredSource", "createdAt", "updatedAt"
+      ) VALUES (
+        $1, $2, $3, $4,
+        $5, $6, $7, $8, $9,
+        $10, $11, $12, $13, $14, $15,
+        $16, $17, $18, $19,
+        $20, $21, $22, 'REGISTERED',
+        'WEBSITE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      );`,
+      newId,
+      config.id,
+      uniqueNo,
+      uniqueNo,
+      cleanName.toUpperCase(),
+      cleanFather.toUpperCase(),
+      motherName ? String(motherName).trim().toUpperCase() : null,
+      cleanPhone,
+      alternatePhone ? String(alternatePhone).trim() : null,
+      (cleanSchool || school.schoolName).toUpperCase(),
+      cleanClass,
+      String(medium || 'English').trim(),
+      village ? String(village).trim().toUpperCase() : null,
+      dob ? String(dob).trim() : null,
+      gender ? String(gender).trim().toUpperCase() : 'MALE',
+      photoUrl ? String(photoUrl).trim() : null,
+      customFieldsStr,
+      feeAmount,
+      chosenMethod,
+      utrNumber ? String(utrNumber).trim().toUpperCase() : null,
+      paymentScreenshotUrl ? String(paymentScreenshotUrl).trim() : null,
+      feeAmount <= 0 ? 'VERIFIED' : 'PENDING_VERIFICATION'
+    );
+
+    const createdRows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "TalentTestRegistration" WHERE "id" = $1 LIMIT 1;`,
+      newId
+    );
+    const created = hydrateRegistration(createdRows[0]);
+
     res.status(201).json({
       success: true,
-      message: `Registration successful! Hall Ticket No: ${created.hallTicketNo}`,
+      message: `Registration successful! ${config.passTitle || 'Hall Ticket'} No: ${created.hallTicketNo}`,
       data: {
         registration: created,
         config,
+        event: config,
         school,
       },
     });
@@ -285,7 +700,7 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
   }
 };
 
-// 3. PUBLIC: Lookup Hall Ticket by Registration No or Phone Number
+// 3. PUBLIC: Lookup Hall Ticket / Entry Pass by Registration No or Mobile (optionally scoped by slug/eventId)
 export const lookupPublicHallTicket = async (req: Request, res: Response): Promise<void> => {
   try {
     await ensureTalentTestTables();
@@ -295,32 +710,69 @@ export const lookupPublicHallTicket = async (req: Request, res: Response): Promi
       return;
     }
 
+    const scopeSlugOrId = String(req.query.slug || req.query.eventId || '').trim();
+    const scopedEvent = scopeSlugOrId ? await findEventBySlugOrId(scopeSlugOrId) : null;
     const digitsOnly = rawQuery.replace(/\D/g, '');
-    const matches = await db.talentTestRegistration.findMany({
-      where: {
-        OR: [
-          { registrationNo: { equals: rawQuery, mode: 'insensitive' } },
-          { hallTicketNo: { equals: rawQuery, mode: 'insensitive' } },
-          { phone: rawQuery },
-          ...(digitsOnly.length >= 10 ? [{ phone: { contains: digitsOnly.slice(-10) } }] : []),
-        ],
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const phoneTail = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : rawQuery;
+
+    let matches: any[];
+    if (scopedEvent) {
+      matches = await prisma.$queryRawUnsafe(
+        `SELECT * FROM "TalentTestRegistration"
+         WHERE "eventId" = $1 AND (
+           LOWER("registrationNo") = LOWER($2)
+           OR LOWER("hallTicketNo") = LOWER($2)
+           OR "phone" = $2
+           OR "phone" LIKE $3
+         )
+         ORDER BY "createdAt" DESC;`,
+        scopedEvent.id,
+        rawQuery,
+        `%${phoneTail}%`
+      );
+    } else {
+      matches = await prisma.$queryRawUnsafe(
+        `SELECT * FROM "TalentTestRegistration"
+         WHERE (
+           LOWER("registrationNo") = LOWER($1)
+           OR LOWER("hallTicketNo") = LOWER($1)
+           OR "phone" = $1
+           OR "phone" LIKE $2
+         )
+         ORDER BY "createdAt" DESC;`,
+        rawQuery,
+        `%${phoneTail}%`
+      );
+    }
 
     if (!matches || matches.length === 0) {
       res.status(404).json({ success: false, message: 'No registration found for this number.' });
       return;
     }
 
-    const config = await db.talentTestConfig.findUnique({ where: { id: '1' } });
     const school = await getSchoolBrandingAndUpi();
+    const allEventsRows: any[] = await prisma.$queryRawUnsafe(`SELECT * FROM "TalentTestEvent";`);
+    const eventMap = new Map<string, any>();
+    for (const ev of allEventsRows) {
+      eventMap.set(ev.id, hydrateEvent(ev, school));
+    }
+
+    const primaryEvent =
+      (scopedEvent ? eventMap.get(scopedEvent.id) : null) ||
+      eventMap.get(matches[0]?.eventId || '1') ||
+      hydrateEvent(await findEventBySlugOrId('1'), school);
+
+    const hydratedMatches = matches.map((m) => ({
+      ...hydrateRegistration(m),
+      event: eventMap.get(m.eventId || '1') || primaryEvent,
+    }));
 
     res.json({
       success: true,
       data: {
-        registrations: matches,
-        config,
+        registrations: hydratedMatches,
+        config: primaryEvent,
+        event: primaryEvent,
         school,
       },
     });
@@ -330,41 +782,484 @@ export const lookupPublicHallTicket = async (req: Request, res: Response): Promi
   }
 };
 
-// 4. ADMIN: Get All Registrations + Config + School Branding
-export const getAdminRegistrations = async (_req: AuthRequest, res: Response): Promise<void> => {
+// ═════════════════════════════════════════════════════════════════════════════
+// ADMIN PROTECTED ENDPOINTS (Event Studio + Per-Event Registrations & Ranks)
+// ═════════════════════════════════════════════════════════════════════════════
+
+// 4A. ADMIN: List All Events (with registration & payment counts)
+export const getAdminEvents = async (_req: AuthRequest, res: Response): Promise<void> => {
   try {
     await ensureTalentTestTables();
-    const [registrations, config, school] = await Promise.all([
-      db.talentTestRegistration.findMany({
-        orderBy: [{ createdAt: 'desc' }],
-      }),
-      db.talentTestConfig.findUnique({ where: { id: '1' } }),
+    const school = await getSchoolBrandingAndUpi();
+    const rows: any[] = await prisma.$queryRawUnsafe(`
+      SELECT e.*,
+        (SELECT COUNT(*)::int FROM "TalentTestRegistration" r WHERE r."eventId" = e."id") AS "registrationCount",
+        (SELECT COUNT(*)::int FROM "TalentTestRegistration" r WHERE r."eventId" = e."id" AND r."paymentStatus" = 'VERIFIED') AS "verifiedCount",
+        (SELECT COUNT(*)::int FROM "TalentTestRegistration" r WHERE r."eventId" = e."id" AND r."paymentStatus" = 'PENDING_VERIFICATION') AS "pendingCount"
+      FROM "TalentTestEvent" e
+      ORDER BY (CASE WHEN e."id" = '1' THEN 0 ELSE 1 END), e."createdAt" DESC;
+    `);
+
+    const events = rows.map((r) => hydrateEvent(r, school));
+    res.json({
+      success: true,
+      data: {
+        events,
+        school,
+      },
+    });
+  } catch (err: any) {
+    console.error('getAdminEvents error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load events' });
+  }
+};
+
+// 4B. ADMIN: Get Single Event Detail
+export const getAdminEventDetail = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureTalentTestTables();
+    const school = await getSchoolBrandingAndUpi();
+    const raw = await findEventBySlugOrId(req.params.eventId);
+    if (!raw) {
+      res.status(404).json({ success: false, message: 'Event not found' });
+      return;
+    }
+    const registrationCount = await getEventRegistrationCount(raw.id);
+    res.json({
+      success: true,
+      data: {
+        event: hydrateEvent({ ...raw, registrationCount }, school),
+        school,
+      },
+    });
+  } catch (err: any) {
+    console.error('getAdminEventDetail error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load event detail' });
+  }
+};
+
+// 4C. ADMIN: Create New Event (supports optional cloneFromEventId)
+export const createAdminEvent = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureTalentTestTables();
+    const { cloneFromEventId } = req.body;
+    let sourceEvent: any = null;
+    if (cloneFromEventId) {
+      sourceEvent = await findEventBySlugOrId(String(cloneFromEventId));
+    }
+
+    const title = String(req.body.title || (sourceEvent ? `${sourceEvent.title} (Copy)` : '')).trim();
+    if (!title) {
+      res.status(400).json({ success: false, message: 'Event / Test Title is required.' });
+      return;
+    }
+
+    const desiredSlug = String(req.body.slug || title).trim();
+    const uniqueSlug = await ensureUniqueSlug(desiredSlug);
+    const id = randomUUID();
+
+    const eventType = String(req.body.eventType || sourceEvent?.eventType || 'TALENT_TEST').trim().toUpperCase();
+    const subtitle = String(req.body.subtitle ?? sourceEvent?.subtitle ?? '').trim();
+    const badgeText = String(req.body.badgeText ?? sourceEvent?.badgeText ?? 'OPEN FOR REGISTRATION').trim();
+    const academicYear = String(req.body.academicYear || sourceEvent?.academicYear || '2026-2027').trim();
+    const examDate = String(req.body.examDate ?? sourceEvent?.examDate ?? '').trim();
+    const examTime = String(req.body.examTime ?? sourceEvent?.examTime ?? '').trim();
+    const reportingTime = String(req.body.reportingTime ?? sourceEvent?.reportingTime ?? '').trim();
+    const lastRegistrationDate = String(req.body.lastRegistrationDate ?? '').trim();
+    const venue = String(
+      req.body.venue || sourceEvent?.venue || 'Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta'
+    ).trim();
+    const eligibleClasses = String(
+      req.body.eligibleClasses || sourceEvent?.eligibleClasses || 'Class 3 to Class 10'
+    ).trim();
+
+    const classOptionsArr = Array.isArray(req.body.classOptions)
+      ? req.body.classOptions
+      : sourceEvent
+        ? safeJsonParse<string[]>(sourceEvent.classOptionsJson, DEFAULT_CLASS_OPTIONS)
+        : DEFAULT_CLASS_OPTIONS;
+    const classOptionsJson = JSON.stringify(classOptionsArr);
+
+    const isFreeEvent = req.body.isFreeEvent !== undefined
+      ? Boolean(req.body.isFreeEvent)
+      : Boolean(sourceEvent?.isFreeEvent);
+    const registrationFee = isFreeEvent
+      ? 0
+      : Math.max(0, parseInt(String(req.body.registrationFee ?? sourceEvent?.registrationFee ?? 100), 10) || 0);
+    const upiId = String(req.body.upiId ?? sourceEvent?.upiId ?? '').trim();
+    const qrCodeUrl = req.body.qrCodeUrl !== undefined ? req.body.qrCodeUrl : (sourceEvent?.qrCodeUrl || null);
+    const posterUrl = req.body.posterUrl !== undefined ? req.body.posterUrl : (sourceEvent?.posterUrl || null);
+    const heroImageUrl = req.body.heroImageUrl !== undefined ? req.body.heroImageUrl : (sourceEvent?.heroImageUrl || null);
+    const heroImageCaption = req.body.heroImageCaption !== undefined
+      ? req.body.heroImageCaption
+      : (sourceEvent?.heroImageCaption || '');
+    const themeAccent = String(req.body.themeAccent || sourceEvent?.themeAccent || 'royal-indigo').trim();
+    const passTitle = String(req.body.passTitle || sourceEvent?.passTitle || 'HALL TICKET').trim().toUpperCase();
+
+    const defaultPrefix = `${uniqueSlug.replace(/[^a-z0-9]/gi, '').slice(0, 4).toUpperCase()}-2026-`;
+    const hallTicketPrefix = String(req.body.hallTicketPrefix || defaultPrefix).trim().toUpperCase();
+    const instructions = String(
+      req.body.instructions ??
+        sourceEvent?.instructions ??
+        'Bring your printed Hall Ticket / Entry Pass and valid School ID Card.'
+    ).trim();
+    const prizesInfo = String(req.body.prizesInfo ?? sourceEvent?.prizesInfo ?? '').trim();
+    const contactPhone = String(req.body.contactPhone ?? sourceEvent?.contactPhone ?? '').trim();
+    const publicWebsiteUrl = String(
+      req.body.publicWebsiteUrl || sourceEvent?.publicWebsiteUrl || 'https://jyschool.vercel.app'
+    ).trim();
+
+    const mergedFormConfig = {
+      ...DEFAULT_FORM_CONFIG,
+      ...(sourceEvent ? safeJsonParse<DynamicFormConfig>(sourceEvent.formConfigJson, {}) : {}),
+      ...(req.body.formConfig && typeof req.body.formConfig === 'object' ? req.body.formConfig : {}),
+    };
+    const formConfigJson = JSON.stringify(mergedFormConfig);
+
+    const maxRegistrations = Math.max(0, parseInt(String(req.body.maxRegistrations ?? 0), 10) || 0);
+    const isRegistrationOpen = req.body.isRegistrationOpen !== undefined ? Boolean(req.body.isRegistrationOpen) : true;
+    const isPublishedToWebsite = req.body.isPublishedToWebsite !== undefined ? Boolean(req.body.isPublishedToWebsite) : true;
+    const status = String(
+      req.body.status || (isRegistrationOpen ? 'OPEN' : 'CLOSED')
+    ).trim().toUpperCase();
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "TalentTestEvent" (
+        "id", "slug", "eventType", "title", "subtitle", "badgeText",
+        "academicYear", "examDate", "examTime", "reportingTime", "lastRegistrationDate",
+        "venue", "eligibleClasses", "classOptionsJson",
+        "isFreeEvent", "registrationFee", "upiId", "qrCodeUrl", "posterUrl",
+        "heroImageUrl", "heroImageCaption", "themeAccent", "passTitle", "hallTicketPrefix",
+        "instructions", "prizesInfo", "contactPhone", "publicWebsiteUrl",
+        "formConfigJson", "maxRegistrations", "isRegistrationOpen", "isPublishedToWebsite",
+        "status", "createdAt", "updatedAt"
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6,
+        $7, $8, $9, $10, $11,
+        $12, $13, $14,
+        $15, $16, $17, $18, $19,
+        $20, $21, $22, $23, $24,
+        $25, $26, $27, $28,
+        $29, $30, $31, $32,
+        $33, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      );`,
+      id,
+      uniqueSlug,
+      eventType,
+      title,
+      subtitle,
+      badgeText,
+      academicYear,
+      examDate,
+      examTime,
+      reportingTime,
+      lastRegistrationDate,
+      venue,
+      eligibleClasses,
+      classOptionsJson,
+      isFreeEvent,
+      registrationFee,
+      upiId,
+      qrCodeUrl,
+      posterUrl,
+      heroImageUrl,
+      heroImageCaption,
+      themeAccent,
+      passTitle,
+      hallTicketPrefix,
+      instructions,
+      prizesInfo,
+      contactPhone,
+      publicWebsiteUrl,
+      formConfigJson,
+      maxRegistrations,
+      isRegistrationOpen,
+      isPublishedToWebsite,
+      status
+    );
+
+    const school = await getSchoolBrandingAndUpi();
+    const createdRow = await findEventBySlugOrId(id);
+
+    res.status(201).json({
+      success: true,
+      message: `Event "${title}" created with live slug #/events/${uniqueSlug}`,
+      data: hydrateEvent({ ...createdRow, registrationCount: 0 }, school),
+    });
+  } catch (err: any) {
+    console.error('createAdminEvent error:', err);
+    res.status(500).json({ success: false, message: err?.message || 'Failed to create event' });
+  }
+};
+
+// 4D. ADMIN: Update Any Event Configuration + Custom Form Fields
+export const updateAdminEvent = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureTalentTestTables();
+    const targetId = String(req.params.eventId || '1').trim();
+    const existing = await findEventBySlugOrId(targetId);
+    if (!existing) {
+      res.status(404).json({ success: false, message: 'Event not found' });
+      return;
+    }
+
+    let nextSlug = existing.slug;
+    if (req.body.slug !== undefined && String(req.body.slug).trim()) {
+      nextSlug = await ensureUniqueSlug(String(req.body.slug), existing.id);
+    }
+
+    const stringColumns = [
+      'eventType',
+      'title',
+      'subtitle',
+      'badgeText',
+      'academicYear',
+      'examDate',
+      'examTime',
+      'reportingTime',
+      'lastRegistrationDate',
+      'venue',
+      'eligibleClasses',
+      'upiId',
+      'qrCodeUrl',
+      'posterUrl',
+      'heroImageUrl',
+      'heroImageCaption',
+      'themeAccent',
+      'passTitle',
+      'hallTicketPrefix',
+      'instructions',
+      'prizesInfo',
+      'contactPhone',
+      'publicWebsiteUrl',
+      'status',
+    ];
+
+    const setClauses: string[] = [`"slug" = $1`, `"updatedAt" = CURRENT_TIMESTAMP`];
+    const params: any[] = [nextSlug];
+
+    for (const col of stringColumns) {
+      if (req.body[col] !== undefined) {
+        params.push(req.body[col] === null ? null : String(req.body[col]).trim());
+        setClauses.push(`"${col}" = $${params.length}`);
+      }
+    }
+
+    if (req.body.classOptions !== undefined) {
+      const arr = Array.isArray(req.body.classOptions)
+        ? req.body.classOptions
+        : String(req.body.classOptions)
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+      params.push(JSON.stringify(arr.length > 0 ? arr : DEFAULT_CLASS_OPTIONS));
+      setClauses.push(`"classOptionsJson" = $${params.length}`);
+    }
+
+    if (req.body.formConfig !== undefined && typeof req.body.formConfig === 'object') {
+      const prevForm = safeJsonParse<DynamicFormConfig>(existing.formConfigJson, DEFAULT_FORM_CONFIG);
+      params.push(JSON.stringify({ ...prevForm, ...req.body.formConfig }));
+      setClauses.push(`"formConfigJson" = $${params.length}`);
+    }
+
+    if (req.body.isFreeEvent !== undefined) {
+      params.push(Boolean(req.body.isFreeEvent));
+      setClauses.push(`"isFreeEvent" = $${params.length}`);
+    }
+
+    if (req.body.registrationFee !== undefined) {
+      const parsedFee = Math.max(0, parseInt(String(req.body.registrationFee), 10) || 0);
+      params.push(parsedFee);
+      setClauses.push(`"registrationFee" = $${params.length}`);
+      if (req.body.isFreeEvent === undefined) {
+        params.push(parsedFee === 0);
+        setClauses.push(`"isFreeEvent" = $${params.length}`);
+      }
+    }
+
+    if (req.body.maxRegistrations !== undefined) {
+      params.push(Math.max(0, parseInt(String(req.body.maxRegistrations), 10) || 0));
+      setClauses.push(`"maxRegistrations" = $${params.length}`);
+    }
+
+    if (req.body.isRegistrationOpen !== undefined) {
+      const openVal = Boolean(req.body.isRegistrationOpen);
+      params.push(openVal);
+      setClauses.push(`"isRegistrationOpen" = $${params.length}`);
+      if (req.body.status === undefined) {
+        params.push(openVal ? 'OPEN' : 'CLOSED');
+        setClauses.push(`"status" = $${params.length}`);
+      }
+    }
+
+    if (req.body.isPublishedToWebsite !== undefined) {
+      params.push(Boolean(req.body.isPublishedToWebsite));
+      setClauses.push(`"isPublishedToWebsite" = $${params.length}`);
+    }
+
+    params.push(existing.id);
+    await prisma.$executeRawUnsafe(
+      `UPDATE "TalentTestEvent" SET ${setClauses.join(', ')} WHERE "id" = $${params.length};`,
+      ...params
+    );
+
+    // Keep legacy TalentTestConfig id='1' mirrored when editing event '1'
+    if (existing.id === '1') {
+      try {
+        const legacyAllowed = [
+          'title',
+          'subtitle',
+          'academicYear',
+          'examDate',
+          'examTime',
+          'reportingTime',
+          'venue',
+          'eligibleClasses',
+          'upiId',
+          'qrCodeUrl',
+          'posterUrl',
+          'hallTicketPrefix',
+          'instructions',
+          'prizesInfo',
+          'contactPhone',
+          'publicWebsiteUrl',
+        ];
+        const legacyData: Record<string, any> = {};
+        for (const k of legacyAllowed) {
+          if (req.body[k] !== undefined) {
+            legacyData[k] = req.body[k] === null ? null : String(req.body[k]).trim();
+          }
+        }
+        if (req.body.registrationFee !== undefined) {
+          legacyData.registrationFee = Math.max(0, parseInt(String(req.body.registrationFee), 10) || 0);
+        }
+        if (req.body.isRegistrationOpen !== undefined) {
+          legacyData.isRegistrationOpen = Boolean(req.body.isRegistrationOpen);
+        }
+        if (Object.keys(legacyData).length > 0) {
+          await db.talentTestConfig.upsert({
+            where: { id: '1' },
+            update: legacyData,
+            create: { id: '1', ...legacyData },
+          });
+        }
+      } catch (_) {}
+    }
+
+    const school = await getSchoolBrandingAndUpi();
+    const updatedRow = await findEventBySlugOrId(existing.id);
+    const registrationCount = await getEventRegistrationCount(existing.id);
+
+    res.json({
+      success: true,
+      message: 'Event configuration updated successfully',
+      data: hydrateEvent({ ...updatedRow, registrationCount }, school),
+    });
+  } catch (err: any) {
+    console.error('updateAdminEvent error:', err);
+    res.status(500).json({ success: false, message: err?.message || 'Failed to update event' });
+  }
+};
+
+// 4E. ADMIN: Delete or Archive Event safely
+export const deleteAdminEvent = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureTalentTestTables();
+    const eventId = String(req.params.eventId || '').trim();
+    if (eventId === '1') {
+      res.status(400).json({
+        success: false,
+        message: 'Primary Ramanujan Talent Test event cannot be deleted (you can close or update it instead).',
+      });
+      return;
+    }
+
+    const existing = await findEventBySlugOrId(eventId);
+    if (!existing) {
+      res.status(404).json({ success: false, message: 'Event not found' });
+      return;
+    }
+
+    const regCount = await getEventRegistrationCount(existing.id);
+    const force = req.query.force === 'true';
+
+    if (regCount > 0 && !force) {
+      res.status(409).json({
+        success: false,
+        message: `This event already has ${regCount} registration(s). Close/Archive it instead, or confirm permanent deletion.`,
+      });
+      return;
+    }
+
+    if (regCount > 0 && force) {
+      await prisma.$executeRawUnsafe(`DELETE FROM "TalentTestRegistration" WHERE "eventId" = $1;`, existing.id);
+    }
+
+    await prisma.$executeRawUnsafe(`DELETE FROM "TalentTestEvent" WHERE "id" = $1;`, existing.id);
+    res.json({ success: true, message: 'Event deleted successfully' });
+  } catch (err: any) {
+    console.error('deleteAdminEvent error:', err);
+    res.status(500).json({ success: false, message: 'Failed to delete event' });
+  }
+};
+
+// 4F. ADMIN: Get Registrations + Event Config + School Branding (Scoped by eventId / slug)
+export const getAdminRegistrations = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureTalentTestTables();
+    const eventParam =
+      (req.params.eventId as string) ||
+      (req.query.eventId as string) ||
+      (req.query.slug as string) ||
+      '1';
+
+    const rawEvent = await findEventBySlugOrId(eventParam);
+    const resolvedEventId = rawEvent?.id || '1';
+
+    const [regRows, school] = await Promise.all([
+      prisma.$queryRawUnsafe(
+        `SELECT * FROM "TalentTestRegistration" WHERE "eventId" = $1 ORDER BY "createdAt" DESC;`,
+        resolvedEventId
+      ) as Promise<any[]>,
       getSchoolBrandingAndUpi(),
     ]);
+
+    const registrations = (regRows || []).map(hydrateRegistration);
+    const hydratedEvent = hydrateEvent({ ...rawEvent, registrationCount: registrations.length }, school);
 
     res.json({
       success: true,
       data: {
         registrations,
-        config: {
-          ...config,
-          effectiveUpiId: (config?.upiId || '').trim() || school.upiId || 'jyschool@upi',
-          effectiveQrUrl: (config?.qrCodeUrl || '').trim() || school.qrCodeUrl || '',
-        },
+        config: hydratedEvent,
+        event: hydratedEvent,
         school,
       },
     });
   } catch (err: any) {
     console.error('getAdminRegistrations error:', err);
-    res.status(500).json({ success: false, message: 'Failed to load Talent Test registrations' });
+    res.status(500).json({ success: false, message: 'Failed to load registrations' });
   }
 };
 
-// 5. ADMIN: Add Walk-in / Counter Registration
+// 5. ADMIN: Add Walk-in / Counter Registration (Scoped by eventId)
 export const createAdminRegistration = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     await ensureTalentTestTables();
-    const config = await db.talentTestConfig.findUnique({ where: { id: '1' } });
+    const targetEventParam =
+      (req.params.eventId as string) ||
+      (req.body.eventId as string) ||
+      (req.query.eventId as string) ||
+      '1';
+
+    const rawEvent = await findEventBySlugOrId(targetEventParam);
+    if (!rawEvent) {
+      res.status(404).json({ success: false, message: 'Target event not found' });
+      return;
+    }
+
+    const school = await getSchoolBrandingAndUpi();
+    const config = hydrateEvent(rawEvent, school)!;
 
     const {
       studentName,
@@ -386,12 +1281,16 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
       paymentStatus,
       seatOrRoom,
       remarks,
+      customFields,
     } = req.body;
 
     const cleanName = String(studentName || '').trim();
     const cleanFather = String(fatherName || '').trim();
     const cleanPhone = String(phone || '').trim();
-    const cleanSchool = String(schoolName || '').trim();
+    const cleanSchool =
+      String(schoolName || '').trim() ||
+      config.formConfig?.defaultSchoolName ||
+      school.schoolName;
     const cleanClass = String(classStudying || '').trim();
 
     if (!cleanName || !cleanFather || !cleanPhone || !cleanSchool || !cleanClass) {
@@ -402,41 +1301,69 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
       return;
     }
 
-    const uniqueNo = await generateUniqueRegistrationNumber(config?.hallTicketPrefix || 'SRMT-2026-');
-    const resolvedFee = feeAmount !== undefined ? Number(feeAmount) : Number(config?.registrationFee ?? 50);
+    const uniqueNo = await generateUniqueRegistrationNumber(config.id, config.hallTicketPrefix || 'EVT-2026-');
+    const resolvedFee = config.isFreeEvent
+      ? 0
+      : feeAmount !== undefined
+        ? Number(feeAmount)
+        : Number(config.registrationFee ?? 50);
+    const newId = randomUUID();
+    const customFieldsStr =
+      customFields && typeof customFields === 'object' && Object.keys(customFields).length > 0
+        ? JSON.stringify(customFields)
+        : null;
 
-    const created = await db.talentTestRegistration.create({
-      data: {
-        id: randomUUID(),
-        registrationNo: uniqueNo,
-        hallTicketNo: uniqueNo,
-        studentName: cleanName.toUpperCase(),
-        fatherName: cleanFather.toUpperCase(),
-        motherName: motherName ? String(motherName).trim().toUpperCase() : null,
-        phone: cleanPhone,
-        alternatePhone: alternatePhone ? String(alternatePhone).trim() : null,
-        schoolName: cleanSchool.toUpperCase(),
-        classStudying: cleanClass,
-        medium: String(medium || 'English').trim(),
-        village: village ? String(village).trim().toUpperCase() : null,
-        dob: dob ? String(dob).trim() : null,
-        gender: gender ? String(gender).trim().toUpperCase() : 'MALE',
-        photoUrl: photoUrl ? String(photoUrl).trim() : null,
-        feeAmount: isNaN(resolvedFee) ? 0 : resolvedFee,
-        paymentMethod: String(paymentMethod || 'CASH').toUpperCase(),
-        utrNumber: utrNumber ? String(utrNumber).trim().toUpperCase() : null,
-        paymentScreenshotUrl: paymentScreenshotUrl ? String(paymentScreenshotUrl).trim() : null,
-        paymentStatus: String(paymentStatus || 'VERIFIED').toUpperCase(),
-        status: 'APPROVED',
-        seatOrRoom: seatOrRoom ? String(seatOrRoom).trim() : null,
-        remarks: remarks ? String(remarks).trim() : null,
-        registeredSource: 'ADMIN_DESK',
-      },
-    });
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "TalentTestRegistration" (
+        "id", "eventId", "registrationNo", "hallTicketNo",
+        "studentName", "fatherName", "motherName", "phone", "alternatePhone",
+        "schoolName", "classStudying", "medium", "village", "dob", "gender",
+        "photoUrl", "customFieldsJson", "feeAmount", "paymentMethod",
+        "utrNumber", "paymentScreenshotUrl", "paymentStatus", "status",
+        "seatOrRoom", "remarks", "registeredSource", "createdAt", "updatedAt"
+      ) VALUES (
+        $1, $2, $3, $4,
+        $5, $6, $7, $8, $9,
+        $10, $11, $12, $13, $14, $15,
+        $16, $17, $18, $19,
+        $20, $21, $22, 'APPROVED',
+        $23, $24, 'ADMIN_DESK', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      );`,
+      newId,
+      config.id,
+      uniqueNo,
+      uniqueNo,
+      cleanName.toUpperCase(),
+      cleanFather.toUpperCase(),
+      motherName ? String(motherName).trim().toUpperCase() : null,
+      cleanPhone,
+      alternatePhone ? String(alternatePhone).trim() : null,
+      cleanSchool.toUpperCase(),
+      cleanClass,
+      String(medium || 'English').trim(),
+      village ? String(village).trim().toUpperCase() : null,
+      dob ? String(dob).trim() : null,
+      gender ? String(gender).trim().toUpperCase() : 'MALE',
+      photoUrl ? String(photoUrl).trim() : null,
+      customFieldsStr,
+      isNaN(resolvedFee) ? 0 : resolvedFee,
+      resolvedFee <= 0 ? 'FREE' : String(paymentMethod || 'CASH').toUpperCase(),
+      utrNumber ? String(utrNumber).trim().toUpperCase() : null,
+      paymentScreenshotUrl ? String(paymentScreenshotUrl).trim() : null,
+      resolvedFee <= 0 ? 'VERIFIED' : String(paymentStatus || 'VERIFIED').toUpperCase(),
+      seatOrRoom ? String(seatOrRoom).trim() : null,
+      remarks ? String(remarks).trim() : null
+    );
+
+    const createdRows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "TalentTestRegistration" WHERE "id" = $1 LIMIT 1;`,
+      newId
+    );
+    const created = hydrateRegistration(createdRows[0]);
 
     res.status(201).json({
       success: true,
-      message: `Student registered! Hall Ticket No: ${created.hallTicketNo}`,
+      message: `Student registered! ${config.passTitle || 'Hall Ticket'} No: ${created.hallTicketNo}`,
       data: created,
     });
   } catch (err: any) {
@@ -481,36 +1408,62 @@ export const updateAdminRegistration = async (req: AuthRequest, res: Response): 
     }
 
     if (req.body.marksObtained !== undefined) {
-      payload.marksObtained = req.body.marksObtained === null || req.body.marksObtained === ''
-        ? null
-        : Number(req.body.marksObtained);
+      payload.marksObtained =
+        req.body.marksObtained === null || req.body.marksObtained === ''
+          ? null
+          : Number(req.body.marksObtained);
     }
     if (req.body.maxMarks !== undefined) {
       payload.maxMarks = Number(req.body.maxMarks) || 100;
     }
     if (req.body.rank !== undefined) {
-      payload.rank = req.body.rank === null || req.body.rank === '' ? null : parseInt(String(req.body.rank), 10);
+      payload.rank =
+        req.body.rank === null || req.body.rank === '' ? null : parseInt(String(req.body.rank), 10);
     }
 
-    const updated = await db.talentTestRegistration.update({
-      where: { id },
-      data: payload,
-    });
+    if (Object.keys(payload).length > 0) {
+      await db.talentTestRegistration.update({
+        where: { id },
+        data: payload,
+      });
+    }
 
-    res.json({ success: true, data: updated, message: 'Registration updated' });
+    if (req.body.customFields !== undefined) {
+      const cfStr =
+        req.body.customFields && typeof req.body.customFields === 'object'
+          ? JSON.stringify(req.body.customFields)
+          : null;
+      await prisma.$executeRawUnsafe(
+        `UPDATE "TalentTestRegistration" SET "customFieldsJson" = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE "id" = $2;`,
+        cfStr,
+        id
+      );
+    }
+
+    const updatedRows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "TalentTestRegistration" WHERE "id" = $1 LIMIT 1;`,
+      id
+    );
+
+    res.json({
+      success: true,
+      data: hydrateRegistration(updatedRows[0]),
+      message: 'Registration updated',
+    });
   } catch (err: any) {
     console.error('updateAdminRegistration error:', err);
     res.status(500).json({ success: false, message: 'Failed to update registration' });
   }
 };
 
-// 7. ADMIN: Bulk Save Marks & Auto-Compute Class-Wise Ranks
+// 7. ADMIN: Bulk Save Marks & Auto-Compute Class-Wise Ranks (Strictly Scoped Per Event!)
 export const saveBulkMarksAndRanks = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     await ensureTalentTestTables();
     const { entries, maxMarks } = req.body as {
       entries: Array<{ id: string; marksObtained: number | null }>;
       maxMarks?: number;
+      eventId?: string;
     };
 
     if (!Array.isArray(entries)) {
@@ -519,25 +1472,42 @@ export const saveBulkMarksAndRanks = async (req: AuthRequest, res: Response): Pr
     }
 
     const resolvedMax = Number(maxMarks) || 100;
+    let targetEventId =
+      String((req.params.eventId as string) || req.body.eventId || req.query.eventId || '').trim();
+
+    if (!targetEventId && entries.length > 0) {
+      const firstRow: any[] = await prisma.$queryRawUnsafe(
+        `SELECT "eventId" FROM "TalentTestRegistration" WHERE "id" = $1 LIMIT 1;`,
+        entries[0].id
+      );
+      targetEventId = firstRow?.[0]?.eventId || '1';
+    }
+    if (!targetEventId) targetEventId = '1';
 
     for (const item of entries) {
       await db.talentTestRegistration.update({
         where: { id: item.id },
         data: {
-          marksObtained: item.marksObtained === null || item.marksObtained === undefined
-            ? null
-            : Number(item.marksObtained),
+          marksObtained:
+            item.marksObtained === null || item.marksObtained === undefined
+              ? null
+              : Number(item.marksObtained),
           maxMarks: resolvedMax,
-          status: item.marksObtained !== null && item.marksObtained !== undefined ? 'ATTENDED' : undefined,
+          status:
+            item.marksObtained !== null && item.marksObtained !== undefined
+              ? 'ATTENDED'
+              : undefined,
         },
       });
     }
 
-    // Recompute class-wise ranks for all rows with marks
-    const allWithMarks: any[] = await db.talentTestRegistration.findMany({
-      where: { marksObtained: { not: null } },
-      orderBy: [{ classStudying: 'asc' }, { marksObtained: 'desc' }, { createdAt: 'asc' }],
-    });
+    // Recompute class-wise ranks ONLY within this targetEventId
+    const allWithMarks: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "TalentTestRegistration"
+       WHERE "eventId" = $1 AND "marksObtained" IS NOT NULL
+       ORDER BY "classStudying" ASC, "marksObtained" DESC, "createdAt" ASC;`,
+      targetEventId
+    );
 
     const byClass = new Map<string, any[]>();
     for (const r of allWithMarks) {
@@ -562,14 +1532,15 @@ export const saveBulkMarksAndRanks = async (req: AuthRequest, res: Response): Pr
       }
     }
 
-    const refreshed = await db.talentTestRegistration.findMany({
-      orderBy: { createdAt: 'desc' },
-    });
+    const refreshedRows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "TalentTestRegistration" WHERE "eventId" = $1 ORDER BY "createdAt" DESC;`,
+      targetEventId
+    );
 
     res.json({
       success: true,
       message: 'Marks saved and class-wise ranks calculated!',
-      data: refreshed,
+      data: refreshedRows.map(hydrateRegistration),
     });
   } catch (err: any) {
     console.error('saveBulkMarksAndRanks error:', err);
@@ -590,64 +1561,28 @@ export const deleteAdminRegistration = async (req: AuthRequest, res: Response): 
   }
 };
 
-// 9. ADMIN: Update Exam Settings & Payment QR/Fee Config
+// 9. ADMIN (Legacy Compatible): Update Event Settings (updates eventId or defaults to '1')
 export const updateTalentTestConfig = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    await ensureTalentTestTables();
-    const allowed = [
-      'title',
-      'subtitle',
-      'academicYear',
-      'examDate',
-      'examTime',
-      'reportingTime',
-      'venue',
-      'eligibleClasses',
-      'upiId',
-      'qrCodeUrl',
-      'posterUrl',
-      'hallTicketPrefix',
-      'instructions',
-      'prizesInfo',
-      'contactPhone',
-      'publicWebsiteUrl',
-    ];
-
-    const data: Record<string, any> = {};
-    for (const k of allowed) {
-      if (req.body[k] !== undefined) {
-        data[k] = req.body[k] === null ? null : String(req.body[k]).trim();
-      }
-    }
-    if (req.body.registrationFee !== undefined) {
-      data.registrationFee = Math.max(0, parseInt(String(req.body.registrationFee), 10) || 0);
-    }
-    if (req.body.isRegistrationOpen !== undefined) {
-      data.isRegistrationOpen = Boolean(req.body.isRegistrationOpen);
-    }
-
-    const updated = await db.talentTestConfig.upsert({
-      where: { id: '1' },
-      update: data,
-      create: { id: '1', ...data },
-    });
-
-    res.json({ success: true, data: updated, message: 'Talent Test settings updated' });
-  } catch (err: any) {
-    console.error('updateTalentTestConfig error:', err);
-    res.status(500).json({ success: false, message: 'Failed to update settings' });
-  }
+  const eventId = String(req.body.eventId || req.query.eventId || '1').trim();
+  (req.params as any).eventId = eventId;
+  return updateAdminEvent(req, res);
 };
 
 // 10. ADMIN: Publish Public Registration Link directly to School Website CMS Navigation & Ticker
 export const publishLinkToWebsite = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     await ensureTalentTestTables();
-    const publicUrl = String(req.body.publicUrl || '/talent-test').trim();
-    const config = await db.talentTestConfig.findUnique({ where: { id: '1' } });
-    const title = config?.title || 'Srinivasa Ramanujan Talent Test';
+    const targetEventId = String(req.params.eventId || req.body.eventId || '1').trim();
+    const rawEvent = await findEventBySlugOrId(targetEventId);
+    const school = await getSchoolBrandingAndUpi();
+    const event = hydrateEvent(rawEvent, school);
 
-    // Ensure WebsiteNavLink & WebsiteDownload exist safely
+    const fallbackRoute = event ? `/#${event.publicRoute}` : '/#/srinivasa-ramanujan-talent-test';
+    const publicUrl = String(req.body.publicUrl || fallbackRoute).trim();
+    const title = event?.title || 'Srinivasa Ramanujan Talent Test';
+    const navLabel = String(req.body.label || (event?.id === '1' ? 'Ramanujan Talent Test' : title)).trim();
+    const slugMatch = event?.slug || 'talent-test';
+
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "WebsiteNavLink" (
         "id" TEXT PRIMARY KEY,
@@ -662,13 +1597,14 @@ export const publishLinkToWebsite = async (req: AuthRequest, res: Response): Pro
     `);
 
     const existingNav: any[] = await prisma.$queryRawUnsafe(
-      `SELECT "id" FROM "WebsiteNavLink" WHERE "url" LIKE '%talent-test%' LIMIT 1;`
+      `SELECT "id" FROM "WebsiteNavLink" WHERE "url" LIKE $1 LIMIT 1;`,
+      `%${slugMatch}%`
     );
 
     if (existingNav.length > 0) {
       await prisma.$executeRawUnsafe(
         `UPDATE "WebsiteNavLink" SET "label" = $1, "url" = $2, "badgeText" = 'LIVE', "isActive" = true WHERE "id" = $3;`,
-        'Ramanujan Talent Test',
+        navLabel,
         publicUrl,
         existingNav[0].id
       );
@@ -677,7 +1613,7 @@ export const publishLinkToWebsite = async (req: AuthRequest, res: Response): Pro
         `INSERT INTO "WebsiteNavLink" ("id", "label", "url", "group", "badgeText", "openInNewTab", "order", "isActive")
          VALUES ($1, $2, $3, 'HEADER', 'OPEN', true, 1, true);`,
         randomUUID(),
-        'Ramanujan Talent Test',
+        navLabel,
         publicUrl
       );
     }
@@ -695,9 +1631,10 @@ export const publishLinkToWebsite = async (req: AuthRequest, res: Response): Pro
         );
       `);
       const existingTicker: any[] = await prisma.$queryRawUnsafe(
-        `SELECT "id" FROM "WebsiteDownload" WHERE "fileUrl" LIKE '%talent-test%' LIMIT 1;`
+        `SELECT "id" FROM "WebsiteDownload" WHERE "fileUrl" LIKE $1 LIMIT 1;`,
+        `%${slugMatch}%`
       );
-      const tickerTitle = `${title} (${config?.examDate || 'Register Now'}) — Apply Online`;
+      const tickerTitle = `${title} (${event?.examDate || 'Register Now'}) — Apply Online`;
       if (existingTicker.length > 0) {
         await prisma.$executeRawUnsafe(
           `UPDATE "WebsiteDownload" SET "title" = $1, "fileUrl" = $2, "isTicker" = true WHERE "id" = $3;`,
@@ -718,7 +1655,7 @@ export const publishLinkToWebsite = async (req: AuthRequest, res: Response): Pro
 
     res.json({
       success: true,
-      message: 'Public link published to School Website Header Menu & Announcement Ticker!',
+      message: `Public link for "${title}" published to School Website Header Menu & Announcement Ticker!`,
     });
   } catch (err: any) {
     console.error('publishLinkToWebsite error:', err);

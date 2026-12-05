@@ -1,8 +1,14 @@
 import { Router } from 'express';
 import {
+  getPublicEventsList,
   getPublicTalentTestInfo,
   registerPublicTalentTest,
   lookupPublicHallTicket,
+  getAdminEvents,
+  getAdminEventDetail,
+  createAdminEvent,
+  updateAdminEvent,
+  deleteAdminEvent,
   getAdminRegistrations,
   createAdminRegistration,
   updateAdminRegistration,
@@ -15,13 +21,31 @@ import { authenticate, authorize } from '../middlewares/auth';
 
 const router = Router();
 
-// Public Website Routes (Zero Auth Required)
+// Public Website Routes (Zero Auth Required — Multi-Event & Legacy Compatible)
+router.get('/public/events', getPublicEventsList);
+router.get('/public/event/:slug', getPublicTalentTestInfo);
 router.get('/public/info', getPublicTalentTestInfo);
+router.post('/public/register/:slug', registerPublicTalentTest);
 router.post('/public/register', registerPublicTalentTest);
 router.get('/public/hall-ticket', lookupPublicHallTicket);
 
 // Admin Protected Routes
 router.use(authenticate);
+
+// Multi-Event Management (Create, Edit, Clone, Delete, Publish)
+router.get('/events', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAdminEvents);
+router.post('/events', authorize('SUPER_ADMIN', 'ADMIN'), createAdminEvent);
+router.get('/events/:eventId', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAdminEventDetail);
+router.put('/events/:eventId', authorize('SUPER_ADMIN', 'ADMIN'), updateAdminEvent);
+router.delete('/events/:eventId', authorize('SUPER_ADMIN', 'ADMIN'), deleteAdminEvent);
+router.post('/events/:eventId/publish-website-link', authorize('SUPER_ADMIN', 'ADMIN'), publishLinkToWebsite);
+
+// Per-Event Registrations & Bulk Operations
+router.get('/events/:eventId/registrations', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAdminRegistrations);
+router.post('/events/:eventId/registrations', authorize('SUPER_ADMIN', 'ADMIN'), createAdminRegistration);
+router.post('/events/:eventId/bulk-marks', authorize('SUPER_ADMIN', 'ADMIN'), saveBulkMarksAndRanks);
+
+// Legacy & Flat Registration Routes (Scoped cleanly by eventId/slug query or body)
 router.get('/registrations', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAdminRegistrations);
 router.post('/registrations', authorize('SUPER_ADMIN', 'ADMIN'), createAdminRegistration);
 router.post('/registrations/bulk-marks', authorize('SUPER_ADMIN', 'ADMIN'), saveBulkMarksAndRanks);
