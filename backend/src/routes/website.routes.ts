@@ -19,6 +19,7 @@ import {
   lookupAdmissionStatus,
   lookupPublicFeeStatus,
   submitPublicFeePayment,
+  lookupPublicAttendance,
   getAdminExamsForWebsite,
   toggleWebsiteExamPublish,
   createNavLink,
@@ -43,6 +44,7 @@ router.post('/public/hall-ticket', lookupPublicHallTicket);
 router.get('/public/admission-status', lookupAdmissionStatus);
 router.post('/public/fees/lookup', lookupPublicFeeStatus);
 router.post('/public/fees/pay', submitPublicFeePayment);
+router.post('/public/attendance', lookupPublicAttendance);
 
 // Protected Admin Routes
 router.use(authenticate);

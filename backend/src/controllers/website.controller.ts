@@ -277,6 +277,36 @@ export const getWebsiteData = async (_req: Request, res: Response) => {
       prisma.schoolSettings.findFirst().catch(() => null),
     ]);
 
+    const talentTestRows = await prisma.$queryRaw<any[]>`SELECT "title", "examDate", "examTime", "registrationFee", "isRegistrationOpen" FROM "TalentTestConfig" WHERE "id" = '1' LIMIT 1`.catch(() => []);
+    const talentTestConfig = talentTestRows?.[0] || null;
+
+    const nowMs = Date.now();
+    const istTodayStart = new Date(Math.floor((nowMs + 330 * 60 * 1000) / 86400000) * 86400000 - 330 * 60 * 1000);
+    const upcomingRegularExams = allExams
+      .filter((ex) => ex.examDate && new Date(ex.examDate).getTime() >= istTodayStart.getTime())
+      .sort((a, b) => new Date(a.examDate).getTime() - new Date(b.examDate).getTime());
+
+    let nextUpcomingExam: { title: string; term: string; dateIso: string; source: string } | null = null;
+    if (upcomingRegularExams.length > 0) {
+      const ex = upcomingRegularExams[0];
+      nextUpcomingExam = {
+        title: ex.name,
+        term: ex.term || 'Exam',
+        dateIso: new Date(ex.examDate).toISOString(),
+        source: 'EXAM',
+      };
+    } else if (talentTestConfig?.examDate) {
+      const parsedDt = new Date(talentTestConfig.examDate);
+      if (!isNaN(parsedDt.getTime()) && parsedDt.getTime() >= istTodayStart.getTime()) {
+        nextUpcomingExam = {
+          title: talentTestConfig.title || 'Talent Test',
+          term: 'Registration Exam',
+          dateIso: parsedDt.toISOString(),
+          source: 'TALENT_TEST',
+        };
+      }
+    }
+
     const publishedIds = new Set(parseIdArray(settings?.publicResultExamIds));
     const publicExams = allExams.filter(e => publishedIds.has(e.id));
     const admitCardExams = allExams.filter(e => e.admitCardPublished);
@@ -323,6 +353,16 @@ export const getWebsiteData = async (_req: Request, res: Response) => {
         toppers,
         publicExams,
         admitCardExams,
+        nextUpcomingExam,
+        talentTestConfig: talentTestConfig
+          ? {
+              title: talentTestConfig.title,
+              examDate: talentTestConfig.examDate,
+              examTime: talentTestConfig.examTime,
+              registrationFee: Number(talentTestConfig.registrationFee || 0),
+              isRegistrationOpen: talentTestConfig.isRegistrationOpen !== false,
+            }
+          : null,
         faculty,
         erpCounts: { studentsCount, teachersCount, classesCount },
         paymentConfig: schoolSettings
@@ -1228,5 +1268,76 @@ export const deleteTopper = async (req: Request, res: Response) => {
     res.json({ success: true, message: 'Topper deleted' });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message });
+  }
+};
+
+export const lookupPublicAttendance = async (req: Request, res: Response) => {
+  try {
+    const { rollNo, dob } = req.body || {};
+    if (!rollNo || !dob) {
+      return res.status(400).json({ success: false, message: 'Roll Number and Date of Birth are required' });
+    }
+
+    const verified = await verifyStudentByRollAndDob(rollNo, dob);
+    if ('errorMessage' in verified) {
+      return res.status(verified.errorStatus).json({ success: false, message: verified.errorMessage });
+    }
+    const { student } = verified;
+
+    const istNow = new Date(Date.now() + 330 * 60 * 1000);
+    const monthStart = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), 1));
+
+    const [allRecords, schoolMeta] = await Promise.all([
+      prisma.attendance.findMany({
+        where: { studentId: student.id },
+        orderBy: { date: 'desc' },
+        take: 180,
+      }),
+      prisma.schoolSettings.findFirst().catch(() => null),
+    ]);
+
+    const presentCount = allRecords.filter((r) => r.status === 'PRESENT' || r.status === 'LATE').length;
+    const absentCount = allRecords.filter((r) => r.status === 'ABSENT').length;
+    const lateCount = allRecords.filter((r) => r.status === 'LATE').length;
+    const excusedCount = allRecords.filter((r) => r.status === 'EXCUSED').length;
+    const totalDays = allRecords.length;
+    const percentage = totalDays > 0 ? Math.round((presentCount / totalDays) * 100) : 0;
+
+    const monthRecords = allRecords.filter((r) => new Date(r.date).getTime() >= monthStart.getTime());
+    const monthPresent = monthRecords.filter((r) => r.status === 'PRESENT' || r.status === 'LATE').length;
+
+    res.json({
+      success: true,
+      data: {
+        student: {
+          name: student.user?.name || 'Student',
+          rollNo: student.rollNo,
+          fatherName: student.fatherName || '',
+          className: `${student.class?.name || ''} ${student.class?.section || ''}`.trim(),
+          academicYear: student.class?.academicYear || schoolMeta?.currentYear || '2026-2027',
+        },
+        school: {
+          schoolName: schoolMeta?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+          address: schoolMeta?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
+        },
+        summary: {
+          totalDays,
+          presentCount,
+          absentCount,
+          lateCount,
+          excusedCount,
+          percentage,
+          monthTotal: monthRecords.length,
+          monthPresent,
+        },
+        recentRecords: allRecords.slice(0, 30).map((r) => ({
+          date: r.date,
+          status: r.status,
+          note: r.note || '',
+        })),
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error?.message || 'Attendance lookup failed' });
   }
 };

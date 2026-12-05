@@ -484,30 +484,47 @@
                     </div>
 
                     <div class="h-8 w-px bg-slate-200 hidden xl:block"></div>
+
+                    <!-- Helpline Quick Info (XL Screens) -->
+                    <a id="header-helpline-link" href="tel:+919502924437" class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-brandBlue transition">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-[11px]"><i class="fa-solid fa-phone-volume"></i></span>
+                        <span class="leading-tight text-left">
+                            <span class="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">Helpdesk</span>
+                            <span id="header-helpline-num" class="block text-[11px] font-extrabold text-[#0F2A6B] tabular-nums">+91 95029 24437</span>
+                        </span>
+                    </a>
                 </div>
 
-                <!-- Right: Social Icons + Apply Now Golden Pill + Mobile Hamburger -->
-                <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                    <!-- Social Media Icons (Desktop / Tablet) -->
-                    <div class="hidden md:flex items-center gap-1.5">
+                <!-- Right: Social Icons + Pay Fees + Apply Now + ERP Login + Mobile Hamburger -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <!-- Social Media Icons (XL Desktop) -->
+                    <div class="hidden xl:flex items-center gap-1.5 mr-0.5">
                         <a id="social-youtube-header" href="#hero-page-3" aria-label="YouTube"
-                           class="w-[1.95rem] h-[1.5rem] rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
-                            <i class="fa-brands fa-youtube text-[0.78rem]"></i>
+                           class="w-[1.85rem] h-[1.45rem] rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                            <i class="fa-brands fa-youtube text-[0.74rem]"></i>
                         </a>
                         <a id="social-facebook-header" href="#hero-page-3" aria-label="Facebook"
-                           class="w-7 h-7 rounded-full bg-[#1877F2] hover:bg-[#145DBB] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
-                            <i class="fa-brands fa-facebook-f text-[0.78rem]"></i>
+                           class="w-[1.7rem] h-[1.7rem] rounded-full bg-[#1877F2] hover:bg-[#145DBB] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                            <i class="fa-brands fa-facebook-f text-[0.74rem]"></i>
                         </a>
                         <a id="social-instagram-header" href="#hero-page-3" aria-label="Instagram"
-                           class="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
-                            <i class="fa-brands fa-instagram text-[0.82rem]"></i>
+                           class="w-[1.7rem] h-[1.7rem] rounded-lg bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                            <i class="fa-brands fa-instagram text-[0.78rem]"></i>
                         </a>
                     </div>
 
+                    <!-- Pay Fees High-Priority Emerald Pill Button -->
+                    <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;"
+                       class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-[0.42rem] rounded-full bg-gradient-to-b from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white text-[11px] sm:text-[0.78rem] font-extrabold shadow-sm border border-emerald-700/40 transition hover:-translate-y-0.5"
+                       title="Pay School Fees Online via UPI / QR / Bank">
+                        <i class="fa-solid fa-indian-rupee-sign text-xs"></i>
+                        <span>Pay Fees</span>
+                    </a>
+
                     <!-- Apply Now Golden Yellow Pill Button -->
                     <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
-                       class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-[0.42rem] rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] hover:from-[#FACC15] hover:to-[#EAB308] text-[#0F172A] text-[11px] sm:text-[0.8rem] font-extrabold shadow-sm border border-[#EAB308]/60 transition hover:-translate-y-0.5">
-                        <i class="fa-regular fa-pen-to-square text-xs sm:text-sm"></i>
+                       class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-[0.42rem] rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] hover:from-[#FACC15] hover:to-[#EAB308] text-[#0F172A] text-[11px] sm:text-[0.78rem] font-extrabold shadow-sm border border-[#EAB308]/60 transition hover:-translate-y-0.5">
+                        <i class="fa-regular fa-pen-to-square text-xs"></i>
                         <span>Apply Now</span>
                     </a>
 
@@ -528,14 +545,14 @@
             </div>
         </div>
 
-        <!-- ROW 2: ROYAL BLUE PRIMARY NAVIGATION BAR (Exact 8-Item Bar with Active Yellow Home Pill) -->
+        <!-- ROW 2: ROYAL BLUE PRIMARY NAVIGATION BAR -->
         <nav class="hidden lg:block bg-gradient-to-b from-[#0E368B] to-[#082463] border-t border-[#1D4ED8]/30">
-            <div class="screen-fit h-[2.5rem] flex items-center justify-between gap-1 text-[0.78rem] font-bold">
+            <div class="screen-fit h-[2.5rem] flex items-center justify-between gap-0.5 text-[0.74rem] font-bold">
 
                 <!-- 1. Home (Golden Yellow Pill when Active on /home) -->
                 <div class="nav-item">
                     <a href="#/home" onclick="navigateTo('/home'); return false;" data-nav-root="/home"
-                       class="header-nav-link active-gold inline-flex items-center gap-2 px-4 py-1.5 rounded-lg">
+                       class="header-nav-link active-gold inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap">
                         <i class="fa-solid fa-house text-xs"></i>
                         <span>Home</span>
                     </a>
@@ -646,6 +663,11 @@
                             <span>Admissions Guide</span>
                             <i class="fa-solid fa-file-signature text-[#C81E1E]"></i>
                         </div>
+                        <a href="#/exam-registration" onclick="navigateTo('/exam-registration'); return false;" class="bg-amber-50/80 border border-amber-200/80">
+                            <span class="dd-icon bg-amber-500 text-white"><i class="fa-solid fa-file-pen"></i></span>
+                            <span class="dd-text"><span class="dd-title !text-amber-900">Exam Registration</span></span>
+                            <span id="adm-exam-reg-pill" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase">Open</span>
+                        </a>
                         <a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); return false;">
                             <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-list-check"></i></span>
                             <span class="dd-text"><span class="dd-title">Admission Process</span></span>
@@ -725,10 +747,51 @@
                     </div>
                 </div>
 
-                <!-- 6. Gallery (Direct Link - Interactive Photo/Video/Annual Day/Sports Tabs Inside) -->
+                <!-- 6. Student Portal Dropdown (Hall Ticket, Results, Fees, Exam Reg, Attendance) -->
+                <div class="nav-item">
+                    <button type="button" data-nav-root="/student-portal"
+                            class="header-nav-link inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg cursor-pointer whitespace-nowrap bg-white/10 border border-white/15">
+                        <i class="fa-solid fa-user-graduate text-xs text-[#FACC15]"></i>
+                        <span>Student Portal</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    </button>
+                    <div class="nav-dropdown">
+                        <div class="nav-dropdown-head">
+                            <span>Student &amp; Parent Self-Service</span>
+                            <i class="fa-solid fa-shield-check text-emerald-600"></i>
+                        </div>
+                        <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;">
+                            <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-ticket"></i></span>
+                            <span class="dd-text"><span class="dd-title">Download Hall Ticket</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'results'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-[#0C2E7A]"><i class="fa-solid fa-square-poll-vertical"></i></span>
+                            <span class="dd-text"><span class="dd-title">View Results / Mark Sheets</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="bg-emerald-50/70 border border-emerald-100">
+                            <span class="dd-icon bg-emerald-600 text-white"><i class="fa-solid fa-credit-card"></i></span>
+                            <span class="dd-text"><span class="dd-title !text-emerald-800">Pay School Fees</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/exam-registration" onclick="navigateTo('/exam-registration'); return false;">
+                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-file-pen"></i></span>
+                            <span class="dd-text"><span class="dd-title">Exam Registration</span></span>
+                            <span id="nav-exam-reg-badge" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase">Open</span>
+                        </a>
+                        <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); return false;">
+                            <span class="dd-icon bg-purple-50 text-purple-600"><i class="fa-solid fa-calendar-check"></i></span>
+                            <span class="dd-text"><span class="dd-title">Attendance Report</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 7. Gallery (Direct Link - Interactive Photo/Video/Annual Day/Sports Tabs Inside) -->
                 <div class="nav-item">
                     <a href="#/gallery" onclick="navigateTo('/gallery'); return false;" data-nav-root="/gallery"
-                       class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg">
+                       class="header-nav-link inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg whitespace-nowrap">
                         <i class="fa-regular fa-image text-xs text-blue-200"></i>
                         <span>Gallery</span>
                     </a>
@@ -867,6 +930,19 @@
                     <span><i class="fa-regular fa-image text-blue-600 mr-2"></i>Gallery</span>
                     <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
                 </a>
+
+                <button type="button" onclick="toggleMobSub('mob-portal')"
+                        class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 font-extrabold text-[#0C2E7A]">
+                    <span><i class="fa-solid fa-user-graduate text-[#0C2E7A] mr-2"></i>Student Portal</span>
+                    <i class="fa-solid fa-chevron-down text-xs text-[#0C2E7A]"></i>
+                </button>
+                <div id="mob-portal" class="mob-sub open pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                    <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Download Hall Ticket</a>
+                    <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'results'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">View Results / Mark Sheets</a>
+                    <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg text-emerald-700 font-extrabold hover:bg-emerald-50">Pay School Fees</a>
+                    <a href="#/exam-registration" onclick="navigateTo('/exam-registration'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg text-amber-800 font-bold hover:bg-amber-50">Exam Registration</a>
+                    <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Attendance Report</a>
+                </div>
 
                 <button type="button" onclick="toggleMobSub('mob-news')"
                         class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
@@ -1125,33 +1201,49 @@
             </div>
             </div>
 
-            <!-- ── BELOW-THE-FOLD: PARENT DIGITAL SERVICES STRIP & LIVE STATS BAR ── -->
+            <!-- ── BELOW-THE-FOLD: STUDENT PORTAL QUICK LINKS + LIVE EXAM COUNTDOWN + METRICS ── -->
             <div class="screen-fit pt-6 pb-8 space-y-4">
-                <div class="bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 px-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span class="text-xs font-extrabold text-[#0C2E7A] uppercase tracking-wider">Quick Digital Portals</span>
+                <div class="bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex flex-wrap items-center gap-2.5 px-1">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0C2E7A] uppercase tracking-wider">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Student &amp; Parent Quick Links
+                        </span>
+                        <div id="exam-countdown-banner" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-black">
+                            <i class="fa-solid fa-clock text-brandOrange"></i>
+                            <span id="exam-countdown-text">Next Exam Soon</span>
+                        </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold transition">
+                            <i class="fa-regular fa-pen-to-square"></i> Apply Now
+                        </a>
                         <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition">
-                            <i class="fa-solid fa-indian-rupee-sign"></i> Pay Fees Online
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-2xs">
+                            <i class="fa-solid fa-indian-rupee-sign"></i> Pay Fees
+                        </a>
+                        <a href="#/exam-registration" onclick="navigateTo('/exam-registration'); return false;"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#0C2E7A] border border-indigo-200 text-xs font-bold transition">
+                            <i class="fa-solid fa-file-pen"></i>
+                            <span>Exam Registration</span>
+                            <span id="home-exam-reg-badge" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase">Open</span>
                         </a>
                         <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'results'); return false;"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0C2E7A] border border-blue-200 text-xs font-bold transition">
-                            <i class="fa-solid fa-square-poll-vertical"></i> Exam Results
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0C2E7A] border border-blue-200 text-xs font-bold transition">
+                            <i class="fa-solid fa-square-poll-vertical"></i> Results
                         </a>
                         <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition">
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition">
                             <i class="fa-solid fa-ticket"></i> Hall Tickets
                         </a>
-                        <a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
-                            <i class="fa-solid fa-table-list"></i> Fee Structure
+                        <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); return false;"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold transition">
+                            <i class="fa-solid fa-calendar-check"></i> Attendance
                         </a>
-                        <a href="http://66.116.252.191:19999/login"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0C2E7A] hover:bg-[#072268] text-white text-xs font-extrabold transition">
-                            <i class="fa-solid fa-right-to-bracket"></i> ERP Login
+                        <a href="#/gallery" onclick="navigateTo('/gallery'); return false;"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition">
+                            <i class="fa-regular fa-image"></i> Gallery
                         </a>
                     </div>
                 </div>
@@ -1439,9 +1531,12 @@
                 </div>
 
                 <div>
-                    <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">Portals &amp; Contact</h4>
+                    <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">Portals &amp; Helpdesk</h4>
                     <ul id="footer-links-list" class="space-y-1.5 text-xs font-semibold text-slate-600">
                         <li><a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="text-emerald-700 font-black hover:underline">Pay Fees Online</a></li>
+                        <li><a href="#/exam-registration" onclick="navigateTo('/exam-registration'); return false;" class="hover:text-[#0C2E7A]">Exam Registration</a></li>
+                        <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); return false;" class="hover:text-[#0C2E7A]">Student Attendance Report</a></li>
+                        <li><a href="https://wa.me/919502924437?text=Hello%20JY%20School%20Helpdesk!%20I%20need%20help%20with%20Fees%20or%20Hall%20Ticket." target="_blank" rel="noopener" class="text-emerald-700 hover:underline"><i class="fa-brands fa-whatsapp mr-1"></i>Fee / Hall Ticket Helpdesk</a></li>
                         <li><a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="hover:text-[#0C2E7A]">Faculty &amp; Staffs</a></li>
                         <li><a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="hover:text-[#0C2E7A]">Circulars &amp; Downloads</a></li>
                         <li><a href="#/contact" onclick="navigateTo('/contact'); return false;" class="hover:text-[#0C2E7A]">Contact Campus</a></li>
@@ -1452,7 +1547,10 @@
 
             <div class="border-t border-blue-200/80 pt-5 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs font-semibold text-slate-600">
                 <span>&copy; 2026 SRI VENKATESWARA JY SCHOOL. All Rights Reserved.</span>
-                <span>Narasannapeta, Srikakulam Dist., Andhra Pradesh</span>
+                <div class="flex items-center gap-4">
+                    <a href="#/privacy" onclick="navigateTo('/privacy'); return false;" class="hover:text-[#0C2E7A] underline">Privacy Policy</a>
+                    <span>Narasannapeta, Srikakulam Dist., Andhra Pradesh</span>
+                </div>
             </div>
         </div>
     </footer>

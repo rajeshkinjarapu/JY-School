@@ -645,6 +645,9 @@ const PAGE_TEMPLATES = {
                         <button id="ptab-hallticket" type="button" onclick="switchPortalTab('hallticket')" class="portal-tab-btn flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-black text-slate-600 hover:bg-indigo-50 cursor-pointer transition">
                             <i class="fa-solid fa-ticket mr-1.5"></i> Download Hall Ticket
                         </button>
+                        <button id="ptab-attendance" type="button" onclick="switchPortalTab('attendance')" class="portal-tab-btn flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-black text-slate-600 hover:bg-indigo-50 cursor-pointer transition">
+                            <i class="fa-solid fa-calendar-check mr-1.5"></i> Attendance Report
+                        </button>
                         <button id="ptab-admission" type="button" onclick="switchPortalTab('admission')" class="portal-tab-btn flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-black text-slate-600 hover:bg-indigo-50 cursor-pointer transition">
                             <i class="fa-solid fa-user-check mr-1.5"></i> Track Admission Status
                         </button>
@@ -705,6 +708,23 @@ const PAGE_TEMPLATES = {
                                 </button>
                             </form>
                             <div id="admission-output"></div>
+                        </div>
+
+                        <div id="portal-panel-attendance" class="portal-panel hidden space-y-6">
+                            <form id="attendance-lookup-form" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                                <div>
+                                    <label class="block text-[11px] font-black text-slate-500 uppercase mb-1.5">Student Roll No *</label>
+                                    <input id="att-roll" required type="text" placeholder="e.g. JY26-0001" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-purple-600">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-black text-slate-500 uppercase mb-1.5">Student Date of Birth *</label>
+                                    <input id="att-dob" required type="date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-purple-600">
+                                </div>
+                                <button type="submit" class="py-2.5 px-5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow-sm cursor-pointer w-full">
+                                    <i class="fa-solid fa-calendar-check mr-1.5"></i>View Attendance Report
+                                </button>
+                            </form>
+                            <div id="attendance-output"></div>
                         </div>
                     </div>
                 </div>
@@ -1897,6 +1917,133 @@ const PAGE_TEMPLATES = {
         </section>
     `,
 
+    '/exam-registration': () => `
+        ${pageBanner({
+            category: 'Student Portal & Exams',
+            title: 'Register for Upcoming Exams & Talent Test',
+            subtitle: 'Register online for announced school competitive & scholarship examinations (status controlled directly from School ERP).',
+            badgeColor: 'bg-amber-100 text-amber-800',
+            ctaHtml: `<a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black"><i class="fa-solid fa-ticket mr-1.5"></i>Download Hall Ticket</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit space-y-6">
+                <div id="exam-reg-meta" class="bg-white border border-indigo-200 rounded-3xl p-6 shadow-xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <span id="exam-reg-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
+                            <i class="fa-solid fa-circle-check"></i> Checking Registration Status...
+                        </span>
+                        <h2 id="exam-reg-title" class="text-xl font-black text-slate-900">Sri Venkateswara JY School Talent &amp; Scholarship Exam</h2>
+                        <p id="exam-reg-details" class="text-xs text-slate-600">Loading live schedule, venue, and fee details from School ERP...</p>
+                    </div>
+                    <div id="exam-reg-countdown-box" class="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-center shrink-0">
+                        <div class="text-[10px] font-black uppercase text-amber-700">Examination Schedule</div>
+                        <div id="exam-reg-date-badge" class="text-base font-black text-[#0C2E7A] mt-0.5">--</div>
+                    </div>
+                </div>
+
+                <div id="exam-reg-closed-box" class="hidden bg-white border-2 border-amber-200 rounded-3xl p-8 text-center space-y-3 shadow-xs">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-lock text-2xl"></i></div>
+                    <h3 class="text-xl font-black text-slate-900">Exam Registration Closed</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto">Online registration for the current examination window has closed. Already registered candidates can download their Hall Ticket or contact the campus office for assistance.</p>
+                    <div class="flex flex-wrap justify-center gap-3 pt-2">
+                        <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;" class="px-5 py-2.5 rounded-xl bg-brandBlue text-white text-xs font-black">Download Hall Ticket</a>
+                        <a href="#/contact" onclick="navigateTo('/contact'); return false;" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">Contact Office</a>
+                    </div>
+                </div>
+
+                <div id="exam-reg-open-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-8 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs">
+                        <h3 class="text-base font-black text-brandBlue border-b border-slate-100 pb-3 mb-5"><i class="fa-solid fa-file-pen mr-2"></i>Candidate Exam Registration Form</h3>
+                        <form id="exam-reg-form" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Student Full Name *</label>
+                                    <input id="er-studentName" required type="text" placeholder="Candidate full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Father Name *</label>
+                                    <input id="er-fatherName" required type="text" placeholder="Father full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Parent Mobile / WhatsApp *</label>
+                                    <input id="er-phone" required type="tel" maxlength="12" placeholder="10-digit WhatsApp No" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Studying Class *</label>
+                                    <select id="er-classStudying" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                                        <option value="Class 3">Class 3</option><option value="Class 4">Class 4</option>
+                                        <option value="Class 5">Class 5</option><option value="Class 6">Class 6</option>
+                                        <option value="Class 7">Class 7</option><option value="Class 8">Class 8</option>
+                                        <option value="Class 9">Class 9</option><option value="Class 10">Class 10</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Current School Name *</label>
+                                    <input id="er-schoolName" required type="text" value="Sri Venkateswara JY School" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Village / Town</label>
+                                    <input id="er-village" type="text" placeholder="Village / Narasannapeta" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Date of Birth</label>
+                                    <input id="er-dob" type="date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">UTR / Payment Reference</label>
+                                    <input id="er-utrNumber" type="text" placeholder="UPI Ref / UTR Number" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                                </div>
+                                <div class="sm:col-span-2" id="er-screenshot-wrap">
+                                    <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">UPI Payment Screenshot *</label>
+                                    <input id="er-screenshot-file" type="file" accept="image/*" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+                                </div>
+                            </div>
+                            <button type="submit" id="er-submit-btn" class="px-7 py-3 rounded-xl bg-brandBlue hover:bg-blue-900 text-white text-xs sm:text-sm font-black shadow-md transition cursor-pointer">
+                                <i class="fa-solid fa-paper-plane mr-2"></i>Register for Exam
+                            </button>
+                        </form>
+                        <div id="exam-reg-result" class="mt-5"></div>
+                    </div>
+                    <div class="lg:col-span-4 space-y-4">
+                        <div id="exam-reg-upi-card" class="bg-white border border-emerald-200 rounded-3xl p-6 space-y-3 text-center">
+                            <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Exam Fee Payment</span>
+                            <div id="er-fee-display" class="text-2xl font-black text-emerald-700">&#8377;50</div>
+                            <div id="er-qr-wrap" class="mx-auto w-44 h-44 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-center p-2">
+                                <span class="text-xs font-semibold text-slate-500">UPI QR Loading...</span>
+                            </div>
+                            <p class="text-xs font-bold text-slate-700">UPI ID: <span id="er-upi-id" class="text-brandBlue font-black">jyschool@upi</span></p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-3xl p-5 space-y-2 text-xs">
+                            <h4 class="font-black text-slate-900"><i class="fa-solid fa-circle-info text-brandBlue mr-1.5"></i>Need Help?</h4>
+                            <p class="text-slate-600">For Hall Ticket or Exam Registration queries, message our Campus Helpdesk.</p>
+                            <a href="https://wa.me/919502924437?text=Hello%20JY%20School!%20I%20need%20help%20with%20Exam%20Registration." target="_blank" rel="noopener" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-black flex items-center justify-center gap-2">
+                                <i class="fa-brands fa-whatsapp"></i> WhatsApp Support
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/privacy': () => `
+        ${pageBanner({
+            category: 'Institutional Policy',
+            title: 'Privacy Policy & Parent Data Protection',
+            subtitle: 'How Sri Venkateswara JY School protects student academic records, admission data, and online payments.'
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit max-w-4xl bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <h3 class="text-base font-black text-slate-900">1. Student &amp; Parent Information Security</h3>
+                <p>All student particulars, Date of Birth verification records, examination results, attendance logs, and admission forms are used strictly for school academic administration and official parent communication.</p>
+                <h3 class="text-base font-black text-slate-900">2. Self-Service Portal Access</h3>
+                <p>Exam Results, Hall Tickets, Fee Balances, and Student Attendance Reports require Roll Number and Date of Birth verification so only authorized parents and students can access personal records.</p>
+                <h3 class="text-base font-black text-slate-900">3. Payment Verification</h3>
+                <p>UPI reference numbers and fee payment receipts submitted online are verified directly by the School Finance ERP Office.</p>
+            </div>
+        </section>
+    `,
+
     '/pay-fees': () => `
         ${pageBanner({
             category: 'Online Fee Payment',
@@ -2001,14 +2148,16 @@ window.navigateTo = (rawRoute, subTab) => {
                 : root === '/academics'
                     ? route.startsWith('/academics') || route === '/student-life/academics' || route === '/student-life/co-curricular'
                     : root === '/admission'
-                        ? (route.startsWith('/admission') && route !== '/admission/campus') || route === '/pay-fees'
+                        ? route.startsWith('/admission') && route !== '/admission/campus' && route !== '/admission/existing-student'
                         : root === '/facilities'
                             ? (route.startsWith('/facilities') && route !== '/facilities/awards') || route === '/student-life/sports'
-                            : root === '/gallery'
-                                ? route === '/gallery' || route === '/admission/campus'
-                                : root === '/news'
-                                    ? route.startsWith('/news') || route === '/downloads' || route === '/student-life/holidays'
-                                    : route.startsWith(root));
+                            : root === '/student-portal'
+                                ? route === '/admission/existing-student' || route === '/pay-fees' || route === '/exam-registration'
+                                : root === '/gallery'
+                                    ? route === '/gallery' || route === '/admission/campus'
+                                    : root === '/news'
+                                        ? route.startsWith('/news') || route === '/downloads' || route === '/student-life/holidays'
+                                        : route.startsWith(root));
         el.classList.toggle('active-gold', isHomeBtn && isActive);
         el.classList.toggle('active-sub', !isHomeBtn && isActive);
     });

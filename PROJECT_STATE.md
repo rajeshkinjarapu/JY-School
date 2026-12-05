@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Student Portal, Pay Fees CTA, Exam Registration, Attendance & Exam Countdown (December 05, 2026)
+- **యూజర్ అభ్యర్థన:** స్కూల్ వెబ్‌సైట్‌లో `Pay Fees` ప్రత్యేక బటన్ (Top Bar), `Student Portal ▼` మెనూ (Hall Ticket, Results, Fee Payment, Exam Registration [Active/Closed బ్యాకెండ్ కంట్రోల్], Attendance Report), `Admissions ▼` లో ప్రయారిటీ Exam Registration, హోమ్‌పేజీలో Next Exam Countdown Timer, Helpdesk సపోర్ట్ & Privacy Policy Footer అమర్చమన్నారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. [website.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/website.controller.ts) & [website.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/website.routes.ts): `getWebsiteData` లో `nextUpcomingExam` + `talentTestConfig` జతచేశాము; Roll No + DOB వెరిఫికేషన్‌తో `POST /api/website/public/attendance` (`lookupPublicAttendance`) నిర్మించాము.
+  2. [Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html): Top Bar లో **Helpdesk Phone** & **Pay Fees** గ్రీన్ బటన్, Main Nav & Mobile Drawer లో **`Student Portal ▼`**, Homepage లో **Exam Countdown Timer** + Quick Links, మరియు Footer లో WhatsApp Helpdesk + `Privacy Policy` జోడించాము.
+  3. [Website/pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js) & [Website/cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js): `#/exam-registration` (`Open/Closed` లైవ్ స్టేటస్ + `/api/talent-test/public/*` సింక్), `Attendance Report` ట్యాబ్ (`#/admission/existing-student`), `#/privacy` పేజీ, మరియు లైవ్ Countdown Timer జావాస్క్రిప్ట్ పూర్తి చేశాము.
+
 ## చివరి సంభాషణ - Website Complete Navigation Architecture & 14 Dedicated Sub-pages (December 05, 2026)
 - **యూజర్ అభ్యర్థన:** పబ్లిక్ వెబ్‌సైట్ నావ్‌బార్ లోని ప్రతి విభాగం (`About Us`, `Academics`, `Admissions`, `Facilities`, `Gallery` [డ్రాప్‌డౌన్ లేకుండా], `News & Events`, `Contact Us`) లో కోరిన అన్ని పేజీలను ఖచ్చితంగా అమర్చి, పూర్తి లైట్-థీమ్ డిజైన్‌తో రూపొందించమన్నారు.
 - **చేసిన పూర్తి మార్పులు:**

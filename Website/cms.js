@@ -826,6 +826,132 @@ const bindPageForms = () => {
             out.innerHTML = `<div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-circle-check mr-1.5"></i>Thank you, ${esc(name)}! Your enquiry details are ready on WhatsApp and our admissions office will contact ${esc(phone)} shortly.</div>`;
         }
     });
+
+    // 7. Student Attendance Report Lookup (Roll No + DOB verified)
+    bindOnce('attendance-lookup-form', async (e) => {
+        e.preventDefault();
+        const out = document.getElementById('attendance-output');
+        out.innerHTML = '<p class="text-xs font-bold text-purple-700">Fetching verified student attendance report...</p>';
+        try {
+            const res = await fetch(`${API_BASE}/api/website/public/attendance`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    rollNo: document.getElementById('att-roll').value,
+                    dob: document.getElementById('att-dob').value,
+                }),
+            });
+            const json = await res.json();
+            if (!json.success) {
+                out.innerHTML = `<div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">${esc(json.message)}</div>`;
+                return;
+            }
+            const { student, school, summary, recentRecords } = json.data;
+            out.innerHTML = `
+                <div id="printable-portal-area" class="border-2 border-purple-600 rounded-2xl p-6 bg-white space-y-5">
+                    <div class="flex flex-wrap justify-between items-center border-b border-slate-200 pb-4 gap-3">
+                        <div>
+                            <h3 class="text-lg font-black text-brandBlue">${esc(school.schoolName)}</h3>
+                            <p class="text-xs font-black text-purple-700 uppercase">OFFICIAL ATTENDANCE REPORT — ${esc(student.academicYear)}</p>
+                        </div>
+                        <button type="button" onclick="window.print()" class="no-print px-4 py-2 rounded-xl bg-purple-700 text-white text-xs font-black cursor-pointer"><i class="fa-solid fa-print mr-1"></i> Print Report</button>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-[#FAF5FF] p-3 rounded-xl text-xs">
+                        <div><span class="text-slate-400 block">Student</span><strong>${esc(student.name)}</strong></div>
+                        <div><span class="text-slate-400 block">Roll No</span><strong>${esc(student.rollNo)}</strong></div>
+                        <div><span class="text-slate-400 block">Class</span><strong>${esc(student.className)}</strong></div>
+                        <div><span class="text-slate-400 block">Father Name</span><strong>${esc(student.fatherName || '-')}</strong></div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center text-xs">
+                        <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-100"><div class="text-xl font-black text-brandBlue">${summary.percentage}%</div><div class="text-[10px] font-bold text-slate-600">Attendance Rate</div></div>
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-xl font-black text-slate-900">${summary.totalDays}</div><div class="text-[10px] font-bold text-slate-600">Recorded Days</div></div>
+                        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-xl font-black text-emerald-700">${summary.presentCount}</div><div class="text-[10px] font-bold text-emerald-700">Present</div></div>
+                        <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-xl font-black text-rose-700">${summary.absentCount}</div><div class="text-[10px] font-bold text-rose-700">Absent</div></div>
+                        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-xl font-black text-amber-700">${summary.monthPresent}/${summary.monthTotal}</div><div class="text-[10px] font-bold text-amber-800">This Month</div></div>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-xs border-collapse">
+                            <thead><tr class="bg-slate-50"><th class="border p-2 text-left">Date</th><th class="border p-2 text-center">Status</th><th class="border p-2 text-left">Remark</th></tr></thead>
+                            <tbody>
+                                ${recentRecords.length > 0 ? recentRecords.map((r) => {
+                                    const badge = r.status === 'PRESENT' ? 'bg-emerald-50 text-emerald-700' : r.status === 'ABSENT' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800';
+                                    return `<tr><td class="border p-2 font-bold">${new Date(r.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td><td class="border p-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${badge}">${esc(r.status)}</span></td><td class="border p-2 text-slate-500">${esc(r.note || '—')}</td></tr>`;
+                                }).join('') : '<tr><td colspan="3" class="p-4 text-center text-slate-500">No daily attendance logs recorded yet.</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>`;
+        } catch {
+            out.innerHTML = '<div class="p-4 rounded-2xl bg-rose-50 text-rose-700 text-xs font-bold">Unable to fetch attendance report.</div>';
+        }
+    });
+
+    // 8. Exam / Talent Test Registration Form
+    bindOnce('exam-reg-form', async (e) => {
+        e.preventDefault();
+        const out = document.getElementById('exam-reg-result');
+        const btn = document.getElementById('er-submit-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Submitting Registration...';
+        out.innerHTML = '';
+
+        try {
+            let paymentScreenshotUrl = null;
+            const fileEl = document.getElementById('er-screenshot-file');
+            if (fileEl?.files?.[0]) {
+                const fd = new FormData();
+                fd.append('file', fileEl.files[0]);
+                const upRes = await fetch(`${API_BASE}/api/uploads/share`, { method: 'POST', body: fd });
+                const upJson = await upRes.json();
+                if (upJson.success && upJson.data?.url) paymentScreenshotUrl = upJson.data.url;
+            }
+
+            const res = await fetch(`${API_BASE}/api/talent-test/public/register`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    studentName: document.getElementById('er-studentName').value,
+                    fatherName: document.getElementById('er-fatherName').value,
+                    phone: document.getElementById('er-phone').value,
+                    schoolName: document.getElementById('er-schoolName').value,
+                    classStudying: document.getElementById('er-classStudying').value,
+                    village: document.getElementById('er-village').value,
+                    dob: document.getElementById('er-dob').value,
+                    utrNumber: document.getElementById('er-utrNumber').value,
+                    paymentScreenshotUrl,
+                }),
+            });
+            const json = await res.json();
+            if (!json.success) {
+                out.innerHTML = `<div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">${esc(json.message)}</div>`;
+                return;
+            }
+            const r = json.data?.registration || json.data || {};
+            const waNum = String(CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
+            const waMsg = `Hello JY School! Exam Registration Completed:\nStudent: ${r.studentName || ''}\nHall Ticket No: ${r.hallTicketNo || ''}\nClass: ${r.classStudying || ''}`;
+            out.innerHTML = `
+                <div id="printable-portal-area" class="p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-500 space-y-3 text-xs">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-200 pb-2">
+                        <strong class="text-sm text-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>Exam Registration Confirmed!</strong>
+                        <div class="no-print flex gap-2">
+                            <a href="https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp Receipt</a>
+                            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-brandBlue text-white text-[11px] font-black"><i class="fa-solid fa-print mr-1"></i>Print Slip</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div><span class="text-slate-500 block text-[10px]">Registration No</span><strong>${esc(r.registrationNo || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Hall Ticket No</span><strong class="text-brandBlue">${esc(r.hallTicketNo || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Candidate</span><strong>${esc(r.studentName || '')} (${esc(r.classStudying || '')})</strong></div>
+                    </div>
+                </div>`;
+            e.target.reset();
+        } catch {
+            out.innerHTML = '<div class="p-4 rounded-2xl bg-rose-50 text-rose-700 text-xs font-bold">Unable to submit registration right now. Please try again.</div>';
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i>Register for Exam';
+        }
+    });
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1104,10 +1230,18 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
                 }
             }
 
-            if (settings.contactPhone && document.getElementById('contact-phone-val')) {
-                const cp = document.getElementById('contact-phone-val');
-                cp.href = `tel:${settings.contactPhone}`;
-                cp.textContent = settings.contactPhone;
+            if (settings.contactPhone) {
+                if (document.getElementById('contact-phone-val')) {
+                    const cp = document.getElementById('contact-phone-val');
+                    cp.href = `tel:${settings.contactPhone}`;
+                    cp.textContent = settings.contactPhone;
+                }
+                if (document.getElementById('header-helpline-num')) {
+                    document.getElementById('header-helpline-num').textContent = settings.contactPhone;
+                }
+                if (document.getElementById('header-helpline-link')) {
+                    document.getElementById('header-helpline-link').href = `tel:${settings.contactPhone}`;
+                }
             }
             if (settings.contactEmail && document.getElementById('contact-email-val')) {
                 const ce = document.getElementById('contact-email-val');
@@ -1308,7 +1442,93 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
     // Always render Downloads filter & re-bind interactive forms on current route
     if (document.getElementById('page-downloads-grid')) window.filterDownloads();
     if (subTab && typeof window.switchPortalTab === 'function') window.switchPortalTab(subTab);
+    hydrateExamServiceWidgets(data);
     bindPageForms();
+};
+
+let EXAM_COUNTDOWN_INTERVAL = null;
+const hydrateExamServiceWidgets = async (data) => {
+    const tCfg = data?.talentTestConfig || null;
+    const isRegOpen = tCfg ? tCfg.isRegistrationOpen !== false : true;
+    ['nav-exam-reg-badge', 'adm-exam-reg-pill', 'home-exam-reg-badge'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = isRegOpen ? 'Open' : 'Closed';
+        el.className = isRegOpen
+            ? 'px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase'
+            : 'px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase';
+    });
+
+    const cdBanner = document.getElementById('exam-countdown-banner');
+    const cdText = document.getElementById('exam-countdown-text');
+    const nextExam = data?.nextUpcomingExam;
+    if (cdBanner && cdText && nextExam?.dateIso) {
+        cdBanner.classList.remove('hidden');
+        const renderTick = () => {
+            const diff = new Date(nextExam.dateIso).getTime() - Date.now();
+            if (diff <= 0) {
+                cdText.textContent = `${nextExam.title} — Today!`;
+                return;
+            }
+            const days = Math.floor(diff / 86400000);
+            const hrs = Math.floor((diff % 86400000) / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            cdText.textContent = `Next Exam (${nextExam.title}) in ${days}d ${hrs}h ${mins}m`;
+        };
+        renderTick();
+        if (EXAM_COUNTDOWN_INTERVAL) clearInterval(EXAM_COUNTDOWN_INTERVAL);
+        EXAM_COUNTDOWN_INTERVAL = setInterval(renderTick, 60000);
+    }
+
+    if (document.getElementById('exam-reg-form')) {
+        try {
+            const res = await fetch(`${API_BASE}/api/talent-test/public/info`);
+            const json = await res.json();
+            if (!json.success || !json.data?.config) return;
+            const cfg = json.data.config;
+            const open = cfg.isRegistrationOpen !== false;
+
+            const pill = document.getElementById('exam-reg-status-pill');
+            const titleEl = document.getElementById('exam-reg-title');
+            const detEl = document.getElementById('exam-reg-details');
+            const dtBadge = document.getElementById('exam-reg-date-badge');
+            const closedBox = document.getElementById('exam-reg-closed-box');
+            const openWrap = document.getElementById('exam-reg-open-wrapper');
+
+            if (titleEl) titleEl.textContent = cfg.title || 'School Examination Registration';
+            if (detEl) detEl.textContent = `${cfg.eligibleClasses || 'Classes III–X'} • ${cfg.examTime || ''} • ${cfg.venue || ''}`;
+            if (dtBadge) dtBadge.textContent = cfg.examDate || 'To Be Announced';
+
+            if (pill) {
+                pill.innerHTML = open
+                    ? '<i class="fa-solid fa-circle-check"></i> Registration Open'
+                    : '<i class="fa-solid fa-lock"></i> Registration Closed';
+                pill.className = open
+                    ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase'
+                    : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase';
+            }
+
+            if (closedBox && openWrap) {
+                closedBox.classList.toggle('hidden', open);
+                openWrap.classList.toggle('hidden', !open);
+            }
+
+            const fee = Number(cfg.registrationFee || 0);
+            const feeEl = document.getElementById('er-fee-display');
+            const upiEl = document.getElementById('er-upi-id');
+            const qrWrap = document.getElementById('er-qr-wrap');
+            const ssWrap = document.getElementById('er-screenshot-wrap');
+            if (feeEl) feeEl.textContent = fee <= 0 ? 'FREE' : fmtINR(fee);
+            if (ssWrap) ssWrap.classList.toggle('hidden', fee <= 0);
+            if (upiEl) upiEl.textContent = cfg.effectiveUpiId || 'jyschool@upi';
+            if (qrWrap) {
+                const qrSrc = cfg.effectiveQrUrl
+                    ? resolveMediaUrl(cfg.effectiveQrUrl)
+                    : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=${cfg.effectiveUpiId || 'jyschool@upi'}&am=${fee}&cu=INR`)}`;
+                qrWrap.innerHTML = `<img src="${esc(qrSrc)}" alt="UPI QR" class="w-full h-full object-contain rounded-xl">`;
+            }
+        } catch {}
+    }
 };
 
 // Initial Load
