@@ -1913,56 +1913,59 @@ const PAGE_TEMPLATES = {
     `,
 
     '/srinivasa-ramanujan-talent-test': () => `
-        <section class="min-h-[calc(100dvh-var(--site-header-h,114px))] bg-gradient-to-br from-[#F8FAFF] via-[#FFFDF7] to-[#EEF2FF] py-3.5 sm:py-5">
-            <div class="screen-fit space-y-4">
-                <!-- Srinivasa Ramanujan Tribute Hero Card -->
-                <div id="exam-reg-meta" class="bg-white border border-indigo-200/90 rounded-3xl shadow-[0_10px_30px_rgba(12,46,122,0.06)] overflow-hidden">
-                    <div class="h-1.5 bg-gradient-to-r from-[#0C2E7A] via-[#F59E0B] to-[#C81E1E]"></div>
-                    <div class="p-4 sm:p-5 flex flex-col md:flex-row items-center md:items-stretch justify-between gap-4">
-                        <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left flex-1 min-w-0">
+        <section class="min-h-[calc(100dvh-var(--site-header-h,114px))] bg-gradient-to-br from-[#F8FAFF] via-[#FFFDF7] to-[#EEF2FF] py-2.5 sm:py-5">
+            <div class="screen-fit space-y-3 sm:space-y-4">
+                <!-- Srinivasa Ramanujan Compact Heritage Card -->
+                <div id="exam-reg-meta" class="bg-white border border-indigo-200/90 rounded-2xl sm:rounded-3xl shadow-[0_8px_24px_rgba(12,46,122,0.06)] overflow-hidden">
+                    <div class="h-1 sm:h-1.5 bg-gradient-to-r from-[#0C2E7A] via-[#F59E0B] to-[#C81E1E]"></div>
+                    <div class="p-3 sm:p-5 flex flex-col md:flex-row items-stretch justify-between gap-3 sm:gap-4">
+                        <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
                             <!-- Portrait Frame -->
                             <div class="relative shrink-0">
-                                <div class="w-24 h-28 sm:w-28 sm:h-32 rounded-2xl overflow-hidden border-2 border-amber-300 bg-gradient-to-b from-[#FFFBEB] to-[#EFF6FF] shadow-md p-0.5">
+                                <div class="w-16 h-[4.5rem] sm:w-28 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden border-2 border-amber-300 bg-gradient-to-b from-[#FFFBEB] to-[#EFF6FF] shadow-sm p-0.5">
                                     <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg"
                                          onerror="this.onerror=null; this.src='./ramanujan-tribute.svg';"
                                          alt="Sri Srinivasa Ramanujan Portrait"
-                                         class="w-full h-full object-cover object-top rounded-[14px]">
+                                         class="w-full h-full object-cover object-top rounded-[10px] sm:rounded-[14px]">
                                 </div>
-                                <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[#0C2E7A] text-[#FACC15] text-[8.5px] font-black uppercase tracking-wider shadow-sm border border-amber-300/60">
+                                <span class="hidden sm:inline-block absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[#0C2E7A] text-[#FACC15] text-[8.5px] font-black uppercase tracking-wider shadow-sm border border-amber-300/60">
                                     1887 &ndash; 1920
                                 </span>
                             </div>
 
-                            <!-- Title & Venue Info -->
-                            <div class="space-y-1.5 min-w-0 pt-1 sm:pt-0">
-                                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
-                                    <span id="exam-reg-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
+                            <!-- Title & Essential Details -->
+                            <div class="space-y-1 sm:space-y-1.5 min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span id="exam-reg-status-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] sm:text-[10px] font-black uppercase">
                                         <i class="fa-solid fa-circle-check"></i> Registration Open
                                     </span>
-                                    <span id="exam-reg-classes-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[#0C2E7A] text-[10px] font-black uppercase">
+                                    <span id="exam-reg-classes-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[#0C2E7A] text-[9.5px] sm:text-[10px] font-black uppercase">
                                         Class 3 to Class 10
                                     </span>
                                 </div>
-                                <h1 id="exam-reg-title" class="text-lg sm:text-2xl font-black text-slate-900 leading-snug tracking-tight">
+                                <h1 id="exam-reg-title" class="text-[15px] sm:text-2xl font-black text-slate-900 leading-tight tracking-tight">
                                     Srinivasa Ramanujan Mathematics Talent Test
                                 </h1>
-                                <p id="exam-reg-subtitle" class="text-xs font-bold text-[#C81E1E]">
+                                <p id="exam-reg-mobile-sched" class="md:hidden text-[11px] font-bold text-amber-800">
+                                    22 Dec 2026 &bull; 10:00 AM - 12:00 PM
+                                </p>
+                                <p id="exam-reg-subtitle" class="hidden sm:block text-xs font-bold text-[#C81E1E]">
                                     Annual Mathematics Scholarship &amp; Merit Talent Hunt
                                 </p>
-                                <p class="text-[11.5px] font-semibold text-slate-600 flex items-start justify-center sm:justify-start gap-1.5">
+                                <p class="hidden md:flex text-[11.5px] font-semibold text-slate-600 items-start gap-1.5">
                                     <i class="fa-solid fa-location-dot text-brandBlue mt-0.5 shrink-0"></i>
                                     <span id="exam-reg-details">Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta</span>
                                 </p>
                             </div>
                         </div>
 
-                        <!-- Schedule Highlight Card -->
-                        <div id="exam-reg-countdown-box" class="w-full md:w-auto md:min-w-[190px] px-4 py-3 rounded-2xl bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7]/60 to-[#FFFFFF] border border-amber-300/80 flex md:flex-col items-center justify-between md:justify-center gap-2 text-center shrink-0">
+                        <!-- Desktop Schedule Highlight Card -->
+                        <div id="exam-reg-countdown-box" class="hidden md:flex md:min-w-[190px] px-4 py-3 rounded-2xl bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7]/60 to-[#FFFFFF] border border-amber-300/80 flex-col items-center justify-center gap-2 text-center shrink-0">
                             <div>
                                 <div class="text-[9.5px] font-black uppercase tracking-wider text-amber-800">Examination Date</div>
-                                <div id="exam-reg-date-badge" class="text-base sm:text-lg font-black text-[#0C2E7A] mt-0.5">22 Dec 2026</div>
+                                <div id="exam-reg-date-badge" class="text-lg font-black text-[#0C2E7A] mt-0.5">22 Dec 2026</div>
                             </div>
-                            <div class="md:border-t md:border-amber-200/80 md:pt-2 md:w-full">
+                            <div class="border-t border-amber-200/80 pt-2 w-full">
                                 <div class="text-[9px] font-black uppercase tracking-wider text-slate-500">Exam Timing</div>
                                 <div id="exam-reg-time-badge" class="text-[11px] font-black text-slate-800">10:00 AM - 12:00 PM</div>
                             </div>
@@ -1971,11 +1974,11 @@ const PAGE_TEMPLATES = {
                 </div>
 
                 <!-- Closed Window Box -->
-                <div id="exam-reg-closed-box" class="hidden bg-white border-2 border-amber-200 rounded-3xl p-7 text-center space-y-3 shadow-xs">
-                    <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-lock text-2xl"></i></div>
-                    <h3 class="text-xl font-black text-slate-900">Exam Registration Closed</h3>
-                    <p class="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto">Online registration for the current examination window has closed. Already registered candidates can download their Hall Ticket or contact the campus office for assistance.</p>
-                    <div class="flex flex-wrap justify-center gap-3 pt-2">
+                <div id="exam-reg-closed-box" class="hidden bg-white border-2 border-amber-200 rounded-3xl p-6 text-center space-y-3 shadow-xs">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-lock text-xl"></i></div>
+                    <h3 class="text-lg font-black text-slate-900">Exam Registration Closed</h3>
+                    <p class="text-xs text-slate-600 max-w-lg mx-auto">Online registration for the current examination window has closed.</p>
+                    <div class="flex flex-wrap justify-center gap-2 pt-1">
                         <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;" class="px-5 py-2.5 rounded-xl bg-brandBlue text-white text-xs font-black">Download Hall Ticket</a>
                         <a href="#/home" onclick="navigateTo('/home'); return false;" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">Back to Home</a>
                     </div>
@@ -1984,24 +1987,24 @@ const PAGE_TEMPLATES = {
                 <!-- Open Registration Grid -->
                 <div id="exam-reg-open-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     <!-- Main Form Card (8 cols) -->
-                    <div class="lg:col-span-8 bg-white border border-slate-200/90 rounded-3xl shadow-xs overflow-hidden">
-                        <div class="px-5 py-3.5 bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-[#FFFBEB] border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="lg:col-span-8 bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden">
+                        <div class="px-4 py-2.5 sm:px-5 sm:py-3.5 bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-[#FFFBEB] border-b border-slate-100 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
-                                <span class="w-8 h-8 rounded-xl bg-[#0C2E7A] text-[#FACC15] flex items-center justify-center shadow-2xs shrink-0">
-                                    <i class="fa-solid fa-file-pen text-sm"></i>
+                                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#0C2E7A] text-[#FACC15] flex items-center justify-center shadow-2xs shrink-0">
+                                    <i class="fa-solid fa-file-pen text-xs sm:text-sm"></i>
                                 </span>
                                 <div>
                                     <h2 class="text-sm sm:text-base font-black text-slate-900">Candidate Registration Form</h2>
-                                    <p class="text-[10.5px] font-semibold text-slate-500">Fill candidate details, pay fee via UPI &amp; get instant Hall Ticket</p>
+                                    <p class="hidden sm:block text-[10.5px] font-semibold text-slate-500">Fill candidate details, pay fee via UPI &amp; get instant Hall Ticket</p>
                                 </div>
                             </div>
-                            <a href="#/home" onclick="navigateTo('/home'); return false;" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[11px] font-bold hover:bg-slate-50 transition">
+                            <a href="#/home" onclick="navigateTo('/home'); return false;" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[11px] font-bold hover:bg-slate-50 transition">
                                 <i class="fa-solid fa-arrow-left mr-1"></i>Home
                             </a>
                         </div>
 
-                        <form id="exam-reg-form" class="p-4 sm:p-6 space-y-4">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <form id="exam-reg-form" class="p-3.5 sm:p-6 space-y-3 sm:space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Student Full Name *</label>
                                     <input id="er-studentName" required type="text" placeholder="Enter student full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
@@ -2040,7 +2043,7 @@ const PAGE_TEMPLATES = {
                                     <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Village / Town</label>
                                     <input id="er-village" type="text" placeholder="Village / Narasannapeta" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
                                 </div>
-                                <div>
+                                <div class="hidden sm:block">
                                     <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Date of Birth</label>
                                     <input id="er-dob" type="date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
                                 </div>
@@ -2051,20 +2054,20 @@ const PAGE_TEMPLATES = {
                             </div>
 
                             <!-- Inline Mobile-Friendly UPI Quick Pay Bar -->
-                            <div id="er-inline-pay-box" class="lg:hidden p-3.5 rounded-2xl bg-gradient-to-r from-[#ECFDF5] to-[#F8FAFF] border border-emerald-200 space-y-2.5">
+                            <div id="er-inline-pay-box" class="lg:hidden p-3 rounded-2xl bg-gradient-to-r from-[#ECFDF5] to-[#F8FAFF] border border-emerald-200 space-y-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <div>
-                                        <span class="block text-[9.5px] font-black uppercase text-emerald-700">Step 2 &bull; Exam Fee Payment</span>
-                                        <div class="text-xs font-bold text-slate-700">UPI ID: <strong id="er-inline-upi-id" class="text-brandBlue">jyschool@upi</strong></div>
+                                        <span class="block text-[9.5px] font-black uppercase text-emerald-700">Exam Fee</span>
+                                        <div class="text-xs font-bold text-slate-700">UPI: <strong id="er-inline-upi-id" class="text-brandBlue">jyschool@upi</strong></div>
                                     </div>
                                     <span id="er-inline-fee" class="px-3 py-1 rounded-xl bg-white border border-emerald-200 text-base font-black text-emerald-700">&#8377;50</span>
                                 </div>
                                 <a id="er-inline-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-xs">
-                                    <i class="fa-solid fa-mobile-screen-button"></i>Pay Fee Now via PhonePe / GPay / UPI App
+                                    <i class="fa-solid fa-mobile-screen-button"></i>Pay Fee via PhonePe / GPay / UPI App
                                 </a>
                             </div>
 
-                            <div id="er-screenshot-wrap" class="p-3.5 rounded-2xl bg-[#F8FAFF] border border-dashed border-indigo-200">
+                            <div id="er-screenshot-wrap" class="p-3 rounded-2xl bg-[#F8FAFF] border border-dashed border-indigo-200">
                                 <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1.5">
                                     <i class="fa-solid fa-receipt text-emerald-600 mr-1"></i>Upload UPI Payment Screenshot *
                                 </label>
@@ -2078,8 +2081,8 @@ const PAGE_TEMPLATES = {
                         <div id="exam-reg-result" class="px-4 sm:px-6 pb-5"></div>
                     </div>
 
-                    <!-- Right Payment & Scholarship Panel (4 cols) -->
-                    <div class="lg:col-span-4 space-y-4">
+                    <!-- Desktop Payment & Scholarship Panel (Hidden on mobile to avoid clutter) -->
+                    <div class="hidden lg:block lg:col-span-4 space-y-4">
                         <div id="exam-reg-upi-card" class="bg-white border border-emerald-200 rounded-3xl p-5 space-y-3 text-center shadow-xs">
                             <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Exam Fee Payment</span>
                             <div id="er-fee-display" class="text-3xl font-black text-emerald-700">&#8377;50</div>

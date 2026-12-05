@@ -1645,6 +1645,7 @@ const hydrateExamServiceWidgets = async (data) => {
             const detEl = document.getElementById('exam-reg-details');
             const dtBadge = document.getElementById('exam-reg-date-badge');
             const timeBadge = document.getElementById('exam-reg-time-badge');
+            const mobSchedEl = document.getElementById('exam-reg-mobile-sched');
             const clsBadge = document.getElementById('exam-reg-classes-badge');
             const prizesEl = document.getElementById('exam-reg-prizes');
             const closedBox = document.getElementById('exam-reg-closed-box');
@@ -1655,6 +1656,7 @@ const hydrateExamServiceWidgets = async (data) => {
             if (detEl) detEl.textContent = cfg.venue || 'Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta';
             if (dtBadge) dtBadge.textContent = cfg.examDate || 'To Be Announced';
             if (timeBadge) timeBadge.textContent = cfg.examTime || '10:00 AM - 12:00 PM';
+            if (mobSchedEl) mobSchedEl.textContent = `${cfg.examDate || 'To Be Announced'} • ${cfg.examTime || '10:00 AM - 12:00 PM'}`;
             if (clsBadge) clsBadge.textContent = cfg.eligibleClasses || 'Class 3 to Class 10';
             if (prizesEl && cfg.prizesInfo) prizesEl.textContent = cfg.prizesInfo;
 
