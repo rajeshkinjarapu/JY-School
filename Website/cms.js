@@ -59,19 +59,6 @@ const getActiveEventSlug = () =>
     document.querySelector('[data-event-slug]')?.getAttribute('data-event-slug') ||
     'srinivasa-ramanujan-talent-test';
 
-const getHallTicketQrUrl = (reg, evCfg) => {
-    const payload = [
-        'SVJY-HALLTICKET',
-        `NO:${reg.hallTicketNo || reg.registrationNo || ''}`,
-        `NAME:${reg.studentName || ''}`,
-        `CLASS:${reg.classStudying || ''}`,
-        `MOBILE:${reg.phone || ''}`,
-        `EVENT:${evCfg?.slug || 'talent-test'}`,
-        `STATUS:${reg.paymentStatus || 'VERIFIED'}`,
-    ].join('|');
-    return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(payload)}`;
-};
-
 const loadJsPdf = () => new Promise((resolve, reject) => {
     if (window.jspdf?.jsPDF) return resolve(window.jspdf.jsPDF);
     const existing = document.getElementById('jspdf-cdn-script');
@@ -91,155 +78,176 @@ const loadJsPdf = () => new Promise((resolve, reject) => {
     document.head.appendChild(script);
 });
 
-const fetchImageAsDataUrl = async (url) => {
-    try {
-        const res = await fetch(url, { mode: 'cors' });
-        if (!res.ok) return null;
-        const blob = await res.blob();
-        return await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
-            reader.onerror = () => resolve(null);
-            reader.readAsDataURL(blob);
-        });
-    } catch {
-        return null;
-    }
-};
-
-const generateOfficialHallTicketPdf = async (reg, evCfg, school) => {
+const generateOfficialHallTicketPdf = async (reg, evCfg) => {
     if (!reg) return;
     if (reg.paymentStatus !== 'VERIFIED' && Number(reg.feeAmount ?? 0) > 0) {
-        alert('Your payment verification is pending. Once verified by School Office, your Original QR Hall Ticket PDF will unlock.');
+        alert('Your payment verification is pending. Once verified by Admin, your Official Hall Ticket PDF will unlock.');
         return;
     }
     try {
         const jsPDF = await loadJsPdf();
-        const doc = new jsPDF('p', 'mm', 'a4');
-        const schName = String(school?.schoolName || 'SRI VENKATESWARA JY SCHOOL').toUpperCase();
-        const schAddr = String(school?.schoolAddress || 'SVL Paradise Campus, Narasannapeta');
-        const eventTitle = String(evCfg?.title || 'TALENT TEST & EVENT').toUpperCase();
+        // A4 Landscape: 297mm x 210mm
+        const doc = new jsPDF('l', 'mm', 'a4');
+        const eventTitle = String(evCfg?.title || 'SRINIVASA RAMANUJAN TALENT TEST').toUpperCase();
         const ticketLabel = toTitleCaseText(evCfg?.passTitle, 'Hall Ticket').toUpperCase();
 
-        // Outer Card Border
+        // Double Official Card Border (Centered 273mm x 186mm)
         doc.setDrawColor(12, 46, 122);
-        doc.setLineWidth(0.9);
-        doc.roundedRect(10, 12, 190, 152, 3, 3);
+        doc.setLineWidth(0.95);
+        doc.roundedRect(12, 12, 273, 186, 3, 3);
         doc.setDrawColor(199, 210, 254);
         doc.setLineWidth(0.35);
-        doc.roundedRect(12, 14, 186, 148, 2.5, 2.5);
+        doc.roundedRect(14, 14, 269, 182, 2.5, 2.5);
 
-        // Header Band
+        // Header Band (Main Heading = Event / Talent Test Title — No School Title)
         doc.setFillColor(238, 242, 255);
-        doc.rect(12.2, 14.2, 185.6, 25, 'F');
+        doc.rect(14.3, 14.3, 268.4, 25, 'F');
 
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(14);
+        doc.setFontSize(16);
         doc.setTextColor(12, 46, 122);
-        doc.text(schName, 105, 22, { align: 'center' });
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8.5);
-        doc.setTextColor(71, 85, 105);
-        doc.text(schAddr, 105, 27.5, { align: 'center' });
+        doc.text(eventTitle, 148.5, 25, { align: 'center', maxWidth: 256 });
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10.5);
         doc.setTextColor(79, 70, 229);
-        doc.text(`${eventTitle} — OFFICIAL ${ticketLabel}`, 105, 35, { align: 'center' });
+        doc.text(`OFFICIAL ${ticketLabel}`, 148.5, 34, { align: 'center' });
+
+        doc.setDrawColor(199, 210, 254);
+        doc.setLineWidth(0.4);
+        doc.line(14, 39.5, 283, 39.5);
 
         // Hall Ticket Number & Verified Strip
         doc.setFillColor(12, 46, 122);
-        doc.roundedRect(16, 43, 94, 10, 1.5, 1.5, 'F');
+        doc.roundedRect(19, 43, 126, 11, 2, 2, 'F');
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10);
+        doc.setFontSize(11);
         doc.setTextColor(255, 255, 255);
-        doc.text(`${ticketLabel} NO: ${reg.hallTicketNo}`, 20, 49.5);
+        doc.text(`${ticketLabel} NO: ${reg.hallTicketNo}`, 24, 50);
 
         doc.setFillColor(236, 253, 245);
         doc.setDrawColor(16, 185, 129);
-        doc.roundedRect(114, 43, 80, 10, 1.5, 1.5, 'FD');
+        doc.roundedRect(150, 43, 128, 11, 2, 2, 'FD');
         doc.setTextColor(5, 150, 105);
-        doc.setFontSize(9.5);
-        doc.text('OFFICIALLY VERIFIED', 154, 49.5, { align: 'center' });
+        doc.setFontSize(10);
+        doc.text('OFFICIALLY VERIFIED · ADMITTED', 214, 50, { align: 'center' });
 
-        // Candidate Details Rows
-        const leftX = 17;
-        const valX = 56;
-        let rowY = 62;
-        const gap = 8;
+        // Candidate Details Outer Panel
+        doc.setDrawColor(226, 232, 240);
+        doc.setFillColor(252, 253, 255);
+        doc.roundedRect(19, 58, 203, 81, 2, 2, 'FD');
 
-        const rows = [
-            ['Candidate Name', reg.studentName || '-'],
-            ['Father Name', reg.fatherName || '-'],
-            ['Class / Category', `${reg.classStudying || '-'}${reg.medium ? ` (${reg.medium})` : ''}`],
-            ['Present School', reg.schoolName || '-'],
-            ['Mobile Number', `${reg.phone || '-'}${reg.village ? `  |  ${reg.village}` : ''}`],
-            ['Exam Date & Time', `${evCfg?.examDate || '-'}  |  ${evCfg?.examTime || '-'}`],
-            ['Reporting & Room', `${evCfg?.reportingTime || '09:30 AM'}  |  Room: ${reg.seatOrRoom || 'At Exam Desk'}`],
-            ['Exam Venue', evCfg?.venue || schAddr],
-        ];
-
-        doc.setFontSize(9);
-        rows.forEach(([lbl, val]) => {
+        const drawPair = (y, l1, v1, l2, v2) => {
+            doc.setFontSize(9.5);
             doc.setFont('helvetica', 'bold');
             doc.setTextColor(71, 85, 105);
-            doc.text(`${lbl}:`, leftX, rowY);
-            doc.setFont('helvetica', 'bold');
+            doc.text(`${l1}:`, 24, y);
             doc.setTextColor(15, 23, 42);
-            const wrapped = doc.splitTextToSize(String(val), 98);
-            doc.text(wrapped[0] || '-', valX, rowY);
-            rowY += gap;
-        });
+            doc.text(doc.splitTextToSize(String(v1 || '-'), 68)[0] || '-', 60, y);
 
-        // Embedded Verification QR Code on Right
-        const qrDataUrl = await fetchImageAsDataUrl(getHallTicketQrUrl(reg, evCfg));
-        doc.setDrawColor(199, 210, 254);
-        doc.setFillColor(248, 250, 252);
-        doc.roundedRect(158, 58, 36, 44, 2, 2, 'FD');
-        if (qrDataUrl) {
-            doc.addImage(qrDataUrl, 'PNG', 160.5, 60.5, 31, 31);
-        } else {
-            doc.setFontSize(8);
-            doc.setTextColor(79, 70, 229);
-            doc.text('VERIFIED', 176, 76, { align: 'center' });
+            if (l2) {
+                doc.setTextColor(71, 85, 105);
+                doc.text(`${l2}:`, 132, y);
+                doc.setTextColor(15, 23, 42);
+                doc.text(doc.splitTextToSize(String(v2 || '-'), 58)[0] || '-', 164, y);
+            }
+        };
+
+        const fmtDob = (raw) => {
+            const s = String(raw || '').trim();
+            if (!s) return '-';
+            const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+        };
+
+        drawPair(66.5, 'Candidate Name', reg.studentName, 'Date of Birth', fmtDob(reg.dob));
+        drawPair(76.5, 'Father Name', reg.fatherName, 'Class / Group', `${reg.classStudying || '-'}${reg.medium ? ` (${reg.medium})` : ''}`);
+        drawPair(86.5, 'Mobile Number', reg.phone, 'Village / Town', reg.village || '-');
+
+        // Present School full row
+        doc.setFontSize(9.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(71, 85, 105);
+        doc.text('Present School:', 24, 96.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(doc.splitTextToSize(String(reg.schoolName || '-'), 155)[0] || '-', 60, 96.5);
+
+        drawPair(106.5, 'Exam Date', evCfg?.examDate || '-', 'Exam Timing', evCfg?.examTime || '-');
+        drawPair(116.5, 'Reporting Time', evCfg?.reportingTime || '09:30 AM', 'Room / Seat', reg.seatOrRoom || 'At Exam Desk');
+
+        // Examination Venue full row
+        doc.setFontSize(9.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(71, 85, 105);
+        doc.text('Exam Venue:', 24, 126.5);
+        doc.setTextColor(15, 23, 42);
+        const venueLines = doc.splitTextToSize(String(evCfg?.venue || 'Campus'), 155);
+        doc.text(venueLines.slice(0, 2), 60, 126.5);
+
+        const cfDefs = evCfg?.formConfig?.customFields || [];
+        const cfObj = reg.customFields || {};
+        const cfSummary = cfDefs
+            .filter((d) => cfObj[d.key] !== undefined && cfObj[d.key] !== '')
+            .slice(0, 2)
+            .map((d) => `${d.label}: ${cfObj[d.key]}`)
+            .join('  |  ');
+        if (cfSummary) {
+            doc.setFontSize(8.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text('Event Details:', 24, 136);
+            doc.setTextColor(15, 23, 42);
+            doc.text(doc.splitTextToSize(cfSummary, 155)[0] || '', 60, 136);
         }
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7);
-        doc.setTextColor(12, 46, 122);
-        doc.text('SCAN QR TO VERIFY', 176, 97, { align: 'center' });
 
-        // Affix Photo Box
+        // Passport Photo Box on Right (No QR Code)
         doc.setDrawColor(148, 163, 184);
-        doc.roundedRect(158, 105, 36, 26, 2, 2, 'S');
-        doc.setFontSize(7);
-        doc.setTextColor(100, 116, 139);
-        doc.text('AFFIX PHOTO', 176, 119, { align: 'center' });
-
-        // Instructions & Signature Footer
-        doc.setDrawColor(226, 232, 240);
-        doc.line(16, 135, 194, 135);
-
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(228, 58, 50, 64, 2, 2, 'FD');
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.setTextColor(12, 46, 122);
-        doc.text('INSTRUCTIONS:', 17, 141);
+        doc.setFontSize(8.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('AFFIX RECENT', 253, 87, { align: 'center' });
+        doc.text('PASSPORT PHOTO', 253, 93, { align: 'center' });
 
-        doc.setFont('helvetica', 'normal');
+        // Bottom Verification Note under photo
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(228, 126, 50, 13, 2, 2, 'FD');
         doc.setFontSize(7.5);
         doc.setTextColor(71, 85, 105);
-        const instrLines = doc.splitTextToSize(
-            evCfg?.instructions || 'Bring this QR-verified Hall Ticket and School ID Card. Carry two pens.',
-            128
-        );
-        doc.text(instrLines.slice(0, 3), 17, 146);
+        doc.text('VALID WITH SCHOOL ID', 253, 134, { align: 'center' });
 
-        doc.setDrawColor(100, 116, 139);
-        doc.line(152, 152, 193, 152);
+        // Instructions Footer
+        doc.setDrawColor(226, 232, 240);
+        doc.line(19, 144, 278, 144);
+
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.5);
+        doc.setFontSize(8.5);
+        doc.setTextColor(12, 46, 122);
+        doc.text('IMPORTANT INSTRUCTIONS:', 19, 150.5);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(71, 85, 105);
+        const instrLines = doc.splitTextToSize(
+            evCfg?.instructions || 'Bring this printed Hall Ticket and valid School ID Card. Carry two black/blue ballpoint pens. Report 30 minutes before exam time.',
+            258
+        );
+        doc.text(instrLines.slice(0, 3), 19, 156);
+
+        // 3 Symmetrical Signatures Row (Student + Invigilator + Exam Convenor)
+        doc.setDrawColor(100, 116, 139);
+        doc.setLineWidth(0.45);
+        doc.line(24, 184, 86, 184);
+        doc.line(118, 184, 180, 184);
+        doc.line(212, 184, 274, 184);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
         doc.setTextColor(30, 41, 59);
-        doc.text('Principal / Convenor', 172.5, 157, { align: 'center' });
+        doc.text('Student Signature', 55, 190, { align: 'center' });
+        doc.text('Invigilator Signature', 149, 190, { align: 'center' });
+        doc.text('Exam Convenor', 243, 190, { align: 'center' });
 
         doc.save(`HallTicket_${reg.hallTicketNo || 'Download'}.pdf`);
     } catch (err) {
@@ -284,7 +292,6 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
     const alertBoxId = `ht-pending-alert-${opts.isInstant ? 'inst' : Number(opts.lookupIdx || 0)}`;
 
     if (isVerified) {
-        const qrUrl = getHallTicketQrUrl(r, evCfg);
         const dlClick = opts.isInstant
             ? 'downloadInstantHallTicketPdf()'
             : `downloadLookupHallTicketPdf(${Number(opts.lookupIdx || 0)})`;
@@ -302,11 +309,11 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
                             <i class="fa-solid fa-shield-check"></i> Official Verified Hall Ticket
                         </span>
-                        <div class="text-sm sm:text-base font-black text-brandBlue mt-1">${esc(evCfg.title || 'Talent Test & Event')}</div>
+                        <div class="text-sm sm:text-base font-black text-brandBlue mt-1">${esc(evCfg.title || 'Srinivasa Ramanujan Talent Test')}</div>
                     </div>
                     <div class="no-print flex flex-wrap gap-2">
                         <button type="button" onclick="${dlClick}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer shadow-xs">
-                            <i class="fa-solid fa-file-arrow-down mr-1.5"></i>Download Hall Ticket PDF
+                            <i class="fa-solid fa-file-arrow-down mr-1.5"></i>Download Hall Ticket PDF (A4 Landscape)
                         </button>
                         <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-brandBlue hover:bg-[#082463] text-white text-[11px] font-black cursor-pointer">
                             <i class="fa-solid fa-print mr-1"></i>Print
@@ -314,21 +321,19 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
                     </div>
                 </div>
 
-                <div class="flex flex-col sm:flex-row gap-4 items-center sm:items-start">
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1 w-full">
-                        <div><span class="text-slate-500 block text-[10px]">Hall Ticket No</span><strong class="text-brandBlue text-sm font-mono">${esc(r.hallTicketNo)}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Candidate</span><strong>${esc(r.studentName)}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Father Name</span><strong>${esc(r.fatherName || '-')}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Class &amp; School</span><strong>${esc(r.classStudying)} &bull; ${esc(r.schoolName)}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Exam Date &amp; Time</span><strong>${esc(evCfg.examDate || '-')} &bull; ${esc(evCfg.examTime || '-')}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Room / Venue</span><strong>${r.seatOrRoom ? `Room ${esc(r.seatOrRoom)} • ` : ''}${esc(evCfg.venue || 'Campus')}</strong></div>
-                        ${r.marksObtained !== null && r.marksObtained !== undefined ? `<div><span class="text-slate-500 block text-[10px]">Result &amp; Rank</span><strong class="text-emerald-700">${r.marksObtained}/${r.maxMarks || 100}${r.rank ? ` (Rank #${r.rank})` : ''}</strong></div>` : ''}
-                        ${customSummary}
-                    </div>
-                    <div class="shrink-0 p-2 bg-white border border-indigo-200 rounded-2xl text-center shadow-2xs">
-                        <img src="${esc(qrUrl)}" alt="Verified Hall Ticket QR" class="w-24 h-24 rounded-xl mx-auto">
-                        <span class="block text-[9px] font-black text-brandBlue uppercase mt-1 tracking-wider">Verified QR Code</span>
-                    </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full">
+                    <div><span class="text-slate-500 block text-[10px]">Hall Ticket No</span><strong class="text-brandBlue text-sm font-mono">${esc(r.hallTicketNo)}</strong></div>
+                    <div><span class="text-slate-500 block text-[10px]">Candidate Name</span><strong>${esc(r.studentName)}</strong></div>
+                    <div><span class="text-slate-500 block text-[10px]">Father Name</span><strong>${esc(r.fatherName || '-')}</strong></div>
+                    <div><span class="text-slate-500 block text-[10px]">Date of Birth</span><strong>${esc(r.dob || '-')}</strong></div>
+                    <div><span class="text-slate-500 block text-[10px]">Class &amp; Medium</span><strong>${esc(r.classStudying)} (${esc(r.medium || 'English')})</strong></div>
+                    <div><span class="text-slate-500 block text-[10px]">Mobile Number</span><strong>${esc(r.phone)}</strong></div>
+                    <div><span class="text-slate-500 block text-[10px]">Village / Town</span><strong>${esc(r.village || '-')}</strong></div>
+                    <div><span class="text-slate-500 block text-[10px]">Present School</span><strong>${esc(r.schoolName)}</strong></div>
+                    <div><span class="text-slate-500 block text-[10px]">Exam Date &amp; Time</span><strong>${esc(evCfg.examDate || '-')} &bull; ${esc(evCfg.examTime || '-')}</strong></div>
+                    <div><span class="text-slate-500 block text-[10px]">Room &amp; Venue</span><strong>${r.seatOrRoom ? `Room ${esc(r.seatOrRoom)} • ` : ''}${esc(evCfg.venue || 'Campus')}</strong></div>
+                    ${r.marksObtained !== null && r.marksObtained !== undefined ? `<div><span class="text-slate-500 block text-[10px]">Result &amp; Rank</span><strong class="text-emerald-700">${r.marksObtained}/${r.maxMarks || 100}${r.rank ? ` (Rank #${r.rank})` : ''}</strong></div>` : ''}
+                    ${customSummary}
                 </div>
             </div>`;
     }

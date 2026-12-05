@@ -113,7 +113,7 @@ const ACCENT_RGB: Record<string, [number, number, number]> = {
 };
 
 /**
- * Generates clean A4 PDF Hall Tickets / Entry Passes (2 cards per A4 portrait page).
+ * Generates clean A4 Landscape Official Hall Tickets (1 card per landscape A4 page).
  */
 export async function downloadHallTicketsPDF(
   registrations: TalentTestRegistrationData[],
@@ -125,9 +125,8 @@ export async function downloadHallTicketsPDF(
 
   const jspdfModule: any = await import('jspdf');
   const jsPDF = jspdfModule.jsPDF || jspdfModule.default || jspdfModule;
-  const doc = new jsPDF('p', 'mm', 'a4');
+  const doc = new jsPDF('l', 'mm', 'a4');
 
-  const schoolName = (school.schoolName || 'SRI VENKATESWARA JY SCHOOL').toUpperCase();
   const schoolAddr = school.schoolAddress || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
   const examTitle = (config.title || 'SRINIVASA RAMANUJAN MATHEMATICS TALENT TEST').toUpperCase();
   const passTitle = (config.passTitle || 'HALL TICKET').toUpperCase();
@@ -135,143 +134,158 @@ export async function downloadHallTicketsPDF(
 
   for (let i = 0; i < registrations.length; i++) {
     const reg = registrations[i];
-    const slotOnPage = i % 2;
-    if (i > 0 && slotOnPage === 0) {
+    if (i > 0) {
       doc.addPage();
     }
 
-    const topY = slotOnPage === 0 ? 10 : 152;
-    const cardH = 132;
-
-    // Outer Card Border
+    // Double Card Border on A4 Landscape (297 x 210 mm)
     doc.setDrawColor(ar, ag, ab);
-    doc.setLineWidth(0.7);
-    doc.roundedRect(10, topY, 190, cardH, 3, 3);
+    doc.setLineWidth(0.95);
+    doc.roundedRect(12, 12, 273, 186, 3, 3);
+    doc.setDrawColor(199, 210, 254);
+    doc.setLineWidth(0.35);
+    doc.roundedRect(14, 14, 269, 182, 2.5, 2.5);
 
-    // Header Band
+    // Header Band (Main Heading = Event Title — No School Heading)
     doc.setFillColor(244, 246, 255);
-    doc.rect(10.5, topY + 0.5, 189, 24, 'F');
+    doc.rect(14.3, 14.3, 268.4, 25, 'F');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(13);
-    doc.setTextColor(30, 41, 59);
-    doc.text(schoolName, 105, topY + 8, { align: 'center' });
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(71, 85, 105);
-    doc.text(schoolAddr, 105, topY + 13.5, { align: 'center' });
+    doc.setFontSize(16);
+    doc.setTextColor(12, 46, 122);
+    doc.text(examTitle, 148.5, 25, { align: 'center', maxWidth: 256 });
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
+    doc.setFontSize(10.5);
     doc.setTextColor(ar, ag, ab);
-    doc.text(`${examTitle} — ${passTitle}`, 105, topY + 20.5, { align: 'center' });
+    doc.text(`OFFICIAL ${passTitle}`, 148.5, 34, { align: 'center' });
 
-    // Divider line
     doc.setDrawColor(199, 210, 254);
     doc.setLineWidth(0.4);
-    doc.line(10, topY + 25, 200, topY + 25);
+    doc.line(14, 39.5, 283, 39.5);
 
-    // Highlighted Pass Number Strip
+    // Highlighted Hall Ticket Strip
     doc.setFillColor(ar, ag, ab);
-    doc.roundedRect(14, topY + 28, 86, 10, 1.5, 1.5, 'F');
+    doc.roundedRect(19, 43, 126, 11, 2, 2, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
+    doc.setFontSize(11);
     doc.setTextColor(255, 255, 255);
-    doc.text(`${passTitle} NO: ${reg.hallTicketNo}`, 17, topY + 34.5);
+    doc.text(`${passTitle} NO: ${reg.hallTicketNo}`, 24, 50);
 
-    doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(203, 213, 225);
-    doc.roundedRect(104, topY + 28, 92, 10, 1.5, 1.5, 'FD');
-    doc.setTextColor(30, 41, 59);
-    doc.setFontSize(8.5);
+    doc.setFillColor(236, 253, 245);
+    doc.setDrawColor(16, 185, 129);
+    doc.roundedRect(150, 43, 128, 11, 2, 2, 'FD');
+    doc.setTextColor(5, 150, 105);
+    doc.setFontSize(9.5);
     const feeLabel = Number(reg.feeAmount || 0) <= 0 ? 'FREE ENTRY' : `Rs.${reg.feeAmount} (${reg.paymentMethod || 'UPI'})`;
-    doc.text(`Status: ${feeLabel} · ${reg.paymentStatus === 'VERIFIED' ? 'VERIFIED' : 'RECEIVED'}`, 107, topY + 34.5);
+    doc.text(`${reg.paymentStatus === 'VERIFIED' ? 'VERIFIED' : 'RECEIVED'} · ${feeLabel}`, 214, 50, { align: 'center' });
 
-    // Custom answers compact line (if configured & provided)
+    // Details Panel
+    doc.setDrawColor(226, 232, 240);
+    doc.setFillColor(252, 253, 255);
+    doc.roundedRect(19, 58, 203, 81, 2, 2, 'FD');
+
+    const drawPair = (y: number, l1: string, v1: string, l2?: string, v2?: string) => {
+      doc.setFontSize(9.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(71, 85, 105);
+      doc.text(`${l1}:`, 24, y);
+      doc.setTextColor(15, 23, 42);
+      doc.text(doc.splitTextToSize(String(v1 || '-'), 68)[0] || '-', 60, y);
+
+      if (l2) {
+        doc.setTextColor(71, 85, 105);
+        doc.text(`${l2}:`, 132, y);
+        doc.setTextColor(15, 23, 42);
+        doc.text(doc.splitTextToSize(String(v2 || '-'), 58)[0] || '-', 164, y);
+      }
+    };
+
+    drawPair(66.5, 'Candidate Name', reg.studentName || '-', 'Date of Birth', reg.dob || '-');
+    drawPair(76.5, 'Father Name', reg.fatherName || '-', 'Class / Group', `${reg.classStudying}${reg.medium ? ` (${reg.medium})` : ''}`);
+    drawPair(86.5, 'Mobile Number', reg.phone || '-', 'Village / Town', reg.village || '-');
+
+    doc.setFontSize(9.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(71, 85, 105);
+    doc.text('Present School:', 24, 96.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(doc.splitTextToSize(String(reg.schoolName || '-'), 155)[0] || '-', 60, 96.5);
+
+    drawPair(106.5, 'Exam Date', config.examDate || '-', 'Exam Timing', config.examTime || '-');
+    drawPair(116.5, 'Reporting Time', config.reportingTime || '09:30 AM', 'Room / Seat', reg.seatOrRoom || 'At Desk');
+
+    doc.setFontSize(9.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(71, 85, 105);
+    doc.text('Exam Venue:', 24, 126.5);
+    doc.setTextColor(15, 23, 42);
+    const venueLines = doc.splitTextToSize(String(config.venue || schoolAddr), 155);
+    doc.text(venueLines.slice(0, 2), 60, 126.5);
+
+    // Custom answers (optional row inside details box)
     const customDefs = config.formConfig?.customFields || [];
     const cfMap = reg.customFields || {};
     const customSummaryParts = customDefs
       .filter((d) => cfMap[d.key] !== undefined && cfMap[d.key] !== '')
       .slice(0, 2)
       .map((d) => `${d.label}: ${cfMap[d.key]}`);
-
-    const leftX = 15;
-    const valX = 50;
-    let rowY = topY + 45.5;
-    const rowGap = customSummaryParts.length > 0 ? 6.4 : 7.2;
-
-    const rows: Array<[string, string]> = [
-      ['Candidate Name', reg.studentName || '-'],
-      ['Father Name', reg.fatherName || '-'],
-      ['Category / Class', `${reg.classStudying}${reg.medium ? ` (${reg.medium})` : ''}`],
-      ['Present School', reg.schoolName || '-'],
-      ['Mobile Number', `${reg.phone}${reg.village ? `  |  ${reg.village}` : ''}`],
-      ['Date & Time', `${config.examDate || '-'}  |  ${config.examTime || '-'}`],
-      ['Reporting & Room', `${config.reportingTime || '09:30 AM'}  |  Room: ${reg.seatOrRoom || 'At Desk'}`],
-      ['Venue', config.venue || schoolAddr],
-    ];
     if (customSummaryParts.length > 0) {
-      rows.push(['Event Details', customSummaryParts.join('  |  ')]);
-    }
-
-    doc.setFontSize(8.5);
-    for (const [label, value] of rows) {
-      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
       doc.setTextColor(71, 85, 105);
-      doc.text(`${label}:`, leftX, rowY);
-
-      doc.setFont('helvetica', 'bold');
+      doc.text('Event Details:', 24, 136);
       doc.setTextColor(15, 23, 42);
-      const wrapped = doc.splitTextToSize(String(value), 108);
-      doc.text(wrapped[0] || '-', valX, rowY);
-      rowY += rowGap;
+      doc.text(doc.splitTextToSize(customSummaryParts.join('  |  '), 155)[0] || '', 60, 136);
     }
 
-    // Photo Box on Right
+    // Passport Photo Box on Right
     doc.setDrawColor(148, 163, 184);
     doc.setFillColor(248, 250, 252);
-    doc.roundedRect(162, topY + 43, 32, 38, 2, 2, 'FD');
+    doc.roundedRect(228, 58, 50, 64, 2, 2, 'FD');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(8.5);
     doc.setTextColor(100, 116, 139);
-    doc.text('AFFIX PHOTO', 178, topY + 60, { align: 'center' });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.5);
-    doc.text('(If required)', 178, topY + 65, { align: 'center' });
+    doc.text('AFFIX RECENT', 253, 87, { align: 'center' });
+    doc.text('PASSPORT PHOTO', 253, 93, { align: 'center' });
+
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(228, 126, 50, 13, 2, 2, 'FD');
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text('VALID WITH SCHOOL ID', 253, 134, { align: 'center' });
 
     // Instructions Footer
     doc.setDrawColor(226, 232, 240);
-    doc.line(14, topY + 106, 196, topY + 106);
+    doc.line(19, 144, 278, 144);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(8.5);
     doc.setTextColor(ar, ag, ab);
-    doc.text('IMPORTANT INSTRUCTIONS:', 15, topY + 111.5);
+    doc.text('IMPORTANT INSTRUCTIONS:', 19, 150.5);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
+    doc.setFontSize(8);
     doc.setTextColor(71, 85, 105);
     const instrLines = doc.splitTextToSize(
-      config.instructions || 'Bring this pass and valid School ID Card.',
-      128
+      config.instructions || 'Bring this printed Hall Ticket and valid School ID Card. Carry two pens.',
+      258
     );
-    doc.text(instrLines.slice(0, 3), 15, topY + 116);
+    doc.text(instrLines.slice(0, 3), 19, 156);
 
-    // Signature Line
+    // 3 Signatures Row: Student Signature + Invigilator + Exam Convenor
     doc.setDrawColor(100, 116, 139);
-    doc.line(150, topY + 123, 194, topY + 123);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(30, 41, 59);
-    doc.text('Principal / Convenor', 172, topY + 127.5, { align: 'center' });
+    doc.setLineWidth(0.45);
+    doc.line(24, 184, 86, 184);
+    doc.line(118, 184, 180, 184);
+    doc.line(212, 184, 274, 184);
 
-    if (slotOnPage === 0 && i + 1 < registrations.length) {
-      doc.setDrawColor(148, 163, 184);
-      doc.setLineDashPattern([2, 2], 0);
-      doc.line(10, 146, 200, 146);
-      doc.setLineDashPattern([], 0);
-    }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(30, 41, 59);
+    doc.text('Student Signature', 55, 190, { align: 'center' });
+    doc.text('Invigilator Signature', 149, 190, { align: 'center' });
+    doc.text('Exam Convenor', 243, 190, { align: 'center' });
   }
 
   const slugPart = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
@@ -279,6 +293,6 @@ export async function downloadHallTicketsPDF(
     fileName ||
     (registrations.length === 1
       ? `${passTitle.replace(/\s+/g, '')}_${registrations[0].hallTicketNo}.pdf`
-      : `${slugPart}_${registrations.length}_Passes.pdf`);
+      : `${slugPart}_${registrations.length}_HallTickets.pdf`);
   doc.save(outName);
 }

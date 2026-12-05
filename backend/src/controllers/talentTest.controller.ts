@@ -407,16 +407,41 @@ async function findEventBySlugOrId(slugOrId?: string | null): Promise<any | null
   return anyRows?.[0] || null;
 }
 
-async function generateUniqueRegistrationNumber(eventId: string, prefix: string): Promise<string> {
-  const cleanPrefix = (prefix || 'SRMT-2026-').trim();
+function extractClassCode(classStudying?: string | null): string {
+  const raw = String(classStudying || '').trim();
+  if (!raw) return 'GEN';
+  const underMatch = raw.match(/under[\s-]*(\d+)/i);
+  if (underMatch) return `U${underMatch[1]}`;
+  const numMatch = raw.match(/(\d+)/);
+  if (numMatch) {
+    return `C${numMatch[1].padStart(2, '0')}`;
+  }
+  const letters = raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  return letters.slice(0, 4) || 'GEN';
+}
+
+async function generateUniqueRegistrationNumber(
+  eventId: string,
+  prefix: string,
+  classStudying?: string
+): Promise<string> {
+  const rawBase = (prefix || 'SRMT-2026-').trim();
+  const baseWithDash = rawBase.endsWith('-') ? rawBase : `${rawBase}-`;
+  const classCode = extractClassCode(classStudying);
+  const fullPrefix = `${baseWithDash}${classCode}-`;
+
   const existingRows: any[] = await prisma.$queryRawUnsafe(
-    `SELECT "registrationNo" FROM "TalentTestRegistration" WHERE "eventId" = $1;`,
-    eventId
+    `SELECT "registrationNo", "hallTicketNo" FROM "TalentTestRegistration"
+     WHERE "eventId" = $1 AND ("classStudying" = $2 OR "registrationNo" LIKE $3);`,
+    eventId,
+    String(classStudying || ''),
+    `${fullPrefix}%`
   );
 
   let maxNum = 0;
   for (const row of existingRows) {
     const reg = String(row.registrationNo || '');
+    if (!reg.startsWith(fullPrefix)) continue;
     const match = reg.match(/(\d+)$/);
     if (match) {
       const n = parseInt(match[1], 10);
@@ -426,7 +451,7 @@ async function generateUniqueRegistrationNumber(eventId: string, prefix: string)
 
   let nextNum = maxNum + 1;
   while (true) {
-    const candidate = `${cleanPrefix}${String(nextNum).padStart(4, '0')}`;
+    const candidate = `${fullPrefix}${String(nextNum).padStart(3, '0')}`;
     const collision: any[] = await prisma.$queryRawUnsafe(
       `SELECT "id" FROM "TalentTestRegistration" WHERE "registrationNo" = $1 OR "hallTicketNo" = $1 LIMIT 1;`,
       candidate
@@ -634,7 +659,11 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
       return;
     }
 
-    const uniqueNo = await generateUniqueRegistrationNumber(config.id, config.hallTicketPrefix || 'EVT-2026-');
+    const uniqueNo = await generateUniqueRegistrationNumber(
+      config.id,
+      config.hallTicketPrefix || 'EVT-2026-',
+      cleanClass
+    );
     const newId = randomUUID();
     const customFieldsStr = Object.keys(safeCustomFields).length > 0 ? JSON.stringify(safeCustomFields) : null;
 
@@ -1301,7 +1330,11 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
       return;
     }
 
-    const uniqueNo = await generateUniqueRegistrationNumber(config.id, config.hallTicketPrefix || 'EVT-2026-');
+    const uniqueNo = await generateUniqueRegistrationNumber(
+      config.id,
+      config.hallTicketPrefix || 'EVT-2026-',
+      cleanClass
+    );
     const resolvedFee = config.isFreeEvent
       ? 0
       : feeAmount !== undefined

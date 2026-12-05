@@ -1,5 +1,18 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Class-Wise Hall Ticket Numbers, A4 Landscape PDF (No QR / No School Title) + DOB/Village/Student Signature (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796467870426_7e2dad70.jpg`):**
+  1. ప్రతి క్లాస్‌కు వేరువేరు Hall Ticket నంబర్లు జనరేట్ అవ్వాలి (`C03`, `C05`, `C10`...).
+  2. Hall Ticket పై నుండి QR Code వివరాలు పూర్తిగా తొలగించాలి.
+  3. Hall Ticket ప్రధాన హెడ్డింగ్ లో `JY SCHOOL` కాకుండా **`SRINIVASA RAMANUJAN TALENT TEST`** (ఆ ఈవెంట్ పేరు) ఉండాలి.
+  4. Hall Ticket **A4 Landscape** ఫార్మాట్‌లో ఉండి, **Village/Town**, **Date of Birth (DOB)** మరియు **Student Signature** జతచేయాలి.
+- **చేసిన పూర్తి మార్పులు:**
+  1. [talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts): `extractClassCode()` + క్లాస్-వారీ `generateUniqueRegistrationNumber()` అప్‌గ్రేడ్ — ఉదా: Class 10 కి `SRMT-2026-C10-001`, Class 5 కి `SRMT-2026-C05-001` లాగా ప్రతి తరగతికి విడిగా జనరేట్ అవుతుంది.
+  2. [Website/cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js) & [talentTestPdf.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestPdf.ts):
+     - Web PDF మరియు Admin ERP Bulk PDF రెండింటినీ **`A4 Landscape` (`297mm x 210mm`)** కు మార్చాము.
+     - `JY SCHOOL` హెడ్డింగ్ & QR Code లను పూర్తిగా తొలగించి, **`${eventTitle}`** (`SRINIVASA RAMANUJAN MATHEMATICS TALENT TEST`) ను ప్రధాన హెడ్డింగ్‌గా పెట్టాము.
+     - ప్రత్యేకంగా **Date of Birth (DOB)** (`DD-MM-YYYY`), **Village / Town**, మరియు **Student Signature + Invigilator Signature + Exam Convenor** సంతకాల బాక్సులు జతచేశాము (Admin వెరిఫికేషన్ తర్వాత మాత్రమే Website PDF అన్‌లాక్ అవుతుంది).
+
 ## చివరి సంభాషణ - Strict Admin Payment Verification Gate & Pending Alert UI for Hall Ticket (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796467420047_c0abbb82.jpg`):** Admin పేమెంట్ `Verify` చేసిన తర్వాత మాత్రమే Hall Ticket PDF డౌన్‌లోడ్ అవ్వాలి; వెరిఫై కాకుండా డౌన్‌లోడ్ చేయాలని చూస్తే స్క్రీన్ మీద స్పష్టంగా **"Payment Not Verified Yet"** అని కనిపించేలా ప్రొఫెషనల్‌గా డిజైన్ చేయమన్నారు.
 - **చేసిన పూర్తి మార్పులు ([Website/cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js)):**
