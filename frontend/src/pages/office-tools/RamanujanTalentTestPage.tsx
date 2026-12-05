@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
+  Calendar,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Download,
   ExternalLink,
@@ -10,6 +12,7 @@ import {
   FileSpreadsheet,
   FileText,
   Globe,
+  MapPin,
   MessageCircle,
   Phone,
   Plus,
@@ -17,6 +20,8 @@ import {
   RefreshCw,
   Search,
   Settings,
+  ShieldCheck,
+  Sparkles,
   Trash2,
   Upload,
   Users,
@@ -501,94 +506,149 @@ export const RamanujanTalentTestPage: React.FC = () => {
         title="Srinivasa Ramanujan Talent Test"
         icon={<Award className="w-5 h-5" />}
         action={
-          <button
-            type="button"
-            onClick={fetchAll}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition-all cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Refresh
-          </button>
+          <div className="flex items-center gap-2">
+            <span
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black border ${
+                config.isRegistrationOpen !== false
+                  ? 'bg-emerald-500/20 text-emerald-100 border-emerald-300/40'
+                  : 'bg-amber-500/20 text-amber-100 border-amber-300/40'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  config.isRegistrationOpen !== false ? 'bg-emerald-300 animate-pulse' : 'bg-amber-300'
+                }`}
+              />
+              {config.isRegistrationOpen !== false ? 'Portal Open' : 'Portal Closed'}
+            </span>
+            <button
+              type="button"
+              onClick={fetchAll}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition-all cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+          </div>
         }
       />
 
-      <div className="max-w-[1600px] mx-auto p-4 md:p-6 space-y-5">
-        {/* ── Public Website Link & Quick Share Banner ── */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 md:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase">
-                {config.isRegistrationOpen !== false ? 'Registrations Open' : 'Registrations Closed'}
-              </span>
-              <span className="text-xs font-bold text-slate-500">
-                Public Website Registration URL:
-              </span>
+      <div className="max-w-[1600px] mx-auto p-4 md:p-5 space-y-4">
+        {/* ── Executive Command & Public Share Card ── */}
+        <div className="relative overflow-hidden bg-white rounded-[20px] border border-indigo-200/80 shadow-[0_10px_30px_-10px_rgba(79,70,229,0.12)]">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#10B981]" />
+          <div className="p-4 md:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div className="space-y-2.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
+                    config.isRegistrationOpen !== false
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      config.isRegistrationOpen !== false ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                    }`}
+                  />
+                  {config.isRegistrationOpen !== false ? 'Registrations Open' : 'Registrations Closed'}
+                </span>
+                {config.examDate && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[10.5px] font-extrabold">
+                    <Calendar className="w-3 h-3" />
+                    {config.examDate}
+                  </span>
+                )}
+                {config.examTime && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200/70 text-[10.5px] font-extrabold">
+                    <Clock className="w-3 h-3" />
+                    {config.examTime}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[10.5px] font-black">
+                  Fee: {Number(config.registrationFee ?? 50) > 0 ? `₹${config.registrationFee ?? 50}` : 'FREE'}
+                </span>
+              </div>
+
+              {/* Clean Integrated URL Pill Strip */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-xl bg-[#F6F8FF] border border-indigo-200/80 max-w-full">
+                  <Globe className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <code className="text-[11.5px] sm:text-xs font-extrabold text-indigo-800 select-all truncate">
+                    {publicUrl}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={handleCopyPublicLink}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 text-slate-700 hover:text-white border border-indigo-100 text-[11px] font-bold shadow-2xs transition-all cursor-pointer shrink-0"
+                  >
+                    {copiedLink ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedLink ? 'Copied' : 'Copy'}</span>
+                  </button>
+                  <a
+                    href={publicUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-2xs transition-all shrink-0"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    <span>Open Form</span>
+                  </a>
+                </div>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold select-all">
-                {publicUrl}
-              </code>
+
+            {/* Action Pills */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={handleCopyPublicLink}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-bold transition-colors cursor-pointer"
+                onClick={handlePublishToWebsite}
+                disabled={publishingLink}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] hover:opacity-95 text-white text-xs font-extrabold shadow-sm transition-all active:scale-95 cursor-pointer disabled:opacity-60"
               >
-                {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                Copy Link
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                {publishingLink ? 'Publishing...' : 'Publish to Website Menu'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowQrModal(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold transition-all cursor-pointer"
+              >
+                <QrCode className="w-3.5 h-3.5 text-amber-700" />
+                Registration QR
               </button>
               <a
-                href={publicUrl}
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `*${config.title || 'Srinivasa Ramanujan Talent Test'}*\nApply Online & Download Hall Ticket:\n${publicUrl}`
+                )}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition-all"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
-                Open Public Form
+                <MessageCircle className="w-3.5 h-3.5" />
+                Share on WhatsApp
               </a>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handlePublishToWebsite}
-              disabled={publishingLink}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-60"
-            >
-              <Globe className="w-3.5 h-3.5" />
-              {publishingLink ? 'Publishing...' : 'Publish to Website Menu'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowQrModal(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-all cursor-pointer"
-            >
-              <QrCode className="w-3.5 h-3.5" />
-              Registration QR
-            </button>
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(
-                `*${config.title || 'Srinivasa Ramanujan Talent Test'}*\nApply Online & Download Hall Ticket:\n${publicUrl}`
-              )}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              Share Link
-            </a>
-          </div>
         </div>
 
-        {/* ── 4 Light KPI Cards ── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl p-4 border border-indigo-200 shadow-xs flex items-center justify-between">
+        {/* ── 4 Executive Pastel KPI Cards ── */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="bg-white rounded-[18px] p-4 border border-indigo-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase text-indigo-700">Total Registered</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-0.5">{stats.total}</h3>
-              <p className="text-xs font-semibold text-slate-500">{stats.websiteCount} from Website</p>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-black uppercase tracking-wider">
+                Total Registered
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tabular-nums leading-none">
+                {stats.total}
+              </h3>
+              <p className="text-[11px] font-semibold text-slate-500 mt-1.5 flex items-center gap-1">
+                <Globe className="w-3 h-3 text-indigo-500" />
+                <span>{stats.websiteCount} via Public Website</span>
+              </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-indigo-100 border border-indigo-200/70 text-indigo-700 flex items-center justify-center shrink-0">
               <Users className="w-5 h-5" />
             </div>
           </div>
@@ -598,50 +658,68 @@ export const RamanujanTalentTestPage: React.FC = () => {
               setActiveTab('REGISTRATIONS');
               setPaymentStatusFilter('PENDING_VERIFICATION');
             }}
-            className="bg-white rounded-2xl p-4 border border-amber-200 shadow-xs flex items-center justify-between cursor-pointer hover:border-amber-400 transition-colors"
+            className="bg-white rounded-[18px] p-4 border border-amber-200/80 shadow-xs hover:shadow-md hover:border-amber-300 hover:-translate-y-0.5 transition-all flex items-center justify-between gap-3 cursor-pointer"
           >
             <div>
-              <p className="text-[11px] font-bold uppercase text-amber-700">Pending Payment Check</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-0.5">{stats.pending}</h3>
-              <p className="text-xs font-semibold text-amber-700">Tap to review screenshots</p>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[10px] font-black uppercase tracking-wider">
+                Pending Payment Check
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tabular-nums leading-none">
+                {stats.pending}
+              </h3>
+              <p className="text-[11px] font-bold text-amber-700 mt-1.5">Tap to verify screenshots →</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100 border border-amber-200/80 text-amber-700 flex items-center justify-center shrink-0">
               <Eye className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 border border-emerald-200 shadow-xs flex items-center justify-between">
+          <div className="bg-white rounded-[18px] p-4 border border-emerald-200/80 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase text-emerald-700">Verified &amp; Fees</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-0.5">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
+                Verified &amp; Fees
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tabular-nums leading-none">
                 ₹{stats.totalFeesCollected.toLocaleString('en-IN')}
               </h3>
-              <p className="text-xs font-semibold text-slate-500">{stats.verified} verified entries</p>
+              <p className="text-[11px] font-semibold text-emerald-700 mt-1.5 flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>{stats.verified} verified entries</span>
+              </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 border border-sky-200 shadow-xs flex items-center justify-between">
+          <div
+            onClick={() => setActiveTab('MARKS')}
+            className="bg-white rounded-[18px] p-4 border border-sky-200/80 shadow-xs hover:shadow-md hover:border-sky-300 hover:-translate-y-0.5 transition-all flex items-center justify-between gap-3 cursor-pointer"
+          >
             <div>
-              <p className="text-[11px] font-bold uppercase text-sky-700">Marks Entered</p>
-              <h3 className="text-2xl font-black text-slate-900 mt-0.5">{stats.marksEntered}</h3>
-              <p className="text-xs font-semibold text-slate-500">Out of {stats.total} students</p>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 text-[10px] font-black uppercase tracking-wider">
+                Marks Entered
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tabular-nums leading-none">
+                {stats.marksEntered}
+              </h3>
+              <p className="text-[11px] font-semibold text-slate-500 mt-1.5">
+                Out of <strong className="text-slate-700">{stats.total}</strong> candidates
+              </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-50 to-sky-100 border border-sky-200/80 text-sky-700 flex items-center justify-center shrink-0">
               <Award className="w-5 h-5" />
             </div>
           </div>
         </div>
 
-        {/* ── Navigation Sub-Tabs ── */}
+        {/* ── Navigation Sub-Tabs & Action Toolbar ── */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-2xl bg-white p-1 border border-slate-200 shadow-xs">
+          <div className="inline-flex flex-wrap rounded-2xl bg-white p-1.5 border border-indigo-100 shadow-xs gap-1">
             {(
               [
-                { id: 'REGISTRATIONS', label: 'Registrations & Hall Tickets', icon: Users },
-                { id: 'MARKS', label: 'Marks & Merit Ranks', icon: Award },
+                { id: 'REGISTRATIONS', label: 'Registrations & Hall Tickets', count: stats.total, icon: Users },
+                { id: 'MARKS', label: 'Marks & Merit Ranks', count: stats.marksEntered, icon: Award },
                 { id: 'SETTINGS', label: 'Test Settings & UPI QR', icon: Settings },
               ] as const
             ).map((t) => {
@@ -654,12 +732,21 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   onClick={() => setActiveTab(t.id)}
                   className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                     active
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/60'
+                      ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/70'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  {t.label}
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{t.label}</span>
+                  {'count' in t && typeof t.count === 'number' && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${
+                        active ? 'bg-white/20 text-white' : 'bg-indigo-50 text-indigo-700'
+                      }`}
+                    >
+                      {t.count}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -670,7 +757,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowWalkInModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] hover:opacity-95 text-white text-xs font-black shadow-sm transition-all active:scale-95 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add Walk-in Student
@@ -682,18 +769,18 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   downloadHallTicketsPDF(filteredRegistrations, config, school);
                   toast.success('Bulk Hall Tickets PDF generated!');
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold shadow-2xs transition-all cursor-pointer"
               >
-                <FileText className="w-4 h-4" />
+                <FileText className="w-3.5 h-3.5" />
                 Bulk Hall Tickets PDF
               </button>
               <button
                 type="button"
                 onClick={() => exportExcel(false)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold shadow-2xs transition-all cursor-pointer"
               >
-                <FileSpreadsheet className="w-4 h-4" />
-                Excel
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                Export Excel
               </button>
             </div>
           )}
@@ -701,119 +788,204 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
         {/* ── TAB 1: REGISTRATIONS LIST ── */}
         {activeTab === 'REGISTRATIONS' && (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            {/* Filters */}
-            <div className="p-4 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center gap-3">
-              <div className="relative flex-1 min-w-[220px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search Hall Ticket No, student, father, phone, or school..."
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-indigo-400"
-                />
+          <div className="bg-white rounded-[20px] border border-indigo-100/90 shadow-[0_12px_32px_-8px_rgba(79,70,229,0.09)] overflow-hidden">
+            {/* Search, Quick Filter Pills & Class Selector */}
+            <div className="p-3.5 sm:p-4 border-b border-indigo-100/80 bg-[#FAF9FF] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+                <div className="relative flex-1 min-w-[220px] max-w-md">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search Hall Ticket No, student, father, phone, or school..."
+                    className="w-full pl-9 pr-3 py-2 bg-white border border-indigo-100 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-indigo-400 shadow-2xs"
+                  />
+                </div>
+
+                <select
+                  value={classFilter}
+                  onChange={(e) => setClassFilter(e.target.value)}
+                  className="px-3 py-2 bg-white border border-indigo-100 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-none focus:border-indigo-400 shadow-2xs"
+                >
+                  <option value="ALL">All Classes</option>
+                  {CLASS_OPTIONS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              <select
-                value={classFilter}
-                onChange={(e) => setClassFilter(e.target.value)}
-                className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-none"
-              >
-                <option value="ALL">All Classes</option>
-                {CLASS_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={paymentStatusFilter}
-                onChange={(e) => setPaymentStatusFilter(e.target.value)}
-                className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-none"
-              >
-                <option value="ALL">All Payment Status</option>
-                <option value="PENDING_VERIFICATION">Pending Verification</option>
-                <option value="VERIFIED">Verified</option>
-                <option value="REJECTED">Rejected</option>
-              </select>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { key: 'ALL', label: 'All', count: stats.total },
+                  { key: 'PENDING_VERIFICATION', label: 'Pending', count: stats.pending },
+                  { key: 'VERIFIED', label: 'Verified', count: stats.verified },
+                  {
+                    key: 'REJECTED',
+                    label: 'Rejected',
+                    count: registrations.filter((r) => r.paymentStatus === 'REJECTED').length,
+                  },
+                ].map((f) => {
+                  const active = paymentStatusFilter === f.key;
+                  return (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => setPaymentStatusFilter(f.key)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'bg-white text-slate-600 border border-indigo-100 hover:bg-indigo-50/70'
+                      }`}
+                    >
+                      <span>{f.label}</span>
+                      <span
+                        className={`px-1.5 py-0.2 rounded-full text-[9.5px] font-black tabular-nums ${
+                          active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {f.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {loading ? (
-              <div className="p-12 text-center text-sm font-bold text-slate-500">
-                Loading registrations...
+              <div className="p-14 text-center space-y-2">
+                <RefreshCw className="w-7 h-7 text-indigo-500 animate-spin mx-auto" />
+                <p className="text-xs font-bold text-slate-500">Loading Talent Test registrations...</p>
               </div>
             ) : filteredRegistrations.length === 0 ? (
-              <div className="p-12 text-center space-y-2">
-                <Users className="w-10 h-10 text-slate-300 mx-auto" />
-                <h3 className="text-base font-black text-slate-800">No Registrations Yet</h3>
-                <p className="text-xs font-medium text-slate-500">
-                  Share the public link above on WhatsApp or Website — every student who registers will appear here immediately!
+              <div className="p-14 text-center space-y-2.5">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto">
+                  <Users className="w-6 h-6" />
+                </div>
+                <h3 className="text-base font-black text-slate-800">No Matching Registrations</h3>
+                <p className="text-xs font-medium text-slate-500 max-w-md mx-auto">
+                  Share the public link above on WhatsApp or Website — every student who registers appears here immediately, or click Add Walk-in Student.
                 </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-indigo-600 text-white font-black uppercase tracking-wider text-[11px]">
-                      <th className="px-4 py-3 text-center w-12">S.No</th>
-                      <th className="px-4 py-3">Hall Ticket / Reg No</th>
-                      <th className="px-4 py-3">Student &amp; Parent</th>
-                      <th className="px-4 py-3">Class &amp; School</th>
-                      <th className="px-4 py-3">Payment &amp; Screenshot</th>
-                      <th className="px-4 py-3">Room / Seat</th>
+                    <tr className="bg-gradient-to-r from-[#5B21B6] via-[#4F46E5] to-[#4338CA] text-white font-black uppercase tracking-wider text-[10.5px]">
+                      <th className="px-3.5 py-3 text-center w-12 border-r border-white/15">#</th>
+                      <th className="px-4 py-3 border-r border-white/15">Hall Ticket / Source</th>
+                      <th className="px-4 py-3 border-r border-white/15">Student &amp; Parent</th>
+                      <th className="px-4 py-3 border-r border-white/15">Class &amp; School</th>
+                      <th className="px-4 py-3 border-r border-white/15">Payment &amp; Proof</th>
+                      <th className="px-4 py-3 border-r border-white/15">Room / Seat</th>
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {filteredRegistrations.map((reg, idx) => (
-                      <tr key={reg.id} className="hover:bg-indigo-50/30 transition-colors">
-                        <td className="px-4 py-3 text-center font-bold text-slate-400">{idx + 1}</td>
-                        <td className="px-4 py-3">
-                          <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-black font-mono">
+                      <tr
+                        key={reg.id}
+                        className={`even:bg-[#FAF9FF] hover:bg-indigo-50/40 transition-colors bg-white ${
+                          idx === filteredRegistrations.length - 1 ? '' : 'border-b border-[#EAE7F6]'
+                        }`}
+                      >
+                        <td className="px-3.5 py-3 text-center font-bold text-slate-400 border-r border-[#EAE7F6]">
+                          {idx + 1}
+                        </td>
+
+                        <td className="px-4 py-3 border-r border-[#EAE7F6] whitespace-nowrap">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#EFEAFE] text-[#5B21B6] border border-[#DDD6FE] font-black font-mono text-[11.5px]">
                             {reg.hallTicketNo}
                           </span>
-                          <div className="text-[10px] font-bold text-slate-500 mt-1">
-                            {reg.registeredSource === 'WEBSITE' ? '🌐 Website' : '🏢 Office Desk'}
+                          <div className="flex items-center gap-1.5 mt-1.5">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${
+                                reg.registeredSource === 'WEBSITE'
+                                  ? 'bg-sky-50 text-sky-700 border border-sky-200'
+                                  : 'bg-slate-100 text-slate-700 border border-slate-200'
+                              }`}
+                            >
+                              <Globe className="w-2.5 h-2.5" />
+                              {reg.registeredSource === 'WEBSITE' ? 'Website' : 'Office Desk'}
+                            </span>
+                            {reg.createdAt && (
+                              <span className="text-[10px] font-semibold text-slate-400">
+                                {new Date(reg.createdAt).toLocaleDateString('en-IN', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                })}
+                              </span>
+                            )}
                           </div>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="font-extrabold text-slate-900 text-sm">{reg.studentName}</div>
-                          <div className="text-[11px] font-semibold text-slate-500">
-                            F: {reg.fatherName}
+
+                        <td className="px-4 py-3 border-r border-[#EAE7F6]">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#6366F1] to-[#5B21B6] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                              {reg.studentName.slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-extrabold text-slate-900 text-[13px] leading-tight">
+                                {reg.studentName}
+                              </div>
+                              <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                                F: {reg.fatherName}
+                              </div>
+                              <a
+                                href={`tel:${reg.phone}`}
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:underline mt-0.5 tabular-nums"
+                              >
+                                <Phone className="w-3 h-3" />
+                                {reg.phone}
+                              </a>
+                            </div>
                           </div>
-                          <a
-                            href={`tel:${reg.phone}`}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:underline mt-0.5"
-                          >
-                            <Phone className="w-3 h-3" />
-                            {reg.phone}
-                          </a>
                         </td>
-                        <td className="px-4 py-3">
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold border border-slate-200">
-                            {reg.classStudying} ({reg.medium || 'Eng'})
-                          </span>
-                          <div className="font-bold text-slate-700 mt-1">{reg.schoolName}</div>
+
+                        <td className="px-4 py-3 border-r border-[#EAE7F6]">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 font-extrabold border border-indigo-200/80 text-[11px]">
+                              {reg.classStudying}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[10px]">
+                              {reg.medium || 'English'}
+                            </span>
+                          </div>
+                          <div className="font-bold text-slate-800 mt-1 text-[11.5px]">{reg.schoolName}</div>
                           {reg.village && (
-                            <div className="text-[11px] text-slate-500">{reg.village}</div>
+                            <div className="text-[10.5px] text-slate-500 flex items-center gap-1 mt-0.5">
+                              <MapPin className="w-2.5 h-2.5 text-slate-400" />
+                              {reg.village}
+                            </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 space-y-1.5">
+
+                        <td className="px-4 py-3 border-r border-[#EAE7F6] space-y-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-black text-slate-800">
-                              ₹{reg.feeAmount ?? 0} ({reg.paymentMethod})
+                            <span className="font-black text-slate-900 text-xs">
+                              ₹{reg.feeAmount ?? 0}
                             </span>
+                            <span className="text-[10.5px] font-bold text-slate-500">({reg.paymentMethod})</span>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border ${
                                 reg.paymentStatus === 'VERIFIED'
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                   : reg.paymentStatus === 'REJECTED'
                                     ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : 'bg-amber-50 text-amber-800 border-amber-200'
                               }`}
                             >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  reg.paymentStatus === 'VERIFIED'
+                                    ? 'bg-emerald-500'
+                                    : reg.paymentStatus === 'REJECTED'
+                                      ? 'bg-rose-500'
+                                      : 'bg-amber-500'
+                                }`}
+                              />
                               {reg.paymentStatus === 'VERIFIED'
                                 ? 'Verified'
                                 : reg.paymentStatus === 'REJECTED'
@@ -822,14 +994,16 @@ export const RamanujanTalentTestPage: React.FC = () => {
                             </span>
                           </div>
                           {reg.utrNumber && (
-                            <div className="text-[10px] font-mono text-slate-500">UTR: {reg.utrNumber}</div>
+                            <div className="text-[10px] font-mono font-semibold text-slate-500">
+                              UTR: {reg.utrNumber}
+                            </div>
                           )}
                           <div className="flex flex-wrap items-center gap-1.5">
                             {reg.paymentScreenshotUrl && (
                               <button
                                 type="button"
                                 onClick={() => setPreviewScreenshot(reg)}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 text-[10px] font-bold cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 text-[10.5px] font-bold cursor-pointer transition"
                               >
                                 <Eye className="w-3 h-3" />
                                 Screenshot
@@ -839,7 +1013,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleVerifyPayment(reg, 'VERIFIED')}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer shadow-2xs transition"
                               >
                                 <Check className="w-3 h-3" />
                                 Verify
@@ -847,7 +1021,8 @@ export const RamanujanTalentTestPage: React.FC = () => {
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3">
+
+                        <td className="px-4 py-3 border-r border-[#EAE7F6]">
                           <input
                             type="text"
                             defaultValue={reg.seatOrRoom || ''}
@@ -857,15 +1032,16 @@ export const RamanujanTalentTestPage: React.FC = () => {
                               }
                             }}
                             placeholder="Room / Seat"
-                            className="w-24 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none focus:bg-white focus:border-indigo-400"
+                            className="w-28 px-2.5 py-1.5 bg-[#FAF9FF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:border-indigo-400 transition"
                           />
                         </td>
+
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => downloadHallTicketsPDF([reg], config, school)}
-                              className="p-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200 transition-colors cursor-pointer"
+                              className="p-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200 transition-all cursor-pointer"
                               title="Download Hall Ticket PDF"
                             >
                               <Download className="w-3.5 h-3.5" />
@@ -884,7 +1060,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                               )}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="p-2 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 transition-colors"
+                              className="p-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 transition-all"
                               title="Send Hall Ticket on WhatsApp"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
@@ -892,7 +1068,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleDeleteRegistration(reg)}
-                              className="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 transition-colors cursor-pointer"
+                              className="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 transition-all cursor-pointer"
                               title="Delete Registration"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -910,13 +1086,13 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
         {/* ── TAB 2: MARKS & MERIT RANK LIST ── */}
         {activeTab === 'MARKS' && (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white rounded-[20px] border border-indigo-100/90 shadow-[0_12px_32px_-8px_rgba(79,70,229,0.09)] overflow-hidden">
+            <div className="p-3.5 sm:p-4 border-b border-indigo-100/80 bg-[#FAF9FF] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <select
                   value={classFilter}
                   onChange={(e) => setClassFilter(e.target.value)}
-                  className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-none"
+                  className="px-3 py-2 bg-white border border-indigo-100 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-none focus:border-indigo-400"
                 >
                   <option value="ALL">All Classes</option>
                   {CLASS_OPTIONS.map((c) => (
@@ -925,13 +1101,13 @@ export const RamanujanTalentTestPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5">
+                <div className="flex items-center gap-2 bg-white border border-indigo-100 rounded-xl px-3 py-1.5">
                   <span className="text-xs font-bold text-slate-500">Max Marks:</span>
                   <input
                     type="number"
                     value={maxMarksInput}
                     onChange={(e) => setMaxMarksInput(e.target.value)}
-                    className="w-16 text-xs font-black text-slate-900 outline-none"
+                    className="w-16 text-xs font-black text-indigo-700 outline-none"
                   />
                 </div>
               </div>
@@ -940,26 +1116,26 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={exportMeritListPDF}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs font-extrabold cursor-pointer transition"
                 >
-                  <FileText className="w-4 h-4" />
+                  <FileText className="w-3.5 h-3.5" />
                   Merit List PDF
                 </button>
                 <button
                   type="button"
                   onClick={() => exportExcel(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-extrabold cursor-pointer transition"
                 >
-                  <FileSpreadsheet className="w-4 h-4" />
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
                   Merit Excel
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveMarksAndRanks}
                   disabled={savingMarks}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] hover:opacity-95 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60 transition"
                 >
-                  <Award className="w-4 h-4" />
+                  <Award className="w-3.5 h-3.5" />
                   {savingMarks ? 'Calculating...' : 'Save Marks & Compute Ranks'}
                 </button>
               </div>
@@ -968,23 +1144,28 @@ export const RamanujanTalentTestPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-black uppercase tracking-wider text-[11px]">
-                    <th className="px-4 py-3 text-center w-20">Class Rank</th>
-                    <th className="px-4 py-3">Hall Ticket No</th>
-                    <th className="px-4 py-3">Student &amp; School</th>
-                    <th className="px-4 py-3">Class</th>
-                    <th className="px-4 py-3 w-40">Marks Obtained</th>
+                  <tr className="bg-gradient-to-r from-[#5B21B6] via-[#4F46E5] to-[#4338CA] text-white font-black uppercase tracking-wider text-[10.5px]">
+                    <th className="px-4 py-3 text-center w-24 border-r border-white/15">Class Rank</th>
+                    <th className="px-4 py-3 border-r border-white/15">Hall Ticket No</th>
+                    <th className="px-4 py-3 border-r border-white/15">Student &amp; School</th>
+                    <th className="px-4 py-3 border-r border-white/15">Class</th>
+                    <th className="px-4 py-3 w-44">Marks Obtained</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredRegistrations.map((reg) => (
-                    <tr key={reg.id} className="hover:bg-indigo-50/20">
-                      <td className="px-4 py-3 text-center">
+                <tbody>
+                  {filteredRegistrations.map((reg, idx) => (
+                    <tr
+                      key={reg.id}
+                      className={`even:bg-[#FAF9FF] hover:bg-indigo-50/35 transition-colors bg-white ${
+                        idx === filteredRegistrations.length - 1 ? '' : 'border-b border-[#EAE7F6]'
+                      }`}
+                    >
+                      <td className="px-4 py-3 text-center border-r border-[#EAE7F6]">
                         {reg.rank ? (
                           <span
                             className={`inline-flex px-2.5 py-1 rounded-full font-black text-xs ${
                               reg.rank === 1
-                                ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                ? 'bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs'
                                 : reg.rank === 2
                                   ? 'bg-slate-100 text-slate-800 border border-slate-300'
                                   : reg.rank === 3
@@ -998,12 +1179,16 @@ export const RamanujanTalentTestPage: React.FC = () => {
                           <span className="text-slate-400 font-bold">-</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-mono font-bold text-indigo-700">{reg.hallTicketNo}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 font-mono font-bold text-[#5B21B6] border-r border-[#EAE7F6]">
+                        {reg.hallTicketNo}
+                      </td>
+                      <td className="px-4 py-3 border-r border-[#EAE7F6]">
                         <div className="font-extrabold text-slate-900">{reg.studentName}</div>
                         <div className="text-[11px] text-slate-500">{reg.schoolName}</div>
                       </td>
-                      <td className="px-4 py-3 font-bold text-slate-700">{reg.classStudying}</td>
+                      <td className="px-4 py-3 font-bold text-slate-700 border-r border-[#EAE7F6]">
+                        {reg.classStudying}
+                      </td>
                       <td className="px-4 py-3">
                         <input
                           type="number"
@@ -1013,7 +1198,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                             setMarksDraft((prev) => ({ ...prev, [reg.id]: e.target.value }))
                           }
                           placeholder={`Out of ${maxMarksInput}`}
-                          className="w-32 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-900 focus:bg-white focus:border-indigo-500 outline-none"
+                          className="w-32 px-3 py-1.5 bg-[#FAF9FF] border border-indigo-100 rounded-xl text-xs font-black text-slate-900 focus:bg-white focus:border-indigo-500 outline-none"
                         />
                       </td>
                     </tr>
@@ -1028,33 +1213,33 @@ export const RamanujanTalentTestPage: React.FC = () => {
         {activeTab === 'SETTINGS' && (
           <form
             onSubmit={handleSaveSettings}
-            className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 md:p-7 space-y-6"
+            className="bg-white rounded-[20px] border border-indigo-100/90 shadow-[0_12px_32px_-8px_rgba(79,70,229,0.09)] p-5 md:p-6 space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-black text-slate-900">
                   Exam Configuration, Payment QR &amp; Website Poster
                 </h3>
-                <p className="text-xs font-medium text-slate-500">
-                  Changes here update the Public Registration Page and Hall Tickets immediately.
+                <p className="text-xs font-medium text-slate-500 mt-0.5">
+                  Changes here immediately update both the Website Registration Page and Hall Tickets.
                 </p>
               </div>
-              <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={settingsForm.isRegistrationOpen !== false}
                   onChange={(e) =>
                     setSettingsForm((prev) => ({ ...prev, isRegistrationOpen: e.target.checked }))
                   }
-                  className="w-4 h-4 accent-indigo-600"
+                  className="w-4 h-4 accent-emerald-600"
                 />
-                <span className="text-xs font-black text-slate-800">Website Registrations Open</span>
+                <span className="text-xs font-black text-emerald-900">Website Registrations Open</span>
               </label>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Exam Title</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Exam Title</label>
                 <input
                   type="text"
                   value={settingsForm.title || ''}
@@ -1063,7 +1248,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Subtitle / Tagline</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Subtitle / Tagline</label>
                 <input
                   type="text"
                   value={settingsForm.subtitle || ''}
@@ -1072,7 +1257,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Academic Year</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Academic Year</label>
                 <input
                   type="text"
                   value={settingsForm.academicYear || ''}
@@ -1081,7 +1266,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Exam Date</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Exam Date</label>
                 <input
                   type="text"
                   value={settingsForm.examDate || ''}
@@ -1091,7 +1276,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Exam Time</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Exam Time</label>
                 <input
                   type="text"
                   value={settingsForm.examTime || ''}
@@ -1100,7 +1285,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Reporting Time</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Reporting Time</label>
                 <input
                   type="text"
                   value={settingsForm.reportingTime || ''}
@@ -1109,7 +1294,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Registration Fee (₹)</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Registration Fee (₹)</label>
                 <input
                   type="number"
                   min={0}
@@ -1124,7 +1309,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">UPI ID (for Payments)</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">UPI ID (for Payments)</label>
                 <input
                   type="text"
                   value={settingsForm.upiId || ''}
@@ -1134,7 +1319,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Hall Ticket Prefix</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Hall Ticket Prefix</label>
                 <input
                   type="text"
                   value={settingsForm.hallTicketPrefix || 'SRMT-2026-'}
@@ -1143,7 +1328,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Eligible Classes</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Eligible Classes</label>
                 <input
                   type="text"
                   value={settingsForm.eligibleClasses || ''}
@@ -1152,7 +1337,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Helpdesk Phone</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Helpdesk Phone</label>
                 <input
                   type="text"
                   value={settingsForm.contactPhone || ''}
@@ -1161,7 +1346,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Exam Venue</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Exam Venue</label>
                 <input
                   type="text"
                   value={settingsForm.venue || ''}
@@ -1170,8 +1355,8 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div className="md:col-span-2 lg:col-span-3">
-                <label className="block text-xs font-black text-indigo-700 uppercase mb-1">
-                  Public Vercel Website Domain URL (for Shareable Link)
+                <label className="block text-[11px] font-black text-indigo-700 uppercase mb-1">
+                  Public Website Domain URL (for Shareable Link)
                 </label>
                 <input
                   type="url"
@@ -1185,7 +1370,9 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Prizes / Scholarship Banner</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">
+                  Prizes / Scholarship Banner
+                </label>
                 <textarea
                   rows={2}
                   value={settingsForm.prizesInfo || ''}
@@ -1194,7 +1381,9 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-black text-slate-700 uppercase mb-1">Hall Ticket Instructions</label>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">
+                  Hall Ticket Instructions
+                </label>
                 <textarea
                   rows={2}
                   value={settingsForm.instructions || ''}
@@ -1206,7 +1395,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
             {/* Custom UPI QR & Poster Upload */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
+              <div className="p-4 rounded-2xl bg-[#FAF9FF] border border-indigo-100 flex items-center justify-between gap-4">
                 <div>
                   <h4 className="text-xs font-black text-slate-800 uppercase">Custom UPI QR Image (Optional)</h4>
                   <p className="text-[11px] text-slate-500">Leave blank to auto-generate dynamic UPI QR from UPI ID.</p>
@@ -1234,7 +1423,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => qrInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     {uploadingAsset === 'qrCodeUrl' ? 'Uploading...' : 'Upload QR'}
@@ -1242,7 +1431,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
+              <div className="p-4 rounded-2xl bg-[#FAF9FF] border border-indigo-100 flex items-center justify-between gap-4">
                 <div>
                   <h4 className="text-xs font-black text-slate-800 uppercase">Exam Poster Banner (Optional)</h4>
                   <p className="text-[11px] text-slate-500">Displayed at top of Public Website registration page.</p>
@@ -1270,7 +1459,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => posterInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     {uploadingAsset === 'posterUrl' ? 'Uploading...' : 'Upload Poster'}
@@ -1279,11 +1468,11 @@ export const RamanujanTalentTestPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex justify-end pt-2">
+            <div className="flex justify-end pt-1">
               <button
                 type="submit"
                 disabled={savingConfig}
-                className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] hover:opacity-95 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60"
               >
                 {savingConfig ? 'Saving Settings...' : 'Save Talent Test Settings'}
               </button>
@@ -1294,9 +1483,9 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
       {/* ── MODAL 1: PAYMENT SCREENSHOT REVIEW ── */}
       {previewScreenshot && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-indigo-100 shadow-2xl max-w-lg w-full overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-[#FAF9FF]">
               <div>
                 <h3 className="text-base font-black text-slate-900">
                   Payment Proof — {previewScreenshot.hallTicketNo}
@@ -1309,7 +1498,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPreviewScreenshot(null)}
-                className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 cursor-pointer"
+                className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1333,7 +1522,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleVerifyPayment(previewScreenshot, 'VERIFIED')}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer shadow-xs"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 Verify Payment
@@ -1345,14 +1534,14 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
       {/* ── MODAL 2: REGISTRATION QR CODE ── */}
       {showQrModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-indigo-100 shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-black text-slate-900">Scan to Register</h3>
               <button
                 type="button"
                 onClick={() => setShowQrModal(false)}
-                className="p-1.5 rounded-xl bg-slate-100 text-slate-600 cursor-pointer"
+                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1367,7 +1556,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
             <button
               type="button"
               onClick={handleCopyPublicLink}
-              className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-black cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white text-xs font-black cursor-pointer shadow-sm"
             >
               Copy Public Registration Link
             </button>
@@ -1377,14 +1566,14 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
       {/* ── MODAL 3: WALK-IN STUDENT ENTRY ── */}
       {showWalkInModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-indigo-50/50">
+        <div className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-indigo-100 shadow-2xl max-w-lg w-full overflow-hidden">
+            <div className="px-6 py-4 border-b border-indigo-100 flex items-center justify-between bg-[#FAF9FF]">
               <h3 className="text-base font-black text-slate-900">Add Walk-in / Office Registration</h3>
               <button
                 type="button"
                 onClick={() => setShowWalkInModal(false)}
-                className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 cursor-pointer"
+                className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
