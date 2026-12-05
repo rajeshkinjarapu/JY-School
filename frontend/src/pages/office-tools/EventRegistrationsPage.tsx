@@ -1,0 +1,863 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  FileText,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Printer,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Trash2,
+  Users,
+  X,
+  XCircle,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '../../api/axios';
+import { PageHeader } from '../../components/UI/PageHeader';
+import {
+  downloadHallTicketsPDF,
+  type SchoolBrandingInfo,
+  type TalentTestConfigData,
+  type TalentTestRegistrationData,
+} from './talentTestPdf';
+
+const AVATAR_TONES = [
+  'from-indigo-500 to-violet-600',
+  'from-emerald-500 to-teal-600',
+  'from-sky-500 to-blue-600',
+  'from-amber-500 to-orange-600',
+  'from-rose-500 to-pink-600',
+];
+
+const toTitleCase = (str?: string | null, fallback = 'Hall Ticket') => {
+  const s = (str || '').trim();
+  if (!s) return fallback;
+  return s
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+    .join(' ');
+};
+
+const resolveFileUrl = (url?: string | null) => {
+  if (!url) return '';
+  if (url === 'ramanujan-tribute.svg') {
+    return 'https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg';
+  }
+  if (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url;
+  }
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
+    return `/${url.replace(/^\//, '')}`;
+  }
+  const base = (api.defaults.baseURL || 'http://66.116.252.191:19998').replace(/\/$/, '');
+  return `${base}/${url.replace(/^\//, '')}`;
+};
+
+export const EventRegistrationsPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialEventId = searchParams.get('eventId') || '1';
+  const initialFilter = searchParams.get('filter') || 'ALL';
+
+  const [events, setEvents] = useState<TalentTestConfigData[]>([]);
+  const [selectedEventId, setSelectedEventId] = useState<string>(initialEventId);
+  const [config, setConfig] = useState<TalentTestConfigData>({
+    id: initialEventId,
+    title: 'Event Registrations',
+    examDate: '',
+    examTime: '',
+    venue: '',
+    registrationFee: 0,
+    isFreeEvent: true,
+    classOptions: [],
+    isRegistrationOpen: true,
+  });
+  const [school, setSchool] = useState<SchoolBrandingInfo>({
+    schoolName: 'SRI VENKATESWARA JY SCHOOL',
+    address: 'Narasannapeta, Srikakulam Dist., AP',
+  });
+  const [registrations, setRegistrations] = useState<TalentTestRegistrationData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [classFilter, setClassFilter] = useState('ALL');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState(initialFilter);
+  const [proofModalReg, setProofModalReg] = useState<TalentTestRegistrationData | null>(null);
+  const [showPrintPreview, setShowPrintPreview] = useState(false);
+
+  const loadData = async (eventIdToLoad: string) => {
+    setLoading(true);
+    try {
+      const [evRes, regRes]: any[] = await Promise.all([
+        api.get('/api/talent-test/events').catch(() => ({ data: [] })),
+        api.get(`/api/talent-test/events/${encodeURIComponent(eventIdToLoad)}/registrations`),
+      ]);
+      const evList: TalentTestConfigData[] = Array.isArray(evRes?.data)
+        ? evRes.data
+        : evRes?.data?.events || [];
+      if (evList.length > 0) setEvents(evList);
+
+      const payload = regRes?.data || {};
+      setRegistrations(payload.registrations || []);
+      const loadedCfg = payload.event || payload.config;
+      if (loadedCfg) setConfig(loadedCfg);
+      if (payload.school) setSchool(payload.school);
+    } catch {
+      toast.error('Failed to load registered candidates');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData(selectedEventId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedEventId]);
+
+  const handleSelectEvent = (evId: string) => {
+    setSelectedEventId(evId);
+    setSearchParams({ eventId: evId, filter: paymentStatusFilter });
+  };
+
+  const passLabel = toTitleCase(config.passTitle, 'Hall Ticket');
+
+  const classOptions = useMemo(() => {
+    const set = new Set<string>(config.classOptions || []);
+    registrations.forEach((r) => {
+      if (r.classStudying) set.add(r.classStudying);
+    });
+    return Array.from(set);
+  }, [config.classOptions, registrations]);
+
+  const stats = useMemo(() => {
+    const total = registrations.length;
+    const verified = registrations.filter((r) => r.paymentStatus === 'VERIFIED').length;
+    const pending = registrations.filter((r) => r.paymentStatus === 'PENDING_VERIFICATION').length;
+    const rejected = registrations.filter((r) => r.paymentStatus === 'REJECTED').length;
+    const totalFeesCollected = registrations
+      .filter((r) => r.paymentStatus === 'VERIFIED')
+      .reduce((acc, r) => acc + Number(r.feeAmount ?? config.registrationFee ?? 0), 0);
+    return { total, verified, pending, rejected, totalFeesCollected };
+  }, [registrations, config.registrationFee]);
+
+  const filteredRegistrations = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return registrations.filter((r) => {
+      if (classFilter !== 'ALL' && r.classStudying !== classFilter) return false;
+      if (paymentStatusFilter !== 'ALL' && r.paymentStatus !== paymentStatusFilter) return false;
+      if (term) {
+        const hit =
+          r.studentName.toLowerCase().includes(term) ||
+          r.fatherName.toLowerCase().includes(term) ||
+          r.hallTicketNo.toLowerCase().includes(term) ||
+          r.phone.toLowerCase().includes(term) ||
+          r.schoolName.toLowerCase().includes(term) ||
+          (r.village || '').toLowerCase().includes(term);
+        if (!hit) return false;
+      }
+      return true;
+    });
+  }, [registrations, searchTerm, classFilter, paymentStatusFilter]);
+
+  const handleVerifyPayment = async (regId: string, status: 'VERIFIED' | 'REJECTED') => {
+    try {
+      await api.patch(`/api/talent-test/registrations/${regId}/verify`, { status });
+      setRegistrations((prev) =>
+        prev.map((r) => (r.id === regId ? { ...r, paymentStatus: status } : r))
+      );
+      toast.success(
+        status === 'VERIFIED'
+          ? `Payment verified! ${passLabel} unlocked.`
+          : 'Registration marked as rejected'
+      );
+      setProofModalReg(null);
+    } catch {
+      toast.error('Failed to update verification status');
+    }
+  };
+
+  const handleDeleteRegistration = async (reg: TalentTestRegistrationData) => {
+    if (!window.confirm(`Delete registration for ${reg.studentName} (${reg.hallTicketNo})?`)) return;
+    try {
+      await api.delete(`/api/talent-test/registrations/${reg.id}`);
+      setRegistrations((prev) => prev.filter((r) => r.id !== reg.id));
+      toast.success('Registration deleted');
+    } catch {
+      toast.error('Failed to delete registration');
+    }
+  };
+
+  const exportExcel = async () => {
+    try {
+      const XLSX = await import('xlsx');
+      const headers = [
+        'S.No',
+        `${passLabel} No`,
+        'Student Name',
+        'Father Name',
+        'Mobile',
+        'DOB',
+        'Class',
+        'Medium',
+        'School Name',
+        'Village',
+        'Fee Paid (INR)',
+        'Method',
+        'UTR No',
+        'Status',
+        'Source',
+      ];
+      const rows = filteredRegistrations.map((r, i) => [
+        i + 1,
+        r.hallTicketNo,
+        r.studentName,
+        r.fatherName,
+        r.phone,
+        r.dob || '-',
+        r.classStudying,
+        r.medium || 'English',
+        r.schoolName,
+        r.village || '-',
+        r.feeAmount ?? 0,
+        r.paymentMethod || 'UPI',
+        r.utrNumber || '-',
+        r.paymentStatus || '-',
+        r.registeredSource || 'WEBSITE',
+      ]);
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Registrations');
+      const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
+      XLSX.writeFile(wb, `${fileSlug}_Registrations.xlsx`);
+      toast.success('Excel exported!');
+    } catch {
+      toast.error('Failed to export Excel');
+    }
+  };
+
+  const exportRegisterPDF = async () => {
+    if (filteredRegistrations.length === 0) {
+      toast.error('No records to export');
+      return;
+    }
+    const jspdfModule: any = await import('jspdf');
+    const jsPDF = jspdfModule.jsPDF || jspdfModule.default || jspdfModule;
+    const autoTableModule: any = await import('jspdf-autotable');
+    const autoTable = autoTableModule.default || autoTableModule;
+
+    const doc = new jsPDF('l', 'mm', 'a4');
+    doc.setFontSize(15);
+    doc.setTextColor(12, 46, 122);
+    doc.setFont('helvetica', 'bold');
+    doc.text(config.title || 'EVENT REGISTRATION REGISTER', 148.5, 13, { align: 'center' });
+    doc.setFontSize(10);
+    doc.setTextColor(71, 85, 105);
+    doc.text(
+      `CANDIDATE ATTENDANCE & VERIFICATION REGISTER (${filteredRegistrations.length} Candidates)`,
+      148.5,
+      19,
+      { align: 'center' }
+    );
+
+    autoTable(doc, {
+      head: [
+        [
+          'S.No',
+          `${passLabel} No`,
+          'Candidate Name',
+          'Father Name',
+          'Mobile',
+          'Class',
+          'School Name',
+          'Village',
+          'Fee / Status',
+          'Signature',
+        ],
+      ],
+      body: filteredRegistrations.map((r, i) => [
+        i + 1,
+        r.hallTicketNo,
+        r.studentName,
+        r.fatherName,
+        r.phone,
+        r.classStudying,
+        r.schoolName,
+        r.village || '-',
+        `${Number(r.feeAmount ?? 0) <= 0 ? 'FREE' : `Rs.${r.feeAmount}`} (${
+          r.paymentStatus === 'VERIFIED' ? 'Verified' : 'Pending'
+        })`,
+        '',
+      ]),
+      startY: 25,
+      theme: 'grid',
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [79, 70, 229], textColor: [255, 255, 255], fontStyle: 'bold' },
+    });
+
+    const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
+    doc.save(`${fileSlug}_Registration_Register.pdf`);
+    toast.success('Registration Register PDF downloaded!');
+  };
+
+  return (
+    <div className="flex-1 overflow-auto bg-[#F4F7FC]" style={{ minHeight: 'calc(100vh - 64px)' }}>
+      <div className="print:hidden">
+        <PageHeader
+          title={`Registered Candidates — ${config.title || 'Event'}`}
+          icon={<Users className="w-5 h-5" />}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('/office-tools/ramanujan-talent-test')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold transition cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Back to Studio
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPrintPreview(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-black shadow-sm transition cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Print Preview
+              </button>
+              <button
+                type="button"
+                onClick={() => loadData(selectedEventId)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            </div>
+          }
+        />
+
+        <div className="max-w-[1600px] mx-auto p-4 md:p-5 space-y-4">
+          {/* Event Switcher + Quick Export Bar */}
+          {events.length > 1 && (
+            <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-2.5 flex flex-wrap items-center gap-2 shadow-2xs">
+              <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 mr-1">
+                Event:
+              </span>
+              {events.map((ev) => (
+                <button
+                  key={ev.id}
+                  type="button"
+                  onClick={() => handleSelectEvent(ev.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer border ${
+                    ev.id === selectedEventId
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50'
+                  }`}
+                >
+                  {ev.title}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Compact Filter & Action Card */}
+          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_12px_32px_-12px_rgba(79,70,229,0.12)] overflow-hidden">
+            <div className="px-4 py-3.5 bg-gradient-to-r from-[#EEF2FF]/70 via-white to-[#ECFDF5]/60 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { key: 'ALL', label: 'All Registered', count: stats.total, cls: 'bg-indigo-600 text-white border-indigo-600' },
+                  { key: 'PENDING_VERIFICATION', label: 'Pending Check', count: stats.pending, cls: 'bg-amber-500 text-white border-amber-500' },
+                  { key: 'VERIFIED', label: 'Verified', count: stats.verified, cls: 'bg-emerald-600 text-white border-emerald-600' },
+                  { key: 'REJECTED', label: 'Rejected', count: stats.rejected, cls: 'bg-rose-600 text-white border-rose-600' },
+                ].map((pill) => {
+                  const active = paymentStatusFilter === pill.key;
+                  return (
+                    <button
+                      key={pill.key}
+                      type="button"
+                      onClick={() => setPaymentStatusFilter(pill.key)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                        active ? `${pill.cls} shadow-xs` : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>{pill.label}</span>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums ${active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                        {pill.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPrintPreview(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs transition cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Print Preview
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const verifiedOnly = filteredRegistrations.filter(
+                      (r) => r.paymentStatus === 'VERIFIED' || config.isFreeEvent
+                    );
+                    const targets = verifiedOnly.length > 0 ? verifiedOnly : filteredRegistrations;
+                    downloadHallTicketsPDF(targets, config, school);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold transition cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  Bulk {passLabel}s PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={exportRegisterPDF}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-extrabold transition cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Register PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={exportExcel}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold transition cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  Excel
+                </button>
+              </div>
+            </div>
+
+            {/* Search & Class Filter Strip */}
+            <div className="px-4 py-3 bg-[#FAF9FF] border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+                <div className="relative flex-1 min-w-[220px] max-w-md">
+                  <Search className="w-3.5 h-3.5 text-indigo-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder={`Search ${passLabel} No, student, father, mobile, village, or school...`}
+                    className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-indigo-400 shadow-2xs"
+                  />
+                </div>
+                <select
+                  value={classFilter}
+                  onChange={(e) => setClassFilter(e.target.value)}
+                  className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-none focus:border-indigo-400 shadow-2xs"
+                >
+                  <option value="ALL">All Classes ({registrations.length})</option>
+                  {classOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="text-xs font-bold text-slate-500">
+                Showing <span className="font-black text-slate-900">{filteredRegistrations.length}</span> of{' '}
+                <span className="font-black text-slate-900">{registrations.length}</span> candidates
+              </div>
+            </div>
+
+            {/* Candidates Table */}
+            {loading ? (
+              <div className="p-16 text-center space-y-2">
+                <RefreshCw className="w-7 h-7 text-indigo-500 animate-spin mx-auto" />
+                <p className="text-xs font-bold text-slate-500">Loading registered candidates...</p>
+              </div>
+            ) : filteredRegistrations.length === 0 ? (
+              <div className="p-16 text-center space-y-2.5">
+                <Users className="w-10 h-10 text-indigo-300 mx-auto" />
+                <p className="text-sm font-black text-slate-700">No candidates match your filter</p>
+                <p className="text-xs text-slate-500">Try clearing the search box or switching status tabs.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-gradient-to-r from-[#4F46E5] to-[#6366F1] text-white text-[10.5px] font-black uppercase tracking-wider">
+                      <th className="py-3 px-4">#</th>
+                      <th className="py-3 px-4">{passLabel} No &amp; Source</th>
+                      <th className="py-3 px-4">Candidate Photo &amp; Identity</th>
+                      <th className="py-3 px-4">Class, School &amp; Town</th>
+                      <th className="py-3 px-4">Payment &amp; Verification</th>
+                      <th className="py-3 px-4 text-right">{passLabel} &amp; Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-xs">
+                    {filteredRegistrations.map((reg, idx) => {
+                      const tone = AVATAR_TONES[idx % AVATAR_TONES.length];
+                      const initials = (reg.studentName || 'S')
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((w) => w[0]?.toUpperCase() || '')
+                        .join('');
+                      const isVerified = reg.paymentStatus === 'VERIFIED';
+                      const isPending = reg.paymentStatus === 'PENDING_VERIFICATION';
+                      const isRejected = reg.paymentStatus === 'REJECTED';
+
+                      return (
+                        <tr key={reg.id} className="hover:bg-indigo-50/40 transition-colors">
+                          <td className="py-3 px-4 font-bold text-slate-400">{idx + 1}</td>
+                          <td className="py-3 px-4">
+                            <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200/80 text-indigo-800 font-black font-mono text-[11px]">
+                              {reg.hallTicketNo}
+                            </span>
+                            <div className="flex items-center gap-1.5 mt-1">
+                              <span
+                                className={`text-[9.5px] font-extrabold px-1.5 py-0.2 rounded ${
+                                  reg.registeredSource === 'OFFICE_DESK'
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-sky-100 text-sky-800'
+                                }`}
+                              >
+                                {reg.registeredSource === 'OFFICE_DESK' ? 'Office Desk' : 'Web Form'}
+                              </span>
+                              {reg.createdAt && (
+                                <span className="text-[10px] text-slate-400 font-semibold">
+                                  {new Date(reg.createdAt).toLocaleDateString('en-IN', {
+                                    day: '2-digit',
+                                    month: 'short',
+                                  })}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-3">
+                              {reg.photoUrl ? (
+                                <img
+                                  src={resolveFileUrl(reg.photoUrl)}
+                                  alt={reg.studentName}
+                                  className="w-11 h-11 rounded-2xl object-cover border-2 border-indigo-200 shadow-2xs shrink-0"
+                                />
+                              ) : (
+                                <div
+                                  className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${tone} text-white font-black text-sm flex items-center justify-center shadow-2xs shrink-0`}
+                                >
+                                  {initials || 'S'}
+                                </div>
+                              )}
+                              <div>
+                                <div className="font-black text-slate-900 text-[13px]">{reg.studentName}</div>
+                                <div className="text-[11px] font-semibold text-slate-500">
+                                  Father: <span className="text-slate-700 font-bold">{reg.fatherName}</span>
+                                </div>
+                                <div className="text-[11px] font-bold text-indigo-700 inline-flex items-center gap-1 mt-0.5">
+                                  <Phone className="w-3 h-3" /> {reg.phone}
+                                  {reg.dob && <span className="text-slate-400 ml-1.5">DOB: {reg.dob}</span>}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-1.5">
+                              <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-extrabold text-[10.5px]">
+                                {reg.classStudying}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 font-bold text-[10px] border border-teal-200/70">
+                                {reg.medium || 'English'}
+                              </span>
+                            </div>
+                            <div className="font-bold text-slate-800 mt-1 max-w-[230px] truncate">{reg.schoolName}</div>
+                            {reg.village && (
+                              <div className="text-[10.5px] font-semibold text-rose-600 inline-flex items-center gap-1 mt-0.5">
+                                <MapPin className="w-3 h-3" /> {reg.village}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-black text-slate-900">
+                                {Number(reg.feeAmount ?? 0) <= 0 ? 'FREE' : `₹${reg.feeAmount}`}
+                              </span>
+                              <span className="text-[10px] font-bold text-slate-400">({reg.paymentMethod || 'UPI'})</span>
+                              {isVerified && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black">
+                                  <CheckCircle2 className="w-3 h-3" /> Verified · Unlocked
+                                </span>
+                              )}
+                              {isPending && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-black">
+                                  Pending Check
+                                </span>
+                              )}
+                              {isRejected && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-black">
+                                  <XCircle className="w-3 h-3" /> Rejected
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                              {reg.paymentProofUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => setProofModalReg(reg)}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-extrabold border border-indigo-200 cursor-pointer"
+                                >
+                                  <Eye className="w-3 h-3" /> View Proof
+                                </button>
+                              )}
+                              {!isVerified && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleVerifyPayment(reg.id, 'VERIFIED')}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black cursor-pointer"
+                                >
+                                  <Check className="w-3 h-3" /> Verify
+                                </button>
+                              )}
+                              {isPending && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleVerifyPayment(reg.id, 'REJECTED')}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black cursor-pointer"
+                                >
+                                  Reject
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => downloadHallTicketsPDF([reg], config, school)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5" /> PDF
+                              </button>
+                              <a
+                                href={`https://wa.me/91${reg.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
+                                  `Hello ${reg.studentName}, your ${config.title || 'Event'} registration (${reg.hallTicketNo}) is ${isVerified ? 'VERIFIED! You can download your Hall Ticket.' : 'received.'}`
+                                )}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200"
+                                title="Send WhatsApp Message"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteRegistration(reg)}
+                                className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 cursor-pointer"
+                                title="Delete Registration"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Payment Proof Modal */}
+      {proofModalReg && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 print:hidden"
+          onClick={() => setProofModalReg(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900">Payment Proof — {proofModalReg.studentName}</h3>
+                <p className="text-[11px] font-semibold text-slate-500">
+                  {proofModalReg.hallTicketNo} · UTR: {proofModalReg.utrNumber || 'N/A'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProofModalReg(null)}
+                className="p-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 max-h-80 flex items-center justify-center">
+              <img
+                src={resolveFileUrl(proofModalReg.paymentProofUrl)}
+                alt="Payment Proof"
+                className="max-h-80 object-contain"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => handleVerifyPayment(proofModalReg.id, 'REJECTED')}
+                className="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
+              >
+                Reject
+              </button>
+              <button
+                type="button"
+                onClick={() => handleVerifyPayment(proofModalReg.id, 'VERIFIED')}
+                className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer"
+              >
+                Verify &amp; Unlock
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* A4 Live Print Preview Modal */}
+      {showPrintPreview && (
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs overflow-y-auto p-3 sm:p-6 print:static print:bg-white print:p-0">
+          <div className="max-w-[210mm] mx-auto space-y-3 print:max-w-none print:space-y-0">
+            {/* Print Preview Toolbar */}
+            <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-lg print:hidden">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-indigo-600" />
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">A4 Registration Register — Print Preview</h3>
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    {filteredRegistrations.length} candidate(s) ready to print
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Print Now
+                </button>
+                <button
+                  type="button"
+                  onClick={exportRegisterPDF}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 text-xs font-extrabold cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPrintPreview(false)}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Close
+                </button>
+              </div>
+            </div>
+
+            {/* A4 White Paper Sheet */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 sm:p-8 text-slate-900 print:border-0 print:shadow-none print:rounded-none print:p-4">
+              {/* Institutional Header */}
+              <div className="border-b-2 border-indigo-900 pb-4 mb-4 flex items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-lg sm:text-xl font-black text-indigo-950 uppercase tracking-tight">
+                    {school.schoolName || 'SRI VENKATESWARA JY SCHOOL'}
+                  </h1>
+                  <p className="text-xs font-semibold text-slate-600">{school.address || ''}</p>
+                </div>
+                <div className="text-right">
+                  <span className="inline-block px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10px] font-black uppercase">
+                    Candidate Register
+                  </span>
+                  <div className="text-xs font-bold text-slate-700 mt-1">{config.title}</div>
+                  <div className="text-[11px] text-slate-500">
+                    {config.examDate || ''} {config.examTime ? `· ${config.examTime}` : ''}
+                  </div>
+                </div>
+              </div>
+
+              {/* Summary Strip */}
+              <div className="grid grid-cols-4 gap-3 mb-4 text-center">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-[10px] font-black uppercase text-slate-500">Total Listed</div>
+                  <div className="text-base font-black text-slate-900">{filteredRegistrations.length}</div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <div className="text-[10px] font-black uppercase text-emerald-700">Verified</div>
+                  <div className="text-base font-black text-emerald-800">
+                    {filteredRegistrations.filter((r) => r.paymentStatus === 'VERIFIED').length}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                  <div className="text-[10px] font-black uppercase text-amber-700">Pending</div>
+                  <div className="text-base font-black text-amber-800">
+                    {filteredRegistrations.filter((r) => r.paymentStatus === 'PENDING_VERIFICATION').length}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                  <div className="text-[10px] font-black uppercase text-indigo-700">Fee Collection</div>
+                  <div className="text-base font-black text-indigo-900">
+                    ₹{stats.totalFeesCollected.toLocaleString('en-IN')}
+                  </div>
+                </div>
+              </div>
+
+              {/* Register Table */}
+              <table className="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr className="bg-indigo-950 text-white font-black uppercase text-[10px]">
+                    <th className="py-2 px-2.5 border border-indigo-900">S.No</th>
+                    <th className="py-2 px-2.5 border border-indigo-900">{passLabel} No</th>
+                    <th className="py-2 px-2.5 border border-indigo-900">Candidate Name</th>
+                    <th className="py-2 px-2.5 border border-indigo-900">Father Name</th>
+                    <th className="py-2 px-2.5 border border-indigo-900">Mobile</th>
+                    <th className="py-2 px-2.5 border border-indigo-900">Class</th>
+                    <th className="py-2 px-2.5 border border-indigo-900">School / Town</th>
+                    <th className="py-2 px-2.5 border border-indigo-900">Fee &amp; Status</th>
+                    <th className="py-2 px-2.5 border border-indigo-900 w-24">Signature</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRegistrations.map((r, i) => (
+                    <tr key={r.id} className="odd:bg-white even:bg-slate-50/70">
+                      <td className="py-2 px-2.5 border border-slate-200 font-bold text-slate-600">{i + 1}</td>
+                      <td className="py-2 px-2.5 border border-slate-200 font-mono font-bold text-indigo-900">
+                        {r.hallTicketNo}
+                      </td>
+                      <td className="py-2 px-2.5 border border-slate-200 font-black text-slate-900">{r.studentName}</td>
+                      <td className="py-2 px-2.5 border border-slate-200 font-semibold text-slate-700">{r.fatherName}</td>
+                      <td className="py-2 px-2.5 border border-slate-200 font-semibold text-slate-700">{r.phone}</td>
+                      <td className="py-2 px-2.5 border border-slate-200 font-bold text-slate-800">{r.classStudying}</td>
+                      <td className="py-2 px-2.5 border border-slate-200 text-slate-700">
+                        {r.schoolName}
+                        {r.village ? `, ${r.village}` : ''}
+                      </td>
+                      <td className="py-2 px-2.5 border border-slate-200 font-bold">
+                        {Number(r.feeAmount ?? 0) <= 0 ? 'FREE' : `₹${r.feeAmount}`} (
+                        {r.paymentStatus === 'VERIFIED' ? 'Verified' : r.paymentStatus === 'REJECTED' ? 'Rejected' : 'Pending'})
+                      </td>
+                      <td className="py-2 px-2.5 border border-slate-200"></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default EventRegistrationsPage;

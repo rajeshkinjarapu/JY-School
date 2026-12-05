@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Award,
   Calendar,
@@ -145,7 +146,7 @@ type AdminTab = 'REGISTRATIONS' | 'MARKS' | 'SETTINGS';
 
 export const RamanujanTalentTestPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<AdminTab>('REGISTRATIONS');
+  const [activeTab, setActiveTab] = useState<AdminTab>('MARKS');
 
   // Multi-Event State
   const [events, setEvents] = useState<TalentTestConfigData[]>([]);
@@ -183,6 +184,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
     paymentMethod: 'CASH',
     utrNumber: '',
   });
+  const navigate = useNavigate();
   const [walkInPhotoUrl, setWalkInPhotoUrl] = useState<string>('');
   const [walkInPhotoPreview, setWalkInPhotoPreview] = useState<string>('');
   const [uploadingWalkInPhoto, setUploadingWalkInPhoto] = useState(false);
@@ -1017,10 +1019,13 @@ export const RamanujanTalentTestPage: React.FC = () => {
           {/* KPI 1: Total Registered */}
           <button
             type="button"
-            onClick={() => {
-              setActiveTab('REGISTRATIONS');
-              setPaymentStatusFilter('ALL');
-            }}
+            onClick={() =>
+              navigate(
+                `/office-tools/ramanujan-talent-test/registrations?eventId=${encodeURIComponent(
+                  selectedEventId
+                )}&filter=ALL`
+              )
+            }
             className="text-left p-4 rounded-2xl bg-gradient-to-br from-white via-[#F5F7FF] to-[#E0E7FF]/70 border border-indigo-200/80 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2">
@@ -1034,18 +1039,21 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 <Users className="w-5 h-5" />
               </div>
             </div>
-            <div className="text-[11px] font-bold text-slate-600 mt-2">
-              {stats.websiteCount} Online Web · {stats.deskCount} Office Desk
+            <div className="text-[11px] font-bold text-indigo-700 mt-2">
+              {stats.websiteCount} Online Web · {stats.deskCount} Office Desk · View All →
             </div>
           </button>
 
           {/* KPI 2: Pending Payment Check */}
           <button
             type="button"
-            onClick={() => {
-              setActiveTab('REGISTRATIONS');
-              setPaymentStatusFilter('PENDING_VERIFICATION');
-            }}
+            onClick={() =>
+              navigate(
+                `/office-tools/ramanujan-talent-test/registrations?eventId=${encodeURIComponent(
+                  selectedEventId
+                )}&filter=PENDING_VERIFICATION`
+              )
+            }
             className={`text-left p-4 rounded-2xl bg-gradient-to-br from-white via-[#FFFBEB] to-[#FEF3C7]/80 border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer group ${
               stats.pending > 0 ? 'border-amber-400 ring-2 ring-amber-200/70' : 'border-amber-200/80'
             }`}
@@ -1071,10 +1079,13 @@ export const RamanujanTalentTestPage: React.FC = () => {
           {/* KPI 3: Verified & Fee Collection */}
           <button
             type="button"
-            onClick={() => {
-              setActiveTab('REGISTRATIONS');
-              setPaymentStatusFilter('VERIFIED');
-            }}
+            onClick={() =>
+              navigate(
+                `/office-tools/ramanujan-talent-test/registrations?eventId=${encodeURIComponent(
+                  selectedEventId
+                )}&filter=VERIFIED`
+              )
+            }
             className="text-left p-4 rounded-2xl bg-gradient-to-br from-white via-[#ECFDF5] to-[#D1FAE5]/70 border border-emerald-200/90 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2">
@@ -1129,22 +1140,18 @@ export const RamanujanTalentTestPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('REGISTRATIONS')}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer border ${
-                    activeTab === 'REGISTRATIONS'
-                      ? 'bg-gradient-to-r from-[#4F46E5] to-[#6366F1] text-white border-transparent shadow-sm'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50/70'
-                  }`}
+                  onClick={() =>
+                    navigate(
+                      `/office-tools/ramanujan-talent-test/registrations?eventId=${encodeURIComponent(
+                        selectedEventId
+                      )}&filter=ALL`
+                    )
+                  }
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer border bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50"
                 >
                   <Users className="w-3.5 h-3.5" />
                   <span>1. Student Registrations</span>
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                      activeTab === 'REGISTRATIONS'
-                        ? 'bg-white/20 text-white'
-                        : 'bg-indigo-50 text-indigo-700'
-                    }`}
-                  >
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-indigo-50 text-indigo-700">
                     {registrations.length}
                   </span>
                 </button>
