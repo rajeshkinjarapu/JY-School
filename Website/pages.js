@@ -1520,7 +1520,7 @@ const PAGE_TEMPLATES = {
                     <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2">
                         <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black">FEE PORTAL</span>
                         <h3 class="text-base font-black text-slate-900">Online UPI QR Fee Payment Active</h3>
-                        <p class="text-xs text-slate-600">Parents can verify student dues and pay fees securely using Student Roll No &amp; DOB.</p>
+                        <p class="text-xs text-slate-600">Parents can verify student dues and pay fees securely using Roll No, Mobile No or Name.</p>
                     </div>
                 </div>
             </div>
@@ -2035,52 +2035,60 @@ const PAGE_TEMPLATES = {
     `,
 
     '/pay-fees': () => `
-        ${pageBanner({
-            category: 'Online Fee Payment',
-            title: 'Pay School Fees Online',
-            subtitle: 'Verify pending dues via Roll No & DOB, pay via School UPI QR or Bank Transfer, and submit UTR slip.',
-            badgeColor: 'bg-emerald-100 text-emerald-800',
-            ctaHtml: `<a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;" class="px-4 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-black hover:border-brandBlue">Fee Structure Overview</a>`
-        })}
-        <section class="py-2.5 sm:py-3">
-            <div class="screen-fit space-y-4">
+        <section class="min-h-[calc(100dvh-var(--site-header-h,114px))] bg-gradient-to-br from-[#F8FAFF] via-[#F4F7FC] to-[#ECFDF5] py-4 sm:py-6 flex flex-col">
+            <div class="screen-fit my-auto space-y-4">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                    <!-- Main Verification Card -->
-                    <div class="lg:col-span-8 bg-white border border-emerald-200/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-4">
+                    <!-- Main Search & Verification Card -->
+                    <div class="lg:col-span-8 bg-white border border-emerald-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(12,46,122,0.06)] flex flex-col justify-between gap-4">
                         <div class="space-y-4">
-                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-indian-rupee-sign text-base"></i></div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                                        <i class="fa-solid fa-indian-rupee-sign text-base"></i>
+                                    </div>
                                     <div>
-                                        <span class="block text-[9.5px] font-black uppercase tracking-wider text-emerald-700">Step 1 &bull; Student Verification</span>
-                                        <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight">Fetch Pending Fee Balance</h2>
+                                        <span class="block text-[10px] font-black uppercase tracking-wider text-emerald-700">Step 1 &bull; Quick Student Fee Search</span>
+                                        <h2 class="text-lg sm:text-xl font-black text-slate-900 leading-tight">Pay School Fees Online</h2>
                                     </div>
                                 </div>
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[10.5px] font-bold text-emerald-800">
-                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Connected to School Finance ERP
-                                </span>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-[10px] font-black text-brandBlue uppercase">
+                                        <i class="fa-solid fa-bolt text-amber-500"></i>No DOB Required
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[10.5px] font-bold text-emerald-800">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Live Finance ERP
+                                    </span>
+                                </div>
                             </div>
 
-                            <form id="fee-lookup-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                                <div>
-                                    <label class="block text-[10.5px] font-black text-slate-500 uppercase mb-1">Student Roll No *</label>
-                                    <input id="fee-roll" required type="text" placeholder="e.g. JY26-0001" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-emerald-600 focus:bg-white transition">
+                            <form id="fee-lookup-form" class="space-y-2.5">
+                                <label for="fee-query" class="block text-[11px] font-black text-slate-600 uppercase tracking-wide">
+                                    Enter Student Roll Number, Parent Mobile Number, or Student Name *
+                                </label>
+                                <div class="flex flex-col sm:flex-row gap-2.5">
+                                    <div class="relative flex-1">
+                                        <i class="fa-solid fa-magnifying-glass text-emerald-600 text-sm absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                        <input id="fee-query" required type="text" autocomplete="off"
+                                               placeholder="e.g. JY26-0001  or  9502924437  or  Student Name"
+                                               class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 placeholder:text-slate-400 outline-none focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 transition">
+                                    </div>
+                                    <button type="submit" id="fee-lookup-btn" class="py-3 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs sm:text-sm font-black shadow-sm cursor-pointer transition flex items-center justify-center gap-2 shrink-0">
+                                        <i class="fa-solid fa-magnifying-glass"></i><span>Check Due &amp; Pay Now</span>
+                                    </button>
                                 </div>
-                                <div>
-                                    <label class="block text-[10.5px] font-black text-slate-500 uppercase mb-1">Student Date of Birth *</label>
-                                    <input id="fee-dob" required type="date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-emerald-600 focus:bg-white transition">
+                                <div class="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10.5px] font-semibold text-slate-500">
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700"><i class="fa-solid fa-id-badge text-brandBlue mr-1"></i>Roll Number</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700"><i class="fa-solid fa-mobile-screen text-emerald-600 mr-1"></i>Parent Mobile (shows siblings too)</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700"><i class="fa-solid fa-user-graduate text-indigo-600 mr-1"></i>Student Name (pick if duplicate)</span>
                                 </div>
-                                <button type="submit" id="fee-lookup-btn" class="py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm cursor-pointer transition w-full flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-magnifying-glass"></i><span>Check Due &amp; Pay Now</span>
-                                </button>
                             </form>
                             <div id="fee-lookup-error"></div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 text-[11px]">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-slate-100 text-[11px]">
                             <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
                                 <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">1</span>
-                                <span class="font-bold text-slate-700">Verify Roll No &amp; DOB</span>
+                                <span class="font-bold text-slate-700">Search &amp; Select Student</span>
                             </div>
                             <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
                                 <span class="w-5 h-5 rounded-full bg-brandBlue text-white text-[10px] font-black flex items-center justify-center shrink-0">2</span>
@@ -2088,29 +2096,42 @@ const PAGE_TEMPLATES = {
                             </div>
                             <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
                                 <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] font-black flex items-center justify-center shrink-0">3</span>
-                                <span class="font-bold text-slate-700">Upload UTR &amp; Print Slip</span>
+                                <span class="font-bold text-slate-700">Enter UTR &amp; Print Slip</span>
                             </div>
                         </div>
                     </div>
 
                     <!-- Finance Support & Quick Access Side Card -->
-                    <div class="lg:col-span-4 bg-gradient-to-br from-[#F8FAFF] via-white to-[#ECFDF5] border border-indigo-100 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
-                        <div class="space-y-2">
-                            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-brandBlue text-[9.5px] font-black uppercase">Finance Desk Support</span>
-                            <h3 class="text-sm sm:text-base font-black text-slate-900 leading-snug">Need Roll Number or Paying New Admission Fee?</h3>
-                            <p class="text-xs text-slate-600 leading-relaxed">Supports PhonePe, Google Pay, Paytm UPI QR &amp; NEFT with instant Finance ERP receipt verification.</p>
+                    <div class="lg:col-span-4 bg-white border border-indigo-100 rounded-2xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(12,46,122,0.06)] flex flex-col justify-between gap-4">
+                        <div class="space-y-2.5">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black uppercase tracking-wider">Finance Desk Support</span>
+                            <h3 class="text-base font-black text-slate-900 leading-snug">Instant UPI &amp; Bank Fee Verification</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">Supports PhonePe, Google Pay, Paytm UPI QR &amp; NEFT with instant School Finance ERP receipt verification.</p>
+                            <div class="p-3 rounded-xl bg-[#F8FAFF] border border-blue-100 text-[11px] text-slate-700 space-y-1">
+                                <div class="font-bold text-brandBlue"><i class="fa-solid fa-users mr-1.5"></i>Multiple Siblings / Same Name?</div>
+                                <p class="text-slate-500">All matching students appear cleanly — simply click your child&apos;s card to continue.</p>
+                            </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+                        <div class="grid grid-cols-1 gap-2">
                             <a href="https://wa.me/919502924437?text=Hello!%20I%20need%20help%20with%20School%20Fee%20Payment." target="_blank" rel="noopener" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-black hover:bg-emerald-700 transition flex items-center justify-center gap-1.5">
                                 <i class="fa-brands fa-whatsapp text-sm"></i><span>Finance WhatsApp Help</span>
                             </a>
-                            <a href="http://66.116.252.191:19999/login" class="w-full py-2.5 px-4 rounded-xl bg-white border border-indigo-200 text-brandBlue text-xs font-black hover:bg-indigo-50 transition flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-right-to-bracket text-xs"></i><span>Parent ERP Login</span>
-                            </a>
+                            <div class="grid grid-cols-2 gap-2">
+                                <a href="http://66.116.252.191:19999/login" class="py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-brandBlue text-xs font-black hover:bg-indigo-50 transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-right-to-bracket text-[11px]"></i><span>ERP Login</span>
+                                </a>
+                                <a href="#/home" onclick="navigateTo('/home'); return false;" class="py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-black hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-house text-[11px]"></i><span>Website Home</span>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
 
+                <!-- Multiple Student Selector Container -->
+                <div id="fee-multi-results" class="hidden"></div>
+
+                <!-- Active Student Fee Workspace -->
                 <div id="fee-workspace" class="hidden space-y-4"></div>
             </div>
         </section>
@@ -2151,6 +2172,11 @@ window.navigateTo = (rawRoute, subTab) => {
     if (window.location.hash !== expectedHash) {
         history.pushState(null, '', expectedHash);
     }
+
+    const isPayFees = route === '/pay-fees';
+    document.body.classList.toggle('pay-fees-mode', isPayFees);
+    document.getElementById('site-footer')?.classList.toggle('hidden', isPayFees);
+    document.getElementById('mobile-bottom-nav')?.classList.toggle('hidden', isPayFees);
 
     const homeView = document.getElementById('home-view');
     const pageView = document.getElementById('page-view');

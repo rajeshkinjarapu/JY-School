@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Pay Fees: Roll No / Mobile / Name Search, Multi-Student Selection & Full-Screen Zero Bottom-Nav (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796453358584_d06a21ab.jpg`):** `#/pay-fees` పేజీలో Date of Birth అడగకుండా Student Roll Number తో పాటు Mobile Number (లేదా పేరు) తో సెర్చ్ చేసినా విద్యార్థులు రావాలి; ఒకే పేరు లేదా ఒకే మొబైల్ పై ఇద్దరు+ విద్యార్థులు ఉంటే వారందరినీ చూపించి కావలసిన విద్యార్థిని సెలెక్ట్ చేసుకుని ఫీజు చెల్లించేలా చేయాలి; అలాగే పేజీ స్క్రీన్‌కు పర్ఫెక్ట్‌గా సెట్ అవుతూ క్రింది Bottom Navigation / Footer కనిపించకూడదు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. [website.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/website.controller.ts): `lookupPublicFeeStatus` (`buildPublicFeeDetailPayload` హెల్పర్ ద్వారా) & `submitPublicFeePayment` లలో DOB నిబంధన పూర్తిగా తొలగించాము; Roll No, Mobile (`fatherPhone`/`motherPhone`/`guardianPhone`/`user.phone`), Student Name (`user.name`) లతో సెర్చ్ + ఒకే పేరు/మొబైల్‌పై 2+ విద్యార్థులు మ్యాచ్ అయినప్పుడు బ్యాలెన్స్ డ్యూతో కూడిన `mode: 'MULTIPLE'` జాబితాను పంపేలా అప్‌గ్రేడ్ చేశాము.
+  2. [Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html) & [Website/pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js): `#/pay-fees` ను `min-h-[calc(100dvh-var(--site-header-h,114px))]` ఫుల్-స్క్రీన్ సెంటర్డ్ లేఅవుట్‌తో రూపొందించి, సింగిల్ స్మార్ట్ సెర్చ్ బాక్స్ (`#fee-query`) అమర్చాము; `navigateTo` ద్వారా `/pay-fees` లో ఉన్నప్పుడు `#site-footer`, `#mobile-bottom-nav`, మరియు మొబైల్ `body.pay-fees-mode` బాటమ్ ప్యాడింగ్‌లను హైడ్ చేశాము.
+  3. [Website/cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js): `renderFeeStudentPicker` (ఫోటో/రోల్ నం/తరగతి/తండ్రి పేరు/బ్యాలెన్స్ డ్యూ కార్డులు) & `selectPublicFeeStudent` (`Switch Student` సపోర్ట్‌తో) జోడించి `public/fees/pay` ఫారమ్ నుండి `dob` పరామీటర్ తొలగించాము.
+
 ## చివరి సంభాషణ - Srinivasa Ramanujan Talent Test Executive Light-Theme Redesign (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796450483027_db458ad4.jpg`):** `http://66.116.252.191:19999/office-tools/ramanujan-talent-test` పేజీని చాలా అందంగా, ప్రొఫెషనల్‌గా & సూపర్ ప్రీమియం School ERP లుక్‌తో రీడిజైన్ చేయమన్నారు.
 - **చేసిన పూర్తి మార్పులు ([RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx)):**

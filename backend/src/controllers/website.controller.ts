@@ -628,147 +628,267 @@ export const lookupAdmissionStatus = async (req: Request, res: Response) => {
   }
 };
 
-const verifyStudentByRollAndDob = async (rollNo: string, dob: string) => {
-  const student = await prisma.student.findFirst({
-    where: { rollNo: { equals: String(rollNo).trim(), mode: 'insensitive' } },
-    include: {
-      user: { select: { name: true, photoUrl: true, phone: true } },
-      class: { select: { id: true, name: true, section: true, academicYear: true } },
-    },
-  });
-  if (!student) return { errorStatus: 404, errorMessage: 'Student not found. Please check your Roll Number.' };
-  if (!student.dob) return { errorStatus: 400, errorMessage: 'Date of Birth is not updated in school records. Please contact the office.' };
-  const storedDob = new Date(student.dob).toISOString().split('T')[0];
-  const enteredDob = new Date(dob).toISOString().split('T')[0];
-  if (isNaN(new Date(dob).getTime()) || storedDob !== enteredDob) {
-    return { errorStatus: 401, errorMessage: 'Date of Birth does not match school records.' };
+const maskPhoneHint = (raw?: string | null) => {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length < 4) return '';
+  return `••••••${digits.slice(-4)}`;
+};
+
+const buildPublicFeeDetailPayload = async (student: any) => {
+  const storedDob = student.dob ? new Date(student.dob).toISOString().split('T')[0] : null;
+  const structureWhere: any = student.classId
+    ? { OR: [{ classId: student.classId, studentId: null }, { studentId: student.id }] }
+    : { studentId: student.id };
+
+  const [structures, payments, discounts, schoolMeta] = await Promise.all([
+    prisma.feeStructure.findMany({ where: structureWhere, orderBy: { dueDate: 'asc' } }),
+    prisma.feePayment.findMany({
+      where: { studentId: student.id },
+      include: { feeStructure: { select: { name: true, term: true } } },
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.feeDiscount.findMany({ where: { studentId: student.id } }),
+    prisma.schoolSettings.findFirst().catch(() => null),
+  ]);
+
+  const discountMap = new Map<string, number>();
+  for (const d of discounts) {
+    discountMap.set(d.feeStructureId, Number(d.amount) || 0);
   }
-  return { student, storedDob };
+
+  const paidMap = new Map<string, number>();
+  const pendingMap = new Map<string, number>();
+  for (const p of payments) {
+    if (p.status === 'PAID') {
+      paidMap.set(p.feeStructureId, (paidMap.get(p.feeStructureId) || 0) + (Number(p.amountPaid) || 0));
+    } else if (p.status === 'PENDING') {
+      pendingMap.set(p.feeStructureId, (pendingMap.get(p.feeStructureId) || 0) + (Number(p.amountPaid) || 0));
+    }
+  }
+
+  let totalFee = 0;
+  let totalDiscount = 0;
+  let totalPaid = 0;
+  let totalPendingApproval = 0;
+  let totalBalance = 0;
+
+  const feeItems = structures.map(st => {
+    const discount = discountMap.get(st.id) || 0;
+    const effectiveAmount = Math.max(0, Number(st.amount) - discount);
+    const paidAmount = paidMap.get(st.id) || 0;
+    const pendingApprovalAmount = pendingMap.get(st.id) || 0;
+    const amountDue = Math.max(0, effectiveAmount - paidAmount);
+    let status = 'PENDING';
+    if (paidAmount >= effectiveAmount) status = 'PAID';
+    else if (pendingApprovalAmount > 0) status = 'PENDING_APPROVAL';
+    else if (paidAmount > 0) status = 'PARTIAL';
+    else if (st.dueDate < new Date()) status = 'OVERDUE';
+
+    totalFee += Number(st.amount) || 0;
+    totalDiscount += discount;
+    totalPaid += paidAmount;
+    totalPendingApproval += pendingApprovalAmount;
+    totalBalance += amountDue;
+
+    return {
+      id: st.id,
+      name: st.name,
+      term: st.term,
+      dueDate: st.dueDate,
+      originalAmount: Number(st.amount),
+      discount,
+      effectiveAmount,
+      paidAmount,
+      pendingApprovalAmount,
+      amountDue,
+      status,
+    };
+  });
+
+  return {
+    student: {
+      id: student.id,
+      name: student.user?.name || 'Student',
+      photoUrl: student.user?.photoUrl || null,
+      rollNo: student.rollNo,
+      fatherName: student.fatherName || '',
+      phone: maskPhoneHint(student.fatherPhone || student.motherPhone || student.guardianPhone || student.user?.phone),
+      className: `${student.class?.name || ''} ${student.class?.section || ''}`.trim(),
+      academicYear: student.class?.academicYear || schoolMeta?.currentYear || '2026-2027',
+      dob: storedDob,
+    },
+    summary: {
+      totalFee,
+      totalDiscount,
+      totalPaid,
+      totalPendingApproval,
+      totalBalance,
+    },
+    feeItems,
+    recentPayments: payments.slice(0, 12).map(p => ({
+      id: p.id,
+      receiptNo: p.receiptNo,
+      feeName: p.feeStructure?.name || 'School Fee',
+      term: p.feeStructure?.term || '',
+      amountPaid: p.amountPaid,
+      paymentDate: p.paymentDate,
+      method: p.method,
+      status: p.status,
+      utrNumber: p.utrNumber,
+    })),
+    paymentConfig: {
+      schoolName: schoolMeta?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+      upiId: schoolMeta?.upiId || null,
+      qrCodeUrl: schoolMeta?.qrCodeUrl || null,
+      bankName: schoolMeta?.bankName || null,
+      bankAccountNumber: schoolMeta?.bankAccountNumber || null,
+      bankIfsc: schoolMeta?.bankIfsc || null,
+      phone: schoolMeta?.phone || '+91 95029 24437',
+    },
+  };
 };
 
 export const lookupPublicFeeStatus = async (req: Request, res: Response) => {
   try {
-    const { rollNo, dob } = req.body || {};
-    if (!rollNo || !dob) {
-      return res.status(400).json({ success: false, message: 'Roll Number and Date of Birth are required' });
+    const { studentId, query, rollNo } = req.body || {};
+
+    // Direct selection by Student ID (when user picks from multiple matches)
+    if (studentId) {
+      const selectedStudent = await prisma.student.findUnique({
+        where: { id: String(studentId) },
+        include: {
+          user: { select: { name: true, photoUrl: true, phone: true } },
+          class: { select: { id: true, name: true, section: true, academicYear: true } },
+        },
+      });
+      if (!selectedStudent) {
+        return res.status(404).json({ success: false, message: 'Selected student record was not found.' });
+      }
+      const detail = await buildPublicFeeDetailPayload(selectedStudent);
+      return res.json({ success: true, mode: 'DETAIL', data: detail });
     }
 
-    const verified = await verifyStudentByRollAndDob(rollNo, dob);
-    if ('errorMessage' in verified) {
-      return res.status(verified.errorStatus).json({ success: false, message: verified.errorMessage });
+    const searchTerm = String(query || rollNo || '').trim();
+    if (!searchTerm || searchTerm.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter Student Roll Number, Mobile Number, or Student Name.',
+      });
     }
-    const { student, storedDob } = verified;
 
-    const structureWhere: any = student.classId
-      ? { OR: [{ classId: student.classId, studentId: null }, { studentId: student.id }] }
-      : { studentId: student.id };
+    const digitsOnly = searchTerm.replace(/\D/g, '');
+    const orConditions: any[] = [
+      { rollNo: { contains: searchTerm, mode: 'insensitive' } },
+      { user: { name: { contains: searchTerm, mode: 'insensitive' } } },
+    ];
 
-    const [structures, payments, discounts, schoolMeta] = await Promise.all([
-      prisma.feeStructure.findMany({ where: structureWhere, orderBy: { dueDate: 'asc' } }),
-      prisma.feePayment.findMany({
-        where: { studentId: student.id },
-        include: { feeStructure: { select: { name: true, term: true } } },
-        orderBy: { createdAt: 'desc' },
+    if (digitsOnly.length >= 5) {
+      const phoneNeedle = digitsOnly.length > 10 ? digitsOnly.slice(-10) : digitsOnly;
+      orConditions.push(
+        { fatherPhone: { contains: phoneNeedle } },
+        { motherPhone: { contains: phoneNeedle } },
+        { guardianPhone: { contains: phoneNeedle } },
+        { user: { phone: { contains: phoneNeedle } } },
+      );
+    }
+
+    const matches = await prisma.student.findMany({
+      where: { OR: orConditions },
+      include: {
+        user: { select: { name: true, photoUrl: true, phone: true, isActive: true } },
+        class: { select: { id: true, name: true, section: true, academicYear: true } },
+      },
+      orderBy: [{ rollNo: 'asc' }],
+      take: 25,
+    });
+
+    if (matches.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'No student found matching that Roll Number, Mobile Number, or Name.',
+      });
+    }
+
+    // Prioritize exact case-insensitive Roll Number match if unique
+    const exactRollMatches = matches.filter(
+      (m) => m.rollNo.toLowerCase() === searchTerm.toLowerCase()
+    );
+    if (exactRollMatches.length === 1) {
+      const detail = await buildPublicFeeDetailPayload(exactRollMatches[0]);
+      return res.json({ success: true, mode: 'DETAIL', data: detail });
+    }
+
+    if (matches.length === 1) {
+      const detail = await buildPublicFeeDetailPayload(matches[0]);
+      return res.json({ success: true, mode: 'DETAIL', data: detail });
+    }
+
+    // Multiple matches (siblings sharing mobile number or duplicate/similar student names)
+    const studentIds = matches.map((m) => m.id);
+    const classIds = Array.from(new Set(matches.map((m) => m.classId).filter((c): c is string => Boolean(c))));
+
+    const [allStructures, allPaidPayments, allDiscounts] = await Promise.all([
+      prisma.feeStructure.findMany({
+        where: {
+          OR: [
+            ...(classIds.length > 0 ? [{ classId: { in: classIds }, studentId: null }] : []),
+            { studentId: { in: studentIds } },
+          ],
+        },
+        select: { id: true, classId: true, studentId: true, amount: true },
       }),
-      prisma.feeDiscount.findMany({ where: { studentId: student.id } }),
-      prisma.schoolSettings.findFirst().catch(() => null),
+      prisma.feePayment.findMany({
+        where: { studentId: { in: studentIds }, status: 'PAID' },
+        select: { studentId: true, feeStructureId: true, amountPaid: true },
+      }),
+      prisma.feeDiscount.findMany({
+        where: { studentId: { in: studentIds } },
+        select: { studentId: true, feeStructureId: true, amount: true },
+      }),
     ]);
 
-    const discountMap = new Map<string, number>();
-    for (const d of discounts) {
-      discountMap.set(d.feeStructureId, Number(d.amount) || 0);
-    }
-
-    const paidMap = new Map<string, number>();
-    const pendingMap = new Map<string, number>();
-    for (const p of payments) {
-      if (p.status === 'PAID') {
-        paidMap.set(p.feeStructureId, (paidMap.get(p.feeStructureId) || 0) + (Number(p.amountPaid) || 0));
-      } else if (p.status === 'PENDING') {
-        pendingMap.set(p.feeStructureId, (pendingMap.get(p.feeStructureId) || 0) + (Number(p.amountPaid) || 0));
+    const matchSummaries = matches.map((m) => {
+      const stuStructures = allStructures.filter(
+        (st) => st.studentId === m.id || (st.studentId === null && m.classId && st.classId === m.classId)
+      );
+      const stuDiscounts = new Map<string, number>();
+      for (const d of allDiscounts) {
+        if (d.studentId === m.id) stuDiscounts.set(d.feeStructureId, Number(d.amount) || 0);
       }
-    }
+      const stuPaid = new Map<string, number>();
+      for (const p of allPaidPayments) {
+        if (p.studentId === m.id) {
+          stuPaid.set(p.feeStructureId, (stuPaid.get(p.feeStructureId) || 0) + (Number(p.amountPaid) || 0));
+        }
+      }
 
-    let totalFee = 0;
-    let totalDiscount = 0;
-    let totalPaid = 0;
-    let totalPendingApproval = 0;
-    let totalBalance = 0;
-
-    const feeItems = structures.map(st => {
-      const discount = discountMap.get(st.id) || 0;
-      const effectiveAmount = Math.max(0, Number(st.amount) - discount);
-      const paidAmount = paidMap.get(st.id) || 0;
-      const pendingApprovalAmount = pendingMap.get(st.id) || 0;
-      const amountDue = Math.max(0, effectiveAmount - paidAmount);
-      let status = 'PENDING';
-      if (paidAmount >= effectiveAmount) status = 'PAID';
-      else if (pendingApprovalAmount > 0) status = 'PENDING_APPROVAL';
-      else if (paidAmount > 0) status = 'PARTIAL';
-      else if (st.dueDate < new Date()) status = 'OVERDUE';
-
-      totalFee += Number(st.amount) || 0;
-      totalDiscount += discount;
-      totalPaid += paidAmount;
-      totalPendingApproval += pendingApprovalAmount;
-      totalBalance += amountDue;
+      let balanceDue = 0;
+      for (const st of stuStructures) {
+        const eff = Math.max(0, Number(st.amount) - (stuDiscounts.get(st.id) || 0));
+        const paid = stuPaid.get(st.id) || 0;
+        balanceDue += Math.max(0, eff - paid);
+      }
 
       return {
-        id: st.id,
-        name: st.name,
-        term: st.term,
-        dueDate: st.dueDate,
-        originalAmount: Number(st.amount),
-        discount,
-        effectiveAmount,
-        paidAmount,
-        pendingApprovalAmount,
-        amountDue,
-        status,
+        id: m.id,
+        name: m.user?.name || 'Student',
+        photoUrl: m.user?.photoUrl || null,
+        rollNo: m.rollNo,
+        fatherName: m.fatherName || '',
+        motherName: m.motherName || '',
+        className: `${m.class?.name || ''} ${m.class?.section || ''}`.trim() || 'Not Assigned',
+        academicYear: m.class?.academicYear || '2026-2027',
+        phoneHint: maskPhoneHint(m.fatherPhone || m.motherPhone || m.guardianPhone || m.user?.phone),
+        balanceDue,
       };
     });
 
-    res.json({
+    return res.json({
       success: true,
+      mode: 'MULTIPLE',
       data: {
-        student: {
-          id: student.id,
-          name: student.user?.name || 'Student',
-          rollNo: student.rollNo,
-          fatherName: student.fatherName || '',
-          phone: student.fatherPhone || student.user?.phone || '',
-          className: `${student.class?.name || ''} ${student.class?.section || ''}`.trim(),
-          academicYear: student.class?.academicYear || schoolMeta?.currentYear || '2026-2027',
-          dob: storedDob,
-        },
-        summary: {
-          totalFee,
-          totalDiscount,
-          totalPaid,
-          totalPendingApproval,
-          totalBalance,
-        },
-        feeItems,
-        recentPayments: payments.slice(0, 12).map(p => ({
-          id: p.id,
-          receiptNo: p.receiptNo,
-          feeName: p.feeStructure?.name || 'School Fee',
-          term: p.feeStructure?.term || '',
-          amountPaid: p.amountPaid,
-          paymentDate: p.paymentDate,
-          method: p.method,
-          status: p.status,
-          utrNumber: p.utrNumber,
-        })),
-        paymentConfig: {
-          schoolName: schoolMeta?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
-          upiId: schoolMeta?.upiId || null,
-          qrCodeUrl: schoolMeta?.qrCodeUrl || null,
-          bankName: schoolMeta?.bankName || null,
-          bankAccountNumber: schoolMeta?.bankAccountNumber || null,
-          bankIfsc: schoolMeta?.bankIfsc || null,
-          phone: schoolMeta?.phone || '+91 95029 24437',
-        },
+        query: searchTerm,
+        matches: matchSummaries,
       },
     });
   } catch (error: any) {
@@ -778,9 +898,9 @@ export const lookupPublicFeeStatus = async (req: Request, res: Response) => {
 
 export const submitPublicFeePayment = async (req: Request, res: Response) => {
   try {
-    const { rollNo, dob, feeStructureId, amountPaid, method, utrNumber, screenshotUrl, remarks } = req.body || {};
-    if (!rollNo || !dob || !feeStructureId || !amountPaid) {
-      return res.status(400).json({ success: false, message: 'Roll Number, Date of Birth, Fee Item, and Amount are required' });
+    const { studentId, rollNo, feeStructureId, amountPaid, method, utrNumber, screenshotUrl, remarks } = req.body || {};
+    if ((!studentId && !rollNo) || !feeStructureId || !amountPaid) {
+      return res.status(400).json({ success: false, message: 'Student, Fee Item, and Amount are required' });
     }
 
     const amt = Number(amountPaid);
@@ -793,11 +913,25 @@ export const submitPublicFeePayment = async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: 'Valid UTR / Transaction Reference Number is required' });
     }
 
-    const verified = await verifyStudentByRollAndDob(rollNo, dob);
-    if ('errorMessage' in verified) {
-      return res.status(verified.errorStatus).json({ success: false, message: verified.errorMessage });
+    const student = studentId
+      ? await prisma.student.findUnique({
+          where: { id: String(studentId) },
+          include: {
+            user: { select: { name: true, photoUrl: true, phone: true } },
+            class: { select: { id: true, name: true, section: true, academicYear: true } },
+          },
+        })
+      : await prisma.student.findFirst({
+          where: { rollNo: { equals: String(rollNo).trim(), mode: 'insensitive' } },
+          include: {
+            user: { select: { name: true, photoUrl: true, phone: true } },
+            class: { select: { id: true, name: true, section: true, academicYear: true } },
+          },
+        });
+
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student record not found.' });
     }
-    const { student } = verified;
 
     const feeStructure = await prisma.feeStructure.findUnique({ where: { id: String(feeStructureId) } });
     if (!feeStructure) {

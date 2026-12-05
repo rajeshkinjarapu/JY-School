@@ -40,7 +40,9 @@ const getYoutubeThumb = (url) => {
 const fmtINR = (val) => `₹${Number(val || 0).toLocaleString('en-IN')}`;
 
 let CMS_CACHE = null;
-let FEE_LOOKUP_STATE = null; // Stores verified Roll/DOB + Fee Lookup response
+let FEE_LOOKUP_STATE = null; // Stores selected student + Fee Lookup response
+let FEE_MULTI_MATCHES = [];  // Stores multiple matched students (same name or shared mobile)
+let FEE_SELECTED_ID = null;
 let ACTIVE_DL_CAT = 'ALL';
 
 // Portal Tab Switcher
@@ -238,6 +240,122 @@ window.updateDynamicUpiQr = () => {
     }
 };
 
+window.clearFeeMatches = () => {
+    FEE_MULTI_MATCHES = [];
+    FEE_SELECTED_ID = null;
+    FEE_LOOKUP_STATE = null;
+    document.getElementById('fee-multi-results')?.classList.add('hidden');
+    document.getElementById('fee-workspace')?.classList.add('hidden');
+};
+
+window.selectPublicFeeStudent = async (studentId) => {
+    if (!studentId) return;
+    const errBox = document.getElementById('fee-lookup-error');
+    const ws = document.getElementById('fee-workspace');
+    if (errBox) errBox.innerHTML = '';
+
+    // Show subtle loading bar above workspace
+    if (ws) {
+        ws.classList.remove('hidden');
+        ws.innerHTML = `<div class="bg-white border border-emerald-200 rounded-2xl p-6 text-center text-xs font-bold text-emerald-700"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading selected student fee details...</div>`;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE}/api/website/public/fees/lookup`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ studentId }),
+        });
+        const json = await res.json();
+        if (!json.success) {
+            ws?.classList.add('hidden');
+            if (errBox) errBox.innerHTML = `<div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">${esc(json.message)}</div>`;
+            return;
+        }
+        FEE_SELECTED_ID = studentId;
+        FEE_LOOKUP_STATE = json.data;
+        if (FEE_MULTI_MATCHES.length > 1) {
+            renderFeeStudentPicker(FEE_MULTI_MATCHES, document.getElementById('fee-query')?.value || '');
+        }
+        renderFeeWorkspace();
+        document.getElementById('fee-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch {
+        ws?.classList.add('hidden');
+        if (errBox) errBox.innerHTML = '<div class="p-4 rounded-2xl bg-rose-50 text-rose-700 text-xs font-bold">Unable to load selected student fee record. Please try again.</div>';
+    }
+};
+
+const renderFeeStudentPicker = (matches, queryLabel) => {
+    const box = document.getElementById('fee-multi-results');
+    if (!box) return;
+    if (!Array.isArray(matches) || matches.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+    }
+
+    box.classList.remove('hidden');
+    box.innerHTML = `
+        <div class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 shadow-[0_8px_24px_rgba(12,46,122,0.06)] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-indigo-50 text-brandBlue flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-users text-sm"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-black text-slate-900">
+                            ${matches.length} Students Found${queryLabel ? ` for &ldquo;${esc(queryLabel)}&rdquo;` : ''}
+                        </h3>
+                        <p class="text-[11px] font-semibold text-slate-500">Click a student card below to view fees and pay online.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="clearFeeMatches()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer transition">
+                    <i class="fa-solid fa-xmark mr-1"></i>Clear
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${matches.map((m) => {
+                    const isSelected = FEE_SELECTED_ID === m.id;
+                    const due = Number(m.balanceDue || 0);
+                    return `
+                        <button type="button" onclick="selectPublicFeeStudent('${esc(m.id)}')"
+                                class="text-left p-4 rounded-2xl border-2 transition cursor-pointer flex flex-col justify-between gap-3 ${isSelected ? 'bg-emerald-50/70 border-emerald-500 shadow-sm' : 'bg-[#FAFBFD] hover:bg-white border-slate-200 hover:border-brandBlue hover:shadow-sm'}">
+                            <div class="flex items-start gap-3">
+                                ${m.photoUrl
+                                    ? `<img src="${esc(resolveMediaUrl(m.photoUrl))}" alt="${esc(m.name)}" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0">`
+                                    : `<div class="w-11 h-11 rounded-xl ${isSelected ? 'bg-emerald-600 text-white' : 'bg-indigo-100 text-brandBlue'} font-black text-base flex items-center justify-center shrink-0">${esc((m.name || 'S').charAt(0).toUpperCase())}</div>`}
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <h4 class="text-xs sm:text-sm font-black text-slate-900 truncate">${esc(m.name)}</h4>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                        <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-brandBlue text-[10px] font-black">${esc(m.rollNo)}</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">${esc(m.className)}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="text-[11px] text-slate-600 space-y-0.5 pt-2 border-t border-slate-200/70">
+                                <div><span class="text-slate-400">Father:</span> <strong class="text-slate-800">${esc(m.fatherName || '-')}</strong></div>
+                                ${m.phoneHint ? `<div><span class="text-slate-400">Mobile:</span> <strong class="text-slate-700">${esc(m.phoneHint)}</strong></div>` : ''}
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                <span class="px-2.5 py-1 rounded-full text-[10.5px] font-black ${due > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                                    ${due > 0 ? `Due: ${fmtINR(due)}` : 'All Cleared'}
+                                </span>
+                                <span class="text-[11px] font-black ${isSelected ? 'text-emerald-700' : 'text-brandBlue'}">
+                                    ${isSelected ? 'Selected &check;' : 'Select & Pay &rarr;'}
+                                </span>
+                            </div>
+                        </button>`;
+                }).join('')}
+            </div>
+        </div>
+    `;
+};
+
 const renderFeeWorkspace = () => {
     const ws = document.getElementById('fee-workspace');
     if (!ws || !FEE_LOOKUP_STATE) return;
@@ -251,19 +369,28 @@ const renderFeeWorkspace = () => {
         <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-xs space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div class="flex items-center gap-3.5">
-                    <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-brandBlue font-black text-lg flex items-center justify-center shrink-0">
-                        ${esc((student.name || 'S').charAt(0).toUpperCase())}
-                    </div>
+                    ${student.photoUrl
+                        ? `<img src="${esc(resolveMediaUrl(student.photoUrl))}" alt="${esc(student.name)}" class="w-12 h-12 rounded-2xl object-cover border border-indigo-100 shadow-xs shrink-0">`
+                        : `<div class="w-12 h-12 rounded-2xl bg-indigo-100 text-brandBlue font-black text-lg flex items-center justify-center shrink-0">${esc((student.name || 'S').charAt(0).toUpperCase())}</div>`}
                     <div>
                         <h3 class="text-base sm:text-lg font-black text-slate-900">${esc(student.name)}</h3>
                         <p class="text-xs font-semibold text-slate-500">
                             Roll No: <strong class="text-brandBlue">${esc(student.rollNo)}</strong> &bull;
                             Class: <strong>${esc(student.className || '-')}</strong> &bull;
                             Father: <strong>${esc(student.fatherName || '-')}</strong>
+                            ${student.phone ? `&bull; Mobile: <strong>${esc(student.phone)}</strong>` : ''}
                         </p>
                     </div>
                 </div>
-                <span class="px-3.5 py-1.5 rounded-full bg-indigo-50 text-brandBlue text-xs font-black">AY ${esc(student.academicYear)}</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    ${FEE_MULTI_MATCHES.length > 1 ? `
+                        <button type="button" onclick="document.getElementById('fee-multi-results')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                                class="px-3.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-black cursor-pointer transition">
+                            <i class="fa-solid fa-repeat mr-1"></i>Switch Student (${FEE_MULTI_MATCHES.length})
+                        </button>
+                    ` : ''}
+                    <span class="px-3.5 py-1.5 rounded-full bg-indigo-50 text-brandBlue text-xs font-black">AY ${esc(student.academicYear)}</span>
+                </div>
             </div>
 
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -512,8 +639,8 @@ const bindPaySubmitForm = () => {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    studentId: FEE_LOOKUP_STATE.student.id,
                     rollNo: FEE_LOOKUP_STATE.student.rollNo,
-                    dob: FEE_LOOKUP_STATE.student.dob,
                     feeStructureId: document.getElementById('pay-fee-structure-id').value,
                     amountPaid: Number(document.getElementById('pay-amount').value),
                     method: document.getElementById('pay-method').value,
@@ -755,38 +882,61 @@ const bindPageForms = () => {
         }
     });
 
-    // 5. Pay Fees Lookup Form
+    // 5. Pay Fees Lookup Form (Roll No, Mobile No, or Name — No DOB required)
     bindOnce('fee-lookup-form', async (e) => {
         e.preventDefault();
         const errBox = document.getElementById('fee-lookup-error');
+        const multiBox = document.getElementById('fee-multi-results');
         const ws = document.getElementById('fee-workspace');
         const btn = document.getElementById('fee-lookup-btn');
+        const query = (document.getElementById('fee-query')?.value || '').trim();
+
+        if (!query || query.length < 2) {
+            errBox.innerHTML = `<div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">Please enter Student Roll Number, Mobile Number, or Name.</div>`;
+            return;
+        }
+
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Checking Dues...';
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Searching...';
         errBox.innerHTML = '';
 
         try {
             const res = await fetch(`${API_BASE}/api/website/public/fees/lookup`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    rollNo: document.getElementById('fee-roll').value,
-                    dob: document.getElementById('fee-dob').value,
-                }),
+                body: JSON.stringify({ query }),
             });
             const json = await res.json();
             if (!json.success) {
+                FEE_MULTI_MATCHES = [];
+                FEE_SELECTED_ID = null;
+                FEE_LOOKUP_STATE = null;
+                multiBox?.classList.add('hidden');
                 ws?.classList.add('hidden');
                 errBox.innerHTML = `<div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">${esc(json.message)}</div>`;
                 return;
             }
-            FEE_LOOKUP_STATE = json.data;
-            renderFeeWorkspace();
+
+            if (json.mode === 'MULTIPLE' || Array.isArray(json.data?.matches)) {
+                FEE_MULTI_MATCHES = json.data?.matches || [];
+                FEE_SELECTED_ID = null;
+                FEE_LOOKUP_STATE = null;
+                ws?.classList.add('hidden');
+                renderFeeStudentPicker(FEE_MULTI_MATCHES, json.data?.query || query);
+                multiBox?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else {
+                FEE_MULTI_MATCHES = [];
+                FEE_LOOKUP_STATE = json.data;
+                FEE_SELECTED_ID = json.data?.student?.id || null;
+                multiBox?.classList.add('hidden');
+                renderFeeWorkspace();
+                ws?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
         } catch {
             errBox.innerHTML = '<div class="p-4 rounded-2xl bg-rose-50 text-rose-700 text-xs font-bold">Unable to connect to fee server. Please try again.</div>';
         } finally {
             btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-magnifying-glass mr-1.5"></i>Check Due &amp; Pay Now';
+            btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i><span>Check Due &amp; Pay Now</span>';
         }
     });
 
