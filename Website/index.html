@@ -86,14 +86,16 @@
         .nav-item { position: relative; height: 100%; display: flex; align-items: center; }
         .nav-dropdown {
             position: absolute;
-            top: calc(100% + 0.3rem);
+            top: calc(100% + 0.25rem);
             left: 0;
-            min-width: 14.75rem;
+            width: max-content;
+            min-width: 11.75rem;
+            max-width: 15.25rem;
             background: #FFFFFF;
-            border-radius: 0.85rem;
-            box-shadow: 0 16px 34px -10px rgba(12, 46, 122, 0.20), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+            border-radius: 0.72rem;
+            box-shadow: 0 12px 28px -8px rgba(12, 46, 122, 0.18), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
             border: 1px solid #DBEAFE;
-            padding: 0.35rem;
+            padding: 0.28rem;
             z-index: 999;
             opacity: 0;
             visibility: hidden;
@@ -105,23 +107,23 @@
         .nav-dropdown::before {
             content: '';
             position: absolute;
-            top: -0.32rem;
-            left: 1.5rem;
-            width: 0.62rem;
-            height: 0.62rem;
+            top: -0.28rem;
+            left: 1.35rem;
+            width: 0.54rem;
+            height: 0.54rem;
             background: #FFFFFF;
             border-left: 1px solid #DBEAFE;
             border-top: 1px solid #DBEAFE;
             transform: rotate(45deg);
         }
-        /* Invisible bridge so hover stays active over the 0.3rem gap */
+        /* Invisible bridge so hover stays active over the 0.25rem gap */
         .nav-dropdown::after {
             content: '';
             position: absolute;
-            top: -0.55rem;
+            top: -0.5rem;
             left: 0;
             right: 0;
-            height: 0.6rem;
+            height: 0.55rem;
         }
         .nav-item:hover:not(.nav-force-closed) .nav-dropdown {
             opacity: 1;
@@ -133,10 +135,10 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0.22rem 0.5rem 0.28rem;
-            margin-bottom: 0.18rem;
+            padding: 0.16rem 0.42rem 0.2rem;
+            margin-bottom: 0.12rem;
             border-bottom: 1px solid #EEF2FF;
-            font-size: 0.58rem;
+            font-size: 0.54rem;
             font-weight: 900;
             letter-spacing: 0.08em;
             text-transform: uppercase;
@@ -145,10 +147,10 @@
         .nav-dropdown a {
             display: flex;
             align-items: center;
-            gap: 0.55rem;
-            padding: 0.38rem 0.55rem;
-            border-radius: 0.62rem;
-            font-size: 0.78rem;
+            gap: 0.46rem;
+            padding: 0.28rem 0.42rem;
+            border-radius: 0.5rem;
+            font-size: 0.72rem;
             font-weight: 700;
             color: #1E293B;
             text-decoration: none;
@@ -163,37 +165,30 @@
             background: #EFF6FF;
         }
         .nav-dropdown a .dd-icon {
-            width: 1.75rem;
-            height: 1.75rem;
-            border-radius: 0.52rem;
+            width: 1.4rem;
+            height: 1.4rem;
+            border-radius: 0.42rem;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.76rem;
+            font-size: 0.66rem;
             flex-shrink: 0;
             transition: transform 0.14s ease;
         }
         .nav-dropdown a .dd-text {
             flex: 1;
             min-width: 0;
-            line-height: 1.15;
+            line-height: 1.2;
         }
         .nav-dropdown a .dd-title {
             display: block;
-            font-size: 0.76rem;
-            font-weight: 800;
+            font-size: 0.72rem;
+            font-weight: 700;
             color: #0F172A;
             white-space: nowrap;
         }
         .nav-dropdown a .dd-sub {
-            display: block;
-            font-size: 0.62rem;
-            font-weight: 500;
-            color: #64748B;
-            margin-top: 0.05rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            display: none;
         }
         .nav-dropdown a .dd-arrow {
             font-size: 0.6rem;
@@ -570,12 +565,6 @@
                             <span class="dd-text"><span class="dd-title">Campus &amp; Infrastructure</span><span class="dd-sub">Smart classrooms, halls &amp; photo tour</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
-                        <div class="border-t border-slate-100 my-1.5"></div>
-                        <a href="http://66.116.252.191:19999/login" class="bg-blue-50/70 border border-blue-100">
-                            <span class="dd-icon bg-[#0C2E7A] text-[#FACC15]"><i class="fa-solid fa-right-to-bracket"></i></span>
-                            <span class="dd-text"><span class="dd-title !text-[#0C2E7A]">School ERP Login</span><span class="dd-sub">Parent, Student &amp; Staff Portal Access</span></span>
-                            <i class="fa-solid fa-arrow-up-right-from-square dd-arrow !opacity-100"></i>
-                        </a>
                     </div>
                 </div>
 
@@ -759,7 +748,6 @@
                     <a href="#/about/principal" onclick="navigateTo('/about/principal'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Principal's Message</a>
                     <a href="#/staffs" onclick="navigateTo('/staffs'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Faculty &amp; Staff List</a>
                     <a href="#/admission/campus" onclick="navigateTo('/admission/campus'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">School Campus &amp; Gallery</a>
-                    <a href="http://66.116.252.191:19999/login" class="block py-2 px-3 rounded-lg text-brandBlue font-extrabold hover:bg-blue-50">School ERP Login</a>
                 </div>
 
                 <button type="button" onclick="toggleMobSub('mob-acad')"
