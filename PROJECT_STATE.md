@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Mobile Header Height, Clean CTA Hiding & Slide-Over Hamburger Sidebar (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796461448784_3e52de6f.jpg`):** మొబైల్‌లో హెడర్ ఎత్తు కాస్త పెంచి, హెడర్ లోని `Pay Fees` & `Apply Now` బటన్లను మొబైల్ లో దాచి, సైడ్‌బార్ ఓపెన్ అయ్యేలా **Hamburger బటన్** అమర్చమన్నారు.
+- **చేసిన పూర్తి మార్పులు ([Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html), [Website/pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js)):**
+  1. మొబైల్ హెడర్ ప్యాడింగ్ `py-3 lg:py-2` & లోగో `w-12 h-12` కు పెంచి సరిపడా ఎత్తు & క్లీన్ స్పేసింగ్ ఇచ్చాము.
+  2. టాప్ హెడర్ లోని `Pay Fees` & `Apply Now` బటన్లను `hidden lg:inline-flex` తో డెస్క్‌టాప్‌కు మాత్రమే పరిమితం చేయడంతో మొబైల్ హెడర్‌లో స్కూల్ లోగో + `Login` + **`#mobile-menu-btn` (Hamburger)** నీట్‌గా పడతాయి.
+  3. `#mobile-menu` ను రైట్-సైడ్ లైట్-థీమ్ **Slide-Over Sidebar Drawer** + `#mobile-drawer-backdrop` గా అప్‌గ్రేడ్ చేసి, సైడ్‌బార్ లోపల `Pay Fees` / `Apply Now` క్విక్ బటన్లు మరియు అన్ని మెనూ లింకులు + స్క్రోల్ లాక్ అమర్చాము.
+
 ## చివరి సంభాషణ - Website Duplicate `Exam Registration` Cleanup in Admissions Dropdown (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796461193582_74f1a5a9.jpg`, `media_1796461206764_730f11b9.jpg`):** `Admissions ▼` మరియు `Student Portal ▼` రెండింటిలో `Exam Registration` రెండుసార్లు కనిపిస్తుండటంతో, `Student Portal ▼` లో మాత్రమే ఉంచి `Admissions ▼` నుండి తొలగించమన్నారు.
 - **చేసిన మార్పులు ([Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html)):** `Admissions ▼` డ్రాప్‌డౌన్ లోని `Exam Registration` ఐటెమ్‌ను తొలగించాము (`Student Portal ▼` మెనూ మరియు మొబైల్ డ్రాయర్ `#mob-portal` లో మాత్రమే ఉంటుంది).

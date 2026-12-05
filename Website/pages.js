@@ -14,18 +14,23 @@ window.toggleMobSub = (id) => {
 
 window.closeMobileMenu = () => {
     const menu = document.getElementById('mobile-menu');
+    const backdrop = document.getElementById('mobile-drawer-backdrop');
     const icon = document.getElementById('hamburger-icon');
     if (menu) menu.classList.remove('open');
-    if (icon) icon.className = 'fa-solid fa-bars';
+    if (backdrop) backdrop.classList.remove('open');
+    if (icon) icon.className = 'fa-solid fa-bars text-base';
+    document.body.style.overflow = '';
 };
 
 window.toggleMobileDrawer = () => {
     const menu = document.getElementById('mobile-menu');
+    const backdrop = document.getElementById('mobile-drawer-backdrop');
     const icon = document.getElementById('hamburger-icon');
     if (!menu) return;
     const isOpen = menu.classList.toggle('open');
-    if (icon) icon.className = isOpen ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (backdrop) backdrop.classList.toggle('open', isOpen);
+    if (icon) icon.className = isOpen ? 'fa-solid fa-xmark text-base' : 'fa-solid fa-bars text-base';
+    document.body.style.overflow = isOpen ? 'hidden' : '';
 };
 
 let HERO_AUTO_TIMER = null;
@@ -2269,12 +2274,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const btn = document.getElementById('mobile-menu-btn');
-    const menu = document.getElementById('mobile-menu');
-    const icon = document.getElementById('hamburger-icon');
-    if (btn && menu) {
-        btn.addEventListener('click', () => {
-            const isOpen = menu.classList.toggle('open');
-            if (icon) icon.className = isOpen ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
+    if (btn) {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.toggleMobileDrawer();
         });
     }
 
