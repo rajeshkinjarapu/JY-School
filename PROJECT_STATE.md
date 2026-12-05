@@ -3,7 +3,8 @@
 ## చివరి సంభాషణ - Website Canonical URL Upgrade to `/#/srinivasa-ramanujan-talent-test` (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796454463876_a12df26d.jpg`):** పబ్లిక్ వెబ్‌సైట్ URL లో `#/exam-registration` బదులు **`#/srinivasa-ramanujan-talent-test`** వచ్చేలా ప్రొఫెషనల్‌గా అప్‌డేట్ చేయమన్నారు.
 - **చేసిన పూర్తి మార్పులు:**
-  1. [Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html): Header Dropdowns, Mobile Drawer, Homepage Quick Links & Footer లోని అన్ని Exam Registration లింకులను `#/srinivasa-ramanujan-talent-test` కు మార్చాము.
+  1. [website.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/website.controller.ts): `lookupPublicAttendance` కోసం `verifyStudentByRollAndDob` హెల్పర్‌ను తిరిగి జతచేసి TS2304 బిల్డ్ ఎర్రర్ పరిష్కరించాము.
+  2. [Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html): Header Dropdowns, Mobile Drawer, Homepage Quick Links & Footer లోని అన్ని Exam Registration లింకులను `#/srinivasa-ramanujan-talent-test` కు మార్చాము.
   2. [Website/pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js): ప్రధాన రూట్ `'/srinivasa-ramanujan-talent-test'` గా మార్చి, `LEGACY_HASH_MAP` ద్వారా `/exam-registration` & `/srinivasaramanujantalenttest` ఆటో-నార్మలైజేషన్, క్లీన్ పాత్‌నేమ్ రూటర్ & డైనమిక్ `document.title` (`ROUTE_TITLES`) జోడించాము.
   3. [Website/vercel.json](file:///d:/JY%20School/JY-School-main/Website/vercel.json) & [RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx): Vercel రీరైట్లు (`/srinivasa-ramanujan-talent-test`, `/srinivasaramanujantalenttest`, `/exam-registration`, `/pay-fees`) మరియు ERP `publicUrl` ను `https://jyschool.vercel.app/#/srinivasa-ramanujan-talent-test` కు సింక్ చేశాము.
 

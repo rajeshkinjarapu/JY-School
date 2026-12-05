@@ -628,6 +628,24 @@ export const lookupAdmissionStatus = async (req: Request, res: Response) => {
   }
 };
 
+const verifyStudentByRollAndDob = async (rollNo: string, dob: string) => {
+  const student = await prisma.student.findFirst({
+    where: { rollNo: { equals: String(rollNo).trim(), mode: 'insensitive' } },
+    include: {
+      user: { select: { name: true, photoUrl: true, phone: true } },
+      class: { select: { id: true, name: true, section: true, academicYear: true } },
+    },
+  });
+  if (!student) return { errorStatus: 404, errorMessage: 'Student not found. Please check your Roll Number.' };
+  if (!student.dob) return { errorStatus: 400, errorMessage: 'Date of Birth is not updated in school records. Please contact the office.' };
+  const storedDob = new Date(student.dob).toISOString().split('T')[0];
+  const enteredDob = new Date(dob).toISOString().split('T')[0];
+  if (isNaN(new Date(dob).getTime()) || storedDob !== enteredDob) {
+    return { errorStatus: 401, errorMessage: 'Date of Birth does not match school records.' };
+  }
+  return { student, storedDob };
+};
+
 const maskPhoneHint = (raw?: string | null) => {
   const digits = String(raw || '').replace(/\D/g, '');
   if (digits.length < 4) return '';
