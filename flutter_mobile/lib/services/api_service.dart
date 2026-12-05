@@ -1718,4 +1718,35 @@ class ApiService {
   static Future<Map<String, dynamic>> getAdmissionConfig() async {
     return _performGet('/api/admissions/config', 'Failed to load admission settings');
   }
+
+  // ==========================================
+  // STUDENT FEEDBACK ENDPOINTS (Teacher -> Admin)
+  // ==========================================
+  static Future<Map<String, dynamic>> submitStudentFeedback(Map<String, dynamic> body) async {
+    return _performPost('/api/student-feedback', body, 'Failed to submit student feedback');
+  }
+
+  static Future<Map<String, dynamic>> getMyStudentFeedbacks() async {
+    return _performGet('/api/student-feedback/my', 'Failed to load your feedback history');
+  }
+
+  static Future<Map<String, dynamic>> getAdminStudentFeedbacks() async {
+    return _performGet('/api/student-feedback/admin', 'Failed to load student feedbacks');
+  }
+
+  static Future<Map<String, dynamic>> reviewStudentFeedback(
+    String id, {
+    required String status,
+    required String adminNote,
+  }) async {
+    return _performPut(
+      '/api/student-feedback/$id/review',
+      {'status': status, 'adminNote': adminNote},
+      'Failed to save feedback review',
+    );
+  }
+
+  static Future<Map<String, dynamic>> deleteStudentFeedback(String id) async {
+    return _performDelete('/api/student-feedback/$id', 'Failed to delete student feedback');
+  }
 }

@@ -43,6 +43,7 @@ import '../screens/main_layout.dart';
 import '../screens/admissions_list_screen.dart';
 import '../screens/admission_registration_screen.dart';
 import '../screens/student_address_collection_screen.dart';
+import '../screens/student_feedback_screen.dart';
 
 class AppDrawer extends StatefulWidget {
   final String currentRoute;
@@ -219,6 +220,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(StudentAddressCollectionScreen(), 'address_collection'),
                     ),
                     _buildDrawerItem(
+                      icon: Icons.rate_review_outlined,
+                      title: 'Student Feedback',
+                      routeName: 'student_feedback',
+                      isActive: widget.currentRoute == 'student_feedback',
+                      onTap: () => _navigateTo(const StudentFeedbackScreen(), 'student_feedback'),
+                    ),
+                    _buildDrawerItem(
                       icon: Icons.school_outlined,
                       title: 'Teachers',
                       routeName: 'teachers',
@@ -374,6 +382,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       routeName: 'students',
                       isActive: widget.currentRoute == 'students',
                       onTap: () => _navigateTo(const StudentsScreen(), 'students'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.rate_review_outlined,
+                      title: 'Student Feedback',
+                      routeName: 'student_feedback',
+                      isActive: widget.currentRoute == 'student_feedback',
+                      onTap: () => _navigateTo(const StudentFeedbackScreen(), 'student_feedback'),
                     ),
                     _buildDrawerItem(
                       icon: Icons.how_to_reg_rounded,

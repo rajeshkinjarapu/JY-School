@@ -113,7 +113,6 @@ export const StudentFeedbackTeacherPage: React.FC = () => {
   const [students, setStudents] = useState<any[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(true);
   const [myFeedbacks, setMyFeedbacks] = useState<FeedbackRecord[]>([]);
-  const [stats, setStats] = useState({ total: 0, pending: 0, reviewed: 0, resolved: 0, urgent: 0 });
   const [loadingHistory, setLoadingHistory] = useState(true);
 
   // Student Picker Filters
@@ -156,14 +155,24 @@ export const StudentFeedbackTeacherPage: React.FC = () => {
     }
   };
 
+  const stats = useMemo(
+    () => ({
+      total: myFeedbacks.length,
+      pending: myFeedbacks.filter((f) => f.status === 'PENDING').length,
+      reviewed: myFeedbacks.filter((f) => f.status === 'REVIEWED' || f.status === 'ACTION_TAKEN').length,
+      resolved: myFeedbacks.filter((f) => f.status === 'RESOLVED').length,
+      urgent: myFeedbacks.filter((f) => f.priority === 'URGENT' || f.priority === 'NEEDS_ATTENTION').length,
+    }),
+    [myFeedbacks]
+  );
+
   const loadMyFeedbacks = async () => {
     try {
       setLoadingHistory(true);
       const res: any = await api.get('/api/student-feedback/my');
-      const payload = res?.data || res || {};
-      const list = Array.isArray(payload.data) ? payload.data : Array.isArray(payload) ? payload : [];
+      const raw = res?.data;
+      const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
       setMyFeedbacks(list);
-      if (payload.stats) setStats(payload.stats);
     } catch {
       toast.error('Failed to load your feedback history');
     } finally {
@@ -284,7 +293,7 @@ export const StudentFeedbackTeacherPage: React.FC = () => {
       <PageHeader
         title="Student Feedback Portal"
         icon={<MessageSquare className="w-5 h-5" />}
-        actions={
+        action={
           <div className="flex items-center gap-2">
             <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
