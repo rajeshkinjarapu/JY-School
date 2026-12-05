@@ -3,6 +3,7 @@ import { AuthRequest } from '../middlewares/auth';
 import { prisma } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { createError } from '../middlewares/errorHandler';
+import { clearDashboardCache } from './dashboard.controller';
 
 const parseCanonicalUtcDate = (dateInput: string | Date): Date => {
   const ymd =
@@ -131,6 +132,7 @@ export const markTeacherAttendance = async (req: AuthRequest, res: Response, nex
       },
     });
 
+    clearDashboardCache();
     successResponse(res, record, 'Attendance marked');
   } catch (e) { next(e); }
 };
@@ -179,6 +181,7 @@ export const bulkMarkTeacherAttendance = async (req: AuthRequest, res: Response,
       where: { date: dateObj, teacherId: { in: teacherIds } },
     });
 
+    clearDashboardCache();
     successResponse(res, saved, `Attendance marked for ${saved.length} staff members`);
   } catch (e) { next(e); }
 };
@@ -189,6 +192,7 @@ export const deleteTeacherAttendance = async (req: AuthRequest, res: Response, n
     const record = await prisma.teacherAttendance.findUnique({ where: { id: req.params.id } });
     if (!record) return next(createError('Record not found', 404));
     await prisma.teacherAttendance.delete({ where: { id: req.params.id } });
+    clearDashboardCache();
     successResponse(res, null, 'Attendance deleted');
   } catch (e) { next(e); }
 };
@@ -207,8 +211,8 @@ export const getTeacherAttendanceSummary = async (req: AuthRequest, res: Respons
       teacherId = req.params.teacherId;
     }
 
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const istNow = new Date(Date.now() + 330 * 60 * 1000);
+    const start = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), 1));
 
     const records = await prisma.teacherAttendance.findMany({
       where: { teacherId, date: { gte: start } },

@@ -1,5 +1,17 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Teacher Attendance Dashboard Instant Sync & IST Timezone Fix (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796440841161_bd064800.png`):** టీచర్ అటెండెన్స్ వేసినా Dashboard (`Today's Attendance` కార్డ్) లో ఇంకా `"Teachers: Today Not Marked (33 Staff)"` అని చూపిస్తుందని, 2 సార్లు వేస్తే గానీ అప్‌డేట్ కావట్లేదని తెలిపారు.
+- **మూల కారణాలు:**
+  1. [teacherAttendance.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/teacherAttendance.controller.ts) లో `markTeacherAttendance`, `bulkMarkTeacherAttendance`, `deleteTeacherAttendance` తర్వాత `clearDashboardCache()` కాల్ చేయకపోవడం వల్ల సర్వర్ RAM క్యాచ్ 3 నిమిషాల పాటు పాత డేటానే రిటర్న్ చేసింది.
+  2. [dashboard.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/dashboard.controller.ts) లో `today.setHours(0,0,0,0)` వాడటం వల్ల UTC VPS పై ఉదయం 05:30 IST లోపు తేదీ తప్పుగా పడింది, అలాగే `LEAVE` స్టేటస్ `teacherLeaveCount` లో కౌంట్ కాలేదు.
+  3. [TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx) సేవ్ తర్వాత `DashboardPage` వాడే React Query `['dashboard']` క్యాచ్ మరియు `localStorage` (`jy_dashboard_cache_*`) క్లియర్ చేయలేదు; పైగా `Saved in DB` బ్యాడ్జ్ `attendanceMap` (లోకల్ స్టేట్) పై ఆధారపడి చూపించింది.
+- **చేసిన పూర్తి మార్పులు:**
+  1. [teacherAttendance.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/teacherAttendance.controller.ts): `clearDashboardCache()` ఇంపోర్ట్ చేసి `mark`, `bulk-mark`, `delete` మూడింటిలోనూ కాల్ చేశాము; `getTeacherAttendanceSummary` ను IST నెల ప్రారంభానికి అలైన్ చేశాము.
+  2. [dashboard.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/dashboard.controller.ts): `getAdminDashboard` మరియు `getTeacherDashboard` లో IST (`+05:30`) ఆధారిత `[canonicalToday - 6h, canonicalToday + 18h)` విండోను అమర్చాము, `LEAVE` ను `teacherLeaveCount` కు కలిపాము.
+  3. [TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx) & [DashboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/DashboardPage.tsx): సేవ్ వెంటనే `jy_dashboard_cache_*` & `['dashboard']` క్యాచ్ ఇన్‌వ్యాలిడేట్ చేశాము, `savedTodayCount` తో DB స్టేటస్ బ్యాడ్జ్ కరెక్ట్ చేశాము, మరియు `refetchOnMount: 'always'` జతచేశాము.
+
+<<<<<<< Updated upstream
 ## చివరి సంభాషణ - Website WhatsApp Button & Pagination Removal + Full Uncropped Staff Photos (December 04, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796402351123_fcdd3784.jpg`):** ఫ్లోటింగ్ WhatsApp బటన్ మరియు క్రింద ఉన్న `1, 2, 3` పేజినేషన్ తీసివేసి, పేజీ ఓపెన్ చేయగానే **12 మంది సిబ్బంది (6×2)** కట్ కాని **పూర్తి ఫోటోలతో** స్పష్టంగా కనిపించేలా చేయమన్నారు.
 - **చేసిన మార్పులు:**
@@ -209,6 +221,11 @@
 
 - **యూజర్ అభ్యర్థన:** `git pull --rebase --autostash origin main` ద్వారా HR & Staff Payroll అప్‌డేట్స్ (`salary.controller.ts`, `salary.ts`, `PayrollModals.tsx`, `SalaryPage.tsx`) లోకల్ PC లోకి డౌన్‌లోడ్ అయ్యాయి; కేవలం `PROJECT_STATE.md` వద్ద autostash కన్ఫ్లిక్ట్ వచ్చింది.
 - **పరిష్కారం:** [PROJECT_STATE.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/PROJECT_STATE.md) లోని అన్ని conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) తొలగించి అప్‌స్ట్రీమ్ & లోకల్ చరిత్రను శుభ్రంగా సింక్ చేశాము.
+=======
+## చివరి సంభాషణ - Git Updates Download (Local PC + VPS Sync Commands) (December 05, 2026)
+- **యూజర్ అభ్యర్థన:** Git నుండి అన్ని అప్‌డేట్‌లను డౌన్‌లోడ్ చేయాలని కోరారు.
+- **చర్య (No Direct Terminal Execution నియమం ప్రకారం):** డైరెక్ట్ టెర్మినల్ కమాండ్‌లు రన్ చేయకుండా, లోకల్ PC ([JY-School-main](file:///d:/JY%20School/JY-School-main)) మరియు VPS (`root@66.116.252.191`) లలో `git pull origin main` (అన్‌కమిటెడ్ మార్పులు ఉంటే సేవ్ చేస్తూ) చేసుకోవడానికి పూర్తి కమాండ్లు అందించాము.
+>>>>>>> Stashed changes
 
 ## చివరి సంభాషణ - HR & Staff Payroll Build Fix (`TS2740` & Vite 8 `MISSING_EXPORT` Type-Only Imports) (December 04, 2026)
 

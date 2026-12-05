@@ -32,10 +32,11 @@ export const getAdminDashboard = async (req: AuthRequest, res: Response, next: N
       return;
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const istNow = new Date(Date.now() + 330 * 60 * 1000);
+    const canonicalToday = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()));
+    // Window matches both canonical YYYY-MM-DDT00:00:00.000Z and legacy IST-midnight entries
+    const today = new Date(canonicalToday.getTime() - 6 * 60 * 60 * 1000);
+    const tomorrow = new Date(canonicalToday.getTime() + 18 * 60 * 60 * 1000);
 
     const twelveMonthsAgo = new Date();
     twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 11);
@@ -201,7 +202,7 @@ export const getAdminDashboard = async (req: AuthRequest, res: Response, next: N
         teacherPresentCount += count;
       } else if (g.status === 'ABSENT') {
         teacherAbsentCount += count;
-      } else if (g.status === 'HALF_DAY') {
+      } else if (g.status === 'HALF_DAY' || g.status === 'LEAVE') {
         teacherLeaveCount += count;
       }
     });
@@ -345,13 +346,13 @@ export const getTeacherDashboard = async (req: AuthRequest, res: Response, next:
       }
     });
     // Today's Attendance summary for assigned classes
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const istNow = new Date(Date.now() + 330 * 60 * 1000);
+    const canonicalToday = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()));
+    const today = new Date(canonicalToday.getTime() - 6 * 60 * 60 * 1000);
+    const tomorrow = new Date(canonicalToday.getTime() + 18 * 60 * 60 * 1000);
 
     // Current month for teacher's own attendance
-    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const monthStart = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), 1));
 
     const [todayAttendance, todayTeacherAttendance, recentHomework, myAttendanceThisMonth, pendingSalary, timetableToday, announcements] = await Promise.all([
       prisma.attendance.findMany({

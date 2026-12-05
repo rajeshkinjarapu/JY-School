@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
@@ -78,6 +79,7 @@ const extractArray = <T = any>(res: any): T[] => {
 
 export const TeacherAttendancePage: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
@@ -225,6 +227,12 @@ export const TeacherAttendancePage: React.FC = () => {
   useEffect(() => {
     fetchRecords();
   }, [selectedMonth, selectedYear, selectedDate, adminViewTab, reportScope, isAdmin, user?.id]);
+
+  // Count of records actually persisted in DB for the currently selected date
+  const savedTodayCount = useMemo(
+    () => records.filter((r) => matchesSelectedDate(r.date, selectedDate)).length,
+    [records, selectedDate]
+  );
 
   // Admin Daily Statistics
   const adminStats = useMemo(() => {
@@ -390,6 +398,16 @@ export const TeacherAttendancePage: React.FC = () => {
         date: selectedDate,
         records: recs,
       });
+
+      // Clear Dashboard caches immediately so "Today's Attendance" reflects saved staff counts on first visit
+      try {
+        Object.keys(localStorage).forEach((key) => {
+          if (key.startsWith('jy_dashboard_cache_')) {
+            localStorage.removeItem(key);
+          }
+        });
+      } catch {}
+      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
 
       toast.success('Staff attendance saved successfully!');
       await Promise.all([fetchRecords(), fetchRecordedMonths()]);
@@ -1140,9 +1158,9 @@ export const TeacherAttendancePage: React.FC = () => {
                       <h3 className="text-xs font-black uppercase tracking-wider text-[#1E1B4B]">
                         Daily Attendance Register &bull; {new Date(selectedDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
                       </h3>
-                      {Object.keys(attendanceMap).length > 0 ? (
+                      {savedTodayCount > 0 ? (
                         <span className="px-2.5 py-0.5 rounded-full bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D] text-[10px] font-extrabold">
-                          Saved in DB ({Object.keys(attendanceMap).length})
+                          Saved in DB ({savedTodayCount})
                         </span>
                       ) : (
                         <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">
