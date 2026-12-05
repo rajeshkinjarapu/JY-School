@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website About Us ERP Login Removal & Compact Dropdown Sizing (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796441717491_bf7e1133.jpg`):** పబ్లిక్ వెబ్‌సైట్ (`website/index.html`) లోని `About Us` డ్రాప్‌డౌన్ నుండి `School ERP Login` ను తొలగించి, డ్రాప్‌డౌన్ లిస్ట్ ఎత్తు మరియు వెడల్పు చాలా పెద్దదిగా ఉన్నందున స్లిమ్ & కాంపాక్ట్‌గా సర్దుబాటు చేయమన్నారు.
+- **చేసిన మార్పులు ([website/index.html](file:///d:/JY%20School/JY-School-main/website/index.html)):**
+  1. `About Us` డెస్క్‌టాప్ డ్రాప్‌డౌన్ మరియు మొబైల్ డ్రాయర్ (`#mob-about`) నుండి `School ERP Login` ను తొలగించాము (టాప్ హెడర్‌లోని `Login` బటన్ అలాగే ఉంటుంది).
+  2. `.nav-dropdown` ను `width: max-content; min-width: 11.75rem; max-width: 15.25rem;`, కాంపాక్ట్ `0.28rem` ప్యాడింగ్, `1.4rem` ఐకాన్ బాక్స్, `0.72rem` ఫాంట్ సైజ్, మరియు పొడవైన `.dd-sub` రెండో వరుస సబ్‌టైటిల్స్ హైడ్ చేసి వెడల్పు మరియు ఎత్తు రెండూ చాలా నీట్‌గా & కాంపాక్ట్‌గా ఉండేలా ఆప్టిమైజ్ చేశాము.
+
 ## చివరి సంభాషణ - Teacher Attendance Dashboard Instant Sync & IST Timezone Fix (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796440841161_bd064800.png`):** టీచర్ అటెండెన్స్ వేసినా Dashboard (`Today's Attendance` కార్డ్) లో ఇంకా `"Teachers: Today Not Marked (33 Staff)"` అని చూపిస్తుందని, 2 సార్లు వేస్తే గానీ అప్‌డేట్ కావట్లేదని తెలిపారు.
 - **మూల కారణాలు:**
