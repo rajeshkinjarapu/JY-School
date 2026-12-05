@@ -9,6 +9,14 @@
       "destination": "http://66.116.252.191:19998/uploads/:path*"
     },
     {
+      "source": "/events",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/events/:slug",
+      "destination": "/index.html"
+    },
+    {
       "source": "/srinivasa-ramanujan-talent-test",
       "destination": "/index.html"
     },

@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Phase 3 Complete: Public Website Dynamic Events & Registration Engine (December 05, 2026)
+- **యూజర్ అభ్యర్థన:** రామానుజన్ టెస్ట్ మాత్రమే కాకుండా Admin లో క్రియేట్ చేసిన ప్రతి కొత్త ఈవెంట్/పరీక్ష కోసం వెబ్‌సైట్ లో కస్టమ్ లింక్ (`/#/events/<slug>`), డైనమిక్ పోర్ట్రెయిట్/థీమ్, కస్టమ్ ఫారమ్ ఫీల్డ్స్, `Free / Paid UPI` మోడ్ మరియు Instant Pass Print పనిచేసేలా **Phase 3 (Website)** పూర్తి చేయమన్నారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. [Website/vercel.json](file:///d:/JY%20School/JY-School-main/Website/vercel.json): `/events` మరియు `/events/:slug` క్లీన్ పాత్ రీరైట్లు జతచేశాము — కొత్త లింకులన్నీ Vercel లో నేరుగా ఓపెన్ అవుతాయి.
+  2. [Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html): Desktop `Student Portal ▼` మరియు Mobile Sidebar `#mob-portal` మెనూలలో `All Events & Tests` (`#/events`) లింక్ జతచేశాము.
+  3. [Website/pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js): `renderEventRegistrationPage(eventSlug)`, `/events` Active Hub టెంప్లేట్, `resolveEventSlugFromRoute` డైనమిక్ రౌటర్, మొబైల్‌లో Footer/Bottom-Nav హైడ్ (`isFocusedPortal`), మరియు పేజీ లోపలే **Find Pass / Result Lookup** సెక్షన్ నిర్మించాము.
+  4. [Website/cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js): `/api/talent-test/public/event/:slug` నుండి Hero Portrait, 5 Theme Gradients, Class Options, Standard Field Toggles (`SchoolName`, `Medium`, `Village`, `DOB`, `Gender`, `MotherName`), Custom Questions (`TEXT`/`NUMBER`/`SELECT`/`TEXTAREA`), Free Registration vs Paid UPI చెల్లింపు, మరియు **Instant Printable Hall Ticket / Pass** రెండింటినీ డేటా-డ్రైవెన్‌గా వైర్ చేశాము.
+
 ## చివరి సంభాషణ - Phase 2 Complete: Admin ERP Events & Talent Test Studio (December 05, 2026)
 - **యూజర్ అభ్యర్థన:** మల్టీ-ఈవెంట్ సృష్టి, కస్టమ్ ఫారమ్ ఫీల్డ్స్, ఇమేజ్/థీమ్ కస్టమైజేషన్ & కస్టమ్ లింక్స్ కోసం **Phase 2 (Admin ERP Studio UI)** పూర్తి చేయమన్నారు.
 - **చేసిన పూర్తి మార్పులు:**

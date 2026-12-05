@@ -194,6 +194,283 @@ const BUS_CORRIDORS = [
 ];
 
 // 3. Dedicated Page Templates
+const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-test') => `
+        <section class="min-h-[calc(100dvh-var(--site-header-h,114px))] bg-gradient-to-br from-[#F8FAFF] via-[#FFFDF7] to-[#EEF2FF] py-2.5 sm:py-5" data-event-slug="${eventSlug}">
+            <div class="screen-fit space-y-3 sm:space-y-4">
+                <!-- Dynamic Hero Card (Adapts to Event Title, Portrait/Image & Theme Accent) -->
+                <div id="exam-reg-meta" class="bg-white border border-indigo-200/90 rounded-2xl sm:rounded-3xl shadow-[0_8px_24px_rgba(12,46,122,0.06)] overflow-hidden">
+                    <div id="exam-reg-accent-bar" class="h-1 sm:h-1.5 bg-gradient-to-r from-[#0C2E7A] via-[#F59E0B] to-[#C81E1E]"></div>
+                    <div class="p-3 sm:p-5 flex flex-col md:flex-row items-stretch justify-between gap-3 sm:gap-4">
+                        <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                            <!-- Portrait / Feature Image Frame (Auto-hides if custom event has no hero image) -->
+                            <div id="exam-reg-portrait-wrap" class="relative shrink-0">
+                                <div class="w-16 h-[4.5rem] sm:w-28 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden border-2 border-amber-300 bg-gradient-to-b from-[#FFFBEB] to-[#EFF6FF] shadow-sm p-0.5">
+                                    <img id="exam-reg-hero-img"
+                                         src="${eventSlug === 'srinivasa-ramanujan-talent-test' ? 'https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg' : './ramanujan-tribute.svg'}"
+                                         onerror="this.onerror=null; this.src='./ramanujan-tribute.svg';"
+                                         alt="Event Feature Portrait"
+                                         class="w-full h-full object-cover object-top rounded-[10px] sm:rounded-[14px]">
+                                </div>
+                                <span id="exam-reg-hero-caption" class="hidden sm:inline-block absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[#0C2E7A] text-[#FACC15] text-[8.5px] font-black uppercase tracking-wider shadow-sm border border-amber-300/60">
+                                    ${eventSlug === 'srinivasa-ramanujan-talent-test' ? '1887 &ndash; 1920' : 'SCHOOL EVENT'}
+                                </span>
+                            </div>
+
+                            <!-- Title & Essential Details -->
+                            <div class="space-y-1 sm:space-y-1.5 min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span id="exam-reg-status-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] sm:text-[10px] font-black uppercase">
+                                        <i class="fa-solid fa-circle-check"></i> Registration Open
+                                    </span>
+                                    <span id="exam-reg-classes-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[#0C2E7A] text-[9.5px] sm:text-[10px] font-black uppercase">
+                                        Class 3 to Class 10
+                                    </span>
+                                </div>
+                                <h1 id="exam-reg-title" class="text-[15px] sm:text-2xl font-black text-slate-900 leading-tight tracking-tight">
+                                    ${eventSlug === 'srinivasa-ramanujan-talent-test' ? 'Srinivasa Ramanujan Mathematics Talent Test' : 'Loading Event Registration...'}
+                                </h1>
+                                <p id="exam-reg-mobile-sched" class="md:hidden text-[11px] font-bold text-amber-800">
+                                    Schedule Loading...
+                                </p>
+                                <p id="exam-reg-subtitle" class="hidden sm:block text-xs font-bold text-[#C81E1E]">
+                                    Official Online Registration Portal
+                                </p>
+                                <p class="hidden md:flex text-[11.5px] font-semibold text-slate-600 items-start gap-1.5">
+                                    <i class="fa-solid fa-location-dot text-brandBlue mt-0.5 shrink-0"></i>
+                                    <span id="exam-reg-details">Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Desktop Schedule Highlight Card -->
+                        <div id="exam-reg-countdown-box" class="hidden md:flex md:min-w-[190px] px-4 py-3 rounded-2xl bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7]/60 to-[#FFFFFF] border border-amber-300/80 flex-col items-center justify-center gap-2 text-center shrink-0">
+                            <div>
+                                <div class="text-[9.5px] font-black uppercase tracking-wider text-amber-800">Event / Exam Date</div>
+                                <div id="exam-reg-date-badge" class="text-lg font-black text-[#0C2E7A] mt-0.5">To Be Announced</div>
+                            </div>
+                            <div class="border-t border-amber-200/80 pt-2 w-full">
+                                <div class="text-[9px] font-black uppercase tracking-wider text-slate-500">Timing</div>
+                                <div id="exam-reg-time-badge" class="text-[11px] font-black text-slate-800">10:00 AM - 12:00 PM</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Event Not Found Box -->
+                <div id="exam-reg-not-found-box" class="hidden bg-white border-2 border-rose-200 rounded-3xl p-8 text-center space-y-3 shadow-xs">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-triangle-exclamation text-xl"></i></div>
+                    <h3 class="text-lg font-black text-slate-900">Registration Event Not Found</h3>
+                    <p class="text-xs text-slate-600 max-w-md mx-auto">The requested event link may have expired or been renamed. Browse all currently open events below.</p>
+                    <div class="flex flex-wrap justify-center gap-2 pt-1">
+                        <a href="#/events" onclick="navigateTo('/events'); return false;" class="px-5 py-2.5 rounded-xl bg-brandBlue text-white text-xs font-black">View Active Events</a>
+                        <a href="#/home" onclick="navigateTo('/home'); return false;" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">Back to Home</a>
+                    </div>
+                </div>
+
+                <!-- Closed Window Box -->
+                <div id="exam-reg-closed-box" class="hidden bg-white border-2 border-amber-200 rounded-3xl p-6 text-center space-y-3 shadow-xs">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-lock text-xl"></i></div>
+                    <h3 class="text-lg font-black text-slate-900">Registration Window Closed</h3>
+                    <p class="text-xs text-slate-600 max-w-lg mx-auto">Online registrations for this event are closed. Already registered candidates can still download their Hall Ticket / Pass below.</p>
+                    <div class="flex flex-wrap justify-center gap-2 pt-1">
+                        <a href="#/events" onclick="navigateTo('/events'); return false;" class="px-5 py-2.5 rounded-xl bg-brandBlue text-white text-xs font-black">Browse Other Events</a>
+                        <a href="#/home" onclick="navigateTo('/home'); return false;" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">Back to Home</a>
+                    </div>
+                </div>
+
+                <!-- Open Registration Grid -->
+                <div id="exam-reg-open-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <!-- Main Form Card (8 cols, expands to 12 when Free Event!) -->
+                    <div id="exam-reg-form-card" class="lg:col-span-8 bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden">
+                        <div class="px-4 py-2.5 sm:px-5 sm:py-3.5 bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-[#FFFBEB] border-b border-slate-100 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#0C2E7A] text-[#FACC15] flex items-center justify-center shadow-2xs shrink-0">
+                                    <i class="fa-solid fa-file-pen text-xs sm:text-sm"></i>
+                                </span>
+                                <div>
+                                    <h2 class="text-sm sm:text-base font-black text-slate-900">Candidate Registration Form</h2>
+                                    <p id="exam-reg-form-sub" class="hidden sm:block text-[10.5px] font-semibold text-slate-500">Fill candidate details &amp; get instant Digital Pass</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <a href="#/events" onclick="navigateTo('/events'); return false;" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-brandBlue text-[11px] font-bold hover:bg-indigo-100 transition">
+                                    <i class="fa-solid fa-grid-2 mr-1"></i>All Events
+                                </a>
+                                <a href="#/home" onclick="navigateTo('/home'); return false;" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[11px] font-bold hover:bg-slate-50 transition">
+                                    <i class="fa-solid fa-arrow-left mr-1"></i>Home
+                                </a>
+                            </div>
+                        </div>
+
+                        <form id="exam-reg-form" class="p-3.5 sm:p-6 space-y-3 sm:space-y-4">
+                            <!-- Free Registration Info Banner (shown automatically when Free Event) -->
+                            <div id="er-free-entry-banner" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-extrabold flex items-center gap-2">
+                                <i class="fa-solid fa-badge-check text-emerald-600 text-base"></i>
+                                <span>Free Open Registration — No fee payment required!</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Student Full Name *</label>
+                                    <input id="er-studentName" required type="text" placeholder="Enter student full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
+                                </div>
+                                <div>
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Father / Guardian Name *</label>
+                                    <input id="er-fatherName" required type="text" placeholder="Enter father full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
+                                </div>
+                                <div>
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Parent Mobile / WhatsApp *</label>
+                                    <input id="er-phone" required type="tel" maxlength="12" placeholder="10-digit WhatsApp number" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5" id="er-class-medium-row">
+                                    <div id="er-wrap-classStudying" class="col-span-1">
+                                        <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Class / Category *</label>
+                                        <select id="er-classStudying" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white">
+                                            <option value="Class 3">Class 3</option><option value="Class 4">Class 4</option>
+                                            <option value="Class 5">Class 5</option><option value="Class 6">Class 6</option>
+                                            <option value="Class 7">Class 7</option><option value="Class 8">Class 8</option>
+                                            <option value="Class 9">Class 9</option><option value="Class 10">Class 10</option>
+                                        </select>
+                                    </div>
+                                    <div id="er-wrap-medium">
+                                        <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Medium</label>
+                                        <select id="er-medium" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white">
+                                            <option value="English">English</option>
+                                            <option value="Telugu">Telugu</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="er-wrap-schoolName">
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Current School Name *</label>
+                                    <input id="er-schoolName" type="text" value="Sri Venkateswara JY School" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
+                                </div>
+                                <div id="er-wrap-village">
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Village / Town</label>
+                                    <input id="er-village" type="text" placeholder="Village / Narasannapeta" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
+                                </div>
+                                <div id="er-wrap-motherName" class="hidden">
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Mother Name</label>
+                                    <input id="er-motherName" type="text" placeholder="Mother full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
+                                </div>
+                                <div id="er-wrap-gender" class="hidden">
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Gender</label>
+                                    <select id="er-gender" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white">
+                                        <option value="MALE">Male</option>
+                                        <option value="FEMALE">Female</option>
+                                    </select>
+                                </div>
+                                <div id="er-wrap-dob" class="hidden sm:block">
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Date of Birth</label>
+                                    <input id="er-dob" type="date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
+                                </div>
+                                <div id="er-utr-wrap">
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">UTR / Payment Reference No</label>
+                                    <input id="er-utrNumber" type="text" placeholder="UPI Transaction / UTR No" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-emerald-600 focus:bg-white transition">
+                                </div>
+                            </div>
+
+                            <!-- Dynamic Custom Extra Questions Container -->
+                            <div id="er-custom-fields-container" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+                            <!-- Inline Mobile-Friendly UPI Quick Pay Bar -->
+                            <div id="er-inline-pay-box" class="lg:hidden p-3 rounded-2xl bg-gradient-to-r from-[#ECFDF5] to-[#F8FAFF] border border-emerald-200 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <span class="block text-[9.5px] font-black uppercase text-emerald-700">Registration Fee</span>
+                                        <div class="text-xs font-bold text-slate-700">UPI: <strong id="er-inline-upi-id" class="text-brandBlue">jyschool@upi</strong></div>
+                                    </div>
+                                    <span id="er-inline-fee" class="px-3 py-1 rounded-xl bg-white border border-emerald-200 text-base font-black text-emerald-700">&#8377;50</span>
+                                </div>
+                                <a id="er-inline-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-xs">
+                                    <i class="fa-solid fa-mobile-screen-button"></i>Pay Fee via PhonePe / GPay / UPI App
+                                </a>
+                            </div>
+
+                            <div id="er-screenshot-wrap" class="p-3 rounded-2xl bg-[#F8FAFF] border border-dashed border-indigo-200">
+                                <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1.5">
+                                    <i class="fa-solid fa-receipt text-emerald-600 mr-1"></i>Upload UPI Payment Screenshot *
+                                </label>
+                                <input id="er-screenshot-file" type="file" accept="image/*" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold cursor-pointer">
+                            </div>
+
+                            <button type="submit" id="er-submit-btn" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-[#0C2E7A] to-[#1D4ED8] hover:from-[#082463] hover:to-[#0C2E7A] text-white text-xs sm:text-sm font-black shadow-md transition cursor-pointer flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-paper-plane"></i><span>Register &amp; Generate Hall Ticket</span>
+                            </button>
+                        </form>
+                        <div id="exam-reg-result" class="px-4 sm:px-6 pb-5"></div>
+                    </div>
+
+                    <!-- Desktop Payment & Info Panel -->
+                    <div id="exam-reg-side-panel" class="hidden lg:block lg:col-span-4 space-y-4">
+                        <div id="exam-reg-upi-card" class="bg-white border border-emerald-200 rounded-3xl p-5 space-y-3 text-center shadow-xs">
+                            <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Registration Fee Payment</span>
+                            <div id="er-fee-display" class="text-3xl font-black text-emerald-700">&#8377;50</div>
+                            <div id="er-qr-wrap" class="mx-auto w-44 h-44 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-center p-2 shadow-2xs">
+                                <span class="text-xs font-semibold text-slate-500">UPI QR Loading...</span>
+                            </div>
+                            <div class="flex items-center justify-center gap-2 pt-1">
+                                <span class="px-3 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-black text-brandBlue" id="er-upi-id">jyschool@upi</span>
+                                <button id="er-copy-upi-btn" type="button" onclick="copyText(document.getElementById('er-upi-id').textContent, this)" class="px-3 py-1 rounded-lg bg-brandBlue text-white text-[11px] font-black cursor-pointer">
+                                    <i class="fa-solid fa-copy mr-1"></i>Copy
+                                </button>
+                            </div>
+                            <a id="er-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 transition">
+                                <i class="fa-solid fa-mobile-screen"></i>Open UPI App to Pay
+                            </a>
+                        </div>
+
+                        <div id="exam-reg-poster-wrap" class="hidden bg-white border border-indigo-100 rounded-3xl p-3 shadow-xs">
+                            <img id="exam-reg-poster-img" src="" alt="Event Poster" class="w-full rounded-2xl object-cover">
+                        </div>
+
+                        <div class="bg-gradient-to-br from-[#FFFBEB] via-white to-[#EEF2FF] border border-amber-200/80 rounded-3xl p-4 sm:p-5 space-y-2.5 text-xs">
+                            <h4 class="font-black text-slate-900 flex items-center gap-1.5">
+                                <i class="fa-solid fa-trophy text-amber-500"></i>Highlights &amp; Merit Awards
+                            </h4>
+                            <p id="exam-reg-prizes" class="text-slate-600 leading-relaxed">Top rankers receive Cash Prizes, Medals, Merit Certificates &amp; Scholarships.</p>
+                            <a id="exam-reg-wa-help" href="https://wa.me/919502924437?text=Hello%20JY%20School!%20I%20need%20help%20with%20Event%20Registration." target="_blank" rel="noopener" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center justify-center gap-2 transition">
+                                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Event Helpdesk
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Already Registered? Instant Pass / Result Lookup Bar -->
+                <div class="bg-white border border-indigo-100 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-xs space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div>
+                            <h3 class="text-xs sm:text-sm font-black text-slate-900">
+                                <i class="fa-solid fa-ticket text-brandBlue mr-1.5"></i>Already Registered? Download Hall Ticket / Entry Pass or Check Result
+                            </h3>
+                            <p class="text-[11px] text-slate-500">Enter your Pass / Hall Ticket No or registered 10-digit Mobile Number.</p>
+                        </div>
+                        <form id="er-lookup-form" class="flex items-center gap-2 w-full sm:w-auto">
+                            <input id="er-lookup-query" type="text" required placeholder="Pass No or Mobile No..." class="flex-1 sm:w-56 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-brandBlue focus:bg-white">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-brandBlue hover:bg-[#082463] text-white text-xs font-black cursor-pointer shrink-0">
+                                <i class="fa-solid fa-magnifying-glass mr-1"></i>Find Pass
+                            </button>
+                        </form>
+                    </div>
+                    <div id="er-lookup-result"></div>
+                </div>
+            </div>
+        </section>
+    `;
+
+const KNOWN_ANCHORS = new Set(['home', 'hero-page-2', 'hero-page-3', 'about-vision', 'principal-section']);
+
+const resolveEventSlugFromRoute = (route) => {
+    if (route === '/srinivasa-ramanujan-talent-test') return 'srinivasa-ramanujan-talent-test';
+    if (route.startsWith('/events/')) return route.slice('/events/'.length).replace(/\/+$/, '');
+    if (!PAGE_TEMPLATES[route] && route !== '/home') {
+        const clean = route.replace(/^\/+|\/+$/g, '');
+        if (clean && !clean.includes('/') && !KNOWN_ANCHORS.has(clean)) {
+            return clean;
+        }
+    }
+    return null;
+};
+
 const PAGE_TEMPLATES = {
     // ─────────────────────────────────────────────────────────────────────
     // ABOUT US SECTION DEDICATED PAGES
@@ -1912,208 +2189,32 @@ const PAGE_TEMPLATES = {
         </section>
     `,
 
-    '/srinivasa-ramanujan-talent-test': () => `
-        <section class="min-h-[calc(100dvh-var(--site-header-h,114px))] bg-gradient-to-br from-[#F8FAFF] via-[#FFFDF7] to-[#EEF2FF] py-2.5 sm:py-5">
-            <div class="screen-fit space-y-3 sm:space-y-4">
-                <!-- Srinivasa Ramanujan Compact Heritage Card -->
-                <div id="exam-reg-meta" class="bg-white border border-indigo-200/90 rounded-2xl sm:rounded-3xl shadow-[0_8px_24px_rgba(12,46,122,0.06)] overflow-hidden">
-                    <div class="h-1 sm:h-1.5 bg-gradient-to-r from-[#0C2E7A] via-[#F59E0B] to-[#C81E1E]"></div>
-                    <div class="p-3 sm:p-5 flex flex-col md:flex-row items-stretch justify-between gap-3 sm:gap-4">
-                        <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                            <!-- Portrait Frame -->
-                            <div class="relative shrink-0">
-                                <div class="w-16 h-[4.5rem] sm:w-28 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden border-2 border-amber-300 bg-gradient-to-b from-[#FFFBEB] to-[#EFF6FF] shadow-sm p-0.5">
-                                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg"
-                                         onerror="this.onerror=null; this.src='./ramanujan-tribute.svg';"
-                                         alt="Sri Srinivasa Ramanujan Portrait"
-                                         class="w-full h-full object-cover object-top rounded-[10px] sm:rounded-[14px]">
-                                </div>
-                                <span class="hidden sm:inline-block absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[#0C2E7A] text-[#FACC15] text-[8.5px] font-black uppercase tracking-wider shadow-sm border border-amber-300/60">
-                                    1887 &ndash; 1920
-                                </span>
-                            </div>
-
-                            <!-- Title & Essential Details -->
-                            <div class="space-y-1 sm:space-y-1.5 min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span id="exam-reg-status-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] sm:text-[10px] font-black uppercase">
-                                        <i class="fa-solid fa-circle-check"></i> Registration Open
-                                    </span>
-                                    <span id="exam-reg-classes-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[#0C2E7A] text-[9.5px] sm:text-[10px] font-black uppercase">
-                                        Class 3 to Class 10
-                                    </span>
-                                </div>
-                                <h1 id="exam-reg-title" class="text-[15px] sm:text-2xl font-black text-slate-900 leading-tight tracking-tight">
-                                    Srinivasa Ramanujan Mathematics Talent Test
-                                </h1>
-                                <p id="exam-reg-mobile-sched" class="md:hidden text-[11px] font-bold text-amber-800">
-                                    22 Dec 2026 &bull; 10:00 AM - 12:00 PM
-                                </p>
-                                <p id="exam-reg-subtitle" class="hidden sm:block text-xs font-bold text-[#C81E1E]">
-                                    Annual Mathematics Scholarship &amp; Merit Talent Hunt
-                                </p>
-                                <p class="hidden md:flex text-[11.5px] font-semibold text-slate-600 items-start gap-1.5">
-                                    <i class="fa-solid fa-location-dot text-brandBlue mt-0.5 shrink-0"></i>
-                                    <span id="exam-reg-details">Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta</span>
-                                </p>
-                            </div>
-                        </div>
-
-                        <!-- Desktop Schedule Highlight Card -->
-                        <div id="exam-reg-countdown-box" class="hidden md:flex md:min-w-[190px] px-4 py-3 rounded-2xl bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7]/60 to-[#FFFFFF] border border-amber-300/80 flex-col items-center justify-center gap-2 text-center shrink-0">
-                            <div>
-                                <div class="text-[9.5px] font-black uppercase tracking-wider text-amber-800">Examination Date</div>
-                                <div id="exam-reg-date-badge" class="text-lg font-black text-[#0C2E7A] mt-0.5">22 Dec 2026</div>
-                            </div>
-                            <div class="border-t border-amber-200/80 pt-2 w-full">
-                                <div class="text-[9px] font-black uppercase tracking-wider text-slate-500">Exam Timing</div>
-                                <div id="exam-reg-time-badge" class="text-[11px] font-black text-slate-800">10:00 AM - 12:00 PM</div>
-                            </div>
-                        </div>
+    '/events': () => `
+        <section class="min-h-[calc(100dvh-var(--site-header-h,114px))] bg-gradient-to-br from-[#F8FAFF] via-[#FFFDF7] to-[#EEF2FF] py-5 sm:py-8">
+            <div class="screen-fit space-y-5">
+                <div class="bg-white border border-indigo-100 rounded-3xl p-5 sm:p-7 shadow-[0_10px_30px_rgba(12,46,122,0.06)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black uppercase">
+                            <i class="fa-solid fa-sparkles"></i> Online Event &amp; Exam Registrations
+                        </span>
+                        <h1 class="text-xl sm:text-3xl font-black text-slate-900">Active School Tests, Competitions &amp; Events</h1>
+                        <p class="text-xs sm:text-sm text-slate-600">Select an active event below to register online, pay fee via UPI (if applicable), or download your Hall Ticket / Pass.</p>
                     </div>
+                    <a href="#/home" onclick="navigateTo('/home'); return false;" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black shrink-0 self-start md:self-center">
+                        <i class="fa-solid fa-arrow-left"></i> Back to Home
+                    </a>
                 </div>
 
-                <!-- Closed Window Box -->
-                <div id="exam-reg-closed-box" class="hidden bg-white border-2 border-amber-200 rounded-3xl p-6 text-center space-y-3 shadow-xs">
-                    <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-lock text-xl"></i></div>
-                    <h3 class="text-lg font-black text-slate-900">Exam Registration Closed</h3>
-                    <p class="text-xs text-slate-600 max-w-lg mx-auto">Online registration for the current examination window has closed.</p>
-                    <div class="flex flex-wrap justify-center gap-2 pt-1">
-                        <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;" class="px-5 py-2.5 rounded-xl bg-brandBlue text-white text-xs font-black">Download Hall Ticket</a>
-                        <a href="#/home" onclick="navigateTo('/home'); return false;" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">Back to Home</a>
-                    </div>
-                </div>
-
-                <!-- Open Registration Grid -->
-                <div id="exam-reg-open-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    <!-- Main Form Card (8 cols) -->
-                    <div class="lg:col-span-8 bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden">
-                        <div class="px-4 py-2.5 sm:px-5 sm:py-3.5 bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-[#FFFBEB] border-b border-slate-100 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2.5">
-                                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#0C2E7A] text-[#FACC15] flex items-center justify-center shadow-2xs shrink-0">
-                                    <i class="fa-solid fa-file-pen text-xs sm:text-sm"></i>
-                                </span>
-                                <div>
-                                    <h2 class="text-sm sm:text-base font-black text-slate-900">Candidate Registration Form</h2>
-                                    <p class="hidden sm:block text-[10.5px] font-semibold text-slate-500">Fill candidate details, pay fee via UPI &amp; get instant Hall Ticket</p>
-                                </div>
-                            </div>
-                            <a href="#/home" onclick="navigateTo('/home'); return false;" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[11px] font-bold hover:bg-slate-50 transition">
-                                <i class="fa-solid fa-arrow-left mr-1"></i>Home
-                            </a>
-                        </div>
-
-                        <form id="exam-reg-form" class="p-3.5 sm:p-6 space-y-3 sm:space-y-4">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Student Full Name *</label>
-                                    <input id="er-studentName" required type="text" placeholder="Enter student full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div>
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Father / Guardian Name *</label>
-                                    <input id="er-fatherName" required type="text" placeholder="Enter father full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div>
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Parent Mobile / WhatsApp *</label>
-                                    <input id="er-phone" required type="tel" maxlength="12" placeholder="10-digit WhatsApp number" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div class="grid grid-cols-2 gap-2.5">
-                                    <div>
-                                        <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Class Studying *</label>
-                                        <select id="er-classStudying" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white">
-                                            <option value="Class 3">Class 3</option><option value="Class 4">Class 4</option>
-                                            <option value="Class 5">Class 5</option><option value="Class 6">Class 6</option>
-                                            <option value="Class 7">Class 7</option><option value="Class 8">Class 8</option>
-                                            <option value="Class 9">Class 9</option><option value="Class 10">Class 10</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Medium</label>
-                                        <select id="er-medium" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white">
-                                            <option value="English">English</option>
-                                            <option value="Telugu">Telugu</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Current School Name *</label>
-                                    <input id="er-schoolName" required type="text" value="Sri Venkateswara JY School" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div>
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Village / Town</label>
-                                    <input id="er-village" type="text" placeholder="Village / Narasannapeta" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div class="hidden sm:block">
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Date of Birth</label>
-                                    <input id="er-dob" type="date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div id="er-utr-wrap">
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">UTR / Payment Reference No</label>
-                                    <input id="er-utrNumber" type="text" placeholder="UPI Transaction / UTR No" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-emerald-600 focus:bg-white transition">
-                                </div>
-                            </div>
-
-                            <!-- Inline Mobile-Friendly UPI Quick Pay Bar -->
-                            <div id="er-inline-pay-box" class="lg:hidden p-3 rounded-2xl bg-gradient-to-r from-[#ECFDF5] to-[#F8FAFF] border border-emerald-200 space-y-2">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div>
-                                        <span class="block text-[9.5px] font-black uppercase text-emerald-700">Exam Fee</span>
-                                        <div class="text-xs font-bold text-slate-700">UPI: <strong id="er-inline-upi-id" class="text-brandBlue">jyschool@upi</strong></div>
-                                    </div>
-                                    <span id="er-inline-fee" class="px-3 py-1 rounded-xl bg-white border border-emerald-200 text-base font-black text-emerald-700">&#8377;50</span>
-                                </div>
-                                <a id="er-inline-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-xs">
-                                    <i class="fa-solid fa-mobile-screen-button"></i>Pay Fee via PhonePe / GPay / UPI App
-                                </a>
-                            </div>
-
-                            <div id="er-screenshot-wrap" class="p-3 rounded-2xl bg-[#F8FAFF] border border-dashed border-indigo-200">
-                                <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1.5">
-                                    <i class="fa-solid fa-receipt text-emerald-600 mr-1"></i>Upload UPI Payment Screenshot *
-                                </label>
-                                <input id="er-screenshot-file" type="file" accept="image/*" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold cursor-pointer">
-                            </div>
-
-                            <button type="submit" id="er-submit-btn" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-[#0C2E7A] to-[#1D4ED8] hover:from-[#082463] hover:to-[#0C2E7A] text-white text-xs sm:text-sm font-black shadow-md transition cursor-pointer flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-paper-plane"></i><span>Register &amp; Generate Hall Ticket</span>
-                            </button>
-                        </form>
-                        <div id="exam-reg-result" class="px-4 sm:px-6 pb-5"></div>
-                    </div>
-
-                    <!-- Desktop Payment & Scholarship Panel (Hidden on mobile to avoid clutter) -->
-                    <div class="hidden lg:block lg:col-span-4 space-y-4">
-                        <div id="exam-reg-upi-card" class="bg-white border border-emerald-200 rounded-3xl p-5 space-y-3 text-center shadow-xs">
-                            <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Exam Fee Payment</span>
-                            <div id="er-fee-display" class="text-3xl font-black text-emerald-700">&#8377;50</div>
-                            <div id="er-qr-wrap" class="mx-auto w-44 h-44 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-center p-2 shadow-2xs">
-                                <span class="text-xs font-semibold text-slate-500">UPI QR Loading...</span>
-                            </div>
-                            <div class="flex items-center justify-center gap-2 pt-1">
-                                <span class="px-3 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-black text-brandBlue" id="er-upi-id">jyschool@upi</span>
-                                <button id="er-copy-upi-btn" type="button" onclick="copyText(document.getElementById('er-upi-id').textContent, this)" class="px-3 py-1 rounded-lg bg-brandBlue text-white text-[11px] font-black cursor-pointer">
-                                    <i class="fa-solid fa-copy mr-1"></i>Copy
-                                </button>
-                            </div>
-                            <a id="er-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 transition">
-                                <i class="fa-solid fa-mobile-screen"></i>Open UPI App to Pay
-                            </a>
-                        </div>
-
-                        <div class="bg-gradient-to-br from-[#FFFBEB] via-white to-[#EEF2FF] border border-amber-200/80 rounded-3xl p-4 sm:p-5 space-y-2.5 text-xs">
-                            <h4 class="font-black text-slate-900 flex items-center gap-1.5">
-                                <i class="fa-solid fa-trophy text-amber-500"></i>Merit Prizes &amp; Scholarships
-                            </h4>
-                            <p id="exam-reg-prizes" class="text-slate-600 leading-relaxed">Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates &amp; Fee Scholarships.</p>
-                            <a href="https://wa.me/919502924437?text=Hello%20JY%20School!%20I%20need%20help%20with%20Srinivasa%20Ramanujan%20Talent%20Test%20Registration." target="_blank" rel="noopener" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center justify-center gap-2 transition">
-                                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Exam Helpdesk
-                            </a>
-                        </div>
+                <div id="public-events-hub-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs font-bold text-slate-500">
+                        <i class="fa-solid fa-spinner fa-spin text-brandBlue mr-2"></i>Loading active registration events...
                     </div>
                 </div>
             </div>
         </section>
     `,
+
+    '/srinivasa-ramanujan-talent-test': () => renderEventRegistrationPage('srinivasa-ramanujan-talent-test'),
 
     '/privacy': () => `
         ${pageBanner({
@@ -2254,11 +2355,13 @@ const LEGACY_HASH_MAP = {
 const BASE_DOC_TITLE = 'Sri Venkateswara JY School — Official Academic, Admissions & ERP Portal';
 const ROUTE_TITLES = {
     '/srinivasa-ramanujan-talent-test': 'Srinivasa Ramanujan Talent Test | Sri Venkateswara JY School',
+    '/events': 'Active School Events & Online Registrations | Sri Venkateswara JY School',
     '/pay-fees': 'Pay School Fees Online | Sri Venkateswara JY School',
     '/staffs': 'Faculty & Staff Directory | Sri Venkateswara JY School',
 };
 
 window.CURRENT_ROUTE = '/home';
+window.ACTIVE_EVENT_SLUG = null;
 
 window.closeNavDropdowns = () => {
     if (document.activeElement && typeof document.activeElement.blur === 'function') {
@@ -2279,6 +2382,9 @@ window.navigateTo = (rawRoute, subTab) => {
     if (LEGACY_HASH_MAP[route]) route = LEGACY_HASH_MAP[route];
     if (LEGACY_HASH_MAP[route.toLowerCase()]) route = LEGACY_HASH_MAP[route.toLowerCase()];
 
+    const dynamicEventSlug = resolveEventSlugFromRoute(route);
+    window.ACTIVE_EVENT_SLUG = dynamicEventSlug;
+
     window.CURRENT_ROUTE = route;
     const expectedHash = '#' + route;
     const isNonRootPath = window.location.pathname !== '/' && window.location.pathname !== '/index.html' && window.location.protocol !== 'file:';
@@ -2287,7 +2393,7 @@ window.navigateTo = (rawRoute, subTab) => {
     }
     document.title = ROUTE_TITLES[route] || BASE_DOC_TITLE;
 
-    const isFocusedPortal = route === '/pay-fees' || route === '/srinivasa-ramanujan-talent-test';
+    const isFocusedPortal = route === '/pay-fees' || Boolean(dynamicEventSlug);
     document.body.classList.toggle('pay-fees-mode', route === '/pay-fees');
     document.body.classList.toggle('focused-portal-mode', isFocusedPortal);
     document.getElementById('site-footer')?.classList.toggle('hidden', isFocusedPortal);
@@ -2311,7 +2417,7 @@ window.navigateTo = (rawRoute, subTab) => {
                         : root === '/facilities'
                             ? (route.startsWith('/facilities') && route !== '/facilities/awards') || route === '/student-life/sports'
                             : root === '/student-portal'
-                                ? route === '/admission/existing-student' || route === '/pay-fees' || route === '/srinivasa-ramanujan-talent-test'
+                                ? route === '/admission/existing-student' || route === '/pay-fees' || route === '/events' || Boolean(dynamicEventSlug)
                                 : root === '/gallery'
                                     ? route === '/gallery' || route === '/admission/campus'
                                     : root === '/news'
@@ -2328,7 +2434,7 @@ window.navigateTo = (rawRoute, subTab) => {
         el.classList.toggle('active', isActive);
     });
 
-    if (route === '/home' || !PAGE_TEMPLATES[route]) {
+    if (route === '/home' || (!PAGE_TEMPLATES[route] && !dynamicEventSlug)) {
         homeView.classList.remove('hidden');
         pageView.classList.add('hidden');
         pageView.innerHTML = '';
@@ -2338,7 +2444,9 @@ window.navigateTo = (rawRoute, subTab) => {
     }
 
     homeView.classList.add('hidden');
-    pageView.innerHTML = PAGE_TEMPLATES[route]();
+    pageView.innerHTML = PAGE_TEMPLATES[route]
+        ? PAGE_TEMPLATES[route]()
+        : renderEventRegistrationPage(dynamicEventSlug);
     pageView.classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
 

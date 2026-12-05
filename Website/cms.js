@@ -44,6 +44,12 @@ let FEE_LOOKUP_STATE = null; // Stores selected student + Fee Lookup response
 let FEE_MULTI_MATCHES = [];  // Stores multiple matched students (same name or shared mobile)
 let FEE_SELECTED_ID = null;
 let ACTIVE_DL_CAT = 'ALL';
+let ACTIVE_EVENT_CONFIG = null;
+
+const getActiveEventSlug = () =>
+    window.ACTIVE_EVENT_SLUG ||
+    document.querySelector('[data-event-slug]')?.getAttribute('data-event-slug') ||
+    'srinivasa-ramanujan-talent-test';
 
 // Portal Tab Switcher
 window.switchPortalTab = (tabName) => {
@@ -1036,40 +1042,56 @@ const bindPageForms = () => {
         }
     });
 
-    // 8. Exam / Talent Test Registration Form
+    // 8. Dynamic Event / Talent Test Registration Form
     bindOnce('exam-reg-form', async (e) => {
         e.preventDefault();
         const out = document.getElementById('exam-reg-result');
         const btn = document.getElementById('er-submit-btn');
+        const activeSlug = getActiveEventSlug();
+        const cfg = ACTIVE_EVENT_CONFIG || {};
+        const passTitle = cfg.passTitle || 'Hall Ticket';
+        const isFree = Boolean(cfg.isFreeEvent) || Number(cfg.registrationFee ?? 0) <= 0;
+
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Submitting Registration...';
         out.innerHTML = '';
 
         try {
             let paymentScreenshotUrl = null;
-            const fileEl = document.getElementById('er-screenshot-file');
-            if (fileEl?.files?.[0]) {
-                const fd = new FormData();
-                fd.append('file', fileEl.files[0]);
-                const upRes = await fetch(`${API_BASE}/api/uploads/share`, { method: 'POST', body: fd });
-                const upJson = await upRes.json();
-                if (upJson.success && upJson.data?.url) paymentScreenshotUrl = upJson.data.url;
+            if (!isFree) {
+                const fileEl = document.getElementById('er-screenshot-file');
+                if (fileEl?.files?.[0]) {
+                    const fd = new FormData();
+                    fd.append('file', fileEl.files[0]);
+                    const upRes = await fetch(`${API_BASE}/api/uploads/share`, { method: 'POST', body: fd });
+                    const upJson = await upRes.json();
+                    if (upJson.success && upJson.data?.url) paymentScreenshotUrl = upJson.data.url;
+                }
             }
 
-            const res = await fetch(`${API_BASE}/api/talent-test/public/register`, {
+            const customFields = {};
+            document.querySelectorAll('#er-custom-fields-container [data-cf-key]').forEach((el) => {
+                const k = el.getAttribute('data-cf-key');
+                if (k) customFields[k] = el.value;
+            });
+
+            const res = await fetch(`${API_BASE}/api/talent-test/public/register/${encodeURIComponent(activeSlug)}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    studentName: document.getElementById('er-studentName').value,
-                    fatherName: document.getElementById('er-fatherName').value,
-                    phone: document.getElementById('er-phone').value,
-                    schoolName: document.getElementById('er-schoolName').value,
-                    classStudying: document.getElementById('er-classStudying').value,
+                    studentName: document.getElementById('er-studentName')?.value || '',
+                    fatherName: document.getElementById('er-fatherName')?.value || '',
+                    motherName: document.getElementById('er-motherName')?.value || '',
+                    gender: document.getElementById('er-gender')?.value || 'MALE',
+                    phone: document.getElementById('er-phone')?.value || '',
+                    schoolName: document.getElementById('er-schoolName')?.value || '',
+                    classStudying: document.getElementById('er-classStudying')?.value || '',
                     medium: document.getElementById('er-medium')?.value || 'English',
-                    village: document.getElementById('er-village').value,
-                    dob: document.getElementById('er-dob').value,
-                    utrNumber: document.getElementById('er-utrNumber').value,
+                    village: document.getElementById('er-village')?.value || '',
+                    dob: document.getElementById('er-dob')?.value || '',
+                    utrNumber: isFree ? '' : (document.getElementById('er-utrNumber')?.value || ''),
                     paymentScreenshotUrl,
+                    customFields,
                 }),
             });
             const json = await res.json();
@@ -1078,29 +1100,85 @@ const bindPageForms = () => {
                 return;
             }
             const r = json.data?.registration || json.data || {};
+            const evCfg = json.data?.event || json.data?.config || cfg;
+            const sch = json.data?.school || {};
+            const customSummary = Object.entries(r.customFields || {})
+                .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
+                .map(([k, v]) => {
+                    const def = (evCfg.formConfig?.customFields || []).find((d) => d.key === k);
+                    return `<div><span class="text-slate-500 block text-[10px]">${esc(def?.label || k)}</span><strong>${esc(v)}</strong></div>`;
+                }).join('');
+
             const waNum = String(CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
-            const waMsg = `Hello JY School! Exam Registration Completed:\nStudent: ${r.studentName || ''}\nHall Ticket No: ${r.hallTicketNo || ''}\nClass: ${r.classStudying || ''}`;
+            const waMsg = `Hello JY School! Registration Confirmed for *${evCfg.title || 'School Event'}*:\nStudent: ${r.studentName || ''}\n${evCfg.passTitle || 'Pass'} No: ${r.hallTicketNo || ''}\nCategory: ${r.classStudying || ''}`;
             out.innerHTML = `
-                <div id="printable-portal-area" class="p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-500 space-y-3 text-xs">
-                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-200 pb-2">
-                        <strong class="text-sm text-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>Exam Registration Confirmed!</strong>
+                <div id="printable-portal-area" class="p-5 rounded-2xl bg-emerald-50/70 border-2 border-emerald-600 space-y-3 text-xs">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-200 pb-2.5">
+                        <div>
+                            <div class="text-[10px] font-black uppercase text-brandBlue">${esc(sch.schoolName || 'SRI VENKATESWARA JY SCHOOL')}</div>
+                            <strong class="text-sm text-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>${esc(evCfg.title || 'Event')} — ${esc(evCfg.passTitle || 'HALL TICKET')}</strong>
+                        </div>
                         <div class="no-print flex gap-2">
                             <a href="https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp Receipt</a>
-                            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-brandBlue text-white text-[11px] font-black"><i class="fa-solid fa-print mr-1"></i>Print Slip</button>
+                            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-brandBlue text-white text-[11px] font-black cursor-pointer"><i class="fa-solid fa-print mr-1"></i>Print ${esc(evCfg.passTitle || 'Pass')}</button>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <div><span class="text-slate-500 block text-[10px]">Registration No</span><strong>${esc(r.registrationNo || '-')}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Hall Ticket No</span><strong class="text-brandBlue">${esc(r.hallTicketNo || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">${esc(evCfg.passTitle || 'Hall Ticket')} No</span><strong class="text-brandBlue text-sm font-mono">${esc(r.hallTicketNo || '-')}</strong></div>
                         <div><span class="text-slate-500 block text-[10px]">Candidate</span><strong>${esc(r.studentName || '')} (${esc(r.classStudying || '')})</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Father Name</span><strong>${esc(r.fatherName || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Date &amp; Time</span><strong>${esc(evCfg.examDate || '-')} &bull; ${esc(evCfg.examTime || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Venue</span><strong>${esc(evCfg.venue || 'Campus')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Payment Status</span><strong>${Number(r.feeAmount || 0) <= 0 ? 'FREE ENTRY' : `₹${r.feeAmount} (${esc(r.paymentStatus)})`}</strong></div>
+                        ${customSummary}
                     </div>
                 </div>`;
             e.target.reset();
+            if (evCfg.formConfig?.defaultSchoolName && document.getElementById('er-schoolName')) {
+                document.getElementById('er-schoolName').value = evCfg.formConfig.defaultSchoolName;
+            }
         } catch {
             out.innerHTML = '<div class="p-4 rounded-2xl bg-rose-50 text-rose-700 text-xs font-bold">Unable to submit registration right now. Please try again.</div>';
         } finally {
             btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i>Register for Exam';
+            btn.innerHTML = `<i class="fa-solid fa-paper-plane mr-2"></i>Register &amp; Generate ${esc(passTitle)}`;
+        }
+    });
+
+    // 9. Already Registered Lookup inside Event Page
+    bindOnce('er-lookup-form', async (e) => {
+        e.preventDefault();
+        const out = document.getElementById('er-lookup-result');
+        const q = (document.getElementById('er-lookup-query')?.value || '').trim();
+        const activeSlug = getActiveEventSlug();
+        if (!q || !out) return;
+        out.innerHTML = '<p class="text-xs font-bold text-indigo-600"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Finding registration...</p>';
+        try {
+            const res = await fetch(`${API_BASE}/api/talent-test/public/hall-ticket?slug=${encodeURIComponent(activeSlug)}&query=${encodeURIComponent(q)}`);
+            const json = await res.json();
+            if (!json.success || !json.data?.registrations?.length) {
+                out.innerHTML = `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">${esc(json.message || 'No matching registration found.')}</div>`;
+                return;
+            }
+            const evCfg = json.data.event || json.data.config || {};
+            out.innerHTML = json.data.registrations.map((r) => `
+                <div id="printable-portal-area" class="p-4 rounded-2xl bg-[#F8FAFF] border-2 border-brandBlue space-y-2.5 text-xs mb-2">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-indigo-100 pb-2">
+                        <div>
+                            <strong class="text-sm text-brandBlue">${esc(evCfg.title || 'Event')} — ${esc(evCfg.passTitle || 'HALL TICKET')}</strong>
+                            <span class="ml-2 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">${esc(r.paymentStatus || 'REGISTERED')}</span>
+                        </div>
+                        <button type="button" onclick="window.print()" class="no-print px-3 py-1.5 rounded-lg bg-brandBlue text-white text-[11px] font-black cursor-pointer"><i class="fa-solid fa-print mr-1"></i>Print Pass</button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div><span class="text-slate-500 block text-[10px]">Pass / Hall Ticket No</span><strong class="font-mono text-brandBlue">${esc(r.hallTicketNo)}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Candidate</span><strong>${esc(r.studentName)} (${esc(r.classStudying)})</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Date &amp; Room</span><strong>${esc(evCfg.examDate || '-')} ${r.seatOrRoom ? `(${esc(r.seatOrRoom)})` : ''}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Marks / Rank</span><strong>${r.marksObtained !== null && r.marksObtained !== undefined ? `${r.marksObtained}/${r.maxMarks || 100}${r.rank ? ` (Rank #${r.rank})` : ''}` : 'Pending'}</strong></div>
+                    </div>
+                </div>`).join('');
+        } catch {
+            out.innerHTML = '<div class="p-3.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">Failed looking up registration.</div>';
         }
     });
 };
@@ -1631,13 +1709,117 @@ const hydrateExamServiceWidgets = async (data) => {
         EXAM_COUNTDOWN_INTERVAL = setInterval(renderTick, 60000);
     }
 
-    if (document.getElementById('exam-reg-form')) {
+    // Public Events Hub Renderer (#/events)
+    const eventsHubGrid = document.getElementById('public-events-hub-grid');
+    if (eventsHubGrid) {
         try {
-            const res = await fetch(`${API_BASE}/api/talent-test/public/info`);
+            const evRes = await fetch(`${API_BASE}/api/talent-test/public/events`);
+            const evJson = await evRes.json();
+            const list = evJson.data?.events || [];
+            if (!list.length) {
+                eventsHubGrid.innerHTML = `
+                    <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
+                        <h3 class="text-base font-black text-slate-800">No Active Public Events Right Now</h3>
+                        <p class="text-xs text-slate-500">New tests, competitions and school events published from the ERP will appear here automatically.</p>
+                    </div>`;
+            } else {
+                eventsHubGrid.innerHTML = list.map((ev) => {
+                    const isOpen = ev.isRegistrationOpen !== false;
+                    const feeTxt = ev.isFreeEvent || Number(ev.registrationFee || 0) <= 0 ? 'FREE ENTRY' : fmtINR(ev.registrationFee);
+                    const targetRoute = ev.publicRoute || (ev.slug === 'srinivasa-ramanujan-talent-test' ? '/srinivasa-ramanujan-talent-test' : `/events/${ev.slug}`);
+                    return `
+                        <div class="bg-white border border-indigo-100 rounded-3xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                            <div>
+                                <div class="h-1.5 bg-gradient-to-r from-[#0C2E7A] via-[#4F46E5] to-[#10B981]"></div>
+                                <div class="p-5 space-y-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                            ${isOpen ? 'Registration Open' : 'Closed'}
+                                        </span>
+                                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black">
+                                            ${esc(feeTxt)}
+                                        </span>
+                                    </div>
+                                    <h3 class="text-base font-black text-slate-900 leading-snug">${esc(ev.title)}</h3>
+                                    ${ev.subtitle ? `<p class="text-xs text-slate-600 line-clamp-2">${esc(ev.subtitle)}</p>` : ''}
+                                    <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                                        <div class="p-2 rounded-xl bg-slate-50"><span class="block text-[9px] text-slate-400 uppercase font-black">Date</span><strong class="text-slate-800">${esc(ev.examDate || 'TBA')}</strong></div>
+                                        <div class="p-2 rounded-xl bg-slate-50"><span class="block text-[9px] text-slate-400 uppercase font-black">Eligible</span><strong class="text-slate-800">${esc(ev.eligibleClasses || 'All')}</strong></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="px-5 pb-5">
+                                <a href="#${esc(targetRoute)}" onclick="navigateTo('${esc(targetRoute)}'); return false;" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#0C2E7A] to-[#4F46E5] text-white text-xs font-black flex items-center justify-center gap-2 hover:opacity-95 transition">
+                                    <span>${isOpen ? 'Register Online Now' : 'View / Download Pass'}</span>
+                                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                                </a>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+        } catch {
+            eventsHubGrid.innerHTML = '<div class="col-span-full p-6 rounded-2xl bg-rose-50 text-rose-700 text-xs font-bold text-center">Unable to load active events right now.</div>';
+        }
+    }
+
+    if (document.getElementById('exam-reg-form')) {
+        ACTIVE_EVENT_CONFIG = null;
+        const activeSlug = getActiveEventSlug();
+        try {
+            const res = await fetch(`${API_BASE}/api/talent-test/public/event/${encodeURIComponent(activeSlug)}`);
             const json = await res.json();
-            if (!json.success || !json.data?.config) return;
-            const cfg = json.data.config;
+            if (!res.ok || !json.success || !(json.data?.event || json.data?.config)) {
+                document.getElementById('exam-reg-meta')?.classList.add('hidden');
+                document.getElementById('exam-reg-closed-box')?.classList.add('hidden');
+                document.getElementById('exam-reg-open-wrapper')?.classList.add('hidden');
+                document.getElementById('exam-reg-not-found-box')?.classList.remove('hidden');
+                return;
+            }
+            const cfg = json.data.event || json.data.config;
+            ACTIVE_EVENT_CONFIG = cfg;
+            if (cfg.title) document.title = `${cfg.title} | Sri Venkateswara JY School`;
+
             const open = cfg.isRegistrationOpen !== false;
+            const formCfg = cfg.formConfig || {};
+            const passTitle = cfg.passTitle || 'Hall Ticket';
+
+            const THEME_GRADIENTS = {
+                'royal-indigo': 'from-[#0C2E7A] via-[#F59E0B] to-[#C81E1E]',
+                'emerald-teal': 'from-[#059669] via-[#0D9488] to-[#0C2E7A]',
+                'amber-gold': 'from-[#D97706] via-[#F59E0B] to-[#0C2E7A]',
+                'rose-crimson': 'from-[#E11D48] via-[#F43F5E] to-[#4F46E5]',
+                'violet-plum': 'from-[#7C3AED] via-[#4F46E5] to-[#10B981]',
+            };
+            const accentEl = document.getElementById('exam-reg-accent-bar');
+            if (accentEl) {
+                accentEl.className = `h-1 sm:h-1.5 bg-gradient-to-r ${THEME_GRADIENTS[cfg.themeAccent] || THEME_GRADIENTS['royal-indigo']}`;
+            }
+
+            // Hero Portrait / Custom Image
+            const portraitWrap = document.getElementById('exam-reg-portrait-wrap');
+            const heroImg = document.getElementById('exam-reg-hero-img');
+            const heroCap = document.getElementById('exam-reg-hero-caption');
+            if (portraitWrap && heroImg) {
+                const rawHero = String(cfg.heroImageUrl || '').trim();
+                if (!rawHero) {
+                    portraitWrap.classList.add('hidden');
+                } else {
+                    portraitWrap.classList.remove('hidden');
+                    if (rawHero === 'ramanujan-tribute.svg') {
+                        heroImg.src = 'https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg';
+                    } else {
+                        heroImg.src = resolveMediaUrl(rawHero);
+                    }
+                    if (heroCap) {
+                        if (cfg.heroImageCaption) {
+                            heroCap.textContent = cfg.heroImageCaption;
+                            heroCap.classList.remove('hidden');
+                        } else {
+                            heroCap.classList.add('hidden');
+                        }
+                    }
+                }
+            }
 
             const pill = document.getElementById('exam-reg-status-pill');
             const titleEl = document.getElementById('exam-reg-title');
@@ -1650,15 +1832,38 @@ const hydrateExamServiceWidgets = async (data) => {
             const prizesEl = document.getElementById('exam-reg-prizes');
             const closedBox = document.getElementById('exam-reg-closed-box');
             const openWrap = document.getElementById('exam-reg-open-wrapper');
+            const submitBtn = document.getElementById('er-submit-btn');
+            const formSubEl = document.getElementById('exam-reg-form-sub');
 
-            if (titleEl) titleEl.textContent = cfg.title || 'Srinivasa Ramanujan Mathematics Talent Test';
-            if (subEl && cfg.subtitle) subEl.textContent = cfg.subtitle;
+            if (titleEl) titleEl.textContent = cfg.title || 'School Event Registration';
+            if (subEl) {
+                subEl.textContent = cfg.subtitle || '';
+                subEl.classList.toggle('hidden', !cfg.subtitle);
+            }
             if (detEl) detEl.textContent = cfg.venue || 'Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta';
             if (dtBadge) dtBadge.textContent = cfg.examDate || 'To Be Announced';
             if (timeBadge) timeBadge.textContent = cfg.examTime || '10:00 AM - 12:00 PM';
             if (mobSchedEl) mobSchedEl.textContent = `${cfg.examDate || 'To Be Announced'} • ${cfg.examTime || '10:00 AM - 12:00 PM'}`;
-            if (clsBadge) clsBadge.textContent = cfg.eligibleClasses || 'Class 3 to Class 10';
+            if (clsBadge) clsBadge.textContent = cfg.badgeText || cfg.eligibleClasses || 'All Students';
             if (prizesEl && cfg.prizesInfo) prizesEl.textContent = cfg.prizesInfo;
+            if (formSubEl) formSubEl.textContent = `Fill candidate details & get instant ${passTitle}`;
+            if (submitBtn) submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>Register &amp; Generate ${esc(passTitle)}</span>`;
+
+            // Optional Poster Banner
+            const posterWrap = document.getElementById('exam-reg-poster-wrap');
+            const posterImg = document.getElementById('exam-reg-poster-img');
+            if (posterWrap && posterImg && cfg.posterUrl) {
+                posterImg.src = resolveMediaUrl(cfg.posterUrl);
+                posterWrap.classList.remove('hidden');
+            }
+
+            // Dynamic Helpdesk WhatsApp link
+            const waHelp = document.getElementById('exam-reg-wa-help');
+            if (waHelp) {
+                const helpPhone = String(cfg.contactPhone || CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
+                const waDest = helpPhone.length === 10 ? `91${helpPhone}` : (helpPhone || '919502924437');
+                waHelp.href = `https://wa.me/${waDest}?text=${encodeURIComponent(`Hello JY School! I need help with "${cfg.title || 'Event'}" registration.`)}`;
+            }
 
             if (pill) {
                 pill.innerHTML = open
@@ -1674,9 +1879,84 @@ const hydrateExamServiceWidgets = async (data) => {
                 openWrap.classList.toggle('hidden', !open);
             }
 
-            const fee = Number(cfg.registrationFee || 0);
+            // Populate Class / Category Dropdown from Event Config
+            const clsSelect = document.getElementById('er-classStudying');
+            if (clsSelect && Array.isArray(cfg.classOptions) && cfg.classOptions.length > 0) {
+                clsSelect.innerHTML = cfg.classOptions
+                    .map((c) => `<option value="${esc(c)}">${esc(c)}</option>`)
+                    .join('');
+            }
+
+            // Apply Dynamic Standard Field Toggles
+            const showSchool = formCfg.showSchoolName !== false;
+            const showMedium = formCfg.showMedium !== false;
+            const showVillage = formCfg.showVillage !== false;
+            const showDob = formCfg.showDob !== false;
+            const showGender = Boolean(formCfg.showGender);
+            const showMother = Boolean(formCfg.showMotherName);
+
+            document.getElementById('er-wrap-schoolName')?.classList.toggle('hidden', !showSchool);
+            if (document.getElementById('er-schoolName')) {
+                document.getElementById('er-schoolName').required = showSchool;
+                if (formCfg.defaultSchoolName) {
+                    document.getElementById('er-schoolName').value = formCfg.defaultSchoolName;
+                }
+            }
+            document.getElementById('er-wrap-medium')?.classList.toggle('hidden', !showMedium);
+            const clsWrap = document.getElementById('er-wrap-classStudying');
+            if (clsWrap) clsWrap.className = showMedium ? 'col-span-1' : 'col-span-2';
+            document.getElementById('er-wrap-village')?.classList.toggle('hidden', !showVillage);
+            const dobWrap = document.getElementById('er-wrap-dob');
+            if (dobWrap) {
+                dobWrap.classList.toggle('hidden', !showDob);
+                if (showDob) dobWrap.classList.add('sm:block');
+            }
+            document.getElementById('er-wrap-gender')?.classList.toggle('hidden', !showGender);
+            document.getElementById('er-wrap-motherName')?.classList.toggle('hidden', !showMother);
+
+            // Render Dynamic Custom Fields
+            const cfContainer = document.getElementById('er-custom-fields-container');
+            const customDefs = Array.isArray(formCfg.customFields) ? formCfg.customFields : [];
+            if (cfContainer) {
+                if (customDefs.length === 0) {
+                    cfContainer.classList.add('hidden');
+                    cfContainer.innerHTML = '';
+                } else {
+                    cfContainer.classList.remove('hidden');
+                    cfContainer.innerHTML = customDefs.map((cf) => {
+                        const reqStar = cf.required ? ' *' : '';
+                        const reqAttr = cf.required ? 'required' : '';
+                        if (cf.type === 'SELECT') {
+                            return `
+                                <div>
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">${esc(cf.label)}${reqStar}</label>
+                                    <select data-cf-key="${esc(cf.key)}" ${reqAttr} class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white">
+                                        <option value="">-- Select ${esc(cf.label)} --</option>
+                                        ${(cf.options || []).map((opt) => `<option value="${esc(opt)}">${esc(opt)}</option>`).join('')}
+                                    </select>
+                                </div>`;
+                        }
+                        if (cf.type === 'TEXTAREA') {
+                            return `
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">${esc(cf.label)}${reqStar}</label>
+                                    <textarea rows="2" data-cf-key="${esc(cf.key)}" ${reqAttr} placeholder="${esc(cf.placeholder || '')}" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white"></textarea>
+                                </div>`;
+                        }
+                        return `
+                            <div>
+                                <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">${esc(cf.label)}${reqStar}</label>
+                                <input type="${cf.type === 'NUMBER' ? 'number' : 'text'}" data-cf-key="${esc(cf.key)}" ${reqAttr} placeholder="${esc(cf.placeholder || '')}" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white">
+                            </div>`;
+                    }).join('');
+                }
+            }
+
+            // Payment vs Free Mode
+            const isFree = Boolean(cfg.isFreeEvent) || Number(cfg.registrationFee || 0) <= 0;
+            const fee = isFree ? 0 : Number(cfg.registrationFee || 0);
             const upiId = cfg.effectiveUpiId || 'jyschool@upi';
-            const upiDeepLink = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(cfg.title || 'JY School Talent Test')}&am=${fee}&tn=${encodeURIComponent('Ramanujan Talent Test')}&cu=INR`;
+            const upiDeepLink = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(cfg.title || 'JY School Event')}&am=${fee}&tn=${encodeURIComponent(cfg.slug || 'Registration')}&cu=INR`;
 
             const feeEl = document.getElementById('er-fee-display');
             const inlineFeeEl = document.getElementById('er-inline-fee');
@@ -1690,26 +1970,30 @@ const hydrateExamServiceWidgets = async (data) => {
             const utrWrap = document.getElementById('er-utr-wrap');
             const upiCard = document.getElementById('exam-reg-upi-card');
             const inlinePayBox = document.getElementById('er-inline-pay-box');
+            const freeBanner = document.getElementById('er-free-entry-banner');
 
-            const feeLabel = fee <= 0 ? 'FREE' : fmtINR(fee);
+            const feeLabel = isFree ? 'FREE' : fmtINR(fee);
             if (feeEl) feeEl.textContent = feeLabel;
             if (inlineFeeEl) inlineFeeEl.textContent = feeLabel;
-            if (ssWrap) ssWrap.classList.toggle('hidden', fee <= 0);
-            if (utrWrap) utrWrap.classList.toggle('hidden', fee <= 0);
-            if (upiCard) upiCard.classList.toggle('hidden', fee <= 0);
-            if (inlinePayBox) inlinePayBox.classList.toggle('hidden', fee <= 0);
+            if (freeBanner) freeBanner.classList.toggle('hidden', !isFree);
+            if (ssWrap) ssWrap.classList.toggle('hidden', isFree);
+            if (utrWrap) utrWrap.classList.toggle('hidden', isFree);
+            if (upiCard) upiCard.classList.toggle('hidden', isFree);
+            if (inlinePayBox) inlinePayBox.classList.toggle('hidden', isFree);
 
-            if (upiEl) upiEl.textContent = upiId;
-            if (inlineUpiEl) inlineUpiEl.textContent = upiId;
-            if (copyBtn) copyBtn.setAttribute('onclick', `copyText('${esc(upiId)}', this)`);
-            if (deepLinkBtn) deepLinkBtn.href = upiDeepLink;
-            if (inlineDeepLinkBtn) inlineDeepLinkBtn.href = upiDeepLink;
+            if (!isFree) {
+                if (upiEl) upiEl.textContent = upiId;
+                if (inlineUpiEl) inlineUpiEl.textContent = upiId;
+                if (copyBtn) copyBtn.setAttribute('onclick', `copyText('${esc(upiId)}', this)`);
+                if (deepLinkBtn) deepLinkBtn.href = upiDeepLink;
+                if (inlineDeepLinkBtn) inlineDeepLinkBtn.href = upiDeepLink;
 
-            if (qrWrap) {
-                const qrSrc = cfg.effectiveQrUrl
-                    ? resolveMediaUrl(cfg.effectiveQrUrl)
-                    : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiDeepLink)}`;
-                qrWrap.innerHTML = `<img src="${esc(qrSrc)}" alt="UPI QR" class="w-full h-full object-contain rounded-xl">`;
+                if (qrWrap) {
+                    const qrSrc = cfg.effectiveQrUrl
+                        ? resolveMediaUrl(cfg.effectiveQrUrl)
+                        : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiDeepLink)}`;
+                    qrWrap.innerHTML = `<img src="${esc(qrSrc)}" alt="UPI QR" class="w-full h-full object-contain rounded-xl">`;
+                }
             }
         } catch {}
     }
