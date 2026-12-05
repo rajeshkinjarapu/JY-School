@@ -155,26 +155,20 @@ window.filterGalleryMedia = (cat) => {
     });
 };
 
-// 2. Consistent Institutional Page Banner (Compact Executive Bar)
-const pageBanner = ({ category, title, subtitle, badgeColor = 'bg-indigo-100 text-brandBlue', ctaHtml = '' }) => `
-    <section class="bg-gradient-to-r from-[#EEF2FF] via-white to-[#FFF7ED] border-b border-indigo-100 py-3 sm:py-3.5">
-        <div class="screen-fit flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-            <div class="space-y-0.5 min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold text-slate-500">
-                    <a href="#/home" onclick="navigateTo('/home'); return false;" class="hover:text-brandBlue"><i class="fa-solid fa-house mr-1"></i>Home</a>
-                    <i class="fa-solid fa-chevron-right text-[8px] text-slate-400"></i>
-                    <span class="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider ${badgeColor}">${category}</span>
-                    <i class="fa-solid fa-chevron-right text-[8px] text-slate-400"></i>
-                    <span class="text-brandBlue font-black">${title}</span>
-                </div>
-                <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                    <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">${title}</h1>
-                    <p class="text-xs text-slate-600 leading-snug">${subtitle}</p>
-                </div>
+// 2. Consistent Institutional Page Banner (Razor-Thin Executive Header Bar)
+const pageBanner = ({ category, title, badgeColor = 'bg-indigo-100 text-brandBlue', ctaHtml = '' }) => `
+    <div id="page-razor-bar" class="bg-[#F4F7FC] border-b border-slate-200/80 py-1.5">
+        <div class="screen-fit flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <a href="#/home" onclick="navigateTo('/home'); return false;" class="text-[11px] font-bold text-slate-500 hover:text-brandBlue"><i class="fa-solid fa-house mr-1"></i>Home</a>
+                <i class="fa-solid fa-chevron-right text-[8px] text-slate-400"></i>
+                <span class="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider ${badgeColor}">${category}</span>
+                <i class="fa-solid fa-chevron-right text-[8px] text-slate-400"></i>
+                <h1 class="text-xs sm:text-sm font-black text-[#0F172A] tracking-tight truncate">${title}</h1>
             </div>
-            ${ctaHtml ? `<div class="flex flex-wrap gap-2 shrink-0">${ctaHtml}</div>` : ''}
+            ${ctaHtml ? `<div class="flex flex-wrap items-center gap-1.5 shrink-0">${ctaHtml}</div>` : ''}
         </div>
-    </section>
+    </div>
 `;
 
 const FAQ_ITEMS = [
@@ -213,28 +207,16 @@ const PAGE_TEMPLATES = {
     // ABOUT US SECTION DEDICATED PAGES
     // ─────────────────────────────────────────────────────────────────────
     '/about/vision': () => `
-        <section class="bg-gradient-to-r from-[#EEF2FF] via-white to-[#FFF7ED] border-b border-indigo-100 py-3 sm:py-3.5">
-            <div class="screen-fit flex flex-wrap items-center justify-between gap-3">
-                <div class="space-y-0.5">
-                    <div class="flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
-                        <a href="#/home" onclick="navigateTo('/home'); return false;" class="hover:text-brandBlue"><i class="fa-solid fa-house mr-1"></i>Home</a>
-                        <i class="fa-solid fa-chevron-right text-[8px] text-slate-400"></i>
-                        <span>About Us</span>
-                        <i class="fa-solid fa-chevron-right text-[8px] text-slate-400"></i>
-                        <span class="text-brandBlue font-black">Vision &amp; Mission</span>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Vision, Mission &amp; Core Values</h1>
-                        <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black uppercase">Est. 2010 &bull; Narasannapeta</span>
-                    </div>
-                </div>
-                <div class="flex flex-wrap gap-2 shrink-0">
-                    <a href="#/about/principal" onclick="navigateTo('/about/principal'); return false;" class="px-4 py-1.5 rounded-full bg-white border border-indigo-200 text-brandBlue text-xs font-black hover:bg-indigo-50 transition">Principal's Desk</a>
-                    <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="px-4 py-1.5 rounded-full bg-[#FACC15] hover:bg-[#EAB308] text-[#0F172A] text-xs font-black shadow-xs transition">Apply Now <i class="fa-solid fa-arrow-right ml-1"></i></a>
-                </div>
-            </div>
-        </section>
-        <section class="py-3.5 sm:py-4">
+        ${pageBanner({
+            category: 'About Us',
+            title: 'Vision, Mission & Core Values',
+            badgeColor: 'bg-sky-100 text-sky-800',
+            ctaHtml: `
+                <a href="#/about/principal" onclick="navigateTo('/about/principal'); return false;" class="rounded-full bg-white border border-indigo-200 text-brandBlue font-black hover:bg-indigo-50 transition">Principal's Desk</a>
+                <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="rounded-full bg-[#FACC15] hover:bg-[#EAB308] text-[#0F172A] font-black shadow-xs transition">Apply Now <i class="fa-solid fa-arrow-right ml-1"></i></a>
+            `
+        })}
+        <section class="py-2.5 sm:py-3">
             <div class="screen-fit space-y-3.5">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
                     <div class="bg-gradient-to-br from-[#FFFBEB] via-white to-[#FEF3C7]/40 border border-amber-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2">
@@ -305,11 +287,11 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-amber-100 text-amber-800',
             ctaHtml: `<a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="px-5 py-2.5 rounded-full bg-[#0C2E7A] text-white text-xs font-black hover:bg-blue-900 transition"><i class="fa-solid fa-chalkboard-user mr-1.5"></i>Meet Our Faculty</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-8">
-                <div class="bg-white border border-indigo-100 rounded-3xl p-6 sm:p-8 shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-4">
+                <div class="bg-white border border-indigo-100 rounded-2xl p-4 sm:p-5 shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
                     <div class="lg:col-span-4 text-center space-y-3">
-                        <div class="w-48 h-48 mx-auto rounded-3xl overflow-hidden border-4 border-indigo-50 shadow-md bg-gradient-to-br from-blue-50 to-amber-50">
+                        <div class="w-36 h-36 mx-auto rounded-3xl overflow-hidden border-4 border-indigo-50 shadow-md bg-gradient-to-br from-blue-50 to-amber-50">
                             <img id="page-principal-photo" src="./logo_.png" alt="Principal" class="w-full h-full object-cover">
                         </div>
                         <div>
@@ -346,23 +328,23 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-indigo-100 text-brandBlue',
             ctaHtml: `<a href="#/about/vision" onclick="navigateTo('/about/vision'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-indigo-200 text-brandBlue text-xs font-black hover:bg-indigo-50 transition">Vision &amp; Mission</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
-                <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-3">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
                     <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase">Established 2010 &bull; Narasannapeta</span>
                     <h2 class="text-xl font-black text-slate-900">Rooted in Values, Growing With Innovation</h2>
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                         Sri Venkateswara JY School was founded in 2010 at Narasannapeta with a clear mission: bringing structured English-medium education, strong Mathematics and Science foundations, and personal moral guidance within reach of rural and town families across Srikakulam District. Over the past 16+ years, the school expanded from Primary classes to a complete Nursery–Class X campus with dedicated IIT-JEE, NEET, Navodaya, and Olympiad coaching alongside modern digital School ERP transparency.
                     </p>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     ${[
                         ['2010', 'bg-[#0C2E7A]', 'Campus Foundation', 'Inaugurated at Narasannapeta with core Primary classrooms and child-friendly teaching.'],
                         ['2015', 'bg-emerald-600', 'High School SSC Wing', 'Received Govt. of AP High School recognition and achieved consistent 100% SSC board results.'],
                         ['2020', 'bg-brandOrange', 'IIT-JEE &amp; NEET Wing', 'Launched integrated VI–X competitive foundation, Navodaya (JNVST), and Science/CBT Labs.'],
                         ['2026', 'bg-purple-600', 'Smart Campus &amp; ERP', 'Full digital parent app, live attendance/homework, online fee UPI portal, and smart boards.']
                     ].map(([yr, bg, t, d]) => `
-                        <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-2.5">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2.5">
                             <span class="inline-block px-3 py-1 rounded-xl ${bg} text-white text-xs font-black">${yr}</span>
                             <h3 class="text-base font-black text-slate-900">${t}</h3>
                             <p class="text-xs text-slate-600 leading-relaxed">${d}</p>
@@ -381,29 +363,29 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-purple-100 text-purple-800',
             ctaHtml: `<a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black hover:bg-blue-900 transition">View Teaching Faculty</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <div class="bg-white border border-indigo-200 rounded-3xl p-6 hover-lift space-y-3">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    <div class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                         <div class="w-12 h-12 rounded-2xl bg-[#0C2E7A] text-white flex items-center justify-center"><i class="fa-solid fa-building-shield text-xl"></i></div>
                         <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black uppercase">Executive Board</span>
                         <h3 class="text-base font-black text-slate-900">Chairman &amp; Correspondent</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">Oversees campus infrastructure investment, transparent fee governance, staff welfare, and long-term educational vision.</p>
                     </div>
-                    <div class="bg-white border border-amber-200 rounded-3xl p-6 hover-lift space-y-3">
+                    <div class="bg-white border border-amber-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                         <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center"><i class="fa-solid fa-user-tie text-xl"></i></div>
                         <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-black uppercase">Academic Head</span>
                         <h3 class="text-base font-black text-slate-900">Principal &amp; Vice Principal</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">Leads daily classroom instruction, CCE assessments, teacher training, student discipline, and parent feedback reviews.</p>
                     </div>
-                    <div class="bg-white border border-emerald-200 rounded-3xl p-6 hover-lift space-y-3">
+                    <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                         <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center"><i class="fa-solid fa-atom text-xl"></i></div>
                         <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Foundation Advisory</span>
                         <h3 class="text-base font-black text-slate-900">Foundation &amp; Parent Representatives</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">Coordinates IIT-JEE/NEET/Olympiad test series, transport safety audits, and parent-teacher collaboration.</p>
                     </div>
                 </div>
-                <div class="bg-gradient-to-r from-[#EEF2FF] via-white to-[#FFFBEB] border border-indigo-100 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="bg-gradient-to-r from-[#EEF2FF] via-white to-[#FFFBEB] border border-indigo-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div>
                         <h3 class="text-base font-black text-slate-900">Connect Directly With School Leadership</h3>
                         <p class="text-xs text-slate-600 mt-0.5">Parents are welcome to meet the Principal or Management Desk during office hours (Mon–Sat).</p>
@@ -425,9 +407,9 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-emerald-100 text-emerald-800',
             ctaHtml: `<a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="px-5 py-2.5 rounded-full bg-[#0C2E7A] text-white text-xs font-black hover:bg-blue-900 transition"><i class="fa-solid fa-file-pdf mr-1.5"></i>Download Official Circulars</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
-                <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-4">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex flex-wrap gap-1.5" id="hol-cat-pills">
                             <button type="button" data-cat="ALL" onclick="filterHolidays('ALL')" class="px-3.5 py-1.5 rounded-full text-xs font-black bg-brandBlue text-white cursor-pointer">All</button>
@@ -474,8 +456,8 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-indigo-100 text-brandBlue',
             ctaHtml: `<a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black"><i class="fa-solid fa-file-pdf mr-1.5"></i>Download Syllabus PDFs</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap gap-2" id="syllabus-cat-pills">
                     <button type="button" data-wing="ALL" onclick="filterSyllabus('ALL')" class="px-4 py-1.5 rounded-full text-xs font-black bg-brandBlue text-white cursor-pointer">All Wings</button>
                     <button type="button" data-wing="PREPRIMARY" onclick="filterSyllabus('PREPRIMARY')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Pre-Primary (Nursery–UKG)</button>
@@ -483,14 +465,14 @@ const PAGE_TEMPLATES = {
                     <button type="button" data-wing="MIDDLE" onclick="filterSyllabus('MIDDLE')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Middle Foundation (VI–VIII)</button>
                     <button type="button" data-wing="HIGH" onclick="filterSyllabus('HIGH')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">High School SSC (IX–X)</button>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     ${[
                         ['PREPRIMARY', 'bg-sky-50 text-sky-700', 'Nursery, LKG &amp; UKG', ['Phonics, Pre-Writing &amp; Storytelling', 'Basic Number Concepts &amp; Shapes', 'Rhymes, Drawing, Craft &amp; Motor Play', 'Good Habits, General Awareness &amp; Speaking']],
                         ['PRIMARY', 'bg-amber-50 text-amber-800', 'Primary Wing (Classes I – V)', ['English Grammar, Comprehension &amp; Creative Writing', 'Telugu &amp; Hindi Language Fluency', 'Mathematics + Mental Maths / Abacus Drills', 'EVS / General Science &amp; Computer Basics']],
                         ['MIDDLE', 'bg-emerald-50 text-emerald-700', 'Middle &amp; Foundation (Classes VI – VIII)', ['AP SCERT + NCERT Bridge Curriculum', 'Mathematics, Physics, Chemistry &amp; Biology Modules', 'IIT-JEE, NEET, Navodaya &amp; IMO Olympiad Practice', 'English, Telugu, Hindi, Social Studies &amp; Coding']],
                         ['HIGH', 'bg-purple-50 text-purple-700', 'High School SSC (Classes IX – X)', ['Complete AP SSC Board Syllabus Coverage', 'Physics, Chemistry &amp; Biology Lab Practicals', 'Weekly OMR Objective + CBT Mock Examinations', 'SSC Pre-Final Grand Tests &amp; Revision Workshops']]
                     ].map(([wing, pill, title, pts]) => `
-                        <div class="syllabus-card bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-3" data-wing="${wing}">
+                        <div class="syllabus-card bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3" data-wing="${wing}">
                             <span class="px-3 py-1 rounded-full ${pill} text-[10px] font-black uppercase">${wing}</span>
                             <h3 class="text-lg font-black text-slate-900">${title}</h3>
                             <ul class="space-y-2 text-xs text-slate-600">
@@ -514,8 +496,8 @@ const PAGE_TEMPLATES = {
                 <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;" class="px-5 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-black"><i class="fa-solid fa-ticket mr-1.5"></i>Download Hall Ticket</a>
             `
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     ${[
                         ['FA-1 &amp; FA-2', 'July &amp; September', 'Formative Assessments with project work &amp; unit slip tests.', 'bg-indigo-50 text-brandBlue'],
@@ -523,7 +505,7 @@ const PAGE_TEMPLATES = {
                         ['FA-3 &amp; FA-4', 'December &amp; February', 'Term-2 conceptual checkpoints &amp; pre-board practice.', 'bg-emerald-50 text-emerald-700'],
                         ['SA-2 / SSC Final', 'March &amp; April', 'Annual promotional examinations &amp; Class X Board schedule.', 'bg-rose-50 text-[#C81E1E]']
                     ].map(([title, win, desc, cls]) => `
-                        <div class="bg-white border border-slate-200 rounded-3xl p-5 hover-lift space-y-2">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-4 hover-lift space-y-2">
                             <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${cls}">${win}</span>
                             <h3 class="text-base font-black text-slate-900">${title}</h3>
                             <p class="text-xs text-slate-600 leading-relaxed">${desc}</p>
@@ -559,9 +541,9 @@ const PAGE_TEMPLATES = {
                 <a href="#/facilities/library" onclick="navigateTo('/facilities/library'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-800 text-xs font-black">Library Rules &amp; Collection</a>
             `
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-white border border-indigo-200 rounded-3xl p-6 sm:p-7 space-y-4">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex items-center gap-3">
                         <div class="w-12 h-12 rounded-2xl bg-[#0C2E7A] text-white flex items-center justify-center"><i class="fa-solid fa-flask text-xl"></i></div>
                         <div><span class="text-[10px] font-black uppercase text-brandBlue">Practical STEM &amp; CBT</span><h3 class="text-lg font-black text-slate-900">Science &amp; Computer Laboratories</h3></div>
@@ -572,7 +554,7 @@ const PAGE_TEMPLATES = {
                         <div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-slate-900 block">Biology &amp; CBT Lab</strong><span class="text-slate-500">Microscopes &amp; NTA mock workstations</span></div>
                     </div>
                 </div>
-                <div class="bg-white border border-amber-200 rounded-3xl p-6 sm:p-7 space-y-4">
+                <div class="bg-white border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex items-center gap-3">
                         <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center"><i class="fa-solid fa-book-bookmark text-xl"></i></div>
                         <div><span class="text-[10px] font-black uppercase text-amber-700">Reading &amp; Reference</span><h3 class="text-lg font-black text-slate-900">Central &amp; Digital Library</h3></div>
@@ -594,9 +576,9 @@ const PAGE_TEMPLATES = {
             subtitle: 'Clear minimum age guidelines (as of June 1st) and class-wise academic prerequisites for Nursery to Class X.',
             ctaHtml: `<a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="px-6 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Apply Online Now</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
-                <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs overflow-x-auto">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs overflow-x-auto">
                     <table class="w-full text-xs text-left border-collapse">
                         <thead>
                             <tr class="bg-indigo-50 text-brandBlue uppercase text-[11px] font-black">
@@ -626,8 +608,8 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-emerald-100 text-emerald-800',
             ctaHtml: `<a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="px-6 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Proceed to Application Form</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 ${[
                     ['01', 'Birth Certificate', 'Original Birth Certificate issued by Municipal / Gram Panchayat authority (mandatory for Nursery – Class I).', 'bg-blue-50 text-[#0C2E7A]'],
                     ['02', 'Transfer Certificate (TC)', 'Original countersigned Transfer Certificate &amp; Study / Conduct Certificate (Class II – X transfers).', 'bg-amber-50 text-amber-700'],
@@ -636,7 +618,7 @@ const PAGE_TEMPLATES = {
                     ['05', 'PEN / APAAR / Child ID', 'Permanent Education Number (UDISE+ PEN) &amp; APAAR ID record for smooth portal transfer.', 'bg-purple-50 text-purple-700'],
                     ['06', 'Passport Size Photos', '4 recent color passport-size photographs of the student &amp; 2 parent/guardian pickup photos.', 'bg-rose-50 text-rose-700']
                 ].map(([num, title, desc, cls]) => `
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-2.5">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2.5">
                         <span class="inline-flex px-3 py-1 rounded-xl ${cls} text-xs font-black">Doc ${num}</span>
                         <h3 class="text-base font-black text-slate-900">${title}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">${desc}</p>
@@ -656,8 +638,8 @@ const PAGE_TEMPLATES = {
                 <a href="http://66.116.252.191:19999/login" class="px-5 py-2.5 rounded-full bg-brandBlue hover:bg-blue-900 text-white text-xs font-black shadow-sm transition"><i class="fa-solid fa-right-to-bracket mr-1.5"></i>ERP Student Login</a>
             `
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
                 <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="flex flex-wrap border-b border-slate-200 bg-slate-50 p-2.5 gap-2">
                         <button id="ptab-results" type="button" onclick="switchPortalTab('results')" class="portal-tab-btn flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-black bg-brandBlue text-white cursor-pointer transition">
@@ -675,7 +657,7 @@ const PAGE_TEMPLATES = {
                     </div>
 
                     <div class="p-5 sm:p-8">
-                        <div id="portal-panel-results" class="portal-panel space-y-6">
+                        <div id="portal-panel-results" class="portal-panel space-y-3.5">
                             <form id="results-lookup-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                                 <div>
                                     <label class="block text-[11px] font-black text-slate-500 uppercase mb-1.5">Published Exam</label>
@@ -698,7 +680,7 @@ const PAGE_TEMPLATES = {
                             <div id="results-output"></div>
                         </div>
 
-                        <div id="portal-panel-hallticket" class="portal-panel hidden space-y-6">
+                        <div id="portal-panel-hallticket" class="portal-panel hidden space-y-3.5">
                             <form id="hallticket-lookup-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                                 <div>
                                     <label class="block text-[11px] font-black text-slate-500 uppercase mb-1.5">Exam (Admit Card Open) *</label>
@@ -721,7 +703,7 @@ const PAGE_TEMPLATES = {
                             <div id="hallticket-output"></div>
                         </div>
 
-                        <div id="portal-panel-admission" class="portal-panel hidden space-y-6">
+                        <div id="portal-panel-admission" class="portal-panel hidden space-y-3.5">
                             <form id="admission-lookup-form" class="flex flex-col sm:flex-row gap-3 max-w-xl">
                                 <input id="adm-phone" required type="text" placeholder="Enter Registered Mobile Number (e.g. 9502924437)" class="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-brandOrange">
                                 <button type="submit" class="px-6 py-2.5 rounded-xl bg-brandOrange hover:bg-orange-600 text-white text-xs font-black cursor-pointer">
@@ -731,7 +713,7 @@ const PAGE_TEMPLATES = {
                             <div id="admission-output"></div>
                         </div>
 
-                        <div id="portal-panel-attendance" class="portal-panel hidden space-y-6">
+                        <div id="portal-panel-attendance" class="portal-panel hidden space-y-3.5">
                             <form id="attendance-lookup-form" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                                 <div>
                                     <label class="block text-[11px] font-black text-slate-500 uppercase mb-1.5">Student Roll No *</label>
@@ -778,9 +760,9 @@ const PAGE_TEMPLATES = {
                 <a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-indigo-200 text-brandBlue text-xs font-black hover:bg-indigo-50 transition">Fee Structure</a>
             `
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-8">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     <div class="bg-white border border-indigo-100 rounded-2xl p-6 hover-lift">
                         <span class="w-9 h-9 rounded-xl bg-brandBlue text-white font-black text-sm flex items-center justify-center mb-4">01</span>
                         <h3 class="text-base font-black text-slate-900 mb-2">Online Registration</h3>
@@ -803,8 +785,8 @@ const PAGE_TEMPLATES = {
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 shadow-xs">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
                         <h3 class="text-lg font-black text-slate-900 mb-4"><i class="fa-solid fa-child text-brandBlue mr-2"></i>Class-Wise Age &amp; Eligibility</h3>
                         <div class="overflow-x-auto">
                             <table class="w-full text-xs text-left border-collapse">
@@ -826,7 +808,7 @@ const PAGE_TEMPLATES = {
                         </div>
                     </div>
 
-                    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-4">
+                    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
                         <h3 class="text-lg font-black text-slate-900"><i class="fa-solid fa-folder-open text-brandOrange mr-2"></i>Documents Required</h3>
                         <ul class="space-y-2.5 text-xs text-slate-700">
                             <li class="flex items-start gap-2.5"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i><span>Original Birth Certificate (Nursery – Class I)</span></li>
@@ -852,9 +834,9 @@ const PAGE_TEMPLATES = {
             subtitle: 'Explore SVL Paradise Campus, Narasannapeta — smart classrooms, science & CBT labs, play arenas, and event memories.',
             ctaHtml: `<a href="#/contact" onclick="navigateTo('/contact'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Schedule Campus Visit</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-8">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-xs">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-4">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center bg-white border border-slate-200 rounded-2xl p-4 sm:p-7 shadow-xs">
                     <div class="lg:col-span-6"><img src="./image.png" alt="JY School Campus" class="w-full h-64 sm:h-80 object-cover rounded-2xl shadow-md"></div>
                     <div class="lg:col-span-6 space-y-4">
                         <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">SVL Paradise Campus</span>
@@ -872,7 +854,7 @@ const PAGE_TEMPLATES = {
                 </div>
                 <div>
                     <h3 class="text-xl font-black text-slate-900 mb-5"><i class="fa-solid fa-photo-film text-brandBlue mr-2"></i>Campus Videos &amp; Photo Gallery</h3>
-                    <div id="page-media-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div id="page-media-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                         <div class="bg-white rounded-3xl overflow-hidden border border-slate-200 hover-lift">
                             <img src="./image.png" alt="Main Block" class="w-full h-52 object-cover">
                             <div class="p-4"><span class="text-[10px] font-black uppercase text-brandBlue">Campus Block</span><h4 class="font-black text-slate-900 text-sm mt-1">Main Academic &amp; Administrative Wing</h4></div>
@@ -899,10 +881,10 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-emerald-100 text-emerald-800',
             ctaHtml: `<a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'admission'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-800 text-xs font-black hover:border-brandBlue">Track Application Status</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div class="lg:col-span-8 bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-xs">
-                    <form id="public-admission-form" class="space-y-6">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
+                    <form id="public-admission-form" class="space-y-3.5">
                         <div>
                             <h3 class="text-base font-black text-brandBlue border-b border-slate-100 pb-2 mb-4"><i class="fa-solid fa-user-graduate mr-2"></i>1. Student Particulars</h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -987,7 +969,7 @@ const PAGE_TEMPLATES = {
                 </div>
 
                 <div class="lg:col-span-4 space-y-4">
-                    <div class="bg-gradient-to-br from-indigo-50 to-white border border-indigo-100 rounded-3xl p-6 space-y-3">
+                    <div class="bg-gradient-to-br from-indigo-50 to-white border border-indigo-100 rounded-2xl p-4 sm:p-5 space-y-3">
                         <h3 class="text-base font-black text-slate-900"><i class="fa-solid fa-headset text-brandBlue mr-2"></i>Admissions Desk</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">Questions about Foundation batches, scholarships, or school bus stops?</p>
                         <div class="text-xs font-bold text-slate-800 space-y-1.5 pt-1">
@@ -999,7 +981,7 @@ const PAGE_TEMPLATES = {
                             <i class="fa-brands fa-whatsapp text-base"></i> Chat on WhatsApp
                         </a>
                     </div>
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-3">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
                         <h3 class="text-sm font-black text-slate-900">Track Submitted Form</h3>
                         <p class="text-xs text-slate-500">Check live approval status using your registered mobile number.</p>
                         <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'admission'); return false;"
@@ -1019,10 +1001,10 @@ const PAGE_TEMPLATES = {
             subtitle: 'Transparent term-wise fee framework across Pre-Primary, Primary, Foundation Middle School, and High School SSC.',
             ctaHtml: `<a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md transition"><i class="fa-solid fa-indian-rupee-sign mr-1.5"></i>Pay Fees Online</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-8">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                    <div class="bg-white border border-blue-200 rounded-3xl p-6 hover-lift flex flex-col justify-between">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="bg-white border border-blue-200 rounded-2xl p-4 sm:p-5 hover-lift flex flex-col justify-between">
                         <div>
                             <span class="px-2.5 py-1 rounded-full bg-blue-50 text-brandBlue text-[10px] font-black">PRE-PRIMARY</span>
                             <h3 class="text-lg font-black text-slate-900 mt-3">Nursery, LKG &amp; UKG</h3>
@@ -1031,7 +1013,7 @@ const PAGE_TEMPLATES = {
                         </div>
                         <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="py-2.5 rounded-xl bg-indigo-50 text-brandBlue text-xs font-black text-center hover:bg-brandBlue hover:text-white transition">Apply Pre-Primary</a>
                     </div>
-                    <div class="bg-white border border-orange-200 rounded-3xl p-6 hover-lift flex flex-col justify-between">
+                    <div class="bg-white border border-orange-200 rounded-2xl p-4 sm:p-5 hover-lift flex flex-col justify-between">
                         <div>
                             <span class="px-2.5 py-1 rounded-full bg-orange-50 text-brandOrange text-[10px] font-black">PRIMARY WING</span>
                             <h3 class="text-lg font-black text-slate-900 mt-3">Classes I to V</h3>
@@ -1040,7 +1022,7 @@ const PAGE_TEMPLATES = {
                         </div>
                         <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="py-2.5 rounded-xl bg-orange-50 text-brandOrange text-xs font-black text-center hover:bg-brandOrange hover:text-white transition">Apply Primary</a>
                     </div>
-                    <div class="bg-white border border-emerald-200 rounded-3xl p-6 hover-lift flex flex-col justify-between">
+                    <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 hover-lift flex flex-col justify-between">
                         <div>
                             <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black">MIDDLE FOUNDATION</span>
                             <h3 class="text-lg font-black text-slate-900 mt-3">Classes VI to VIII</h3>
@@ -1049,7 +1031,7 @@ const PAGE_TEMPLATES = {
                         </div>
                         <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-black text-center hover:bg-emerald-600 hover:text-white transition">Check Student Fee</a>
                     </div>
-                    <div class="bg-white border border-purple-200 rounded-3xl p-6 hover-lift flex flex-col justify-between">
+                    <div class="bg-white border border-purple-200 rounded-2xl p-4 sm:p-5 hover-lift flex flex-col justify-between">
                         <div>
                             <span class="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-[10px] font-black">HIGH SCHOOL</span>
                             <h3 class="text-lg font-black text-slate-900 mt-3">Classes IX &amp; X (SSC)</h3>
@@ -1060,8 +1042,8 @@ const PAGE_TEMPLATES = {
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 space-y-3 text-xs">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
                         <h3 class="text-base font-black text-slate-900 mb-2"><i class="fa-solid fa-calendar-check text-brandBlue mr-2"></i>Term Installment Windows</h3>
                         <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                             <div><strong class="text-slate-900 block">Term 1 (Opening / Admission)</strong><span class="text-slate-500">40% Tuition + Books/Kit</span></div>
@@ -1076,7 +1058,7 @@ const PAGE_TEMPLATES = {
                             <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 font-black">Jan 1 – Jan 20</span>
                         </div>
                     </div>
-                    <div class="lg:col-span-5 bg-gradient-to-br from-emerald-50 to-white border border-emerald-200 rounded-3xl p-6 space-y-4">
+                    <div class="lg:col-span-5 bg-gradient-to-br from-emerald-50 to-white border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-4">
                         <h3 class="text-base font-black text-slate-900"><i class="fa-solid fa-shield-check text-emerald-600 mr-2"></i>Direct Online Payment</h3>
                         <ul class="space-y-2 text-xs text-slate-700">
                             <li><i class="fa-solid fa-check text-emerald-600 mr-2"></i>Verify live pending dues via Student Roll No &amp; DOB</li>
@@ -1099,21 +1081,21 @@ const PAGE_TEMPLATES = {
             subtitle: 'Supporting high-potential learners, Olympiad qualifiers, and siblings studying at Sri Venkateswara JY School.',
             badgeColor: 'bg-amber-100 text-amber-800'
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div class="bg-white border border-amber-200 rounded-3xl p-6 hover-lift space-y-3">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <div class="bg-white border border-amber-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-medal text-xl"></i></div>
                     <h3 class="text-lg font-black text-slate-900">JY Talent Search Exam (JYTSE)</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">Top performers in the annual scholarship screening test earn 25% to 100% tuition fee waivers.</p>
                     <span class="inline-block px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[10px] font-black">Up to 100% Waiver</span>
                 </div>
-                <div class="bg-white border border-indigo-200 rounded-3xl p-6 hover-lift space-y-3">
+                <div class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-brandBlue flex items-center justify-center"><i class="fa-solid fa-users text-xl"></i></div>
                     <h3 class="text-lg font-black text-slate-900">Sibling Fee Concession</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">Families enrolling two or more children at JY School receive annual tuition concession for younger siblings.</p>
                     <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black">Family Support</span>
                 </div>
-                <div class="bg-white border border-emerald-200 rounded-3xl p-6 hover-lift space-y-3">
+                <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-trophy text-xl"></i></div>
                     <h3 class="text-lg font-black text-slate-900">Olympiad &amp; Sports Honors</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">District &amp; State rankers in Science/Maths Olympiads, JNVST &amp; Sports receive special merit grants.</p>
@@ -1129,7 +1111,7 @@ const PAGE_TEMPLATES = {
             title: "Frequently Asked Questions (FAQ's)",
             subtitle: 'Search answers about Admissions, IIT-JEE/NEET Foundation, Online Fee Payments, Transport & School ERP.'
         })}
-        <section class="py-4 sm:py-5">
+        <section class="py-2.5 sm:py-3">
             <div class="screen-fit max-w-5xl space-y-5">
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
                     <div id="faq-cat-pills" class="flex flex-wrap gap-1.5">
@@ -1167,7 +1149,7 @@ const PAGE_TEMPLATES = {
             subtitle: 'Filterable public holidays, festival vacations, and term examination schedule for Session 2026–2027.',
             ctaHtml: `<a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Download Circular PDFs</a>`
         })}
-        <section class="py-4 sm:py-5">
+        <section class="py-2.5 sm:py-3">
             <div class="screen-fit space-y-5">
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
                     <div id="hol-cat-pills" class="flex flex-wrap gap-1.5">
@@ -1212,13 +1194,13 @@ const PAGE_TEMPLATES = {
             subtitle: 'State Board / SSC curriculum enriched with IIT-JEE, NEET, Navodaya coaching, CCE assessments, and weekly CBT practice.',
             ctaHtml: `<a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Results &amp; Hall Tickets</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-8">
-                <div id="page-programs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-4">
+                <div id="page-programs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
 
                 <!-- School Profile & Assessment System -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 space-y-3">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
                         <span class="px-3 py-1 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black uppercase">Assessment &amp; Grading</span>
                         <h3 class="text-lg font-black text-slate-900">CCE Framework + Weekly OMR &amp; CBT Mock Tests</h3>
                         <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Formative Assessments (FA-1 to FA-4) and Summative Exams (SA-1, SA-2) combined with weekly objective tests track accuracy, conceptual clarity, and competitive rank growth.</p>
@@ -1228,7 +1210,7 @@ const PAGE_TEMPLATES = {
                             <div class="p-3 rounded-2xl bg-amber-50"><div class="font-black text-amber-700 text-sm">Weekly CBT</div><div class="text-slate-600 text-[11px]">JEE / NEET</div></div>
                         </div>
                     </div>
-                    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 space-y-3">
+                    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
                         <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Public Disclosure</span>
                         <h3 class="text-base font-black text-slate-900">School Profile Snapshot</h3>
                         <div class="grid grid-cols-2 gap-2.5 text-xs">
@@ -1250,14 +1232,14 @@ const PAGE_TEMPLATES = {
 
     '/student-life/sports': () => `
         ${pageBanner({ category: 'Student Life', title: 'Sports & Physical Education', subtitle: 'Building stamina, teamwork, and sportsmanship through daily games, yoga, and annual championships.', badgeColor: 'bg-emerald-100 text-emerald-800' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 md:grid-cols-3 gap-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 ${[
                     ['fa-person-running', 'bg-emerald-600', 'Athletics & Track', 'Morning drills, sprint tracks, relay races, and inter-house athletic championships.'],
                     ['fa-volleyball', 'bg-brandBlue', 'Outdoor Team Sports', 'Volleyball, Kho-Kho, Kabaddi, and Cricket coaching led by trained PT mentors.'],
                     ['fa-chess', 'bg-brandOrange', 'Indoor Games & Yoga', 'Chess, Carroms, Table Tennis &amp; daily Yoga/Pranayama for sharp focus.']
                 ].map(([ic, bg, t, d]) => `
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-3">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                         <div class="w-12 h-12 rounded-2xl ${bg} text-white flex items-center justify-center"><i class="fa-solid ${ic} text-xl"></i></div>
                         <h3 class="text-base font-black text-slate-900">${t}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">${d}</p>
@@ -1269,15 +1251,15 @@ const PAGE_TEMPLATES = {
 
     '/student-life/cultural': () => `
         ${pageBanner({ category: 'Student Life', title: 'Cultural, Arts & Literary Life', subtitle: 'Annual Day galas, Science Expos, Debate clubs, music, dance, and festival celebrations.', badgeColor: 'bg-rose-100 text-rose-800' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 ${[
                     ['fa-masks-theater', 'text-rose-600 bg-rose-50', 'Annual Day & Stage Arts', 'Drama, classical &amp; folk dance, and stage anchoring confidence.'],
                     ['fa-microphone-lines', 'text-brandBlue bg-indigo-50', 'Debate & Elocution', 'English &amp; Telugu public speaking, essay writing &amp; literary quizzes.'],
                     ['fa-flask-vial', 'text-emerald-700 bg-emerald-50', 'Science & STEM Expo', 'Student working science models, robotics demos &amp; innovation fairs.'],
                     ['fa-palette', 'text-amber-700 bg-amber-50', 'Fine Arts & Festivals', 'Drawing, craft, Sankranti, Teachers\' Day, and Children\'s Day celebrations.']
                 ].map(([ic, cls, t, d]) => `
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-3">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                         <div class="w-12 h-12 rounded-2xl ${cls} flex items-center justify-center"><i class="fa-solid ${ic} text-xl"></i></div>
                         <h3 class="text-base font-black text-slate-900">${t}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">${d}</p>
@@ -1289,8 +1271,8 @@ const PAGE_TEMPLATES = {
 
     '/student-life/services': () => `
         ${pageBanner({ category: 'Student Life', title: 'In-School Student Services', subtitle: 'Campus conveniences engineered for student health, security, and instant parent transparency.' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 ${[
                     ['fa-tv', 'text-brandBlue bg-indigo-50', 'Interactive Smart Classrooms', 'Audio-visual digital boards simplifying Maths, Physics &amp; Biology concepts.'],
                     ['fa-droplet', 'text-sky-600 bg-sky-50', 'Purified RO Drinking Water', 'Chilled UV+RO purified water points across all campus floors.'],
@@ -1299,7 +1281,7 @@ const PAGE_TEMPLATES = {
                     ['fa-id-badge', 'text-purple-700 bg-purple-50', 'Digital ID & Gate Pass Security', 'Verified campus pickups with digital gate pass approvals.'],
                     ['fa-utensils', 'text-amber-700 bg-amber-50', 'Clean Supervised Dining Hall', 'Hygienic lunch zones encouraging nutritious home-cooked meals.']
                 ].map(([ic, cls, t, d]) => `
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-3">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                         <div class="w-12 h-12 rounded-2xl ${cls} flex items-center justify-center"><i class="fa-solid ${ic} text-xl"></i></div>
                         <h3 class="text-base font-black text-slate-900">${t}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">${d}</p>
@@ -1311,9 +1293,9 @@ const PAGE_TEMPLATES = {
 
     '/student-life/uniform': () => `
         ${pageBanner({ category: 'Student Life', title: 'School Uniform & Dress Code', subtitle: 'Neat institutional attire promoting equality, pride, and discipline across all wings.' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-white border border-indigo-200 rounded-3xl p-6 space-y-3">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 space-y-3">
                     <span class="px-3 py-1 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black uppercase">Mon, Tue, Thu &amp; Fri</span>
                     <h3 class="text-lg font-black text-slate-900">Regular Academic Uniform</h3>
                     <ul class="space-y-2 text-xs text-slate-700">
@@ -1323,7 +1305,7 @@ const PAGE_TEMPLATES = {
                         <li><strong>Girls (VI – X):</strong> Tunic / Salwar Kurta with waistcoat/dupatta, black shoes &amp; braided hair.</li>
                     </ul>
                 </div>
-                <div class="bg-white border border-emerald-200 rounded-3xl p-6 space-y-3">
+                <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-3">
                     <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Wednesday &amp; Saturday</span>
                     <h3 class="text-lg font-black text-slate-900">House &amp; Sports Uniform + Grooming</h3>
                     <ul class="space-y-2 text-xs text-slate-700">
@@ -1339,8 +1321,8 @@ const PAGE_TEMPLATES = {
 
     '/student-life/co-curricular': () => `
         ${pageBanner({ category: 'Student Life', title: 'Co-Curricular Clubs & Skill Labs', subtitle: 'Robotics, Coding, Abacus, Olympiads, Eco Club, and Spoken English for well-rounded growth.' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 ${[
                     ['fa-robot', 'bg-brandBlue', 'Robotics & Coding Club', 'Hands-on logic building, electronics tinkering &amp; programming fluency.'],
                     ['fa-calculator', 'bg-brandOrange', 'Abacus & Vedic Maths', 'Rapid mental calculation speed boosting Olympiad accuracy.'],
@@ -1349,7 +1331,7 @@ const PAGE_TEMPLATES = {
                     ['fa-comments', 'bg-violet-600', 'Spoken English Studio', 'Pronunciation, vocabulary, reading fluency &amp; stage communication.'],
                     ['fa-hands-holding-child', 'bg-rose-600', 'Value Education & Leadership', 'Civic responsibility, empathy &amp; Student Council prefectship.']
                 ].map(([ic, bg, t, d]) => `
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-3">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                         <div class="w-12 h-12 rounded-2xl ${bg} text-white flex items-center justify-center"><i class="fa-solid ${ic} text-xl"></i></div>
                         <h3 class="text-base font-black text-slate-900">${t}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">${d}</p>
@@ -1361,27 +1343,27 @@ const PAGE_TEMPLATES = {
 
     '/student-life/houses': () => `
         ${pageBanner({ category: 'Student Life', title: 'Student Houses & Leadership', subtitle: 'Four spirited Houses building camaraderie, healthy competition, and student leadership.' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div class="bg-gradient-to-br from-blue-50 to-white border border-blue-200 rounded-3xl p-6 hover-lift space-y-3">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="bg-gradient-to-br from-blue-50 to-white border border-blue-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-blue-700 text-white flex items-center justify-center font-black text-lg">V</div>
                     <h3 class="text-lg font-black text-blue-900">Vivekananda House</h3>
                     <p class="text-[11px] font-black text-blue-700 uppercase">Arise, Awake &amp; Excel</p>
                     <p class="text-xs text-slate-600">Champions fearlessness, moral strength, and focused academic excellence.</p>
                 </div>
-                <div class="bg-gradient-to-br from-amber-50 to-white border border-amber-200 rounded-3xl p-6 hover-lift space-y-3">
+                <div class="bg-gradient-to-br from-amber-50 to-white border border-amber-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-black text-lg">K</div>
                     <h3 class="text-lg font-black text-amber-900">APJ Kalam House</h3>
                     <p class="text-[11px] font-black text-amber-700 uppercase">Dream, Innovate, Achieve</p>
                     <p class="text-xs text-slate-600">Inspires scientific curiosity, STEM creativity, and perseverance.</p>
                 </div>
-                <div class="bg-gradient-to-br from-emerald-50 to-white border border-emerald-200 rounded-3xl p-6 hover-lift space-y-3">
+                <div class="bg-gradient-to-br from-emerald-50 to-white border border-emerald-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-black text-lg">T</div>
                     <h3 class="text-lg font-black text-emerald-900">Tagore House</h3>
                     <p class="text-[11px] font-black text-emerald-700 uppercase">Harmony, Art &amp; Wisdom</p>
                     <p class="text-xs text-slate-600">Celebrates arts, literature, music, and compassionate teamwork.</p>
                 </div>
-                <div class="bg-gradient-to-br from-rose-50 to-white border border-rose-200 rounded-3xl p-6 hover-lift space-y-3">
+                <div class="bg-gradient-to-br from-rose-50 to-white border border-rose-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-black text-lg">R</div>
                     <h3 class="text-lg font-black text-rose-900">CV Raman House</h3>
                     <p class="text-[11px] font-black text-rose-700 uppercase">Discover Through Inquiry</p>
@@ -1398,14 +1380,14 @@ const PAGE_TEMPLATES = {
             subtitle: 'Digitally equipped, airy classrooms bringing Science diagrams, Mathematics concepts & visual learning to life.',
             badgeColor: 'bg-indigo-100 text-brandBlue'
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 md:grid-cols-3 gap-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 ${[
                     ['fa-display', 'bg-[#0C2E7A]', 'Audio-Visual Smart Panels', 'Animated 3D STEM explanations, interactive quizzes, and visual concept demonstrations.'],
                     ['fa-wind', 'bg-emerald-600', 'Spacious &amp; Ventilated Rooms', 'Natural cross-ventilation, ergonomic benches, clean whiteboards, and bright lighting.'],
                     ['fa-chalkboard-user', 'bg-brandOrange', 'Personal Student Attention', 'Optimal section strength so teachers track every student\'s notebook and conceptual progress.']
                 ].map(([ic, bg, t, d]) => `
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-3">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                         <div class="w-12 h-12 rounded-2xl ${bg} text-white flex items-center justify-center"><i class="fa-solid ${ic} text-xl"></i></div>
                         <h3 class="text-base font-black text-slate-900">${t}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">${d}</p>
@@ -1423,16 +1405,16 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-amber-100 text-amber-800',
             ctaHtml: `<a href="#/contact/enquiry" onclick="navigateTo('/contact/enquiry'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Enquire About Study Care</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-white border border-amber-200 rounded-3xl p-6 sm:p-7 space-y-3">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-white border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-3">
                     <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[10px] font-black uppercase">Campus Accommodation Status</span>
                     <h3 class="text-lg font-black text-slate-900">Day-Scholar &amp; Extended Foundation Campus</h3>
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                         Currently, Sri Venkateswara JY School operates as a dedicated <strong>Day Campus</strong> in Narasannapeta — supported by our GPS Bus Fleet covering 15+ surrounding villages so students commute safely from home daily. For senior Foundation &amp; Class X board students, extended supervised study hours are conducted on campus.
                     </p>
                 </div>
-                <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 space-y-3">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
                     <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Daily Student Support</span>
                     <h3 class="text-lg font-black text-slate-900">Supervised Study, Dining &amp; Transport</h3>
                     <ul class="space-y-2 text-xs text-slate-600">
@@ -1453,15 +1435,15 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-rose-100 text-rose-800',
             ctaHtml: `<a href="#/facilities/medical" onclick="navigateTo('/facilities/medical'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-rose-200 text-rose-700 text-xs font-black">View Medical Infirmary</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 ${[
                     ['fa-video', 'bg-[#0C2E7A]', '24/7 HD CCTV Network', 'Continuous monitoring across corridors, entry gates, staircases &amp; grounds.'],
                     ['fa-id-badge', 'bg-emerald-600', 'Digital Gate Pass ERP', 'Parent-verified early pickup permissions logged securely via School ERP.'],
                     ['fa-bus-simple', 'bg-sky-600', 'GPS Buses &amp; Attendants', 'Speed-governed fleet with licensed drivers and trained bus attendants.'],
                     ['fa-kit-medical', 'bg-rose-600', 'First-Aid &amp; UV+RO Water', 'Equipped campus first-aid room, fire safety gear &amp; purified drinking water.']
                 ].map(([ic, bg, t, d]) => `
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-3">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                         <div class="w-12 h-12 rounded-2xl ${bg} text-white flex items-center justify-center"><i class="fa-solid ${ic} text-xl"></i></div>
                         <h3 class="text-base font-black text-slate-900">${t}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">${d}</p>
@@ -1478,8 +1460,8 @@ const PAGE_TEMPLATES = {
             subtitle: 'Browse campus highlights, video tours, Annual Day celebrations, and Sports Day champions.',
             badgeColor: 'bg-indigo-100 text-brandBlue'
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
                 <div class="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap gap-2" id="gallery-cat-pills">
                     <button type="button" data-cat="ALL" onclick="filterGalleryMedia('ALL')" class="px-4 py-1.5 rounded-full text-xs font-black bg-brandBlue text-white cursor-pointer">All Gallery</button>
                     <button type="button" data-cat="PHOTO" onclick="filterGalleryMedia('PHOTO')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Photo Gallery</button>
@@ -1487,7 +1469,7 @@ const PAGE_TEMPLATES = {
                     <button type="button" data-cat="ANNUAL_DAY" onclick="filterGalleryMedia('ANNUAL_DAY')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Annual Day Photos</button>
                     <button type="button" data-cat="SPORTS_DAY" onclick="filterGalleryMedia('SPORTS_DAY')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Sports Day Photos</button>
                 </div>
-                <div id="page-media-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div id="page-media-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     <div class="gallery-media-item bg-white rounded-3xl overflow-hidden border border-slate-200 hover-lift" data-gcat="PHOTO">
                         <img src="./hero-campus.jpg" onerror="this.src='./image.png'" alt="School Campus" class="w-full h-52 object-cover">
                         <div class="p-4"><span class="text-[10px] font-black uppercase text-brandBlue">Photo Gallery</span><h4 class="font-black text-slate-900 text-sm mt-1">SVL Paradise Main Campus Block</h4></div>
@@ -1512,8 +1494,8 @@ const PAGE_TEMPLATES = {
             subtitle: 'Key academic showcases, talent search exams, cultural fests, and Parent-Teacher interaction schedules.',
             ctaHtml: `<a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">View Holiday List</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 ${[
                     ['Admissions 2026–27', 'Admissions Open &amp; Campus Counselling', 'Walk-in campus tours and online admissions open for Nursery to Class X.', 'bg-rose-50 text-[#C81E1E]'],
                     ['JYTSE Scholarship Test', 'JY Talent Search Exam &amp; Baseline Screening', 'Merit screening enabling 25%–100% tuition fee scholarships.', 'bg-amber-50 text-amber-800'],
@@ -1522,7 +1504,7 @@ const PAGE_TEMPLATES = {
                     ['Parent-Teacher Meet', 'Quarterly FA/SA Progress Reviews', 'One-on-one academic &amp; attendance feedback with subject mentors.', 'bg-sky-50 text-sky-700'],
                     ['Annual Day Celebration', 'Cultural Fest &amp; Topper Honours Night', 'Gold medal awards for State toppers, Olympiad qualifiers &amp; 100% attendance.', 'bg-purple-50 text-purple-700']
                 ].map(([tag, title, desc, cls]) => `
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-2.5">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2.5">
                         <span class="px-2.5 py-0.5 rounded-full ${cls} text-[10px] font-black uppercase">${tag}</span>
                         <h3 class="text-base font-black text-slate-900">${title}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">${desc}</p>
@@ -1540,15 +1522,15 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-amber-100 text-amber-800',
             ctaHtml: `<a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Circulars &amp; Notices PDFs</a>`
         })}
-        <section class="py-4 sm:py-5">
+        <section class="py-2.5 sm:py-3">
             <div class="screen-fit">
-                <div id="page-announcements-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-2">
+                <div id="page-announcements-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2">
                         <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0C2E7A] text-[10px] font-black">ADMISSIONS</span>
                         <h3 class="text-base font-black text-slate-900">Admissions Open for 2026–2027 Session</h3>
                         <p class="text-xs text-slate-600">Registrations open for Nursery–Class X &amp; Integrated IIT-JEE/NEET Foundation batches.</p>
                     </div>
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-2">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2">
                         <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black">FEE PORTAL</span>
                         <h3 class="text-base font-black text-slate-900">Online UPI QR Fee Payment Active</h3>
                         <p class="text-xs text-slate-600">Parents can verify student dues and pay fees securely using Student Roll No &amp; DOB.</p>
@@ -1566,9 +1548,9 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-emerald-100 text-emerald-800',
             ctaHtml: `<a href="#/contact" onclick="navigateTo('/contact'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-800 text-xs font-black">Campus Address &amp; Map</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
                     <h3 class="text-lg font-black text-slate-900 mb-4"><i class="fa-solid fa-envelope-open-text text-brandBlue mr-2"></i>Submit Your Enquiry</h3>
                     <form id="contact-enquiry-form" class="space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1610,7 +1592,7 @@ const PAGE_TEMPLATES = {
                     </form>
                     <div id="enq-output" class="mt-4"></div>
                 </div>
-                <div class="lg:col-span-5 bg-white border border-indigo-100 rounded-3xl p-6 space-y-4">
+                <div class="lg:col-span-5 bg-white border border-indigo-100 rounded-2xl p-4 sm:p-5 space-y-4">
                     <h3 class="text-base font-black text-slate-900">Campus Helpline</h3>
                     <div class="space-y-3 text-xs text-slate-700">
                         <p class="flex items-start gap-3"><i class="fa-solid fa-location-dot text-[#C81E1E] mt-1"></i><span>Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist., AP</span></p>
@@ -1627,15 +1609,15 @@ const PAGE_TEMPLATES = {
     // ─────────────────────────────────────────────────────────────────────
     '/facilities/laboratory': () => `
         ${pageBanner({ category: 'Facilities', title: 'Science & CBT Computer Laboratories', subtitle: 'Dedicated Physics, Chemistry, Biology & Computer Mock-Test Labs for experiential STEM learning.' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 md:grid-cols-2 gap-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 ${[
                     ['fa-magnet', 'bg-brandBlue', 'Physics Laboratory', 'Optics benches, electrical circuits, mechanics apparatus, and precision measuring setups.'],
                     ['fa-flask-vial', 'bg-brandOrange', 'Chemistry Laboratory', 'Ventilated titration &amp; salt-analysis stations with standard safety glassware.'],
                     ['fa-microscope', 'bg-emerald-600', 'Biology Laboratory', 'Compound microscopes, anatomical models, specimen slides &amp; NEET foundation aids.'],
                     ['fa-desktop', 'bg-indigo-600', 'Digital Computer & CBT Lab', 'Networked workstations for coding literacy and NTA-style online competitive mock tests.']
                 ].map(([ic, bg, t, d]) => `
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift flex items-start gap-4">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 hover-lift flex items-start gap-4">
                         <div class="p-3.5 rounded-2xl ${bg} text-white flex items-center justify-center shrink-0"><i class="fa-solid ${ic} text-xl"></i></div>
                         <div><h3 class="text-base font-black text-slate-900 mb-1.5">${t}</h3><p class="text-xs text-slate-600 leading-relaxed">${d}</p></div>
                     </div>
@@ -1646,9 +1628,9 @@ const PAGE_TEMPLATES = {
 
     '/facilities/library': () => `
         ${pageBanner({ category: 'Facilities', title: 'Central & Digital Reference Library', subtitle: 'Over 5,000 books, IIT-JEE/NEET modules, Olympiad workbooks, storybooks, and reading hall.' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-4">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                     <h3 class="text-lg font-black text-slate-900">Knowledge Resources for Every Class</h3>
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Cultivating independent reading from Primary to Class X with curriculum references, NCERT guides, JEE/NEET foundation material, and dailies.</p>
                     <div class="grid grid-cols-3 gap-3 pt-2">
@@ -1657,7 +1639,7 @@ const PAGE_TEMPLATES = {
                         <div class="p-4 rounded-2xl bg-emerald-50 text-center"><div class="text-xl font-black text-emerald-700">Weekly</div><div class="text-[10px] font-bold text-slate-600">Library Periods</div></div>
                     </div>
                 </div>
-                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 space-y-3">
+                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
                     <h3 class="text-base font-black text-slate-900">Library Guidelines</h3>
                     <ul class="space-y-2.5 text-xs text-slate-600">
                         <li><i class="fa-solid fa-check text-emerald-600 mr-2"></i>Scheduled weekly library reading &amp; borrowing slots.</li>
@@ -1671,19 +1653,19 @@ const PAGE_TEMPLATES = {
 
     '/facilities/medical': () => `
         ${pageBanner({ category: 'Facilities', title: 'Medical Care & Student Wellness', subtitle: 'On-campus first-aid bay, annual health checkups, and immediate parent alert system.' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div class="bg-white border border-rose-200 rounded-3xl p-6 hover-lift space-y-3">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <div class="bg-white border border-rose-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-kit-medical text-xl"></i></div>
                     <h3 class="text-base font-black text-slate-900">Campus First-Aid Room</h3>
                     <p class="text-xs text-slate-600">Equipped infirmary with resting beds, digital thermometer, oximeter, and first-aid care.</p>
                 </div>
-                <div class="bg-white border border-emerald-200 rounded-3xl p-6 hover-lift space-y-3">
+                <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-stethoscope text-xl"></i></div>
                     <h3 class="text-base font-black text-slate-900">Annual Health &amp; Eye Screening</h3>
                     <p class="text-xs text-slate-600">Regular dental, vision, and general wellness camps conducted on campus.</p>
                 </div>
-                <div class="bg-white border border-indigo-200 rounded-3xl p-6 hover-lift space-y-3">
+                <div class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-brandBlue flex items-center justify-center"><i class="fa-solid fa-phone-volume text-xl"></i></div>
                     <h3 class="text-base font-black text-slate-900">Emergency Rapid Alert</h3>
                     <p class="text-xs text-slate-600">Instant parent notification &amp; nearby hospital tie-up in Narasannapeta.</p>
@@ -1694,27 +1676,27 @@ const PAGE_TEMPLATES = {
 
     '/facilities/transport': () => `
         ${pageBanner({ category: 'Facilities', title: 'GPS Transport & Bus Routes', subtitle: 'Safe, punctual GPS-monitored school buses across Narasannapeta & surrounding mandals.' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <div class="bg-white border border-sky-200 rounded-3xl p-6 hover-lift space-y-2">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    <div class="bg-white border border-sky-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2">
                         <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center"><i class="fa-solid fa-location-crosshairs text-lg"></i></div>
                         <h3 class="text-base font-black text-slate-900">Live GPS Fleet</h3>
                         <p class="text-xs text-slate-600">GPS-tracked buses with speed governors, first-aid kits &amp; fire safety gear.</p>
                     </div>
-                    <div class="bg-white border border-indigo-200 rounded-3xl p-6 hover-lift space-y-2">
+                    <div class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2">
                         <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-brandBlue flex items-center justify-center"><i class="fa-solid fa-user-shield text-lg"></i></div>
                         <h3 class="text-base font-black text-slate-900">Verified Crew</h3>
                         <p class="text-xs text-slate-600">Experienced licensed drivers and trained bus attendants on every trip.</p>
                     </div>
-                    <div class="bg-white border border-emerald-200 rounded-3xl p-6 hover-lift space-y-2">
+                    <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-2">
                         <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-id-card text-lg"></i></div>
                         <h3 class="text-base font-black text-slate-900">Digital Boarding Pass</h3>
                         <p class="text-xs text-slate-600">Stop-mapped student transport passes &amp; transparent fee tracking.</p>
                     </div>
                 </div>
 
-                <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-4">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <h3 class="text-base font-black text-slate-900"><i class="fa-solid fa-route text-brandOrange mr-2"></i>Search Covered Bus Routes &amp; Villages</h3>
                         <input id="bus-route-search" type="text" oninput="filterBusRoutes()" placeholder="Search your village or mandal..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue sm:w-64">
@@ -1731,16 +1713,16 @@ const PAGE_TEMPLATES = {
 
     '/facilities/awards': () => `
         ${pageBanner({ category: 'Facilities & Pride', title: 'Scholarships, Awards & Toppers Hall', subtitle: 'Celebrating State toppers, Olympiad champions, and all-round student achievers.', badgeColor: 'bg-amber-100 text-amber-800' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-8">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-4">
                 <div>
                     <h3 class="text-lg font-black text-slate-900 mb-4"><i class="fa-solid fa-crown text-amber-500 mr-2"></i>Academic Toppers Hall of Fame</h3>
-                    <div id="page-toppers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+                    <div id="page-toppers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <div class="bg-white border border-amber-200 rounded-3xl p-6 space-y-2"><h4 class="font-black text-slate-900 text-sm">Academic Gold Medals</h4><p class="text-xs text-slate-600">Honoring class toppers across Primary &amp; High School every Annual Day.</p></div>
-                    <div class="bg-white border border-emerald-200 rounded-3xl p-6 space-y-2"><h4 class="font-black text-slate-900 text-sm">100% Attendance Honors</h4><p class="text-xs text-slate-600">Certificates &amp; trophies recognizing consistency and punctuality.</p></div>
-                    <div class="bg-white border border-indigo-200 rounded-3xl p-6 space-y-2"><h4 class="font-black text-slate-900 text-sm">Best All-Rounder Trophy</h4><p class="text-xs text-slate-600">Celebrating excellence across academics, sports &amp; leadership.</p></div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    <div class="bg-white border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-2"><h4 class="font-black text-slate-900 text-sm">Academic Gold Medals</h4><p class="text-xs text-slate-600">Honoring class toppers across Primary &amp; High School every Annual Day.</p></div>
+                    <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-2"><h4 class="font-black text-slate-900 text-sm">100% Attendance Honors</h4><p class="text-xs text-slate-600">Certificates &amp; trophies recognizing consistency and punctuality.</p></div>
+                    <div class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 space-y-2"><h4 class="font-black text-slate-900 text-sm">Best All-Rounder Trophy</h4><p class="text-xs text-slate-600">Celebrating excellence across academics, sports &amp; leadership.</p></div>
                 </div>
             </div>
         </section>
@@ -1748,26 +1730,26 @@ const PAGE_TEMPLATES = {
 
     '/facilities/counselling': () => `
         ${pageBanner({ category: 'Facilities', title: 'Student & Parent Counselling Session', subtitle: 'Career stream selection, exam stress management, and personalized parent-teacher mentorship.' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                 <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-2">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2">
                         <div class="w-10 h-10 rounded-xl bg-indigo-50 text-brandBlue flex items-center justify-center"><i class="fa-solid fa-compass"></i></div>
                         <h3 class="text-sm font-black text-slate-900">Academic &amp; Career Guidance</h3>
                         <p class="text-xs text-slate-600">Guiding Classes VIII–X students on IIT-JEE, NEET &amp; competitive career tracks.</p>
                     </div>
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-2">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2">
                         <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-heart"></i></div>
                         <h3 class="text-sm font-black text-slate-900">Exam Confidence &amp; Study Habits</h3>
                         <p class="text-xs text-slate-600">One-on-one mentoring on time management &amp; stress-free test writing.</p>
                     </div>
-                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-2 sm:col-span-2">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2 sm:col-span-2">
                         <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-handshake"></i></div>
                         <h3 class="text-sm font-black text-slate-900">Parent-Teacher Progress Reviews</h3>
                         <p class="text-xs text-slate-600">Combining FA/SA analytics, attendance &amp; daily study targets with parents.</p>
                     </div>
                 </div>
-                <div class="lg:col-span-5 bg-white border border-indigo-200 rounded-3xl p-6 shadow-xs space-y-4">
+                <div class="lg:col-span-5 bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
                     <h3 class="text-base font-black text-slate-900">Book Counselling via WhatsApp</h3>
                     <form id="counselling-form" class="space-y-3">
                         <input id="cns-name" required type="text" placeholder="Parent / Student Name *" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none">
@@ -1887,8 +1869,8 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-emerald-100 text-emerald-800',
             ctaHtml: `<a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;" class="px-5 py-2.5 rounded-full bg-brandOrange text-white text-xs font-black">Download Hall Ticket</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
                     <div class="flex flex-wrap gap-1.5" id="dl-filter-pills">
                         <button type="button" onclick="filterDownloads('ALL')" class="dl-pill px-3.5 py-1.5 rounded-full text-xs font-black bg-brandBlue text-white">All</button>
@@ -1905,9 +1887,9 @@ const PAGE_TEMPLATES = {
 
     '/contact': () => `
         ${pageBanner({ category: 'Campus Support', title: 'Contact Us & Visit Campus', subtitle: 'Connect with our Admissions, Principal, or Finance Desk in Narasannapeta.' })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 space-y-5">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-5">
                     <h3 class="text-lg font-black text-slate-900">Campus Contact Details</h3>
                     <div class="space-y-3.5 text-xs sm:text-sm text-slate-700">
                         <p class="flex items-start gap-3"><i class="fa-solid fa-location-dot text-brandOrange mt-1 shrink-0"></i><span id="contact-address-val">Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist., AP</span></p>
@@ -1928,7 +1910,7 @@ const PAGE_TEMPLATES = {
                     </div>
                 </div>
                 <div class="lg:col-span-7">
-                    <div id="map-container" class="rounded-3xl overflow-hidden border border-slate-200 shadow-xs h-80 sm:h-[430px] bg-[#EEF2FF] flex flex-col items-center justify-center text-center p-6 text-xs font-bold text-slate-600 gap-2">
+                    <div id="map-container" class="rounded-3xl overflow-hidden border border-slate-200 shadow-xs h-64 sm:h-[340px] bg-[#EEF2FF] flex flex-col items-center justify-center text-center p-6 text-xs font-bold text-slate-600 gap-2">
                         <i class="fa-solid fa-map-location-dot text-4xl text-brandBlue"></i>
                         <span class="text-sm font-black text-slate-900">SVL Paradise Campus, Narasannapeta</span>
                         <span>Opposite Hero Showroom, Srikakulam District, Andhra Pradesh</span>
@@ -1946,9 +1928,9 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-amber-100 text-amber-800',
             ctaHtml: `<a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black"><i class="fa-solid fa-ticket mr-1.5"></i>Download Hall Ticket</a>`
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit space-y-6">
-                <div id="exam-reg-meta" class="bg-white border border-indigo-200 rounded-3xl p-6 shadow-xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit space-y-3.5">
+                <div id="exam-reg-meta" class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
                     <div class="space-y-1.5">
                         <span id="exam-reg-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
                             <i class="fa-solid fa-circle-check"></i> Checking Registration Status...
@@ -1972,8 +1954,8 @@ const PAGE_TEMPLATES = {
                     </div>
                 </div>
 
-                <div id="exam-reg-open-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <div class="lg:col-span-8 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs">
+                <div id="exam-reg-open-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <div class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
                         <h3 class="text-base font-black text-brandBlue border-b border-slate-100 pb-3 mb-5"><i class="fa-solid fa-file-pen mr-2"></i>Candidate Exam Registration Form</h3>
                         <form id="exam-reg-form" class="space-y-4">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2026,7 +2008,7 @@ const PAGE_TEMPLATES = {
                         <div id="exam-reg-result" class="mt-5"></div>
                     </div>
                     <div class="lg:col-span-4 space-y-4">
-                        <div id="exam-reg-upi-card" class="bg-white border border-emerald-200 rounded-3xl p-6 space-y-3 text-center">
+                        <div id="exam-reg-upi-card" class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-3 text-center">
                             <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Exam Fee Payment</span>
                             <div id="er-fee-display" class="text-2xl font-black text-emerald-700">&#8377;50</div>
                             <div id="er-qr-wrap" class="mx-auto w-44 h-44 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-center p-2">
@@ -2034,7 +2016,7 @@ const PAGE_TEMPLATES = {
                             </div>
                             <p class="text-xs font-bold text-slate-700">UPI ID: <span id="er-upi-id" class="text-brandBlue font-black">jyschool@upi</span></p>
                         </div>
-                        <div class="bg-white border border-slate-200 rounded-3xl p-5 space-y-2 text-xs">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
                             <h4 class="font-black text-slate-900"><i class="fa-solid fa-circle-info text-brandBlue mr-1.5"></i>Need Help?</h4>
                             <p class="text-slate-600">For Hall Ticket or Exam Registration queries, message our Campus Helpdesk.</p>
                             <a href="https://wa.me/919502924437?text=Hello%20JY%20School!%20I%20need%20help%20with%20Exam%20Registration." target="_blank" rel="noopener" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-black flex items-center justify-center gap-2">
@@ -2053,8 +2035,8 @@ const PAGE_TEMPLATES = {
             title: 'Privacy Policy & Parent Data Protection',
             subtitle: 'How Sri Venkateswara JY School protects student academic records, admission data, and online payments.'
         })}
-        <section class="py-4 sm:py-5">
-            <div class="screen-fit max-w-4xl bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <section class="py-2.5 sm:py-3">
+            <div class="screen-fit max-w-4xl bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
                 <h3 class="text-base font-black text-slate-900">1. Student &amp; Parent Information Security</h3>
                 <p>All student particulars, Date of Birth verification records, examination results, attendance logs, and admission forms are used strictly for school academic administration and official parent communication.</p>
                 <h3 class="text-base font-black text-slate-900">2. Self-Service Portal Access</h3>
@@ -2073,7 +2055,7 @@ const PAGE_TEMPLATES = {
             badgeColor: 'bg-emerald-100 text-emerald-800',
             ctaHtml: `<a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;" class="px-4 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-black hover:border-brandBlue">Fee Structure Overview</a>`
         })}
-        <section class="py-4 sm:py-5">
+        <section class="py-2.5 sm:py-3">
             <div class="screen-fit space-y-4">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                     <!-- Main Verification Card -->
