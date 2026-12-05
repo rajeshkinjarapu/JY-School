@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   Calendar,
@@ -23,7 +23,6 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-  Upload,
   Users,
   X,
   XCircle,
@@ -31,6 +30,8 @@ import {
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { CreateEventModal } from './CreateEventModal';
+import { EventStudioSettingsTab } from './EventStudioSettingsTab';
 import {
   downloadHallTicketsPDF,
   type SchoolBrandingInfo,
@@ -38,9 +39,7 @@ import {
   type TalentTestRegistrationData,
 } from './talentTestPdf';
 
-const CLASS_OPTIONS = [
-  'Class 1',
-  'Class 2',
+const DEFAULT_CLASS_OPTIONS = [
   'Class 3',
   'Class 4',
   'Class 5',
@@ -68,6 +67,13 @@ type AdminTab = 'REGISTRATIONS' | 'MARKS' | 'SETTINGS';
 export const RamanujanTalentTestPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('REGISTRATIONS');
+
+  // Multi-Event State
+  const [events, setEvents] = useState<TalentTestConfigData[]>([]);
+  const [selectedEventId, setSelectedEventId] = useState<string>('1');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+
+  // Selected Event Data
   const [registrations, setRegistrations] = useState<TalentTestRegistrationData[]>([]);
   const [config, setConfig] = useState<TalentTestConfigData>({});
   const [school, setSchool] = useState<SchoolBrandingInfo>({});
@@ -97,6 +103,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
     utrNumber: '',
     seatOrRoom: '',
   });
+  const [walkInCustomFields, setWalkInCustomFields] = useState<Record<string, string>>({});
   const [savingWalkIn, setSavingWalkIn] = useState(false);
 
   // Marks & Ranks Draft
@@ -104,18 +111,33 @@ export const RamanujanTalentTestPage: React.FC = () => {
   const [maxMarksInput, setMaxMarksInput] = useState<string>('100');
   const [savingMarks, setSavingMarks] = useState(false);
 
-  // Settings form state
+  // Settings Studio State
   const [settingsForm, setSettingsForm] = useState<TalentTestConfigData>({});
   const [savingConfig, setSavingConfig] = useState(false);
   const [uploadingAsset, setUploadingAsset] = useState<string | null>(null);
-  const qrInputRef = useRef<HTMLInputElement>(null);
-  const posterInputRef = useRef<HTMLInputElement>(null);
+
+  const classOptions = useMemo(() => {
+    const cfgList = config.classOptions && config.classOptions.length > 0
+      ? config.classOptions
+      : DEFAULT_CLASS_OPTIONS;
+    const set = new Set<string>(cfgList);
+    registrations.forEach((r) => {
+      if (r.classStudying) set.add(r.classStudying);
+    });
+    return Array.from(set);
+  }, [config.classOptions, registrations]);
 
   const publicUrl = useMemo(() => {
+    if (config.fullPublicUrl) return config.fullPublicUrl;
     const rawBase = (config.publicWebsiteUrl || 'https://jyschool.vercel.app').trim();
     const withProtocol = /^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`;
-    return `${withProtocol.replace(/\/+$/, '')}/#/srinivasa-ramanujan-talent-test`;
-  }, [config.publicWebsiteUrl]);
+    const cleanBase = withProtocol.replace(/\/+$/, '');
+    const slug = config.slug || 'srinivasa-ramanujan-talent-test';
+    return slug === 'srinivasa-ramanujan-talent-test'
+      ? `${cleanBase}/#/srinivasa-ramanujan-talent-test`
+      : `${cleanBase}/#/events/${slug}`;
+  }, [config.fullPublicUrl, config.publicWebsiteUrl, config.slug]);
+
   const qrShareImageUrl = useMemo(
     () =>
       `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(
@@ -124,16 +146,46 @@ export const RamanujanTalentTestPage: React.FC = () => {
     [publicUrl]
   );
 
-  const fetchAll = async () => {
+  const loadEventsList = async (preferredId?: string) => {
+    try {
+      const res: any = await api.get('/api/talent-test/events');
+      const list: TalentTestConfigData[] = res.data?.events || [];
+      setEvents(list);
+      if (res.data?.school) setSchool(res.data.school);
+      const targetId =
+        preferredId && list.some((e) => e.id === preferredId)
+          ? preferredId
+          : list.some((e) => e.id === selectedEventId)
+            ? selectedEventId
+            : list[0]?.id || '1';
+      return targetId;
+    } catch {
+      return preferredId || selectedEventId || '1';
+    }
+  };
+
+  const fetchEventData = async (eventIdToLoad: string) => {
     try {
       setLoading(true);
-      const res: any = await api.get('/api/talent-test/registrations');
+      const res: any = await api.get(
+        `/api/talent-test/events/${encodeURIComponent(eventIdToLoad)}/registrations`
+      );
       const payload = res.data || {};
       const list: TalentTestRegistrationData[] = payload.registrations || [];
       setRegistrations(list);
-      if (payload.config) {
-        setConfig(payload.config);
-        setSettingsForm(payload.config);
+      const loadedCfg = payload.event || payload.config;
+      if (loadedCfg) {
+        setConfig(loadedCfg);
+        setSettingsForm(loadedCfg);
+        const firstClass = loadedCfg.classOptions?.[0] || 'Class 6';
+        setWalkInForm((prev) => ({
+          ...prev,
+          classStudying: loadedCfg.classOptions?.includes(prev.classStudying)
+            ? prev.classStudying
+            : firstClass,
+          schoolName:
+            prev.schoolName || loadedCfg.formConfig?.defaultSchoolName || '',
+        }));
       }
       if (payload.school) setSchool(payload.school);
 
@@ -145,16 +197,33 @@ export const RamanujanTalentTestPage: React.FC = () => {
             : '';
       });
       setMarksDraft(initialDraft);
-    } catch (err) {
-      toast.error('Failed to load Talent Test registrations');
+      setClassFilter('ALL');
+      setPaymentStatusFilter('ALL');
+      setSearchTerm('');
+    } catch {
+      toast.error('Failed to load event registrations');
     } finally {
       setLoading(false);
     }
   };
 
+  const refreshAll = async (overrideEventId?: string) => {
+    const resolvedId = await loadEventsList(overrideEventId);
+    if (resolvedId !== selectedEventId) {
+      setSelectedEventId(resolvedId);
+    }
+    await fetchEventData(resolvedId);
+  };
+
   useEffect(() => {
-    fetchAll();
+    refreshAll('1');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleSelectEvent = async (eventId: string) => {
+    setSelectedEventId(eventId);
+    await fetchEventData(eventId);
+  };
 
   const filteredRegistrations = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
@@ -200,8 +269,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
   const handlePublishToWebsite = async () => {
     setPublishingLink(true);
     try {
-      await api.post('/api/talent-test/publish-website-link', { publicUrl });
-      toast.success('Published link to School Website Menu & Ticker!');
+      await api.post(`/api/talent-test/events/${selectedEventId}/publish-website-link`, {
+        publicUrl,
+      });
+      toast.success(`Published "${config.title}" to Website Menu & Ticker!`);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to publish to Website CMS');
     } finally {
@@ -237,6 +308,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
       if (previewScreenshot?.id === reg.id) {
         setPreviewScreenshot((prev) => (prev ? { ...prev, paymentStatus: newStatus } : null));
       }
+      loadEventsList(selectedEventId);
     } catch {
       toast.error('Failed to update verification status');
     }
@@ -248,6 +320,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
       await api.delete(`/api/talent-test/registrations/${reg.id}`);
       toast.success('Registration deleted');
       setRegistrations((prev) => prev.filter((item) => item.id !== reg.id));
+      loadEventsList(selectedEventId);
     } catch {
       toast.error('Failed to delete registration');
     }
@@ -279,24 +352,35 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
     setSavingWalkIn(true);
     try {
-      const res: any = await api.post('/api/talent-test/registrations', walkInForm);
+      const res: any = await api.post(
+        `/api/talent-test/events/${selectedEventId}/registrations`,
+        {
+          ...walkInForm,
+          paymentMethod: config.isFreeEvent ? 'FREE' : walkInForm.paymentMethod,
+          customFields: walkInCustomFields,
+        }
+      );
       const created = res.data;
       if (created) {
         setRegistrations((prev) => [created, ...prev]);
-        toast.success(`Registered! Hall Ticket No: ${created.hallTicketNo}`);
+        toast.success(
+          `Registered! ${config.passTitle || 'Hall Ticket'} No: ${created.hallTicketNo}`
+        );
         setShowWalkInModal(false);
         setWalkInForm({
           studentName: '',
           fatherName: '',
           phone: '',
-          schoolName: '',
-          classStudying: 'Class 6',
+          schoolName: config.formConfig?.defaultSchoolName || '',
+          classStudying: config.classOptions?.[0] || 'Class 6',
           medium: 'English',
           village: '',
-          paymentMethod: 'CASH',
+          paymentMethod: config.isFreeEvent ? 'FREE' : 'CASH',
           utrNumber: '',
           seatOrRoom: '',
         });
+        setWalkInCustomFields({});
+        loadEventsList(selectedEventId);
       }
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to register walk-in student');
@@ -318,7 +402,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
         };
       });
 
-      const res: any = await api.post('/api/talent-test/registrations/bulk-marks', {
+      const res: any = await api.post(`/api/talent-test/events/${selectedEventId}/bulk-marks`, {
         entries,
         maxMarks: Number(maxMarksInput) || 100,
       });
@@ -326,7 +410,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
       if (Array.isArray(res.data)) {
         setRegistrations(res.data);
       } else {
-        await fetchAll();
+        await fetchEventData(selectedEventId);
       }
       toast.success('Marks saved and Class Ranks updated!', { id: toastId });
     } catch {
@@ -336,7 +420,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
     }
   };
 
-  const handleConfigAssetUpload = async (file: File, field: 'qrCodeUrl' | 'posterUrl') => {
+  const handleConfigAssetUpload = async (
+    file: File,
+    field: 'qrCodeUrl' | 'posterUrl' | 'heroImageUrl'
+  ) => {
     setUploadingAsset(field);
     const toastId = toast.loading('Uploading image...');
     try {
@@ -348,7 +435,9 @@ export const RamanujanTalentTestPage: React.FC = () => {
       const url = res.data?.url || res.data?.data?.url;
       if (!url) throw new Error('No URL returned');
       setSettingsForm((prev) => ({ ...prev, [field]: url }));
-      toast.success('Image uploaded! Click Save Settings to apply.', { id: toastId });
+      toast.success('Image uploaded! Click Save Event Studio Configuration to apply.', {
+        id: toastId,
+      });
     } catch {
       toast.error('Failed to upload image', { id: toastId });
     } finally {
@@ -360,15 +449,46 @@ export const RamanujanTalentTestPage: React.FC = () => {
     e.preventDefault();
     setSavingConfig(true);
     try {
-      const res: any = await api.put('/api/talent-test/config', settingsForm);
+      const res: any = await api.put(`/api/talent-test/events/${selectedEventId}`, settingsForm);
       if (res.data) {
-        setConfig((prev) => ({ ...prev, ...res.data }));
+        setConfig(res.data);
+        setSettingsForm(res.data);
       }
-      toast.success('Talent Test settings updated!');
-    } catch {
-      toast.error('Failed to save settings');
+      await loadEventsList(selectedEventId);
+      toast.success('Event configuration saved & synced to Website!');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to save settings');
     } finally {
       setSavingConfig(false);
+    }
+  };
+
+  const handleDeleteCurrentEvent = async () => {
+    if (selectedEventId === '1') return;
+    if (
+      !confirm(
+        `Delete event "${config.title}"? If it has registrations, deleting requires confirmation.`
+      )
+    ) {
+      return;
+    }
+    try {
+      const force = registrations.length > 0 ? '?force=true' : '';
+      if (registrations.length > 0) {
+        if (
+          !confirm(
+            `WARNING: "${config.title}" has ${registrations.length} student registrations. Permanently delete everything?`
+          )
+        ) {
+          return;
+        }
+      }
+      await api.delete(`/api/talent-test/events/${selectedEventId}${force}`);
+      toast.success('Event deleted');
+      await refreshAll('1');
+      setActiveTab('REGISTRATIONS');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to delete event');
     }
   };
 
@@ -379,28 +499,31 @@ export const RamanujanTalentTestPage: React.FC = () => {
     }
     try {
       const XLSX = await import('xlsx');
+      const customDefs = config.formConfig?.customFields || [];
+
       const headers = includeMarks
         ? [
             'Rank',
-            'Hall Ticket No',
+            `${config.passTitle || 'Hall Ticket'} No`,
             'Student Name',
             'Father Name',
             'Mobile',
-            'Class',
+            'Class / Category',
             'School Name',
             'Marks Obtained',
             'Max Marks',
           ]
         : [
             'S.No',
-            'Hall Ticket No',
+            `${config.passTitle || 'Hall Ticket'} No`,
             'Student Name',
             'Father Name',
             'Mobile',
-            'Class',
+            'Class / Category',
             'Medium',
             'School Name',
             'Village',
+            ...customDefs.map((d) => d.label),
             'Fee (Rs)',
             'Payment Mode',
             'UTR No',
@@ -432,6 +555,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
               r.medium || 'English',
               r.schoolName,
               r.village || '-',
+              ...customDefs.map((d) => r.customFields?.[d.key] ?? '-'),
               r.feeAmount ?? 0,
               r.paymentMethod || 'UPI',
               r.utrNumber || '-',
@@ -444,9 +568,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, includeMarks ? 'Merit List' : 'Registrations');
+      const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
       XLSX.writeFile(
         wb,
-        includeMarks ? 'Ramanujan_Talent_Test_Merit_List.xlsx' : 'Ramanujan_Talent_Test_Registrations.xlsx'
+        includeMarks ? `${fileSlug}_Merit_List.xlsx` : `${fileSlug}_Registrations.xlsx`
       );
       toast.success('Excel exported!');
     } catch {
@@ -476,12 +601,12 @@ export const RamanujanTalentTestPage: React.FC = () => {
     doc.text(school.schoolName || 'SRI VENKATESWARA JY SCHOOL', 105, 14, { align: 'center' });
     doc.setFontSize(11);
     doc.setTextColor(30, 41, 59);
-    doc.text(`${config.title || 'SRINIVASA RAMANUJAN TALENT TEST'} — MERIT RANK LIST`, 105, 21, {
+    doc.text(`${config.title || 'EVENT'} — MERIT RANK LIST`, 105, 21, {
       align: 'center',
     });
 
     autoTable(doc, {
-      head: [['Rank', 'Hall Ticket', 'Student Name', 'Class', 'School Name', 'Marks']],
+      head: [['Rank', config.passTitle || 'Pass No', 'Candidate Name', 'Class', 'School Name', 'Marks']],
       body: ranked.map((r) => [
         r.rank ? `#${r.rank}` : '-',
         r.hallTicketNo,
@@ -496,34 +621,32 @@ export const RamanujanTalentTestPage: React.FC = () => {
       headStyles: { fillColor: [79, 70, 229], textColor: [255, 255, 255], fontStyle: 'bold' },
     });
 
-    doc.save('Ramanujan_Talent_Test_Merit_List.pdf');
+    const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
+    doc.save(`${fileSlug}_Merit_List.pdf`);
     toast.success('Merit List PDF downloaded!');
   };
+
+  const passLabel = config.passTitle || 'Hall Ticket';
+  const customFieldDefs = config.formConfig?.customFields || [];
 
   return (
     <div className="flex-1 overflow-auto bg-[#F4F7FC]" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <PageHeader
-        title="Srinivasa Ramanujan Talent Test"
+        title="Events & Talent Test Studio"
         icon={<Award className="w-5 h-5" />}
         action={
           <div className="flex items-center gap-2">
-            <span
-              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black border ${
-                config.isRegistrationOpen !== false
-                  ? 'bg-emerald-500/20 text-emerald-100 border-emerald-300/40'
-                  : 'bg-amber-500/20 text-amber-100 border-amber-300/40'
-              }`}
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  config.isRegistrationOpen !== false ? 'bg-emerald-300 animate-pulse' : 'bg-amber-300'
-                }`}
-              />
-              {config.isRegistrationOpen !== false ? 'Portal Open' : 'Portal Closed'}
-            </span>
             <button
               type="button"
-              onClick={fetchAll}
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-black shadow-sm transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              New Test / Event
+            </button>
+            <button
+              type="button"
+              onClick={() => refreshAll(selectedEventId)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition-all cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -534,12 +657,68 @@ export const RamanujanTalentTestPage: React.FC = () => {
       />
 
       <div className="max-w-[1600px] mx-auto p-4 md:p-5 space-y-4">
+        {/* ── Multi-Event Switcher Bar ── */}
+        {events.length > 0 && (
+          <div className="bg-white rounded-2xl border border-indigo-100 p-2.5 shadow-2xs flex items-center gap-2 overflow-x-auto">
+            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400 px-2 shrink-0">
+              Active Events ({events.length})
+            </span>
+            {events.map((ev) => {
+              const isSelected = ev.id === selectedEventId;
+              const isOpen = ev.isRegistrationOpen !== false;
+              return (
+                <button
+                  key={ev.id}
+                  type="button"
+                  onClick={() => handleSelectEvent(ev.id || '1')}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer border ${
+                    isSelected
+                      ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white border-transparent shadow-sm'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50/70 hover:border-indigo-200'
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      isOpen
+                        ? isSelected
+                          ? 'bg-emerald-300'
+                          : 'bg-emerald-500'
+                        : isSelected
+                          ? 'bg-amber-300'
+                          : 'bg-amber-500'
+                    }`}
+                  />
+                  <span>{ev.title}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${
+                      isSelected ? 'bg-white/20 text-white' : 'bg-white text-indigo-700 border border-indigo-100'
+                    }`}
+                  >
+                    {ev.registrationCount ?? 0}
+                  </span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-dashed border-indigo-300 text-xs font-black whitespace-nowrap cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Create Event
+            </button>
+          </div>
+        )}
+
         {/* ── Executive Command & Public Share Card ── */}
         <div className="relative overflow-hidden bg-white rounded-[20px] border border-indigo-200/80 shadow-[0_10px_30px_-10px_rgba(79,70,229,0.12)]">
           <div className="h-1.5 w-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#10B981]" />
           <div className="p-4 md:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-            <div className="space-y-2.5 min-w-0">
+            <div className="space-y-2 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base sm:text-lg font-black text-slate-900 mr-1">
+                  {config.title || 'Talent Test & Event'}
+                </h2>
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
                     config.isRegistrationOpen !== false
@@ -567,11 +746,16 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[10.5px] font-black">
-                  Fee: {Number(config.registrationFee ?? 50) > 0 ? `₹${config.registrationFee ?? 50}` : 'FREE'}
+                  Fee: {config.isFreeEvent || Number(config.registrationFee ?? 0) <= 0 ? 'FREE' : `₹${config.registrationFee}`}
                 </span>
+                {Number(config.maxRegistrations ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10.5px] font-black">
+                    Seats: {stats.total} / {config.maxRegistrations}
+                  </span>
+                )}
               </div>
 
-              {/* Clean Integrated URL Pill Strip */}
+              {/* Integrated Public URL Strip */}
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-xl bg-[#F6F8FF] border border-indigo-200/80 max-w-full">
                   <Globe className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
@@ -599,7 +783,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Action Pills */}
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
@@ -620,7 +803,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
               </button>
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(
-                  `*${config.title || 'Srinivasa Ramanujan Talent Test'}*\nApply Online & Download Hall Ticket:\n${publicUrl}`
+                  `*${config.title || 'School Event'}*\nRegister Online & Download ${passLabel}:\n${publicUrl}`
                 )}`}
                 target="_blank"
                 rel="noreferrer"
@@ -677,10 +860,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
           <div className="bg-white rounded-[18px] p-4 border border-emerald-200/80 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center justify-between gap-3">
             <div>
               <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
-                Verified &amp; Fees
+                {config.isFreeEvent ? 'Confirmed Entries' : 'Verified & Fees'}
               </span>
               <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tabular-nums leading-none">
-                ₹{stats.totalFeesCollected.toLocaleString('en-IN')}
+                {config.isFreeEvent ? stats.verified : `₹${stats.totalFeesCollected.toLocaleString('en-IN')}`}
               </h3>
               <p className="text-[11px] font-semibold text-emerald-700 mt-1.5 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -718,9 +901,9 @@ export const RamanujanTalentTestPage: React.FC = () => {
           <div className="inline-flex flex-wrap rounded-2xl bg-white p-1.5 border border-indigo-100 shadow-xs gap-1">
             {(
               [
-                { id: 'REGISTRATIONS', label: 'Registrations & Hall Tickets', count: stats.total, icon: Users },
+                { id: 'REGISTRATIONS', label: `Registrations & ${passLabel}s`, count: stats.total, icon: Users },
                 { id: 'MARKS', label: 'Marks & Merit Ranks', count: stats.marksEntered, icon: Award },
-                { id: 'SETTINGS', label: 'Test Settings & UPI QR', icon: Settings },
+                { id: 'SETTINGS', label: 'Customize Form, Link & Studio', icon: Settings },
               ] as const
             ).map((t) => {
               const Icon = t.icon;
@@ -760,19 +943,19 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] hover:opacity-95 text-white text-xs font-black shadow-sm transition-all active:scale-95 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                Add Walk-in Student
+                Add Walk-in Candidate
               </button>
               <button
                 type="button"
                 onClick={() => {
                   if (!filteredRegistrations.length) return toast.error('No records to print');
                   downloadHallTicketsPDF(filteredRegistrations, config, school);
-                  toast.success('Bulk Hall Tickets PDF generated!');
+                  toast.success(`Bulk ${passLabel}s PDF generated!`);
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold shadow-2xs transition-all cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5" />
-                Bulk Hall Tickets PDF
+                Bulk {passLabel}s PDF
               </button>
               <button
                 type="button"
@@ -789,7 +972,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
         {/* ── TAB 1: REGISTRATIONS LIST ── */}
         {activeTab === 'REGISTRATIONS' && (
           <div className="bg-white rounded-[20px] border border-indigo-100/90 shadow-[0_12px_32px_-8px_rgba(79,70,229,0.09)] overflow-hidden">
-            {/* Search, Quick Filter Pills & Class Selector */}
             <div className="p-3.5 sm:p-4 border-b border-indigo-100/80 bg-[#FAF9FF] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
                 <div className="relative flex-1 min-w-[220px] max-w-md">
@@ -798,7 +980,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Search Hall Ticket No, student, father, phone, or school..."
+                    placeholder={`Search ${passLabel} No, candidate, father, phone, or school...`}
                     className="w-full pl-9 pr-3 py-2 bg-white border border-indigo-100 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-indigo-400 shadow-2xs"
                   />
                 </div>
@@ -808,8 +990,8 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   onChange={(e) => setClassFilter(e.target.value)}
                   className="px-3 py-2 bg-white border border-indigo-100 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-none focus:border-indigo-400 shadow-2xs"
                 >
-                  <option value="ALL">All Classes</option>
-                  {CLASS_OPTIONS.map((c) => (
+                  <option value="ALL">All Classes / Groups</option>
+                  {classOptions.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -857,7 +1039,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
             {loading ? (
               <div className="p-14 text-center space-y-2">
                 <RefreshCw className="w-7 h-7 text-indigo-500 animate-spin mx-auto" />
-                <p className="text-xs font-bold text-slate-500">Loading Talent Test registrations...</p>
+                <p className="text-xs font-bold text-slate-500">Loading registrations...</p>
               </div>
             ) : filteredRegistrations.length === 0 ? (
               <div className="p-14 text-center space-y-2.5">
@@ -866,7 +1048,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 </div>
                 <h3 className="text-base font-black text-slate-800">No Matching Registrations</h3>
                 <p className="text-xs font-medium text-slate-500 max-w-md mx-auto">
-                  Share the public link above on WhatsApp or Website — every student who registers appears here immediately, or click Add Walk-in Student.
+                  Share the custom link above on WhatsApp or Website — every student who registers appears here immediately, or click Add Walk-in Candidate.
                 </p>
               </div>
             ) : (
@@ -875,9 +1057,9 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   <thead>
                     <tr className="bg-gradient-to-r from-[#5B21B6] via-[#4F46E5] to-[#4338CA] text-white font-black uppercase tracking-wider text-[10.5px]">
                       <th className="px-3.5 py-3 text-center w-12 border-r border-white/15">#</th>
-                      <th className="px-4 py-3 border-r border-white/15">Hall Ticket / Source</th>
-                      <th className="px-4 py-3 border-r border-white/15">Student &amp; Parent</th>
-                      <th className="px-4 py-3 border-r border-white/15">Class &amp; School</th>
+                      <th className="px-4 py-3 border-r border-white/15">{passLabel} / Source</th>
+                      <th className="px-4 py-3 border-r border-white/15">Candidate &amp; Parent</th>
+                      <th className="px-4 py-3 border-r border-white/15">Category &amp; Details</th>
                       <th className="px-4 py-3 border-r border-white/15">Payment &amp; Proof</th>
                       <th className="px-4 py-3 border-r border-white/15">Room / Seat</th>
                       <th className="px-4 py-3 text-right">Actions</th>
@@ -949,9 +1131,11 @@ export const RamanujanTalentTestPage: React.FC = () => {
                             <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 font-extrabold border border-indigo-200/80 text-[11px]">
                               {reg.classStudying}
                             </span>
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[10px]">
-                              {reg.medium || 'English'}
-                            </span>
+                            {reg.medium && (
+                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[10px]">
+                                {reg.medium}
+                              </span>
+                            )}
                           </div>
                           <div className="font-bold text-slate-800 mt-1 text-[11.5px]">{reg.schoolName}</div>
                           {reg.village && (
@@ -960,12 +1144,29 @@ export const RamanujanTalentTestPage: React.FC = () => {
                               {reg.village}
                             </div>
                           )}
+                          {reg.customFields && Object.keys(reg.customFields).length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {Object.entries(reg.customFields).map(([k, v]) => {
+                                if (v === null || v === undefined || String(v).trim() === '') return null;
+                                const label =
+                                  customFieldDefs.find((d) => d.key === k)?.label || k;
+                                return (
+                                  <span
+                                    key={k}
+                                    className="px-1.5 py-0.5 rounded bg-violet-50 text-violet-800 border border-violet-200/70 text-[10px] font-bold"
+                                  >
+                                    {label}: {String(v)}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
                         </td>
 
                         <td className="px-4 py-3 border-r border-[#EAE7F6] space-y-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-black text-slate-900 text-xs">
-                              ₹{reg.feeAmount ?? 0}
+                              {Number(reg.feeAmount ?? 0) <= 0 ? 'FREE' : `₹${reg.feeAmount}`}
                             </span>
                             <span className="text-[10.5px] font-bold text-slate-500">({reg.paymentMethod})</span>
                             <span
@@ -1042,7 +1243,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                               type="button"
                               onClick={() => downloadHallTicketsPDF([reg], config, school)}
                               className="p-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200 transition-all cursor-pointer"
-                              title="Download Hall Ticket PDF"
+                              title={`Download ${passLabel} PDF`}
                             >
                               <Download className="w-3.5 h-3.5" />
                             </button>
@@ -1053,15 +1254,15 @@ export const RamanujanTalentTestPage: React.FC = () => {
                                   : reg.phone.replace(/\D/g, '')
                               }?text=${encodeURIComponent(
                                 `Dear Parent, *${reg.studentName}* is registered for *${
-                                  config.title || 'Srinivasa Ramanujan Talent Test'
-                                }*.\nHall Ticket No: *${reg.hallTicketNo}*\nExam Date: ${
+                                  config.title || 'School Event'
+                                }*.\n${passLabel} No: *${reg.hallTicketNo}*\nDate: ${
                                   config.examDate || '-'
-                                }\nDownload Hall Ticket: ${publicUrl}`
+                                }\nDownload ${passLabel}: ${publicUrl}`
                               )}`}
                               target="_blank"
                               rel="noreferrer"
                               className="p-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 transition-all"
-                              title="Send Hall Ticket on WhatsApp"
+                              title="Send Confirmation on WhatsApp"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
                             </a>
@@ -1084,25 +1285,25 @@ export const RamanujanTalentTestPage: React.FC = () => {
           </div>
         )}
 
-        {/* ── TAB 2: MARKS & MERIT RANK LIST ── */}
+        {/* ── TAB 2: MARKS ENTRY & MERIT RANKS ── */}
         {activeTab === 'MARKS' && (
           <div className="bg-white rounded-[20px] border border-indigo-100/90 shadow-[0_12px_32px_-8px_rgba(79,70,229,0.09)] overflow-hidden">
-            <div className="p-3.5 sm:p-4 border-b border-indigo-100/80 bg-[#FAF9FF] flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 border-b border-indigo-100 bg-[#FAF9FF] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <select
                   value={classFilter}
                   onChange={(e) => setClassFilter(e.target.value)}
-                  className="px-3 py-2 bg-white border border-indigo-100 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-none focus:border-indigo-400"
+                  className="px-3 py-2 bg-white border border-indigo-100 rounded-xl text-xs font-bold text-slate-700 outline-none shadow-2xs"
                 >
-                  <option value="ALL">All Classes</option>
-                  {CLASS_OPTIONS.map((c) => (
+                  <option value="ALL">All Classes / Groups</option>
+                  {classOptions.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
                   ))}
                 </select>
-                <div className="flex items-center gap-2 bg-white border border-indigo-100 rounded-xl px-3 py-1.5">
-                  <span className="text-xs font-bold text-slate-500">Max Marks:</span>
+                <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-indigo-100 shadow-2xs">
+                  <span className="text-[11px] font-black text-slate-500">Max Marks:</span>
                   <input
                     type="number"
                     value={maxMarksInput}
@@ -1115,8 +1316,17 @@ export const RamanujanTalentTestPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={handleSaveMarksAndRanks}
+                  disabled={savingMarks}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  {savingMarks ? 'Saving...' : 'Save Marks & Compute Ranks'}
+                </button>
+                <button
+                  type="button"
                   onClick={exportMeritListPDF}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs font-extrabold cursor-pointer transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold shadow-2xs cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   Merit List PDF
@@ -1124,19 +1334,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => exportExcel(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-extrabold cursor-pointer transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold shadow-2xs cursor-pointer"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
                   Merit Excel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveMarksAndRanks}
-                  disabled={savingMarks}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] hover:opacity-95 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60 transition"
-                >
-                  <Award className="w-3.5 h-3.5" />
-                  {savingMarks ? 'Calculating...' : 'Save Marks & Compute Ranks'}
                 </button>
               </div>
             </div>
@@ -1144,11 +1345,11 @@ export const RamanujanTalentTestPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-gradient-to-r from-[#5B21B6] via-[#4F46E5] to-[#4338CA] text-white font-black uppercase tracking-wider text-[10.5px]">
-                    <th className="px-4 py-3 text-center w-24 border-r border-white/15">Class Rank</th>
-                    <th className="px-4 py-3 border-r border-white/15">Hall Ticket No</th>
-                    <th className="px-4 py-3 border-r border-white/15">Student &amp; School</th>
-                    <th className="px-4 py-3 border-r border-white/15">Class</th>
+                  <tr className="bg-gradient-to-r from-[#5B21B6] via-[#4F46E5] to-[#4338CA] text-white font-black uppercase text-[10.5px]">
+                    <th className="px-4 py-3 text-center w-20 border-r border-white/15">Rank</th>
+                    <th className="px-4 py-3 border-r border-white/15">{passLabel}</th>
+                    <th className="px-4 py-3 border-r border-white/15">Candidate &amp; School</th>
+                    <th className="px-4 py-3 border-r border-white/15">Class / Group</th>
                     <th className="px-4 py-3 w-44">Marks Obtained</th>
                   </tr>
                 </thead>
@@ -1156,7 +1357,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   {filteredRegistrations.map((reg, idx) => (
                     <tr
                       key={reg.id}
-                      className={`even:bg-[#FAF9FF] hover:bg-indigo-50/35 transition-colors bg-white ${
+                      className={`even:bg-[#FAF9FF] hover:bg-indigo-50/40 bg-white ${
                         idx === filteredRegistrations.length - 1 ? '' : 'border-b border-[#EAE7F6]'
                       }`}
                     >
@@ -1209,279 +1410,38 @@ export const RamanujanTalentTestPage: React.FC = () => {
           </div>
         )}
 
-        {/* ── TAB 3: TEST SETTINGS & UPI QR / POSTER ── */}
+        {/* ── TAB 3: EVENT STUDIO, FORM BUILDER & THEME SETTINGS ── */}
         {activeTab === 'SETTINGS' && (
-          <form
-            onSubmit={handleSaveSettings}
-            className="bg-white rounded-[20px] border border-indigo-100/90 shadow-[0_12px_32px_-8px_rgba(79,70,229,0.09)] p-5 md:p-6 space-y-5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
-              <div>
-                <h3 className="text-base font-black text-slate-900">
-                  Exam Configuration, Payment QR &amp; Website Poster
-                </h3>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">
-                  Changes here immediately update both the Website Registration Page and Hall Tickets.
-                </p>
-              </div>
-              <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settingsForm.isRegistrationOpen !== false}
-                  onChange={(e) =>
-                    setSettingsForm((prev) => ({ ...prev, isRegistrationOpen: e.target.checked }))
-                  }
-                  className="w-4 h-4 accent-emerald-600"
-                />
-                <span className="text-xs font-black text-emerald-900">Website Registrations Open</span>
-              </label>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Exam Title</label>
-                <input
-                  type="text"
-                  value={settingsForm.title || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, title: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Subtitle / Tagline</label>
-                <input
-                  type="text"
-                  value={settingsForm.subtitle || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, subtitle: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Academic Year</label>
-                <input
-                  type="text"
-                  value={settingsForm.academicYear || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, academicYear: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Exam Date</label>
-                <input
-                  type="text"
-                  value={settingsForm.examDate || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, examDate: e.target.value }))}
-                  placeholder="e.g. 22 Dec 2026"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Exam Time</label>
-                <input
-                  type="text"
-                  value={settingsForm.examTime || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, examTime: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Reporting Time</label>
-                <input
-                  type="text"
-                  value={settingsForm.reportingTime || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, reportingTime: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Registration Fee (₹)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={settingsForm.registrationFee ?? 50}
-                  onChange={(e) =>
-                    setSettingsForm((p) => ({
-                      ...p,
-                      registrationFee: parseInt(e.target.value, 10) || 0,
-                    }))
-                  }
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-black text-emerald-700 outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">UPI ID (for Payments)</label>
-                <input
-                  type="text"
-                  value={settingsForm.upiId || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, upiId: e.target.value }))}
-                  placeholder="Leave blank to use School Default UPI"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Hall Ticket Prefix</label>
-                <input
-                  type="text"
-                  value={settingsForm.hallTicketPrefix || 'SRMT-2026-'}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, hallTicketPrefix: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold font-mono outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Eligible Classes</label>
-                <input
-                  type="text"
-                  value={settingsForm.eligibleClasses || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, eligibleClasses: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Helpdesk Phone</label>
-                <input
-                  type="text"
-                  value={settingsForm.contactPhone || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, contactPhone: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">Exam Venue</label>
-                <input
-                  type="text"
-                  value={settingsForm.venue || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, venue: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div className="md:col-span-2 lg:col-span-3">
-                <label className="block text-[11px] font-black text-indigo-700 uppercase mb-1">
-                  Public Website Domain URL (for Shareable Link)
-                </label>
-                <input
-                  type="url"
-                  value={settingsForm.publicWebsiteUrl || 'https://jyschool.vercel.app'}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, publicWebsiteUrl: e.target.value }))}
-                  placeholder="https://jyschool.vercel.app"
-                  className="w-full px-3.5 py-2.5 bg-indigo-50/40 border border-indigo-200 rounded-xl text-sm font-bold text-indigo-900 outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">
-                  Prizes / Scholarship Banner
-                </label>
-                <textarea
-                  rows={2}
-                  value={settingsForm.prizesInfo || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, prizesInfo: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">
-                  Hall Ticket Instructions
-                </label>
-                <textarea
-                  rows={2}
-                  value={settingsForm.instructions || ''}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, instructions: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-            </div>
-
-            {/* Custom UPI QR & Poster Upload */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-2xl bg-[#FAF9FF] border border-indigo-100 flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="text-xs font-black text-slate-800 uppercase">Custom UPI QR Image (Optional)</h4>
-                  <p className="text-[11px] text-slate-500">Leave blank to auto-generate dynamic UPI QR from UPI ID.</p>
-                </div>
-                <input
-                  type="file"
-                  ref={qrInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleConfigAssetUpload(f, 'qrCodeUrl');
-                  }}
-                />
-                <div className="flex items-center gap-2 shrink-0">
-                  {settingsForm.qrCodeUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setSettingsForm((p) => ({ ...p, qrCodeUrl: '' }))}
-                      className="text-xs font-bold text-rose-600 cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => qrInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    {uploadingAsset === 'qrCodeUrl' ? 'Uploading...' : 'Upload QR'}
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#FAF9FF] border border-indigo-100 flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="text-xs font-black text-slate-800 uppercase">Exam Poster Banner (Optional)</h4>
-                  <p className="text-[11px] text-slate-500">Displayed at top of Public Website registration page.</p>
-                </div>
-                <input
-                  type="file"
-                  ref={posterInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleConfigAssetUpload(f, 'posterUrl');
-                  }}
-                />
-                <div className="flex items-center gap-2 shrink-0">
-                  {settingsForm.posterUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setSettingsForm((p) => ({ ...p, posterUrl: '' }))}
-                      className="text-xs font-bold text-rose-600 cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => posterInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    {uploadingAsset === 'posterUrl' ? 'Uploading...' : 'Upload Poster'}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-1">
-              <button
-                type="submit"
-                disabled={savingConfig}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] hover:opacity-95 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60"
-              >
-                {savingConfig ? 'Saving Settings...' : 'Save Talent Test Settings'}
-              </button>
-            </div>
-          </form>
+          <EventStudioSettingsTab
+            settingsForm={settingsForm}
+            setSettingsForm={setSettingsForm}
+            savingConfig={savingConfig}
+            uploadingAsset={uploadingAsset}
+            onUploadAsset={handleConfigAssetUpload}
+            onSaveSettings={handleSaveSettings}
+            onDeleteEvent={handleDeleteCurrentEvent}
+            resolveFileUrl={resolveFileUrl}
+          />
         )}
       </div>
 
-      {/* ── MODAL 1: PAYMENT SCREENSHOT REVIEW ── */}
+      {/* ── MODAL 1: CREATE NEW EVENT / TEST ── */}
+      {showCreateModal && (
+        <CreateEventModal
+          existingEvents={events}
+          defaultWebsiteUrl={config.publicWebsiteUrl || 'https://jyschool.vercel.app'}
+          onClose={() => setShowCreateModal(false)}
+          onCreated={async (created) => {
+            setShowCreateModal(false);
+            if (created.id) {
+              await refreshAll(created.id);
+              setActiveTab('SETTINGS');
+            }
+          }}
+        />
+      )}
+
+      {/* ── MODAL 2: PAYMENT SCREENSHOT REVIEW ── */}
       {previewScreenshot && (
         <div className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-indigo-100 shadow-2xl max-w-lg w-full overflow-hidden">
@@ -1532,7 +1492,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── MODAL 2: REGISTRATION QR CODE ── */}
+      {/* ── MODAL 3: REGISTRATION QR CODE ── */}
       {showQrModal && (
         <div className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-indigo-100 shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
@@ -1547,7 +1507,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
               </button>
             </div>
             <p className="text-xs font-medium text-slate-500">
-              Print this QR code on pamphlets &amp; banners for direct student registration.
+              Print this QR code on pamphlets &amp; banners for <strong>{config.title}</strong>.
             </p>
             <div className="p-4 bg-indigo-50/50 rounded-2xl border border-indigo-200 inline-block">
               <img src={qrShareImageUrl} alt="Registration QR" className="w-56 h-56 rounded-xl bg-white p-2" />
@@ -1564,11 +1524,11 @@ export const RamanujanTalentTestPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── MODAL 3: WALK-IN STUDENT ENTRY ── */}
+      {/* ── MODAL 4: WALK-IN CANDIDATE ENTRY ── */}
       {showWalkInModal && (
         <div className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-indigo-100 shadow-2xl max-w-lg w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-indigo-100 flex items-center justify-between bg-[#FAF9FF]">
+          <div className="bg-white rounded-3xl border border-indigo-100 shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-indigo-100 flex items-center justify-between bg-[#FAF9FF] shrink-0">
               <h3 className="text-base font-black text-slate-900">Add Walk-in / Office Registration</h3>
               <button
                 type="button"
@@ -1578,7 +1538,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleCreateWalkIn} className="p-6 space-y-4">
+            <form onSubmit={handleCreateWalkIn} className="p-6 space-y-4 overflow-y-auto flex-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Student Name *</label>
@@ -1621,13 +1581,13 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Class</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Class / Category</label>
                   <select
                     value={walkInForm.classStudying}
                     onChange={(e) => setWalkInForm((p) => ({ ...p, classStudying: e.target.value }))}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
                   >
-                    {CLASS_OPTIONS.map((c) => (
+                    {classOptions.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
@@ -1643,18 +1603,20 @@ export const RamanujanTalentTestPage: React.FC = () => {
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold uppercase outline-none focus:border-indigo-500"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Payment Mode</label>
-                  <select
-                    value={walkInForm.paymentMethod}
-                    onChange={(e) => setWalkInForm((p) => ({ ...p, paymentMethod: e.target.value }))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
-                  >
-                    <option value="CASH">Cash (Paid at Office)</option>
-                    <option value="UPI">UPI</option>
-                    <option value="FREE">Free / Exempt</option>
-                  </select>
-                </div>
+                {!config.isFreeEvent && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Payment Mode</label>
+                    <select
+                      value={walkInForm.paymentMethod}
+                      onChange={(e) => setWalkInForm((p) => ({ ...p, paymentMethod: e.target.value }))}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
+                    >
+                      <option value="CASH">Cash (Paid at Office)</option>
+                      <option value="UPI">UPI</option>
+                      <option value="FREE">Free / Exempt</option>
+                    </select>
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Room / Seat (Optional)</label>
                   <input
@@ -1664,6 +1626,42 @@ export const RamanujanTalentTestPage: React.FC = () => {
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
                   />
                 </div>
+
+                {customFieldDefs.map((cf) => (
+                  <div key={cf.key} className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      {cf.label} {cf.required ? '*' : ''}
+                    </label>
+                    {cf.type === 'SELECT' ? (
+                      <select
+                        required={cf.required}
+                        value={walkInCustomFields[cf.key] || ''}
+                        onChange={(e) =>
+                          setWalkInCustomFields((p) => ({ ...p, [cf.key]: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
+                      >
+                        <option value="">Select {cf.label}</option>
+                        {(cf.options || []).map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type={cf.type === 'NUMBER' ? 'number' : 'text'}
+                        required={cf.required}
+                        placeholder={cf.placeholder || ''}
+                        value={walkInCustomFields[cf.key] || ''}
+                        onChange={(e) =>
+                          setWalkInCustomFields((p) => ({ ...p, [cf.key]: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-indigo-500"
+                      />
+                    )}
+                  </div>
+                ))}
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -1678,7 +1676,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   disabled={savingWalkIn}
                   className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-black cursor-pointer disabled:opacity-60"
                 >
-                  {savingWalkIn ? 'Registering...' : 'Register & Generate Hall Ticket'}
+                  {savingWalkIn ? 'Registering...' : `Register & Generate ${passLabel}`}
                 </button>
               </div>
             </form>
