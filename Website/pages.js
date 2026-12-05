@@ -155,21 +155,8 @@ window.filterGalleryMedia = (cat) => {
     });
 };
 
-// 2. Consistent Institutional Page Banner (Razor-Thin Executive Header Bar)
-const pageBanner = ({ category, title, badgeColor = 'bg-indigo-100 text-brandBlue', ctaHtml = '' }) => `
-    <div id="page-razor-bar" class="bg-[#F4F7FC] border-b border-slate-200/80 py-1.5">
-        <div class="screen-fit flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2 min-w-0">
-                <a href="#/home" onclick="navigateTo('/home'); return false;" class="text-[11px] font-bold text-slate-500 hover:text-brandBlue"><i class="fa-solid fa-house mr-1"></i>Home</a>
-                <i class="fa-solid fa-chevron-right text-[8px] text-slate-400"></i>
-                <span class="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider ${badgeColor}">${category}</span>
-                <i class="fa-solid fa-chevron-right text-[8px] text-slate-400"></i>
-                <h1 class="text-xs sm:text-sm font-black text-[#0F172A] tracking-tight truncate">${title}</h1>
-            </div>
-            ${ctaHtml ? `<div class="flex flex-wrap items-center gap-1.5 shrink-0">${ctaHtml}</div>` : ''}
-        </div>
-    </div>
-`;
+// 2. Clean Zero-Waste Sub-Page Top Strip (Disabled completely across all pages)
+const pageBanner = () => '';
 
 const FAQ_ITEMS = [
     ['ADMISSIONS', 'What classes and academic streams are offered at Sri Venkateswara JY School?', 'We offer English Medium Co-Education from Nursery, LKG, UKG, and Classes I to X, paired with integrated IIT-JEE, NEET, Navodaya (JNVST), and Olympiad foundation batches.'],
