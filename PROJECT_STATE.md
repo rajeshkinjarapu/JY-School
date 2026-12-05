@@ -1,5 +1,17 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Mobile Header Hide, Simple Hero, Mobile Search & QR Official Hall Ticket PDF (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796465676920_fba0b882.jpg`, `media_1796465753840_6919582b.jpg`):**
+  1. రిజిస్ట్రేషన్ హెడింగ్ బాక్స్ పెద్దది లేకుండా సింపుల్‌గా **ఇమేజ్ + టైటిల్ హెడ్డింగ్** మాత్రమే ఉండాలి.
+  2. మొబైల్‌లో రిజిస్ట్రేషన్ లింక్ ఓపెన్ చేసినప్పుడు పైన ఉన్న **JY School Top Header పూర్తిగా కనిపించకూడదు**.
+  3. క్రింది సెర్చ్ బాక్స్‌లో `Pass No` కాకుండా **Mobile Number** (`Enter Mobile Number...` / `Get Hall Ticket`) అని ఉండాలి.
+  4. Admin వెరిఫై చేసిన తర్వాత మాత్రమే **QR Code తో ఒరిజినల్ Hall Ticket PDF** డౌన్‌లోడ్ అవ్వాలి.
+- **చేసిన పూర్తి మార్పులు:**
+  1. [Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html#L401-L406) & [Website/pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js): `body.event-reg-mobile-mode #site-header { display: none !important; }` ద్వారా మొబైల్‌లో టాప్ JY School హెడర్‌ను పూర్తిగా దాచాము; `#exam-reg-meta` ను ఇమేజ్ + టైటిల్ + తేదీతో సింపుల్‌గా కుదించాము; క్రింది సెర్చ్ బాక్స్‌ను `Enter Mobile Number...` / `Get Hall Ticket` గా మార్చాము.
+  2. [Website/cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js):
+     - **Pending Verification vs Admin Verified గార్డ్:** Admin `Verify` చేసే వరకు `Payment Verification Pending` స్లిప్ మాత్రమే కనిపిస్తుంది. Admin వెరిఫై చేయగానే (లేదా Free ఈవెంట్‌లో) **Official Verified Hall Ticket + Verification QR Code** అన్‌లాక్ అవుతుంది!
+     - **Real QR Hall Ticket PDF (`generateOfficialHallTicketPdf`):** `jsPDF` + QR Code ఇమేజ్‌తో **`Download Hall Ticket PDF`** క్లిక్ చేసిన వెంటనే మొబైల్/PC లోకి ఒరిజినల్ PDF డౌన్‌లోడ్ అవుతుంది.
+
 ## చివరి సంభాషణ - Events & Talent Test Studio Pro UI & Table Headings Contrast Fix (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796465605388_b2c09781.jpg`):** పేజీ UI ను చాలా అందంగా, ప్రొఫెషనల్‌గా డిజైన్ చేసి, టేబుల్ & విభాగాల **హెడ్డింగ్స్ పర్ఫెక్ట్‌గా కనిపించేలా** చేయమన్నారు.
 - **గుర్తించిన రూట్ కారణం & చేసిన పూర్తి మార్పులు ([RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx)):**

@@ -398,10 +398,11 @@
             letter-spacing: -0.015em;
         }
 
-        /* Mobile Bottom Navigation Safe Spacing */
+        /* Mobile Bottom Navigation Safe Spacing & Focused Event Registration Header Hide */
         @media (max-width: 1023px) {
             body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
             body.pay-fees-mode, body.focused-portal-mode { padding-bottom: 0 !important; }
+            body.event-reg-mobile-mode #site-header { display: none !important; }
         }
         .bnav-item.active {
             color: #0C2E7A;

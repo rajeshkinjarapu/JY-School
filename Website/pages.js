@@ -195,63 +195,40 @@ const BUS_CORRIDORS = [
 
 // 3. Dedicated Page Templates
 const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-test') => `
-        <section class="min-h-[calc(100dvh-var(--site-header-h,114px))] bg-gradient-to-br from-[#F8FAFF] via-[#FFFDF7] to-[#EEF2FF] py-2.5 sm:py-5" data-event-slug="${eventSlug}">
+        <section class="min-h-screen lg:min-h-[calc(100dvh-var(--site-header-h,114px))] bg-gradient-to-br from-[#F8FAFF] via-[#FFFDF7] to-[#EEF2FF] py-3 sm:py-5" data-event-slug="${eventSlug}">
             <div class="screen-fit space-y-3 sm:space-y-4">
-                <!-- Dynamic Hero Card (Adapts to Event Title, Portrait/Image & Theme Accent) -->
-                <div id="exam-reg-meta" class="bg-white border border-indigo-200/90 rounded-2xl sm:rounded-3xl shadow-[0_8px_24px_rgba(12,46,122,0.06)] overflow-hidden">
-                    <div id="exam-reg-accent-bar" class="h-1 sm:h-1.5 bg-gradient-to-r from-[#0C2E7A] via-[#F59E0B] to-[#C81E1E]"></div>
-                    <div class="p-3 sm:p-5 flex flex-col md:flex-row items-stretch justify-between gap-3 sm:gap-4">
+                <!-- Simple Compact Image + Heading Header -->
+                <div id="exam-reg-meta" class="bg-white border border-indigo-200/80 rounded-2xl shadow-[0_6px_20px_rgba(12,46,122,0.05)] overflow-hidden">
+                    <div id="exam-reg-accent-bar" class="h-1 bg-gradient-to-r from-[#0C2E7A] via-[#F59E0B] to-[#C81E1E]"></div>
+                    <div class="px-3.5 py-2.5 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 sm:gap-4">
                         <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                            <!-- Portrait / Feature Image Frame (Auto-hides if custom event has no hero image) -->
+                            <!-- Portrait / Event Image -->
                             <div id="exam-reg-portrait-wrap" class="relative shrink-0">
-                                <div class="w-16 h-[4.5rem] sm:w-28 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden border-2 border-amber-300 bg-gradient-to-b from-[#FFFBEB] to-[#EFF6FF] shadow-sm p-0.5">
+                                <div class="w-14 h-16 sm:w-20 sm:h-24 rounded-xl overflow-hidden border-2 border-amber-300 bg-gradient-to-b from-[#FFFBEB] to-[#EFF6FF] shadow-xs p-0.5">
                                     <img id="exam-reg-hero-img"
                                          src="${eventSlug === 'srinivasa-ramanujan-talent-test' ? 'https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg' : './ramanujan-tribute.svg'}"
                                          onerror="this.onerror=null; this.src='./ramanujan-tribute.svg';"
-                                         alt="Event Feature Portrait"
-                                         class="w-full h-full object-cover object-top rounded-[10px] sm:rounded-[14px]">
+                                         alt="Event Portrait"
+                                         class="w-full h-full object-cover object-top rounded-[9px]">
                                 </div>
-                                <span id="exam-reg-hero-caption" class="hidden sm:inline-block absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[#0C2E7A] text-[#FACC15] text-[8.5px] font-black uppercase tracking-wider shadow-sm border border-amber-300/60">
-                                    ${eventSlug === 'srinivasa-ramanujan-talent-test' ? '1887 &ndash; 1920' : 'SCHOOL EVENT'}
-                                </span>
                             </div>
 
-                            <!-- Title & Essential Details -->
-                            <div class="space-y-1 sm:space-y-1.5 min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span id="exam-reg-status-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] sm:text-[10px] font-black uppercase">
-                                        <i class="fa-solid fa-circle-check"></i> Registration Open
-                                    </span>
-                                    <span id="exam-reg-classes-badge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[#0C2E7A] text-[9.5px] sm:text-[10px] font-black uppercase">
-                                        Class 3 to Class 10
-                                    </span>
-                                </div>
-                                <h1 id="exam-reg-title" class="text-[15px] sm:text-2xl font-black text-slate-900 leading-tight tracking-tight">
+                            <!-- Simple Bold Event Heading + Date -->
+                            <div class="min-w-0 flex-1 space-y-0.5">
+                                <h1 id="exam-reg-title" class="text-[16px] sm:text-2xl font-black text-slate-900 leading-snug tracking-tight">
                                     ${eventSlug === 'srinivasa-ramanujan-talent-test' ? 'Srinivasa Ramanujan Mathematics Talent Test' : 'Loading Event Registration...'}
                                 </h1>
-                                <p id="exam-reg-mobile-sched" class="md:hidden text-[11px] font-bold text-amber-800">
-                                    Schedule Loading...
-                                </p>
-                                <p id="exam-reg-subtitle" class="hidden sm:block text-xs font-bold text-[#C81E1E]">
-                                    Official Online Registration Portal
-                                </p>
-                                <p class="hidden md:flex text-[11.5px] font-semibold text-slate-600 items-start gap-1.5">
-                                    <i class="fa-solid fa-location-dot text-brandBlue mt-0.5 shrink-0"></i>
-                                    <span id="exam-reg-details">Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta</span>
+                                <p id="exam-reg-mobile-sched" class="text-[11px] sm:text-xs font-bold text-amber-800">
+                                    22 Dec 2026 &bull; 10:00 AM - 12:00 PM
                                 </p>
                             </div>
                         </div>
 
-                        <!-- Desktop Schedule Highlight Card -->
-                        <div id="exam-reg-countdown-box" class="hidden md:flex md:min-w-[190px] px-4 py-3 rounded-2xl bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7]/60 to-[#FFFFFF] border border-amber-300/80 flex-col items-center justify-center gap-2 text-center shrink-0">
-                            <div>
-                                <div class="text-[9.5px] font-black uppercase tracking-wider text-amber-800">Event / Exam Date</div>
-                                <div id="exam-reg-date-badge" class="text-lg font-black text-[#0C2E7A] mt-0.5">To Be Announced</div>
-                            </div>
-                            <div class="border-t border-amber-200/80 pt-2 w-full">
-                                <div class="text-[9px] font-black uppercase tracking-wider text-slate-500">Timing</div>
-                                <div id="exam-reg-time-badge" class="text-[11px] font-black text-slate-800">10:00 AM - 12:00 PM</div>
-                            </div>
+                        <!-- Compact Desktop Date Highlight -->
+                        <div id="exam-reg-countdown-box" class="hidden md:flex px-4 py-2 rounded-xl bg-amber-50/70 border border-amber-200/80 flex-col items-center justify-center text-center shrink-0">
+                            <div class="text-[9px] font-black uppercase tracking-wider text-amber-800">Exam Date</div>
+                            <div id="exam-reg-date-badge" class="text-sm font-black text-[#0C2E7A]">22 Dec 2026</div>
+                            <div id="exam-reg-time-badge" class="text-[10.5px] font-bold text-slate-700">10:00 AM - 12:00 PM</div>
                         </div>
                     </div>
                 </div>
@@ -435,19 +412,19 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                     </div>
                 </div>
 
-                <!-- Already Registered? Instant Pass / Result Lookup Bar -->
+                <!-- Already Registered? Hall Ticket & Result Download by Mobile Number -->
                 <div class="bg-white border border-indigo-100 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-xs space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div>
                             <h3 class="text-xs sm:text-sm font-black text-slate-900">
-                                <i class="fa-solid fa-ticket text-brandBlue mr-1.5"></i>Already Registered? Download Hall Ticket / Entry Pass or Check Result
+                                <i class="fa-solid fa-ticket text-brandBlue mr-1.5"></i>Already Registered? Download Verified Hall Ticket
                             </h3>
-                            <p class="text-[11px] text-slate-500">Enter your Pass / Hall Ticket No or registered 10-digit Mobile Number.</p>
+                            <p class="text-[11px] text-slate-500">Enter your registered 10-digit Mobile Number (or Hall Ticket No) to download your QR-verified Hall Ticket.</p>
                         </div>
                         <form id="er-lookup-form" class="flex items-center gap-2 w-full sm:w-auto">
-                            <input id="er-lookup-query" type="text" required placeholder="Pass No or Mobile No..." class="flex-1 sm:w-56 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-brandBlue focus:bg-white">
+                            <input id="er-lookup-query" type="text" required placeholder="Enter Mobile Number..." class="flex-1 sm:w-56 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-brandBlue focus:bg-white">
                             <button type="submit" class="px-4 py-2 rounded-xl bg-brandBlue hover:bg-[#082463] text-white text-xs font-black cursor-pointer shrink-0">
-                                <i class="fa-solid fa-magnifying-glass mr-1"></i>Find Pass
+                                <i class="fa-solid fa-magnifying-glass mr-1"></i>Get Hall Ticket
                             </button>
                         </form>
                     </div>
@@ -2396,6 +2373,7 @@ window.navigateTo = (rawRoute, subTab) => {
     const isFocusedPortal = route === '/pay-fees' || Boolean(dynamicEventSlug);
     document.body.classList.toggle('pay-fees-mode', route === '/pay-fees');
     document.body.classList.toggle('focused-portal-mode', isFocusedPortal);
+    document.body.classList.toggle('event-reg-mobile-mode', Boolean(dynamicEventSlug));
     document.getElementById('site-footer')?.classList.toggle('hidden', isFocusedPortal);
     document.getElementById('mobile-bottom-nav')?.classList.toggle('hidden', isFocusedPortal);
 

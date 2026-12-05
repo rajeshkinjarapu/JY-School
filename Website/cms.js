@@ -45,11 +45,307 @@ let FEE_MULTI_MATCHES = [];  // Stores multiple matched students (same name or s
 let FEE_SELECTED_ID = null;
 let ACTIVE_DL_CAT = 'ALL';
 let ACTIVE_EVENT_CONFIG = null;
+let LAST_CREATED_TICKET = null;
+let LAST_LOOKUP_TICKETS = [];
+
+const toTitleCaseText = (s, fallback = 'Hall Ticket') => {
+    const clean = String(s || '').trim();
+    if (!clean) return fallback;
+    return clean.toLowerCase().split(/\s+/).map((w) => w ? w[0].toUpperCase() + w.slice(1) : '').join(' ');
+};
 
 const getActiveEventSlug = () =>
     window.ACTIVE_EVENT_SLUG ||
     document.querySelector('[data-event-slug]')?.getAttribute('data-event-slug') ||
     'srinivasa-ramanujan-talent-test';
+
+const getHallTicketQrUrl = (reg, evCfg) => {
+    const payload = [
+        'SVJY-HALLTICKET',
+        `NO:${reg.hallTicketNo || reg.registrationNo || ''}`,
+        `NAME:${reg.studentName || ''}`,
+        `CLASS:${reg.classStudying || ''}`,
+        `MOBILE:${reg.phone || ''}`,
+        `EVENT:${evCfg?.slug || 'talent-test'}`,
+        `STATUS:${reg.paymentStatus || 'VERIFIED'}`,
+    ].join('|');
+    return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(payload)}`;
+};
+
+const loadJsPdf = () => new Promise((resolve, reject) => {
+    if (window.jspdf?.jsPDF) return resolve(window.jspdf.jsPDF);
+    const existing = document.getElementById('jspdf-cdn-script');
+    if (existing) {
+        existing.addEventListener('load', () => resolve(window.jspdf?.jsPDF));
+        existing.addEventListener('error', reject);
+        return;
+    }
+    const script = document.createElement('script');
+    script.id = 'jspdf-cdn-script';
+    script.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';
+    script.onload = () => {
+        if (window.jspdf?.jsPDF) resolve(window.jspdf.jsPDF);
+        else reject(new Error('jsPDF failed to initialize'));
+    };
+    script.onerror = reject;
+    document.head.appendChild(script);
+});
+
+const fetchImageAsDataUrl = async (url) => {
+    try {
+        const res = await fetch(url, { mode: 'cors' });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        return await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+        });
+    } catch {
+        return null;
+    }
+};
+
+const generateOfficialHallTicketPdf = async (reg, evCfg, school) => {
+    if (!reg) return;
+    if (reg.paymentStatus !== 'VERIFIED' && Number(reg.feeAmount ?? 0) > 0) {
+        alert('Your payment verification is pending. Once verified by School Office, your Original QR Hall Ticket PDF will unlock.');
+        return;
+    }
+    try {
+        const jsPDF = await loadJsPdf();
+        const doc = new jsPDF('p', 'mm', 'a4');
+        const schName = String(school?.schoolName || 'SRI VENKATESWARA JY SCHOOL').toUpperCase();
+        const schAddr = String(school?.schoolAddress || 'SVL Paradise Campus, Narasannapeta');
+        const eventTitle = String(evCfg?.title || 'TALENT TEST & EVENT').toUpperCase();
+        const ticketLabel = toTitleCaseText(evCfg?.passTitle, 'Hall Ticket').toUpperCase();
+
+        // Outer Card Border
+        doc.setDrawColor(12, 46, 122);
+        doc.setLineWidth(0.9);
+        doc.roundedRect(10, 12, 190, 152, 3, 3);
+        doc.setDrawColor(199, 210, 254);
+        doc.setLineWidth(0.35);
+        doc.roundedRect(12, 14, 186, 148, 2.5, 2.5);
+
+        // Header Band
+        doc.setFillColor(238, 242, 255);
+        doc.rect(12.2, 14.2, 185.6, 25, 'F');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.setTextColor(12, 46, 122);
+        doc.text(schName, 105, 22, { align: 'center' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(71, 85, 105);
+        doc.text(schAddr, 105, 27.5, { align: 'center' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10.5);
+        doc.setTextColor(79, 70, 229);
+        doc.text(`${eventTitle} — OFFICIAL ${ticketLabel}`, 105, 35, { align: 'center' });
+
+        // Hall Ticket Number & Verified Strip
+        doc.setFillColor(12, 46, 122);
+        doc.roundedRect(16, 43, 94, 10, 1.5, 1.5, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(255, 255, 255);
+        doc.text(`${ticketLabel} NO: ${reg.hallTicketNo}`, 20, 49.5);
+
+        doc.setFillColor(236, 253, 245);
+        doc.setDrawColor(16, 185, 129);
+        doc.roundedRect(114, 43, 80, 10, 1.5, 1.5, 'FD');
+        doc.setTextColor(5, 150, 105);
+        doc.setFontSize(9.5);
+        doc.text('OFFICIALLY VERIFIED', 154, 49.5, { align: 'center' });
+
+        // Candidate Details Rows
+        const leftX = 17;
+        const valX = 56;
+        let rowY = 62;
+        const gap = 8;
+
+        const rows = [
+            ['Candidate Name', reg.studentName || '-'],
+            ['Father Name', reg.fatherName || '-'],
+            ['Class / Category', `${reg.classStudying || '-'}${reg.medium ? ` (${reg.medium})` : ''}`],
+            ['Present School', reg.schoolName || '-'],
+            ['Mobile Number', `${reg.phone || '-'}${reg.village ? `  |  ${reg.village}` : ''}`],
+            ['Exam Date & Time', `${evCfg?.examDate || '-'}  |  ${evCfg?.examTime || '-'}`],
+            ['Reporting & Room', `${evCfg?.reportingTime || '09:30 AM'}  |  Room: ${reg.seatOrRoom || 'At Exam Desk'}`],
+            ['Exam Venue', evCfg?.venue || schAddr],
+        ];
+
+        doc.setFontSize(9);
+        rows.forEach(([lbl, val]) => {
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(71, 85, 105);
+            doc.text(`${lbl}:`, leftX, rowY);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(15, 23, 42);
+            const wrapped = doc.splitTextToSize(String(val), 98);
+            doc.text(wrapped[0] || '-', valX, rowY);
+            rowY += gap;
+        });
+
+        // Embedded Verification QR Code on Right
+        const qrDataUrl = await fetchImageAsDataUrl(getHallTicketQrUrl(reg, evCfg));
+        doc.setDrawColor(199, 210, 254);
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(158, 58, 36, 44, 2, 2, 'FD');
+        if (qrDataUrl) {
+            doc.addImage(qrDataUrl, 'PNG', 160.5, 60.5, 31, 31);
+        } else {
+            doc.setFontSize(8);
+            doc.setTextColor(79, 70, 229);
+            doc.text('VERIFIED', 176, 76, { align: 'center' });
+        }
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(12, 46, 122);
+        doc.text('SCAN QR TO VERIFY', 176, 97, { align: 'center' });
+
+        // Affix Photo Box
+        doc.setDrawColor(148, 163, 184);
+        doc.roundedRect(158, 105, 36, 26, 2, 2, 'S');
+        doc.setFontSize(7);
+        doc.setTextColor(100, 116, 139);
+        doc.text('AFFIX PHOTO', 176, 119, { align: 'center' });
+
+        // Instructions & Signature Footer
+        doc.setDrawColor(226, 232, 240);
+        doc.line(16, 135, 194, 135);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(12, 46, 122);
+        doc.text('INSTRUCTIONS:', 17, 141);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(71, 85, 105);
+        const instrLines = doc.splitTextToSize(
+            evCfg?.instructions || 'Bring this QR-verified Hall Ticket and School ID Card. Carry two pens.',
+            128
+        );
+        doc.text(instrLines.slice(0, 3), 17, 146);
+
+        doc.setDrawColor(100, 116, 139);
+        doc.line(152, 152, 193, 152);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(30, 41, 59);
+        doc.text('Principal / Convenor', 172.5, 157, { align: 'center' });
+
+        doc.save(`HallTicket_${reg.hallTicketNo || 'Download'}.pdf`);
+    } catch (err) {
+        console.error('Hall Ticket PDF error:', err);
+        window.print();
+    }
+};
+
+window.downloadInstantHallTicketPdf = () => {
+    if (LAST_CREATED_TICKET) {
+        generateOfficialHallTicketPdf(LAST_CREATED_TICKET.reg, LAST_CREATED_TICKET.evCfg, LAST_CREATED_TICKET.school);
+    }
+};
+
+window.downloadLookupHallTicketPdf = (idx) => {
+    const item = LAST_LOOKUP_TICKETS[idx];
+    if (item) {
+        generateOfficialHallTicketPdf(item.reg, item.evCfg, item.school);
+    }
+};
+
+const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
+    const isVerified = r.paymentStatus === 'VERIFIED' || Number(r.feeAmount ?? 0) <= 0;
+    const isRejected = r.paymentStatus === 'REJECTED';
+    const waNum = String(CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
+
+    if (isVerified) {
+        const qrUrl = getHallTicketQrUrl(r, evCfg);
+        const dlClick = opts.isInstant
+            ? 'downloadInstantHallTicketPdf()'
+            : `downloadLookupHallTicketPdf(${Number(opts.lookupIdx || 0)})`;
+        const customSummary = Object.entries(r.customFields || {})
+            .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
+            .map(([k, v]) => {
+                const def = (evCfg.formConfig?.customFields || []).find((d) => d.key === k);
+                return `<div><span class="text-slate-500 block text-[10px]">${esc(def?.label || k)}</span><strong>${esc(v)}</strong></div>`;
+            }).join('');
+
+        return `
+            <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#ECFDF5]/60 via-white to-[#EEF2FF] border-2 border-emerald-600 space-y-3.5 text-xs mb-3">
+                <div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-200 pb-2.5">
+                    <div>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
+                            <i class="fa-solid fa-shield-check"></i> Official Verified Hall Ticket
+                        </span>
+                        <div class="text-sm sm:text-base font-black text-brandBlue mt-1">${esc(evCfg.title || 'Talent Test & Event')}</div>
+                    </div>
+                    <div class="no-print flex flex-wrap gap-2">
+                        <button type="button" onclick="${dlClick}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer shadow-xs">
+                            <i class="fa-solid fa-file-arrow-down mr-1.5"></i>Download Hall Ticket PDF
+                        </button>
+                        <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-brandBlue hover:bg-[#082463] text-white text-[11px] font-black cursor-pointer">
+                            <i class="fa-solid fa-print mr-1"></i>Print
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-4 items-center sm:items-start">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1 w-full">
+                        <div><span class="text-slate-500 block text-[10px]">Hall Ticket No</span><strong class="text-brandBlue text-sm font-mono">${esc(r.hallTicketNo)}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Candidate</span><strong>${esc(r.studentName)}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Father Name</span><strong>${esc(r.fatherName || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Class &amp; School</span><strong>${esc(r.classStudying)} &bull; ${esc(r.schoolName)}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Exam Date &amp; Time</span><strong>${esc(evCfg.examDate || '-')} &bull; ${esc(evCfg.examTime || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Room / Venue</span><strong>${r.seatOrRoom ? `Room ${esc(r.seatOrRoom)} • ` : ''}${esc(evCfg.venue || 'Campus')}</strong></div>
+                        ${r.marksObtained !== null && r.marksObtained !== undefined ? `<div><span class="text-slate-500 block text-[10px]">Result &amp; Rank</span><strong class="text-emerald-700">${r.marksObtained}/${r.maxMarks || 100}${r.rank ? ` (Rank #${r.rank})` : ''}</strong></div>` : ''}
+                        ${customSummary}
+                    </div>
+                    <div class="shrink-0 p-2 bg-white border border-indigo-200 rounded-2xl text-center shadow-2xs">
+                        <img src="${esc(qrUrl)}" alt="Verified Hall Ticket QR" class="w-24 h-24 rounded-xl mx-auto">
+                        <span class="block text-[9px] font-black text-brandBlue uppercase mt-1 tracking-wider">Verified QR Code</span>
+                    </div>
+                </div>
+            </div>`;
+    }
+
+    if (isRejected) {
+        return `
+            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-2 text-xs mb-2">
+                <div class="flex items-center justify-between gap-2">
+                    <strong class="text-rose-800"><i class="fa-solid fa-circle-xmark mr-1"></i>Payment Verification Declined (${esc(r.hallTicketNo)})</strong>
+                    <a href="https://wa.me/${waNum}?text=${encodeURIComponent(`Hello JY School! Payment verification help needed for ${r.studentName} (${r.hallTicketNo})`)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black">Contact Helpdesk</a>
+                </div>
+                <p class="text-rose-700">Your uploaded payment receipt could not be verified by the school desk. Please contact school office on WhatsApp.</p>
+            </div>`;
+    }
+
+    // Pending Admin Verification
+    return `
+        <div class="p-4 rounded-2xl bg-amber-50/70 border-2 border-amber-300 space-y-2.5 text-xs mb-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2">
+                <div>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase">
+                        <i class="fa-solid fa-hourglass-half"></i> Payment Verification Pending
+                    </span>
+                    <div class="text-sm font-black text-slate-900 mt-1">${esc(r.studentName)} &bull; <span class="font-mono text-brandBlue">${esc(r.hallTicketNo)}</span></div>
+                </div>
+                <button type="button" onclick="window.print()" class="no-print px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[10.5px] font-black cursor-pointer">
+                    <i class="fa-solid fa-print mr-1"></i>Print Acknowledgement
+                </button>
+            </div>
+            <p class="text-amber-900 font-semibold leading-relaxed">
+                Your registration is received! Once Admin verifies your UPI payment screenshot, your <strong>Official Original Hall Ticket with QR Code PDF</strong> will unlock here automatically when you enter your Mobile Number (<strong>${esc(r.phone)}</strong>).
+            </p>
+        </div>`;
+};
 
 // Portal Tab Switcher
 window.switchPortalTab = (tabName) => {
@@ -1102,37 +1398,8 @@ const bindPageForms = () => {
             const r = json.data?.registration || json.data || {};
             const evCfg = json.data?.event || json.data?.config || cfg;
             const sch = json.data?.school || {};
-            const customSummary = Object.entries(r.customFields || {})
-                .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
-                .map(([k, v]) => {
-                    const def = (evCfg.formConfig?.customFields || []).find((d) => d.key === k);
-                    return `<div><span class="text-slate-500 block text-[10px]">${esc(def?.label || k)}</span><strong>${esc(v)}</strong></div>`;
-                }).join('');
-
-            const waNum = String(CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
-            const waMsg = `Hello JY School! Registration Confirmed for *${evCfg.title || 'School Event'}*:\nStudent: ${r.studentName || ''}\n${evCfg.passTitle || 'Pass'} No: ${r.hallTicketNo || ''}\nCategory: ${r.classStudying || ''}`;
-            out.innerHTML = `
-                <div id="printable-portal-area" class="p-5 rounded-2xl bg-emerald-50/70 border-2 border-emerald-600 space-y-3 text-xs">
-                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-200 pb-2.5">
-                        <div>
-                            <div class="text-[10px] font-black uppercase text-brandBlue">${esc(sch.schoolName || 'SRI VENKATESWARA JY SCHOOL')}</div>
-                            <strong class="text-sm text-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>${esc(evCfg.title || 'Event')} — ${esc(evCfg.passTitle || 'HALL TICKET')}</strong>
-                        </div>
-                        <div class="no-print flex gap-2">
-                            <a href="https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp Receipt</a>
-                            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-brandBlue text-white text-[11px] font-black cursor-pointer"><i class="fa-solid fa-print mr-1"></i>Print ${esc(evCfg.passTitle || 'Pass')}</button>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <div><span class="text-slate-500 block text-[10px]">${esc(evCfg.passTitle || 'Hall Ticket')} No</span><strong class="text-brandBlue text-sm font-mono">${esc(r.hallTicketNo || '-')}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Candidate</span><strong>${esc(r.studentName || '')} (${esc(r.classStudying || '')})</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Father Name</span><strong>${esc(r.fatherName || '-')}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Date &amp; Time</span><strong>${esc(evCfg.examDate || '-')} &bull; ${esc(evCfg.examTime || '-')}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Venue</span><strong>${esc(evCfg.venue || 'Campus')}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Payment Status</span><strong>${Number(r.feeAmount || 0) <= 0 ? 'FREE ENTRY' : `₹${r.feeAmount} (${esc(r.paymentStatus)})`}</strong></div>
-                        ${customSummary}
-                    </div>
-                </div>`;
+            LAST_CREATED_TICKET = { reg: r, evCfg, school: sch };
+            out.innerHTML = `<div id="printable-portal-area">${renderHallTicketStatusCard(r, evCfg, sch, { isInstant: true })}</div>`;
             e.target.reset();
             if (evCfg.formConfig?.defaultSchoolName && document.getElementById('er-schoolName')) {
                 document.getElementById('er-schoolName').value = evCfg.formConfig.defaultSchoolName;
@@ -1141,42 +1408,35 @@ const bindPageForms = () => {
             out.innerHTML = '<div class="p-4 rounded-2xl bg-rose-50 text-rose-700 text-xs font-bold">Unable to submit registration right now. Please try again.</div>';
         } finally {
             btn.disabled = false;
-            btn.innerHTML = `<i class="fa-solid fa-paper-plane mr-2"></i>Register &amp; Generate ${esc(passTitle)}`;
+            btn.innerHTML = `<i class="fa-solid fa-paper-plane mr-2"></i>Register &amp; Submit`;
         }
     });
 
-    // 9. Already Registered Lookup inside Event Page
+    // 9. Already Registered Lookup by Mobile Number / Hall Ticket No inside Event Page
     bindOnce('er-lookup-form', async (e) => {
         e.preventDefault();
         const out = document.getElementById('er-lookup-result');
         const q = (document.getElementById('er-lookup-query')?.value || '').trim();
         const activeSlug = getActiveEventSlug();
         if (!q || !out) return;
-        out.innerHTML = '<p class="text-xs font-bold text-indigo-600"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Finding registration...</p>';
+        out.innerHTML = '<p class="text-xs font-bold text-indigo-600"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Checking verification status...</p>';
         try {
             const res = await fetch(`${API_BASE}/api/talent-test/public/hall-ticket?slug=${encodeURIComponent(activeSlug)}&query=${encodeURIComponent(q)}`);
             const json = await res.json();
             if (!json.success || !json.data?.registrations?.length) {
-                out.innerHTML = `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">${esc(json.message || 'No matching registration found.')}</div>`;
+                out.innerHTML = `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">${esc(json.message || 'No matching registration found for this Mobile Number.')}</div>`;
                 return;
             }
-            const evCfg = json.data.event || json.data.config || {};
-            out.innerHTML = json.data.registrations.map((r) => `
-                <div id="printable-portal-area" class="p-4 rounded-2xl bg-[#F8FAFF] border-2 border-brandBlue space-y-2.5 text-xs mb-2">
-                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-indigo-100 pb-2">
-                        <div>
-                            <strong class="text-sm text-brandBlue">${esc(evCfg.title || 'Event')} — ${esc(evCfg.passTitle || 'HALL TICKET')}</strong>
-                            <span class="ml-2 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">${esc(r.paymentStatus || 'REGISTERED')}</span>
-                        </div>
-                        <button type="button" onclick="window.print()" class="no-print px-3 py-1.5 rounded-lg bg-brandBlue text-white text-[11px] font-black cursor-pointer"><i class="fa-solid fa-print mr-1"></i>Print Pass</button>
-                    </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <div><span class="text-slate-500 block text-[10px]">Pass / Hall Ticket No</span><strong class="font-mono text-brandBlue">${esc(r.hallTicketNo)}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Candidate</span><strong>${esc(r.studentName)} (${esc(r.classStudying)})</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Date &amp; Room</span><strong>${esc(evCfg.examDate || '-')} ${r.seatOrRoom ? `(${esc(r.seatOrRoom)})` : ''}</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">Marks / Rank</span><strong>${r.marksObtained !== null && r.marksObtained !== undefined ? `${r.marksObtained}/${r.maxMarks || 100}${r.rank ? ` (Rank #${r.rank})` : ''}` : 'Pending'}</strong></div>
-                    </div>
-                </div>`).join('');
+            const defaultEvCfg = json.data.event || json.data.config || {};
+            const sch = json.data.school || {};
+            LAST_LOOKUP_TICKETS = json.data.registrations.map((r) => ({
+                reg: r,
+                evCfg: r.event || defaultEvCfg,
+                school: sch,
+            }));
+            out.innerHTML = `<div id="printable-portal-area">${LAST_LOOKUP_TICKETS.map((item, idx) =>
+                renderHallTicketStatusCard(item.reg, item.evCfg, item.school, { lookupIdx: idx })
+            ).join('')}</div>`;
         } catch {
             out.innerHTML = '<div class="p-3.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">Failed looking up registration.</div>';
         }
@@ -1846,8 +2106,8 @@ const hydrateExamServiceWidgets = async (data) => {
             if (mobSchedEl) mobSchedEl.textContent = `${cfg.examDate || 'To Be Announced'} • ${cfg.examTime || '10:00 AM - 12:00 PM'}`;
             if (clsBadge) clsBadge.textContent = cfg.badgeText || cfg.eligibleClasses || 'All Students';
             if (prizesEl && cfg.prizesInfo) prizesEl.textContent = cfg.prizesInfo;
-            if (formSubEl) formSubEl.textContent = `Fill candidate details & get instant ${passTitle}`;
-            if (submitBtn) submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>Register &amp; Generate ${esc(passTitle)}</span>`;
+            if (formSubEl) formSubEl.textContent = `Fill candidate details to apply for ${cfg.title || 'this event'}`;
+            if (submitBtn) submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>Register &amp; Submit</span>`;
 
             // Optional Poster Banner
             const posterWrap = document.getElementById('exam-reg-poster-wrap');
