@@ -7,6 +7,22 @@
     {
       "source": "/uploads/:path*",
       "destination": "http://66.116.252.191:19998/uploads/:path*"
+    },
+    {
+      "source": "/srinivasa-ramanujan-talent-test",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/srinivasaramanujantalenttest",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/exam-registration",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pay-fees",
+      "destination": "/index.html"
     }
   ]
 }

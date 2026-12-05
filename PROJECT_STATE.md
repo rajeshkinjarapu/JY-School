@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Canonical URL Upgrade to `/#/srinivasa-ramanujan-talent-test` (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796454463876_a12df26d.jpg`):** పబ్లిక్ వెబ్‌సైట్ URL లో `#/exam-registration` బదులు **`#/srinivasa-ramanujan-talent-test`** వచ్చేలా ప్రొఫెషనల్‌గా అప్‌డేట్ చేయమన్నారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. [Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html): Header Dropdowns, Mobile Drawer, Homepage Quick Links & Footer లోని అన్ని Exam Registration లింకులను `#/srinivasa-ramanujan-talent-test` కు మార్చాము.
+  2. [Website/pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js): ప్రధాన రూట్ `'/srinivasa-ramanujan-talent-test'` గా మార్చి, `LEGACY_HASH_MAP` ద్వారా `/exam-registration` & `/srinivasaramanujantalenttest` ఆటో-నార్మలైజేషన్, క్లీన్ పాత్‌నేమ్ రూటర్ & డైనమిక్ `document.title` (`ROUTE_TITLES`) జోడించాము.
+  3. [Website/vercel.json](file:///d:/JY%20School/JY-School-main/Website/vercel.json) & [RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx): Vercel రీరైట్లు (`/srinivasa-ramanujan-talent-test`, `/srinivasaramanujantalenttest`, `/exam-registration`, `/pay-fees`) మరియు ERP `publicUrl` ను `https://jyschool.vercel.app/#/srinivasa-ramanujan-talent-test` కు సింక్ చేశాము.
+
 ## చివరి సంభాషణ - Website Pay Fees: Roll No / Mobile / Name Search, Multi-Student Selection & Full-Screen Zero Bottom-Nav (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796453358584_d06a21ab.jpg`):** `#/pay-fees` పేజీలో Date of Birth అడగకుండా Student Roll Number తో పాటు Mobile Number (లేదా పేరు) తో సెర్చ్ చేసినా విద్యార్థులు రావాలి; ఒకే పేరు లేదా ఒకే మొబైల్ పై ఇద్దరు+ విద్యార్థులు ఉంటే వారందరినీ చూపించి కావలసిన విద్యార్థిని సెలెక్ట్ చేసుకుని ఫీజు చెల్లించేలా చేయాలి; అలాగే పేజీ స్క్రీన్‌కు పర్ఫెక్ట్‌గా సెట్ అవుతూ క్రింది Bottom Navigation / Footer కనిపించకూడదు.
 - **చేసిన పూర్తి మార్పులు:**

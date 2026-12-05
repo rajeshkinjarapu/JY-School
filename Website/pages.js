@@ -1907,7 +1907,7 @@ const PAGE_TEMPLATES = {
         </section>
     `,
 
-    '/exam-registration': () => `
+    '/srinivasa-ramanujan-talent-test': () => `
         ${pageBanner({
             category: 'Student Portal & Exams',
             title: 'Register for Upcoming Exams & Talent Test',
@@ -2146,6 +2146,17 @@ const LEGACY_HASH_MAP = {
     '#contact-section': '/contact',
     '#toppers-section': '/facilities/awards',
     '#mission': '/student-life/academics',
+    '#/exam-registration': '/srinivasa-ramanujan-talent-test',
+    '/exam-registration': '/srinivasa-ramanujan-talent-test',
+    '#/srinivasaramanujantalenttest': '/srinivasa-ramanujan-talent-test',
+    '/srinivasaramanujantalenttest': '/srinivasa-ramanujan-talent-test',
+};
+
+const BASE_DOC_TITLE = 'Sri Venkateswara JY School — Official Academic, Admissions & ERP Portal';
+const ROUTE_TITLES = {
+    '/srinivasa-ramanujan-talent-test': 'Srinivasa Ramanujan Talent Test | Sri Venkateswara JY School',
+    '/pay-fees': 'Pay School Fees Online | Sri Venkateswara JY School',
+    '/staffs': 'Faculty & Staff Directory | Sri Venkateswara JY School',
 };
 
 window.CURRENT_ROUTE = '/home';
@@ -2166,12 +2177,16 @@ window.navigateTo = (rawRoute, subTab) => {
     route = route.replace(/^#/, '');
     if (!route || route === '/') route = '/home';
     if (!route.startsWith('/')) route = '/' + route;
+    if (LEGACY_HASH_MAP[route]) route = LEGACY_HASH_MAP[route];
+    if (LEGACY_HASH_MAP[route.toLowerCase()]) route = LEGACY_HASH_MAP[route.toLowerCase()];
 
     window.CURRENT_ROUTE = route;
     const expectedHash = '#' + route;
-    if (window.location.hash !== expectedHash) {
-        history.pushState(null, '', expectedHash);
+    const isNonRootPath = window.location.pathname !== '/' && window.location.pathname !== '/index.html' && window.location.protocol !== 'file:';
+    if (window.location.hash !== expectedHash || isNonRootPath) {
+        history.pushState(null, '', (isNonRootPath ? '/' : '') + expectedHash);
     }
+    document.title = ROUTE_TITLES[route] || BASE_DOC_TITLE;
 
     const isPayFees = route === '/pay-fees';
     document.body.classList.toggle('pay-fees-mode', isPayFees);
@@ -2196,7 +2211,7 @@ window.navigateTo = (rawRoute, subTab) => {
                         : root === '/facilities'
                             ? (route.startsWith('/facilities') && route !== '/facilities/awards') || route === '/student-life/sports'
                             : root === '/student-portal'
-                                ? route === '/admission/existing-student' || route === '/pay-fees' || route === '/exam-registration'
+                                ? route === '/admission/existing-student' || route === '/pay-fees' || route === '/srinivasa-ramanujan-talent-test'
                                 : root === '/gallery'
                                     ? route === '/gallery' || route === '/admission/campus'
                                     : root === '/news'
@@ -2272,7 +2287,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 9000);
 
     const initHash = window.location.hash;
+    const initPath = window.location.pathname.replace(/\/+$/, '');
     if (initHash && initHash !== '#/home' && initHash !== '#hero-page-2' && initHash !== '#hero-page-3') {
         window.navigateTo(LEGACY_HASH_MAP[initHash] || initHash.replace(/^#/, ''));
+    } else if (initPath && initPath !== '' && initPath !== '/' && initPath !== '/index.html') {
+        window.navigateTo(LEGACY_HASH_MAP[initPath] || initPath);
     }
 });

@@ -114,7 +114,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
   const publicUrl = useMemo(() => {
     const rawBase = (config.publicWebsiteUrl || 'https://jyschool.vercel.app').trim();
     const withProtocol = /^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`;
-    return `${withProtocol.replace(/\/+$/, '')}/srinivasaramanujantalenttest`;
+    return `${withProtocol.replace(/\/+$/, '')}/#/srinivasa-ramanujan-talent-test`;
   }, [config.publicWebsiteUrl]);
   const qrShareImageUrl = useMemo(
     () =>
