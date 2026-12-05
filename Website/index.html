@@ -90,7 +90,7 @@
             left: 0;
             width: max-content;
             min-width: 11.75rem;
-            max-width: 15.25rem;
+            max-width: 17.5rem;
             background: #FFFFFF;
             border-radius: 0.72rem;
             box-shadow: 0 12px 28px -8px rgba(12, 46, 122, 0.18), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
@@ -115,6 +115,15 @@
             border-left: 1px solid #DBEAFE;
             border-top: 1px solid #DBEAFE;
             transform: rotate(45deg);
+        }
+        .nav-dropdown-right {
+            left: auto;
+            right: 0;
+            transform-origin: top right;
+        }
+        .nav-dropdown-right::before {
+            left: auto;
+            right: 1.35rem;
         }
         /* Invisible bridge so hover stays active over the 0.25rem gap */
         .nav-dropdown::after {
@@ -547,22 +556,32 @@
                         </div>
                         <a href="#/about/vision" onclick="navigateTo('/about/vision'); return false;">
                             <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-bullseye"></i></span>
-                            <span class="dd-text"><span class="dd-title">Vision &amp; Mission</span><span class="dd-sub">Core purpose, values &amp; educational goals</span></span>
+                            <span class="dd-text"><span class="dd-title">Our Vision &amp; Mission</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
                         <a href="#/about/principal" onclick="navigateTo('/about/principal'); return false;">
                             <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-user-tie"></i></span>
-                            <span class="dd-text"><span class="dd-title">Principal's Message</span><span class="dd-sub">Leadership desk &amp; institution pledge</span></span>
+                            <span class="dd-text"><span class="dd-title">Principal's Message</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/about/history" onclick="navigateTo('/about/history'); return false;">
+                            <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-landmark"></i></span>
+                            <span class="dd-text"><span class="dd-title">History of the School</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/about/management" onclick="navigateTo('/about/management'); return false;">
+                            <span class="dd-icon bg-purple-50 text-purple-600"><i class="fa-solid fa-people-group"></i></span>
+                            <span class="dd-text"><span class="dd-title">Management Committee</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/facilities/awards" onclick="navigateTo('/facilities/awards'); return false;">
+                            <span class="dd-icon bg-rose-50 text-rose-600"><i class="fa-solid fa-trophy"></i></span>
+                            <span class="dd-text"><span class="dd-title">Achievements &amp; Awards</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
                         <a href="#/staffs" onclick="navigateTo('/staffs'); return false;">
                             <span class="dd-icon bg-indigo-50 text-[#0C2E7A]"><i class="fa-solid fa-chalkboard-user"></i></span>
-                            <span class="dd-text"><span class="dd-title">Faculty &amp; Staff List</span><span class="dd-sub">Subject experts, mentors &amp; directory</span></span>
-                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
-                        </a>
-                        <a href="#/admission/campus" onclick="navigateTo('/admission/campus'); return false;">
-                            <span class="dd-icon bg-teal-50 text-teal-600"><i class="fa-solid fa-building-columns"></i></span>
-                            <span class="dd-text"><span class="dd-title">Campus &amp; Infrastructure</span><span class="dd-sub">Smart classrooms, halls &amp; photo tour</span></span>
+                            <span class="dd-text"><span class="dd-title">Faculty / Teachers List</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
                     </div>
@@ -570,7 +589,7 @@
 
                 <!-- 3. Academics Dropdown -->
                 <div class="nav-item">
-                    <button type="button" data-nav-root="/student-life"
+                    <button type="button" data-nav-root="/academics"
                             class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg cursor-pointer">
                         <i class="fa-solid fa-book-open text-xs text-blue-200"></i>
                         <span>Academics</span>
@@ -583,33 +602,38 @@
                         </div>
                         <a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;">
                             <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-book-open-reader"></i></span>
-                            <span class="dd-text"><span class="dd-title">Curriculum &amp; Assessment</span><span class="dd-sub">Nursery–X wings, CCE &amp; policies</span></span>
+                            <span class="dd-text"><span class="dd-title">Curriculum (CBSE / State Board)</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/academics/syllabus" onclick="navigateTo('/academics/syllabus'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-indigo-600"><i class="fa-solid fa-list-ul"></i></span>
+                            <span class="dd-text"><span class="dd-title">Class-wise Syllabus</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
                         <a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); return false;">
                             <span class="dd-icon bg-emerald-50 text-emerald-600"><i class="fa-solid fa-calendar-days"></i></span>
-                            <span class="dd-text"><span class="dd-title">Holidays &amp; Calendar</span><span class="dd-sub">2026–27 term dates &amp; exam schedule</span></span>
+                            <span class="dd-text"><span class="dd-title">Academic Calendar</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
-                        <a href="#/admission/scholarships" onclick="navigateTo('/admission/scholarships'); return false;">
-                            <span class="dd-icon bg-purple-50 text-purple-600"><i class="fa-solid fa-atom"></i></span>
-                            <span class="dd-text"><span class="dd-title">IIT-JEE / NEET &amp; Scholarships</span><span class="dd-sub">Foundation coaching &amp; merit waivers</span></span>
+                        <a href="#/academics/exams" onclick="navigateTo('/academics/exams'); return false;">
+                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-file-pen"></i></span>
+                            <span class="dd-text"><span class="dd-title">Exam Schedule &amp; Results</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
-                        <a href="#/student-life/uniform" onclick="navigateTo('/student-life/uniform'); return false;">
-                            <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-shirt"></i></span>
-                            <span class="dd-text"><span class="dd-title">Uniform &amp; School Timing</span><span class="dd-sub">Dress code, daily bell &amp; discipline</span></span>
+                        <a href="#/student-life/co-curricular" onclick="navigateTo('/student-life/co-curricular'); return false;">
+                            <span class="dd-icon bg-purple-50 text-purple-600"><i class="fa-solid fa-robot"></i></span>
+                            <span class="dd-text"><span class="dd-title">Co-Curricular Activities</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
-                        <a href="#/facilities/awards" onclick="navigateTo('/facilities/awards'); return false;">
-                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-trophy"></i></span>
-                            <span class="dd-text"><span class="dd-title">Toppers &amp; Achievements</span><span class="dd-sub">Hall of fame, State &amp; Olympiad ranks</span></span>
+                        <a href="#/academics/library-labs" onclick="navigateTo('/academics/library-labs'); return false;">
+                            <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-microscope"></i></span>
+                            <span class="dd-text"><span class="dd-title">Library &amp; Lab Details</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
                     </div>
                 </div>
 
-                <!-- 4. Admissions Dropdown (Includes Online Fee & Student Portal) -->
+                <!-- 4. Admissions Dropdown -->
                 <div class="nav-item">
                     <button type="button" data-nav-root="/admission"
                             class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg cursor-pointer">
@@ -619,37 +643,37 @@
                     </button>
                     <div class="nav-dropdown">
                         <div class="nav-dropdown-head">
-                            <span>Admissions &amp; Parent Portals</span>
+                            <span>Admissions Guide</span>
                             <i class="fa-solid fa-file-signature text-[#C81E1E]"></i>
                         </div>
-                        <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="bg-rose-50/70 border border-rose-100">
-                            <span class="dd-icon bg-[#C81E1E] text-white"><i class="fa-solid fa-user-plus"></i></span>
-                            <span class="dd-text"><span class="dd-title !text-[#C81E1E]">Online Admission 2026–27</span><span class="dd-sub">Submit student admission form online</span></span>
-                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
-                        </a>
-                        <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="bg-emerald-50/70 border border-emerald-100">
-                            <span class="dd-icon bg-emerald-600 text-white"><i class="fa-solid fa-indian-rupee-sign"></i></span>
-                            <span class="dd-text"><span class="dd-title !text-emerald-800">Pay Fees Online (UPI/QR)</span><span class="dd-sub">Instant dues lookup &amp; receipt upload</span></span>
-                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
-                        </a>
-                        <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student'); return false;">
-                            <span class="dd-icon bg-indigo-50 text-indigo-600"><i class="fa-solid fa-id-card"></i></span>
-                            <span class="dd-text"><span class="dd-title">Results &amp; Hall Tickets</span><span class="dd-sub">Download marks memos &amp; admit cards</span></span>
-                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
-                        </a>
                         <a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); return false;">
                             <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-list-check"></i></span>
-                            <span class="dd-text"><span class="dd-title">Admission Procedure</span><span class="dd-sub">Age criteria, documents &amp; 4-step guide</span></span>
+                            <span class="dd-text"><span class="dd-title">Admission Process</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/eligibility" onclick="navigateTo('/admission/eligibility'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-indigo-600"><i class="fa-solid fa-child-reaching"></i></span>
+                            <span class="dd-text"><span class="dd-title">Eligibility Criteria</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
                         <a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;">
                             <span class="dd-icon bg-amber-50 text-amber-700"><i class="fa-solid fa-table-list"></i></span>
-                            <span class="dd-text"><span class="dd-title">Annual Fee Structure</span><span class="dd-sub">Term-wise schedule &amp; scholarships</span></span>
+                            <span class="dd-text"><span class="dd-title">Fee Structure</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="bg-rose-50/70 border border-rose-100">
+                            <span class="dd-icon bg-[#C81E1E] text-white"><i class="fa-solid fa-user-plus"></i></span>
+                            <span class="dd-text"><span class="dd-title !text-[#C81E1E]">Online Application Form</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/admission/documents" onclick="navigateTo('/admission/documents'); return false;">
+                            <span class="dd-icon bg-emerald-50 text-emerald-600"><i class="fa-solid fa-folder-open"></i></span>
+                            <span class="dd-text"><span class="dd-title">Required Documents</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
                         <a href="#/admission/faqs" onclick="navigateTo('/admission/faqs'); return false;">
                             <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-circle-question"></i></span>
-                            <span class="dd-text"><span class="dd-title">Admissions FAQs</span><span class="dd-sub">Common parent questions answered</span></span>
+                            <span class="dd-text"><span class="dd-title">FAQs</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
                     </div>
@@ -668,64 +692,108 @@
                             <span>Campus Facilities</span>
                             <i class="fa-solid fa-building-columns text-teal-600"></i>
                         </div>
+                        <a href="#/facilities/smart-classrooms" onclick="navigateTo('/facilities/smart-classrooms'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-indigo-600"><i class="fa-solid fa-tv"></i></span>
+                            <span class="dd-text"><span class="dd-title">Smart Classrooms</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
                         <a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); return false;">
                             <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-flask"></i></span>
-                            <span class="dd-text"><span class="dd-title">Science &amp; CBT Labs</span><span class="dd-sub">Physics, Chemistry, Bio &amp; Computer labs</span></span>
-                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
-                        </a>
-                        <a href="#/facilities/library" onclick="navigateTo('/facilities/library'); return false;">
-                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-book-bookmark"></i></span>
-                            <span class="dd-text"><span class="dd-title">Digital Library</span><span class="dd-sub">5,000+ books, JEE/NEET &amp; reading hall</span></span>
-                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
-                        </a>
-                        <a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); return false;">
-                            <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-bus"></i></span>
-                            <span class="dd-text"><span class="dd-title">GPS Bus Transport</span><span class="dd-sub">Live GPS routes &amp; verified crew</span></span>
-                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
-                        </a>
-                        <a href="#/facilities/medical" onclick="navigateTo('/facilities/medical'); return false;">
-                            <span class="dd-icon bg-rose-50 text-rose-600"><i class="fa-solid fa-kit-medical"></i></span>
-                            <span class="dd-text"><span class="dd-title">Medical Care &amp; Safety</span><span class="dd-sub">First-aid infirmary &amp; wellness camps</span></span>
-                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
-                        </a>
-                        <a href="#/facilities/counselling" onclick="navigateTo('/facilities/counselling'); return false;">
-                            <span class="dd-icon bg-violet-50 text-violet-600"><i class="fa-solid fa-comments"></i></span>
-                            <span class="dd-text"><span class="dd-title">Career Counselling</span><span class="dd-sub">Academic mentorship &amp; study habits</span></span>
+                            <span class="dd-text"><span class="dd-title">Science &amp; Computer Labs</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
                         <a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); return false;">
                             <span class="dd-icon bg-emerald-50 text-emerald-600"><i class="fa-solid fa-futbol"></i></span>
-                            <span class="dd-text"><span class="dd-title">Sports &amp; Houses</span><span class="dd-sub">Athletics, yoga &amp; inter-house games</span></span>
+                            <span class="dd-text"><span class="dd-title">Sports Ground</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); return false;">
+                            <span class="dd-icon bg-sky-50 text-sky-600"><i class="fa-solid fa-bus"></i></span>
+                            <span class="dd-text"><span class="dd-title">Transport / Bus Facility</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/facilities/hostel" onclick="navigateTo('/facilities/hostel'); return false;">
+                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-bed"></i></span>
+                            <span class="dd-text"><span class="dd-title">Hostel &amp; Study Care</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/facilities/safety" onclick="navigateTo('/facilities/safety'); return false;">
+                            <span class="dd-icon bg-rose-50 text-rose-600"><i class="fa-solid fa-shield-halved"></i></span>
+                            <span class="dd-text"><span class="dd-title">Safety &amp; Security</span></span>
                             <i class="fa-solid fa-chevron-right dd-arrow"></i>
                         </a>
                     </div>
                 </div>
 
-                <!-- 6. Gallery -->
+                <!-- 6. Gallery (Direct Link - Interactive Photo/Video/Annual Day/Sports Tabs Inside) -->
                 <div class="nav-item">
-                    <a href="#/admission/campus" onclick="navigateTo('/admission/campus'); return false;" data-nav-root="/admission/campus"
+                    <a href="#/gallery" onclick="navigateTo('/gallery'); return false;" data-nav-root="/gallery"
                        class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg">
                         <i class="fa-regular fa-image text-xs text-blue-200"></i>
                         <span>Gallery</span>
                     </a>
                 </div>
 
-                <!-- 7. News & Events -->
+                <!-- 7. News & Events Dropdown -->
                 <div class="nav-item">
-                    <a href="#/downloads" onclick="navigateTo('/downloads'); return false;" data-nav-root="/downloads"
-                       class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg">
+                    <button type="button" data-nav-root="/news"
+                            class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg cursor-pointer">
                         <i class="fa-regular fa-newspaper text-xs text-blue-200"></i>
                         <span>News &amp; Events</span>
-                    </a>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    </button>
+                    <div class="nav-dropdown">
+                        <div class="nav-dropdown-head">
+                            <span>Campus Updates</span>
+                            <i class="fa-regular fa-calendar-check text-[#0C2E7A]"></i>
+                        </div>
+                        <a href="#/news/events" onclick="navigateTo('/news/events'); return false;">
+                            <span class="dd-icon bg-indigo-50 text-indigo-600"><i class="fa-solid fa-calendar-day"></i></span>
+                            <span class="dd-text"><span class="dd-title">Upcoming Events</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/news/announcements" onclick="navigateTo('/news/announcements'); return false;">
+                            <span class="dd-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-bullhorn"></i></span>
+                            <span class="dd-text"><span class="dd-title">Recent Announcements</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/downloads" onclick="navigateTo('/downloads'); return false;">
+                            <span class="dd-icon bg-blue-50 text-[#0C2E7A]"><i class="fa-solid fa-file-lines"></i></span>
+                            <span class="dd-text"><span class="dd-title">Circulars / Notices</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); return false;">
+                            <span class="dd-icon bg-emerald-50 text-emerald-600"><i class="fa-solid fa-calendar-days"></i></span>
+                            <span class="dd-text"><span class="dd-title">Holiday List</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                    </div>
                 </div>
 
-                <!-- 8. Contact Us -->
+                <!-- 8. Contact Us Dropdown -->
                 <div class="nav-item">
-                    <a href="#/contact" onclick="navigateTo('/contact'); return false;" data-nav-root="/contact"
-                       class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg">
+                    <button type="button" data-nav-root="/contact"
+                            class="header-nav-link inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg cursor-pointer">
                         <i class="fa-solid fa-phone-volume text-xs text-blue-200"></i>
                         <span>Contact Us</span>
-                    </a>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    </button>
+                    <div class="nav-dropdown nav-dropdown-right">
+                        <div class="nav-dropdown-head">
+                            <span>Get In Touch</span>
+                            <i class="fa-solid fa-location-dot text-[#C81E1E]"></i>
+                        </div>
+                        <a href="#/contact" onclick="navigateTo('/contact'); return false;">
+                            <span class="dd-icon bg-rose-50 text-rose-600"><i class="fa-solid fa-map-location-dot"></i></span>
+                            <span class="dd-text"><span class="dd-title">Address with Google Map</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                        <a href="#/contact/enquiry" onclick="navigateTo('/contact/enquiry'); return false;">
+                            <span class="dd-icon bg-emerald-50 text-emerald-600"><i class="fa-solid fa-envelope-open-text"></i></span>
+                            <span class="dd-text"><span class="dd-title">Enquiry Form</span></span>
+                            <i class="fa-solid fa-chevron-right dd-arrow"></i>
+                        </a>
+                    </div>
                 </div>
             </div>
         </nav>
@@ -744,10 +812,12 @@
                     <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
                 </button>
                 <div id="mob-about" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
-                    <a href="#/about/vision" onclick="navigateTo('/about/vision'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Vision &amp; Mission</a>
+                    <a href="#/about/vision" onclick="navigateTo('/about/vision'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Our Vision &amp; Mission</a>
                     <a href="#/about/principal" onclick="navigateTo('/about/principal'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Principal's Message</a>
-                    <a href="#/staffs" onclick="navigateTo('/staffs'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Faculty &amp; Staff List</a>
-                    <a href="#/admission/campus" onclick="navigateTo('/admission/campus'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">School Campus &amp; Gallery</a>
+                    <a href="#/about/history" onclick="navigateTo('/about/history'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">History of the School</a>
+                    <a href="#/about/management" onclick="navigateTo('/about/management'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Management Committee</a>
+                    <a href="#/facilities/awards" onclick="navigateTo('/facilities/awards'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Achievements &amp; Awards</a>
+                    <a href="#/staffs" onclick="navigateTo('/staffs'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Faculty / Teachers List</a>
                 </div>
 
                 <button type="button" onclick="toggleMobSub('mob-acad')"
@@ -756,43 +826,68 @@
                     <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
                 </button>
                 <div id="mob-acad" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
-                    <a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Curriculum &amp; Assessment</a>
-                    <a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Holidays &amp; Academic Calendar</a>
-                    <a href="#/admission/scholarships" onclick="navigateTo('/admission/scholarships'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">IIT-JEE / NEET &amp; Scholarships</a>
-                    <a href="#/student-life/uniform" onclick="navigateTo('/student-life/uniform'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Uniform &amp; School Timing</a>
-                    <a href="#/facilities/awards" onclick="navigateTo('/facilities/awards'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Toppers &amp; Achievements</a>
+                    <a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Curriculum (CBSE / State Board)</a>
+                    <a href="#/academics/syllabus" onclick="navigateTo('/academics/syllabus'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Class-wise Syllabus</a>
+                    <a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Academic Calendar</a>
+                    <a href="#/academics/exams" onclick="navigateTo('/academics/exams'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Exam Schedule &amp; Results</a>
+                    <a href="#/student-life/co-curricular" onclick="navigateTo('/student-life/co-curricular'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Co-Curricular Activities</a>
+                    <a href="#/academics/library-labs" onclick="navigateTo('/academics/library-labs'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Library &amp; Lab Details</a>
                 </div>
 
                 <button type="button" onclick="toggleMobSub('mob-adm')"
                         class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
-                    <span><i class="fa-solid fa-file-signature text-[#C81E1E] mr-2"></i>Admissions &amp; Fee Portal</span>
+                    <span><i class="fa-solid fa-file-signature text-[#C81E1E] mr-2"></i>Admissions</span>
                     <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
                 </button>
                 <div id="mob-adm" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
-                    <a href="#/admission/register" onclick="navigateTo('/admission/register'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg text-[#C81E1E] font-extrabold">Online Admission Form 2026–27</a>
-                    <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg text-emerald-700 font-extrabold">Pay Fees Online (UPI / QR)</a>
-                    <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg">Results &amp; Hall Tickets</a>
-                    <a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg">Admission Procedure</a>
-                    <a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg">Fee Structure &amp; FAQs</a>
+                    <a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Admission Process</a>
+                    <a href="#/admission/eligibility" onclick="navigateTo('/admission/eligibility'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Eligibility Criteria</a>
+                    <a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Fee Structure</a>
+                    <a href="#/admission/register" onclick="navigateTo('/admission/register'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg text-[#C81E1E] font-extrabold">Online Application Form</a>
+                    <a href="#/admission/documents" onclick="navigateTo('/admission/documents'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Required Documents</a>
+                    <a href="#/admission/faqs" onclick="navigateTo('/admission/faqs'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">FAQs</a>
                 </div>
 
                 <button type="button" onclick="toggleMobSub('mob-fac')"
                         class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
-                    <span><i class="fa-solid fa-landmark text-teal-600 mr-2"></i>Facilities &amp; Student Life</span>
+                    <span><i class="fa-solid fa-landmark text-teal-600 mr-2"></i>Facilities</span>
                     <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
                 </button>
                 <div id="mob-fac" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
-                    <a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg">Science, Computer &amp; CBT Labs</a>
-                    <a href="#/facilities/library" onclick="navigateTo('/facilities/library'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg">Digital Library</a>
-                    <a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg">GPS School Bus Transport</a>
-                    <a href="#/facilities/medical" onclick="navigateTo('/facilities/medical'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg">Medical Care &amp; Counselling</a>
-                    <a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg">Sports, Cultural &amp; Houses</a>
+                    <a href="#/facilities/smart-classrooms" onclick="navigateTo('/facilities/smart-classrooms'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Smart Classrooms</a>
+                    <a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Science &amp; Computer Labs</a>
+                    <a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Sports Ground</a>
+                    <a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Transport / Bus Facility</a>
+                    <a href="#/facilities/hostel" onclick="navigateTo('/facilities/hostel'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Hostel &amp; Study Care</a>
+                    <a href="#/facilities/safety" onclick="navigateTo('/facilities/safety'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Safety &amp; Security</a>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2 pt-2">
-                    <a href="#/admission/campus" onclick="navigateTo('/admission/campus'); closeMobileMenu(); return false;" class="py-2 rounded-xl bg-blue-50 text-[#0C2E7A] text-center text-xs font-bold">Gallery</a>
-                    <a href="#/downloads" onclick="navigateTo('/downloads'); closeMobileMenu(); return false;" class="py-2 rounded-xl bg-indigo-50 text-indigo-700 text-center text-xs font-bold">News &amp; Events</a>
-                    <a href="#/contact" onclick="navigateTo('/contact'); closeMobileMenu(); return false;" class="py-2 rounded-xl bg-amber-50 text-amber-800 text-center text-xs font-bold">Contact Us</a>
+                <a href="#/gallery" onclick="navigateTo('/gallery'); closeMobileMenu(); return false;"
+                   class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                    <span><i class="fa-regular fa-image text-blue-600 mr-2"></i>Gallery</span>
+                    <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+                </a>
+
+                <button type="button" onclick="toggleMobSub('mob-news')"
+                        class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                    <span><i class="fa-regular fa-newspaper text-indigo-600 mr-2"></i>News &amp; Events</span>
+                    <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+                </button>
+                <div id="mob-news" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                    <a href="#/news/events" onclick="navigateTo('/news/events'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Upcoming Events</a>
+                    <a href="#/news/announcements" onclick="navigateTo('/news/announcements'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Recent Announcements</a>
+                    <a href="#/downloads" onclick="navigateTo('/downloads'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Circulars / Notices</a>
+                    <a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Holiday List</a>
+                </div>
+
+                <button type="button" onclick="toggleMobSub('mob-contact')"
+                        class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                    <span><i class="fa-solid fa-phone-volume text-emerald-600 mr-2"></i>Contact Us</span>
+                    <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+                </button>
+                <div id="mob-contact" class="mob-sub pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                    <a href="#/contact" onclick="navigateTo('/contact'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Address with Google Map</a>
+                    <a href="#/contact/enquiry" onclick="navigateTo('/contact/enquiry'); closeMobileMenu(); return false;" class="block py-2 px-3 rounded-lg hover:bg-blue-50">Enquiry Form</a>
                 </div>
             </div>
         </div>

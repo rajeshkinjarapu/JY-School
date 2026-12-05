@@ -128,6 +128,33 @@ window.filterBusRoutes = () => {
     });
 };
 
+window.filterSyllabus = (wing) => {
+    document.querySelectorAll('#syllabus-cat-pills button').forEach((b) => {
+        const match = b.dataset.wing === wing;
+        b.classList.toggle('bg-brandBlue', match);
+        b.classList.toggle('text-white', match);
+        b.classList.toggle('bg-slate-100', !match);
+        b.classList.toggle('text-slate-600', !match);
+    });
+    document.querySelectorAll('.syllabus-card').forEach((el) => {
+        el.classList.toggle('hidden', wing !== 'ALL' && el.dataset.wing !== wing);
+    });
+};
+
+window.filterGalleryMedia = (cat) => {
+    document.querySelectorAll('#gallery-cat-pills button').forEach((b) => {
+        const match = b.dataset.cat === cat;
+        b.classList.toggle('bg-brandBlue', match);
+        b.classList.toggle('text-white', match);
+        b.classList.toggle('bg-slate-100', !match);
+        b.classList.toggle('text-slate-600', !match);
+    });
+    document.querySelectorAll('#page-media-grid .gallery-media-item').forEach((el) => {
+        const tags = String(el.dataset.gcat || '').split(',');
+        el.classList.toggle('hidden', cat !== 'ALL' && !tags.includes(cat));
+    });
+};
+
 // 2. Consistent Institutional Page Banner
 const pageBanner = ({ category, title, subtitle, badgeColor = 'bg-indigo-100 text-brandBlue', ctaHtml = '' }) => `
     <section class="bg-gradient-to-r from-[#EEF2FF] via-white to-[#FFF7ED] border-b border-indigo-100 py-7 sm:py-9">
@@ -290,6 +317,85 @@ const PAGE_TEMPLATES = {
         </section>
     `,
 
+    '/about/history': () => `
+        ${pageBanner({
+            category: 'About Us',
+            title: 'History & Milestones of JY School',
+            subtitle: 'Serving families in Narasannapeta & Srikakulam district since 2010 with conceptual education, discipline, and steady growth.',
+            badgeColor: 'bg-indigo-100 text-brandBlue',
+            ctaHtml: `<a href="#/about/vision" onclick="navigateTo('/about/vision'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-indigo-200 text-brandBlue text-xs font-black hover:bg-indigo-50 transition">Vision &amp; Mission</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit space-y-6">
+                <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-3">
+                    <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase">Established 2010 &bull; Narasannapeta</span>
+                    <h2 class="text-xl font-black text-slate-900">Rooted in Values, Growing With Innovation</h2>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Sri Venkateswara JY School was founded in 2010 at Narasannapeta with a clear mission: bringing structured English-medium education, strong Mathematics and Science foundations, and personal moral guidance within reach of rural and town families across Srikakulam District. Over the past 16+ years, the school expanded from Primary classes to a complete Nursery–Class X campus with dedicated IIT-JEE, NEET, Navodaya, and Olympiad coaching alongside modern digital School ERP transparency.
+                    </p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    ${[
+                        ['2010', 'bg-[#0C2E7A]', 'Campus Foundation', 'Inaugurated at Narasannapeta with core Primary classrooms and child-friendly teaching.'],
+                        ['2015', 'bg-emerald-600', 'High School SSC Wing', 'Received Govt. of AP High School recognition and achieved consistent 100% SSC board results.'],
+                        ['2020', 'bg-brandOrange', 'IIT-JEE &amp; NEET Wing', 'Launched integrated VI–X competitive foundation, Navodaya (JNVST), and Science/CBT Labs.'],
+                        ['2026', 'bg-purple-600', 'Smart Campus &amp; ERP', 'Full digital parent app, live attendance/homework, online fee UPI portal, and smart boards.']
+                    ].map(([yr, bg, t, d]) => `
+                        <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-2.5">
+                            <span class="inline-block px-3 py-1 rounded-xl ${bg} text-white text-xs font-black">${yr}</span>
+                            <h3 class="text-base font-black text-slate-900">${t}</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">${d}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/about/management': () => `
+        ${pageBanner({
+            category: 'About Us',
+            title: 'School Management Committee',
+            subtitle: 'Dedicated educational leadership guiding institutional governance, academic standards, student welfare, and transparency.',
+            badgeColor: 'bg-purple-100 text-purple-800',
+            ctaHtml: `<a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black hover:bg-blue-900 transition">View Teaching Faculty</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="bg-white border border-indigo-200 rounded-3xl p-6 hover-lift space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-[#0C2E7A] text-white flex items-center justify-center"><i class="fa-solid fa-building-shield text-xl"></i></div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black uppercase">Executive Board</span>
+                        <h3 class="text-base font-black text-slate-900">Chairman &amp; Correspondent</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">Oversees campus infrastructure investment, transparent fee governance, staff welfare, and long-term educational vision.</p>
+                    </div>
+                    <div class="bg-white border border-amber-200 rounded-3xl p-6 hover-lift space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center"><i class="fa-solid fa-user-tie text-xl"></i></div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-black uppercase">Academic Head</span>
+                        <h3 class="text-base font-black text-slate-900">Principal &amp; Vice Principal</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">Leads daily classroom instruction, CCE assessments, teacher training, student discipline, and parent feedback reviews.</p>
+                    </div>
+                    <div class="bg-white border border-emerald-200 rounded-3xl p-6 hover-lift space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center"><i class="fa-solid fa-atom text-xl"></i></div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Foundation Advisory</span>
+                        <h3 class="text-base font-black text-slate-900">Foundation &amp; Parent Representatives</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">Coordinates IIT-JEE/NEET/Olympiad test series, transport safety audits, and parent-teacher collaboration.</p>
+                    </div>
+                </div>
+                <div class="bg-gradient-to-r from-[#EEF2FF] via-white to-[#FFFBEB] border border-indigo-100 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-base font-black text-slate-900">Connect Directly With School Leadership</h3>
+                        <p class="text-xs text-slate-600 mt-0.5">Parents are welcome to meet the Principal or Management Desk during office hours (Mon–Sat).</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5 shrink-0">
+                        <a href="#/about/principal" onclick="navigateTo('/about/principal'); return false;" class="px-5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-black hover:border-brandBlue">Principal's Desk</a>
+                        <a href="#/contact/enquiry" onclick="navigateTo('/contact/enquiry'); return false;" class="px-5 py-2.5 rounded-xl bg-brandBlue text-white text-xs font-black hover:bg-blue-900">Send Enquiry</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    `,
+
     '/student-life/holidays': () => `
         ${pageBanner({
             category: 'Academics & Calendar',
@@ -339,6 +445,186 @@ const PAGE_TEMPLATES = {
     // ─────────────────────────────────────────────────────────────────────
     // ADMISSION SECTION PAGES
     // ─────────────────────────────────────────────────────────────────────
+    '/academics/syllabus': () => `
+        ${pageBanner({
+            category: 'Academics',
+            title: 'Class-wise Syllabus & Study Framework',
+            subtitle: 'Structured AP State Board (SSC) + NCERT/CBSE Foundation alignment across Pre-Primary, Primary, Middle, and High School.',
+            badgeColor: 'bg-indigo-100 text-brandBlue',
+            ctaHtml: `<a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black"><i class="fa-solid fa-file-pdf mr-1.5"></i>Download Syllabus PDFs</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit space-y-6">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap gap-2" id="syllabus-cat-pills">
+                    <button type="button" data-wing="ALL" onclick="filterSyllabus('ALL')" class="px-4 py-1.5 rounded-full text-xs font-black bg-brandBlue text-white cursor-pointer">All Wings</button>
+                    <button type="button" data-wing="PREPRIMARY" onclick="filterSyllabus('PREPRIMARY')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Pre-Primary (Nursery–UKG)</button>
+                    <button type="button" data-wing="PRIMARY" onclick="filterSyllabus('PRIMARY')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Primary (Classes I–V)</button>
+                    <button type="button" data-wing="MIDDLE" onclick="filterSyllabus('MIDDLE')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Middle Foundation (VI–VIII)</button>
+                    <button type="button" data-wing="HIGH" onclick="filterSyllabus('HIGH')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">High School SSC (IX–X)</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    ${[
+                        ['PREPRIMARY', 'bg-sky-50 text-sky-700', 'Nursery, LKG &amp; UKG', ['Phonics, Pre-Writing &amp; Storytelling', 'Basic Number Concepts &amp; Shapes', 'Rhymes, Drawing, Craft &amp; Motor Play', 'Good Habits, General Awareness &amp; Speaking']],
+                        ['PRIMARY', 'bg-amber-50 text-amber-800', 'Primary Wing (Classes I – V)', ['English Grammar, Comprehension &amp; Creative Writing', 'Telugu &amp; Hindi Language Fluency', 'Mathematics + Mental Maths / Abacus Drills', 'EVS / General Science &amp; Computer Basics']],
+                        ['MIDDLE', 'bg-emerald-50 text-emerald-700', 'Middle &amp; Foundation (Classes VI – VIII)', ['AP SCERT + NCERT Bridge Curriculum', 'Mathematics, Physics, Chemistry &amp; Biology Modules', 'IIT-JEE, NEET, Navodaya &amp; IMO Olympiad Practice', 'English, Telugu, Hindi, Social Studies &amp; Coding']],
+                        ['HIGH', 'bg-purple-50 text-purple-700', 'High School SSC (Classes IX – X)', ['Complete AP SSC Board Syllabus Coverage', 'Physics, Chemistry &amp; Biology Lab Practicals', 'Weekly OMR Objective + CBT Mock Examinations', 'SSC Pre-Final Grand Tests &amp; Revision Workshops']]
+                    ].map(([wing, pill, title, pts]) => `
+                        <div class="syllabus-card bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-3" data-wing="${wing}">
+                            <span class="px-3 py-1 rounded-full ${pill} text-[10px] font-black uppercase">${wing}</span>
+                            <h3 class="text-lg font-black text-slate-900">${title}</h3>
+                            <ul class="space-y-2 text-xs text-slate-600">
+                                ${pts.map((p) => `<li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 shrink-0"></i><span>${p}</span></li>`).join('')}
+                            </ul>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/academics/exams': () => `
+        ${pageBanner({
+            category: 'Academics',
+            title: 'Exam Schedule & Results Portal',
+            subtitle: 'Annual Formative (FA), Summative (SA), and Weekly OMR/CBT Foundation Exam cycles with instant digital result access.',
+            badgeColor: 'bg-amber-100 text-amber-800',
+            ctaHtml: `
+                <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black"><i class="fa-solid fa-award mr-1.5"></i>Check Live Results</a>
+                <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;" class="px-5 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-black"><i class="fa-solid fa-ticket mr-1.5"></i>Download Hall Ticket</a>
+            `
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    ${[
+                        ['FA-1 &amp; FA-2', 'July &amp; September', 'Formative Assessments with project work &amp; unit slip tests.', 'bg-indigo-50 text-brandBlue'],
+                        ['SA-1 (Half-Yearly)', 'October / November', 'Mid-term comprehensive evaluation across all core subjects.', 'bg-amber-50 text-amber-700'],
+                        ['FA-3 &amp; FA-4', 'December &amp; February', 'Term-2 conceptual checkpoints &amp; pre-board practice.', 'bg-emerald-50 text-emerald-700'],
+                        ['SA-2 / SSC Final', 'March &amp; April', 'Annual promotional examinations &amp; Class X Board schedule.', 'bg-rose-50 text-[#C81E1E]']
+                    ].map(([title, win, desc, cls]) => `
+                        <div class="bg-white border border-slate-200 rounded-3xl p-5 hover-lift space-y-2">
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${cls}">${win}</span>
+                            <h3 class="text-base font-black text-slate-900">${title}</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">${desc}</p>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'results'); return false;" class="bg-white border border-indigo-200 rounded-2xl p-5 hover-lift flex items-center gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-indigo-100 text-brandBlue flex items-center justify-center shrink-0"><i class="fa-solid fa-square-poll-vertical text-lg"></i></div>
+                        <div><h4 class="text-sm font-black text-slate-900">View Student Marks Memo</h4><p class="text-xs text-slate-500">Enter Roll No &amp; DOB for instant marks</p></div>
+                    </a>
+                    <a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'hallticket'); return false;" class="bg-white border border-emerald-200 rounded-2xl p-5 hover-lift flex items-center gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-ticket text-lg"></i></div>
+                        <div><h4 class="text-sm font-black text-slate-900">Download Admit Card</h4><p class="text-xs text-slate-500">Print official exam hall ticket &amp; timetable</p></div>
+                    </a>
+                    <a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="bg-white border border-amber-200 rounded-2xl p-5 hover-lift flex items-center gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-calendar-check text-lg"></i></div>
+                        <div><h4 class="text-sm font-black text-slate-900">Exam Time Tables (PDF)</h4><p class="text-xs text-slate-500">Download class-wise exam circulars</p></div>
+                    </a>
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/academics/library-labs': () => `
+        ${pageBanner({
+            category: 'Academics',
+            title: 'Library & Laboratory Details',
+            subtitle: 'Hands-on Physics, Chemistry, Biology, Digital CBT Computer Labs paired with our 5,000+ Volume Central Reference Library.',
+            badgeColor: 'bg-sky-100 text-sky-800',
+            ctaHtml: `
+                <a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Explore STEM Labs</a>
+                <a href="#/facilities/library" onclick="navigateTo('/facilities/library'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-800 text-xs font-black">Library Rules &amp; Collection</a>
+            `
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white border border-indigo-200 rounded-3xl p-6 sm:p-7 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-[#0C2E7A] text-white flex items-center justify-center"><i class="fa-solid fa-flask text-xl"></i></div>
+                        <div><span class="text-[10px] font-black uppercase text-brandBlue">Practical STEM &amp; CBT</span><h3 class="text-lg font-black text-slate-900">Science &amp; Computer Laboratories</h3></div>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Weekly guided lab sessions allow every student from Class VI to X to perform experiments firsthand and practice online CBT mock tests.</p>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-slate-900 block">Physics &amp; Chemistry Lab</strong><span class="text-slate-500">Optics, circuits, titration benches</span></div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><strong class="text-slate-900 block">Biology &amp; CBT Lab</strong><span class="text-slate-500">Microscopes &amp; NTA mock workstations</span></div>
+                    </div>
+                </div>
+                <div class="bg-white border border-amber-200 rounded-3xl p-6 sm:p-7 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center"><i class="fa-solid fa-book-bookmark text-xl"></i></div>
+                        <div><span class="text-[10px] font-black uppercase text-amber-700">Reading &amp; Reference</span><h3 class="text-lg font-black text-slate-900">Central &amp; Digital Library</h3></div>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Stocked with 5,000+ academic textbooks, IIT-JEE/NEET foundation guides, Olympiad question banks, encyclopedias, and storybooks.</p>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-100"><strong class="text-slate-900 block">5,000+ Volumes</strong><span class="text-slate-600">Reference, NCERT &amp; Fiction</span></div>
+                        <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-100"><strong class="text-slate-900 block">7-Day Lending</strong><span class="text-slate-600">Via Student ID Card weekly</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/admission/eligibility': () => `
+        ${pageBanner({
+            category: 'Admissions',
+            title: 'Admission Eligibility & Age Criteria',
+            subtitle: 'Clear minimum age guidelines (as of June 1st) and class-wise academic prerequisites for Nursery to Class X.',
+            ctaHtml: `<a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="px-6 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Apply Online Now</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit space-y-6">
+                <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs overflow-x-auto">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="bg-indigo-50 text-brandBlue uppercase text-[11px] font-black">
+                                <th class="p-3.5 rounded-tl-xl">Grade / Class</th>
+                                <th class="p-3.5">Minimum Age (as on June 1)</th>
+                                <th class="p-3.5 rounded-tr-xl">Academic &amp; Assessment Requirement</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr><td class="p-3.5 font-black text-slate-900">Nursery</td><td class="p-3.5 font-semibold">3+ Years</td><td class="p-3.5 text-slate-600">Original Birth Certificate &amp; Friendly Child Readiness Interaction</td></tr>
+                            <tr><td class="p-3.5 font-black text-slate-900">LKG &amp; UKG</td><td class="p-3.5 font-semibold">4+ / 5+ Years</td><td class="p-3.5 text-slate-600">Birth Certificate &amp; Basic Recognition Interaction</td></tr>
+                            <tr><td class="p-3.5 font-black text-slate-900">Classes I – V</td><td class="p-3.5 font-semibold">6+ to 10+ Years</td><td class="p-3.5 text-slate-600">Previous Class Report Card &amp; Original TC (from Class II onwards)</td></tr>
+                            <tr><td class="p-3.5 font-black text-slate-900">Classes VI – VIII</td><td class="p-3.5 font-semibold">11+ to 13+ Years</td><td class="p-3.5 text-slate-600">English &amp; Maths Baseline Assessment + Original TC + PEN/APAAR ID</td></tr>
+                            <tr><td class="p-3.5 font-black text-slate-900">Classes IX – X</td><td class="p-3.5 font-semibold">14+ to 15+ Years</td><td class="p-3.5 text-slate-600">Entrance Assessment, Original TC &amp; AP SSC Transfer Compliance</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/admission/documents': () => `
+        ${pageBanner({
+            category: 'Admissions',
+            title: 'Required Documents Checklist',
+            subtitle: 'Please keep the following official student & parent documents ready at the time of admission verification.',
+            badgeColor: 'bg-emerald-100 text-emerald-800',
+            ctaHtml: `<a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="px-6 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Proceed to Application Form</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                ${[
+                    ['01', 'Birth Certificate', 'Original Birth Certificate issued by Municipal / Gram Panchayat authority (mandatory for Nursery – Class I).', 'bg-blue-50 text-[#0C2E7A]'],
+                    ['02', 'Transfer Certificate (TC)', 'Original countersigned Transfer Certificate &amp; Study / Conduct Certificate (Class II – X transfers).', 'bg-amber-50 text-amber-700'],
+                    ['03', 'Previous Marks Progress Card', 'Promoted report card / marks memo from the previous school academic year.', 'bg-emerald-50 text-emerald-700'],
+                    ['04', 'Aadhar Card Copies', 'Photocopies of Student Aadhar along with Father &amp; Mother / Guardian Aadhar cards.', 'bg-indigo-50 text-indigo-700'],
+                    ['05', 'PEN / APAAR / Child ID', 'Permanent Education Number (UDISE+ PEN) &amp; APAAR ID record for smooth portal transfer.', 'bg-purple-50 text-purple-700'],
+                    ['06', 'Passport Size Photos', '4 recent color passport-size photographs of the student &amp; 2 parent/guardian pickup photos.', 'bg-rose-50 text-rose-700']
+                ].map(([num, title, desc, cls]) => `
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-2.5">
+                        <span class="inline-flex px-3 py-1 rounded-xl ${cls} text-xs font-black">Doc ${num}</span>
+                        <h3 class="text-base font-black text-slate-900">${title}</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">${desc}</p>
+                    </div>
+                `).join('')}
+            </div>
+        </section>
+    `,
+
     '/admission/existing-student': () => `
         ${pageBanner({
             category: 'Admission & Parent Portals',
@@ -1064,6 +1350,237 @@ const PAGE_TEMPLATES = {
         </section>
     `,
 
+    '/facilities/smart-classrooms': () => `
+        ${pageBanner({
+            category: 'Facilities',
+            title: 'Interactive Smart Classrooms',
+            subtitle: 'Digitally equipped, airy classrooms bringing Science diagrams, Mathematics concepts & visual learning to life.',
+            badgeColor: 'bg-indigo-100 text-brandBlue'
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit grid grid-cols-1 md:grid-cols-3 gap-5">
+                ${[
+                    ['fa-display', 'bg-[#0C2E7A]', 'Audio-Visual Smart Panels', 'Animated 3D STEM explanations, interactive quizzes, and visual concept demonstrations.'],
+                    ['fa-wind', 'bg-emerald-600', 'Spacious &amp; Ventilated Rooms', 'Natural cross-ventilation, ergonomic benches, clean whiteboards, and bright lighting.'],
+                    ['fa-chalkboard-user', 'bg-brandOrange', 'Personal Student Attention', 'Optimal section strength so teachers track every student\'s notebook and conceptual progress.']
+                ].map(([ic, bg, t, d]) => `
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-3">
+                        <div class="w-12 h-12 rounded-2xl ${bg} text-white flex items-center justify-center"><i class="fa-solid ${ic} text-xl"></i></div>
+                        <h3 class="text-base font-black text-slate-900">${t}</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">${d}</p>
+                    </div>
+                `).join('')}
+            </div>
+        </section>
+    `,
+
+    '/facilities/hostel': () => `
+        ${pageBanner({
+            category: 'Facilities',
+            title: 'Hostel Availability & Extended Study Care',
+            subtitle: 'Day-scholar campus with supervised foundation study hours, dining care, and village GPS bus connectivity.',
+            badgeColor: 'bg-amber-100 text-amber-800',
+            ctaHtml: `<a href="#/contact/enquiry" onclick="navigateTo('/contact/enquiry'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Enquire About Study Care</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white border border-amber-200 rounded-3xl p-6 sm:p-7 space-y-3">
+                    <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[10px] font-black uppercase">Campus Accommodation Status</span>
+                    <h3 class="text-lg font-black text-slate-900">Day-Scholar &amp; Extended Foundation Campus</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Currently, Sri Venkateswara JY School operates as a dedicated <strong>Day Campus</strong> in Narasannapeta — supported by our GPS Bus Fleet covering 15+ surrounding villages so students commute safely from home daily. For senior Foundation &amp; Class X board students, extended supervised study hours are conducted on campus.
+                    </p>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 space-y-3">
+                    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">Daily Student Support</span>
+                    <h3 class="text-lg font-black text-slate-900">Supervised Study, Dining &amp; Transport</h3>
+                    <ul class="space-y-2 text-xs text-slate-600">
+                        <li><i class="fa-solid fa-check text-emerald-600 mr-2"></i>Supervised evening study hours for IIT-JEE, NEET &amp; Class X batches.</li>
+                        <li><i class="fa-solid fa-check text-emerald-600 mr-2"></i>Clean, supervised lunch dining zone &amp; RO purified water stations.</li>
+                        <li><i class="fa-solid fa-check text-emerald-600 mr-2"></i>Dedicated GPS buses serving Narasannapeta, Polaki, Jalumuru &amp; Kotabommali.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/facilities/safety': () => `
+        ${pageBanner({
+            category: 'Facilities',
+            title: 'Campus Safety, Security & Wellness',
+            subtitle: '24/7 HD CCTV surveillance, digital QR gate passes, verified bus staff, and on-campus medical care.',
+            badgeColor: 'bg-rose-100 text-rose-800',
+            ctaHtml: `<a href="#/facilities/medical" onclick="navigateTo('/facilities/medical'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-rose-200 text-rose-700 text-xs font-black">View Medical Infirmary</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                ${[
+                    ['fa-video', 'bg-[#0C2E7A]', '24/7 HD CCTV Network', 'Continuous monitoring across corridors, entry gates, staircases &amp; grounds.'],
+                    ['fa-id-badge', 'bg-emerald-600', 'Digital Gate Pass ERP', 'Parent-verified early pickup permissions logged securely via School ERP.'],
+                    ['fa-bus-simple', 'bg-sky-600', 'GPS Buses &amp; Attendants', 'Speed-governed fleet with licensed drivers and trained bus attendants.'],
+                    ['fa-kit-medical', 'bg-rose-600', 'First-Aid &amp; UV+RO Water', 'Equipped campus first-aid room, fire safety gear &amp; purified drinking water.']
+                ].map(([ic, bg, t, d]) => `
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-3">
+                        <div class="w-12 h-12 rounded-2xl ${bg} text-white flex items-center justify-center"><i class="fa-solid ${ic} text-xl"></i></div>
+                        <h3 class="text-base font-black text-slate-900">${t}</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">${d}</p>
+                    </div>
+                `).join('')}
+            </div>
+        </section>
+    `,
+
+    '/gallery': () => `
+        ${pageBanner({
+            category: 'Campus Life',
+            title: 'School Photo & Video Gallery',
+            subtitle: 'Browse campus highlights, video tours, Annual Day celebrations, and Sports Day champions.',
+            badgeColor: 'bg-indigo-100 text-brandBlue'
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit space-y-6">
+                <div class="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap gap-2" id="gallery-cat-pills">
+                    <button type="button" data-cat="ALL" onclick="filterGalleryMedia('ALL')" class="px-4 py-1.5 rounded-full text-xs font-black bg-brandBlue text-white cursor-pointer">All Gallery</button>
+                    <button type="button" data-cat="PHOTO" onclick="filterGalleryMedia('PHOTO')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Photo Gallery</button>
+                    <button type="button" data-cat="VIDEO" onclick="filterGalleryMedia('VIDEO')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Video Gallery</button>
+                    <button type="button" data-cat="ANNUAL_DAY" onclick="filterGalleryMedia('ANNUAL_DAY')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Annual Day Photos</button>
+                    <button type="button" data-cat="SPORTS_DAY" onclick="filterGalleryMedia('SPORTS_DAY')" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 cursor-pointer">Sports Day Photos</button>
+                </div>
+                <div id="page-media-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div class="gallery-media-item bg-white rounded-3xl overflow-hidden border border-slate-200 hover-lift" data-gcat="PHOTO">
+                        <img src="./hero-campus.jpg" onerror="this.src='./image.png'" alt="School Campus" class="w-full h-52 object-cover">
+                        <div class="p-4"><span class="text-[10px] font-black uppercase text-brandBlue">Photo Gallery</span><h4 class="font-black text-slate-900 text-sm mt-1">SVL Paradise Main Campus Block</h4></div>
+                    </div>
+                    <div class="gallery-media-item bg-gradient-to-br from-rose-50 to-white rounded-3xl border border-rose-100 p-6 flex flex-col justify-between hover-lift" data-gcat="PHOTO,ANNUAL_DAY">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center mb-4"><i class="fa-solid fa-masks-theater text-lg"></i></div>
+                        <div><span class="text-[10px] font-black uppercase text-rose-600">Annual Day Photos</span><h4 class="font-black text-slate-900 text-base mt-1">Annual Cultural &amp; Awards Gala</h4><p class="text-xs text-slate-600 mt-1">Stage performances, Academic Gold Medals &amp; classical dances.</p></div>
+                    </div>
+                    <div class="gallery-media-item bg-gradient-to-br from-emerald-50 to-white rounded-3xl border border-emerald-100 p-6 flex flex-col justify-between hover-lift" data-gcat="PHOTO,SPORTS_DAY">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mb-4"><i class="fa-solid fa-futbol text-lg"></i></div>
+                        <div><span class="text-[10px] font-black uppercase text-emerald-700">Sports Day Photos</span><h4 class="font-black text-slate-900 text-base mt-1">Inter-House Athletics &amp; March Past</h4><p class="text-xs text-slate-600 mt-1">Track events, Kabaddi, Kho-Kho &amp; Championship trophies.</p></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/news/events': () => `
+        ${pageBanner({
+            category: 'News & Events',
+            title: 'Upcoming Campus Events 2026–2027',
+            subtitle: 'Key academic showcases, talent search exams, cultural fests, and Parent-Teacher interaction schedules.',
+            ctaHtml: `<a href="#/student-life/holidays" onclick="navigateTo('/student-life/holidays'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">View Holiday List</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                ${[
+                    ['Admissions 2026–27', 'Admissions Open &amp; Campus Counselling', 'Walk-in campus tours and online admissions open for Nursery to Class X.', 'bg-rose-50 text-[#C81E1E]'],
+                    ['JYTSE Scholarship Test', 'JY Talent Search Exam &amp; Baseline Screening', 'Merit screening enabling 25%–100% tuition fee scholarships.', 'bg-amber-50 text-amber-800'],
+                    ['Science &amp; STEM Expo', 'Annual Innovation &amp; Working Models Fair', 'Student Robotics, Physics &amp; Biology exhibits open to visiting parents.', 'bg-indigo-50 text-brandBlue'],
+                    ['Inter-House Sports Meet', 'Annual Athletics &amp; Track Championship', 'Vivekananda, Kalam, Tagore &amp; CV Raman House sports finals.', 'bg-emerald-50 text-emerald-700'],
+                    ['Parent-Teacher Meet', 'Quarterly FA/SA Progress Reviews', 'One-on-one academic &amp; attendance feedback with subject mentors.', 'bg-sky-50 text-sky-700'],
+                    ['Annual Day Celebration', 'Cultural Fest &amp; Topper Honours Night', 'Gold medal awards for State toppers, Olympiad qualifiers &amp; 100% attendance.', 'bg-purple-50 text-purple-700']
+                ].map(([tag, title, desc, cls]) => `
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-2.5">
+                        <span class="px-2.5 py-0.5 rounded-full ${cls} text-[10px] font-black uppercase">${tag}</span>
+                        <h3 class="text-base font-black text-slate-900">${title}</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">${desc}</p>
+                    </div>
+                `).join('')}
+            </div>
+        </section>
+    `,
+
+    '/news/announcements': () => `
+        ${pageBanner({
+            category: 'News & Events',
+            title: 'Recent Campus Announcements',
+            subtitle: 'Live school bulletins, admission updates, and important parent advisories.',
+            badgeColor: 'bg-amber-100 text-amber-800',
+            ctaHtml: `<a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="px-5 py-2.5 rounded-full bg-brandBlue text-white text-xs font-black">Circulars &amp; Notices PDFs</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit">
+                <div id="page-announcements-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0C2E7A] text-[10px] font-black">ADMISSIONS</span>
+                        <h3 class="text-base font-black text-slate-900">Admissions Open for 2026–2027 Session</h3>
+                        <p class="text-xs text-slate-600">Registrations open for Nursery–Class X &amp; Integrated IIT-JEE/NEET Foundation batches.</p>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black">FEE PORTAL</span>
+                        <h3 class="text-base font-black text-slate-900">Online UPI QR Fee Payment Active</h3>
+                        <p class="text-xs text-slate-600">Parents can verify student dues and pay fees securely using Student Roll No &amp; DOB.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    `,
+
+    '/contact/enquiry': () => `
+        ${pageBanner({
+            category: 'Contact Us',
+            title: 'Online Parent &amp; Admission Enquiry Form',
+            subtitle: 'Send your enquiry regarding admissions, fee structure, school bus stops, or campus visit — our office responds promptly.',
+            badgeColor: 'bg-emerald-100 text-emerald-800',
+            ctaHtml: `<a href="#/contact" onclick="navigateTo('/contact'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-800 text-xs font-black">Campus Address &amp; Map</a>`
+        })}
+        <section class="py-8 sm:py-10">
+            <div class="screen-fit grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs">
+                    <h3 class="text-lg font-black text-slate-900 mb-4"><i class="fa-solid fa-envelope-open-text text-brandBlue mr-2"></i>Submit Your Enquiry</h3>
+                    <form id="contact-enquiry-form" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Parent / Guardian Name *</label>
+                                <input id="enq-name" required type="text" placeholder="Full Name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Mobile / WhatsApp Number *</label>
+                                <input id="enq-phone" required type="tel" maxlength="12" placeholder="10-digit Mobile No" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Student Class</label>
+                                <select id="enq-class" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                                    <option value="Pre-Primary (Nursery–UKG)">Pre-Primary (Nursery – UKG)</option>
+                                    <option value="Primary (Classes I–V)">Primary (Classes I – V)</option>
+                                    <option value="Middle Foundation (Classes VI–VIII)">Middle Foundation (Classes VI – VIII)</option>
+                                    <option value="High School SSC (Classes IX–X)">High School SSC (Classes IX – X)</option>
+                                    <option value="General Enquiry">General Enquiry</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Enquiry Topic</label>
+                                <select id="enq-topic" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue">
+                                    <option value="Admission &amp; Fee Structure">Admission &amp; Fee Structure</option>
+                                    <option value="Bus / Transport Route">Bus / Transport Route</option>
+                                    <option value="IIT-JEE / NEET Foundation">IIT-JEE / NEET Foundation</option>
+                                    <option value="Campus Visit Appointment">Campus Visit Appointment</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-black text-slate-600 uppercase mb-1">Your Message *</label>
+                            <textarea id="enq-message" required rows="4" placeholder="Write your question or preferred callback time..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue"></textarea>
+                        </div>
+                        <button type="submit" class="px-7 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-2 transition cursor-pointer">
+                            <i class="fa-brands fa-whatsapp text-base"></i> Send Enquiry to School Office
+                        </button>
+                    </form>
+                    <div id="enq-output" class="mt-4"></div>
+                </div>
+                <div class="lg:col-span-5 bg-white border border-indigo-100 rounded-3xl p-6 space-y-4">
+                    <h3 class="text-base font-black text-slate-900">Campus Helpline</h3>
+                    <div class="space-y-3 text-xs text-slate-700">
+                        <p class="flex items-start gap-3"><i class="fa-solid fa-location-dot text-[#C81E1E] mt-1"></i><span>Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist., AP</span></p>
+                        <p class="flex items-center gap-3"><i class="fa-solid fa-phone text-brandBlue"></i><a href="tel:+919502924437" class="font-bold hover:text-brandBlue">+91 95029 24437</a></p>
+                        <p class="flex items-center gap-3"><i class="fa-solid fa-clock text-emerald-600"></i><span>Mon – Sat: 8:30 AM – 4:30 PM</span></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    `,
+
     // ─────────────────────────────────────────────────────────────────────
     // FACILITIES SECTION PAGES
     // ─────────────────────────────────────────────────────────────────────
@@ -1480,10 +1997,18 @@ window.navigateTo = (rawRoute, subTab) => {
         const isActive = isHomeBtn
             ? route === '/home'
             : (root === '/about'
-                ? route.startsWith('/about') || route === '/staffs'
-                : root === '/admission'
-                    ? (route.startsWith('/admission') && route !== '/admission/campus') || route === '/pay-fees'
-                    : route.startsWith(root));
+                ? route.startsWith('/about') || route === '/staffs' || route === '/facilities/awards'
+                : root === '/academics'
+                    ? route.startsWith('/academics') || route === '/student-life/academics' || route === '/student-life/co-curricular'
+                    : root === '/admission'
+                        ? (route.startsWith('/admission') && route !== '/admission/campus') || route === '/pay-fees'
+                        : root === '/facilities'
+                            ? (route.startsWith('/facilities') && route !== '/facilities/awards') || route === '/student-life/sports'
+                            : root === '/gallery'
+                                ? route === '/gallery' || route === '/admission/campus'
+                                : root === '/news'
+                                    ? route.startsWith('/news') || route === '/downloads' || route === '/student-life/holidays'
+                                    : route.startsWith(root));
         el.classList.toggle('active-gold', isHomeBtn && isActive);
         el.classList.toggle('active-sub', !isHomeBtn && isActive);
     });

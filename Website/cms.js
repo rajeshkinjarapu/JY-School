@@ -810,6 +810,22 @@ const bindPageForms = () => {
         const msg = `Hello JY School Website Inquiry:\nName: ${name}\nPhone: ${phone}\nMessage: ${msgTxt}`;
         window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     });
+
+    bindOnce('contact-enquiry-form', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('enq-name').value;
+        const phone = document.getElementById('enq-phone').value;
+        const studentClass = document.getElementById('enq-class').value;
+        const topic = document.getElementById('enq-topic').value;
+        const msgTxt = document.getElementById('enq-message').value;
+        const num = String(CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
+        const msg = `Hello JY School Office Enquiry:\nName: ${name}\nMobile: ${phone}\nClass: ${studentClass}\nTopic: ${topic}\nMessage: ${msgTxt}`;
+        window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        const out = document.getElementById('enq-output');
+        if (out) {
+            out.innerHTML = `<div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-circle-check mr-1.5"></i>Thank you, ${esc(name)}! Your enquiry details are ready on WhatsApp and our admissions office will contact ${esc(phone)} shortly.</div>`;
+        }
+    });
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1154,7 +1170,7 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
             document.getElementById('page-programs-grid').innerHTML = document.getElementById('programs-grid').innerHTML;
         }
 
-        // Home Page 3: News
+        // Home Page 3 & Recent Announcements Sub-page: News
         const newsGrid = document.getElementById('news-grid');
         if (newsGrid && Array.isArray(news) && news.length > 0) {
             newsGrid.innerHTML = news.slice(0, 3).map((n) => `
@@ -1162,6 +1178,15 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
                     <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-brandBlue text-[9px] font-black">${esc(n.tag)}</span>
                     <h4 class="text-xs font-black text-slate-900 mt-1.5">${esc(n.title)}</h4>
                     <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">${esc(n.description)}</p>
+                </div>`).join('');
+        }
+        const pageAnnGrid = document.getElementById('page-announcements-grid');
+        if (pageAnnGrid && Array.isArray(news) && news.length > 0) {
+            pageAnnGrid.innerHTML = news.map((n) => `
+                <div class="bg-white border border-slate-200 rounded-3xl p-6 hover-lift space-y-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black uppercase">${esc(n.tag || 'NOTICE')}</span>
+                    <h3 class="text-base font-black text-slate-900">${esc(n.title)}</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">${esc(n.description)}</p>
                 </div>`).join('');
         }
 
@@ -1218,10 +1243,16 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
         const pageMedia = document.getElementById('page-media-grid');
         if (pageMedia && Array.isArray(media) && media.length > 0) {
             pageMedia.innerHTML = media.map((m) => {
+                const catTxt = `${m.category || ''} ${m.title || ''}`.toLowerCase();
+                const tags = [m.mediaType === 'VIDEO' ? 'VIDEO' : 'PHOTO'];
+                if (catTxt.includes('annual') || catTxt.includes('cultural')) tags.push('ANNUAL_DAY');
+                if (catTxt.includes('sport') || catTxt.includes('athlet')) tags.push('SPORTS_DAY');
+                const gcat = tags.join(',');
+
                 if (m.mediaType === 'VIDEO') {
                     const thumb = resolveMediaUrl(m.thumbnailUrl) || getYoutubeThumb(m.url);
                     return `
-                        <div onclick="openVideoModal('${esc(m.title)}', '${esc(resolveMediaUrl(m.url))}')" class="bg-white rounded-3xl overflow-hidden border border-slate-200 hover-lift cursor-pointer group">
+                        <div data-gcat="${gcat}" onclick="openVideoModal('${esc(m.title)}', '${esc(resolveMediaUrl(m.url))}')" class="gallery-media-item bg-white rounded-3xl overflow-hidden border border-slate-200 hover-lift cursor-pointer group">
                             <div class="relative h-52 bg-indigo-50 flex items-center justify-center">
                                 ${thumb ? `<img src="${esc(thumb)}" class="w-full h-full object-cover">` : ''}
                                 <div class="absolute w-14 h-14 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform"><i class="fa-solid fa-play text-lg ml-0.5"></i></div>
@@ -1230,7 +1261,7 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
                         </div>`;
                 }
                 return `
-                    <div class="bg-white rounded-3xl overflow-hidden border border-slate-200 hover-lift">
+                    <div data-gcat="${gcat}" class="gallery-media-item bg-white rounded-3xl overflow-hidden border border-slate-200 hover-lift">
                         <img src="${esc(resolveMediaUrl(m.url))}" class="w-full h-52 object-cover">
                         <div class="p-4"><span class="text-[10px] font-black uppercase text-sky-700">${esc(m.category)}</span><h4 class="font-black text-slate-900 text-sm mt-0.5">${esc(m.title)}</h4></div>
                     </div>`;
