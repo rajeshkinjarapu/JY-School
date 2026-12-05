@@ -412,7 +412,7 @@
 
         <!-- ROW 1: WHITE SCHOOL IDENTITY & UTILITY BAR -->
         <div class="bg-white border-b border-slate-100">
-            <div class="screen-fit py-1 sm:py-1.5 flex items-center justify-between gap-2.5">
+            <div class="screen-fit py-1.5 sm:py-2 flex items-center justify-between gap-3">
 
                 <!-- Left: School Emblem + Stacked 3-Line School Identity -->
                 <a href="#/home" onclick="navigateTo('/home'); return false;" class="flex items-center gap-2 sm:gap-2.5 shrink-0 group">
@@ -431,87 +431,42 @@
                     </div>
                 </a>
 
-                <!-- Center-Left: Gold Laurel Wreath Est. 2010 Badge -->
-                <div class="hidden lg:flex items-center gap-4 xl:gap-7">
-                    <div class="h-8 w-px bg-slate-200"></div>
-
-                    <div class="relative flex items-center justify-center w-[6.5rem] h-[2.75rem] select-none" title="Established 2010">
-                        <svg viewBox="0 0 130 62" class="w-full h-full" aria-hidden="true">
-                            <defs>
-                                <linearGradient id="goldLaurelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                    <stop offset="0%" stop-color="#EAB308"/>
-                                    <stop offset="50%" stop-color="#CA8A04"/>
-                                    <stop offset="100%" stop-color="#FACC15"/>
-                                </linearGradient>
-                            </defs>
-                            <!-- Left Laurel Branch -->
-                            <path d="M52 53 C30 51 16 37 22 14" fill="none" stroke="url(#goldLaurelGrad)" stroke-width="2" stroke-linecap="round"/>
-                            <ellipse cx="22" cy="18" rx="4.5" ry="2.2" transform="rotate(-35 22 18)" fill="#D97706"/>
-                            <ellipse cx="20" cy="26" rx="4.8" ry="2.2" transform="rotate(-15 20 26)" fill="#EAB308"/>
-                            <ellipse cx="22" cy="34" rx="4.8" ry="2.2" transform="rotate(10 22 34)" fill="#D97706"/>
-                            <ellipse cx="28" cy="42" rx="4.8" ry="2.2" transform="rotate(30 28 42)" fill="#EAB308"/>
-                            <ellipse cx="37" cy="48" rx="4.5" ry="2.1" transform="rotate(48 37 48)" fill="#D97706"/>
-                            <ellipse cx="29" cy="15" rx="4.2" ry="2" transform="rotate(-55 29 15)" fill="#EAB308"/>
-                            <!-- Right Laurel Branch -->
-                            <path d="M78 53 C100 51 114 37 108 14" fill="none" stroke="url(#goldLaurelGrad)" stroke-width="2" stroke-linecap="round"/>
-                            <ellipse cx="108" cy="18" rx="4.5" ry="2.2" transform="rotate(35 108 18)" fill="#D97706"/>
-                            <ellipse cx="110" cy="26" rx="4.8" ry="2.2" transform="rotate(15 110 26)" fill="#EAB308"/>
-                            <ellipse cx="108" cy="34" rx="4.8" ry="2.2" transform="rotate(-10 108 34)" fill="#D97706"/>
-                            <ellipse cx="102" cy="42" rx="4.8" ry="2.2" transform="rotate(-30 102 42)" fill="#EAB308"/>
-                            <ellipse cx="93" cy="48" rx="4.5" ry="2.1" transform="rotate(-48 93 48)" fill="#D97706"/>
-                            <ellipse cx="101" cy="15" rx="4.2" ry="2" transform="rotate(55 101 15)" fill="#EAB308"/>
-                            <!-- Center Text -->
-                            <text x="65" y="21" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="13" fill="#334155">Est.</text>
-                            <text x="65" y="39" text-anchor="middle" font-family="Poppins, sans-serif" font-weight="800" font-size="17" fill="#1E293B">2010</text>
-                            <!-- 3 Bottom Stars -->
-                            <text x="65" y="54" text-anchor="middle" font-size="9.5" fill="#D97706" letter-spacing="2">&#9733;&#9733;&#9733;</text>
-                        </svg>
-                    </div>
-
-                    <div class="h-8 w-px bg-slate-200"></div>
-
-                    <!-- Center-Right: IIT-JEE / NEET Foundation Badge -->
-                    <div class="text-center leading-tight px-1">
-                        <div class="text-[#0F2A6B] text-[1rem] leading-none mb-0.5">
-                            <i class="fa-solid fa-graduation-cap"></i>
+                <!-- Center: Balanced Academic Excellence Pill -->
+                <div class="hidden lg:flex items-center justify-center">
+                    <div class="flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-[#FFFBEB] border border-blue-100/90 shadow-2xs">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0E368B] to-[#1D4ED8] text-[#FACC15] flex items-center justify-center shadow-xs shrink-0">
+                            <i class="fa-solid fa-graduation-cap text-sm"></i>
                         </div>
-                        <div class="text-[0.74rem] font-extrabold text-[#0F2A6B] tracking-tight font-display">
-                            IIT-JEE / NEET
-                        </div>
-                        <div class="text-[0.64rem] font-bold text-[#1E3A8A]">
-                            Foundation – Olympiads
+                        <div class="leading-tight text-left">
+                            <div class="text-[0.76rem] font-black text-[#0F2A6B] tracking-tight font-display">
+                                IIT-JEE / NEET &bull; Foundation – Olympiads
+                            </div>
+                            <div class="text-[0.63rem] font-bold text-slate-600">
+                                Nursery to Class X &bull; Concept-First English Medium
+                            </div>
                         </div>
                     </div>
-
-                    <div class="h-8 w-px bg-slate-200 hidden xl:block"></div>
-
-                    <!-- Helpline Quick Info (XL Screens) -->
-                    <a id="header-helpline-link" href="tel:+919502924437" class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-brandBlue transition">
-                        <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-[11px]"><i class="fa-solid fa-phone-volume"></i></span>
-                        <span class="leading-tight text-left">
-                            <span class="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">Helpdesk</span>
-                            <span id="header-helpline-num" class="block text-[11px] font-extrabold text-[#0F2A6B] tabular-nums">+91 95029 24437</span>
-                        </span>
-                    </a>
                 </div>
 
                 <!-- Right: Social Icons + Pay Fees + Apply Now + ERP Login + Mobile Hamburger -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <!-- Social Media Icons (XL Desktop) -->
-                    <div class="hidden xl:flex items-center gap-1.5 mr-0.5">
+                    <!-- Social Media Icons (MD+ Desktop) -->
+                    <div class="hidden md:flex items-center gap-1.5 pr-1">
                         <a id="social-youtube-header" href="#hero-page-3" aria-label="YouTube"
                            class="w-[1.85rem] h-[1.45rem] rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
                             <i class="fa-brands fa-youtube text-[0.74rem]"></i>
                         </a>
                         <a id="social-facebook-header" href="#hero-page-3" aria-label="Facebook"
-                           class="w-[1.7rem] h-[1.7rem] rounded-full bg-[#1877F2] hover:bg-[#145DBB] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                           class="w-[1.75rem] h-[1.75rem] rounded-full bg-[#1877F2] hover:bg-[#145DBB] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
                             <i class="fa-brands fa-facebook-f text-[0.74rem]"></i>
                         </a>
                         <a id="social-instagram-header" href="#hero-page-3" aria-label="Instagram"
-                           class="w-[1.7rem] h-[1.7rem] rounded-lg bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
+                           class="w-[1.75rem] h-[1.75rem] rounded-lg bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
                             <i class="fa-brands fa-instagram text-[0.78rem]"></i>
                         </a>
                     </div>
+
+                    <div class="hidden md:block h-6 w-px bg-slate-200 mr-0.5"></div>
 
                     <!-- Pay Fees High-Priority Emerald Pill Button -->
                     <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;"
