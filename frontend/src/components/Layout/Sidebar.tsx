@@ -116,6 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
           { to: '/admissions/register', label: 'Admissions', icon: UserPlus },
           { to: '/students/birthdays', label: 'Birthdays', icon: Cake },
           { to: '/address-collection/teacher', label: 'Address Data', icon: Users },
+          { to: '/student-feedback/teacher', label: 'Student Feedback', icon: MessageSquare },
         );
       } else {
         items.push(
@@ -126,6 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
           ...(role === 'SUPER_ADMIN' || role === 'ADMIN' ? [{ to: '/teachers', label: 'Teachers', icon: GraduationCap }] : []),
           { to: '/classes', label: 'Classes', icon: School },
           { to: '/address-collection/admin', label: 'Address Data', icon: Users },
+          { to: '/student-feedback/admin', label: 'Student Feedback', icon: MessageSquare },
           { to: '/subjects', label: 'Subjects', icon: BookOpen },
         );
       }

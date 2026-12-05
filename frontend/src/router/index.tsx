@@ -58,6 +58,8 @@ const DashboardPage = lazy(routeImports['/dashboard']);
 const AppInstallsPage = lazy(routeImports['/app-installs']);
 const AddressCollectionAdminPage = lazy(routeImports['/address-collection/admin']);
 const AddressCollectionTeacherPage = lazy(routeImports['/address-collection/teacher']);
+const StudentFeedbackAdminPage = lazy(routeImports['/student-feedback/admin']);
+const StudentFeedbackTeacherPage = lazy(routeImports['/student-feedback/teacher']);
 const StudentListPage = lazy(routeImports['/students']);
 const StudentBirthdayPage = lazy(routeImports['/students/birthdays']);
 const StudentReportPrintPage = lazy(() => import('../pages/students/StudentReportPrintPage'));
@@ -290,6 +292,22 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <AddressCollectionTeacherPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'student-feedback/admin',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <StudentFeedbackAdminPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'student-feedback/teacher',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <StudentFeedbackTeacherPage />
           </ProtectedRoute>
         ),
       },

@@ -32,5 +32,7 @@ export const routeImports: Record<string, () => Promise<any>> = {
   '/holidays': () => import('../pages/attendance/HolidayCalendarPage'),
   '/address-collection/admin': () => import('../pages/address-collection/AddressCollectionAdminPage'),
   '/address-collection/teacher': () => import('../pages/address-collection/AddressCollectionTeacherPage'),
+  '/student-feedback/admin': () => import('../pages/student-feedback/StudentFeedbackAdminPage'),
+  '/student-feedback/teacher': () => import('../pages/student-feedback/StudentFeedbackTeacherPage'),
   '/chairman': () => import('../pages/chairman/ChairmanDashboardPage'),
 };

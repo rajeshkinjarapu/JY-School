@@ -101,6 +101,7 @@ model Student {
   competitiveExamSubmissions CompetitiveExamSubmission[]
   gatePasses            GatePass[]
   transport             StudentTransport?
+  studentFeedbacks      StudentFeedback[]
 
   @@index([classId])
   @@index([rollNo])
@@ -133,6 +134,7 @@ model Teacher {
   salaries              Salary[]
   competitiveExams      CompetitiveExam[]
   addressCollections    StudentAddressCollection[]
+  studentFeedbacks      StudentFeedback[]
 
   @@index([employeeId])
 }
@@ -162,6 +164,7 @@ model Class {
   substitutions    Substitute[]
   timetableHistory TimetableHistory[]
   competitiveExams CompetitiveExam[]
+  studentFeedbacks StudentFeedback[]
 
   @@unique([name, section, academicYear])
 }
@@ -1275,5 +1278,42 @@ model TalentTestRegistration {
   @@index([phone])
   @@index([classStudying])
   @@index([paymentStatus])
+}
+
+model StudentFeedback {
+  id                   String    @id @default(uuid())
+  studentId            String
+  student              Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacherId            String?
+  teacher              Teacher?  @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  submittedByUserId    String
+  submittedByName      String
+  classId              String?
+  class                Class?    @relation(fields: [classId], references: [id], onDelete: SetNull)
+  academicRating       Int       @default(5)
+  disciplineRating     Int       @default(5)
+  homeworkRating       Int       @default(5)
+  participationRating  Int       @default(5)
+  overallRating        Float     @default(5.0)
+  category             String    @default("ACADEMIC")
+  priority             String    @default("POSITIVE")
+  strengths            String?
+  improvements         String?
+  remarks              String
+  notifyParentRequired Boolean   @default(false)
+  status               String    @default("PENDING")
+  adminNote            String?
+  reviewedById         String?
+  reviewedByName       String?
+  reviewedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([studentId])
+  @@index([teacherId])
+  @@index([classId])
+  @@index([status])
+  @@index([priority])
+  @@index([createdAt])
 }
 
