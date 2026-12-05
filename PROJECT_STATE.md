@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Events & Talent Test Studio Pro UI & Table Headings Contrast Fix (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796465605388_b2c09781.jpg`):** పేజీ UI ను చాలా అందంగా, ప్రొఫెషనల్‌గా డిజైన్ చేసి, టేబుల్ & విభాగాల **హెడ్డింగ్స్ పర్ఫెక్ట్‌గా కనిపించేలా** చేయమన్నారు.
+- **గుర్తించిన రూట్ కారణం & చేసిన పూర్తి మార్పులు ([RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx)):**
+  1. [index.css](file:///d:/JY%20School/JY-School-main/frontend/src/index.css#L464-L475) లోని `table.w-full:not(.custom-report-table) th { color: #312e81 !important }` నియమం వల్ల పర్పుల్ టేబుల్ హెడ్డింగ్స్ డార్క్‌గా మారి కనిపించడం లేదని గుర్తించి, Registrations & Marks టేబుల్స్ రెండింటికీ **`custom-report-table`** క్లాస్ మరియు ప్రతి `<th>` పై **`!text-white`** జతచేశాము.
+  2. `toTitleCase()` తో `HALL TICKETS` బదులు `Hall Tickets`, సింగులర్/ప్లూరల్ (`entry` / `entries`), Event Switcher బార్‌లో డూప్లికేట్ బటన్ తొలగించి `Customize Event` క్విక్ బటన్ జతచేశాము.
+  3. Executive Overview కార్డ్‌లో Hero Portrait ప్రివ్యూ, మెటాడేటా చిప్స్, అన్ని 4 KPI కార్డులపై `1px` టాప్ గ్రేడియంట్ స్ట్రిప్స్ & **`Print Register PDF`** (`exportRegisterPDF`) జతచేశాము.
+
 ## చివరి సంభాషణ - Phase 3 Complete: Public Website Dynamic Events & Registration Engine (December 05, 2026)
 - **యూజర్ అభ్యర్థన:** రామానుజన్ టెస్ట్ మాత్రమే కాకుండా Admin లో క్రియేట్ చేసిన ప్రతి కొత్త ఈవెంట్/పరీక్ష కోసం వెబ్‌సైట్ లో కస్టమ్ లింక్ (`/#/events/<slug>`), డైనమిక్ పోర్ట్రెయిట్/థీమ్, కస్టమ్ ఫారమ్ ఫీల్డ్స్, `Free / Paid UPI` మోడ్ మరియు Instant Pass Print పనిచేసేలా **Phase 3 (Website)** పూర్తి చేయమన్నారు.
 - **చేసిన పూర్తి మార్పులు:**
