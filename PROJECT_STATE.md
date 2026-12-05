@@ -1,5 +1,9 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Homepage Clutter Removal (Clean Above-the-Fold Hero + Footer) (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796468387119_f8554e40.jpg`, `media_1796468404581_c14ae549.jpg`, `media_1796468415472_177b2a96.png`):** హోమ్‌పేజీలో ఉన్న అదనపు క్రింది విభాగాలన్నీ (`Student & Parent Quick Links`, `5 Metrics`, `Structured Learning Pathways`, `From the Principal's Desk / Purpose / Facilities`, `News, Achievers & Parent Voices`, `Ready to Join CTA`) పూర్తిగా డిలీట్ చేయమన్నారు.
+- **చేసిన మార్పులు ([Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html)):** `#above-the-fold` (Hero Slides 1-3 + Floating 6 Shortcut Cards) & `#site-footer` ను పూర్తిగా భద్రంగా ఉంచుతూ, మధ్యలో ఉన్న ఆ వృథా సెక్షన్లన్నింటినీ (`#hero-page-2`, `#hero-page-3`, below-the-fold quick links & metrics) తొలగించాము.
+
 ## చివరి సంభాషణ - Class-Wise Hall Ticket Numbers, A4 Landscape PDF (No QR / No School Title) + DOB/Village/Student Signature (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796467870426_7e2dad70.jpg`):**
   1. ప్రతి క్లాస్‌కు వేరువేరు Hall Ticket నంబర్లు జనరేట్ అవ్వాలి (`C03`, `C05`, `C10`...).
