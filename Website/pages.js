@@ -258,15 +258,15 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                 <!-- Open Registration Grid -->
                 <div id="exam-reg-open-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     <!-- Main Form Card (8 cols, expands to 12 when Free Event!) -->
-                    <div id="exam-reg-form-card" class="lg:col-span-8 bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden">
-                        <div class="px-4 py-2.5 sm:px-5 sm:py-3.5 bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-[#FFFBEB] border-b border-slate-100 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2.5">
-                                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#0C2E7A] text-[#FACC15] flex items-center justify-center shadow-2xs shrink-0">
-                                    <i class="fa-solid fa-file-pen text-xs sm:text-sm"></i>
+                    <div id="exam-reg-form-card" class="lg:col-span-8 bg-white border border-slate-200/90 rounded-3xl shadow-sm overflow-hidden">
+                        <div class="px-4 py-3.5 sm:px-6 sm:py-4 bg-gradient-to-r from-[#EEF2FF] via-[#F8FAFC] to-[#ECFDF5] border-b border-slate-100 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#1E40AF] to-[#4F46E5] text-[#FACC15] flex items-center justify-center shadow-sm shrink-0">
+                                    <i class="fa-solid fa-file-pen text-sm"></i>
                                 </span>
                                 <div>
-                                    <h2 class="text-sm sm:text-base font-black text-slate-900">Candidate Registration Form</h2>
-                                    <p id="exam-reg-form-sub" class="hidden sm:block text-[10.5px] font-semibold text-slate-500">Fill candidate details &amp; get instant Digital Pass</p>
+                                    <h2 class="text-sm sm:text-base font-black text-slate-900 leading-tight">Candidate Registration Form</h2>
+                                    <p id="exam-reg-form-sub" class="text-[10.5px] font-semibold text-slate-500">Fill candidate details &amp; upload photo for your official Hall Ticket</p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2">
@@ -279,99 +279,171 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                             </div>
                         </div>
 
-                        <form id="exam-reg-form" class="p-3.5 sm:p-6 space-y-3 sm:space-y-4">
+                        <form id="exam-reg-form" class="p-3.5 sm:p-6 space-y-4">
                             <!-- Free Registration Info Banner (shown automatically when Free Event) -->
-                            <div id="er-free-entry-banner" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-extrabold flex items-center gap-2">
+                            <div id="er-free-entry-banner" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-extrabold flex items-center gap-2.5">
                                 <i class="fa-solid fa-badge-check text-emerald-600 text-base"></i>
                                 <span>Free Open Registration — No fee payment required!</span>
                             </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Student Full Name *</label>
-                                    <input id="er-studentName" required type="text" placeholder="Enter student full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div>
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Father / Guardian Name *</label>
-                                    <input id="er-fatherName" required type="text" placeholder="Enter father full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div>
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Parent Mobile / WhatsApp *</label>
-                                    <input id="er-phone" required type="tel" maxlength="12" placeholder="10-digit WhatsApp number" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div class="grid grid-cols-2 gap-2.5" id="er-class-medium-row">
-                                    <div id="er-wrap-classStudying" class="col-span-1">
-                                        <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Class / Category *</label>
-                                        <select id="er-classStudying" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white">
-                                            <option value="Class 3">Class 3</option><option value="Class 4">Class 4</option>
-                                            <option value="Class 5">Class 5</option><option value="Class 6">Class 6</option>
-                                            <option value="Class 7">Class 7</option><option value="Class 8">Class 8</option>
-                                            <option value="Class 9">Class 9</option><option value="Class 10">Class 10</option>
-                                        </select>
+                            <!-- Section 1: Candidate Photo & Personal Identity -->
+                            <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-[#F8FAFF] via-white to-[#EEF2FF]/60 border border-indigo-100/90 space-y-3.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-5 h-5 rounded-lg bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center">1</span>
+                                        <span class="text-[11px] font-black uppercase tracking-wider text-indigo-900">Candidate Identity &amp; Photo</span>
                                     </div>
-                                    <div id="er-wrap-medium">
-                                        <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Medium</label>
-                                        <select id="er-medium" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white">
-                                            <option value="English">English</option>
-                                            <option value="Telugu">Telugu</option>
-                                        </select>
+                                    <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-100">* Required</span>
+                                </div>
+
+                                <!-- Passport Photo Upload Card -->
+                                <div id="er-wrap-photo" class="p-3 rounded-2xl bg-white border border-dashed border-indigo-300 shadow-2xs">
+                                    <div class="flex items-center gap-3.5">
+                                        <div id="er-photo-preview" class="w-16 h-20 rounded-xl bg-gradient-to-br from-indigo-50 to-sky-50 border border-indigo-200 flex flex-col items-center justify-center text-indigo-400 overflow-hidden shrink-0 shadow-2xs">
+                                            <i class="fa-solid fa-user-graduate text-xl"></i>
+                                            <span class="text-[8px] font-extrabold uppercase mt-1 tracking-wide">Photo</span>
+                                        </div>
+                                        <div class="min-w-0 flex-1 space-y-1.5">
+                                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                                <label class="text-[11px] font-black text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                                                    <i class="fa-solid fa-camera text-indigo-600"></i>Student Passport Photo
+                                                </label>
+                                                <span id="er-photo-status" class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">Printed on Hall Ticket</span>
+                                            </div>
+                                            <p class="text-[10.5px] font-medium text-slate-500 leading-snug">Any camera/gallery size works — auto-compressed &amp; fitted cleanly on your Hall Ticket.</p>
+                                            <label for="er-photo-file" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black cursor-pointer shadow-xs transition">
+                                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                                <span>Choose / Take Photo</span>
+                                            </label>
+                                            <input id="er-photo-file" type="file" accept="image/*" class="hidden">
+                                        </div>
                                     </div>
                                 </div>
-                                <div id="er-wrap-schoolName">
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Current School Name *</label>
-                                    <input id="er-schoolName" type="text" value="Sri Venkateswara JY School" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div id="er-wrap-village">
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Village / Town</label>
-                                    <input id="er-village" type="text" placeholder="Village / Narasannapeta" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div id="er-wrap-motherName" class="hidden">
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Mother Name</label>
-                                    <input id="er-motherName" type="text" placeholder="Mother full name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div id="er-wrap-gender" class="hidden">
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Gender</label>
-                                    <select id="er-gender" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white">
-                                        <option value="MALE">Male</option>
-                                        <option value="FEMALE">Female</option>
-                                    </select>
-                                </div>
-                                <div id="er-wrap-dob" class="hidden sm:block">
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">Date of Birth</label>
-                                    <input id="er-dob" type="date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-brandBlue focus:bg-white transition">
-                                </div>
-                                <div id="er-utr-wrap">
-                                    <label class="block text-[10.5px] font-black text-slate-600 uppercase mb-1">UTR / Payment Reference No</label>
-                                    <input id="er-utrNumber" type="text" placeholder="UPI Transaction / UTR No" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-emerald-600 focus:bg-white transition">
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                            <i class="fa-solid fa-user text-indigo-500 mr-1"></i>Student Full Name *
+                                        </label>
+                                        <input id="er-studentName" required type="text" placeholder="Enter student full name" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                            <i class="fa-solid fa-user-tie text-indigo-500 mr-1"></i>Father / Guardian Name *
+                                        </label>
+                                        <input id="er-fatherName" required type="text" placeholder="Enter father full name" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                            <i class="fa-brands fa-whatsapp text-emerald-600 mr-1"></i>Parent Mobile / WhatsApp *
+                                        </label>
+                                        <input id="er-phone" required type="tel" maxlength="12" placeholder="10-digit WhatsApp number" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2.5" id="er-class-medium-row">
+                                        <div id="er-wrap-classStudying" class="col-span-1">
+                                            <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                                <i class="fa-solid fa-graduation-cap text-indigo-500 mr-1"></i>Class *
+                                            </label>
+                                            <select id="er-classStudying" required class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">
+                                                <option value="Class 3">Class 3</option><option value="Class 4">Class 4</option>
+                                                <option value="Class 5">Class 5</option><option value="Class 6">Class 6</option>
+                                                <option value="Class 7">Class 7</option><option value="Class 8">Class 8</option>
+                                                <option value="Class 9">Class 9</option><option value="Class 10">Class 10</option>
+                                            </select>
+                                        </div>
+                                        <div id="er-wrap-medium">
+                                            <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                                <i class="fa-solid fa-book-open text-sky-500 mr-1"></i>Medium
+                                            </label>
+                                            <select id="er-medium" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">
+                                                <option value="English">English</option>
+                                                <option value="Telugu">Telugu</option>
+                                            </select>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Dynamic Custom Extra Questions Container -->
-                            <div id="er-custom-fields-container" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                            <!-- Section 2: School & Address Information -->
+                            <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-[#F0F9FF] via-white to-[#F8FAFC] border border-sky-100/90 space-y-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-5 h-5 rounded-lg bg-sky-600 text-white text-[10px] font-black flex items-center justify-center">2</span>
+                                    <span class="text-[11px] font-black uppercase tracking-wider text-sky-900">School &amp; Personal Details</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div id="er-wrap-schoolName">
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                            <i class="fa-solid fa-school text-sky-600 mr-1"></i>Current School Name *
+                                        </label>
+                                        <input id="er-schoolName" type="text" value="Sri Venkateswara JY School" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
+                                    </div>
+                                    <div id="er-wrap-village">
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                            <i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>Village / Town
+                                        </label>
+                                        <input id="er-village" type="text" placeholder="Village / Narasannapeta" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
+                                    </div>
+                                    <div id="er-wrap-dob">
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                            <i class="fa-solid fa-cake-candles text-amber-500 mr-1"></i>Date of Birth
+                                        </label>
+                                        <input id="er-dob" type="date" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
+                                    </div>
+                                    <div id="er-wrap-motherName" class="hidden">
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">Mother Name</label>
+                                        <input id="er-motherName" type="text" placeholder="Mother full name" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 transition">
+                                    </div>
+                                    <div id="er-wrap-gender" class="hidden">
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">Gender</label>
+                                        <select id="er-gender" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500">
+                                            <option value="MALE">Male</option>
+                                            <option value="FEMALE">Female</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <!-- Dynamic Custom Extra Questions Container -->
+                                <div id="er-custom-fields-container" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1"></div>
+                            </div>
 
                             <!-- Inline Mobile-Friendly UPI Quick Pay Bar -->
-                            <div id="er-inline-pay-box" class="lg:hidden p-3 rounded-2xl bg-gradient-to-r from-[#ECFDF5] to-[#F8FAFF] border border-emerald-200 space-y-2">
+                            <div id="er-inline-pay-box" class="lg:hidden p-3.5 rounded-2xl bg-gradient-to-r from-[#ECFDF5] via-[#F0FDF4] to-[#EFF6FF] border border-emerald-200 space-y-2.5 shadow-2xs">
                                 <div class="flex items-center justify-between gap-2">
                                     <div>
-                                        <span class="block text-[9.5px] font-black uppercase text-emerald-700">Registration Fee</span>
-                                        <div class="text-xs font-bold text-slate-700">UPI: <strong id="er-inline-upi-id" class="text-brandBlue">jyschool@upi</strong></div>
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="w-5 h-5 rounded-lg bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center">3</span>
+                                            <span class="text-[10px] font-black uppercase text-emerald-800">Registration Fee</span>
+                                        </div>
+                                        <div class="text-xs font-bold text-slate-700 mt-1">UPI: <strong id="er-inline-upi-id" class="text-brandBlue">jyschool@upi</strong></div>
                                     </div>
-                                    <span id="er-inline-fee" class="px-3 py-1 rounded-xl bg-white border border-emerald-200 text-base font-black text-emerald-700">&#8377;50</span>
+                                    <span id="er-inline-fee" class="px-3.5 py-1.5 rounded-xl bg-white border border-emerald-200 text-lg font-black text-emerald-700 shadow-2xs">&#8377;50</span>
                                 </div>
-                                <a id="er-inline-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-xs">
+                                <a id="er-inline-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-sm">
                                     <i class="fa-solid fa-mobile-screen-button"></i>Pay Fee via PhonePe / GPay / UPI App
                                 </a>
                             </div>
 
-                            <div id="er-screenshot-wrap" class="p-3 rounded-2xl bg-[#F8FAFF] border border-dashed border-indigo-200">
-                                <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1.5">
-                                    <i class="fa-solid fa-receipt text-emerald-600 mr-1"></i>Upload UPI Payment Screenshot *
-                                </label>
-                                <input id="er-screenshot-file" type="file" accept="image/*" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold cursor-pointer">
+                            <!-- UTR & Payment Screenshot -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div id="er-utr-wrap" class="p-3 rounded-2xl bg-[#ECFDF5]/60 border border-emerald-200/80">
+                                    <label class="block text-[10.5px] font-black text-emerald-900 uppercase mb-1">
+                                        <i class="fa-solid fa-hashtag text-emerald-600 mr-1"></i>UTR / Payment Reference No
+                                    </label>
+                                    <input id="er-utrNumber" type="text" placeholder="12-digit UPI / UTR No" class="w-full px-3.5 py-2.5 bg-white border border-emerald-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition">
+                                </div>
+
+                                <div id="er-screenshot-wrap" class="p-3 rounded-2xl bg-[#F8FAFF] border border-dashed border-emerald-300">
+                                    <div class="flex items-center justify-between gap-1 mb-1">
+                                        <label class="text-[10.5px] font-black text-slate-700 uppercase">
+                                            <i class="fa-solid fa-receipt text-emerald-600 mr-1"></i>Payment Screenshot *
+                                        </label>
+                                        <span id="er-screenshot-status" class="text-[9.5px] font-bold text-emerald-700"></span>
+                                    </div>
+                                    <input id="er-screenshot-file" type="file" accept="image/*" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-[11px] font-semibold cursor-pointer">
+                                </div>
                             </div>
 
-                            <button type="submit" id="er-submit-btn" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-[#0C2E7A] to-[#1D4ED8] hover:from-[#082463] hover:to-[#0C2E7A] text-white text-xs sm:text-sm font-black shadow-md transition cursor-pointer flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-paper-plane"></i><span>Register &amp; Generate Hall Ticket</span>
+                            <button type="submit" id="er-submit-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#1E40AF] via-[#4F46E5] to-[#0D9488] hover:opacity-95 text-white text-xs sm:text-sm font-black shadow-lg shadow-indigo-500/20 transition cursor-pointer flex items-center justify-center gap-2.5">
+                                <i class="fa-solid fa-paper-plane"></i><span>Register &amp; Submit Application</span>
                             </button>
                         </form>
                         <div id="exam-reg-result" class="px-4 sm:px-6 pb-5"></div>

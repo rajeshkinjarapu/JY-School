@@ -47,6 +47,93 @@ let ACTIVE_DL_CAT = 'ALL';
 let ACTIVE_EVENT_CONFIG = null;
 let LAST_CREATED_TICKET = null;
 let LAST_LOOKUP_TICKETS = [];
+let COMPRESSED_STUDENT_PHOTO = null;
+
+const compressImageFile = async (file, opts = {}) => {
+    if (!file) return null;
+    const maxW = opts.maxW || 480;
+    const maxH = opts.maxH || 600;
+    const maxKB = opts.maxKB || 85;
+    const origKB = Math.max(1, Math.round(file.size / 1024));
+    try {
+        const imgUrl = URL.createObjectURL(file);
+        const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = reject;
+            el.src = imgUrl;
+        });
+        URL.revokeObjectURL(imgUrl);
+
+        let w = img.naturalWidth || img.width || maxW;
+        let h = img.naturalHeight || img.height || maxH;
+        const ratio = Math.min(1, maxW / w, maxH / h);
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        let quality = 0.86;
+        let blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));
+        while (blob && blob.size > maxKB * 1024 && quality > 0.45) {
+            quality -= 0.1;
+            blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));
+        }
+        if (!blob) return { file, dataUrl: canvas.toDataURL('image/jpeg', 0.8), sizeKB: origKB, origKB };
+
+        const cleanName = (file.name || 'photo.jpg').replace(/\.[^.]+$/, '') + '.jpg';
+        const outFile = new File([blob], cleanName, { type: 'image/jpeg' });
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        return { file: outFile, dataUrl, sizeKB: Math.max(1, Math.round(outFile.size / 1024)), origKB };
+    } catch {
+        return { file, dataUrl: null, sizeKB: origKB, origKB };
+    }
+};
+
+const fetchImageAsJpegDataUrl = async (url) => {
+    if (!url) return null;
+    try {
+        let srcUrl = String(url);
+        let objectUrlToRevoke = null;
+        if (!srcUrl.startsWith('data:')) {
+            const res = await fetch(srcUrl, { mode: 'cors' });
+            if (!res.ok) return null;
+            const blob = await res.blob();
+            objectUrlToRevoke = URL.createObjectURL(blob);
+            srcUrl = objectUrlToRevoke;
+        }
+        const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.crossOrigin = 'anonymous';
+            el.onload = () => resolve(el);
+            el.onerror = reject;
+            el.src = srcUrl;
+        });
+        if (objectUrlToRevoke) URL.revokeObjectURL(objectUrlToRevoke);
+        const canvas = document.createElement('canvas');
+        const targetW = Math.min(480, img.naturalWidth || 400);
+        const targetH = Math.max(1, Math.round(((img.naturalHeight || 480) * targetW) / (img.naturalWidth || 400)));
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        return {
+            dataUrl: canvas.toDataURL('image/jpeg', 0.88),
+            width: targetW,
+            height: targetH,
+        };
+    } catch {
+        return null;
+    }
+};
 
 const toTitleCaseText = (s, fallback = 'Hall Ticket') => {
     const clean = String(s || '').trim();
@@ -173,7 +260,7 @@ const generateOfficialHallTicketPdf = async (reg, evCfg) => {
         doc.text(doc.splitTextToSize(String(reg.schoolName || '-'), 155)[0] || '-', 60, 96.5);
 
         drawPair(106.5, 'Exam Date', evCfg?.examDate || '-', 'Exam Timing', evCfg?.examTime || '-');
-        drawPair(116.5, 'Reporting Time', evCfg?.reportingTime || '09:30 AM', 'Room / Seat', reg.seatOrRoom || 'At Exam Desk');
+        drawPair(116.5, 'Reporting Time', evCfg?.reportingTime || '09:30 AM', 'Medium', reg.medium || 'English');
 
         // Examination Venue full row
         doc.setFontSize(9.5);
@@ -199,15 +286,29 @@ const generateOfficialHallTicketPdf = async (reg, evCfg) => {
             doc.text(doc.splitTextToSize(cfSummary, 155)[0] || '', 60, 136);
         }
 
-        // Passport Photo Box on Right (No QR Code)
+        // Passport Photo Box on Right (Student Uploaded Photo or Blank Affix Box, No QR Code)
+        const photoAsset = reg.photoUrl ? await fetchImageAsJpegDataUrl(resolveMediaUrl(reg.photoUrl)) : null;
         doc.setDrawColor(148, 163, 184);
         doc.setFillColor(248, 250, 252);
         doc.roundedRect(228, 58, 50, 64, 2, 2, 'FD');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.5);
-        doc.setTextColor(100, 116, 139);
-        doc.text('AFFIX RECENT', 253, 87, { align: 'center' });
-        doc.text('PASSPORT PHOTO', 253, 93, { align: 'center' });
+        if (photoAsset?.dataUrl) {
+            const boxX = 229.5;
+            const boxY = 59.5;
+            const boxW = 47;
+            const boxH = 61;
+            const scale = Math.min(boxW / photoAsset.width, boxH / photoAsset.height);
+            const drawW = photoAsset.width * scale;
+            const drawH = photoAsset.height * scale;
+            const drawX = boxX + (boxW - drawW) / 2;
+            const drawY = boxY + (boxH - drawH) / 2;
+            doc.addImage(photoAsset.dataUrl, 'JPEG', drawX, drawY, drawW, drawH, undefined, 'FAST');
+        } else {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text('AFFIX RECENT', 253, 87, { align: 'center' });
+            doc.text('PASSPORT PHOTO', 253, 93, { align: 'center' });
+        }
 
         // Bottom Verification Note under photo
         doc.setFillColor(248, 250, 252);
@@ -321,19 +422,25 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full">
-                    <div><span class="text-slate-500 block text-[10px]">Hall Ticket No</span><strong class="text-brandBlue text-sm font-mono">${esc(r.hallTicketNo)}</strong></div>
-                    <div><span class="text-slate-500 block text-[10px]">Candidate Name</span><strong>${esc(r.studentName)}</strong></div>
-                    <div><span class="text-slate-500 block text-[10px]">Father Name</span><strong>${esc(r.fatherName || '-')}</strong></div>
-                    <div><span class="text-slate-500 block text-[10px]">Date of Birth</span><strong>${esc(r.dob || '-')}</strong></div>
-                    <div><span class="text-slate-500 block text-[10px]">Class &amp; Medium</span><strong>${esc(r.classStudying)} (${esc(r.medium || 'English')})</strong></div>
-                    <div><span class="text-slate-500 block text-[10px]">Mobile Number</span><strong>${esc(r.phone)}</strong></div>
-                    <div><span class="text-slate-500 block text-[10px]">Village / Town</span><strong>${esc(r.village || '-')}</strong></div>
-                    <div><span class="text-slate-500 block text-[10px]">Present School</span><strong>${esc(r.schoolName)}</strong></div>
-                    <div><span class="text-slate-500 block text-[10px]">Exam Date &amp; Time</span><strong>${esc(evCfg.examDate || '-')} &bull; ${esc(evCfg.examTime || '-')}</strong></div>
-                    <div><span class="text-slate-500 block text-[10px]">Room &amp; Venue</span><strong>${r.seatOrRoom ? `Room ${esc(r.seatOrRoom)} • ` : ''}${esc(evCfg.venue || 'Campus')}</strong></div>
-                    ${r.marksObtained !== null && r.marksObtained !== undefined ? `<div><span class="text-slate-500 block text-[10px]">Result &amp; Rank</span><strong class="text-emerald-700">${r.marksObtained}/${r.maxMarks || 100}${r.rank ? ` (Rank #${r.rank})` : ''}</strong></div>` : ''}
-                    ${customSummary}
+                <div class="flex flex-col sm:flex-row gap-4 items-start">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1 w-full">
+                        <div><span class="text-slate-500 block text-[10px]">Hall Ticket No</span><strong class="text-brandBlue text-sm font-mono">${esc(r.hallTicketNo)}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Candidate Name</span><strong>${esc(r.studentName)}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Father Name</span><strong>${esc(r.fatherName || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Date of Birth</span><strong>${esc(r.dob || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Class &amp; Medium</span><strong>${esc(r.classStudying)} (${esc(r.medium || 'English')})</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Mobile Number</span><strong>${esc(r.phone)}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Village / Town</span><strong>${esc(r.village || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Present School</span><strong>${esc(r.schoolName)}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Exam Date &amp; Time</span><strong>${esc(evCfg.examDate || '-')} &bull; ${esc(evCfg.examTime || '-')}</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">Exam Venue</span><strong>${esc(evCfg.venue || 'Campus')}</strong></div>
+                        ${r.marksObtained !== null && r.marksObtained !== undefined ? `<div><span class="text-slate-500 block text-[10px]">Result &amp; Rank</span><strong class="text-emerald-700">${r.marksObtained}/${r.maxMarks || 100}${r.rank ? ` (Rank #${r.rank})` : ''}</strong></div>` : ''}
+                        ${customSummary}
+                    </div>
+                    ${r.photoUrl ? `
+                    <div class="shrink-0 w-24 h-28 rounded-xl border-2 border-emerald-200 bg-white overflow-hidden shadow-xs self-center sm:self-start">
+                        <img src="${esc(resolveMediaUrl(r.photoUrl))}" alt="Candidate Photo" class="w-full h-full object-cover">
+                    </div>` : ''}
                 </div>
             </div>`;
     }
@@ -1398,27 +1505,78 @@ const bindPageForms = () => {
         }
     });
 
-    // 8. Dynamic Event / Talent Test Registration Form
+    // 8. Dynamic Event / Talent Test Registration Form (with Auto-Compressed Student Photo)
+    const photoInputEl = document.getElementById('er-photo-file');
+    if (photoInputEl && !photoInputEl.dataset.bound) {
+        photoInputEl.dataset.bound = '1';
+        photoInputEl.addEventListener('change', async (ev) => {
+            const rawFile = ev.target.files?.[0];
+            const previewEl = document.getElementById('er-photo-preview');
+            const statusEl = document.getElementById('er-photo-status');
+            if (!rawFile) {
+                COMPRESSED_STUDENT_PHOTO = null;
+                return;
+            }
+            if (statusEl) statusEl.textContent = 'Compressing photo...';
+            const compressed = await compressImageFile(rawFile, { maxW: 480, maxH: 600, maxKB: 85 });
+            COMPRESSED_STUDENT_PHOTO = compressed?.file || rawFile;
+            if (previewEl && compressed?.dataUrl) {
+                previewEl.innerHTML = `<img src="${compressed.dataUrl}" alt="Student Preview" class="w-full h-full object-cover">`;
+            }
+            if (statusEl && compressed) {
+                statusEl.textContent = `Ready (${compressed.origKB}KB → ${compressed.sizeKB}KB)`;
+                statusEl.className = 'text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200';
+            }
+        });
+    }
+
+    const ssInputEl = document.getElementById('er-screenshot-file');
+    if (ssInputEl && !ssInputEl.dataset.bound) {
+        ssInputEl.dataset.bound = '1';
+        ssInputEl.addEventListener('change', async (ev) => {
+            const rawFile = ev.target.files?.[0];
+            const ssStatus = document.getElementById('er-screenshot-status');
+            if (rawFile && ssStatus) {
+                ssStatus.textContent = `${Math.max(1, Math.round(rawFile.size / 1024))}KB attached`;
+            }
+        });
+    }
+
     bindOnce('exam-reg-form', async (e) => {
         e.preventDefault();
         const out = document.getElementById('exam-reg-result');
         const btn = document.getElementById('er-submit-btn');
         const activeSlug = getActiveEventSlug();
         const cfg = ACTIVE_EVENT_CONFIG || {};
-        const passTitle = cfg.passTitle || 'Hall Ticket';
         const isFree = Boolean(cfg.isFreeEvent) || Number(cfg.registrationFee ?? 0) <= 0;
 
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Submitting Registration...';
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Compressing &amp; Submitting...';
         out.innerHTML = '';
 
         try {
+            let photoUrl = null;
+            const rawPhotoFile = COMPRESSED_STUDENT_PHOTO || document.getElementById('er-photo-file')?.files?.[0];
+            if (rawPhotoFile) {
+                const compressedPhoto = COMPRESSED_STUDENT_PHOTO
+                    ? { file: COMPRESSED_STUDENT_PHOTO }
+                    : await compressImageFile(rawPhotoFile, { maxW: 480, maxH: 600, maxKB: 85 });
+                if (compressedPhoto?.file) {
+                    const pfd = new FormData();
+                    pfd.append('file', compressedPhoto.file);
+                    const photoRes = await fetch(`${API_BASE}/api/uploads/share`, { method: 'POST', body: pfd });
+                    const photoJson = await photoRes.json();
+                    if (photoJson.success && photoJson.data?.url) photoUrl = photoJson.data.url;
+                }
+            }
+
             let paymentScreenshotUrl = null;
             if (!isFree) {
                 const fileEl = document.getElementById('er-screenshot-file');
                 if (fileEl?.files?.[0]) {
+                    const compressedSs = await compressImageFile(fileEl.files[0], { maxW: 1080, maxH: 1440, maxKB: 200 });
                     const fd = new FormData();
-                    fd.append('file', fileEl.files[0]);
+                    fd.append('file', compressedSs?.file || fileEl.files[0]);
                     const upRes = await fetch(`${API_BASE}/api/uploads/share`, { method: 'POST', body: fd });
                     const upJson = await upRes.json();
                     if (upJson.success && upJson.data?.url) paymentScreenshotUrl = upJson.data.url;
@@ -1445,6 +1603,7 @@ const bindPageForms = () => {
                     medium: document.getElementById('er-medium')?.value || 'English',
                     village: document.getElementById('er-village')?.value || '',
                     dob: document.getElementById('er-dob')?.value || '',
+                    photoUrl,
                     utrNumber: isFree ? '' : (document.getElementById('er-utrNumber')?.value || ''),
                     paymentScreenshotUrl,
                     customFields,
@@ -1471,6 +1630,16 @@ const bindPageForms = () => {
             LAST_CREATED_TICKET = { reg: r, evCfg, school: sch };
             out.innerHTML = `<div id="printable-portal-area">${renderHallTicketStatusCard(r, evCfg, sch, { isInstant: true })}</div>`;
             e.target.reset();
+            COMPRESSED_STUDENT_PHOTO = null;
+            const prevEl = document.getElementById('er-photo-preview');
+            if (prevEl) prevEl.innerHTML = '<i class="fa-solid fa-user-graduate text-xl"></i><span class="text-[8px] font-extrabold uppercase mt-1 tracking-wide">Photo</span>';
+            const stEl = document.getElementById('er-photo-status');
+            if (stEl) {
+                stEl.textContent = 'Printed on Hall Ticket';
+                stEl.className = 'text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100';
+            }
+            const ssStEl = document.getElementById('er-screenshot-status');
+            if (ssStEl) ssStEl.textContent = '';
             if (evCfg.formConfig?.defaultSchoolName && document.getElementById('er-schoolName')) {
                 document.getElementById('er-schoolName').value = evCfg.formConfig.defaultSchoolName;
             }
@@ -2226,7 +2395,9 @@ const hydrateExamServiceWidgets = async (data) => {
             const showDob = formCfg.showDob !== false;
             const showGender = Boolean(formCfg.showGender);
             const showMother = Boolean(formCfg.showMotherName);
+            const showPhoto = formCfg.showPhotoUpload !== false;
 
+            document.getElementById('er-wrap-photo')?.classList.toggle('hidden', !showPhoto);
             document.getElementById('er-wrap-schoolName')?.classList.toggle('hidden', !showSchool);
             if (document.getElementById('er-schoolName')) {
                 document.getElementById('er-schoolName').required = showSchool;

@@ -48,7 +48,7 @@ const DEFAULT_FORM_CONFIG: DynamicFormConfig = {
   showSchoolName: true,
   showGender: false,
   showMotherName: false,
-  showPhotoUpload: false,
+  showPhotoUpload: true,
   showHallTicketDownload: true,
   enableMarksAndRanks: true,
   defaultSchoolName: 'Sri Venkateswara JY School',
@@ -301,7 +301,7 @@ export async function ensureTalentTestTables(): Promise<void> {
         legacyCfg.upiId || '',
         legacyCfg.qrCodeUrl || null,
         legacyCfg.posterUrl || null,
-        legacyCfg.hallTicketPrefix || 'SRMT-2026-',
+        legacyCfg.hallTicketPrefix && legacyCfg.hallTicketPrefix !== 'SRMT-2026-' ? legacyCfg.hallTicketPrefix : 'SRMT-',
         legacyCfg.instructions || 'Bring your printed Hall Ticket and valid School ID Card. Carry two black/blue ballpoint pens. Reach the examination centre 30 minutes before exam time.',
         legacyCfg.prizesInfo || 'Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.',
         legacyCfg.contactPhone || '',
@@ -310,6 +310,10 @@ export async function ensureTalentTestTables(): Promise<void> {
         legacyCfg.isRegistrationOpen === false ? 'CLOSED' : 'OPEN'
       );
     }
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "TalentTestEvent" SET "hallTicketPrefix" = 'SRMT-' WHERE "id" = '1' AND "hallTicketPrefix" = 'SRMT-2026-';`
+    );
 
     talentTablesEnsured = true;
   } catch (err: any) {
@@ -407,17 +411,20 @@ async function findEventBySlugOrId(slugOrId?: string | null): Promise<any | null
   return anyRows?.[0] || null;
 }
 
-function extractClassCode(classStudying?: string | null): string {
+function extractClassSerialSpec(classStudying?: string | null): { tag: string; padWidth: number } {
   const raw = String(classStudying || '').trim();
-  if (!raw) return 'GEN';
+  if (!raw) return { tag: '0', padWidth: 3 };
   const underMatch = raw.match(/under[\s-]*(\d+)/i);
-  if (underMatch) return `U${underMatch[1]}`;
+  if (underMatch) return { tag: `U${underMatch[1]}-`, padWidth: 3 };
   const numMatch = raw.match(/(\d+)/);
   if (numMatch) {
-    return `C${numMatch[1].padStart(2, '0')}`;
+    const n = parseInt(numMatch[1], 10);
+    if (n === 1) return { tag: '01', padWidth: 2 };
+    if (n >= 10) return { tag: String(n), padWidth: 2 };
+    return { tag: String(n), padWidth: 3 };
   }
-  const letters = raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  return letters.slice(0, 4) || 'GEN';
+  const letters = raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3);
+  return { tag: letters ? `${letters}-` : '0', padWidth: 3 };
 }
 
 async function generateUniqueRegistrationNumber(
@@ -425,10 +432,11 @@ async function generateUniqueRegistrationNumber(
   prefix: string,
   classStudying?: string
 ): Promise<string> {
-  const rawBase = (prefix || 'SRMT-2026-').trim();
+  const rawInput = (prefix || 'SRMT-').trim();
+  const rawBase = eventId === '1' && rawInput === 'SRMT-2026-' ? 'SRMT-' : rawInput;
   const baseWithDash = rawBase.endsWith('-') ? rawBase : `${rawBase}-`;
-  const classCode = extractClassCode(classStudying);
-  const fullPrefix = `${baseWithDash}${classCode}-`;
+  const { tag, padWidth } = extractClassSerialSpec(classStudying);
+  const fullPrefix = `${baseWithDash}${tag}`;
 
   const existingRows: any[] = await prisma.$queryRawUnsafe(
     `SELECT "registrationNo", "hallTicketNo" FROM "TalentTestRegistration"
@@ -438,26 +446,26 @@ async function generateUniqueRegistrationNumber(
     `${fullPrefix}%`
   );
 
-  let maxNum = 0;
+  let maxSeq = 0;
   for (const row of existingRows) {
     const reg = String(row.registrationNo || '');
     if (!reg.startsWith(fullPrefix)) continue;
-    const match = reg.match(/(\d+)$/);
-    if (match) {
-      const n = parseInt(match[1], 10);
-      if (!isNaN(n) && n > maxNum) maxNum = n;
+    const suffix = reg.slice(fullPrefix.length);
+    if (/^\d+$/.test(suffix)) {
+      const n = parseInt(suffix, 10);
+      if (!isNaN(n) && n > maxSeq) maxSeq = n;
     }
   }
 
-  let nextNum = maxNum + 1;
+  let nextSeq = maxSeq + 1;
   while (true) {
-    const candidate = `${fullPrefix}${String(nextNum).padStart(3, '0')}`;
+    const candidate = `${fullPrefix}${String(nextSeq).padStart(padWidth, '0')}`;
     const collision: any[] = await prisma.$queryRawUnsafe(
       `SELECT "id" FROM "TalentTestRegistration" WHERE "registrationNo" = $1 OR "hallTicketNo" = $1 LIMIT 1;`,
       candidate
     );
     if (!collision || collision.length === 0) return candidate;
-    nextNum++;
+    nextSeq++;
   }
 }
 

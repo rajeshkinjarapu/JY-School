@@ -1,5 +1,21 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Class-Wise SRMT-XXXX Serials, Compressed Student Photo on Hall Ticket, Mobile Form & Admin 3-Zone Colorful UI (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796468685537_1838bb9b.png`, `media_1796468758037_594c3d11.jpg`):**
+  1. **Class-wise `SRMT-XXXX` Hall Ticket Serials:** 5th (`SRMT-5001`), 6th (`SRMT-6001`), 7th (`SRMT-7001`), 8th (`SRMT-8001`), 9th (`SRMT-9001`), 10th (`SRMT-1001`) చొప్పున ప్రతి తరగతికి వేరే సీరియల్ రావాలి.
+  2. **మొబైల్ రిజిస్ట్రేషన్ ఫారమ్ అందంగా & Student Photo Upload:** ఏ సైజు ఫోటో అప్‌లోడ్ చేసినా ఆటోమేటిక్‌గా కంప్రెస్ అయ్యి సేవ్ అవ్వాలి, మరియు Hall Ticket పై కూడా ఆ ఫోటో రావాలి.
+  3. **Room / Seat తొలగింపు:** ప్రతి చోట నుండి Room / Seat ను పూర్తిగా తొలగించాలి.
+  4. **Admin ERP పేజీ UI కలర్‌ఫుల్ రీడిజైన్:** గందరగోళం లేకుండా, సులభంగా అర్థమయ్యేలా, కలర్‌ఫుల్ & ప్రొఫెషనల్ లుక్‌తో డిజైన్ చేయాలి.
+- **చేసిన పూర్తి మార్పులు:**
+  1. [talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts):
+     - `extractClassSerialSpec()` + `generateUniqueRegistrationNumber()` అప్‌గ్రేడ్: Class 5 → `SRMT-5001`, Class 6 → `SRMT-6001`, Class 7 → `SRMT-7001`, Class 8 → `SRMT-8001`, Class 9 → `SRMT-9001`, Class 10 → `SRMT-1001` (Class 1 → `SRMT-0101`).
+     - `DEFAULT_FORM_CONFIG.showPhotoUpload: true` ఆన్ చేశాము.
+  2. [Website/pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js) & [Website/cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js):
+     - మొబైల్/వెబ్ ఫారమ్‌ను కలర్‌ఫుల్ 3-సెక్షన్ లేఅవుట్ (`1. Candidate Identity & Photo`, `2. School & Personal Details`, `3. Registration Fee & Proof`) గా మార్చి, **Client-Side Canvas Image Compression** (`compressImageFile` ద్వారా ఎంత పెద్ద ఫోటోనైనా `<85KB` JPEG గా కుదించి లైవ్ ప్రివ్యూ చూపుతుంది) జతచేశాము.
+     - Verified Hall Ticket కార్డ్ మరియు Website A4 Landscape Hall Ticket PDF లో **విద్యార్థి ఫోటో (`photoUrl`)** ప్రింట్ అయ్యేలా మరియు Room/Seat పూర్తిగా తొలగించేలా అప్‌గ్రేడ్ చేశాము.
+  3. [talentTestPdf.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestPdf.ts): Bulk A4 Landscape Hall Ticket PDF లోనూ Room/Seat తొలగించి, విద్యార్థి ఫోటోను `loadImageAsJpegDataUrl` ద్వారా పాస్‌పోర్ట్ బాక్స్ లో ప్రింట్ చేశాము.
+  4. [RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx): 100% లైట్-థీమ్ & కలర్‌ఫుల్ **3-Zone Executive Workspace** (Event Hero Card + 4 Tap-to-Filter KPI Cards + Unified Tabbed Table Card) గా పూర్తి రీడిజైన్ — Candidate Photo థంబ్‌నెయిల్స్ + జూమ్ ప్రివ్యూ మోడల్, Walk-In ఫోటో అప్‌లోడ్ & కంప్రెషన్, స్పష్టమైన `Verify & Unlock` CTA, మరియు Room/Seat పూర్తిగా తొలగింపు.
+
 ## చివరి సంభాషణ - Website Homepage Clutter Removal (Clean Above-the-Fold Hero + Footer) (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796468387119_f8554e40.jpg`, `media_1796468404581_c14ae549.jpg`, `media_1796468415472_177b2a96.png`):** హోమ్‌పేజీలో ఉన్న అదనపు క్రింది విభాగాలన్నీ (`Student & Parent Quick Links`, `5 Metrics`, `Structured Learning Pathways`, `From the Principal's Desk / Purpose / Facilities`, `News, Achievers & Parent Voices`, `Ready to Join CTA`) పూర్తిగా డిలీట్ చేయమన్నారు.
 - **చేసిన మార్పులు ([Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html)):** `#above-the-fold` (Hero Slides 1-3 + Floating 6 Shortcut Cards) & `#site-footer` ను పూర్తిగా భద్రంగా ఉంచుతూ, మధ్యలో ఉన్న ఆ వృథా సెక్షన్లన్నింటినీ (`#hero-page-2`, `#hero-page-3`, below-the-fold quick links & metrics) తొలగించాము.

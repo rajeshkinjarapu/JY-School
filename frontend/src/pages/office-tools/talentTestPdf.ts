@@ -112,6 +112,63 @@ const ACCENT_RGB: Record<string, [number, number, number]> = {
   'violet-plum': [109, 40, 217],
 };
 
+const resolveAbsolutePhotoUrl = (url?: string | null): string => {
+  if (!url) return '';
+  if (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url;
+  }
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
+    return `/${url.replace(/^\//, '')}`;
+  }
+  return `http://66.116.252.191:19998/${url.replace(/^\//, '')}`;
+};
+
+const loadImageAsJpegDataUrl = async (
+  rawUrl?: string | null
+): Promise<{ dataUrl: string; width: number; height: number } | null> => {
+  const url = resolveAbsolutePhotoUrl(rawUrl);
+  if (!url) return null;
+  try {
+    let srcUrl = url;
+    let revokeAfter = '';
+    if (!url.startsWith('data:')) {
+      const res = await fetch(url, { mode: 'cors' });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      revokeAfter = URL.createObjectURL(blob);
+      srcUrl = revokeAfter;
+    }
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.crossOrigin = 'anonymous';
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = srcUrl;
+    });
+    if (revokeAfter) URL.revokeObjectURL(revokeAfter);
+    const canvas = document.createElement('canvas');
+    const targetW = Math.min(480, img.naturalWidth || 400);
+    const targetH = Math.max(
+      1,
+      Math.round(((img.naturalHeight || 480) * targetW) / (img.naturalWidth || 400))
+    );
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+    return {
+      dataUrl: canvas.toDataURL('image/jpeg', 0.88),
+      width: targetW,
+      height: targetH,
+    };
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Generates clean A4 Landscape Official Hall Tickets (1 card per landscape A4 page).
  */
@@ -213,7 +270,7 @@ export async function downloadHallTicketsPDF(
     doc.text(doc.splitTextToSize(String(reg.schoolName || '-'), 155)[0] || '-', 60, 96.5);
 
     drawPair(106.5, 'Exam Date', config.examDate || '-', 'Exam Timing', config.examTime || '-');
-    drawPair(116.5, 'Reporting Time', config.reportingTime || '09:30 AM', 'Room / Seat', reg.seatOrRoom || 'At Desk');
+    drawPair(116.5, 'Reporting Time', config.reportingTime || '09:30 AM', 'Medium', reg.medium || 'English');
 
     doc.setFontSize(9.5);
     doc.setFont('helvetica', 'bold');
@@ -238,15 +295,29 @@ export async function downloadHallTicketsPDF(
       doc.text(doc.splitTextToSize(customSummaryParts.join('  |  '), 155)[0] || '', 60, 136);
     }
 
-    // Passport Photo Box on Right
+    // Passport Photo Box on Right (Embed uploaded photo cleanly or placeholder)
+    const photoAsset = reg.photoUrl ? await loadImageAsJpegDataUrl(reg.photoUrl) : null;
     doc.setDrawColor(148, 163, 184);
     doc.setFillColor(248, 250, 252);
     doc.roundedRect(228, 58, 50, 64, 2, 2, 'FD');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text('AFFIX RECENT', 253, 87, { align: 'center' });
-    doc.text('PASSPORT PHOTO', 253, 93, { align: 'center' });
+    if (photoAsset?.dataUrl) {
+      const boxX = 229.5;
+      const boxY = 59.5;
+      const boxW = 47;
+      const boxH = 61;
+      const scale = Math.min(boxW / photoAsset.width, boxH / photoAsset.height);
+      const drawW = photoAsset.width * scale;
+      const drawH = photoAsset.height * scale;
+      const drawX = boxX + (boxW - drawW) / 2;
+      const drawY = boxY + (boxH - drawH) / 2;
+      doc.addImage(photoAsset.dataUrl, 'JPEG', drawX, drawY, drawW, drawH, undefined, 'FAST');
+    } else {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('AFFIX RECENT', 253, 87, { align: 'center' });
+      doc.text('PASSPORT PHOTO', 253, 93, { align: 'center' });
+    }
 
     doc.setFillColor(248, 250, 252);
     doc.setDrawColor(203, 213, 225);
