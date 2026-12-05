@@ -1,5 +1,9 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Duplicate `Exam Registration` Cleanup in Admissions Dropdown (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796461193582_74f1a5a9.jpg`, `media_1796461206764_730f11b9.jpg`):** `Admissions ▼` మరియు `Student Portal ▼` రెండింటిలో `Exam Registration` రెండుసార్లు కనిపిస్తుండటంతో, `Student Portal ▼` లో మాత్రమే ఉంచి `Admissions ▼` నుండి తొలగించమన్నారు.
+- **చేసిన మార్పులు ([Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html)):** `Admissions ▼` డ్రాప్‌డౌన్ లోని `Exam Registration` ఐటెమ్‌ను తొలగించాము (`Student Portal ▼` మెనూ మరియు మొబైల్ డ్రాయర్ `#mob-portal` లో మాత్రమే ఉంటుంది).
+
 ## చివరి సంభాషణ - Website Canonical URL Upgrade to `/#/srinivasa-ramanujan-talent-test` (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796454463876_a12df26d.jpg`):** పబ్లిక్ వెబ్‌సైట్ URL లో `#/exam-registration` బదులు **`#/srinivasa-ramanujan-talent-test`** వచ్చేలా ప్రొఫెషనల్‌గా అప్‌డేట్ చేయమన్నారు.
 - **చేసిన పూర్తి మార్పులు:**
