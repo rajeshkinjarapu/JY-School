@@ -1065,6 +1065,7 @@ const bindPageForms = () => {
                     phone: document.getElementById('er-phone').value,
                     schoolName: document.getElementById('er-schoolName').value,
                     classStudying: document.getElementById('er-classStudying').value,
+                    medium: document.getElementById('er-medium')?.value || 'English',
                     village: document.getElementById('er-village').value,
                     dob: document.getElementById('er-dob').value,
                     utrNumber: document.getElementById('er-utrNumber').value,
@@ -1640,14 +1641,22 @@ const hydrateExamServiceWidgets = async (data) => {
 
             const pill = document.getElementById('exam-reg-status-pill');
             const titleEl = document.getElementById('exam-reg-title');
+            const subEl = document.getElementById('exam-reg-subtitle');
             const detEl = document.getElementById('exam-reg-details');
             const dtBadge = document.getElementById('exam-reg-date-badge');
+            const timeBadge = document.getElementById('exam-reg-time-badge');
+            const clsBadge = document.getElementById('exam-reg-classes-badge');
+            const prizesEl = document.getElementById('exam-reg-prizes');
             const closedBox = document.getElementById('exam-reg-closed-box');
             const openWrap = document.getElementById('exam-reg-open-wrapper');
 
-            if (titleEl) titleEl.textContent = cfg.title || 'School Examination Registration';
-            if (detEl) detEl.textContent = `${cfg.eligibleClasses || 'Classes III–X'} • ${cfg.examTime || ''} • ${cfg.venue || ''}`;
+            if (titleEl) titleEl.textContent = cfg.title || 'Srinivasa Ramanujan Mathematics Talent Test';
+            if (subEl && cfg.subtitle) subEl.textContent = cfg.subtitle;
+            if (detEl) detEl.textContent = cfg.venue || 'Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta';
             if (dtBadge) dtBadge.textContent = cfg.examDate || 'To Be Announced';
+            if (timeBadge) timeBadge.textContent = cfg.examTime || '10:00 AM - 12:00 PM';
+            if (clsBadge) clsBadge.textContent = cfg.eligibleClasses || 'Class 3 to Class 10';
+            if (prizesEl && cfg.prizesInfo) prizesEl.textContent = cfg.prizesInfo;
 
             if (pill) {
                 pill.innerHTML = open
@@ -1664,17 +1673,40 @@ const hydrateExamServiceWidgets = async (data) => {
             }
 
             const fee = Number(cfg.registrationFee || 0);
+            const upiId = cfg.effectiveUpiId || 'jyschool@upi';
+            const upiDeepLink = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(cfg.title || 'JY School Talent Test')}&am=${fee}&tn=${encodeURIComponent('Ramanujan Talent Test')}&cu=INR`;
+
             const feeEl = document.getElementById('er-fee-display');
+            const inlineFeeEl = document.getElementById('er-inline-fee');
             const upiEl = document.getElementById('er-upi-id');
+            const inlineUpiEl = document.getElementById('er-inline-upi-id');
+            const copyBtn = document.getElementById('er-copy-upi-btn');
+            const deepLinkBtn = document.getElementById('er-upi-deeplink');
+            const inlineDeepLinkBtn = document.getElementById('er-inline-upi-deeplink');
             const qrWrap = document.getElementById('er-qr-wrap');
             const ssWrap = document.getElementById('er-screenshot-wrap');
-            if (feeEl) feeEl.textContent = fee <= 0 ? 'FREE' : fmtINR(fee);
+            const utrWrap = document.getElementById('er-utr-wrap');
+            const upiCard = document.getElementById('exam-reg-upi-card');
+            const inlinePayBox = document.getElementById('er-inline-pay-box');
+
+            const feeLabel = fee <= 0 ? 'FREE' : fmtINR(fee);
+            if (feeEl) feeEl.textContent = feeLabel;
+            if (inlineFeeEl) inlineFeeEl.textContent = feeLabel;
             if (ssWrap) ssWrap.classList.toggle('hidden', fee <= 0);
-            if (upiEl) upiEl.textContent = cfg.effectiveUpiId || 'jyschool@upi';
+            if (utrWrap) utrWrap.classList.toggle('hidden', fee <= 0);
+            if (upiCard) upiCard.classList.toggle('hidden', fee <= 0);
+            if (inlinePayBox) inlinePayBox.classList.toggle('hidden', fee <= 0);
+
+            if (upiEl) upiEl.textContent = upiId;
+            if (inlineUpiEl) inlineUpiEl.textContent = upiId;
+            if (copyBtn) copyBtn.setAttribute('onclick', `copyText('${esc(upiId)}', this)`);
+            if (deepLinkBtn) deepLinkBtn.href = upiDeepLink;
+            if (inlineDeepLinkBtn) inlineDeepLinkBtn.href = upiDeepLink;
+
             if (qrWrap) {
                 const qrSrc = cfg.effectiveQrUrl
                     ? resolveMediaUrl(cfg.effectiveQrUrl)
-                    : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=${cfg.effectiveUpiId || 'jyschool@upi'}&am=${fee}&cu=INR`)}`;
+                    : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiDeepLink)}`;
                 qrWrap.innerHTML = `<img src="${esc(qrSrc)}" alt="UPI QR" class="w-full h-full object-contain rounded-xl">`;
             }
         } catch {}
