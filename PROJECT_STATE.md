@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Strict Admin Payment Verification Gate & Pending Alert UI for Hall Ticket (December 05, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796467420047_c0abbb82.jpg`):** Admin పేమెంట్ `Verify` చేసిన తర్వాత మాత్రమే Hall Ticket PDF డౌన్‌లోడ్ అవ్వాలి; వెరిఫై కాకుండా డౌన్‌లోడ్ చేయాలని చూస్తే స్క్రీన్ మీద స్పష్టంగా **"Payment Not Verified Yet"** అని కనిపించేలా ప్రొఫెషనల్‌గా డిజైన్ చేయమన్నారు.
+- **చేసిన పూర్తి మార్పులు ([Website/cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js)):**
+  1. **Strict `isVerified` గార్డ్:** Paid ఈవెంట్లలో కేవలం `paymentStatus === 'VERIFIED'` అయితే మాత్రమే `Official Verified Hall Ticket`, స్కాన్ చేయగల QR Code, మరియు `Download Hall Ticket PDF` అన్‌లాక్ అవుతాయి.
+  2. **Pending Payment 3-Step Status Card:** Admin ఇంకా వెరిఫై చేయని రిజిస్ట్రేషన్లకు **Light-Theme 3-స్టెప్ ప్రోగ్రెస్ బార్** (`Registered` → `Admin Verifying Payment` → `QR Hall Ticket Locked`), స్క్రీన్ పైనే స్పష్టమైన **`Payment verification is not completed yet!`** హెచ్చరిక సందేశం, లాక్ చేసిన `Download Hall Ticket` బటన్, `Refresh Status` & `Request Verification on WhatsApp` బటన్లు అమర్చాము (మరియు duplicate 409 సబ్మిట్‌లోనూ ఇదే స్థితిని చూపిస్తుంది).
+
 ## చివరి సంభాషణ - Website Mobile Header Hide, Simple Hero, Mobile Search & QR Official Hall Ticket PDF (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796465676920_fba0b882.jpg`, `media_1796465753840_6919582b.jpg`):**
   1. రిజిస్ట్రేషన్ హెడింగ్ బాక్స్ పెద్దది లేకుండా సింపుల్‌గా **ఇమేజ్ + టైటిల్ హెడ్డింగ్** మాత్రమే ఉండాలి.

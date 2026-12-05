@@ -261,10 +261,27 @@ window.downloadLookupHallTicketPdf = (idx) => {
     }
 };
 
+window.showPendingVerificationAlert = (boxId) => {
+    const el = document.getElementById(boxId);
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.classList.add('animate-pulse');
+    setTimeout(() => el.classList.remove('animate-pulse'), 1200);
+};
+
+window.recheckHallTicketLookup = () => {
+    const form = document.getElementById('er-lookup-form');
+    if (form) form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+};
+
 const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
-    const isVerified = r.paymentStatus === 'VERIFIED' || Number(r.feeAmount ?? 0) <= 0;
+    const isPaidEvent = !(Boolean(evCfg?.isFreeEvent) || Number(evCfg?.registrationFee ?? r.feeAmount ?? 0) <= 0);
+    const isVerified = isPaidEvent
+        ? r.paymentStatus === 'VERIFIED'
+        : (r.paymentStatus === 'VERIFIED' || Number(r.feeAmount ?? 0) <= 0);
     const isRejected = r.paymentStatus === 'REJECTED';
     const waNum = String(CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
+    const alertBoxId = `ht-pending-alert-${opts.isInstant ? 'inst' : Number(opts.lookupIdx || 0)}`;
 
     if (isVerified) {
         const qrUrl = getHallTicketQrUrl(r, evCfg);
@@ -318,32 +335,70 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
 
     if (isRejected) {
         return `
-            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-2 text-xs mb-2">
-                <div class="flex items-center justify-between gap-2">
-                    <strong class="text-rose-800"><i class="fa-solid fa-circle-xmark mr-1"></i>Payment Verification Declined (${esc(r.hallTicketNo)})</strong>
-                    <a href="https://wa.me/${waNum}?text=${encodeURIComponent(`Hello JY School! Payment verification help needed for ${r.studentName} (${r.hallTicketNo})`)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black">Contact Helpdesk</a>
+            <div class="p-4 sm:p-5 rounded-2xl bg-white border-2 border-rose-300 space-y-3 text-xs mb-2 shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100 pb-2.5">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-[10px] font-black uppercase">
+                            <i class="fa-solid fa-circle-xmark"></i> Payment Not Approved
+                        </span>
+                        <div class="text-sm font-black text-slate-900 mt-1">${esc(r.studentName)} &bull; <span class="font-mono text-rose-700">${esc(r.registrationNo || r.hallTicketNo)}</span></div>
+                    </div>
+                    <a href="https://wa.me/${waNum}?text=${encodeURIComponent(`Hello JY School! Payment verification help needed for ${r.studentName} (${r.phone})`)}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">
+                        <i class="fa-brands fa-whatsapp mr-1"></i>Contact School Office
+                    </a>
                 </div>
-                <p class="text-rose-700">Your uploaded payment receipt could not be verified by the school desk. Please contact school office on WhatsApp.</p>
+                <p class="text-rose-800 font-semibold leading-relaxed">
+                    Your payment could not be verified by Admin. Hall Ticket cannot be downloaded until payment is verified. Please contact the school office on WhatsApp with your UPI transaction details.
+                </p>
             </div>`;
     }
 
-    // Pending Admin Verification
+    // Pending Admin Verification — Strict Lock Until Admin Verifies Payment
     return `
-        <div class="p-4 rounded-2xl bg-amber-50/70 border-2 border-amber-300 space-y-2.5 text-xs mb-2">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2">
+        <div class="p-4 sm:p-5 rounded-2xl bg-white border-2 border-amber-300 space-y-3.5 text-xs mb-2 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 pb-3">
                 <div>
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase">
-                        <i class="fa-solid fa-hourglass-half"></i> Payment Verification Pending
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase">
+                        <i class="fa-solid fa-lock"></i> Payment Not Verified Yet &bull; Hall Ticket Locked
                     </span>
-                    <div class="text-sm font-black text-slate-900 mt-1">${esc(r.studentName)} &bull; <span class="font-mono text-brandBlue">${esc(r.hallTicketNo)}</span></div>
+                    <div class="text-sm sm:text-base font-black text-slate-900 mt-1.5">${esc(r.studentName)} &bull; ${esc(r.classStudying || '')}</div>
+                    <div class="text-[11px] font-bold text-slate-500">Registration Ref: <span class="font-mono text-brandBlue">${esc(r.registrationNo || r.hallTicketNo)}</span> &bull; Mobile: ${esc(r.phone)}</div>
                 </div>
-                <button type="button" onclick="window.print()" class="no-print px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[10.5px] font-black cursor-pointer">
-                    <i class="fa-solid fa-print mr-1"></i>Print Acknowledgement
-                </button>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="showPendingVerificationAlert('${esc(alertBoxId)}')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-black cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-lock text-amber-700"></i>Download Hall Ticket
+                    </button>
+                    ${!opts.isInstant ? `<button type="button" onclick="recheckHallTicketLookup()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-brandBlue border border-indigo-200 text-[11px] font-black cursor-pointer"><i class="fa-solid fa-rotate mr-1"></i>Refresh Status</button>` : ''}
+                </div>
             </div>
-            <p class="text-amber-900 font-semibold leading-relaxed">
-                Your registration is received! Once Admin verifies your UPI payment screenshot, your <strong>Official Original Hall Ticket with QR Code PDF</strong> will unlock here automatically when you enter your Mobile Number (<strong>${esc(r.phone)}</strong>).
-            </p>
+
+            <!-- 3-Step Verification Progress Stepper -->
+            <div class="grid grid-cols-3 gap-2 text-center text-[10px] font-black">
+                <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+                    <i class="fa-solid fa-circle-check text-emerald-600 block text-xs mb-0.5"></i>1. Registered
+                </div>
+                <div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900">
+                    <i class="fa-solid fa-hourglass-half text-amber-600 block text-xs mb-0.5"></i>2. Admin Verifying Payment
+                </div>
+                <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-500">
+                    <i class="fa-solid fa-qrcode text-slate-400 block text-xs mb-0.5"></i>3. QR Hall Ticket Locked
+                </div>
+            </div>
+
+            <div id="${esc(alertBoxId)}" class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11.5px] font-bold leading-relaxed flex items-start gap-2.5">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600 text-sm mt-0.5 shrink-0"></i>
+                <div>
+                    <div>Payment verification is not completed yet!</div>
+                    <p class="font-semibold text-rose-700 mt-0.5">You can download your Official Hall Ticket with QR Code only after School Admin verifies your payment receipt. Please check back shortly using your Mobile Number (<strong>${esc(r.phone)}</strong>).</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
+                <span class="text-slate-500 font-semibold">Need urgent payment approval?</span>
+                <a href="https://wa.me/${waNum}?text=${encodeURIComponent(`Hello JY School! Please verify my payment for *${evCfg.title || 'Event'}*.\nStudent: ${r.studentName}\nMobile: ${r.phone}\nRef No: ${r.registrationNo || r.hallTicketNo}`)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black">
+                    <i class="fa-brands fa-whatsapp"></i>Request Verification on WhatsApp
+                </a>
+            </div>
         </div>`;
 };
 
@@ -1391,8 +1446,18 @@ const bindPageForms = () => {
                 }),
             });
             const json = await res.json();
+            const lookupOut = document.getElementById('er-lookup-result');
+            if (lookupOut) lookupOut.innerHTML = '';
             if (!json.success) {
-                out.innerHTML = `<div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">${esc(json.message)}</div>`;
+                const dupReg = json.data?.registration;
+                const dupCfg = json.data?.event || json.data?.config || cfg;
+                const dupSch = json.data?.school || {};
+                if (dupReg) {
+                    LAST_CREATED_TICKET = { reg: dupReg, evCfg: dupCfg, school: dupSch };
+                    out.innerHTML = `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold mb-2"><i class="fa-solid fa-circle-info mr-1"></i>${esc(json.message)}</div><div id="printable-portal-area">${renderHallTicketStatusCard(dupReg, dupCfg, dupSch, { isInstant: true })}</div>`;
+                } else {
+                    out.innerHTML = `<div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">${esc(json.message)}</div>`;
+                }
                 return;
             }
             const r = json.data?.registration || json.data || {};
@@ -1419,7 +1484,9 @@ const bindPageForms = () => {
         const q = (document.getElementById('er-lookup-query')?.value || '').trim();
         const activeSlug = getActiveEventSlug();
         if (!q || !out) return;
-        out.innerHTML = '<p class="text-xs font-bold text-indigo-600"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Checking verification status...</p>';
+        out.innerHTML = '<p class="text-xs font-bold text-indigo-600"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Checking Admin payment verification status...</p>';
+        const regOut = document.getElementById('exam-reg-result');
+        if (regOut) regOut.innerHTML = '';
         try {
             const res = await fetch(`${API_BASE}/api/talent-test/public/hall-ticket?slug=${encodeURIComponent(activeSlug)}&query=${encodeURIComponent(q)}`);
             const json = await res.json();
