@@ -2932,63 +2932,62 @@ export const ExamListPage: React.FC = () => {
         if (examCategoryFilter === 'ALL') {
           return (
             <div className="animate-fade-in">
-              {/* 5 Clean Light-Theme Pastel KPI Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {/* 6 Simple Compact KPI Cards in 1 Row */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
                 {EXAM_CATEGORIES.map((cat) => {
-                  const streamExams = exams.filter((ex) => resolveExamCategory(ex) === cat.key);
-                  const classSet = new Set<string>();
-                  streamExams.forEach((ex) => {
-                    (ex.classes || []).forEach((c: any) => classSet.add(c.name || c.id));
-                  });
-                  const latestExam = streamExams[0];
+                  const streamCount = exams.filter((ex) => resolveExamCategory(ex) === cat.key).length;
                   return (
-                    <div
+                    <button
                       key={cat.key}
+                      type="button"
                       onClick={() => setExamCategoryFilter(cat.key)}
-                      className={`group rounded-[24px] border shadow-[0_8px_24px_-10px_rgba(79,70,229,0.14)] hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden flex flex-col justify-between bg-white`}
+                      className={`group text-left rounded-[20px] border shadow-[0_6px_18px_-8px_rgba(79,70,229,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden bg-white flex flex-col justify-between`}
                     >
-                      <div className={`h-2 w-full bg-gradient-to-r ${cat.accentBar}`} />
-                      <div className={`p-6 flex-1 flex flex-col justify-between gap-5 ${cat.cardBg}`}>
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-1.5">
-                            <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${cat.badgeCss}`}>
-                              {cat.shortLabel}
-                            </span>
-                            <h3 className="text-lg font-black text-[#1E1B4B] group-hover:text-[#5B21B6] transition-colors">
-                              {cat.label}
-                            </h3>
-                            <p className="text-xs font-semibold text-slate-600">
-                              {cat.sub}
-                            </p>
+                      <div className={`h-1.5 w-full bg-gradient-to-r ${cat.accentBar}`} />
+                      <div className={`p-4 flex-1 flex flex-col justify-between gap-3 ${cat.cardBg}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className={`w-9 h-9 rounded-xl ${cat.iconGradient} text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform`}>
+                            <Award className="w-4 h-4" />
                           </div>
-                          <div className={`w-12 h-12 rounded-2xl ${cat.iconGradient} text-white flex items-center justify-center shadow-md shrink-0 group-hover:scale-105 transition-transform`}>
-                            <Award className="w-6 h-6" />
-                          </div>
+                          <span className="text-2xl font-black text-[#1E1B4B] tabular-nums">{streamCount}</span>
                         </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="bg-white/85 backdrop-blur-xs rounded-2xl p-3.5 border border-white shadow-xs">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Total Exams</span>
-                            <span className="text-2xl font-black text-[#1E1B4B] tabular-nums mt-0.5 block">{streamExams.length}</span>
-                          </div>
-                          <div className="bg-white/85 backdrop-blur-xs rounded-2xl p-3.5 border border-white shadow-xs">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Classes Active</span>
-                            <span className="text-2xl font-black text-[#1E1B4B] tabular-nums mt-0.5 block">{classSet.size}</span>
-                          </div>
-                        </div>
-
-                        <div className="pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-black text-[#5B21B6]">
-                          <span className="truncate text-[11px] text-slate-500 font-bold">
-                            {latestExam ? `Latest: ${latestExam.name}` : 'No exams created yet'}
-                          </span>
-                          <span className="inline-flex items-center gap-1 shrink-0 group-hover:translate-x-1 transition-transform">
-                            Open Stream →
-                          </span>
+                        <div>
+                          <h3 className="text-xs font-black text-[#1E1B4B] group-hover:text-[#5B21B6] transition-colors truncate">
+                            {cat.label}
+                          </h3>
+                          <p className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
+                            {streamCount} {streamCount === 1 ? 'Exam' : 'Exams'} →
+                          </p>
                         </div>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
+
+                {/* 6th Card: Class Templates */}
+                <button
+                  type="button"
+                  onClick={() => setShowTemplatesModal(true)}
+                  className="group text-left rounded-[20px] border shadow-[0_6px_18px_-8px_rgba(79,70,229,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden bg-white flex flex-col justify-between"
+                >
+                  <div className="h-1.5 w-full bg-gradient-to-r from-rose-500 to-pink-500" />
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-3 bg-gradient-to-br from-[#FFF1F2] via-[#FFE4E6]/60 to-white">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+                        <Layers className="w-4 h-4" />
+                      </div>
+                      <span className="text-2xl font-black text-[#1E1B4B] tabular-nums">{exams.length}</span>
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-black text-[#1E1B4B] group-hover:text-rose-700 transition-colors truncate">
+                        Exam Templates
+                      </h3>
+                      <p className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
+                        Manage & Create →
+                      </p>
+                    </div>
+                  </div>
+                </button>
               </div>
             </div>
           );
