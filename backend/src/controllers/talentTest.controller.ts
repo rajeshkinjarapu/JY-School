@@ -652,10 +652,11 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
     const cleanFather = String(fatherName || '').trim();
     const cleanPhone = String(phone || '').replace(/\s+/g, '').trim();
     const cleanVillage = String(village || '').trim();
-    const isTeacherUser = String(req.user?.role || '').toUpperCase() === 'TEACHER';
+    const reqUser = (req as any).user;
+    const isTeacherUser = String(reqUser?.role || '').toUpperCase() === 'TEACHER';
     const cleanRefTeacher =
       String(referenceTeacher || '').trim() ||
-      (isTeacherUser ? String(req.user?.name || '').trim() : '');
+      (isTeacherUser ? String(reqUser?.name || '').trim() : '');
     const sourceLabel = isTeacherUser ? 'TEACHER_APP' : 'ADMIN_DESK';
     const cleanSchool =
       String(schoolName || '').trim() ||
@@ -1391,10 +1392,11 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
     const cleanFather = String(fatherName || '').trim();
     const cleanPhone = String(phone || '').trim();
     const cleanVillage = String(village || '').trim();
-    const isTeacherUser = String(req.user?.role || '').toUpperCase() === 'TEACHER';
+    const reqUser = (req as any).user;
+    const isTeacherUser = String(reqUser?.role || '').toUpperCase() === 'TEACHER';
     const cleanRefTeacher =
       String(referenceTeacher || '').trim() ||
-      (isTeacherUser ? String(req.user?.name || '').trim() : '');
+      (isTeacherUser ? String(reqUser?.name || '').trim() : '');
     const sourceLabel = isTeacherUser ? 'TEACHER_APP' : 'ADMIN_DESK';
     const cleanSchool =
       String(schoolName || '').trim() ||

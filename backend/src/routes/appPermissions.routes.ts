@@ -158,11 +158,13 @@ router.get('/config', authorize(Role.SUPER_ADMIN, Role.ADMIN), (_req: Request, r
 router.put('/defaults/:role', authorize(Role.SUPER_ADMIN, Role.ADMIN), (req: Request, res: Response) => {
   const role = String(req.params.role || '').toUpperCase();
   if (role !== 'TEACHER' && role !== 'STUDENT') {
-    return res.status(400).json({ error: 'Role must be TEACHER or STUDENT' });
+    res.status(400).json({ error: 'Role must be TEACHER or STUDENT' });
+    return;
   }
   const features = req.body?.features;
   if (!features || typeof features !== 'object') {
-    return res.status(400).json({ error: 'features object is required' });
+    res.status(400).json({ error: 'features object is required' });
+    return;
   }
 
   const store = readStore();
@@ -178,11 +180,13 @@ router.put('/defaults/:role', authorize(Role.SUPER_ADMIN, Role.ADMIN), (req: Req
 router.put('/user/:userId', authorize(Role.SUPER_ADMIN, Role.ADMIN), (req: Request, res: Response) => {
   const userId = String(req.params.userId || '').trim();
   if (!userId) {
-    return res.status(400).json({ error: 'userId is required' });
+    res.status(400).json({ error: 'userId is required' });
+    return;
   }
   const features = req.body?.features;
   if (!features || typeof features !== 'object') {
-    return res.status(400).json({ error: 'features object is required' });
+    res.status(400).json({ error: 'features object is required' });
+    return;
   }
 
   const store = readStore();

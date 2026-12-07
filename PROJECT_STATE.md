@@ -1926,3 +1926,8 @@
 - **Backend:** `backend/src/routes/appPermissions.routes.ts` లో `/api/app-permissions` API endpoints (role defaults + per-user overrides) తయారు చేసి `server.ts` లో mount చేశాము.
 - **Frontend (Super Admin):** `frontend/src/pages/settings/AppPermissionsPage.tsx` లో Teacher & Student App Controls UI నిర్మించి, `Sidebar.tsx` మరియు `router/index.tsx` లో `/settings/app-permissions` గా కలిపాము.
 - **Flutter:** `flutter_mobile/lib/services/app_permissions_service.dart` మరియు `main_layout.dart` లో dynamic permission filtering కనెక్ట్ చేశాము.
+
+
+## 2026-12-07 — Backend & Frontend Build Errors Fix
+- `backend/src/controllers/talentTest.controller.ts`: line 655 & 658 వద్ద `req.user` ను `(req as any).user` గా మార్చి TypeScript build error సరిచేశాము.
+- `frontend/src/pages/settings/AppPermissionsPage.tsx`: API import path ను `../../api/axios` గా సరిచేశాము.
