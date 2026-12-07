@@ -440,106 +440,155 @@
 
 /* ── Unified Professional Tables ────────────────────────── */
 @layer components {
-
-  .card table:not(.custom-report-table):not(.holiday-table):not(.student-grid-table),
-  .table-wrapper table:not(.custom-report-table):not(.holiday-table):not(.student-grid-table),
-  table.w-full:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) {
-    width: 100% !important;
-    border-collapse: collapse !important;
-    border-spacing: 0 !important;
+  :where(.card table, .table-wrapper table, table.w-full):not(.custom-report-table):not(.holiday-table):not(.student-grid-table) {
+    width: 100%;
+    border-collapse: collapse;
+    border-spacing: 0;
   }
 
-  .card table:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) thead,
-  .table-wrapper table:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) thead,
-  table.w-full:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) thead {
-    background-color: rgba(238, 242, 255, 0.6) !important;
+  :where(.card table, .table-wrapper table, table.w-full):not(.custom-report-table):not(.holiday-table):not(.student-grid-table)
+    thead:not([class*="bg-"]):not([class*="from-"]):not(:has(> tr[class*="bg-"])):not(:has(> tr[class*="from-"])) {
+    background-color: rgba(238, 242, 255, 0.6);
   }
 
-  :is(.dark *) .card table:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) thead,
-  :is(.dark *) .table-wrapper table:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) thead,
-  :is(.dark *) table.w-full:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) thead {
-    background-color: rgba(30, 27, 75, 0.2) !important;
+  :where(.dark *) :where(.card table, .table-wrapper table, table.w-full):not(.custom-report-table):not(.holiday-table):not(.student-grid-table)
+    thead:not([class*="bg-"]):not([class*="from-"]):not(:has(> tr[class*="bg-"])):not(:has(> tr[class*="from-"])) {
+    background-color: rgba(30, 27, 75, 0.2);
   }
 
-  .card table:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) th,
-  .table-wrapper table:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) th,
-  table.w-full:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) th {
-    padding: 0.625rem 0.75rem !important;
-    font-size: 10px !important;
-    font-weight: 900 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.05em !important;
-    color: #312e81 !important;
-    border-bottom: 1px solid #e0e7ff !important;
-    text-align: left !important;
+  :where(.card table, .table-wrapper table, table.w-full):not(.custom-report-table):not(.holiday-table):not(.student-grid-table) th {
+    padding: 0.625rem 0.75rem;
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid #e0e7ff;
+    text-align: left;
   }
 
-  :is(.dark *) .card table:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) th,
-  :is(.dark *) .table-wrapper table:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) th,
-  :is(.dark *) table.w-full:not(.custom-report-table):not(.holiday-table):not(.student-grid-table) th {
-    color: #a5b4fc !important;
-    border-bottom-color: #1f2937 !important;
+  :where(.card table, .table-wrapper table, table.w-full):not(.custom-report-table):not(.holiday-table):not(.student-grid-table)
+    thead:not([class*="bg-"]):not([class*="from-"]):not([class*="text-white"])
+    tr:not([class*="bg-"]):not([class*="from-"]):not([class*="text-white"]):not([class*="text-slate"]):not([class*="text-gray"]):not([class*="text-indigo"]):not([class*="text-zinc"])
+    th:not([class*="text-white"]):not([class*="text-slate"]):not([class*="text-gray"]):not([class*="text-indigo"]):not([class*="text-zinc"]) {
+    color: #312e81;
   }
 
-  .card table:not(.student-grid-table) td,
-  .table-wrapper table:not(.student-grid-table) td,
-  table.w-full:not(.student-grid-table) td {
-    padding: 0.5rem 0.75rem !important;
-    font-size: 0.875rem !important;
-    font-weight: 600 !important;
-    color: #374151 !important;
-    border-bottom: 1px solid #f3f4f6 !important;
-    vertical-align: middle !important;
+  :where(.dark *) :where(.card table, .table-wrapper table, table.w-full):not(.custom-report-table):not(.holiday-table):not(.student-grid-table)
+    thead:not([class*="bg-"]):not([class*="from-"]):not([class*="text-white"])
+    tr:not([class*="bg-"]):not([class*="from-"]):not([class*="text-white"])
+    th:not([class*="text-white"]) {
+    color: #a5b4fc;
+    border-bottom-color: #1f2937;
   }
 
-  :is(.dark *) .card table:not(.student-grid-table) td,
-  :is(.dark *) .table-wrapper table:not(.student-grid-table) td,
-  :is(.dark *) table.w-full:not(.student-grid-table) td {
-    color: #d1d5db !important;
-    border-bottom-color: rgba(31, 41, 55, 0.5) !important;
+  :where(.card table, .table-wrapper table, table.w-full):not(.student-grid-table) td {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
   }
 
-  .card table:not(.student-grid-table) tbody tr,
-  .table-wrapper table:not(.student-grid-table) tbody tr,
-  table.w-full:not(.student-grid-table) tbody tr {
-    background-color: #ffffff !important;
-    transition: background-color 0.15s ease !important;
+  :where(.dark *) :where(.card table, .table-wrapper table, table.w-full):not(.student-grid-table) td {
+    color: #d1d5db;
+    border-bottom-color: rgba(31, 41, 55, 0.5);
   }
 
-  :is(.dark *) .card table:not(.student-grid-table) tbody tr,
-  :is(.dark *) .table-wrapper table:not(.student-grid-table) tbody tr,
-  :is(.dark *) table.w-full:not(.student-grid-table) tbody tr {
-    background-color: #111827 !important;
+  :where(.card table, .table-wrapper table, table.w-full):not(.student-grid-table) tbody tr {
+    background-color: #ffffff;
+    transition: background-color 0.15s ease;
   }
 
-  .card table:not(.student-grid-table) tbody tr:hover,
-  .table-wrapper table:not(.student-grid-table) tbody tr:hover,
-  table.w-full:not(.student-grid-table) tbody tr:hover {
-    background-color: rgba(238, 242, 255, 0.3) !important;
+  :where(.dark *) :where(.card table, .table-wrapper table, table.w-full):not(.student-grid-table) tbody tr {
+    background-color: #111827;
   }
 
-  :is(.dark *) .card table:not(.student-grid-table) tbody tr:hover,
-  :is(.dark *) .table-wrapper table:not(.student-grid-table) tbody tr:hover,
-  :is(.dark *) table.w-full:not(.student-grid-table) tbody tr:hover {
-    background-color: rgba(49, 46, 129, 0.1) !important;
+  :where(.card table, .table-wrapper table, table.w-full):not(.student-grid-table) tbody tr:hover {
+    background-color: rgba(238, 242, 255, 0.3);
   }
 
-  .card table:not(.student-grid-table) tbody tr:nth-child(even),
-  .table-wrapper table:not(.student-grid-table) tbody tr:nth-child(even),
-  table.w-full:not(.student-grid-table) tbody tr:nth-child(even) {
-    background-color: rgba(248, 250, 252, 0.5) !important;
+  :where(.dark *) :where(.card table, .table-wrapper table, table.w-full):not(.student-grid-table) tbody tr:hover {
+    background-color: rgba(49, 46, 129, 0.1);
   }
 
-  :is(.dark *) .card table:not(.student-grid-table) tbody tr:nth-child(even),
-  :is(.dark *) .table-wrapper table:not(.student-grid-table) tbody tr:nth-child(even),
-  :is(.dark *) table.w-full:not(.student-grid-table) tbody tr:nth-child(even) {
-    background-color: rgba(31, 41, 55, 0.2) !important;
+  :where(.card table, .table-wrapper table, table.w-full):not(.student-grid-table) tbody tr:nth-child(even) {
+    background-color: rgba(248, 250, 252, 0.5);
   }
 
-  .card table:not(.student-grid-table) tbody tr:last-child td,
-  .table-wrapper table:not(.student-grid-table) tbody tr:last-child td,
-  table.w-full:not(.student-grid-table) tbody tr:last-child td {
-    border-bottom: none !important;
+  :where(.dark *) :where(.card table, .table-wrapper table, table.w-full):not(.student-grid-table) tbody tr:nth-child(even) {
+    background-color: rgba(31, 41, 55, 0.2);
+  }
+
+  :where(.card table, .table-wrapper table, table.w-full):not(.student-grid-table) tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+/* Tailwind CSS v4 compatibility for legacy !text-white utility & guaranteed white contrast on colored/dark table headers */
+@layer utilities {
+  .\!text-white,
+  thead.\!text-white th,
+  tr.\!text-white th,
+  .\!text-white > th,
+  .\!text-white > td {
+    color: #ffffff !important;
+  }
+
+  table thead.text-white th:not([class*="text-slate"]):not([class*="text-gray"]):not([class*="text-zinc"]),
+  table thead tr.text-white th:not([class*="text-slate"]):not([class*="text-gray"]):not([class*="text-zinc"]),
+  table thead th.text-white,
+  table thead:is(
+    [class*="from-[#4F46E5]"],
+    [class*="from-[#7D3CEF]"],
+    [class*="from-[#5B3DF5]"],
+    [class*="from-[#5B21B6]"],
+    [class*="from-indigo-6"],
+    [class*="from-indigo-7"],
+    [class*="from-purple-6"],
+    [class*="from-violet-6"],
+    [class*="bg-indigo-6"],
+    [class*="bg-indigo-7"],
+    [class*="bg-indigo-8"],
+    [class*="bg-indigo-9"],
+    [class*="bg-purple-6"],
+    [class*="bg-purple-7"],
+    [class*="bg-violet-6"],
+    [class*="bg-violet-7"],
+    [class*="bg-rose-6"],
+    [class*="bg-emerald-6"],
+    [class*="bg-teal-6"],
+    [class*="bg-blue-6"],
+    [class*="bg-blue-7"],
+    [class*="bg-slate-8"],
+    [class*="bg-slate-9"]
+  ) th:not([class*="text-slate"]):not([class*="text-gray"]):not([class*="text-zinc"]),
+  table thead tr:is(
+    [class*="from-[#4F46E5]"],
+    [class*="from-[#7D3CEF]"],
+    [class*="from-[#5B3DF5]"],
+    [class*="from-[#5B21B6]"],
+    [class*="from-indigo-6"],
+    [class*="from-indigo-7"],
+    [class*="from-purple-6"],
+    [class*="from-violet-6"],
+    [class*="bg-indigo-6"],
+    [class*="bg-indigo-7"],
+    [class*="bg-indigo-8"],
+    [class*="bg-indigo-9"],
+    [class*="bg-purple-6"],
+    [class*="bg-purple-7"],
+    [class*="bg-violet-6"],
+    [class*="bg-violet-7"],
+    [class*="bg-rose-6"],
+    [class*="bg-emerald-6"],
+    [class*="bg-teal-6"],
+    [class*="bg-blue-6"],
+    [class*="bg-blue-7"],
+    [class*="bg-slate-8"],
+    [class*="bg-slate-9"]
+  ) th:not([class*="text-slate"]):not([class*="text-gray"]):not([class*="text-zinc"]) {
+    color: #ffffff !important;
   }
 }
 

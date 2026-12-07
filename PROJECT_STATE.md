@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - ప్రాజెక్ట్ మొత్తంలో Table Headings Dark Text బగ్ గ్లోబల్ పరిష్కారం (December 07, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796622377483_9da5c78f.jpg`):** పర్పుల్/కలర్‌ఫుల్ టేబుల్ హెడ్డింగ్స్‌లో (`Staff Roles` మరియు ఇతర అనేక పేజీలలో) డార్క్ టెక్స్ట్ రావడాన్ని ప్రాజెక్ట్ అంతటా పూర్తిగా సరిచేయమని కోరారు.
+- **గుర్తించిన 2 రూట్ కారణాలు & చేసిన మార్పులు:**
+  1. [index.css](file:///d:/JY%20School/JY-School-main/frontend/src/index.css): `Unified Professional Tables` లోని `th { color: #312e81 !important; text-align: left !important; }` మరియు `thead { background-color: rgba(238,242,255,0.6) !important; }` రూల్స్‌లో `!important` ను తొలగించి zero-specificity `:where(...)` గా మార్చాము. అలాగే Tailwind CSS v4 (`^4.3.2`) లో `!text-white` (v3 సింటాక్స్) పనిచేయకపోవడం వల్ల అనేక పేజీలలో హెడ్డింగ్ టెక్స్ట్ డార్క్‌గా కనిపిస్తున్నందున, `.\!text-white` కంపాటిబిలిటీ షిమ్ మరియు అన్ని డార్క్/గ్రేడియంట్ `thead`/`tr`/`th` హెడ్డింగ్స్‌కు `#ffffff` వైట్ టెక్స్ట్ గ్యారెంటీ రూల్స్ జోడించాము.
+  2. [StaffManagement.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/StaffManagement.tsx), [EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx), [FeeReminderPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/FeeReminderPage.tsx): టేబుళ్లకు `student-grid-table` & ప్రతి `<th>` పై నేరుగా `text-white` అమర్చాము.
+
 ## చివరి సంభాషణ - Website CMS Complete 2-Column Studio Redesign (No Clutter / Zero Unused KPI Cards) (December 07, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796621683933_9b451d1c.jpg`):** పైన ఉన్న పనికిరాని 5 KPI కార్డులను తొలగించి, UI మొత్తాన్ని ఆధునికంగా & అందంగా మార్చమని కోరారు.
 - **చేసిన మార్పు ([WebsiteManagerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteManagerPage.tsx)):**

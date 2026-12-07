@@ -838,15 +838,15 @@ export const StaffManagement: React.FC = () => {
             {/* Staff Table */}
             <div className="bg-white rounded-[24px] border border-indigo-100/90 shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+                <table className="w-full student-grid-table text-left border-collapse">
                   <thead>
                     <tr className="bg-gradient-to-r from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] text-white text-[11px] font-extrabold uppercase tracking-wider">
-                      <th className="py-3.5 px-5">Staff Member</th>
-                      <th className="py-3.5 px-4">Contact Info</th>
-                      <th className="py-3.5 px-4">Role &amp; Privileges</th>
-                      <th className="py-3.5 px-4">Credentials</th>
-                      <th className="py-3.5 px-4">Status &amp; App</th>
-                      <th className="py-3.5 px-5 text-right">Actions</th>
+                      <th className="py-3.5 px-5 text-white">Staff Member</th>
+                      <th className="py-3.5 px-4 text-white">Contact Info</th>
+                      <th className="py-3.5 px-4 text-white">Role &amp; Privileges</th>
+                      <th className="py-3.5 px-4 text-white">Credentials</th>
+                      <th className="py-3.5 px-4 text-white">Status &amp; App</th>
+                      <th className="py-3.5 px-5 text-right text-white">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">

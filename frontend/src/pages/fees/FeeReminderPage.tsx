@@ -280,17 +280,17 @@ export const FeeReminderPage: React.FC = () => {
       ) : (
         <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
+            <table className="w-full student-grid-table text-sm text-left">
               <thead className="bg-rose-600 text-white">
                 <tr>
-                  <th className="px-4 py-3 text-xs font-bold uppercase">#</th>
-                  {!isTeacher && <th className="px-4 py-3 text-xs font-bold uppercase">Student ID</th>}
-                  <th className="px-4 py-3 text-xs font-bold uppercase">Student Name</th>
-                  <th className="px-4 py-3 text-xs font-bold uppercase">Class</th>
-                  {!isTeacher && <th className="px-4 py-3 text-xs font-bold uppercase text-right">Fee</th>}
-                  {!isTeacher && <th className="px-4 py-3 text-xs font-bold uppercase text-right">Paid</th>}
-                  {!isTeacher && <th className="px-4 py-3 text-xs font-bold uppercase text-right">Balance</th>}
-                  <th className="px-4 py-3 text-xs font-bold uppercase text-center">WhatsApp</th>
+                  <th className="px-4 py-3 text-xs font-bold uppercase text-white">#</th>
+                  {!isTeacher && <th className="px-4 py-3 text-xs font-bold uppercase text-white">Student ID</th>}
+                  <th className="px-4 py-3 text-xs font-bold uppercase text-white">Student Name</th>
+                  <th className="px-4 py-3 text-xs font-bold uppercase text-white">Class</th>
+                  {!isTeacher && <th className="px-4 py-3 text-xs font-bold uppercase text-right text-white">Fee</th>}
+                  {!isTeacher && <th className="px-4 py-3 text-xs font-bold uppercase text-right text-white">Paid</th>}
+                  {!isTeacher && <th className="px-4 py-3 text-xs font-bold uppercase text-right text-white">Balance</th>}
+                  <th className="px-4 py-3 text-xs font-bold uppercase text-center text-white">WhatsApp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">

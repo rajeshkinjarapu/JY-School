@@ -485,15 +485,15 @@ export const EventRegistrationsPage: React.FC = () => {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+                <table className="w-full student-grid-table text-left border-collapse">
                   <thead>
                     <tr className="bg-gradient-to-r from-[#4F46E5] to-[#6366F1] text-white text-[10.5px] font-black uppercase tracking-wider">
-                      <th className="py-3 px-4">#</th>
-                      <th className="py-3 px-4">{passLabel} No &amp; Source</th>
-                      <th className="py-3 px-4">Candidate Photo &amp; Identity</th>
-                      <th className="py-3 px-4">Class, School &amp; Town</th>
-                      <th className="py-3 px-4">Payment &amp; Verification</th>
-                      <th className="py-3 px-4 text-right">{passLabel} &amp; Actions</th>
+                      <th className="py-3 px-4 text-white">#</th>
+                      <th className="py-3 px-4 text-white">{passLabel} No &amp; Source</th>
+                      <th className="py-3 px-4 text-white">Candidate Photo &amp; Identity</th>
+                      <th className="py-3 px-4 text-white">Class, School &amp; Town</th>
+                      <th className="py-3 px-4 text-white">Payment &amp; Verification</th>
+                      <th className="py-3 px-4 text-right text-white">{passLabel} &amp; Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs">
