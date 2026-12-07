@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef, memo } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
 import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
   CalendarCheck, AlertCircle, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
-  Shield, FileText, UserCheck, X, ChevronDown, ChevronRight, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt
+  Shield, FileText, UserCheck, X, ChevronDown, ChevronRight, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search
 } from 'lucide-react';
 import { usePWA } from '../../hooks/usePWA';
 import { getPhotoUrl } from '../../utils/photo';
@@ -30,10 +30,24 @@ const roleLabels: Record<string, string> = {
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [schoolName, setSchoolName] = useState('JY SCHOOL');
   const { isInstallable, isInstalled, installApp } = usePWA();
   const [forceDesktopCollapse, setForceDesktopCollapse] = useState(false);
   const [rbacMatrix, setRbacMatrix] = useState<RbacMatrixMap>(getCachedRbacMatrix);
+  const [menuSearch, setMenuSearch] = useState('');
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     setForceDesktopCollapse(
@@ -203,6 +217,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
 
   const links = getLinks();
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const q = menuSearch.trim().toLowerCase();
+  const filteredLinks = q
+    ? links.filter((l) => l.label.toLowerCase().includes(q) || l.to.toLowerCase().includes(q))
+    : links;
 
   const renderContent = () => (
     <div className="flex flex-col h-full bg-gradient-to-b from-[#0E2666] via-[#0B1F54] to-[#081742] text-white">
@@ -228,9 +246,47 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         </div>
       </div>
 
+      {/* Sidebar Quick Search */}
+      <div className="px-2.5 pt-2.5 pb-1">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-white/60 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={menuSearch}
+            onChange={(e) => setMenuSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && filteredLinks.length > 0) {
+                navigate(filteredLinks[0].to);
+                setIsOpen(false);
+              } else if (e.key === 'Escape') {
+                setMenuSearch('');
+              }
+            }}
+            placeholder="Search menu... (Ctrl+K)"
+            className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/55 focus:outline-none focus:bg-white/15 focus:border-white/35 transition"
+          />
+          {menuSearch && (
+            <button
+              type="button"
+              onClick={() => setMenuSearch('')}
+              aria-label="Clear menu search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-white/65 hover:text-white"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Navigation Links (Compact & crisp contrast on Dark Blue) */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
-        {links.map(l => {
+      <nav className="flex-1 overflow-y-auto px-2.5 py-2 space-y-1">
+        {filteredLinks.length === 0 ? (
+          <div className="px-3 py-6 text-center text-xs text-white/55 font-medium">
+            No matching menu found
+          </div>
+        ) : (
+          filteredLinks.map(l => {
           const { to, label, icon: Icon } = l;
           const hasMoreSpecificMatch = links.some(
             other => other.to !== to && other.to.startsWith(to + '/') && (location.pathname === other.to || location.pathname.startsWith(other.to + '/'))
@@ -286,7 +342,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
               )}
             </NavLink>
           );
-        })}
+        }))}
       </nav>
 
       {/* Bottom Footer: App Install + Profile */}

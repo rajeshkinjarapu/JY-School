@@ -1969,3 +1969,7 @@
 ## 2026-12-07 — Website Admin Rename & Loading Fix
 - `frontend/src/components/Layout/Sidebar.tsx` లో `Website CMS` ను **`Website Admin`** గా మార్చాము.
 - `frontend/src/pages/settings/WebsiteManagerPage.tsx` లో infinite spinner రాకుండా `timeout: 12000` సేఫ్టీ జతచేశాము.
+
+
+## 2026-12-07 — Sidebar Quick Search Box
+- `frontend/src/components/Layout/Sidebar.tsx` లో లోగో కింద `Search menu... (Ctrl+K)` క్విక్ సెర్చ్ బాక్స్, `×` క్లియర్ బటన్, మరియు `Enter` నావిగేషన్ జతచేశాము.
