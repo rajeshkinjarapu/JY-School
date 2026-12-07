@@ -1409,8 +1409,8 @@ export const ExamListPage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
-        {/* Global 5-Stream Exam Separator Bar (Separates JEE, Board Objective, Navodaya, FA, SA across all tabs) */}
-        {(() => {
+        {/* Global 5-Stream Exam Separator Bar (Shown when inside a stream or in other tabs; hidden on Exams List landing so only KPI cards show) */}
+        {(activeTab !== 'examination' || examCategoryFilter !== 'ALL') && (() => {
           const scopedCount = examCategoryFilter === 'ALL'
             ? exams.length
             : exams.filter((ex) => resolveExamCategory(ex) === examCategoryFilter).length;
@@ -1426,7 +1426,7 @@ export const ExamListPage: React.FC = () => {
                       : 'bg-[#F8FAFF] text-slate-700 border-indigo-100 hover:bg-indigo-50'
                   }`}
                 >
-                  All Streams ({exams.length})
+                  {activeTab === 'examination' ? '← All Exam Templates' : `All Streams (${exams.length})`}
                 </button>
                 {EXAM_CATEGORIES.map((cat) => {
                   const count = exams.filter((ex) => resolveExamCategory(ex) === cat.key).length;
@@ -2919,41 +2919,122 @@ export const ExamListPage: React.FC = () => {
           return matchesQ && matchesCat;
         });
 
+        if (examCategoryFilter === 'ALL') {
+          return (
+            <div className="space-y-6 animate-fade-in">
+              {/* Clean Header Strip for Exam Templates & Streams */}
+              <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-black text-[#1E1B4B] flex items-center gap-2">
+                    <Layers className="w-5 h-5 text-[#5B21B6]" />
+                    Examination Templates & Streams
+                  </h2>
+                  <p className="text-xs font-semibold text-slate-500 mt-1">
+                    Select an examination template stream below to view exams, admit cards, marks upload, and results
+                  </p>
+                </div>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTemplatesModal(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white text-xs font-black shadow-md shadow-indigo-500/20 transition cursor-pointer self-start sm:self-auto"
+                  >
+                    <Layers className="w-4 h-4" />
+                    Manage Class Templates
+                  </button>
+                )}
+              </div>
+
+              {/* 5 Clean Light-Theme Pastel KPI Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                {EXAM_CATEGORIES.map((cat) => {
+                  const streamExams = exams.filter((ex) => resolveExamCategory(ex) === cat.key);
+                  const classSet = new Set<string>();
+                  streamExams.forEach((ex) => {
+                    (ex.classes || []).forEach((c: any) => classSet.add(c.name || c.id));
+                  });
+                  const latestExam = streamExams[0];
+                  return (
+                    <div
+                      key={cat.key}
+                      onClick={() => setExamCategoryFilter(cat.key)}
+                      className={`group rounded-[24px] border shadow-[0_8px_24px_-10px_rgba(79,70,229,0.14)] hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden flex flex-col justify-between bg-white`}
+                    >
+                      <div className={`h-2 w-full bg-gradient-to-r ${cat.accentBar}`} />
+                      <div className={`p-6 flex-1 flex flex-col justify-between gap-5 ${cat.cardBg}`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="space-y-1.5">
+                            <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${cat.badgeCss}`}>
+                              {cat.shortLabel}
+                            </span>
+                            <h3 className="text-lg font-black text-[#1E1B4B] group-hover:text-[#5B21B6] transition-colors">
+                              {cat.label}
+                            </h3>
+                            <p className="text-xs font-semibold text-slate-600">
+                              {cat.sub}
+                            </p>
+                          </div>
+                          <div className={`w-12 h-12 rounded-2xl ${cat.iconGradient} text-white flex items-center justify-center shadow-md shrink-0 group-hover:scale-105 transition-transform`}>
+                            <Award className="w-6 h-6" />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="bg-white/85 backdrop-blur-xs rounded-2xl p-3.5 border border-white shadow-xs">
+                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Total Exams</span>
+                            <span className="text-2xl font-black text-[#1E1B4B] tabular-nums mt-0.5 block">{streamExams.length}</span>
+                          </div>
+                          <div className="bg-white/85 backdrop-blur-xs rounded-2xl p-3.5 border border-white shadow-xs">
+                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Classes Active</span>
+                            <span className="text-2xl font-black text-[#1E1B4B] tabular-nums mt-0.5 block">{classSet.size}</span>
+                          </div>
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-black text-[#5B21B6]">
+                          <span className="truncate text-[11px] text-slate-500 font-bold">
+                            {latestExam ? `Latest: ${latestExam.name}` : 'No exams created yet'}
+                          </span>
+                          <span className="inline-flex items-center gap-1 shrink-0 group-hover:translate-x-1 transition-transform">
+                            Open Stream →
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }
+
+        const activeStreamMeta = EXAM_CATEGORIES.find((c) => c.key === examCategoryFilter);
+
         return (
           <div className="space-y-5 animate-fade-in">
             {/* Command & Filter Toolbar */}
             <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setExamCategoryFilter('ALL')}
+                  className="px-3.5 py-2.5 rounded-xl bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] border border-[#DDD7F3] text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  ← All Templates
+                </button>
+                {activeStreamMeta && (
+                  <span className={`px-3 py-2 rounded-xl text-xs font-black border shrink-0 ${activeStreamMeta.badgeCss}`}>
+                    {activeStreamMeta.label} ({filteredExams.length})
+                  </span>
+                )}
                 <div className="relative flex-1 max-w-md">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={examSearch}
                     onChange={(e) => setExamSearch(e.target.value)}
-                    placeholder="Search examination, term, or class (e.g. SA-1, 6th-A)..."
+                    placeholder={`Search ${activeStreamMeta?.label || 'exams'} or class...`}
                     className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6]"
                   />
-                </div>
-
-                {/* 5 Official Category Chips */}
-                <div className="flex flex-wrap items-center gap-1.5 bg-[#F8FAFF] p-1 rounded-xl border border-indigo-100">
-                  {[
-                    { id: 'ALL', label: `All (${exams.length})` },
-                    ...EXAM_CATEGORIES.map((c) => ({ id: c.key, label: c.shortLabel })),
-                  ].map((chip) => (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      onClick={() => setExamCategoryFilter(chip.id as any)}
-                      className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
-                        examCategoryFilter === chip.id
-                          ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-xs'
-                          : 'text-slate-600 hover:text-[#5B21B6]'
-                      }`}
-                    >
-                      {chip.label}
-                    </button>
-                  ))}
                 </div>
               </div>
 
