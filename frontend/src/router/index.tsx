@@ -52,6 +52,7 @@ const _ignore: any = null;
 
 */
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
+const AppPermissionsPage = lazy(() => import('../pages/settings/AppPermissionsPage'));
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
 const DashboardPage = lazy(routeImports['/dashboard']);
@@ -970,6 +971,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
             <WebsiteManagerPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'settings/app-permissions',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <AppPermissionsPage />
           </ProtectedRoute>
         ),
       },

@@ -1920,3 +1920,9 @@
 ## 2026-12-07 — Shorebird Patch Build Error Fix
 - `flutter_mobile/lib/screens/student_feedback_screen.dart` లోని line 1072 వద్ద ఉన్న undefined `_initial(sName)` method error ను సరిచేశాము (`sName.trim().isNotEmpty ? sName.trim()[0].toUpperCase() : '?'`).
 - GitHub Actions లో మళ్ళీ Shorebird Patch run చేయడానికి `git push origin main` commands అందించాము.
+
+
+## 2026-12-07 — Super Admin App Feature & Icon Visibility Control
+- **Backend:** `backend/src/routes/appPermissions.routes.ts` లో `/api/app-permissions` API endpoints (role defaults + per-user overrides) తయారు చేసి `server.ts` లో mount చేశాము.
+- **Frontend (Super Admin):** `frontend/src/pages/settings/AppPermissionsPage.tsx` లో Teacher & Student App Controls UI నిర్మించి, `Sidebar.tsx` మరియు `router/index.tsx` లో `/settings/app-permissions` గా కలిపాము.
+- **Flutter:** `flutter_mobile/lib/services/app_permissions_service.dart` మరియు `main_layout.dart` లో dynamic permission filtering కనెక్ట్ చేశాము.

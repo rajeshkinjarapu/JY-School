@@ -13,6 +13,7 @@ import 'modules_screen.dart';
 import 'accountant_dashboard_screen.dart';
 import 'teacher_finance_hub_screen.dart';
 import 'teacher_quiz_hub_screen.dart';
+import '../services/app_permissions_service.dart';
 
 class MainLayout extends StatefulWidget {
   final int initialIndex;
@@ -51,6 +52,9 @@ class _MainLayoutState extends State<MainLayout> {
         }
       }
       _isLoading = false;
+    });
+    AppPermissionsService.instance.refresh().then((_) {
+      if (mounted) setState(() {});
     });
   }
 
@@ -111,20 +115,28 @@ class _MainLayoutState extends State<MainLayout> {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: isTeacher
                   ? [
-                      Expanded(child: _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF4F46E5), const Color(0xFF6366F1), s)),
-                      Expanded(child: _buildNavItem(1, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B), const Color(0xFFD97706), s)),
-                      Expanded(child: _buildNavItem(2, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981), const Color(0xFF059669), s)),
-                      Expanded(child: _buildNavItem(3, Icons.quiz_rounded, 'Quiz', const Color(0xFF0EA5E9), const Color(0xFF2563EB), s)),
-                      Expanded(child: _buildNavItem(4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B), const Color(0xFF475569), s)),
+                      if (AppPermissionsService.instance.isEnabled('tab_home'))
+                        Expanded(child: _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF4F46E5), const Color(0xFF6366F1), s)),
+                      if (AppPermissionsService.instance.isEnabled('tab_finance'))
+                        Expanded(child: _buildNavItem(1, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B), const Color(0xFFD97706), s)),
+                      if (AppPermissionsService.instance.isEnabled('tab_exam'))
+                        Expanded(child: _buildNavItem(2, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981), const Color(0xFF059669), s)),
+                      if (AppPermissionsService.instance.isEnabled('tab_quiz'))
+                        Expanded(child: _buildNavItem(3, Icons.quiz_rounded, 'Quiz', const Color(0xFF0EA5E9), const Color(0xFF2563EB), s)),
+                      if (AppPermissionsService.instance.isEnabled('tab_more'))
+                        Expanded(child: _buildNavItem(4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B), const Color(0xFF475569), s)),
                     ]
                   : [
-                      Expanded(child: _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF6366F1), const Color(0xFF4F46E5), s)),
-                      if (_userRole != 'ACCOUNTANT')
+                      if (_userRole != 'STUDENT' || AppPermissionsService.instance.isEnabled('tab_home'))
+                        Expanded(child: _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF6366F1), const Color(0xFF4F46E5), s)),
+                      if (_userRole != 'ACCOUNTANT' && (_userRole != 'STUDENT' || AppPermissionsService.instance.isEnabled('tab_exam')))
                         Expanded(child: _buildNavItem(1, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981), const Color(0xFF059669), s)),
-                      Expanded(child: _buildNavItem(_userRole == 'ACCOUNTANT' ? 1 : 2, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B), const Color(0xFFD97706), s)),
+                      if (_userRole != 'STUDENT' || AppPermissionsService.instance.isEnabled('fee_status'))
+                        Expanded(child: _buildNavItem(_userRole == 'ACCOUNTANT' ? 1 : 2, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B), const Color(0xFFD97706), s)),
                       if (_userRole != 'ACCOUNTANT')
                         Expanded(child: _buildNavItem(3, Icons.directions_bus_rounded, 'Transport', const Color(0xFFEC4899), const Color(0xFFDB2777), s)),
-                      Expanded(child: _buildNavItem(_userRole == 'ACCOUNTANT' ? 2 : 4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B), const Color(0xFF475569), s)),
+                      if (_userRole != 'STUDENT' || AppPermissionsService.instance.isEnabled('tab_more'))
+                        Expanded(child: _buildNavItem(_userRole == 'ACCOUNTANT' ? 2 : 4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B), const Color(0xFF475569), s)),
                     ],
             ),
           ),

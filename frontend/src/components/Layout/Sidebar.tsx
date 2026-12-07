@@ -192,6 +192,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         ...(role === 'SUPER_ADMIN' ? [{ to: '/office-tools', label: 'Office Tools', icon: Briefcase }] : []),
         { to: '/id-cards', label: 'ID Cards', icon: IdCard },
         { to: '/staff-management', label: 'Staff Roles', icon: Shield },
+        { to: '/settings/app-permissions', label: 'App Controls', icon: Shield },
         { to: '/settings/website', label: 'Website CMS', icon: Target },
         { to: '/settings', label: 'Settings', icon: Settings },
       );
