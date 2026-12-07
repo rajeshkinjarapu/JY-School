@@ -1733,14 +1733,14 @@ export const getMarksTeacherOptions = async (req: AuthRequest, res: Response, ne
     });
 
     const classObj = classId
-      ? await prisma.class.findUnique({ where: { id: classId }, select: { teacherId: true } })
+      ? await prisma.class.findUnique({ where: { id: classId }, select: { classTeacherId: true } })
       : null;
 
     const allTeachers = (allTeachersRaw || []).map((t: any) => {
       const assignedSubs = Array.isArray(t.classSubjectTeachers)
         ? t.classSubjectTeachers.map((cst: any) => cst.subject?.name).filter(Boolean)
         : [];
-      const isClassIncharge = Boolean(classObj?.teacherId && classObj.teacherId === t.id);
+      const isClassIncharge = Boolean(classObj?.classTeacherId && classObj.classTeacherId === t.id);
       return {
         id: t.id,
         employeeId: t.employeeId || '',

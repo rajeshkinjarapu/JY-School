@@ -106,7 +106,7 @@ export const bulkCreate = async (req: AuthRequest, res: Response, next: NextFunc
             select: { classId: true },
           }),
           prisma.class.findMany({
-            where: { teacherId: loggedTeacher.id, id: { in: classIds as string[] } },
+            where: { classTeacherId: loggedTeacher.id, id: { in: classIds as string[] } },
             select: { id: true },
           }),
         ]);
@@ -591,7 +591,7 @@ export const getMarksEntryData = async (req: AuthRequest, res: Response, next: N
       }),
       prisma.class.findUnique({
         where: { id: classId },
-        select: { id: true, name: true, section: true, teacherId: true }
+        select: { id: true, name: true, section: true, classTeacherId: true }
       }),
       prisma.student.findMany({
         where: { classId },
@@ -625,7 +625,7 @@ export const getMarksEntryData = async (req: AuthRequest, res: Response, next: N
 
     const allTeachers = (allTeachersRaw || []).map((t: any) => {
       const assignedSubjects = (t.classSubjectTeachers || []).map((cst: any) => cst.subject?.name).filter(Boolean);
-      const isClassTeacher = Boolean(cls?.teacherId && cls.teacherId === t.id) || assignedSubjects.length > 0;
+      const isClassTeacher = Boolean(cls?.classTeacherId && cls.classTeacherId === t.id) || assignedSubjects.length > 0;
       return {
         id: t.id,
         userId: t.user?.id,

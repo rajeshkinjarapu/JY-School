@@ -6,7 +6,7 @@ import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { sortClasses, getClassOrderIndex } from '../../utils/sortClasses';
 import { getSubjectSortWeight, getCanonicalSubjectName } from './ResultsTab';
-import { EXAM_CATEGORIES, ExamCategoryKey } from './ExamTemplatesModal';
+import { EXAM_CATEGORIES, type ExamCategoryKey } from './ExamTemplatesModal';
 
 interface ClassSubjectConfig {
   classId: string;
@@ -803,7 +803,7 @@ export const CreateExamPage: React.FC = () => {
                               {cat.key === 'JEE' ? <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" /> : <Award className="w-3.5 h-3.5 text-[#5B21B6] shrink-0" />}
                               <span className="truncate">{cat.label}</span>
                             </div>
-                            <div className="text-[11px] font-semibold text-slate-500 mt-0.5 line-clamp-1">{cat.description}</div>
+                            <div className="text-[11px] font-semibold text-slate-500 mt-0.5 line-clamp-1">{cat.sub}</div>
                           </div>
                         </label>
                       );
