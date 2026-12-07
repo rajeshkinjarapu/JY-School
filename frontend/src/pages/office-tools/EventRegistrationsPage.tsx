@@ -534,33 +534,82 @@ export const EventRegistrationsPage: React.FC = () => {
             </div>
           )}
 
-          {/* Compact Filter & Action Card */}
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_12px_32px_-12px_rgba(79,70,229,0.12)] overflow-hidden">
-            <div className="px-4 py-3.5 bg-gradient-to-r from-[#EEF2FF]/70 via-white to-[#ECFDF5]/60 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+          {/* 4 Pastel Tap-to-Filter KPI Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <button
+              type="button"
+              onClick={() => setPaymentStatusFilter('ALL')}
+              className={`text-left px-4 py-3.5 rounded-2xl bg-[#EAF3FF] border transition-all cursor-pointer flex items-center gap-3.5 ${
+                paymentStatusFilter === 'ALL' ? 'border-[#0B63CE] ring-2 ring-blue-200/70' : 'border-[#CFE2FF] hover:shadow-sm'
+              }`}
+            >
+              <div className="w-11 h-11 rounded-2xl bg-white/80 border border-blue-200/70 flex items-center justify-center shrink-0">
+                <Users className="w-6 h-6 text-[#0B63CE]" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold text-[#1E3A8A]">All Registered</div>
+                <div className="text-2xl font-black text-[#0F172A] tabular-nums">{stats.total}</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPaymentStatusFilter('VERIFIED')}
+              className={`text-left px-4 py-3.5 rounded-2xl bg-[#E7F9EE] border transition-all cursor-pointer flex items-center gap-3.5 ${
+                paymentStatusFilter === 'VERIFIED' ? 'border-[#059669] ring-2 ring-emerald-200/70' : 'border-[#BBF7D0] hover:shadow-sm'
+              }`}
+            >
+              <div className="w-11 h-11 rounded-2xl bg-white/80 border border-emerald-200/80 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-6 h-6 text-[#059669]" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold text-[#064E3B]">Verified</div>
+                <div className="text-2xl font-black text-[#0F172A] tabular-nums">{stats.verified}</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPaymentStatusFilter('PENDING_VERIFICATION')}
+              className={`text-left px-4 py-3.5 rounded-2xl bg-[#FEF6DC] border transition-all cursor-pointer flex items-center gap-3.5 ${
+                paymentStatusFilter === 'PENDING_VERIFICATION' ? 'border-[#D97706] ring-2 ring-amber-200/70' : 'border-[#FDE68A] hover:shadow-sm'
+              }`}
+            >
+              <div className="w-11 h-11 rounded-2xl bg-white/80 border border-amber-200/80 flex items-center justify-center shrink-0">
+                <Eye className="w-6 h-6 text-[#D97706]" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold text-[#78350F]">Pending Check</div>
+                <div className="text-2xl font-black text-[#0F172A] tabular-nums">{stats.pending}</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPaymentStatusFilter('REJECTED')}
+              className={`text-left px-4 py-3.5 rounded-2xl bg-[#FEECEF] border transition-all cursor-pointer flex items-center gap-3.5 ${
+                paymentStatusFilter === 'REJECTED' ? 'border-[#E11D48] ring-2 ring-rose-200/70' : 'border-[#FECDD3] hover:shadow-sm'
+              }`}
+            >
+              <div className="w-11 h-11 rounded-2xl bg-white/80 border border-rose-200/80 flex items-center justify-center shrink-0">
+                <XCircle className="w-6 h-6 text-[#E11D48]" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold text-[#881337]">Rejected / Fee</div>
+                <div className="text-2xl font-black text-[#0F172A] tabular-nums">
+                  {stats.rejected > 0 ? stats.rejected : `₹${stats.totalFeesCollected.toLocaleString('en-IN')}`}
+                </div>
+              </div>
+            </button>
+          </div>
+
+          {/* Clean Filter & Action Card */}
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div className="px-4 py-3 bg-[#F8FAFC] border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                {[
-                  { key: 'ALL', label: 'All Registered', count: stats.total, cls: 'bg-indigo-600 text-white border-indigo-600' },
-                  { key: 'PENDING_VERIFICATION', label: 'Pending Check', count: stats.pending, cls: 'bg-amber-500 text-white border-amber-500' },
-                  { key: 'VERIFIED', label: 'Verified', count: stats.verified, cls: 'bg-emerald-600 text-white border-emerald-600' },
-                  { key: 'REJECTED', label: 'Rejected', count: stats.rejected, cls: 'bg-rose-600 text-white border-rose-600' },
-                ].map((pill) => {
-                  const active = paymentStatusFilter === pill.key;
-                  return (
-                    <button
-                      key={pill.key}
-                      type="button"
-                      onClick={() => setPaymentStatusFilter(pill.key)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                        active ? `${pill.cls} shadow-xs` : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span>{pill.label}</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums ${active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-700'}`}>
-                        {pill.count}
-                      </span>
-                    </button>
-                  );
-                })}
+                <span className="text-xs font-black text-slate-700">
+                  Showing <span className="text-[#0B63CE]">{filteredRegistrations.length}</span> of {registrations.length} candidates
+                </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -876,15 +925,15 @@ export const EventRegistrationsPage: React.FC = () => {
                       </div>
                     )}
 
-                    <table className="w-full student-grid-table text-left border-collapse">
+                    <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-gradient-to-r from-[#4F46E5] to-[#6366F1] text-white text-[10.5px] font-black uppercase tracking-wider">
-                          <th className="py-3 px-4 text-white">#</th>
-                          <th className="py-3 px-4 text-white">{passLabel} No &amp; Source</th>
-                          <th className="py-3 px-4 text-white">Candidate Identity</th>
-                          <th className="py-3 px-4 text-white">Class, School &amp; Town</th>
-                          <th className="py-3 px-4 text-white">Payment &amp; Verification</th>
-                          <th className="py-3 px-4 text-right text-white">{passLabel} &amp; Actions</th>
+                        <tr className="bg-[#EFF6FF] border-b border-slate-200 text-[#1E293B] text-[11px] font-black uppercase tracking-wider">
+                          <th className="py-3 px-4 text-[#1E293B]">#</th>
+                          <th className="py-3 px-4 text-[#1E293B]">{passLabel} No &amp; Source</th>
+                          <th className="py-3 px-4 text-[#1E293B]">Candidate Identity</th>
+                          <th className="py-3 px-4 text-[#1E293B]">Class, School &amp; Town</th>
+                          <th className="py-3 px-4 text-[#1E293B]">Payment &amp; Verification</th>
+                          <th className="py-3 px-4 text-right text-[#1E293B]">{passLabel} &amp; Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-xs">
