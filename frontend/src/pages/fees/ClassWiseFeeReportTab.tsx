@@ -226,19 +226,47 @@ export const ClassWiseFeeReportTab: React.FC<ClassWiseFeeReportTabProps> = ({ st
     const autoTable = autoTableModule.default || autoTableModule;
 
     const doc = new jsPDF('p', 'mm', 'a4');
-    doc.setFontSize(18); doc.setTextColor(79, 70, 229); doc.setFont('helvetica', 'bold');
-    doc.text('JY SCHOOL', 105, 14, { align: 'center' });
-    doc.setFontSize(12); doc.setTextColor(50, 50, 50);
-    doc.text(`Fee Report: ${data.title}`, 105, 21, { align: 'center' });
+    // Top Accent Header Band spanning full content width (7mm to 203mm = 196mm)
+    doc.setFillColor(79, 70, 229);
+    doc.rect(7, 7, 196, 1.5, 'F');
 
-    doc.setFontSize(9); doc.setFont('helvetica', 'normal');
-    doc.text(`Class Teacher / Scope: ${data.teacherName}`, 14, 28);
+    doc.setFontSize(16);
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.text('SRI VENKATESWARA JY SCHOOL', 105, 14.5, { align: 'center' });
+
+    doc.setFontSize(11);
+    doc.setTextColor(79, 70, 229);
+    doc.text(`FEE COLLECTION REPORT — ${String(data.title || '').toUpperCase()}`, 105, 20, { align: 'center' });
+
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Class Teacher / Scope: ${data.teacherName}`, 7, 25.5);
     const filterDesc = percentFilter !== 'ALL' ? `Filter: ${percentFilter.replace(/_/g, ' ')}` : 'Filter: All Students';
-    doc.text(filterDesc, 105, 28, { align: 'center' });
-    doc.text(`Date: ${new Date().toLocaleDateString('en-IN')}`, 196, 28, { align: 'right' });
+    doc.text(filterDesc, 114, 25.5, { align: 'center' });
+    doc.text(`Date: ${new Date().toLocaleDateString('en-IN')} | Students: ${data.rows.length}`, 203, 25.5, { align: 'right' });
+
+    const totalFeeSum = data.rows.reduce((sum: number, r: any) => sum + (Number(r.totalFee) || 0), 0);
+    const totalPaidSum = data.rows.reduce((sum: number, r: any) => sum + (Number(r.paid) || 0), 0);
+    const overallPct = totalFeeSum > 0 ? ((totalPaidSum / totalFeeSum) * 100).toFixed(1) : '0.0';
+
+    // Smart Vertical Auto-Fit for Single-Page Class Lists (<= 44 students fit full A4 height)
+    const rowCount = data.rows.length;
+    const fitSinglePage = rowCount > 0 && rowCount <= 44;
+    const totalRowsWithChrome = rowCount + 2; // thead + tbody + tfoot
+    const targetRowH = fitSinglePage ? Math.min(10.5, Math.max(5.0, 248 / totalRowsWithChrome)) : 6.2;
+    const bodyFontSize = fitSinglePage
+      ? rowCount <= 22
+        ? 10
+        : rowCount <= 32
+          ? 9.2
+          : 8.4
+      : 8.5;
+    const padY = fitSinglePage ? Math.max(1.1, Number(((targetRowH - bodyFontSize * 0.42) / 2).toFixed(2))) : 2;
 
     autoTable(doc, {
-      head: [['S.No', 'Student ID', 'Student Name', 'Class/Section', 'Mobile No.', 'Total Fee', 'Paid', 'Paid %']],
+      head: [['S.No', 'Student ID', 'Student Name', 'Class', 'Mobile No.', 'Total Fee', 'Paid', 'Paid %']],
       body: data.rows.map((r: any) => [
         r.sno,
         r.studentId,
@@ -247,13 +275,70 @@ export const ClassWiseFeeReportTab: React.FC<ClassWiseFeeReportTabProps> = ({ st
         r.phone,
         `Rs. ${r.totalFee.toLocaleString('en-IN')}`,
         `Rs. ${r.paid.toLocaleString('en-IN')}`,
-        `${r.percentage}%`
+        `${r.percentage}%`,
       ]),
-      startY: 32,
+      foot: [
+        [
+          '',
+          '',
+          `TOTAL (${rowCount} Students)`,
+          data.classInfo?.name ? `${data.classInfo.name}` : '',
+          '',
+          `Rs. ${totalFeeSum.toLocaleString('en-IN')}`,
+          `Rs. ${totalPaidSum.toLocaleString('en-IN')}`,
+          `${overallPct}%`,
+        ],
+      ],
+      startY: 28,
+      margin: { left: 7, right: 7, top: 8, bottom: 11 },
+      tableWidth: 196,
       theme: 'grid',
-      styles: { fontSize: 8.5, cellPadding: 2, valign: 'middle' },
-      headStyles: { fillColor: [79, 70, 229], textColor: [255, 255, 255], fontStyle: 'bold', valign: 'middle' },
-      alternateRowStyles: { fillColor: [249, 250, 251] },
+      styles: {
+        fontSize: bodyFontSize,
+        cellPadding: { top: padY, bottom: padY, left: 2, right: 2 },
+        valign: 'middle',
+        lineColor: [203, 213, 225],
+        lineWidth: 0.2,
+      },
+      headStyles: {
+        fillColor: [79, 70, 229],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: Math.min(9.5, bodyFontSize + 0.3),
+        cellPadding: { top: Math.max(2.2, padY), bottom: Math.max(2.2, padY), left: 2, right: 2 },
+        valign: 'middle',
+      },
+      footStyles: {
+        fillColor: [238, 242, 255],
+        textColor: [30, 27, 75],
+        fontStyle: 'bold',
+        fontSize: Math.min(9.5, bodyFontSize + 0.2),
+        cellPadding: { top: Math.max(2.2, padY), bottom: Math.max(2.2, padY), left: 2, right: 2 },
+        valign: 'middle',
+      },
+      columnStyles: {
+        0: { cellWidth: 11, halign: 'center' },
+        1: { cellWidth: 23, halign: 'left' },
+        2: { cellWidth: 55, halign: 'left' },
+        3: { cellWidth: 18, halign: 'center' },
+        4: { cellWidth: 25, halign: 'center' },
+        5: { cellWidth: 23, halign: 'right' },
+        6: { cellWidth: 23, halign: 'right' },
+        7: { cellWidth: 18, halign: 'center', fontStyle: 'bold' },
+      },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      didDrawPage: (hookData: any) => {
+        const pageCount = doc.getNumberOfPages();
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.setFont('helvetica', 'normal');
+        doc.text(
+          `Sri Venkateswara JY School • Pending Balance: Rs. ${Math.max(0, totalFeeSum - totalPaidSum).toLocaleString('en-IN')}`,
+          7,
+          292
+        );
+        doc.text(`Page ${hookData.pageNumber} of ${pageCount}`, 203, 292, { align: 'right' });
+      },
     });
     return doc;
   };
