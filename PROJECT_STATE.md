@@ -1,8 +1,8 @@
 # JY School Project State
 
 ## చివరి సంభాషణ - Competitive Exam Paper Print Blank Pages Fix (December 07, 2026)
-- **యూజర్ అభ్యర్థన (`media_1796615964331_8cf9158d.jpg`):** `/competitive-exams/:id/paper` లో `Print / Download PDF` క్లిక్ చేసినప్పుడు 2 ఖాళీ తెల్ల పేజీలు వస్తున్నాయని తెలిపారు.
-- **చేసిన మార్పు ([CompetitiveExamPaperPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamPaperPage.tsx)):** `MCQPaperGeneratorPage.tsx` లోని `printPaper` ను మార్చకుండానే, `CompetitiveExamPaperPage.tsx` లోని `handlePrint` లో `@media print { body, body *, #a4-preview-paper, #a4-preview-paper * { visibility: visible !important; } }` మరియు A4 portrait CSS తో ప్రత్యేక print iframe అమలు చేశాము.
+- **యూజర్ అభ్యర్థన (`media_1796615964331_8cf9158d.jpg`, `media_1796616168342_a2d7ed6f.jpg`):** `/competitive-exams/:id/paper` లో `Print / Download PDF` క్లిక్ చేసినప్పుడు మొదటిసారి ఖాళీ పేజీలు, ఆ తర్వాత ప్రింట్‌లో Tailwind CSS లేఅవుట్ పోయి టైమ్స్ న్యూ రోమన్ లో ప్రింట్ అయ్యిందని తెలిపారు.
+- **చేసిన మార్పు ([CompetitiveExamPaperPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamPaperPage.tsx)):** `MCQPaperGeneratorPage.tsx` లోని `printPaper` ను మార్చకుండానే, `CompetitiveExamPaperPage.tsx` లోని `handlePrint` లో `#ce-print-style-anchor` + `link[rel="stylesheet"]` `onload` & `cssRules` ఫాల్‌బ్యాక్ + ఇమేజ్/ఫాంట్ లోడ్ వెయిట్ + `requestAnimationFrame` మరియు `left: -10000px; opacity: 1` + `visibility: visible !important` అమలు చేశాము (దీంతో స్క్రీన్‌పై ఉన్న 2-కాలమ్ A4 పేపర్ డిజైన్ యథాతథంగా ప్రింట్ అవుతుంది).
 
 ## చివరి సంభాషణ - Git Updates Download సూచన & Website Header/Footer Customization WIP (December 07, 2026)
 - **యూజర్ అభ్యర్థన:** Git నుండి అప్‌డేట్లు మొత్తం డౌన్‌లోడ్ చేయమని అడిగారు (మరియు అంతకుముందు Website Footer ప్రొఫెషనల్ రీడిజైన్ + Header/Footer ప్రతి ఆప్షన్ Admin లో ఎడిట్/షో/హైడ్ చేసేలా + అన్ని పేజీలలో స్క్రోల్ చేస్తే మాత్రమే Footer కనిపించేలా కోరారు).

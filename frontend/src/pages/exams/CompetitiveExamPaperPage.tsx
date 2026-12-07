@@ -138,7 +138,7 @@ const CompetitiveExamPaperPage: React.FC = () => {
 
     const iframe = document.createElement('iframe');
     iframe.style.cssText =
-      'position:fixed;top:0;left:0;width:210mm;height:100vh;border:0;opacity:0;pointer-events:none;z-index:-9999;';
+      'position:fixed;top:0;left:-10000px;width:210mm;height:100vh;border:0;opacity:1;pointer-events:none;z-index:-9999;';
     document.body.appendChild(iframe);
 
     const doc = iframe.contentDocument!;
@@ -152,6 +152,7 @@ const CompetitiveExamPaperPage: React.FC = () => {
 
     doc.open();
     doc.write(`<!doctype html><html><head><meta charset="utf-8">${inlineStyles}
+<meta id="ce-print-style-anchor" />
 <style>
   @page { size: A4 portrait; margin: 10mm 0; }
   html, body {
@@ -165,6 +166,7 @@ const CompetitiveExamPaperPage: React.FC = () => {
   @media print {
     body, body *, #a4-preview-paper, #a4-preview-paper * {
       visibility: visible !important;
+      opacity: 1 !important;
     }
   }
   #a4-preview-paper {
@@ -177,6 +179,7 @@ const CompetitiveExamPaperPage: React.FC = () => {
     margin: 0 auto !important;
     box-shadow: none !important;
     visibility: visible !important;
+    opacity: 1 !important;
   }
   .katex .hide-tail { overflow: hidden !important; }
   .katex svg { overflow: hidden !important; }
@@ -185,19 +188,100 @@ const CompetitiveExamPaperPage: React.FC = () => {
 </style></head><body>${el.outerHTML}</body></html>`);
     doc.close();
 
-    for (const link of stylesheetLinks) {
-      const cloned = doc.createElement('link');
-      cloned.rel = 'stylesheet';
-      cloned.href = link.href;
-      doc.head.appendChild(cloned);
+    const waitWithTimeout = (promise: Promise<unknown>, ms: number) =>
+      Promise.race([promise, new Promise<void>((resolve) => setTimeout(resolve, ms))]);
+
+    const anchorEl = doc.getElementById('ce-print-style-anchor');
+    const fallbackInjections: Array<() => void> = [];
+    const linkPromises = stylesheetLinks.map(
+      (srcLink) =>
+        new Promise<void>((resolve) => {
+          const href = srcLink.href || srcLink.getAttribute('href');
+          if (!href) {
+            resolve();
+            return;
+          }
+          const clonedLink = doc.createElement('link');
+          clonedLink.rel = 'stylesheet';
+          if (srcLink.crossOrigin) clonedLink.crossOrigin = srcLink.crossOrigin;
+          if (srcLink.media) clonedLink.media = srcLink.media;
+
+          let settled = false;
+          const finish = () => {
+            if (!settled) {
+              settled = true;
+              resolve();
+            }
+          };
+          const injectFallback = () => {
+            if (!clonedLink.sheet) {
+              try {
+                if (srcLink.sheet?.cssRules) {
+                  const style = doc.createElement('style');
+                  style.textContent = Array.from(srcLink.sheet.cssRules)
+                    .map((r) => r.cssText)
+                    .join('\n');
+                  if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(style, anchorEl);
+                  else doc.head.appendChild(style);
+                }
+              } catch {
+                // Cross-origin stylesheet fallback skipped
+              }
+            }
+          };
+          fallbackInjections.push(injectFallback);
+
+          clonedLink.onload = finish;
+          clonedLink.onerror = () => {
+            injectFallback();
+            finish();
+          };
+          clonedLink.href = href;
+
+          if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(clonedLink, anchorEl);
+          else doc.head.appendChild(clonedLink);
+
+          if (clonedLink.sheet) finish();
+        })
+    );
+
+    await waitWithTimeout(Promise.all(linkPromises), 6000);
+    fallbackInjections.forEach((fn) => fn());
+
+    const imgPromises = Array.from(doc.querySelectorAll('img')).map(
+      (img) =>
+        new Promise<void>((resolve) => {
+          if (img.complete) {
+            if (typeof img.decode === 'function') img.decode().then(resolve).catch(resolve);
+            else resolve();
+            return;
+          }
+          img.addEventListener('load', () => resolve(), { once: true });
+          img.addEventListener('error', () => resolve(), { once: true });
+        })
+    );
+    await waitWithTimeout(Promise.all(imgPromises), 4000);
+
+    if (doc.fonts) {
+      try {
+        await waitWithTimeout(doc.fonts.ready, 3000);
+      } catch {
+        // fonts ready fallback
+      }
     }
 
-    await new Promise((r) => setTimeout(r, 450));
+    await waitWithTimeout(
+      new Promise<void>((resolve) => {
+        win.requestAnimationFrame(() => win.requestAnimationFrame(() => resolve()));
+      }),
+      250
+    );
+
     win.focus();
     win.print();
     setTimeout(() => {
       iframe.remove();
-    }, 1500);
+    }, 2500);
   };
 
   return (
