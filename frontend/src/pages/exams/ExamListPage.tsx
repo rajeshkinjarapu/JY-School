@@ -1384,7 +1384,7 @@ export const ExamListPage: React.FC = () => {
           activeTab === 'progress-card' || activeTab === 'jee-progress-card' ? 'Progress Report Cards' :
           activeTab === 'results' ? 'Exam Results & Ranks' :
           activeTab === 'admit-card' ? 'Admit Cards & Hall Tickets' :
-          activeTab === 'examination' ? 'Exam Streams & Templates' :
+          activeTab === 'examination' ? 'Exam Streams' :
           activeTab === 'question-papers' ? 'Question Papers & Answer Keys' :
           activeTab === 'settings' ? 'Examination Master Settings' :
           'Examination Hub'
@@ -1485,7 +1485,7 @@ export const ExamListPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
               {isAdmin && (
                 <ExamCard
-                  label="Exam Streams & Templates"
+                  label="Exam Streams"
                   sub="JEE, Board, Navodaya, FA & SA"
                   icon={ClipboardList}
                   bgGradient="bg-gradient-to-br from-[#F2EDFF] via-[#EDE9FE] to-[#DDD6FE]"
@@ -2878,8 +2878,8 @@ export const ExamListPage: React.FC = () => {
         if (examCategoryFilter === 'ALL') {
           return (
             <div className="animate-fade-in">
-              {/* 6 Simple Compact KPI Cards in 1 Row */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+              {/* 5 Clean Stream KPI Cards in 1 Row */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
                 {EXAM_CATEGORIES.map((cat) => {
                   const streamCount = exams.filter((ex) => resolveExamCategory(ex) === cat.key).length;
                   return (
@@ -2909,31 +2909,6 @@ export const ExamListPage: React.FC = () => {
                     </button>
                   );
                 })}
-
-                {/* 6th Card: Class Templates */}
-                <button
-                  type="button"
-                  onClick={() => setShowTemplatesModal(true)}
-                  className="group text-left rounded-[20px] border shadow-[0_6px_18px_-8px_rgba(79,70,229,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden bg-white flex flex-col justify-between"
-                >
-                  <div className="h-1.5 w-full bg-gradient-to-r from-rose-500 to-pink-500" />
-                  <div className="p-4 flex-1 flex flex-col justify-between gap-3 bg-gradient-to-br from-[#FFF1F2] via-[#FFE4E6]/60 to-white">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform">
-                        <Layers className="w-4 h-4" />
-                      </div>
-                      <span className="text-2xl font-black text-[#1E1B4B] tabular-nums">{exams.length}</span>
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-black text-[#1E1B4B] group-hover:text-rose-700 transition-colors truncate">
-                        Exam Templates
-                      </h3>
-                      <p className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
-                        Manage & Create →
-                      </p>
-                    </div>
-                  </div>
-                </button>
               </div>
             </div>
           );
@@ -2951,7 +2926,7 @@ export const ExamListPage: React.FC = () => {
                   onClick={() => setExamCategoryFilter('ALL')}
                   className="px-3.5 py-2.5 rounded-xl bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] border border-[#DDD7F3] text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
-                  ← All Templates
+                  ← All Streams
                 </button>
                 {activeStreamMeta && (
                   <span className={`px-3 py-2 rounded-xl text-xs font-black border shrink-0 ${activeStreamMeta.badgeCss}`}>
