@@ -35,18 +35,30 @@ window.toggleMobileDrawer = () => {
 
 let HERO_AUTO_TIMER = null;
 let CURRENT_HERO_SLIDE = 1;
+const getHeroSlideTotal = () => {
+    const els = document.querySelectorAll('#hero-slides-container .hero-slide');
+    return els.length > 0 ? els.length : 3;
+};
 window.switchHeroSlide = (slideNum, isAuto = false) => {
-    CURRENT_HERO_SLIDE = slideNum;
+    const total = getHeroSlideTotal();
+    const normalized = slideNum > total ? 1 : slideNum < 1 ? total : slideNum;
+    CURRENT_HERO_SLIDE = normalized;
     if (!isAuto && HERO_AUTO_TIMER) {
         clearInterval(HERO_AUTO_TIMER);
         HERO_AUTO_TIMER = null;
     }
-    [1, 2, 3].forEach((n) => {
+    for (let n = 1; n <= total; n++) {
         const slide = document.getElementById(`hero-slide-${n}`);
         const btn = document.getElementById(`slide-btn-${n}`);
         const dot = document.getElementById(`slide-dot-${n}`);
-        const isCurrent = n === slideNum;
-        if (slide) slide.classList.toggle('hidden-slide', !isCurrent);
+        const isCurrent = n === normalized;
+        if (slide) {
+            slide.classList.toggle('hidden-slide', !isCurrent);
+            if (isCurrent && slide.dataset.slideBg) {
+                const heroImgEl = document.getElementById('hero-image');
+                if (heroImgEl) heroImgEl.src = slide.dataset.slideBg;
+            }
+        }
         if (btn) {
             btn.classList.toggle('bg-brandBlue', isCurrent);
             btn.classList.toggle('text-white', isCurrent);
@@ -64,16 +76,18 @@ window.switchHeroSlide = (slideNum, isAuto = false) => {
             dot.classList.toggle('w-3', !isCurrent);
             dot.classList.toggle('h-3', !isCurrent);
         }
-    });
+    }
 };
 
 window.prevHeroSlide = () => {
-    const prev = CURRENT_HERO_SLIDE <= 1 ? 3 : CURRENT_HERO_SLIDE - 1;
+    const total = getHeroSlideTotal();
+    const prev = CURRENT_HERO_SLIDE <= 1 ? total : CURRENT_HERO_SLIDE - 1;
     window.switchHeroSlide(prev, false);
 };
 
 window.nextHeroSlide = () => {
-    const next = CURRENT_HERO_SLIDE >= 3 ? 1 : CURRENT_HERO_SLIDE + 1;
+    const total = getHeroSlideTotal();
+    const next = CURRENT_HERO_SLIDE >= total ? 1 : CURRENT_HERO_SLIDE + 1;
     window.switchHeroSlide(next, false);
 };
 
@@ -565,7 +579,7 @@ const PAGE_TEMPLATES = {
 
                 <div>
                     <h3 class="text-sm font-black text-slate-900 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-compass text-[#0C2E7A]"></i><span>Four Institutional Pillars</span></h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div id="vision-pillars-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         ${[
                             ['fa-lightbulb', 'bg-blue-50 text-[#0C2E7A]', 'Concept-First Learning', 'Analytical mastery in Maths, Science &amp; Languages beyond rote memorization.'],
                             ['fa-atom', 'bg-purple-50 text-purple-700', 'Foundation Integration', 'IIT-JEE, NEET, Navodaya &amp; Olympiad coaching built cleanly into school hours.'],
@@ -650,12 +664,12 @@ const PAGE_TEMPLATES = {
             <div class="screen-fit space-y-3.5">
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
                     <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase">Established 2010 &bull; Narasannapeta</span>
-                    <h2 class="text-xl font-black text-slate-900">Rooted in Values, Growing With Innovation</h2>
-                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    <h2 id="page-history-heading" class="text-xl font-black text-slate-900">Rooted in Values, Growing With Innovation</h2>
+                    <p id="page-history-text" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                         Sri Venkateswara JY School was founded in 2010 at Narasannapeta with a clear mission: bringing structured English-medium education, strong Mathematics and Science foundations, and personal moral guidance within reach of rural and town families across Srikakulam District. Over the past 16+ years, the school expanded from Primary classes to a complete Nursery–Class X campus with dedicated IIT-JEE, NEET, Navodaya, and Olympiad coaching alongside modern digital School ERP transparency.
                     </p>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div id="page-fee-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     ${[
                         ['2010', 'bg-[#0C2E7A]', 'Campus Foundation', 'Inaugurated at Narasannapeta with core Primary classrooms and child-friendly teaching.'],
                         ['2015', 'bg-emerald-600', 'High School SSC Wing', 'Received Govt. of AP High School recognition and achieved consistent 100% SSC board results.'],
@@ -1080,7 +1094,7 @@ const PAGE_TEMPLATES = {
         })}
         <section class="py-2.5 sm:py-3">
             <div class="screen-fit space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div id="page-fee-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     <div class="bg-white border border-indigo-100 rounded-2xl p-6 hover-lift">
                         <span class="w-9 h-9 rounded-xl bg-brandBlue text-white font-black text-sm flex items-center justify-center mb-4">01</span>
                         <h3 class="text-base font-black text-slate-900 mb-2">Online Registration</h3>
@@ -1321,7 +1335,7 @@ const PAGE_TEMPLATES = {
         })}
         <section class="py-2.5 sm:py-3">
             <div class="screen-fit space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div id="page-fee-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     <div class="bg-white border border-blue-200 rounded-2xl p-4 sm:p-5 hover-lift flex flex-col justify-between">
                         <div>
                             <span class="px-2.5 py-1 rounded-full bg-blue-50 text-brandBlue text-[10px] font-black">PRE-PRIMARY</span>
@@ -1442,7 +1456,7 @@ const PAGE_TEMPLATES = {
                     <input id="faq-search" type="text" oninput="filterFaqs()" placeholder="Search questions..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brandBlue sm:w-64">
                 </div>
 
-                <div class="space-y-3">
+                <div id="page-faqs-list" class="space-y-3">
                     ${FAQ_ITEMS.map(([cat, q, a]) => `
                         <div class="faq-item bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs" data-cat="${cat}">
                             <button type="button" onclick="toggleFaq(this)" class="w-full flex items-center justify-between gap-4 p-4 sm:p-5 text-left hover:bg-slate-50 transition cursor-pointer">
@@ -2272,7 +2286,7 @@ const PAGE_TEMPLATES = {
             subtitle: 'How Sri Venkateswara JY School protects student academic records, admission data, and online payments.'
         })}
         <section class="py-2.5 sm:py-3">
-            <div class="screen-fit max-w-4xl bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <div id="page-privacy-card" class="screen-fit max-w-4xl bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
                 <h3 class="text-base font-black text-slate-900">1. Student &amp; Parent Information Security</h3>
                 <p>All student particulars, Date of Birth verification records, examination results, attendance logs, and admission forms are used strictly for school academic administration and official parent communication.</p>
                 <h3 class="text-base font-black text-slate-900">2. Self-Service Portal Access</h3>
@@ -2421,6 +2435,64 @@ window.closeNavDropdowns = () => {
     });
 };
 
+window.syncSiteHeaderHeight = () => {
+    const hdr = document.getElementById('site-header');
+    if (!hdr) return;
+    const rect = hdr.getBoundingClientRect();
+    const h = Math.max(0, Math.ceil(rect.height || 0));
+    document.documentElement.style.setProperty('--site-header-h', `${h}px`);
+};
+
+window.bindNavDropdownHandlers = () => {
+    document.querySelectorAll('.nav-item').forEach((item) => {
+        if (item.dataset.navBound === '1') return;
+        item.dataset.navBound = '1';
+        item.addEventListener('mouseleave', () => {
+            item.classList.remove('nav-force-closed');
+        });
+    });
+    document.querySelectorAll('.nav-dropdown a').forEach((link) => {
+        if (link.dataset.navLinkBound === '1') return;
+        link.dataset.navLinkBound = '1';
+        link.addEventListener('click', () => {
+            window.closeNavDropdowns();
+        });
+    });
+};
+
+window.highlightActiveNav = (route = window.CURRENT_ROUTE || '/home', dynamicEventSlug = window.ACTIVE_EVENT_SLUG) => {
+    document.querySelectorAll('.header-nav-link').forEach((el) => {
+        const root = el.getAttribute('data-nav-root') || '';
+        const isHomeBtn = root === '/home';
+        const isActive = isHomeBtn
+            ? route === '/home'
+            : (root === '/about'
+                ? route.startsWith('/about') || route === '/staffs' || route === '/facilities/awards'
+                : root === '/academics'
+                    ? route.startsWith('/academics') || route === '/student-life/academics' || route === '/student-life/co-curricular'
+                    : root === '/admission'
+                        ? route.startsWith('/admission') && route !== '/admission/campus' && route !== '/admission/existing-student'
+                        : root === '/facilities'
+                            ? (route.startsWith('/facilities') && route !== '/facilities/awards') || route === '/student-life/sports'
+                            : root === '/student-portal'
+                                ? route === '/admission/existing-student' || route === '/pay-fees' || route === '/events' || Boolean(dynamicEventSlug)
+                                : root === '/gallery'
+                                    ? route === '/gallery' || route === '/admission/campus'
+                                    : root === '/news'
+                                        ? route.startsWith('/news') || route === '/downloads' || route === '/student-life/holidays'
+                                        : (root ? route.startsWith(root) : false));
+        el.classList.toggle('active-gold', isHomeBtn && isActive);
+        el.classList.toggle('active-sub', !isHomeBtn && isActive);
+    });
+    document.querySelectorAll('.bnav-item[data-bnav]').forEach((el) => {
+        const b = el.getAttribute('data-bnav');
+        const isActive = b === '/home'
+            ? route === '/home'
+            : (b === route || (b !== '/admission/existing-student' && route.startsWith(b) && route !== '/admission/existing-student'));
+        el.classList.toggle('active', isActive);
+    });
+};
+
 window.navigateTo = (rawRoute, subTab) => {
     window.closeNavDropdowns();
     let route = rawRoute || '/home';
@@ -2453,36 +2525,8 @@ window.navigateTo = (rawRoute, subTab) => {
     const pageView = document.getElementById('page-view');
     if (!homeView || !pageView) return;
 
-    document.querySelectorAll('.header-nav-link').forEach((el) => {
-        const root = el.getAttribute('data-nav-root');
-        const isHomeBtn = root === '/home';
-        const isActive = isHomeBtn
-            ? route === '/home'
-            : (root === '/about'
-                ? route.startsWith('/about') || route === '/staffs' || route === '/facilities/awards'
-                : root === '/academics'
-                    ? route.startsWith('/academics') || route === '/student-life/academics' || route === '/student-life/co-curricular'
-                    : root === '/admission'
-                        ? route.startsWith('/admission') && route !== '/admission/campus' && route !== '/admission/existing-student'
-                        : root === '/facilities'
-                            ? (route.startsWith('/facilities') && route !== '/facilities/awards') || route === '/student-life/sports'
-                            : root === '/student-portal'
-                                ? route === '/admission/existing-student' || route === '/pay-fees' || route === '/events' || Boolean(dynamicEventSlug)
-                                : root === '/gallery'
-                                    ? route === '/gallery' || route === '/admission/campus'
-                                    : root === '/news'
-                                        ? route.startsWith('/news') || route === '/downloads' || route === '/student-life/holidays'
-                                        : route.startsWith(root));
-        el.classList.toggle('active-gold', isHomeBtn && isActive);
-        el.classList.toggle('active-sub', !isHomeBtn && isActive);
-    });
-    document.querySelectorAll('.bnav-item[data-bnav]').forEach((el) => {
-        const b = el.getAttribute('data-bnav');
-        const isActive = b === '/home'
-            ? route === '/home'
-            : (b === route || (b !== '/admission/existing-student' && route.startsWith(b) && route !== '/admission/existing-student'));
-        el.classList.toggle('active', isActive);
-    });
+    window.highlightActiveNav(route, dynamicEventSlug);
+    window.syncSiteHeaderHeight();
 
     if (route === '/home' || (!PAGE_TEMPLATES[route] && !dynamicEventSlug)) {
         homeView.classList.remove('hidden');
@@ -2515,16 +2559,13 @@ window.addEventListener('hashchange', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.nav-item').forEach((item) => {
-        item.addEventListener('mouseleave', () => {
-            item.classList.remove('nav-force-closed');
-        });
-    });
-    document.querySelectorAll('.nav-dropdown a').forEach((link) => {
-        link.addEventListener('click', () => {
-            window.closeNavDropdowns();
-        });
-    });
+    window.bindNavDropdownHandlers();
+    window.syncSiteHeaderHeight();
+    const hdrEl = document.getElementById('site-header');
+    if (hdrEl && typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => window.syncSiteHeaderHeight()).observe(hdrEl);
+    }
+    window.addEventListener('resize', () => window.syncSiteHeaderHeight());
 
     const btn = document.getElementById('mobile-menu-btn');
     if (btn) {
@@ -2534,10 +2575,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Gentle auto-advance across the 3 hero slides while user hasn't clicked manually
+    // Gentle auto-advance across all active hero slides while user hasn't clicked manually
     HERO_AUTO_TIMER = setInterval(() => {
         if (window.CURRENT_ROUTE === '/home') {
-            const nextSlide = CURRENT_HERO_SLIDE >= 3 ? 1 : CURRENT_HERO_SLIDE + 1;
+            const totalSlides = getHeroSlideTotal();
+            const nextSlide = CURRENT_HERO_SLIDE >= totalSlides ? 1 : CURRENT_HERO_SLIDE + 1;
             window.switchHeroSlide(nextSlide, true);
         }
     }, 9000);

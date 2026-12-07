@@ -398,6 +398,11 @@
             letter-spacing: -0.015em;
         }
 
+        /* Full Viewport Sub-Page Shell so Footer Only Appears on Scroll Down */
+        #page-view {
+            min-height: calc(100dvh - var(--site-header-h, 108px) + 8px);
+        }
+
         /* Mobile Bottom Navigation Safe Spacing & Focused Event Registration Header Hide */
         @media (max-width: 1023px) {
             body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
@@ -443,29 +448,29 @@
                     <img src="./logo_.png" alt="Sri Venkateswara JY School Logo"
                          class="w-12 h-12 lg:w-[3.05rem] lg:h-[3.05rem] object-contain shrink-0 transition-transform group-hover:scale-105">
                     <div class="leading-none">
-                        <span class="block text-[9.5px] sm:text-[0.68rem] font-extrabold text-[#0F2A6B] tracking-[0.06em] uppercase font-display">
+                        <span id="header-brand-super" class="block text-[9.5px] sm:text-[0.68rem] font-extrabold text-[#0F2A6B] tracking-[0.06em] uppercase font-display">
                             SRI VENKATESWARA
                         </span>
-                        <span class="block text-[18px] sm:text-[1.35rem] font-black text-[#C81E1E] tracking-tight leading-[1.03] uppercase font-display">
+                        <span id="header-brand-main" class="block text-[18px] sm:text-[1.35rem] font-black text-[#C81E1E] tracking-tight leading-[1.03] uppercase font-display">
                             JY SCHOOL
                         </span>
-                        <span class="block text-[9.5px] sm:text-[0.66rem] font-extrabold text-[#0F2A6B] tracking-[0.08em] uppercase font-display mt-0.5">
+                        <span id="header-brand-sub" class="block text-[9.5px] sm:text-[0.66rem] font-extrabold text-[#0F2A6B] tracking-[0.08em] uppercase font-display mt-0.5">
                             NARASANNAPETA
                         </span>
                     </div>
                 </a>
 
                 <!-- Center: Balanced Academic Excellence Pill -->
-                <div class="hidden lg:flex items-center justify-center">
+                <div id="header-tagline-wrap" class="hidden lg:flex items-center justify-center">
                     <div class="flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-[#FFFBEB] border border-blue-100/90 shadow-2xs">
                         <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0E368B] to-[#1D4ED8] text-[#FACC15] flex items-center justify-center shadow-xs shrink-0">
                             <i class="fa-solid fa-graduation-cap text-sm"></i>
                         </div>
                         <div class="leading-tight text-left">
-                            <div class="text-[0.76rem] font-black text-[#0F2A6B] tracking-tight font-display">
+                            <div id="header-tagline-title" class="text-[0.76rem] font-black text-[#0F2A6B] tracking-tight font-display">
                                 IIT-JEE / NEET &bull; Foundation – Olympiads
                             </div>
-                            <div class="text-[0.63rem] font-bold text-slate-600">
+                            <div id="header-tagline-sub" class="text-[0.63rem] font-bold text-slate-600">
                                 Nursery to Class X &bull; Concept-First English Medium
                             </div>
                         </div>
@@ -475,7 +480,7 @@
                 <!-- Right: Social Icons + Pay Fees + Apply Now + ERP Login + Mobile Hamburger -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <!-- Social Media Icons (MD+ Desktop) -->
-                    <div class="hidden md:flex items-center gap-1.5 pr-1">
+                    <div id="header-socials-wrap" class="hidden md:flex items-center gap-1.5 pr-1">
                         <a id="social-youtube-header" href="#hero-page-3" aria-label="YouTube"
                            class="w-[1.85rem] h-[1.45rem] rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white flex items-center justify-center shadow-xs transition hover:scale-105">
                             <i class="fa-brands fa-youtube text-[0.74rem]"></i>
@@ -490,25 +495,25 @@
                         </a>
                     </div>
 
-                    <div class="hidden md:block h-6 w-px bg-slate-200 mr-0.5"></div>
+                    <div id="header-socials-divider" class="hidden md:block h-6 w-px bg-slate-200 mr-0.5"></div>
 
-                    <!-- Pay Fees High-Priority Emerald Pill Button (Desktop Only - Available inside Sidebar & Bottom Nav on Mobile) -->
-                    <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;"
+                    <!-- Pay Fees High-Priority Emerald Pill Button -->
+                    <a id="header-pay-fees-btn" href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;"
                        class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-[0.42rem] rounded-full bg-gradient-to-b from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white text-[0.78rem] font-extrabold shadow-sm border border-emerald-700/40 transition hover:-translate-y-0.5"
                        title="Pay School Fees Online via UPI / QR / Bank">
                         <i class="fa-solid fa-indian-rupee-sign text-xs"></i>
                         <span>Pay Fees</span>
                     </a>
 
-                    <!-- Apply Now Golden Yellow Pill Button (Desktop Only - Available inside Sidebar & Bottom Nav on Mobile) -->
-                    <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
+                    <!-- Apply Now Golden Yellow Pill Button -->
+                    <a id="header-apply-now-btn" href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
                        class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-[0.42rem] rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] hover:from-[#FACC15] hover:to-[#EAB308] text-[#0F172A] text-[0.78rem] font-extrabold shadow-sm border border-[#EAB308]/60 transition hover:-translate-y-0.5">
                         <i class="fa-regular fa-pen-to-square text-xs"></i>
                         <span>Apply Now</span>
                     </a>
 
                     <!-- ERP Login Pill Button (Staff / Parent Portal) -->
-                    <a href="http://66.116.252.191:19999/login"
+                    <a id="header-login-btn" href="http://66.116.252.191:19999/login"
                        class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 lg:py-[0.42rem] rounded-full bg-gradient-to-b from-[#0E368B] to-[#082463] hover:from-[#1D4ED8] hover:to-[#0C2E7A] text-white text-xs sm:text-[0.78rem] font-extrabold shadow-sm border border-[#0C2E7A] transition hover:-translate-y-0.5"
                        title="School ERP Login for Parents, Students &amp; Staff">
                         <i class="fa-solid fa-right-to-bracket text-xs text-[#FACC15]"></i>
@@ -525,8 +530,8 @@
         </div>
 
         <!-- ROW 2: ROYAL BLUE PRIMARY NAVIGATION BAR -->
-        <nav class="hidden lg:block bg-gradient-to-b from-[#0E368B] to-[#082463] border-t border-[#1D4ED8]/30">
-            <div class="screen-fit h-[2.5rem] flex items-center justify-between gap-0.5 text-[0.74rem] font-bold">
+        <nav id="primary-desktop-nav" class="hidden lg:block bg-gradient-to-b from-[#0E368B] to-[#082463] border-t border-[#1D4ED8]/30">
+            <div id="primary-desktop-nav-inner" class="screen-fit h-[2.5rem] flex items-center justify-between gap-0.5 text-[0.74rem] font-bold">
 
                 <!-- 1. Home (Golden Yellow Pill when Active on /home) -->
                 <div class="nav-item">
@@ -859,18 +864,18 @@
             </button>
         </div>
 
-        <div class="px-4 py-3 border-b border-slate-100 bg-[#F8FAFC] grid grid-cols-2 gap-2">
-            <a href="#/pay-fees" onclick="navigateTo('/pay-fees'); closeMobileMenu(); return false;"
+        <div id="mobile-quick-actions" class="px-4 py-3 border-b border-slate-100 bg-[#F8FAFC] grid grid-cols-2 gap-2">
+            <a id="mobile-pay-fees-btn" href="#/pay-fees" onclick="navigateTo('/pay-fees'); closeMobileMenu(); return false;"
                class="py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-2xs">
                 <i class="fa-solid fa-indian-rupee-sign"></i><span>Pay Fees</span>
             </a>
-            <a href="#/admission/register" onclick="navigateTo('/admission/register'); closeMobileMenu(); return false;"
+            <a id="mobile-apply-now-btn" href="#/admission/register" onclick="navigateTo('/admission/register'); closeMobileMenu(); return false;"
                class="py-2.5 px-3 rounded-xl bg-[#FACC15] text-[#0F172A] text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-2xs">
                 <i class="fa-regular fa-pen-to-square"></i><span>Apply Now</span>
             </a>
         </div>
 
-        <div class="px-4 py-3 pb-24 space-y-1.5 text-sm flex-1">
+        <div id="mobile-menu-nav-list" class="px-4 py-3 pb-24 space-y-1.5 text-sm flex-1">
             <a href="#/home" onclick="navigateTo('/home'); closeMobileMenu(); return false;"
                class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-amber-100 text-[#0F172A] font-extrabold">
                 <i class="fa-solid fa-house text-brandBlue"></i> Home
@@ -983,7 +988,7 @@
 
         <!-- ── ABOVE-THE-FOLD FIRST MONITOR VIEW (Exact 100dvh Fit on All Desktop/Laptop Screens) ── -->
         <section id="hero-page-1" class="relative bg-[#F8FAFC]">
-            <div id="above-the-fold" class="lg:h-[calc(100dvh-var(--site-header-h,7.2rem))] lg:min-h-0 flex flex-col justify-between bg-[#F8FAFC]">
+            <div id="above-the-fold" class="min-h-[calc(100dvh-var(--site-header-h,108px)+8px)] lg:h-[calc(100dvh-var(--site-header-h,108px)+4px)] flex flex-col justify-between bg-[#F8FAFC]">
             <div class="hero-banner-shell flex-1 min-h-[340px] sm:min-h-[390px] lg:min-h-0 flex items-center">
 
                 <!-- Full-Bleed Campus + Students Background Photograph (Framed cleanly on Building Signage + Smiling Students) -->
@@ -1008,7 +1013,7 @@
                 </button>
 
                 <!-- Hero Foreground Content Container -->
-                <div class="screen-fit relative z-10 w-full py-6 sm:py-8 lg:pl-14 pb-14 sm:pb-16">
+                <div id="hero-slides-container" class="screen-fit relative z-10 w-full py-6 sm:py-8 lg:pl-14 pb-14 sm:pb-16">
 
                     <!-- SLIDE 1: EXACT MOCKUP HERO COPY & CTA -->
                     <div id="hero-slide-1" class="hero-slide max-w-[36rem]">
@@ -1121,7 +1126,7 @@
                 </div>
 
                 <!-- 3 Centered Slide Indicator Dots -->
-                <div class="absolute bottom-[1.75rem] sm:bottom-[2.45rem] left-1/2 -translate-x-1/2 z-20 flex items-center gap-[0.6rem]">
+                <div id="hero-dots-container" class="absolute bottom-[1.75rem] sm:bottom-[2.45rem] left-1/2 -translate-x-1/2 z-20 flex items-center gap-[0.6rem]">
                     <button type="button" id="slide-dot-1" onclick="switchHeroSlide(1)" aria-label="Slide 1"
                             class="w-3.5 h-3.5 rounded-full bg-[#FACC15] ring-2 ring-white/55 shadow transition cursor-pointer"></button>
                     <button type="button" id="slide-dot-2" onclick="switchHeroSlide(2)" aria-label="Slide 2"
@@ -1141,8 +1146,8 @@
             </div>
 
             <!-- ── ROW 4: FLOATING 6-CARD SHORTCUT DOCK (Pinned cleanly inside 100dvh fold) ── -->
-            <div class="screen-fit shrink-0 relative z-20 -mt-[1.15rem] sm:-mt-[1.6rem] pb-[0.8rem] sm:pb-[0.95rem]">
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+            <div id="dock-cards-wrapper" class="screen-fit shrink-0 relative z-20 -mt-[1.15rem] sm:-mt-[1.6rem] pb-[0.8rem] sm:pb-[0.95rem]">
+                <div id="dock-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
 
                     <!-- 1. Our Vision -->
                     <a href="#/about/vision"
@@ -1212,79 +1217,135 @@
     </main>
 
     <!-- ═══════════════════════════════════════════════════════════════════════
-         DEDICATED SUB-PAGE VIEW (Mounted dynamically when Header/Nav is clicked)
+         DEDICATED SUB-PAGE VIEW (Always Fills Initial Viewport — Footer on Scroll)
     ════════════════════════════════════════════════════════════════════════ -->
-    <main id="page-view" class="hidden min-h-[55vh]"></main>
+    <main id="page-view" class="hidden pb-8"></main>
 
     <!-- ═══════════════════════════════════════════════════════════════════════
-         LIGHT INSTITUTIONAL FOOTER (Comprehensive Site Map)
+         PROFESSIONAL LIGHT INSTITUTIONAL FOOTER (CMS Customizable)
     ════════════════════════════════════════════════════════════════════════ -->
-    <footer id="site-footer" class="bg-gradient-to-b from-[#EFF6FF] to-[#DBEAFE] text-slate-700 border-t border-blue-200 pt-6 pb-5">
-        <div class="screen-fit">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 mb-5">
-                <div class="lg:col-span-2 space-y-3">
-                    <div class="flex items-center gap-3">
-                        <img src="./logo_.png" alt="Logo" class="w-11 h-11 object-contain bg-white rounded-xl p-1 shadow-xs border border-blue-100">
-                        <div>
-                            <span class="block text-[10px] font-bold text-[#0F2A6B] uppercase tracking-wider">SRI VENKATESWARA</span>
-                            <span class="block text-lg font-black text-[#C81E1E] uppercase">JY SCHOOL</span>
+    <footer id="site-footer" class="relative bg-gradient-to-b from-[#F4F7FF] via-[#EFF4FF] to-[#E6EEFD] text-slate-700 border-t border-indigo-200/80">
+        <!-- Top Architectural Accent Strip -->
+        <div class="h-1 w-full bg-gradient-to-r from-[#0E368B] via-[#4F46E5] to-[#FACC15]"></div>
+
+        <div class="screen-fit pt-9 pb-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 pb-7 border-b border-indigo-200/70">
+
+                <!-- Left Architectural School Identity & Contact Card (4 cols) -->
+                <div class="lg:col-span-4 bg-white rounded-3xl p-5 sm:p-6 border border-indigo-100 shadow-[0_12px_30px_-14px_rgba(14,54,139,0.16)] flex flex-col justify-between space-y-4">
+                    <div class="space-y-3.5">
+                        <div class="flex items-center gap-3">
+                            <img src="./logo_.png" alt="Logo" class="w-12 h-12 object-contain bg-[#F8FAFF] rounded-2xl p-1.5 border border-indigo-100 shadow-2xs shrink-0">
+                            <div class="leading-none">
+                                <span id="footer-brand-super" class="block text-[10px] font-extrabold text-[#0F2A6B] uppercase tracking-[0.08em]">SRI VENKATESWARA</span>
+                                <span id="footer-brand-main" class="block text-xl font-black text-[#C81E1E] uppercase tracking-tight mt-0.5">JY SCHOOL</span>
+                                <span id="footer-brand-sub" class="block text-[9.5px] font-extrabold text-indigo-700 uppercase tracking-widest mt-0.5">NARASANNAPETA</span>
+                            </div>
+                        </div>
+
+                        <p id="footer-tagline" class="text-xs text-slate-600 leading-relaxed font-medium">
+                            Est. 2010 &bull; Nursery to Class X &bull; Integrated IIT-JEE, NEET, Navodaya &amp; Olympiad Foundation &bull; Recognized by Govt. of Andhra Pradesh.
+                        </p>
+
+                        <div class="space-y-2 pt-1 text-xs">
+                            <div id="footer-address" class="flex items-start gap-2.5 text-slate-700 font-semibold leading-snug">
+                                <span class="w-6 h-6 rounded-lg bg-rose-50 text-[#C81E1E] flex items-center justify-center shrink-0 mt-0.5">
+                                    <i class="fa-solid fa-location-dot text-[11px]"></i>
+                                </span>
+                                <span>Opposite Hero Showroom, SVL Paradise Campus, Narasannapeta, AP</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <a id="footer-phone" href="tel:+919502924437" class="inline-flex items-center gap-2 text-slate-800 font-bold hover:text-[#0E368B] transition">
+                                    <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-phone text-[10px]"></i>
+                                    </span>
+                                    <span>+91 95029 24437</span>
+                                </a>
+                                <a id="footer-email" href="mailto:info@svjyschool.edu.in" class="inline-flex items-center gap-2 text-slate-700 font-semibold hover:text-[#0E368B] transition">
+                                    <span class="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-envelope text-[10px]"></i>
+                                    </span>
+                                    <span>info@svjyschool.edu.in</span>
+                                </a>
+                            </div>
+                            <div id="footer-hours" class="flex items-center gap-2 text-[11px] font-bold text-slate-500">
+                                <i class="fa-regular fa-clock text-indigo-500 ml-1"></i>
+                                <span>Mon – Sat: 8:30 AM – 4:30 PM</span>
+                            </div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed max-w-md">
-                        Est. 2010 &bull; Nursery to Class X &bull; Integrated IIT-JEE, NEET, Navodaya &amp; Olympiad Foundation &bull; Recognized by Govt. of Andhra Pradesh.
-                    </p>
-                    <p id="footer-address" class="text-xs font-semibold text-slate-700">
-                        <i class="fa-solid fa-location-dot text-[#C81E1E] mr-1.5"></i> Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, AP
-                    </p>
-                    <div class="flex gap-2 pt-1">
-                        <a id="social-facebook-footer" href="#" target="_blank" rel="noopener" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-[#1877F2] flex items-center justify-center hover:bg-[#1877F2] hover:text-white transition"><i class="fa-brands fa-facebook-f text-xs"></i></a>
-                        <a id="social-instagram-footer" href="#" target="_blank" rel="noopener" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-rose-600 flex items-center justify-center hover:bg-rose-600 hover:text-white transition"><i class="fa-brands fa-instagram text-xs"></i></a>
-                        <a id="social-youtube-footer" href="#" target="_blank" rel="noopener" class="w-8 h-8 rounded-lg bg-white border border-blue-200 text-red-600 flex items-center justify-center hover:bg-red-600 hover:text-white transition"><i class="fa-brands fa-youtube text-xs"></i></a>
+
+                    <div id="footer-socials" class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <a id="social-facebook-footer" href="#" target="_blank" rel="noopener" aria-label="Facebook" class="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200/80 text-[#1877F2] flex items-center justify-center hover:bg-[#1877F2] hover:text-white transition"><i class="fa-brands fa-facebook-f text-xs"></i></a>
+                            <a id="social-instagram-footer" href="#" target="_blank" rel="noopener" aria-label="Instagram" class="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center hover:bg-rose-600 hover:text-white transition"><i class="fa-brands fa-instagram text-xs"></i></a>
+                            <a id="social-youtube-footer" href="#" target="_blank" rel="noopener" aria-label="YouTube" class="w-8 h-8 rounded-xl bg-red-50 border border-red-200/80 text-red-600 flex items-center justify-center hover:bg-red-600 hover:text-white transition"><i class="fa-brands fa-youtube text-xs"></i></a>
+                        </div>
+                        <a id="footer-wa-helpdesk" href="https://wa.me/919502924437?text=Hello%20JY%20School%20Helpdesk!" target="_blank" rel="noopener"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black shadow-2xs transition">
+                            <i class="fa-brands fa-whatsapp text-xs"></i>
+                            <span>WhatsApp Helpdesk</span>
+                        </a>
                     </div>
                 </div>
 
-                <div>
-                    <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">Admission</h4>
-                    <ul class="space-y-1.5 text-xs font-semibold text-slate-600">
-                        <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student'); return false;" class="hover:text-[#0C2E7A]">Existing Student</a></li>
-                        <li><a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); return false;" class="hover:text-[#0C2E7A]">Admission Procedure</a></li>
-                        <li><a href="#/admission/campus" onclick="navigateTo('/admission/campus'); return false;" class="hover:text-[#0C2E7A]">School Campus</a></li>
-                        <li><a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="hover:text-[#0C2E7A]">Admission Registration</a></li>
-                        <li><a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;" class="hover:text-[#0C2E7A]">Fee Structure &amp; FAQs</a></li>
-                    </ul>
-                </div>
+                <!-- Right Structured 3 Navigation Columns (8 cols, hydrated dynamically from CMS) -->
+                <div id="footer-columns-container" class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-5 pt-1">
+                    <div>
+                        <h4 class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider pb-2 mb-3 border-b-2 border-indigo-200 inline-flex items-center gap-2">
+                            <span class="w-1.5 h-4 rounded-full bg-indigo-600"></span>
+                            <span>Admissions</span>
+                        </h4>
+                        <ul class="space-y-2 text-xs font-semibold text-slate-600">
+                            <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-indigo-400"></i>Existing Student Portal</a></li>
+                            <li><a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-indigo-400"></i>Admission Procedure</a></li>
+                            <li><a href="#/admission/campus" onclick="navigateTo('/admission/campus'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-indigo-400"></i>School Campus Tour</a></li>
+                            <li><a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-indigo-400"></i>Online Application Form</a></li>
+                            <li><a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-indigo-400"></i>Fee Structure &amp; FAQs</a></li>
+                        </ul>
+                    </div>
 
-                <div>
-                    <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">Student Life &amp; Facilities</h4>
-                    <ul class="space-y-1.5 text-xs font-semibold text-slate-600">
-                        <li><a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;" class="hover:text-[#0C2E7A]">Academics &amp; Holidays</a></li>
-                        <li><a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); return false;" class="hover:text-[#0C2E7A]">Sports, Cultural &amp; Houses</a></li>
-                        <li><a href="#/student-life/uniform" onclick="navigateTo('/student-life/uniform'); return false;" class="hover:text-[#0C2E7A]">Uniform &amp; Services</a></li>
-                        <li><a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); return false;" class="hover:text-[#0C2E7A]">Lab, Library &amp; Medical</a></li>
-                        <li><a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); return false;" class="hover:text-[#0C2E7A]">Transport &amp; Counselling</a></li>
-                    </ul>
-                </div>
+                    <div>
+                        <h4 class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider pb-2 mb-3 border-b-2 border-sky-200 inline-flex items-center gap-2">
+                            <span class="w-1.5 h-4 rounded-full bg-sky-600"></span>
+                            <span>Student Life &amp; Facilities</span>
+                        </h4>
+                        <ul class="space-y-2 text-xs font-semibold text-slate-600">
+                            <li><a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-sky-400"></i>Academics &amp; Calendar</a></li>
+                            <li><a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-sky-400"></i>Sports &amp; Houses</a></li>
+                            <li><a href="#/facilities/smart-classrooms" onclick="navigateTo('/facilities/smart-classrooms'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-sky-400"></i>Smart Classrooms</a></li>
+                            <li><a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-sky-400"></i>Science &amp; Computer Labs</a></li>
+                            <li><a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-sky-400"></i>Transport &amp; Safety</a></li>
+                        </ul>
+                    </div>
 
-                <div>
-                    <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">Portals &amp; Helpdesk</h4>
-                    <ul id="footer-links-list" class="space-y-1.5 text-xs font-semibold text-slate-600">
-                        <li><a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="text-emerald-700 font-black hover:underline">Pay Fees Online</a></li>
-                        <li><a href="#/srinivasa-ramanujan-talent-test" onclick="navigateTo('/srinivasa-ramanujan-talent-test'); return false;" class="hover:text-[#0C2E7A]">Exam Registration</a></li>
-                        <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); return false;" class="hover:text-[#0C2E7A]">Student Attendance Report</a></li>
-                        <li><a href="https://wa.me/919502924437?text=Hello%20JY%20School%20Helpdesk!%20I%20need%20help%20with%20Fees%20or%20Hall%20Ticket." target="_blank" rel="noopener" class="text-emerald-700 hover:underline"><i class="fa-brands fa-whatsapp mr-1"></i>Fee / Hall Ticket Helpdesk</a></li>
-                        <li><a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="hover:text-[#0C2E7A]">Faculty &amp; Staffs</a></li>
-                        <li><a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="hover:text-[#0C2E7A]">Circulars &amp; Downloads</a></li>
-                        <li><a href="#/contact" onclick="navigateTo('/contact'); return false;" class="hover:text-[#0C2E7A]">Contact Campus</a></li>
-                        <li><a href="http://66.116.252.191:19999/login" class="hover:text-[#0C2E7A]">School ERP Login</a></li>
-                    </ul>
+                    <div>
+                        <h4 class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider pb-2 mb-3 border-b-2 border-emerald-200 inline-flex items-center gap-2">
+                            <span class="w-1.5 h-4 rounded-full bg-emerald-600"></span>
+                            <span>Portals &amp; Helpdesk</span>
+                        </h4>
+                        <ul id="footer-links-list" class="space-y-2 text-xs font-semibold text-slate-600">
+                            <li><a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="inline-flex items-center gap-1.5 text-emerald-700 font-black hover:underline"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-500"></i>Pay Fees Online</a></li>
+                            <li><a href="#/srinivasa-ramanujan-talent-test" onclick="navigateTo('/srinivasa-ramanujan-talent-test'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Exam Registration</a></li>
+                            <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Student Attendance Report</a></li>
+                            <li><a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Faculty &amp; Staffs</a></li>
+                            <li><a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Circulars &amp; Downloads</a></li>
+                            <li><a href="#/contact" onclick="navigateTo('/contact'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Contact Campus</a></li>
+                            <li><a href="http://66.116.252.191:19999/login" class="inline-flex items-center gap-1.5 font-extrabold text-indigo-800 hover:underline"><i class="fa-solid fa-right-to-bracket text-[10px]"></i>School ERP Login</a></li>
+                        </ul>
+                    </div>
                 </div>
             </div>
 
-            <div class="border-t border-blue-200/80 pt-5 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs font-semibold text-slate-600">
-                <span>&copy; 2026 SRI VENKATESWARA JY SCHOOL. All Rights Reserved.</span>
-                <div class="flex items-center gap-4">
-                    <a href="#/privacy" onclick="navigateTo('/privacy'); return false;" class="hover:text-[#0C2E7A] underline">Privacy Policy</a>
-                    <span>Narasannapeta, Srikakulam Dist., Andhra Pradesh</span>
+            <!-- Bottom Legal & Location Bar -->
+            <div class="pt-4 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs font-semibold text-slate-600">
+                <span id="footer-copyright">&copy; 2026 SRI VENKATESWARA JY SCHOOL. All Rights Reserved.</span>
+                <div class="flex flex-wrap items-center gap-4">
+                    <a id="footer-privacy-link" href="#/privacy" onclick="navigateTo('/privacy'); return false;" class="hover:text-[#0C2E7A] underline">Privacy Policy</a>
+                    <span id="footer-location-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 border border-indigo-200/80 text-[#0F2A6B] font-bold text-[11px]">
+                        <i class="fa-solid fa-shield-check text-emerald-600"></i>
+                        <span>Narasannapeta, Srikakulam Dist., Andhra Pradesh</span>
+                    </span>
                 </div>
             </div>
         </div>

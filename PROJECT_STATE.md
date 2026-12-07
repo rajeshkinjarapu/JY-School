@@ -1,5 +1,22 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Full Website Master Control Center (/settings/website) + Professional Light Footer + Scroll-Only Visibility (December 07, 2026)
+- **యూజర్ అభ్యర్థన:** `/settings/website` లోనే వెబ్‌సైట్ యొక్క పూర్తి Admin కంట్రోల్ (Header & Dropdowns, Footer Columns, Hero Slides, 6 Dock Cards, Built-In Pages, Custom Pages, Gallery/Circulars Uploads) మరియు అన్ని పేజీలలో స్క్రోల్ చేస్తే మాత్రమే కనిపించే ప్రొఫెషనల్ Footer ఉండాలని కోరారు.
+- **పూర్తయిన అన్ని దశలు (Phases 1–5 Complete):**
+  1. [website.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/website.controller.ts): `WebsiteSettings` లో `headerConfigJson`, `footerConfigJson`, `homeConfigJson`, `pagesConfigJson`, `themeConfigJson` కాలమ్‌లు మరియు రీడ్/అప్‌డేట్/రీసెట్ లాజిక్ పూర్తి చేశాము (`prisma db push` అవసరం లేదు).
+  2. [websiteCmsTypes.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/websiteCmsTypes.ts), [WebsiteHeaderFooterEditor.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteHeaderFooterEditor.tsx), [WebsiteHomeAndPagesEditor.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteHomeAndPagesEditor.tsx), మరియు [WebsiteManagerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteManagerPage.tsx):
+     - **Header & Menus Studio:** Row 1 (Brand 3-Lines, Center Pill, Socials, `Pay Fees`, `Apply Now`, `Login`) Show/Hide/Edit + అన్ని Main Menus & Nested Dropdowns Show/Hide (Eye toggle), Add/Edit/Reorder/Delete.
+     - **Footer Studio:** ప్రొఫెషనల్ Contact Card, Columns & Links Add/Edit/Show-Hide/Delete, Copyright & Legal Bar.
+     - **Home Slides & 6 Cards + Built-In Pages:** Slides, 6 Dock Cards, Vision/Mission/Pillars, History, Fee Wing Cards, Admissions FAQs, Privacy Policy.
+     - **Direct File Upload & 1-Click Page-to-Menu:** Hero/Gallery/Topper Images & Circular/Custom Page PDFs అప్‌లోడ్ + Custom Page క్రియేషన్ తోనే Menu Auto-Link.
+  3. [Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html), [Website/pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js), మరియు [Website/cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js):
+     - Light-Theme Institutional Footer రీడిజైన్ & అన్ని పేజీలలో మొదటి స్క్రీన్‌లో Footer కనిపించకుండా (`#page-view min-height: calc(100dvh - var(--site-header-h) + 8px)` + `syncSiteHeaderHeight`) స్క్రోల్ చేస్తే మాత్రమే కనిపించేలా అమలు చేశాము.
+     - Desktop Header, Mobile Drawer, Footer Columns, Home Carousel Slides, Dock Cards, మరియు Built-In Pages అన్నీ లైవ్ CMS నుండి హైడ్రేట్ అవుతాయి.
+
+## చివరి సంభాషణ - Unified Website Admin Control Complete Plan Proposed (December 07, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796620354036_fd76c608.jpg`):** `/settings/website` (`Website CMS`) లోనే వెబ్‌సైట్‌కు సంబంధించిన పూర్తి కంట్రోల్ (కొత్త ఆప్షన్ యాడ్, ఎడిట్, డిలీట్, షో/హైడ్) ఉండేలా ప్రొఫెషనల్ ప్లాన్ అడిగారు.
+- **5-Phase Master Plan ప్రతిపాదన:** Phase 1 (Header, Row 1 Utility Bar, 9 Top Menus, Dropdowns & Mobile Nav Studio), Phase 2 (Professional Footer Customizer + Full-Viewport Scroll Rule), Phase 3 (Home 3 Hero Slides + 6 Dock Shortcut Cards + Image Upload), Phase 4 (Built-In Pages Content/Fee Structure/FAQs Editor + Unlimited Custom Pages Auto Menu Link + Direct Media Upload), Phase 5 (Unified `/settings/website` Categorized Workspace + Events Link Sync + Live Website Preview). యూజర్ అనుమతి కోసం వేచి ఉన్నాము.
+
 ## చివరి సంభాషణ - Fee Report PDF Full A4 Paper Edge-to-Edge Auto-Fit (December 07, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796618237020_b34628af.jpg`):** `FeeReport_8th_B.pdf` PDF లో సైడ్ మార్జిన్లు మరియు క్రింది భాగంలో ఖాళీ జాగా లేకుండా పేజీ మొత్తానికి పర్ఫెక్ట్‌గా ఫిట్ అవ్వాలని కోరారు.
 - **చేసిన మార్పు ([ClassWiseFeeReportTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/ClassWiseFeeReportTab.tsx)):** `makePDF` లో `margin: { left: 7, right: 7 }` (`tableWidth: 196mm` edge-to-edge), ఖచ్చితమైన కాలమ్ వెడల్పులు, `Total` సమ్మరీ `foot` row, `44` మంది విద్యార్థుల వరకు A4 ఎత్తును (`248mm`) నింపే డైనమిక్ `fontSize` & `cellPadding`, మరియు పేజీ ఫుటర్ (`Pending Balance` + `Page X of Y`) అమలు చేశాము.

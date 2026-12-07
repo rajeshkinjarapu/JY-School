@@ -47,6 +47,11 @@ const WEBSITE_DDL_STATEMENTS = [
   `ALTER TABLE "WebsiteSettings" ADD COLUMN IF NOT EXISTS "youtubeUrl" TEXT`,
   `ALTER TABLE "WebsiteSettings" ADD COLUMN IF NOT EXISTS "publicResultExamIds" TEXT NOT NULL DEFAULT '[]'`,
   `ALTER TABLE "WebsiteSettings" ADD COLUMN IF NOT EXISTS "showFacultySection" BOOLEAN NOT NULL DEFAULT true`,
+  `ALTER TABLE "WebsiteSettings" ADD COLUMN IF NOT EXISTS "headerConfigJson" TEXT`,
+  `ALTER TABLE "WebsiteSettings" ADD COLUMN IF NOT EXISTS "footerConfigJson" TEXT`,
+  `ALTER TABLE "WebsiteSettings" ADD COLUMN IF NOT EXISTS "homeConfigJson" TEXT`,
+  `ALTER TABLE "WebsiteSettings" ADD COLUMN IF NOT EXISTS "pagesConfigJson" TEXT`,
+  `ALTER TABLE "WebsiteSettings" ADD COLUMN IF NOT EXISTS "themeConfigJson" TEXT`,
   `CREATE TABLE IF NOT EXISTS "WebsiteStat" (
     "id" TEXT PRIMARY KEY,
     "label" TEXT NOT NULL,
@@ -206,6 +211,18 @@ const parseIdArray = (raw: any): string[] => {
   return [];
 };
 
+const parseJsonObject = (raw: any): Record<string, any> | null => {
+  if (!raw) return null;
+  if (typeof raw === 'object' && !Array.isArray(raw)) return raw;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {}
+  }
+  return null;
+};
+
 const calcGradeFromPct = (pct: number) => {
   if (pct >= 91) return { grade: 'A1', gp: 10 };
   if (pct >= 81) return { grade: 'A2', gp: 9 };
@@ -340,7 +357,15 @@ export const getWebsiteData = async (_req: Request, res: Response) => {
       success: true,
       data: {
         settings: settings
-          ? { ...settings, publicResultExamIds: Array.from(publishedIds) }
+          ? {
+              ...settings,
+              publicResultExamIds: Array.from(publishedIds),
+              headerConfig: parseJsonObject(settings.headerConfigJson),
+              footerConfig: parseJsonObject(settings.footerConfigJson),
+              homeConfig: parseJsonObject(settings.homeConfigJson),
+              pagesConfig: parseJsonObject(settings.pagesConfigJson),
+              themeConfig: parseJsonObject(settings.themeConfigJson),
+            }
           : null,
         stats,
         programs,
@@ -1008,6 +1033,23 @@ export const updateSettings = async (req: Request, res: Response) => {
 
     const cleanPublicIds =
       body.publicResultExamIds !== undefined ? JSON.stringify(parseIdArray(body.publicResultExamIds)) : undefined;
+    const resetHeaderConfig = body.headerConfig === null;
+    const resetFooterConfig = body.footerConfig === null;
+    const resetHomeConfig = body.homeConfig === null;
+    const resetPagesConfig = body.pagesConfig === null;
+    const resetThemeConfig = body.themeConfig === null;
+
+    const pickJsonStr = (objVal: any, rawStrVal: any): string | undefined => {
+      if (objVal && typeof objVal === 'object') return JSON.stringify(objVal);
+      if (typeof rawStrVal === 'string' && rawStrVal.trim()) return rawStrVal;
+      return undefined;
+    };
+
+    const cleanHeaderConfigJson = pickJsonStr(body.headerConfig, body.headerConfigJson);
+    const cleanFooterConfigJson = pickJsonStr(body.footerConfig, body.footerConfigJson);
+    const cleanHomeConfigJson = pickJsonStr(body.homeConfig, body.homeConfigJson);
+    const cleanPagesConfigJson = pickJsonStr(body.pagesConfig, body.pagesConfigJson);
+    const cleanThemeConfigJson = pickJsonStr(body.themeConfig, body.themeConfigJson);
 
     await prisma.$executeRaw`
       INSERT INTO "WebsiteSettings" (
@@ -1015,7 +1057,8 @@ export const updateSettings = async (req: Request, res: Response) => {
         "admissionsBannerTitle", "admissionsYear", "missionText", "visionText",
         "principalName", "principalMessage", "principalPhotoUrl",
         "contactPhone", "contactEmail", "contactAddress", "whatsappNumber", "googleMapEmbedUrl",
-        "facebookUrl", "instagramUrl", "youtubeUrl", "publicResultExamIds", "showFacultySection", "updatedAt"
+        "facebookUrl", "instagramUrl", "youtubeUrl", "publicResultExamIds", "showFacultySection",
+        "headerConfigJson", "footerConfigJson", "homeConfigJson", "pagesConfigJson", "themeConfigJson", "updatedAt"
       ) VALUES (
         '1',
         ${body.heroTitle ?? 'Shaping Brilliant Minds, Building Futures'},
@@ -1040,6 +1083,11 @@ export const updateSettings = async (req: Request, res: Response) => {
         ${body.youtubeUrl || null},
         ${cleanPublicIds ?? '[]'},
         ${body.showFacultySection !== undefined ? Boolean(body.showFacultySection) : true},
+        ${cleanHeaderConfigJson ?? null},
+        ${cleanFooterConfigJson ?? null},
+        ${cleanHomeConfigJson ?? null},
+        ${cleanPagesConfigJson ?? null},
+        ${cleanThemeConfigJson ?? null},
         NOW()
       )
       ON CONFLICT ("id") DO UPDATE SET
@@ -1065,6 +1113,26 @@ export const updateSettings = async (req: Request, res: Response) => {
         "youtubeUrl" = ${body.youtubeUrl === '' ? null : (body.youtubeUrl ?? null)},
         "publicResultExamIds" = COALESCE(${cleanPublicIds ?? null}, "WebsiteSettings"."publicResultExamIds"),
         "showFacultySection" = COALESCE(${body.showFacultySection !== undefined ? Boolean(body.showFacultySection) : null}, "WebsiteSettings"."showFacultySection"),
+        "headerConfigJson" = CASE
+          WHEN ${resetHeaderConfig} THEN NULL
+          ELSE COALESCE(${cleanHeaderConfigJson ?? null}, "WebsiteSettings"."headerConfigJson")
+        END,
+        "footerConfigJson" = CASE
+          WHEN ${resetFooterConfig} THEN NULL
+          ELSE COALESCE(${cleanFooterConfigJson ?? null}, "WebsiteSettings"."footerConfigJson")
+        END,
+        "homeConfigJson" = CASE
+          WHEN ${resetHomeConfig} THEN NULL
+          ELSE COALESCE(${cleanHomeConfigJson ?? null}, "WebsiteSettings"."homeConfigJson")
+        END,
+        "pagesConfigJson" = CASE
+          WHEN ${resetPagesConfig} THEN NULL
+          ELSE COALESCE(${cleanPagesConfigJson ?? null}, "WebsiteSettings"."pagesConfigJson")
+        END,
+        "themeConfigJson" = CASE
+          WHEN ${resetThemeConfig} THEN NULL
+          ELSE COALESCE(${cleanThemeConfigJson ?? null}, "WebsiteSettings"."themeConfigJson")
+        END,
         "updatedAt" = NOW()
     `;
 
@@ -1072,7 +1140,15 @@ export const updateSettings = async (req: Request, res: Response) => {
     const saved = rows?.[0] || {};
     res.status(200).json({
       success: true,
-      data: { ...saved, publicResultExamIds: parseIdArray(saved.publicResultExamIds) },
+      data: {
+        ...saved,
+        publicResultExamIds: parseIdArray(saved.publicResultExamIds),
+        headerConfig: parseJsonObject(saved.headerConfigJson),
+        footerConfig: parseJsonObject(saved.footerConfigJson),
+        homeConfig: parseJsonObject(saved.homeConfigJson),
+        pagesConfig: parseJsonObject(saved.pagesConfigJson),
+        themeConfig: parseJsonObject(saved.themeConfigJson),
+      },
     });
   } catch (error: any) {
     console.error('Error updating website settings:', error);

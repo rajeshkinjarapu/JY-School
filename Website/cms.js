@@ -1895,6 +1895,503 @@ window.filterStaffDirectory = (dept) => {
     drawStaffCards();
 };
 
+const buildWebsiteLinkAttrs = (rawUrl, subTab, openInNewTab) => {
+    const url = String(rawUrl || '/home').trim();
+    const isExternal = /^https?:\/\//i.test(url) && !url.includes('#/');
+    if (openInNewTab || isExternal) {
+        return `href="${esc(url)}" ${openInNewTab ? 'target="_blank" rel="noopener"' : ''}`;
+    }
+    if (url.startsWith('#page/')) {
+        const slug = url.slice(6);
+        return `href="${esc(url)}" onclick="openCustomPage('${esc(slug)}'); return false;"`;
+    }
+    const cleanRoute = url.replace(/^#/, '') || '/home';
+    const normRoute = cleanRoute.startsWith('/') ? cleanRoute : `/${cleanRoute}`;
+    const subArg = subTab ? `, '${esc(subTab)}'` : '';
+    return `href="#${esc(normRoute)}" onclick="navigateTo('${esc(normRoute)}'${subArg}); return false;"`;
+};
+
+let LAST_HEADER_RENDER_SIG = '';
+let LAST_FOOTER_RENDER_SIG = '';
+let LAST_HOME_RENDER_SIG = '';
+
+const applyCustomHeaderAndFooter = (settings, navLinks) => {
+    const hc = settings?.headerConfig || null;
+    const fc = settings?.footerConfig || null;
+    const tc = settings?.themeConfig || null;
+    const extraHeaderLinks = Array.isArray(navLinks)
+        ? navLinks.filter((l) => (l.group === 'HEADER' || l.group === 'ACADEMICS') && l.isActive !== false)
+        : [];
+    const extraFooterLinks = Array.isArray(navLinks)
+        ? navLinks.filter((l) => l.group === 'FOOTER' && l.isActive !== false)
+        : [];
+
+    // 1. Dynamic Header Row 1 + Row 2 + Mobile Drawer
+    if (hc) {
+        const sig = JSON.stringify({ hc, extraHeaderLinks });
+        if (sig !== LAST_HEADER_RENDER_SIG) {
+            LAST_HEADER_RENDER_SIG = sig;
+            if (hc.schoolSuperTitle && document.getElementById('header-brand-super')) {
+                document.getElementById('header-brand-super').textContent = hc.schoolSuperTitle;
+            }
+            if (hc.schoolMainTitle && document.getElementById('header-brand-main')) {
+                document.getElementById('header-brand-main').textContent = hc.schoolMainTitle;
+            }
+            if (hc.schoolSubTitle && document.getElementById('header-brand-sub')) {
+                document.getElementById('header-brand-sub').textContent = hc.schoolSubTitle;
+            }
+
+            const setVis = (el, show) => {
+                if (!el) return;
+                if (show === false) el.style.setProperty('display', 'none', 'important');
+                else el.style.removeProperty('display');
+            };
+
+            const tagWrap = document.getElementById('header-tagline-wrap');
+            setVis(tagWrap, hc.showTaglinePill);
+            if (hc.taglineTitle && document.getElementById('header-tagline-title')) {
+                document.getElementById('header-tagline-title').textContent = hc.taglineTitle;
+            }
+            if (hc.taglineSubtitle && document.getElementById('header-tagline-sub')) {
+                document.getElementById('header-tagline-sub').textContent = hc.taglineSubtitle;
+            }
+
+            const socWrap = document.getElementById('header-socials-wrap');
+            const socDiv = document.getElementById('header-socials-divider');
+            setVis(socWrap, hc.showSocialIcons);
+            setVis(socDiv, hc.showSocialIcons);
+
+            const payBtn = document.getElementById('header-pay-fees-btn');
+            const mobPayBtn = document.getElementById('mobile-pay-fees-btn');
+            [payBtn, mobPayBtn].forEach((b) => {
+                if (!b) return;
+                setVis(b, hc.showPayFeesBtn);
+                const sp = b.querySelector('span');
+                if (sp && hc.payFeesLabel) sp.textContent = hc.payFeesLabel;
+                if (hc.payFeesRoute) {
+                    const r = hc.payFeesRoute.startsWith('/') ? hc.payFeesRoute : `/${hc.payFeesRoute}`;
+                    b.setAttribute('href', `#${r}`);
+                    b.setAttribute('onclick', `navigateTo('${r}'); closeMobileMenu?.(); return false;`);
+                }
+            });
+
+            const applyBtn = document.getElementById('header-apply-now-btn');
+            const mobApplyBtn = document.getElementById('mobile-apply-now-btn');
+            [applyBtn, mobApplyBtn].forEach((b) => {
+                if (!b) return;
+                setVis(b, hc.showApplyNowBtn);
+                const sp = b.querySelector('span');
+                if (sp && hc.applyNowLabel) sp.textContent = hc.applyNowLabel;
+                if (hc.applyNowRoute) {
+                    const r = hc.applyNowRoute.startsWith('/') ? hc.applyNowRoute : `/${hc.applyNowRoute}`;
+                    b.setAttribute('href', `#${r}`);
+                    b.setAttribute('onclick', `navigateTo('${r}'); closeMobileMenu?.(); return false;`);
+                }
+            });
+
+            const loginBtn = document.getElementById('header-login-btn');
+            if (loginBtn) {
+                setVis(loginBtn, hc.showLoginBtn);
+                const sp = loginBtn.querySelector('span');
+                if (sp && hc.loginLabel) sp.textContent = hc.loginLabel;
+                if (hc.loginUrl) loginBtn.setAttribute('href', hc.loginUrl);
+            }
+
+            const navBar = document.getElementById('primary-desktop-nav');
+            setVis(navBar, hc.showNavbarRow);
+
+            const desktopInner = document.getElementById('primary-desktop-nav-inner');
+            const mobNavList = document.getElementById('mobile-menu-nav-list');
+            if (Array.isArray(hc.navItems) && hc.navItems.length > 0 && desktopInner) {
+                const visibleMenus = hc.navItems.filter((m) => m.visible !== false);
+                const DD_ACCENTS = [
+                    'bg-sky-50 text-sky-600',
+                    'bg-indigo-50 text-[#0C2E7A]',
+                    'bg-emerald-50 text-emerald-600',
+                    'bg-amber-50 text-amber-600',
+                    'bg-purple-50 text-purple-600',
+                    'bg-rose-50 text-rose-600',
+                ];
+
+                desktopInner.innerHTML = visibleMenus.map((menu, mIdx) => {
+                    const visibleChildren = (menu.children || []).filter((c) => c.visible !== false);
+                    const portalExtras = menu.id === 'student-portal'
+                        ? extraHeaderLinks.filter((l) => l.group === 'HEADER')
+                        : menu.id === 'academics'
+                            ? extraHeaderLinks.filter((l) => l.group === 'ACADEMICS')
+                            : [];
+                    const allSubs = [
+                        ...visibleChildren,
+                        ...portalExtras.map((ex) => ({
+                            id: ex.id,
+                            label: ex.label,
+                            route: ex.url,
+                            icon: 'fa-bolt',
+                            badgeText: ex.badgeText,
+                            openInNewTab: ex.openInNewTab,
+                        })),
+                    ];
+                    const navRoot = esc(menu.route || `/${menu.id}`);
+                    const btnCls = menu.highlightStyle === 'gold-active'
+                        ? 'header-nav-link active-gold inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap'
+                        : menu.highlightStyle === 'glass-pill'
+                            ? 'header-nav-link inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg cursor-pointer whitespace-nowrap bg-white/10 border border-white/15'
+                            : 'header-nav-link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap';
+
+                    if (allSubs.length === 0) {
+                        const attrs = buildWebsiteLinkAttrs(menu.route, null, false);
+                        return `
+                            <div class="nav-item">
+                                <a ${attrs} data-nav-root="${navRoot}" class="${btnCls}">
+                                    <i class="fa-solid ${esc(menu.icon || 'fa-circle')} text-xs opacity-90"></i>
+                                    <span>${esc(menu.label)}</span>
+                                </a>
+                            </div>`;
+                    }
+
+                    const rightCls = (menu.alignRight || mIdx >= visibleMenus.length - 1) ? 'nav-dropdown nav-dropdown-right' : 'nav-dropdown';
+                    return `
+                        <div class="nav-item">
+                            <button type="button" data-nav-root="${navRoot}" class="${btnCls}">
+                                <i class="fa-solid ${esc(menu.icon || 'fa-folder')} text-xs opacity-90"></i>
+                                <span>${esc(menu.label)}</span>
+                                <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                            </button>
+                            <div class="${rightCls}">
+                                <div class="nav-dropdown-head">
+                                    <span>${esc(menu.dropdownTitle || menu.label)}</span>
+                                    <i class="fa-solid ${esc(menu.icon || 'fa-star')} text-indigo-600"></i>
+                                </div>
+                                ${allSubs.map((sub, sIdx) => {
+                                    const subAttrs = buildWebsiteLinkAttrs(sub.route, sub.subTab, sub.openInNewTab);
+                                    const tone = DD_ACCENTS[sIdx % DD_ACCENTS.length];
+                                    return `
+                                        <a ${subAttrs}>
+                                            <span class="dd-icon ${tone}"><i class="fa-solid ${esc(sub.icon || 'fa-angle-right')}"></i></span>
+                                            <span class="dd-text"><span class="dd-title">${esc(sub.label)}</span></span>
+                                            ${sub.badgeText ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase">${esc(sub.badgeText)}</span>` : '<i class="fa-solid fa-chevron-right dd-arrow"></i>'}
+                                        </a>`;
+                                }).join('')}
+                            </div>
+                        </div>`;
+                }).join('');
+
+                if (mobNavList) {
+                    mobNavList.innerHTML = visibleMenus.map((menu) => {
+                        const visibleChildren = (menu.children || []).filter((c) => c.visible !== false);
+                        if (visibleChildren.length === 0) {
+                            const attrs = buildWebsiteLinkAttrs(menu.route, null, false).replace('return false;', 'closeMobileMenu(); return false;');
+                            return `
+                                <a ${attrs} class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 font-bold text-slate-800">
+                                    <span><i class="fa-solid ${esc(menu.icon || 'fa-circle')} text-brandBlue mr-2"></i>${esc(menu.label)}</span>
+                                    <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+                                </a>`;
+                        }
+                        const subId = `mob-dyn-${esc(menu.id)}`;
+                        const isPortal = menu.id === 'student-portal';
+                        return `
+                            <button type="button" onclick="toggleMobSub('${subId}')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl ${isPortal ? 'bg-indigo-50 border border-indigo-200 font-extrabold text-[#0C2E7A]' : 'bg-slate-50 font-bold text-slate-800'}">
+                                <span><i class="fa-solid ${esc(menu.icon || 'fa-folder')} text-brandBlue mr-2"></i>${esc(menu.label)}</span>
+                                <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+                            </button>
+                            <div id="${subId}" class="mob-sub ${isPortal ? 'open' : ''} pl-4 space-y-1 text-xs font-semibold text-slate-700">
+                                ${visibleChildren.map((sub) => {
+                                    const sAttrs = buildWebsiteLinkAttrs(sub.route, sub.subTab, sub.openInNewTab).replace('return false;', 'closeMobileMenu(); return false;');
+                                    return `<a ${sAttrs} class="block py-2 px-3 rounded-lg hover:bg-blue-50">${esc(sub.label)}</a>`;
+                                }).join('')}
+                            </div>`;
+                    }).join('');
+                }
+
+                if (typeof window.bindNavDropdownHandlers === 'function') window.bindNavDropdownHandlers();
+                if (typeof window.highlightActiveNav === 'function') window.highlightActiveNav();
+                if (typeof window.syncSiteHeaderHeight === 'function') window.syncSiteHeaderHeight();
+            }
+        }
+    }
+
+    // 2. Dynamic Professional Institutional Footer
+    if (fc || extraFooterLinks.length > 0) {
+        const fSig = JSON.stringify({ fc, extraFooterLinks, hcBrand: hc?.schoolMainTitle });
+        if (fSig !== LAST_FOOTER_RENDER_SIG) {
+            LAST_FOOTER_RENDER_SIG = fSig;
+            if (hc?.schoolSuperTitle && document.getElementById('footer-brand-super')) {
+                document.getElementById('footer-brand-super').textContent = hc.schoolSuperTitle;
+            }
+            if (hc?.schoolMainTitle && document.getElementById('footer-brand-main')) {
+                document.getElementById('footer-brand-main').textContent = hc.schoolMainTitle;
+            }
+            if (hc?.schoolSubTitle && document.getElementById('footer-brand-sub')) {
+                document.getElementById('footer-brand-sub').textContent = hc.schoolSubTitle;
+            }
+
+            if (fc) {
+                if (fc.tagline && document.getElementById('footer-tagline')) {
+                    document.getElementById('footer-tagline').textContent = fc.tagline;
+                }
+                if (fc.addressText && document.getElementById('footer-address')) {
+                    const spanEl = document.getElementById('footer-address').querySelector('span:last-child');
+                    if (spanEl) spanEl.textContent = fc.addressText;
+                }
+                if (fc.phoneText && document.getElementById('footer-phone')) {
+                    const phEl = document.getElementById('footer-phone');
+                    phEl.setAttribute('href', `tel:${fc.phoneText}`);
+                    const sp = phEl.querySelector('span:last-child');
+                    if (sp) sp.textContent = fc.phoneText;
+                }
+                if (fc.emailText && document.getElementById('footer-email')) {
+                    const emEl = document.getElementById('footer-email');
+                    emEl.setAttribute('href', `mailto:${fc.emailText}`);
+                    const sp = emEl.querySelector('span:last-child');
+                    if (sp) sp.textContent = fc.emailText;
+                }
+                if (fc.officeHoursText && document.getElementById('footer-hours')) {
+                    const sp = document.getElementById('footer-hours').querySelector('span');
+                    if (sp) sp.textContent = fc.officeHoursText;
+                }
+                const fSoc = document.getElementById('footer-socials');
+                if (fSoc) fSoc.classList.toggle('hidden', fc.showSocialIcons === false && fc.showWhatsAppHelpdesk === false);
+                const waBtn = document.getElementById('footer-wa-helpdesk');
+                if (waBtn) {
+                    waBtn.classList.toggle('hidden', fc.showWhatsAppHelpdesk === false);
+                    if (fc.whatsAppLabel && waBtn.querySelector('span')) {
+                        waBtn.querySelector('span').textContent = fc.whatsAppLabel;
+                    }
+                }
+                if (fc.copyrightText && document.getElementById('footer-copyright')) {
+                    document.getElementById('footer-copyright').textContent = fc.copyrightText;
+                }
+                const privEl = document.getElementById('footer-privacy-link');
+                if (privEl) {
+                    privEl.classList.toggle('hidden', fc.showPrivacyPolicy === false);
+                    if (fc.privacyPolicyLabel) privEl.textContent = fc.privacyPolicyLabel;
+                }
+                const locBadge = document.getElementById('footer-location-badge');
+                if (locBadge && fc.locationBadgeText && locBadge.querySelector('span')) {
+                    locBadge.querySelector('span').textContent = fc.locationBadgeText;
+                }
+
+                const colsWrap = document.getElementById('footer-columns-container');
+                if (colsWrap && Array.isArray(fc.columns) && fc.columns.length > 0) {
+                    const visibleCols = fc.columns.filter((c) => c.visible !== false);
+                    const COL_ACCENTS = {
+                        indigo: { border: 'border-indigo-200', bar: 'bg-indigo-600', chev: 'text-indigo-400' },
+                        sky: { border: 'border-sky-200', bar: 'bg-sky-600', chev: 'text-sky-400' },
+                        emerald: { border: 'border-emerald-200', bar: 'bg-emerald-600', chev: 'text-emerald-500' },
+                        amber: { border: 'border-amber-200', bar: 'bg-amber-500', chev: 'text-amber-500' },
+                        rose: { border: 'border-rose-200', bar: 'bg-rose-500', chev: 'text-rose-500' },
+                    };
+                    colsWrap.className = `lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 ${visibleCols.length >= 4 ? 'md:grid-cols-4' : visibleCols.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-6 sm:gap-5 pt-1`;
+                    colsWrap.innerHTML = visibleCols.map((col, colIdx) => {
+                        const ac = COL_ACCENTS[col.accentColor] || COL_ACCENTS.indigo;
+                        const links = [...(col.links || []).filter((l) => l.visible !== false)];
+                        if (colIdx === visibleCols.length - 1 && extraFooterLinks.length > 0) {
+                            extraFooterLinks.forEach((ef) => {
+                                links.push({ id: ef.id, label: ef.label, url: ef.url, openInNewTab: ef.openInNewTab, highlight: 'none' });
+                            });
+                        }
+                        return `
+                            <div>
+                                <h4 class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider pb-2 mb-3 border-b-2 ${ac.border} inline-flex items-center gap-2">
+                                    <span class="w-1.5 h-4 rounded-full ${ac.bar}"></span>
+                                    <span>${esc(col.title)}</span>
+                                </h4>
+                                <ul class="space-y-2 text-xs font-semibold text-slate-600">
+                                    ${links.map((lk) => {
+                                        const attrs = buildWebsiteLinkAttrs(lk.url, lk.subTab, lk.openInNewTab);
+                                        const hlCls = lk.highlight === 'emerald'
+                                            ? 'text-emerald-700 font-black hover:underline'
+                                            : lk.highlight === 'indigo'
+                                                ? 'font-extrabold text-indigo-800 hover:underline'
+                                                : 'hover:text-[#0E368B]';
+                                        return `<li><a ${attrs} class="inline-flex items-center gap-1.5 ${hlCls} transition"><i class="fa-solid fa-chevron-right text-[9px] ${ac.chev}"></i>${esc(lk.label)}</a></li>`;
+                                    }).join('')}
+                                </ul>
+                            </div>`;
+                    }).join('');
+                }
+            }
+        }
+    }
+
+    if (tc && document.getElementById('whatsapp-float')) {
+        document.getElementById('whatsapp-float').classList.toggle('hidden', tc.showFloatingWhatsApp === false);
+    }
+};
+
+const applyCustomHomeConfig = (settings) => {
+    const homeCfg = settings?.homeConfig;
+    if (!homeCfg) return;
+    const hSig = JSON.stringify(homeCfg);
+    if (hSig === LAST_HOME_RENDER_SIG) return;
+    LAST_HOME_RENDER_SIG = hSig;
+
+    const slidesBox = document.getElementById('hero-slides-container');
+    const dotsBox = document.getElementById('hero-dots-container');
+    if (slidesBox && Array.isArray(homeCfg.slides)) {
+        const activeSlides = homeCfg.slides.filter((s) => s.visible !== false);
+        if (activeSlides.length > 0) {
+            slidesBox.innerHTML = activeSlides.map((sl, idx) => {
+                const num = idx + 1;
+                const ctaAttrs = buildWebsiteLinkAttrs(sl.ctaRoute || '/admission/register', null, false);
+                const bgUrl = sl.imageUrl ? resolveMediaUrl(sl.imageUrl) : '';
+                return `
+                    <div id="hero-slide-${num}" ${bgUrl ? `data-slide-bg="${esc(bgUrl)}"` : ''} class="hero-slide ${num === 1 ? '' : 'hidden-slide'} max-w-[36rem]">
+                        <div class="flex items-stretch">
+                            <div class="w-1.5 sm:w-[0.35rem] bg-[#FACC15] rounded-full mr-3.5 sm:mr-4 my-1.5 shrink-0 shadow-[0_0_12px_rgba(250,204,21,0.5)]"></div>
+                            <h2 class="font-display font-black tracking-tight leading-[1.09] text-[1.95rem] sm:text-[2.85rem] lg:text-[3.3rem] text-white drop-shadow-sm">
+                                <span class="block">${esc(sl.titleLine1)}</span>
+                                <span class="block text-[#FACC15]">${esc(sl.titleHighlight)}</span>
+                                <span class="block relative pb-1.5">
+                                    ${esc(sl.titleLine3)}
+                                    <svg viewBox="0 0 320 22" class="w-[14rem] sm:w-[19rem] h-4 mt-1" fill="none" aria-hidden="true">
+                                        <path d="M4 15 Q160 2 316 11" stroke="#FACC15" stroke-width="5" stroke-linecap="round"/>
+                                    </svg>
+                                </span>
+                            </h2>
+                        </div>
+                        <p class="mt-3.5 ml-1 flex items-start gap-2.5 text-sm sm:text-[1.08rem] font-semibold text-white/95 leading-snug max-w-md">
+                            <i class="fa-solid fa-graduation-cap text-[#FACC15] text-lg mt-0.5 shrink-0"></i>
+                            <span>${esc(sl.subtitle)}</span>
+                        </p>
+                        <div class="mt-5 flex flex-wrap items-center gap-3">
+                            <a ${ctaAttrs} class="inline-flex items-center gap-3.5 px-6 py-2.5 sm:py-3 rounded-full bg-gradient-to-b from-[#FDE047] to-[#FACC15] text-[#0F172A] shadow-lg transition hover:-translate-y-0.5">
+                                <i class="fa-regular fa-calendar-days text-[#0F172A] text-xl"></i>
+                                <span class="leading-none text-left">
+                                    <span class="block text-xs font-extrabold">${esc(sl.ctaTopLabel)}</span>
+                                    <span class="block text-base sm:text-lg font-black text-[#C81E1E] tracking-tight mt-0.5">${esc(sl.ctaBottomLabel)}</span>
+                                </span>
+                            </a>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            if (activeSlides[0]?.imageUrl && document.getElementById('hero-image')) {
+                document.getElementById('hero-image').src = resolveMediaUrl(activeSlides[0].imageUrl);
+            }
+
+            if (dotsBox) {
+                dotsBox.innerHTML = activeSlides.map((_, idx) => {
+                    const num = idx + 1;
+                    return `<button type="button" id="slide-dot-${num}" onclick="switchHeroSlide(${num})" aria-label="Slide ${num}" class="${num === 1 ? 'w-3.5 h-3.5 rounded-full bg-[#FACC15] ring-2 ring-white/55' : 'w-3 h-3 rounded-full bg-white/90 hover:bg-white'} shadow transition cursor-pointer"></button>`;
+                }).join('');
+            }
+        }
+    }
+
+    const dockWrap = document.getElementById('dock-cards-wrapper');
+    const dockGrid = document.getElementById('dock-cards-grid');
+    if (dockWrap) dockWrap.classList.toggle('hidden', homeCfg.showDockCards === false);
+    if (dockGrid && Array.isArray(homeCfg.dockCards)) {
+        const visibleCards = homeCfg.dockCards.filter((c) => c.visible !== false);
+        const DOCK_THEMES = {
+            sky: ['bg-sky-50 text-[#0284C7]', 'from-sky-200 via-[#0284C7] to-sky-200'],
+            violet: ['bg-violet-50 text-[#6D28D9]', 'from-violet-200 via-[#6D28D9] to-violet-200'],
+            emerald: ['bg-teal-50 text-[#0F4C81]', 'from-emerald-200 via-emerald-600 to-emerald-200'],
+            amber: ['bg-amber-50 text-[#D97706]', 'from-amber-200 via-[#F59E0B] to-amber-200'],
+            purple: ['bg-purple-50 text-[#7C3AED]', 'from-fuchsia-200 via-[#7C3AED] to-fuchsia-200'],
+            rose: ['bg-rose-100/80 text-[#C81E1E]', 'from-rose-200 via-[#C81E1E] to-rose-200'],
+        };
+        dockGrid.innerHTML = visibleCards.map((c) => {
+            const [iconCls, barCls] = DOCK_THEMES[c.accent] || DOCK_THEMES.sky;
+            const attrs = buildWebsiteLinkAttrs(c.route, null, false);
+            return `
+                <a ${attrs} class="dock-card ${c.highlighted ? 'dock-apply' : ''}">
+                    <div class="w-11 h-11 rounded-2xl ${iconCls} flex items-center justify-center">
+                        <i class="fa-solid ${esc(c.icon || 'fa-star')} text-[1.45rem]"></i>
+                    </div>
+                    <span class="text-xs sm:text-[0.92rem] font-extrabold text-[#0F172A] tracking-tight">${esc(c.title)}</span>
+                    <span class="dock-accent-bar bg-gradient-to-r ${barCls}"></span>
+                </a>`;
+        }).join('');
+    }
+};
+
+const applyCustomPagesConfig = (settings) => {
+    const pc = settings?.pagesConfig;
+    if (!pc) return;
+
+    if (pc.visionText && document.getElementById('page-vision-text')) {
+        document.getElementById('page-vision-text').textContent = pc.visionText;
+    }
+    if (pc.missionText && document.getElementById('page-mission-text')) {
+        document.getElementById('page-mission-text').textContent = pc.missionText;
+    }
+
+    const pillarsEl = document.getElementById('vision-pillars-grid');
+    if (pillarsEl && Array.isArray(pc.pillars) && pc.pillars.length > 0) {
+        const PILLAR_COLORS = [
+            'bg-blue-50 text-[#0C2E7A]',
+            'bg-purple-50 text-purple-700',
+            'bg-rose-50 text-[#C81E1E]',
+            'bg-emerald-50 text-emerald-700',
+        ];
+        pillarsEl.innerHTML = pc.pillars.map((pil, idx) => `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 hover-lift space-y-1.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg ${PILLAR_COLORS[idx % PILLAR_COLORS.length]} flex items-center justify-center shrink-0"><i class="fa-solid ${esc(pil.icon || 'fa-star')} text-sm"></i></div>
+                    <h4 class="text-xs sm:text-[13px] font-black text-slate-900 leading-tight">${esc(pil.title)}</h4>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-snug">${esc(pil.description)}</p>
+            </div>`).join('');
+    }
+
+    if (pc.historyHeading && document.getElementById('page-history-heading')) {
+        document.getElementById('page-history-heading').textContent = pc.historyHeading;
+    }
+    if (pc.historyText && document.getElementById('page-history-text')) {
+        document.getElementById('page-history-text').textContent = pc.historyText;
+    }
+
+    const feeCardsEl = document.getElementById('page-fee-cards-grid');
+    if (feeCardsEl && Array.isArray(pc.feeCards)) {
+        const visibleFeeCards = pc.feeCards.filter((f) => f.visible !== false);
+        const FEE_COLORS = {
+            blue: ['border-blue-200', 'bg-blue-50 text-brandBlue', 'text-brandBlue', 'bg-indigo-50 text-brandBlue hover:bg-brandBlue hover:text-white'],
+            orange: ['border-orange-200', 'bg-orange-50 text-brandOrange', 'text-brandOrange', 'bg-orange-50 text-brandOrange hover:bg-brandOrange hover:text-white'],
+            emerald: ['border-emerald-200', 'bg-emerald-50 text-emerald-700', 'text-emerald-700', 'bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white'],
+            purple: ['border-purple-200', 'bg-purple-50 text-purple-700', 'text-purple-700', 'bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white'],
+        };
+        feeCardsEl.innerHTML = visibleFeeCards.map((fc) => {
+            const [bdr, badge, valCls, btn] = FEE_COLORS[fc.color] || FEE_COLORS.blue;
+            const attrs = buildWebsiteLinkAttrs(fc.ctaRoute || '/admission/register', null, false);
+            return `
+                <div class="bg-white border ${bdr} rounded-2xl p-4 sm:p-5 hover-lift flex flex-col justify-between">
+                    <div>
+                        <span class="px-2.5 py-1 rounded-full ${badge} text-[10px] font-black">${esc(fc.wingBadge)}</span>
+                        <h3 class="text-lg font-black text-slate-900 mt-3">${esc(fc.wingTitle)}</h3>
+                        <p class="text-xs text-slate-500 mt-1">${esc(fc.description)}</p>
+                        <div class="my-4 py-3 border-y border-slate-100">
+                            <div class="text-xs text-slate-500">${esc(fc.highlightNote)}</div>
+                            <div class="text-base font-black ${valCls} mt-0.5">${esc(fc.annualFeeText)}</div>
+                        </div>
+                    </div>
+                    <a ${attrs} class="py-2.5 rounded-xl ${btn} text-xs font-black text-center transition">${esc(fc.ctaLabel)}</a>
+                </div>`;
+        }).join('');
+    }
+
+    const faqsEl = document.getElementById('page-faqs-list');
+    if (faqsEl && Array.isArray(pc.faqs)) {
+        const visibleFaqs = pc.faqs.filter((f) => f.visible !== false);
+        faqsEl.innerHTML = visibleFaqs.map((faq) => `
+            <div class="faq-item bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs" data-cat="${esc(faq.category)}">
+                <button type="button" onclick="toggleFaq(this)" class="w-full flex items-center justify-between gap-4 p-4 sm:p-5 text-left hover:bg-slate-50 transition cursor-pointer">
+                    <span class="text-xs sm:text-sm font-black text-slate-900">${esc(faq.question)}</span>
+                    <i class="fa-solid fa-chevron-down text-xs text-brandBlue faq-chevron transition-transform shrink-0"></i>
+                </button>
+                <div class="hidden px-4 sm:px-5 pb-4 text-xs sm:text-[13px] text-slate-600 leading-relaxed border-t border-slate-100 pt-3">${esc(faq.answer)}</div>
+            </div>`).join('');
+    }
+
+    const privEl = document.getElementById('page-privacy-card');
+    if (privEl && pc.privacyPolicyText) {
+        privEl.innerHTML = `
+            <h3 class="text-base font-black text-slate-900">Institutional Privacy &amp; Data Security Policy</h3>
+            <p class="whitespace-pre-line">${esc(pc.privacyPolicyText)}</p>`;
+    }
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // HYDRATE HOME + CURRENT SUB-PAGE WITH LIVE CMS DATA
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1979,8 +2476,15 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
                 ce.textContent = settings.contactEmail;
             }
             if (settings.contactAddress) {
-                if (document.getElementById('contact-address-val')) document.getElementById('contact-address-val').textContent = settings.contactAddress;
-                if (document.getElementById('footer-address')) document.getElementById('footer-address').innerHTML = `<i class="fa-solid fa-location-dot text-brandOrange mr-1.5"></i> ${esc(settings.contactAddress)}`;
+                const isLegacyDummy = /123\s+education\s+street/i.test(settings.contactAddress);
+                const cleanAddr = isLegacyDummy
+                    ? 'Opposite Hero Showroom, SVL Paradise Campus, Narasannapeta, AP'
+                    : settings.contactAddress;
+                if (document.getElementById('contact-address-val')) document.getElementById('contact-address-val').textContent = cleanAddr;
+                if (document.getElementById('footer-address')) {
+                    const spanEl = document.getElementById('footer-address').querySelector('span:last-child');
+                    if (spanEl) spanEl.textContent = cleanAddr;
+                }
             }
             if (settings.googleMapEmbedUrl && document.getElementById('map-container')) {
                 document.getElementById('map-container').innerHTML = `<iframe src="${esc(settings.googleMapEmbedUrl)}" class="w-full h-full border-0" loading="lazy" allowfullscreen></iframe>`;
@@ -2156,14 +2660,15 @@ window.hydrateAllViews = (route = window.CURRENT_ROUTE, subTab) => {
             renderStaffDirectory(Array.isArray(faculty) ? faculty : []);
         }
 
-        // Footer custom CMS links (once)
-        const footerLinks = document.getElementById('footer-links-list');
-        if (footerLinks && Array.isArray(navLinks) && !footerLinks.dataset.cmsInjected) {
-            const extraFooter = navLinks.filter((l) => l.group === 'FOOTER' && l.isActive !== false)
-                .map((l) => `<li><a href="${esc(l.url)}" ${l.openInNewTab ? 'target="_blank" rel="noopener"' : ''} class="hover:text-brandOrange">${esc(l.label)}</a></li>`)
-                .join('');
-            if (extraFooter) footerLinks.innerHTML += extraFooter;
-            footerLinks.dataset.cmsInjected = 'true';
+        // Apply Full Customizable Header, Footer, Home Studio & Built-In Pages
+        if (typeof applyCustomHeaderAndFooter === 'function') {
+            applyCustomHeaderAndFooter(settings, navLinks);
+        }
+        if (typeof applyCustomHomeConfig === 'function') {
+            applyCustomHomeConfig(settings);
+        }
+        if (typeof applyCustomPagesConfig === 'function') {
+            applyCustomPagesConfig(settings);
         }
     } else if (document.getElementById('page-faculty-grid')) {
         renderStaffDirectory([]);
