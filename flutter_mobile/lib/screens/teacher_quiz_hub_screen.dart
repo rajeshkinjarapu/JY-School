@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import '../widgets/app_drawer.dart';
 import 'competitive_exams_list_screen.dart';
-import 'teacher_talent_test_screen.dart';
 
 class TeacherQuizHubScreen extends StatefulWidget {
   const TeacherQuizHubScreen({super.key});
@@ -15,7 +14,6 @@ class TeacherQuizHubScreen extends StatefulWidget {
 class _TeacherQuizHubScreenState extends State<TeacherQuizHubScreen> {
   bool _isLoading = true;
   List<dynamic> _exams = [];
-  Map<String, dynamic> _primaryEvent = {};
 
   @override
   void initState() {
@@ -25,14 +23,8 @@ class _TeacherQuizHubScreenState extends State<TeacherQuizHubScreen> {
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
-    final results = await Future.wait([
-      ApiService.getAdminCompetitiveExams(),
-      ApiService.getTalentTestEvents(),
-    ]);
+    final examsRes = await ApiService.getAdminCompetitiveExams();
     if (!mounted) return;
-
-    final examsRes = results[0];
-    final eventsRes = results[1];
 
     List<dynamic> examList = [];
     if (examsRes['success'] == true) {
@@ -44,38 +36,14 @@ class _TeacherQuizHubScreenState extends State<TeacherQuizHubScreen> {
       }
     }
 
-    Map<String, dynamic> primaryEv = {};
-    if (eventsRes['success'] == true) {
-      final rawEv = eventsRes['data'];
-      List<dynamic> list = [];
-      if (rawEv is List) {
-        list = rawEv;
-      } else if (rawEv is Map && rawEv['events'] is List) {
-        list = rawEv['events'];
-      }
-      if (list.isNotEmpty) {
-        primaryEv = Map<String, dynamic>.from(
-          list.firstWhere(
-            (e) => (e['slug'] ?? '').toString().contains('ramanujan'),
-            orElse: () => list.first,
-          ),
-        );
-      }
-    }
-
     setState(() {
       _exams = examList;
-      _primaryEvent = primaryEv;
       _isLoading = false;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final evTitle = (_primaryEvent['title'] ?? 'Srinivasa Ramanujan Talent Test').toString();
-    final evDate = (_primaryEvent['examDate'] ?? 'Upcoming').toString();
-    final regCount = (_primaryEvent['registrationCount'] ?? 0).toString();
-
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FE),
       drawer: const AppDrawer(currentRoute: 'quiz'),
@@ -85,7 +53,7 @@ class _TeacherQuizHubScreenState extends State<TeacherQuizHubScreen> {
         elevation: 0,
         iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
         title: Text(
-          'Quiz & Talent Test Hub',
+          'Online Exams & Quizzes',
           style: GoogleFonts.outfit(
             color: const Color(0xFF0F172A),
             fontSize: 18,
@@ -112,109 +80,6 @@ class _TeacherQuizHubScreenState extends State<TeacherQuizHubScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Featured Srinivasa Ramanujan Talent Test Registration Card
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFEEF2FF), Color(0xFFFFFBEB)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFC7D2FE)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Icon(Icons.emoji_events_rounded, color: Color(0xFFD97706), size: 26),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                evTitle,
-                                style: GoogleFonts.outfit(
-                                  color: const Color(0xFF0F172A),
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                '$evDate • $regCount Registered',
-                                style: GoogleFonts.poppins(
-                                  color: const Color(0xFF475569),
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const TeacherTalentTestScreen(initialTab: 0),
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF4F46E5),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 11),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              elevation: 0,
-                            ),
-                            icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
-                            label: Text(
-                              'Register Student',
-                              style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        OutlinedButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const TeacherTalentTestScreen(initialTab: 1),
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF3730A3),
-                            side: const BorderSide(color: Color(0xFFA5B4FC)),
-                            backgroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          child: Text(
-                            'View List',
-                            style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-
               // Online Exam / Quiz Section
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -274,7 +139,11 @@ class _TeacherQuizHubScreenState extends State<TeacherQuizHubScreen> {
               else
                 ..._exams.take(8).map((exam) {
                   final title = (exam['title'] ?? 'Online Quiz').toString();
-                  final subject = (exam['subject'] ?? exam['examType'] ?? 'General').toString();
+                  final rawSubj = exam['subject'];
+                  final subject = (rawSubj is Map
+                          ? (rawSubj['name'] ?? 'General')
+                          : (rawSubj ?? exam['examType'] ?? 'General'))
+                      .toString();
                   final duration = (exam['durationMinutes'] ?? exam['duration'] ?? 60).toString();
                   final qCount = (exam['_count']?['questions'] ?? exam['totalQuestions'] ?? '-').toString();
                   final status = (exam['status'] ?? 'DRAFT').toString();

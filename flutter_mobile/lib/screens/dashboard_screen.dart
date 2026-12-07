@@ -101,7 +101,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    AppPermissionsService.instance.version.addListener(_onPermissionsChanged);
     _loadDashboardData();
+  }
+
+  @override
+  void dispose() {
+    AppPermissionsService.instance.version.removeListener(_onPermissionsChanged);
+    super.dispose();
+  }
+
+  void _onPermissionsChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadDashboardData() async {

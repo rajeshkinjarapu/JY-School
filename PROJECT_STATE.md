@@ -1973,3 +1973,8 @@
 
 ## 2026-12-07 — Sidebar Quick Search Box
 - `frontend/src/components/Layout/Sidebar.tsx` లో లోగో కింద `Search menu... (Ctrl+K)` క్విక్ సెర్చ్ బాక్స్, `×` క్లియర్ బటన్, మరియు `Enter` నావిగేషన్ జతచేశాము.
+
+
+## 2026-12-07 — App Controls Live 15s Sync & Teacher Quiz Hub Cleanup
+- `AppPermissionsService` లో 15-second auto-sync + `WidgetsBindingObserver` resume sync + `ValueNotifier` లైవ్ రీ-రెండర్ కనెక్ట్ చేశాము (`main_layout.dart`, `dashboard_screen.dart`, `modules_screen.dart`).
+- `teacher_quiz_hub_screen.dart` నుండి `Srinivasa Ramanujan Talent Test` కార్డును తొలగించి, raw subject Map print బగ్ ను సరిచేశాము.

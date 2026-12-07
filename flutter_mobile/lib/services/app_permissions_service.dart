@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'api_service.dart';
 
 class FeaturePlacement {
@@ -14,16 +17,32 @@ class AppPermissionsService {
   AppPermissionsService._();
   static final AppPermissionsService instance = AppPermissionsService._();
 
+  final ValueNotifier<int> version = ValueNotifier<int>(0);
   Map<String, bool> _features = {};
   Map<String, FeaturePlacement> _layout = {};
   bool _loaded = false;
+  String _lastSig = '';
+  Timer? _syncTimer;
 
   bool get isLoaded => _loaded;
+
+  void startAutoSync() {
+    if (_syncTimer != null) return;
+    _syncTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      refresh();
+    });
+  }
+
+  void stopAutoSync() {
+    _syncTimer?.cancel();
+    _syncTimer = null;
+  }
 
   Future<void> refresh() async {
     try {
       final res = await ApiService.get('/api/app-permissions/my');
       if (res is Map) {
+        final sig = jsonEncode({'f': res['features'], 'l': res['layout']});
         if (res['features'] is Map) {
           final raw = res['features'] as Map;
           final next = <String, bool>{};
@@ -45,6 +64,10 @@ class AppPermissionsService {
           _layout = nextLayout;
         }
         _loaded = true;
+        if (sig != _lastSig) {
+          _lastSig = sig;
+          version.value++;
+        }
       }
     } catch (_) {
       // Keep existing or default true if offline
@@ -55,6 +78,8 @@ class AppPermissionsService {
     _features = {};
     _layout = {};
     _loaded = false;
+    _lastSig = '';
+    version.value++;
   }
 
   bool isEnabled(String key) {

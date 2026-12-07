@@ -24,7 +24,7 @@ class MainLayout extends StatefulWidget {
   State<MainLayout> createState() => _MainLayoutState();
 }
 
-class _MainLayoutState extends State<MainLayout> {
+class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
   late int _currentIndex;
   String _userRole = '';
   Map<String, dynamic> _userData = {};
@@ -33,8 +33,29 @@ class _MainLayoutState extends State<MainLayout> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    AppPermissionsService.instance.version.addListener(_onPermissionsChanged);
+    AppPermissionsService.instance.startAutoSync();
     _currentIndex = widget.initialIndex;
     _initRole();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    AppPermissionsService.instance.version.removeListener(_onPermissionsChanged);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      AppPermissionsService.instance.refresh();
+    }
+  }
+
+  void _onPermissionsChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _initRole() async {

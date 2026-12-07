@@ -62,7 +62,18 @@ class _ModulesScreenState extends State<ModulesScreen> {
   @override
   void initState() {
     super.initState();
+    AppPermissionsService.instance.version.addListener(_onPermissionsChanged);
     _initRole();
+  }
+
+  @override
+  void dispose() {
+    AppPermissionsService.instance.version.removeListener(_onPermissionsChanged);
+    super.dispose();
+  }
+
+  void _onPermissionsChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _initRole() async {
