@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowLeft,
   Calendar,
   Check,
   CheckCircle2,
@@ -307,6 +309,13 @@ export const PendingFeeApprovals: React.FC = () => {
         icon={<ShieldCheck className="w-5 h-5" />}
         action={
           <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/finance"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs sm:text-sm font-semibold backdrop-blur-sm transition-all cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Finance Hub</span>
+            </Link>
             <button
               type="button"
               onClick={() => fetchApprovals(true)}

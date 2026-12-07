@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Sidebar నుండి డూప్లికేట్ Fee Approvals లింక్ తొలగింపు (December 07, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796624378995_1df5d1ca.jpg`):** `Finance` లోపల మరియు Sidebar లో రెండు చోట్లా `Fee Approvals` కనిపిస్తోందని చూపి, Sidebar లో ఉన్న `Fee Approvals` ను తీసేయమన్నారు.
+- **చేసిన మార్పులు:**
+  1. [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx#L171-L176): `Finance` సెక్షన్ నుండి డూప్లికేట్ `Fee Approvals` (`/finance/pending-approvals`) సైడ్‌బార్ మెనూ ఐటమ్‌ను తొలగించాము (`Finance -> Fee Approvals` కార్డ్ ద్వారా నేరుగా ఓపెన్ అవుతుంది).
+  2. [PendingFeeApprovals.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/PendingFeeApprovals.tsx): `PageHeader` లో `Finance Hub` (`/finance`) కు తిరిగి వెళ్లే బ్యాక్ బటన్ జోడించాము.
+
 ## చివరి సంభాషణ - ప్రాజెక్ట్ మొత్తంలో Table Headings Dark Text బగ్ గ్లోబల్ పరిష్కారం (December 07, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796622377483_9da5c78f.jpg`):** పర్పుల్/కలర్‌ఫుల్ టేబుల్ హెడ్డింగ్స్‌లో (`Staff Roles` మరియు ఇతర అనేక పేజీలలో) డార్క్ టెక్స్ట్ రావడాన్ని ప్రాజెక్ట్ అంతటా పూర్తిగా సరిచేయమని కోరారు.
 - **గుర్తించిన 2 రూట్ కారణాలు & చేసిన మార్పులు:**

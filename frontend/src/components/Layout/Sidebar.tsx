@@ -171,7 +171,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     if (canAccessModule('finance')) {
       items.push(
         { to: '/finance', label: 'Finance', icon: CreditCard },
-        { to: '/finance/pending-approvals', label: 'Fee Approvals', icon: CreditCard },
       );
     }
 
