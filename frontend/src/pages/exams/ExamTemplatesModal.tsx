@@ -620,3 +620,68 @@ export const ExamTemplatesModal: React.FC<ExamTemplatesModalProps> = ({
     </div>
   );
 };
+
+export const ExamStreamSelectorGrid: React.FC<{
+  exams: any[];
+  onSelectStream: (category: ExamCategoryKey) => void;
+}> = ({ exams, onSelectStream }) => {
+  return (
+    <div className="animate-fade-in">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        {EXAM_CATEGORIES.map((cat) => {
+          const streamCount = exams.filter((ex) => resolveExamCategory(ex) === cat.key).length;
+          return (
+            <button
+              key={cat.key}
+              type="button"
+              onClick={() => onSelectStream(cat.key)}
+              className="group text-left rounded-[20px] border shadow-[0_6px_18px_-8px_rgba(79,70,229,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden bg-white flex flex-col justify-between"
+            >
+              <div className={`h-1.5 w-full bg-gradient-to-r ${cat.accentBar}`} />
+              <div className={`p-4 flex-1 flex flex-col justify-between gap-3 ${cat.cardBg}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className={`w-9 h-9 rounded-xl ${cat.iconGradient} text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform`}>
+                    <Award className="w-4 h-4" />
+                  </div>
+                  <span className="text-2xl font-black text-[#1E1B4B] tabular-nums">{streamCount}</span>
+                </div>
+                <div>
+                  <h3 className="text-xs font-black text-[#1E1B4B] group-hover:text-[#5B21B6] transition-colors truncate">
+                    {cat.label}
+                  </h3>
+                  <p className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
+                    {streamCount} {streamCount === 1 ? 'Exam' : 'Exams'} →
+                  </p>
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+export const ExamStreamDrillHeader: React.FC<{
+  category: ExamCategoryKey;
+  examCount: number;
+  onBack: () => void;
+}> = ({ category, examCount, onBack }) => {
+  const meta = EXAM_CATEGORIES.find((c) => c.key === category) || EXAM_CATEGORIES[0];
+  return (
+    <div className="bg-white rounded-[18px] border border-[#DDD7F3] shadow-[0_4px_16px_-6px_rgba(79,70,229,0.08)] px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={onBack}
+          className="px-3 py-1.5 rounded-xl bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] border border-[#DDD7F3] text-xs font-black transition cursor-pointer"
+        >
+          ← Change Exam Type
+        </button>
+        <span className={`px-3 py-1.5 rounded-xl text-xs font-black border ${meta.badgeCss}`}>
+          {meta.label} ({examCount})
+        </span>
+      </div>
+    </div>
+  );
+};

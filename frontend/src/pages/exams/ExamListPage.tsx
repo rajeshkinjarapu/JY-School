@@ -26,6 +26,8 @@ import {
   ExamTemplatesModal,
   EXAM_CATEGORIES,
   resolveExamCategory,
+  ExamStreamSelectorGrid,
+  ExamStreamDrillHeader,
   type ExamCategoryKey,
 } from './ExamTemplatesModal';
 
@@ -193,6 +195,8 @@ export const ExamListPage: React.FC = () => {
 
   const selectTab = (tab: typeof activeTab) => {
     setActiveTab(tab);
+    setExamCategoryFilter('ALL');
+    setSelectedWrittenExamId('');
     setSearchParams(tab ? { tab } : {});
   };
 
@@ -1712,7 +1716,15 @@ export const ExamListPage: React.FC = () => {
 
       {/* ══ TAB 3: MARKS UPLOAD (written-exam) ══ */}
       {activeTab === 'written-exam' && (
+        examCategoryFilter === 'ALL' ? (
+          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+        ) : (
         <div className="space-y-5 animate-fade-in-up">
+          <ExamStreamDrillHeader
+            category={examCategoryFilter}
+            examCount={exams.filter(ex => resolveExamCategory(ex) === examCategoryFilter).length}
+            onBack={() => { setExamCategoryFilter('ALL'); setSelectedWrittenExamId(''); }}
+          />
           <div className="bg-white p-5 rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] space-y-3.5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
@@ -1837,26 +1849,53 @@ export const ExamListPage: React.FC = () => {
             </div>
           )}
         </div>
+        )
       )}
 
       {/* ══ STATUS OVERVIEW ══ */}
       {activeTab === 'status-overview' && (
-        <ExamStatusTab exams={examCategoryFilter === 'ALL' ? exams : exams.filter(e => resolveExamCategory(e) === examCategoryFilter)} />
+        examCategoryFilter === 'ALL' ? (
+          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+        ) : (() => {
+          const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+          return (
+            <div>
+              <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
+              <ExamStatusTab exams={scoped} />
+            </div>
+          );
+        })()
       )}
 
       {/* ══ TAB 4: ADMIT CARD ══ */}
       {activeTab === 'admit-card' && (
-        <AdmitCardTab exams={examCategoryFilter === 'ALL' ? exams : exams.filter(e => resolveExamCategory(e) === examCategoryFilter)} />
+        examCategoryFilter === 'ALL' ? (
+          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+        ) : (() => {
+          const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+          return (
+            <div>
+              <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
+              <AdmitCardTab exams={scoped} />
+            </div>
+          );
+        })()
       )}
 
-      {/* ══ TAB 5: PROGRESS CARD ══ */}
-      {activeTab === 'progress-card' && (
-        <ProgressCardTab exams={examCategoryFilter === 'ALL' ? exams : exams.filter(e => resolveExamCategory(e) === examCategoryFilter)} />
-      )}
-
-      {/* ══ TAB 5B: JEE PROGRESS CARD ══ */}
-      {activeTab === 'jee-progress-card' && (
-        <JEEProgressCardTab exams={examCategoryFilter === 'ALL' ? exams : exams.filter(e => resolveExamCategory(e) === examCategoryFilter)} />
+      {/* ══ TAB 5 & 5B: PROGRESS CARDS (Routes FA/SA -> CCE Progress Card, JEE/Objective/Navodaya -> Competitive Card) ══ */}
+      {(activeTab === 'progress-card' || activeTab === 'jee-progress-card') && (
+        examCategoryFilter === 'ALL' ? (
+          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+        ) : (() => {
+          const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+          const isCceStream = examCategoryFilter === 'FA' || examCategoryFilter === 'SA';
+          return (
+            <div>
+              <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
+              {isCceStream ? <ProgressCardTab exams={scoped} /> : <JEEProgressCardTab exams={scoped} />}
+            </div>
+          );
+        })()
       )}
 
       {/* ══ TAB 6: SLIP TESTS ══ */}
@@ -2726,9 +2765,17 @@ export const ExamListPage: React.FC = () => {
 
       {/* ══ TAB 11: RESULTS ══ */}
       {activeTab === 'results' && (
-        <ResultsTab
-          exams={examCategoryFilter === 'ALL' ? exams : exams.filter(ex => resolveExamCategory(ex) === examCategoryFilter)}
-        />
+        examCategoryFilter === 'ALL' ? (
+          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+        ) : (() => {
+          const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+          return (
+            <div>
+              <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
+              <ResultsTab exams={scoped} />
+            </div>
+          );
+        })()
       )}
 
       {/* ══ TAB 9: ONLINE EXAMS LIST ══ */}
@@ -2824,40 +2871,7 @@ export const ExamListPage: React.FC = () => {
 
         if (examCategoryFilter === 'ALL') {
           return (
-            <div className="animate-fade-in">
-              {/* 5 Clean Stream KPI Cards in 1 Row */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-                {EXAM_CATEGORIES.map((cat) => {
-                  const streamCount = exams.filter((ex) => resolveExamCategory(ex) === cat.key).length;
-                  return (
-                    <button
-                      key={cat.key}
-                      type="button"
-                      onClick={() => setExamCategoryFilter(cat.key)}
-                      className={`group text-left rounded-[20px] border shadow-[0_6px_18px_-8px_rgba(79,70,229,0.12)] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden bg-white flex flex-col justify-between`}
-                    >
-                      <div className={`h-1.5 w-full bg-gradient-to-r ${cat.accentBar}`} />
-                      <div className={`p-4 flex-1 flex flex-col justify-between gap-3 ${cat.cardBg}`}>
-                        <div className="flex items-center justify-between gap-2">
-                          <div className={`w-9 h-9 rounded-xl ${cat.iconGradient} text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform`}>
-                            <Award className="w-4 h-4" />
-                          </div>
-                          <span className="text-2xl font-black text-[#1E1B4B] tabular-nums">{streamCount}</span>
-                        </div>
-                        <div>
-                          <h3 className="text-xs font-black text-[#1E1B4B] group-hover:text-[#5B21B6] transition-colors truncate">
-                            {cat.label}
-                          </h3>
-                          <p className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">
-                            {streamCount} {streamCount === 1 ? 'Exam' : 'Exams'} →
-                          </p>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
           );
         }
 
