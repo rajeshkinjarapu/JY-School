@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Student Feedback Admin UI & Table Headings Contrast Upgrade (December 07, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796616412996_501e6041.jpg`):** `/student-feedback/admin` UI సరిగ్గా లేదని, ఆకర్షణీయంగా & స్పష్టంగా తీర్చిదిద్దమని కోరారు.
+- **గుర్తించిన రూట్ కారణం & చేసిన మార్పు ([StudentFeedbackAdminPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/student-feedback/StudentFeedbackAdminPage.tsx)):**
+  1. `index.css` లోని `table.w-full:not(.custom-report-table) th { color: #312e81 !important }` నియమం వల్ల పర్పుల్ టేబుల్ హెడ్డింగ్స్ డార్క్‌గా మారి కనిపించట్లేదు — `custom-report-table` + `!text-white` జతచేసి టేబుల్ హెడ్డింగ్స్ స్పష్టంగా కనిపించేలా చేశాము.
+  2. 4 కలర్‌ఫుల్ పాస్టెల్ KPI కార్డులు, Filter Bar + Category Pills + Table ను ఒకే Unified Workspace కార్డ్ లోకి మార్చి, కలర్-కోడెడ్ Category బ్యాడ్జ్‌లు (`CATEGORY_STYLE`), స్పష్టమైన 2x2 రేటింగ్ బ్రేక్‌డౌన్ (`Acad / Disc / HW / Part`), మరియు ప్రీమియం లైట్-థీమ్ యాక్షన్ బటన్లతో UI ని పూర్తిగా అప్‌గ్రేడ్ చేశాము.
+
 ## చివరి సంభాషణ - Competitive Exam Paper Print Blank Pages Fix (December 07, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796615964331_8cf9158d.jpg`, `media_1796616168342_a2d7ed6f.jpg`):** `/competitive-exams/:id/paper` లో `Print / Download PDF` క్లిక్ చేసినప్పుడు మొదటిసారి ఖాళీ పేజీలు, ఆ తర్వాత ప్రింట్‌లో Tailwind CSS లేఅవుట్ పోయి టైమ్స్ న్యూ రోమన్ లో ప్రింట్ అయ్యిందని తెలిపారు.
 - **చేసిన మార్పు ([CompetitiveExamPaperPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamPaperPage.tsx)):** `MCQPaperGeneratorPage.tsx` లోని `printPaper` ను మార్చకుండానే, `CompetitiveExamPaperPage.tsx` లోని `handlePrint` లో `#ce-print-style-anchor` + `link[rel="stylesheet"]` `onload` & `cssRules` ఫాల్‌బ్యాక్ + ఇమేజ్/ఫాంట్ లోడ్ వెయిట్ + `requestAnimationFrame` మరియు `left: -10000px; opacity: 1` + `visibility: visible !important` అమలు చేశాము (దీంతో స్క్రీన్‌పై ఉన్న 2-కాలమ్ A4 పేపర్ డిజైన్ యథాతథంగా ప్రింట్ అవుతుంది).

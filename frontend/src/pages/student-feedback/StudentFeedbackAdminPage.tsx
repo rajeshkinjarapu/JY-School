@@ -62,8 +62,17 @@ const PRIORITY_STYLE: Record<string, string> = {
   URGENT: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
+const CATEGORY_STYLE: Record<string, string> = {
+  ACADEMIC: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  BEHAVIOR: 'bg-violet-50 text-violet-700 border-violet-200',
+  HOMEWORK: 'bg-amber-50 text-amber-800 border-amber-200',
+  ATTENDANCE: 'bg-sky-50 text-sky-700 border-sky-200',
+  APPRECIATION: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  HEALTH_WELLNESS: 'bg-rose-50 text-rose-700 border-rose-200',
+};
+
 const STATUS_STYLE: Record<string, string> = {
-  PENDING: 'bg-amber-50 text-amber-800 border-amber-200',
+  PENDING: 'bg-amber-50 text-amber-800 border-amber-300',
   REVIEWED: 'bg-indigo-50 text-indigo-700 border-indigo-200',
   ACTION_TAKEN: 'bg-sky-50 text-sky-700 border-sky-200',
   RESOLVED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -454,25 +463,24 @@ export const StudentFeedbackAdminPage: React.FC = () => {
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
-        {/* 4 Executive KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* 4 Vibrant Tap-to-Filter KPI Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <button
             type="button"
             onClick={resetFilters}
-            className="text-left bg-white border border-indigo-100 rounded-2xl p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex items-center justify-between gap-3 relative overflow-hidden"
+            className="text-left bg-gradient-to-br from-white via-[#F5F7FF] to-[#E0E7FF]/70 border border-indigo-200/80 rounded-2xl p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex items-center justify-between gap-3 group"
           >
-            <span className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-violet-500" />
             <div>
-              <span className="text-[10.5px] font-black uppercase tracking-wider text-indigo-600">
+              <span className="text-[10.5px] font-black uppercase tracking-wider text-indigo-700">
                 Total Feedbacks
               </span>
               <div className="text-2xl font-black text-slate-900 mt-1 tabular-nums">{stats.total}</div>
-              <div className="text-[11px] font-bold text-slate-500 mt-0.5 flex items-center gap-1">
-                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+              <div className="text-[11px] font-bold text-slate-600 mt-1 flex items-center gap-1">
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                 Avg Score: {stats.avgRating} / 5.0
               </div>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition">
               <Users className="w-5 h-5" />
             </div>
           </button>
@@ -483,17 +491,16 @@ export const StudentFeedbackAdminPage: React.FC = () => {
               resetFilters();
               setStatusFilter('PENDING');
             }}
-            className="text-left bg-white border border-amber-200/80 rounded-2xl p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex items-center justify-between gap-3 relative overflow-hidden"
+            className="text-left bg-gradient-to-br from-white via-[#FFFBEB] to-[#FEF3C7]/75 border border-amber-200/90 rounded-2xl p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex items-center justify-between gap-3 group"
           >
-            <span className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-orange-500" />
             <div>
-              <span className="text-[10.5px] font-black uppercase tracking-wider text-amber-700">
+              <span className="text-[10.5px] font-black uppercase tracking-wider text-amber-800">
                 Pending Review
               </span>
-              <div className="text-2xl font-black text-amber-700 mt-1 tabular-nums">{stats.pending}</div>
-              <div className="text-[11px] font-bold text-slate-500 mt-0.5">Tap to filter pending</div>
+              <div className="text-2xl font-black text-amber-900 mt-1 tabular-nums">{stats.pending}</div>
+              <div className="text-[11px] font-bold text-amber-800/80 mt-1">Tap to filter pending →</div>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition">
               <Clock className="w-5 h-5" />
             </div>
           </button>
@@ -504,17 +511,16 @@ export const StudentFeedbackAdminPage: React.FC = () => {
               resetFilters();
               setPriorityFilter('ATTENTION_OR_URGENT');
             }}
-            className="text-left bg-white border border-rose-200/80 rounded-2xl p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex items-center justify-between gap-3 relative overflow-hidden"
+            className="text-left bg-gradient-to-br from-white via-[#FFF1F2] to-[#FFE4E6]/75 border border-rose-200/90 rounded-2xl p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex items-center justify-between gap-3 group"
           >
-            <span className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 to-pink-500" />
             <div>
               <span className="text-[10.5px] font-black uppercase tracking-wider text-rose-700">
                 Needs Attention / Urgent
               </span>
-              <div className="text-2xl font-black text-rose-600 mt-1 tabular-nums">{stats.urgent}</div>
-              <div className="text-[11px] font-bold text-slate-500 mt-0.5">Parent call / follow-up</div>
+              <div className="text-2xl font-black text-rose-700 mt-1 tabular-nums">{stats.urgent}</div>
+              <div className="text-[11px] font-bold text-rose-700/80 mt-1">Parent call / follow-up →</div>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition">
               <AlertCircle className="w-5 h-5" />
             </div>
           </button>
@@ -525,158 +531,148 @@ export const StudentFeedbackAdminPage: React.FC = () => {
               resetFilters();
               setStatusFilter('RESOLVED_OR_ACTION');
             }}
-            className="text-left bg-white border border-emerald-200/80 rounded-2xl p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex items-center justify-between gap-3 relative overflow-hidden"
+            className="text-left bg-gradient-to-br from-white via-[#ECFDF5] to-[#D1FAE5]/75 border border-emerald-200/90 rounded-2xl p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex items-center justify-between gap-3 group"
           >
-            <span className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500" />
             <div>
-              <span className="text-[10.5px] font-black uppercase tracking-wider text-emerald-700">
+              <span className="text-[10.5px] font-black uppercase tracking-wider text-emerald-800">
                 Reviewed &amp; Resolved
               </span>
-              <div className="text-2xl font-black text-emerald-700 mt-1 tabular-nums">{stats.resolved}</div>
-              <div className="text-[11px] font-bold text-slate-500 mt-0.5">Tap to filter reviewed</div>
+              <div className="text-2xl font-black text-emerald-800 mt-1 tabular-nums">{stats.resolved}</div>
+              <div className="text-[11px] font-bold text-emerald-800/80 mt-1">Tap to filter reviewed →</div>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition">
               <CheckCircle2 className="w-5 h-5" />
             </div>
           </button>
         </div>
 
-        {/* Filter & Export Bar */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
-            <div className="relative lg:col-span-2">
-              <Search className="w-4 h-4 text-indigo-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search student, roll no, teacher, remarks..."
-                className="w-full pl-9 pr-3 py-2 bg-[#FAF9FF] border border-[#EAE7F6] rounded-xl text-xs font-semibold outline-none focus:border-indigo-500"
-              />
-            </div>
+        {/* Unified Workspace Card: Filters + Category Chips + Crisp Contrast Table */}
+        <div className="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-[0_12px_32px_-10px_rgba(79,70,229,0.10)]">
+          {/* Filter Controls Inside Unified Card */}
+          <div className="p-4 bg-gradient-to-r from-[#EEF2FF]/50 via-white to-[#ECFDF5]/40 border-b border-slate-200/80 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+              <div className="relative lg:col-span-2">
+                <Search className="w-4 h-4 text-indigo-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search student, roll no, teacher, remarks..."
+                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-indigo-500 shadow-2xs"
+                />
+              </div>
 
-            <select
-              value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value)}
-              className="px-3 py-2 bg-[#FAF9FF] border border-[#EAE7F6] rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500"
-            >
-              <option value="ALL">All Classes</option>
-              {classOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={teacherFilter}
-              onChange={(e) => setTeacherFilter(e.target.value)}
-              className="px-3 py-2 bg-[#FAF9FF] border border-[#EAE7F6] rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500"
-            >
-              <option value="ALL">All Teachers</option>
-              {teacherOptions.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
-              className="px-3 py-2 bg-[#FAF9FF] border border-[#EAE7F6] rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500"
-            >
-              <option value="ALL">All Priorities</option>
-              <option value="URGENT">Urgent</option>
-              <option value="NEEDS_ATTENTION">Needs Attention</option>
-              <option value="POSITIVE">Positive</option>
-              <option value="NEUTRAL">General Note</option>
-            </select>
-
-            <div className="flex gap-2">
               <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="flex-1 px-3 py-2 bg-[#FAF9FF] border border-[#EAE7F6] rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500"
+                value={classFilter}
+                onChange={(e) => setClassFilter(e.target.value)}
+                className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500 shadow-2xs cursor-pointer"
               >
-                <option value="ALL">All Statuses</option>
-                <option value="PENDING">Pending</option>
-                <option value="REVIEWED">Reviewed</option>
-                <option value="ACTION_TAKEN">Action Taken</option>
-                <option value="RESOLVED">Resolved</option>
+                <option value="ALL">All Classes</option>
+                {classOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
               </select>
-              <button
-                type="button"
-                onClick={resetFilters}
-                title="Reset filters"
-                className="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition"
+
+              <select
+                value={teacherFilter}
+                onChange={(e) => setTeacherFilter(e.target.value)}
+                className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500 shadow-2xs cursor-pointer"
               >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+                <option value="ALL">All Teachers</option>
+                {teacherOptions.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {['ALL', 'ACADEMIC', 'BEHAVIOR', 'HOMEWORK', 'ATTENDANCE', 'APPRECIATION', 'HEALTH_WELLNESS'].map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategoryFilter(cat)}
-                  className={`px-3 py-1 rounded-full text-[10.5px] font-black transition cursor-pointer ${
-                    categoryFilter === cat
-                      ? 'bg-indigo-600 text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-indigo-50'
-                  }`}
+              <select
+                value={priorityFilter}
+                onChange={(e) => setPriorityFilter(e.target.value)}
+                className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500 shadow-2xs cursor-pointer"
+              >
+                <option value="ALL">All Priorities</option>
+                <option value="URGENT">Urgent</option>
+                <option value="NEEDS_ATTENTION">Needs Attention</option>
+                <option value="POSITIVE">Positive</option>
+                <option value="NEUTRAL">General Note</option>
+              </select>
+
+              <div className="flex gap-2">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-indigo-500 shadow-2xs cursor-pointer"
                 >
-                  {cat === 'ALL' ? 'All Categories' : cat.replace('_', ' ')}
+                  <option value="ALL">All Statuses</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="REVIEWED">Reviewed</option>
+                  <option value="ACTION_TAKEN">Action Taken</option>
+                  <option value="RESOLVED">Resolved</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  title="Reset filters"
+                  className="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 cursor-pointer transition shadow-2xs"
+                >
+                  <RotateCcw className="w-4 h-4" />
                 </button>
-              ))}
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500">
-              <span>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {['ALL', 'ACADEMIC', 'BEHAVIOR', 'HOMEWORK', 'ATTENDANCE', 'APPRECIATION', 'HEALTH_WELLNESS'].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`px-3 py-1 rounded-full text-[10.5px] font-black transition cursor-pointer border ${
+                      categoryFilter === cat
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700'
+                    }`}
+                  >
+                    {cat === 'ALL' ? 'All Categories' : cat.replace('_', ' ')}
+                  </button>
+                ))}
+              </div>
+
+              <span className="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-[11px] font-black text-indigo-700">
                 Showing {filtered.length} of {feedbacks.length}
               </span>
-              <button
-                type="button"
-                onClick={printFullReport}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black cursor-pointer transition"
-              >
-                <Printer className="w-3.5 h-3.5" /> Print List
-              </button>
             </div>
           </div>
-        </div>
 
-        {/* Executive Feedback Table */}
-        <div className="bg-white border border-[#EAE7F6] rounded-3xl overflow-hidden shadow-[0_8px_28px_rgba(91,33,182,0.06)]">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left border-collapse">
+            <table className="custom-report-table w-full text-xs text-left border-collapse">
               <thead>
-                <tr className="bg-gradient-to-r from-[#5B21B6] via-[#4F46E5] to-[#4338CA] text-white uppercase text-[10.5px] font-black tracking-wider">
-                  <th className="p-4">Student</th>
-                  <th className="p-4">Submitted By</th>
-                  <th className="p-4">Category &amp; Priority</th>
-                  <th className="p-4">Rating</th>
-                  <th className="p-4">Teacher Observation</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4 text-right">Actions</th>
+                <tr className="bg-gradient-to-r from-[#4F46E5] via-[#6366F1] to-[#7C3AED] text-white uppercase text-[11px] font-black tracking-wider">
+                  <th className="!text-white px-4 py-3.5">Student</th>
+                  <th className="!text-white px-4 py-3.5">Submitted By</th>
+                  <th className="!text-white px-4 py-3.5">Category &amp; Priority</th>
+                  <th className="!text-white px-4 py-3.5">Rating Breakdown</th>
+                  <th className="!text-white px-4 py-3.5">Teacher Observation</th>
+                  <th className="!text-white px-4 py-3.5">Status</th>
+                  <th className="!text-white px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAE7F6]">
+              <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="p-10 text-center font-bold text-slate-400">
+                    <td colSpan={7} className="p-12 text-center font-bold text-slate-400">
                       Loading student feedback entries...
                     </td>
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-12 text-center space-y-2">
+                    <td colSpan={7} className="p-14 text-center space-y-2">
                       <Sparkles className="w-8 h-8 text-indigo-300 mx-auto" />
-                      <div className="text-sm font-bold text-slate-600">No feedback entries match your filters</div>
-                      <div className="text-xs text-slate-400">
+                      <div className="text-sm font-black text-slate-700">No feedback entries match your filters</div>
+                      <div className="text-xs text-slate-500">
                         Feedback submitted by teachers from Teacher Login appears here immediately.
                       </div>
                     </td>
@@ -686,27 +682,27 @@ export const StudentFeedbackAdminPage: React.FC = () => {
                     const waNum = cleanWaNumber(fb.fatherPhone);
                     const waText = `Hello ${fb.fatherName || 'Parent'}, regarding ${fb.studentName} (${fb.className}): ${fb.remarks}`;
                     return (
-                      <tr key={fb.id} className="even:bg-[#FAF9FF] hover:bg-indigo-50/40 transition align-middle">
-                        <td className="p-4">
-                          <div className="flex items-center gap-2.5 min-w-[180px]">
+                      <tr key={fb.id} className="even:bg-[#FAF9FF]/60 hover:bg-indigo-50/45 transition align-middle">
+                        <td className="px-4 py-3.5 border-r border-slate-100">
+                          <div className="flex items-center gap-3 min-w-[190px]">
                             {fb.studentPhotoUrl ? (
                               <img
                                 src={getPhotoUrl(fb.studentPhotoUrl)}
                                 alt={fb.studentName}
-                                className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
+                                className="w-11 h-11 rounded-xl object-cover border-2 border-indigo-100 shadow-2xs shrink-0"
                               />
                             ) : (
-                              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 font-black text-sm flex items-center justify-center shrink-0">
+                              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-black text-sm flex items-center justify-center shadow-2xs shrink-0">
                                 {(fb.studentName || 'S').charAt(0).toUpperCase()}
                               </div>
                             )}
                             <div>
-                              <div className="font-black text-slate-900">{fb.studentName}</div>
-                              <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                                <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-black">
+                              <div className="font-black text-slate-900 text-[13px]">{fb.studentName}</div>
+                              <div className="flex flex-wrap items-center gap-1 mt-1">
+                                <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-black font-mono">
                                   {fb.rollNo}
                                 </span>
-                                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">
+                                <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-100 text-[10px] font-bold">
                                   {fb.className}
                                 </span>
                               </div>
@@ -714,25 +710,31 @@ export const StudentFeedbackAdminPage: React.FC = () => {
                           </div>
                         </td>
 
-                        <td className="p-4 min-w-[140px]">
-                          <div className="font-black text-slate-800">{fb.submittedByName}</div>
-                          <div className="text-[10.5px] text-slate-500 mt-0.5">
+                        <td className="px-4 py-3.5 border-r border-slate-100 min-w-[145px]">
+                          <div className="font-extrabold text-slate-800">{fb.submittedByName}</div>
+                          <div className="text-[10.5px] font-semibold text-slate-500 mt-1">
                             {new Date(fb.createdAt).toLocaleDateString('en-IN')} &bull;{' '}
                             {new Date(fb.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                           </div>
                         </td>
 
-                        <td className="p-4 space-y-1.5 min-w-[145px]">
-                          <div className="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-black">
-                            {fb.category.replace('_', ' ')}
+                        <td className="px-4 py-3.5 border-r border-slate-100 space-y-1.5 min-w-[155px]">
+                          <div>
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-md border text-[10px] font-black ${
+                                CATEGORY_STYLE[fb.category] || 'bg-slate-100 text-slate-700 border-slate-200'
+                              }`}
+                            >
+                              {fb.category.replace('_', ' ')}
+                            </span>
                           </div>
                           <div>
                             <span
-                              className={`inline-block px-2 py-0.5 rounded-full border text-[10px] font-black ${
+                              className={`inline-block px-2.5 py-0.5 rounded-full border text-[10px] font-black ${
                                 PRIORITY_STYLE[fb.priority] || PRIORITY_STYLE.NEUTRAL
                               }`}
                             >
-                              {fb.priority.replace('_', ' ')}
+                              {fb.priority === 'NEUTRAL' ? 'GENERAL' : fb.priority.replace('_', ' ')}
                             </span>
                           </div>
                           {fb.notifyParentRequired && (
@@ -742,70 +744,84 @@ export const StudentFeedbackAdminPage: React.FC = () => {
                           )}
                         </td>
 
-                        <td className="p-4 whitespace-nowrap">
+                        <td className="px-4 py-3.5 border-r border-slate-100 whitespace-nowrap">
                           <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-black">
-                            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                            {fb.overallRating}
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            <span>{fb.overallRating} / 5</span>
                           </div>
-                          <div className="text-[10px] font-bold text-slate-500 mt-1">
-                            A:{fb.academicRating} D:{fb.disciplineRating} H:{fb.homeworkRating} P:{fb.participationRating}
+                          <div className="grid grid-cols-2 gap-1 mt-1.5 text-[9.5px] font-bold text-slate-600">
+                            <span className="px-1.5 py-0.5 rounded bg-indigo-50/70">Acad: {fb.academicRating}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-violet-50/70">Disc: {fb.disciplineRating}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-amber-50/70">HW: {fb.homeworkRating}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-50/70">Part: {fb.participationRating}</span>
                           </div>
                         </td>
 
-                        <td className="p-4 max-w-xs space-y-1.5">
-                          <p className="text-slate-700 font-medium line-clamp-3">{fb.remarks}</p>
+                        <td className="px-4 py-3.5 border-r border-slate-100 max-w-xs space-y-1.5">
+                          <p className="text-slate-700 font-medium line-clamp-3 leading-relaxed">{fb.remarks}</p>
                           {fb.adminNote && (
                             <div className="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-100 text-[10.5px] font-bold text-indigo-800">
-                              Admin: {fb.adminNote}
+                              Principal: {fb.adminNote}
                             </div>
                           )}
                         </td>
 
-                        <td className="p-4 whitespace-nowrap">
+                        <td className="px-4 py-3.5 border-r border-slate-100 whitespace-nowrap">
                           <span
-                            className={`inline-block px-2.5 py-1 rounded-full border text-[10px] font-black ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-black ${
                               STATUS_STYLE[fb.status] || STATUS_STYLE.PENDING
                             }`}
                           >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                fb.status === 'RESOLVED'
+                                  ? 'bg-emerald-500'
+                                  : fb.status === 'REVIEWED'
+                                    ? 'bg-indigo-500'
+                                    : fb.status === 'ACTION_TAKEN'
+                                      ? 'bg-sky-500'
+                                      : 'bg-amber-500'
+                              }`}
+                            />
                             {fb.status.replace('_', ' ')}
                           </span>
                         </td>
 
-                        <td className="p-4 text-right whitespace-nowrap">
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => openReviewModal(fb)}
-                              className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black cursor-pointer transition"
+                              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] hover:opacity-95 text-white text-[11px] font-black cursor-pointer shadow-2xs transition"
                             >
                               Review
                             </button>
                             <button
                               type="button"
                               onClick={() => printSingleSlip(fb)}
-                              className="p-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 border border-slate-200 cursor-pointer transition"
+                              className="p-2 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 cursor-pointer transition"
                               title="Print student feedback slip"
                             >
-                              <Printer className="w-4 h-4" />
+                              <Printer className="w-3.5 h-3.5" />
                             </button>
                             {waNum && (
                               <a
                                 href={`https://wa.me/${waNum}?text=${encodeURIComponent(waText)}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition"
+                                className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 transition"
                                 title="Message parent on WhatsApp"
                               >
-                                <MessageCircle className="w-4 h-4" />
+                                <MessageCircle className="w-3.5 h-3.5" />
                               </a>
                             )}
                             <button
                               type="button"
                               onClick={() => handleDelete(fb)}
-                              className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 cursor-pointer transition"
+                              className="p-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 cursor-pointer transition"
                               title="Delete entry"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </td>
