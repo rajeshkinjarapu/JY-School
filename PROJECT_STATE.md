@@ -1964,3 +1964,8 @@
 
 ## 2026-12-07 — Online Exam Control Card Buttons & Icons Fix
 - `flutter_mobile/lib/screens/competitive_exams_list_screen.dart` లో `Online CBT Control` ను `Online Exam Control` గా మార్చి, బటన్లను **2×2 Grid** లోకి మార్చి `Live Monitor`, `Ranks`, `Item Analysis`, `Preview Exam` ఐకాన్లు సరిగ్గా కనిపించేలా అప్‌డేట్ చేశాము.
+
+
+## 2026-12-07 — Website Admin Rename & Loading Fix
+- `frontend/src/components/Layout/Sidebar.tsx` లో `Website CMS` ను **`Website Admin`** గా మార్చాము.
+- `frontend/src/pages/settings/WebsiteManagerPage.tsx` లో infinite spinner రాకుండా `timeout: 12000` సేఫ్టీ జతచేశాము.

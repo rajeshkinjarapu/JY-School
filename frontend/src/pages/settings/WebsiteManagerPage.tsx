@@ -221,8 +221,8 @@ export const WebsiteManagerPage: React.FC = () => {
     try {
       setLoading(true);
       const [dataRes, examsRes] = await Promise.all([
-        api.get('/api/website/data'),
-        api.get('/api/website/admin/exams').catch(() => null),
+        api.get('/api/website/data', { timeout: 12000 }),
+        api.get('/api/website/admin/exams', { timeout: 12000 }).catch(() => null),
       ]);
       const payload = unwrap(dataRes);
       if (payload) {

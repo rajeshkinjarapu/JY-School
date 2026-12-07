@@ -193,7 +193,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         { to: '/id-cards', label: 'ID Cards', icon: IdCard },
         { to: '/staff-management', label: 'Staff Roles', icon: Shield },
         { to: '/settings/app-permissions', label: 'App Controls', icon: Shield },
-        { to: '/settings/website', label: 'Website CMS', icon: Target },
+        { to: '/settings/website', label: 'Website Admin', icon: Target },
         { to: '/settings', label: 'Settings', icon: Settings },
       );
     }
