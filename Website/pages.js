@@ -305,7 +305,7 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                     <label class="block text-[11.5px] sm:text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1.5">
                                         <i class="fa-solid fa-user text-indigo-500 mr-1.5"></i>Student Full Name *
                                     </label>
-                                    <input id="er-studentName" required type="text" placeholder="Enter student full name" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
+                                    <input id="er-studentName" required type="text" oninput="this.value = this.value.toUpperCase()" placeholder="Enter student full name" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold uppercase text-slate-900 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
                                 </div>
                                 <div id="er-wrap-gender">
                                     <label class="block text-[11.5px] sm:text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1.5">
@@ -326,13 +326,13 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                     <label class="block text-[11.5px] sm:text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1.5">
                                         <i class="fa-solid fa-user-tie text-indigo-500 mr-1.5"></i>Father / Guardian Name *
                                     </label>
-                                    <input id="er-fatherName" required type="text" placeholder="Enter father full name" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
+                                    <input id="er-fatherName" required type="text" oninput="this.value = this.value.toUpperCase()" placeholder="Enter father full name" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold uppercase text-slate-900 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
                                 </div>
                                 <div id="er-wrap-motherName">
                                     <label class="block text-[11.5px] sm:text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1.5">
                                         <i class="fa-solid fa-person-dress text-rose-500 mr-1.5"></i>Mother Name
                                     </label>
-                                    <input id="er-motherName" type="text" placeholder="Enter mother full name" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
+                                    <input id="er-motherName" type="text" oninput="this.value = this.value.toUpperCase()" placeholder="Enter mother full name" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold uppercase text-slate-900 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
                                 </div>
                                 <div>
                                     <label class="block text-[11.5px] sm:text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1.5">
@@ -366,13 +366,13 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                     <label class="block text-[11.5px] sm:text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1.5">
                                         <i class="fa-solid fa-school text-sky-600 mr-1.5"></i>Current School Name *
                                     </label>
-                                    <input id="er-schoolName" required type="text" value="" placeholder="Enter current school name" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
+                                    <input id="er-schoolName" required type="text" value="" oninput="this.value = this.value.toUpperCase()" placeholder="Enter current school name" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold uppercase text-slate-900 outline-none focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
                                 </div>
                                 <div id="er-wrap-village">
                                     <label class="block text-[11.5px] sm:text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1.5">
                                         <i class="fa-solid fa-location-dot text-rose-500 mr-1.5"></i>Village / Town *
                                     </label>
-                                    <input id="er-village" required type="text" placeholder="Enter Village / Town name" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
+                                    <input id="er-village" required type="text" oninput="this.value = this.value.toUpperCase()" placeholder="Enter Village / Town name" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold uppercase text-slate-900 outline-none focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
                                 </div>
                                 <div id="er-wrap-referenceTeacher" class="sm:col-span-2">
                                     <label class="block text-[11.5px] sm:text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1.5">
@@ -399,8 +399,8 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                     </div>
                                     <span id="er-inline-fee" class="px-4 py-1.5 rounded-xl bg-white border border-emerald-200 text-xl font-black text-emerald-700 shadow-2xs">&#8377;50</span>
                                 </div>
-                                <a id="er-inline-upi-deeplink" href="#" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-black flex items-center justify-center gap-2 shadow-sm">
-                                    <i class="fa-solid fa-mobile-screen-button"></i>Pay Fee via PhonePe / GPay / UPI App
+                                <a id="er-inline-upi-deeplink" href="#" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-black flex items-center justify-center gap-2 shadow-md">
+                                    <i class="fa-solid fa-hand-pointer"></i><span>Click Here to Pay via PhonePe / GPay / UPI</span>
                                 </a>
                             </div>
 
@@ -410,7 +410,7 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                     <label class="block text-[11.5px] font-black text-emerald-900 uppercase mb-1.5">
                                         <i class="fa-solid fa-hashtag text-emerald-600 mr-1"></i>UTR / Payment Reference No
                                     </label>
-                                    <input id="er-utrNumber" type="text" placeholder="12-digit UPI / UTR No" class="w-full px-4 py-3 bg-white border border-emerald-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition">
+                                    <input id="er-utrNumber" type="text" oninput="this.value = this.value.toUpperCase()" placeholder="12-digit UPI / UTR No" class="w-full px-4 py-3 bg-white border border-emerald-200 rounded-xl text-sm font-bold uppercase text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition">
                                 </div>
 
                                 <div id="er-screenshot-wrap" class="p-3.5 rounded-2xl bg-[#F8FAFF] border border-dashed border-emerald-300">
@@ -446,7 +446,7 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                 </button>
                             </div>
                             <a id="er-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 transition">
-                                <i class="fa-solid fa-mobile-screen"></i>Open UPI App to Pay
+                                <i class="fa-solid fa-hand-pointer"></i>Click Here to Pay via UPI App
                             </a>
                         </div>
 

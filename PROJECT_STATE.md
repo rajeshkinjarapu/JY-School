@@ -1978,3 +1978,8 @@
 ## 2026-12-07 — App Controls Live 15s Sync & Teacher Quiz Hub Cleanup
 - `AppPermissionsService` లో 15-second auto-sync + `WidgetsBindingObserver` resume sync + `ValueNotifier` లైవ్ రీ-రెండర్ కనెక్ట్ చేశాము (`main_layout.dart`, `dashboard_screen.dart`, `modules_screen.dart`).
 - `teacher_quiz_hub_screen.dart` నుండి `Srinivasa Ramanujan Talent Test` కార్డును తొలగించి, raw subject Map print బగ్ ను సరిచేశాము.
+
+
+## 2026-12-07 — Talent Test Uppercase, Click Here UPI & Strict Deduplication
+- `Website/pages.js` & `Website/cms.js`: అన్ని టెక్స్ట్ ఫీల్డ్‌లు auto-UPPERCASE గా మార్చాము, UPI బటన్‌ను `Click Here to Pay via PhonePe / GPay / UPI` గా అప్‌డేట్ చేశాము.
+- `backend/src/controllers/talentTest.controller.ts`: ఒక మొబైల్ నంబర్ కు 1 రిజిస్ట్రేషన్ మరియు డూప్లికేట్ పేర్లు బ్లాక్ చేశాము.

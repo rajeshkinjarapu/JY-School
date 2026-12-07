@@ -710,22 +710,39 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
       return;
     }
 
-    // Deduplicate strictly inside this eventId
-    const existingRows: any[] = await prisma.$queryRawUnsafe(
+    // Deduplicate strictly inside this eventId:
+    // 1. Only ONE registration allowed per Mobile Number
+    const existingByPhone: any[] = await prisma.$queryRawUnsafe(
       `SELECT * FROM "TalentTestRegistration"
-       WHERE "eventId" = $1 AND "phone" = $2 AND LOWER("studentName") = LOWER($3) AND "classStudying" = $4
+       WHERE "eventId" = $1 AND "phone" = $2
        LIMIT 1;`,
       config.id,
-      cleanPhone,
-      cleanName,
-      cleanClass
+      cleanPhone
     );
 
-    if (existingRows && existingRows.length > 0) {
+    if (existingByPhone && existingByPhone.length > 0) {
       res.status(409).json({
         success: false,
-        message: `Already registered for this event! Your ${config.passTitle || 'Hall Ticket'} No is ${existingRows[0].registrationNo}.`,
-        data: { registration: hydrateRegistration(existingRows[0]), config, event: config, school },
+        message: `This mobile number (${cleanPhone}) is already registered for this event! ${config.passTitle || 'Hall Ticket'} No: ${existingByPhone[0].registrationNo}.`,
+        data: { registration: hydrateRegistration(existingByPhone[0]), config, event: config, school },
+      });
+      return;
+    }
+
+    // 2. Prevent Duplicate Student Names inside the same event
+    const existingByName: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "TalentTestRegistration"
+       WHERE "eventId" = $1 AND LOWER(TRIM("studentName")) = LOWER(TRIM($2))
+       LIMIT 1;`,
+      config.id,
+      cleanName
+    );
+
+    if (existingByName && existingByName.length > 0) {
+      res.status(409).json({
+        success: false,
+        message: `A student named "${cleanName.toUpperCase()}" is already registered for this event! ${config.passTitle || 'Hall Ticket'} No: ${existingByName[0].registrationNo}.`,
+        data: { registration: hydrateRegistration(existingByName[0]), config, event: config, school },
       });
       return;
     }
@@ -1416,6 +1433,37 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
       res.status(400).json({
         success: false,
         message: 'Village / Town is required.',
+      });
+      return;
+    }
+
+    // Enforce 1 registration per Mobile Number and no Duplicate Names inside event
+    const existingByPhone: any[] = await prisma.$queryRawUnsafe(
+      `SELECT "registrationNo" FROM "TalentTestRegistration"
+       WHERE "eventId" = $1 AND "phone" = $2
+       LIMIT 1;`,
+      config.id,
+      cleanPhone.replace(/\s+/g, '')
+    );
+    if (existingByPhone && existingByPhone.length > 0) {
+      res.status(409).json({
+        success: false,
+        message: `Mobile number (${cleanPhone}) is already registered! Hall Ticket No: ${existingByPhone[0].registrationNo}.`,
+      });
+      return;
+    }
+
+    const existingByName: any[] = await prisma.$queryRawUnsafe(
+      `SELECT "registrationNo" FROM "TalentTestRegistration"
+       WHERE "eventId" = $1 AND LOWER(TRIM("studentName")) = LOWER(TRIM($2))
+       LIMIT 1;`,
+      config.id,
+      cleanName
+    );
+    if (existingByName && existingByName.length > 0) {
+      res.status(409).json({
+        success: false,
+        message: `A student named "${cleanName.toUpperCase()}" is already registered! Hall Ticket No: ${existingByName[0].registrationNo}.`,
       });
       return;
     }
