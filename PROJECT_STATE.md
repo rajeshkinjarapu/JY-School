@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Progress Card Max Marks Mismatch Fix (`sub.max` vs `sub.maxMarks`) (December 07, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796643815103_45c90c74.jpg`):** `BOARD OBJECTIVE EXAMINATION - 2` Progress Card (`BUDDALA JOSHIKA_JEE_ProgressCard.pdf`) లో పరీక్ష అసలు మార్కులు కాకుండా ప్రతీ సబ్జెక్టుకు Max Marks `100` (మొత్తం `500`) అని వస్తోంది, దానిని తనిఖీ చేసి సరిచేయాలని కోరారు.
+- **గుర్తించిన రూట్ కారణం & చేసిన మార్పు ([ProgressCardTemplate.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/ProgressCardTemplate.tsx#L34)):**
+  - బ్యాకెండ్ ([exams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/exams.controller.ts#L696)) నుండి ప్రతి సబ్జెక్టుకు అసలు గరిష్ట మార్కులు **`max`** అనే ప్రాపర్టీలో వస్తున్నాయి. కానీ `ProgressCardTemplate.tsx` లో `m.maxMarks || 100` అని ఉండటం వల్ల `maxMarks` లేక ప్రతీ సబ్జెక్టుకూ `100` ఫాల్‌బ్యాక్ తీసుకుని `500` చూపిస్తోంది.
+  - `Number(m.maxMarks ?? m.max) || 100` మరియు `Number(sub.maxMarks ?? sub.max) || 100` గా సరిచేశాము — దీనివల్ల పరీక్ష అసలు Max Marks (ఉదా: 60 / 50 / 25) మరియు సరైన Percentage ప్రింట్ అవుతాయి.
+
 ## చివరి సంభాషణ - Hall Ticket Instructions Update (Point 1: Parents Not Allowed & Deduplication), Ramanujan Header, Manual Teacher, Uppercase/Unique Reg & App Controls Live Sync (December 07, 2026)
 - **యూజర్ అభ్యర్థనలు:**
   1. Hall Ticket ముఖ్య సూచనలలో (`IMPORTANT INSTRUCTIONS FOR CANDIDATES`) 1వ పాయింట్‌గా `"Parents / Guardians are strictly not allowed inside the examination hall."` ఉండాలి మరియు రిపీట్ అయ్యే డూప్లికేట్ లైన్లు (`Hall Ticket + ID Card`, `30 minutes before exam` రెండుసార్లు రావడం) తొలగించాలి.

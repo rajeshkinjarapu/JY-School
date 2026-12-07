@@ -31,7 +31,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
     ])
   };
 
-  const TOTAL_MAX_MARKS = safeData.marks.reduce((sum: number, m: any) => sum + (Number(m.maxMarks) || 100), 0);
+  const TOTAL_MAX_MARKS = safeData.marks.reduce((sum: number, m: any) => sum + (Number(m.maxMarks ?? m.max) || 100), 0);
   const totalPct = TOTAL_MAX_MARKS > 0 ? ((safeData.total / TOTAL_MAX_MARKS) * 100).toFixed(1) : '0.0';
   const barWidth = Math.min(Number(totalPct), 100);
   const PASS_THRESHOLD = 35;
@@ -213,7 +213,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {safeData.marks.map((sub: any, i: number) => {
-                    const max = Number(sub.maxMarks) || 100;
+                    const max = Number(sub.maxMarks ?? sub.max) || 100;
                     const isAB = sub.remarks === 'AB' || sub.obtained === 'AB';
                     const obt = isAB ? 'AB' : (Number(sub.obtained) || 0);
                     const obtNum = Number(sub.obtained) || 0;
