@@ -79,31 +79,6 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
   settings = {},
   streamCategory
 }) => {
-  const sampleMarks = data.marks && data.marks.length > 0 ? data.marks : (data.studentId || data.rollNo ? [] : [
-    { subject: "Mathematics", maxMarks: 100, obtained: 98 },
-    { subject: "Physics", maxMarks: 100, obtained: 95 },
-    { subject: "Chemistry", maxMarks: 100, obtained: 92 },
-  ]);
-  const computedTotal = data.total ?? sampleMarks.reduce((acc: number, m: any) => acc + (Number(m.obtained) || 0), 0);
-  const safeData = {
-    studentName: data.studentName || "VENKATA SAI KUMAR",
-    rollNo: data.rollNo || "SVJY-2026-045",
-    className: data.className || "Class X",
-    section: data.section || "Olympiad Batch",
-    mobile: data.mobile || "9076882376",
-    rank: data.rank || "1",
-    photo: data.photo || "",
-    total: computedTotal,
-    academicYear: data.academicYear || "2026-2027",
-    location: data.location || "Narasannapeta",
-    marks: sampleMarks
-  };
-
-  const TOTAL_MAX_MARKS = safeData.marks.reduce((sum: number, m: any) => sum + (Number(m.maxMarks ?? m.max) || 100), 0);
-  const totalPct = TOTAL_MAX_MARKS > 0 ? ((safeData.total / TOTAL_MAX_MARKS) * 100).toFixed(1) : '0.0';
-  const barWidth = Math.min(Number(totalPct), 100);
-  const PASS_THRESHOLD = 35;
-
   const examTitle = settings?.examNameOverride || exam?.name || 'EXAMINATION RESULT CARD';
   const baseStream: StreamCategory = (() => {
     const raw = String(streamCategory || exam?.category || '').toUpperCase();
@@ -117,6 +92,74 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
     if (/\bSA[-\s]?\d|\bSUMMATIVE/.test(upper)) return 'SA';
     return 'FA';
   })();
+
+  const buildSampleMarks = () => {
+    if (data.marks && data.marks.length > 0) return data.marks;
+    if (data.studentId || data.rollNo) return [];
+
+    // Try reading real subjects configured on the exam for accurate preview
+    try {
+      const parsed = typeof exam?.subjects === 'string' ? JSON.parse(exam.subjects) : exam?.subjects;
+      const list = Array.isArray(parsed)
+        ? parsed
+        : parsed?.classConfigs?.[0]?.subjects || parsed?.globalSubjects || [];
+      if (Array.isArray(list) && list.length > 0) {
+        return list.slice(0, 8).map((s: any, idx: number) => {
+          const maxM = Number(s.maxMarks ?? s.max) || Number(exam?.maxMarks) || (baseStream === 'FA' ? 25 : 100);
+          const ratio = Math.max(0.76, 0.96 - idx * 0.03);
+          return {
+            subject: s.name || s.subject || `Subject ${idx + 1}`,
+            maxMarks: maxM,
+            obtained: Math.round(maxM * ratio),
+          };
+        });
+      }
+    } catch {}
+
+    if (baseStream === 'JEE') {
+      return [
+        { subject: "Mathematics", maxMarks: 100, obtained: 98 },
+        { subject: "Physics", maxMarks: 100, obtained: 95 },
+        { subject: "Chemistry", maxMarks: 100, obtained: 92 },
+      ];
+    }
+    if (baseStream === 'NAVODAYA') {
+      return [
+        { subject: "Mental Ability", maxMarks: 50, obtained: 47 },
+        { subject: "Arithmetic", maxMarks: 25, obtained: 23 },
+        { subject: "Language", maxMarks: 25, obtained: 24 },
+      ];
+    }
+    const defaultMax = baseStream === 'FA' ? 25 : 100;
+    const defaultObt = baseStream === 'FA' ? [24, 23, 22, 24, 23, 22] : [94, 91, 89, 97, 93, 90];
+    return ["Telugu", "Hindi", "English", "Mathematics", "Science", "Social Studies"].map((sub, i) => ({
+      subject: sub,
+      maxMarks: defaultMax,
+      obtained: defaultObt[i],
+    }));
+  };
+
+  const sampleMarks = buildSampleMarks();
+  const computedTotal = data.total ?? sampleMarks.reduce((acc: number, m: any) => acc + (Number(m.obtained) || 0), 0);
+  const safeData = {
+    studentName: data.studentName || "VENKATA SAI KUMAR",
+    rollNo: data.rollNo || "SVJY-2026-045",
+    className: data.className || "Class X",
+    section: data.section || (baseStream === 'JEE' ? "Olympiad Batch" : "Section A"),
+    mobile: data.mobile || "9076882376",
+    rank: data.rank || "1",
+    photo: data.photo || "",
+    total: computedTotal,
+    academicYear: data.academicYear || "2026-2027",
+    location: data.location || "Narasannapeta",
+    marks: sampleMarks
+  };
+
+  const isDense = safeData.marks.length >= 5;
+  const TOTAL_MAX_MARKS = safeData.marks.reduce((sum: number, m: any) => sum + (Number(m.maxMarks ?? m.max) || 100), 0);
+  const totalPct = TOTAL_MAX_MARKS > 0 ? ((safeData.total / TOTAL_MAX_MARKS) * 100).toFixed(1) : '0.0';
+  const barWidth = Math.min(Number(totalPct), 100);
+  const PASS_THRESHOLD = 35;
 
   const cfg: ProgressCardConfig = {
     ...DEFAULT_PROGRESS_CARD_CONFIG,
@@ -177,13 +220,13 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
 
       {/* Stream-Locked Double Border Frame */}
       <div className="w-full h-full flex-1 border-[3px] p-[2.5px] relative flex flex-col z-10 bg-transparent box-border" style={{ borderColor: theme.outerBorder }}>
-        <div className="w-full h-full flex-1 border flex flex-col justify-between bg-white/95 relative p-5 box-border" style={{ borderColor: theme.innerBorder }}>
+        <div className={`w-full h-full flex-1 border flex flex-col justify-between bg-white/95 relative box-border ${isDense ? 'p-4' : 'p-5'}`} style={{ borderColor: theme.innerBorder }}>
 
           {/* 1. Header Area */}
           <div>
-            <div className="flex items-center gap-4 pb-3 border-b-2 border-slate-900/80">
+            <div className={`flex items-center gap-4 ${isDense ? 'pb-2' : 'pb-3'} border-b-2 border-slate-900/80`}>
               {cfg.showLogo && (
-                <div className="w-20 h-20 shrink-0 bg-white border border-slate-200 p-1.5 shadow-xs rounded-xl flex items-center justify-center overflow-hidden">
+                <div className={`${isDense ? 'w-16 h-16' : 'w-20 h-20'} shrink-0 bg-white border border-slate-200 p-1.5 shadow-xs rounded-xl flex items-center justify-center overflow-hidden`}>
                   {resolveUrl(logoUrl) ? (
                     <img src={resolveUrl(logoUrl)} alt="Logo" className="max-w-full max-h-full object-contain" crossOrigin="anonymous" />
                   ) : (
@@ -281,7 +324,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
 
               {/* Student Photo */}
               {cfg.showPhoto && (
-                <div className={`shrink-0 ${isNavodaya ? 'w-32 h-36' : 'w-28 h-36'} p-1 bg-white border-2 rounded-lg shadow-sm flex items-center justify-center overflow-hidden`} style={{ borderColor: theme.innerBorder }}>
+                <div className={`shrink-0 ${isDense ? 'w-24 h-28' : isNavodaya ? 'w-32 h-36' : 'w-28 h-36'} p-1 bg-white border-2 rounded-lg shadow-sm flex items-center justify-center overflow-hidden`} style={{ borderColor: theme.innerBorder }}>
                   {resolveUrl(safeData.photo) ? (
                     <img src={resolveUrl(safeData.photo)} alt="Candidate Photo" className="w-full h-full object-cover rounded" />
                   ) : (
@@ -296,8 +339,8 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
           </div>
 
           {/* 3. Performance Summary Table */}
-          <div className="my-2">
-            <div className="flex items-center justify-between mb-2">
+          <div className={isDense ? 'my-1' : 'my-2'}>
+            <div className={`flex items-center justify-between ${isDense ? 'mb-1' : 'mb-2'}`}>
               <h4 className="text-xs font-black uppercase tracking-wider text-[#0b1a33] flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-indigo-600" /> Performance Summary
               </h4>
@@ -332,19 +375,19 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
 
                     return (
                       <tr key={i} className={i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}>
-                        <td className="py-2.5 px-4 font-bold text-slate-800 uppercase flex items-center gap-2">
+                        <td className={`${isDense ? 'py-1.5' : 'py-2.5'} px-4 font-bold text-slate-800 uppercase flex items-center gap-2`}>
                           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: theme.headerBg }} />
                           {sub.subject}
                         </td>
-                        <td className={`py-2.5 px-3 text-center font-black text-sm ${isAB ? 'text-red-600' : 'text-slate-900'}`}>
+                        <td className={`${isDense ? 'py-1.5' : 'py-2.5'} px-3 text-center font-black text-sm ${isAB ? 'text-red-600' : 'text-slate-900'}`}>
                           {obt}
                         </td>
-                        <td className="py-2.5 px-3 text-center font-semibold text-slate-600">{max}</td>
-                        <td className="py-2.5 px-3 text-center font-extrabold text-indigo-700">
+                        <td className={`${isDense ? 'py-1.5' : 'py-2.5'} px-3 text-center font-semibold text-slate-600`}>{max}</td>
+                        <td className={`${isDense ? 'py-1.5' : 'py-2.5'} px-3 text-center font-extrabold text-indigo-700`}>
                           {isCceFormat ? (isAB ? 'AB' : (showPctWithGrade ? `${subPct}% (${cceInfo.grade})` : cceInfo.grade)) : `${subPct}%`}
                         </td>
                         {cfg.showStatusCol && (
-                          <td className="py-2.5 px-3 text-center font-bold">
+                          <td className={`${isDense ? 'py-1.5' : 'py-2.5'} px-3 text-center font-bold`}>
                             {isAB ? (
                               <span className="text-[10px] text-red-600 font-black">ABSENT</span>
                             ) : resolvedStream === 'FA' ? (
