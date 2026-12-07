@@ -48,6 +48,9 @@ import 'create_gate_pass_screen.dart';
 import 'leave_screen.dart';
 import 'fee_reminder_search_screen.dart';
 import 'student_exams_dashboard_screen.dart';
+import 'salary_screen.dart';
+import 'competitive_exams_list_screen.dart';
+import 'teacher_talent_test_screen.dart';
 import '../services/notification_service.dart';
 import '../widgets/birthday_poster_dialog.dart';
 class DashboardScreen extends StatefulWidget {
@@ -473,10 +476,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     _buildAnnouncements(),
                                   ] else if (userRole == 'TEACHER') ...[
                                     _buildTeacherAnnouncementBanner(),
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: 10),
                                     _buildMenuGrid(userRole),
-                                    const SizedBox(height: 20),
-                                    _buildTeacherMetricsRow(),
                                     const SizedBox(height: 20),
                                     _buildTimetableToday(),
                                     const SizedBox(height: 24),
@@ -879,24 +880,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildProfileCard(String name, String role, String metaLabel, String metaValue) {
     final double s = _uiScale(context);
-    final double avatarSize = (70 * s).clamp(56.0, 76.0);
+    final double avatarSize = (66 * s).clamp(54.0, 74.0);
     return Container(
-      margin: EdgeInsets.fromLTRB(12 * s, 8 * s, 12 * s, 6 * s),
-      padding: EdgeInsets.symmetric(horizontal: 14 * s, vertical: 12 * s),
+      margin: EdgeInsets.fromLTRB(12 * s, 10 * s, 12 * s, 8 * s),
+      padding: EdgeInsets.symmetric(horizontal: 16 * s, vertical: 14 * s),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF4C4296), Color(0xFF2E2A66)],
+          colors: [Color(0xFFFFFFFF), Color(0xFFF0F5FF), Color(0xFFECFDF5)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFC7D2FE), width: 1.4),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2E2A66).withOpacity(0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+            color: const Color(0xFF4F46E5).withOpacity(0.10),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
-        ]
+        ],
       ),
       child: Row(
         children: [
@@ -904,29 +906,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF8B5CF6),
-                        shape: BoxShape.circle,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEEF2FF),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFC7D2FE)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF10B981),
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      _getGreeting(),
-                      style: GoogleFonts.poppins(
-                        color: const Color(0xFFC4B5FD),
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.2,
+                      const SizedBox(width: 6),
+                      Text(
+                        _getGreeting(),
+                        style: GoogleFonts.poppins(
+                          color: const Color(0xFF4338CA),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                SizedBox(height: 5 * s),
+                SizedBox(height: 8 * s),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -934,22 +945,44 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     name,
                     maxLines: 1,
                     style: GoogleFonts.outfit(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF0F172A),
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-                SizedBox(height: 3 * s),
-                Text(
-                  '${role.replaceAll('_', ' ')} • JY School',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
+                SizedBox(height: 5 * s),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFA7F3D0)),
+                      ),
+                      child: Text(
+                        '${role.replaceAll('_', ' ')} • JY School',
+                        style: GoogleFonts.poppins(
+                          color: const Color(0xFF047857),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (metaValue.isNotEmpty && metaValue != 'N/A' && metaValue != 'Staff')
+                      Text(
+                        metaValue,
+                        style: GoogleFonts.poppins(
+                          color: const Color(0xFF475569),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -963,23 +996,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
               width: avatarSize,
               height: avatarSize,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.25), width: 2),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFF818CF8), width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF4F46E5).withOpacity(0.14),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: (() {
                   final avatar = _user?['avatar'] ?? _user?['photo'] ?? _user?['photoUrl'];
-                  if (avatar != null && avatar.toString().isNotEmpty && avatar.toString() != 'null' && avatar.toString() != 'undefined') {
+                  if (avatar != null &&
+                      avatar.toString().isNotEmpty &&
+                      avatar.toString() != 'null' &&
+                      avatar.toString() != 'undefined') {
                     return CustomNetworkImage(
                       ApiService.getImageUrl(avatar.toString()),
                       fit: BoxFit.cover,
                       headers: const {'ngrok-skip-browser-warning': '69420'},
-                      errorBuilder: (c, e, s) => Icon(Icons.person, color: Colors.white.withOpacity(0.7), size: 42),
+                      errorBuilder: (c, e, s) => Container(
+                        color: const Color(0xFFEEF2FF),
+                        child: const Icon(Icons.person_rounded, color: Color(0xFF4F46E5), size: 38),
+                      ),
                     );
                   }
-                  return Icon(Icons.person, color: Colors.white.withOpacity(0.7), size: 42);
+                  return Container(
+                    color: const Color(0xFFEEF2FF),
+                    child: const Icon(Icons.school_rounded, color: Color(0xFF4F46E5), size: 36),
+                  );
                 })(),
               ),
             ),
@@ -1185,54 +1234,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     String res = otherNumbers.replaceAllMapped(RegExp(r".{1,2}(?=(.{2})+(?!.))"), (Match m) => "${m[0]},") + lastThree;
     return res;
-  }
-
-  // Teacher Dashboard metrics row — shown below the grid
-  Widget _buildTeacherMetricsRow() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1E1B4B), Color(0xFF312E81)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF312E81).withOpacity(0.5), blurRadius: 16, offset: const Offset(0, 8)),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildTeacherStatChip(Icons.groups_rounded,      '$_teacherTotalStudents', 'My Students',    const Color(0xFF34D399)),
-          _buildTeacherStatDivider(),
-          _buildTeacherStatChip(Icons.check_circle_rounded, '$_teacherTodayPresent',  'Present Today', const Color(0xFF60A5FA)),
-          _buildTeacherStatDivider(),
-          _buildTeacherStatChip(Icons.cancel_rounded,       '$_teacherTodayAbsent',   'Absent Today',  const Color(0xFFF87171)),
-          _buildTeacherStatDivider(),
-          _buildTeacherStatChip(Icons.bar_chart_rounded,    '${_teacherAttendancePercent.toStringAsFixed(0)}%', 'Avg Attend.',   const Color(0xFFFBBF24)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTeacherStatChip(IconData icon, String value, String label, Color color) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(height: 6),
-        Text(value, style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 2),
-        Text(label, style: GoogleFonts.poppins(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.w500), textAlign: TextAlign.center),
-      ],
-    );
-  }
-
-  Widget _buildTeacherStatDivider() {
-    return Container(height: 40, width: 1, color: Colors.white.withOpacity(0.12));
   }
 
   // ===== TEACHER ANNOUNCEMENT BANNER =====
@@ -2031,21 +2032,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       );
     } else if (role == 'TEACHER') {
-      // Professional Teacher Grid — fits 12 tiles (4 rows × 3 cols) on single screen
-      final double screenH = MediaQuery.of(context).size.height;
-      final double screenW = MediaQuery.of(context).size.width;
-      // Fixed heights consumed:
-      //   AppBar: 56, ProfileCard: ~120, Announcement banner: ~85,
-      //   Gap above banner: 8, Gap below banner: 14, Grid top padding: 0,
-      //   Bottom nav: 56, SafeArea: ~20, Extra buffer: 20
-      const double consumed = 56 + 120 + 85 + 8 + 14 + 56 + 20 + 30;
-      final double availH = screenH - consumed;
-
-      // 3 cols, spacing=5, 4 rows, spacing=5
-      final double tileW = (screenW - 24 - 4 * 2) / 3; // 24 = horizontal padding
-      final double tileH = (availH - 4 * 3) / 4;
-      final double ar = tileW / (tileH < 70 ? 70 : tileH);
-
       return GridView.count(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -2056,16 +2042,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           _buildImageCard(imagePath: 'app icons/mark attendance.png', title: 'Mark Attendance', borderColor: const Color(0xFF10B981), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherAttendanceScreen()))),
           _buildImageCard(imagePath: 'app icons/my studens.png', title: 'My Students', borderColor: const Color(0xFF8B5CF6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentsScreen()))),
-
           _buildImageCard(imagePath: 'app icons/timetable.png', title: 'Timetable', borderColor: const Color(0xFF6366F1), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TimetableScreen()))),
           _buildImageCard(imagePath: 'app icons/marks entry.png', title: 'Marks Entry', borderColor: const Color(0xFFF97316), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarksUploadScreen()))),
           _buildImageCard(imagePath: 'app icons/results.png', title: 'Results', borderColor: const Color(0xFF10B981), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ResultsScreen()))),
           _buildImageCard(imagePath: 'app icons/progress card.png', title: 'Progress Cards', borderColor: const Color(0xFFD946EF), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressCardScreen()))),
           _buildImageCard(imagePath: 'app icons/fee remainder.png', title: 'Fee Reminder', borderColor: const Color(0xFF14B8A6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeeReminderSearchScreen()))),
-
           _buildImageCard(imagePath: 'app icons/home work.png', title: 'Home Work', borderColor: const Color(0xFFEAB308), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherHomeworkScreen()))),
           _buildImageCard(imagePath: 'app icons/leave apply.png', title: 'Leave Apply', borderColor: const Color(0xFF3B82F6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaveDashboardScreen()))),
-
+          _buildIconWidgetCard(icon: Icons.emoji_events_rounded, title: 'Talent Test', borderColor: const Color(0xFF4F46E5), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherTalentTestScreen(initialTab: 0)))),
+          _buildImageCard(imagePath: 'app icons/online exam.png', title: 'Online Exam', borderColor: const Color(0xFF2563EB), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CompetitiveExamsListScreen(isStaff: true)))),
+          _buildImageCard(imagePath: 'app icons/my salary.png', title: 'My Salary', borderColor: const Color(0xFF059669), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalaryScreen()))),
         ],
       );
     } else {
@@ -2913,6 +2899,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (lower.contains('subject')) return Icons.menu_book_rounded;
     if (lower.contains('install')) return Icons.install_mobile_rounded;
     if (lower.contains('setting')) return Icons.settings_rounded;
+    if (lower.contains('online exam')) return Icons.quiz_rounded;
+    if (lower.contains('talent')) return Icons.emoji_events_rounded;
+    if (lower.contains('salary')) return Icons.account_balance_wallet_rounded;
     return Icons.apps_rounded;
   }
 

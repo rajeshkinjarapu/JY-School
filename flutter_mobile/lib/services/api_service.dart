@@ -1749,4 +1749,29 @@ class ApiService {
   static Future<Map<String, dynamic>> deleteStudentFeedback(String id) async {
     return _performDelete('/api/student-feedback/$id', 'Failed to delete student feedback');
   }
+
+  // ==========================================
+  // TALENT TEST & EVENT REGISTRATION ENDPOINTS
+  // ==========================================
+  static Future<Map<String, dynamic>> getTalentTestEvents() async {
+    return _performGet('/api/talent-test/events', 'Failed to load events');
+  }
+
+  static Future<Map<String, dynamic>> getTalentTestRegistrations({String eventId = '1'}) async {
+    return _performGet(
+      '/api/talent-test/events/$eventId/registrations',
+      'Failed to load event registrations',
+    );
+  }
+
+  static Future<Map<String, dynamic>> registerTalentTestStudent(
+    String eventId,
+    Map<String, dynamic> payload,
+  ) async {
+    return _performPost(
+      '/api/talent-test/events/$eventId/registrations',
+      payload,
+      'Failed to register candidate',
+    );
+  }
 }

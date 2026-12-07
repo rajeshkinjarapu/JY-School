@@ -11,6 +11,8 @@ import 'student_finance_dashboard_screen.dart';
 import 'transport_screen.dart';
 import 'modules_screen.dart';
 import 'accountant_dashboard_screen.dart';
+import 'teacher_finance_hub_screen.dart';
+import 'teacher_quiz_hub_screen.dart';
 
 class MainLayout extends StatefulWidget {
   final int initialIndex;
@@ -56,12 +58,21 @@ class _MainLayoutState extends State<MainLayout> {
     final isTeacher = _userRole == 'TEACHER';
     final isStudent = _userRole == 'STUDENT';
     final isAccountant = _userRole == 'ACCOUNTANT';
+    if (isTeacher) {
+      return const [
+        DashboardScreen(),
+        TeacherFinanceHubScreen(),
+        ExaminationDashboardScreen(),
+        TeacherQuizHubScreen(),
+        ModulesScreen(),
+      ];
+    }
     return [
       isAccountant ? const AccountantDashboardScreen() : const DashboardScreen(),
-      if (!isAccountant) isStudent ? StudentExamsDashboardScreen(user: _userData) : const ExaminationDashboardScreen(),
-      if (!isTeacher) 
-        isStudent ? StudentFinanceDashboardScreen(user: _userData) : const FinanceScreen(),
-      if (!isTeacher && !isAccountant) const TransportScreen(),
+      if (!isAccountant)
+        isStudent ? StudentExamsDashboardScreen(user: _userData) : const ExaminationDashboardScreen(),
+      isStudent ? StudentFinanceDashboardScreen(user: _userData) : const FinanceScreen(),
+      if (!isAccountant) const TransportScreen(),
       const ModulesScreen(),
     ];
   }
@@ -93,20 +104,31 @@ class _MainLayoutState extends State<MainLayout> {
           ],
         ),
         child: SafeArea(
+          bottom: true,
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 6 * s),
+            padding: EdgeInsets.symmetric(horizontal: 6 * s, vertical: 6 * s),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF6366F1), const Color(0xFF4F46E5), s),
-              if (_userRole != 'ACCOUNTANT') _buildNavItem(1, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981), const Color(0xFF059669), s),
-              if (!isTeacher) _buildNavItem(_userRole == 'ACCOUNTANT' ? 1 : 2, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B), const Color(0xFFD97706), s),
-              if (!isTeacher && _userRole != 'ACCOUNTANT') _buildNavItem(3, Icons.directions_bus_rounded, 'Transport', const Color(0xFFEC4899), const Color(0xFFDB2777), s),
-              _buildNavItem(isTeacher ? 2 : (_userRole == 'ACCOUNTANT' ? 2 : 4), Icons.grid_view_rounded, 'More', const Color(0xFF64748B), const Color(0xFF475569), s),
-            ],
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: isTeacher
+                  ? [
+                      Expanded(child: _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF4F46E5), const Color(0xFF6366F1), s)),
+                      Expanded(child: _buildNavItem(1, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B), const Color(0xFFD97706), s)),
+                      Expanded(child: _buildNavItem(2, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981), const Color(0xFF059669), s)),
+                      Expanded(child: _buildNavItem(3, Icons.quiz_rounded, 'Quiz', const Color(0xFF0EA5E9), const Color(0xFF2563EB), s)),
+                      Expanded(child: _buildNavItem(4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B), const Color(0xFF475569), s)),
+                    ]
+                  : [
+                      Expanded(child: _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF6366F1), const Color(0xFF4F46E5), s)),
+                      if (_userRole != 'ACCOUNTANT')
+                        Expanded(child: _buildNavItem(1, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981), const Color(0xFF059669), s)),
+                      Expanded(child: _buildNavItem(_userRole == 'ACCOUNTANT' ? 1 : 2, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B), const Color(0xFFD97706), s)),
+                      if (_userRole != 'ACCOUNTANT')
+                        Expanded(child: _buildNavItem(3, Icons.directions_bus_rounded, 'Transport', const Color(0xFFEC4899), const Color(0xFFDB2777), s)),
+                      Expanded(child: _buildNavItem(_userRole == 'ACCOUNTANT' ? 2 : 4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B), const Color(0xFF475569), s)),
+                    ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -129,7 +151,7 @@ class _MainLayoutState extends State<MainLayout> {
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 300),
-              padding: EdgeInsets.symmetric(horizontal: 13 * s, vertical: 5 * s),
+              padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 5 * s),
               decoration: BoxDecoration(
                 gradient: isSelected
                     ? LinearGradient(
@@ -142,8 +164,8 @@ class _MainLayoutState extends State<MainLayout> {
               ),
               child: Icon(
                 icon,
-                color: isSelected ? Colors.white : const Color(0xFF94A3B8),
-                size: (22 * s).clamp(18.0, 24.0),
+                color: isSelected ? Colors.white : const Color(0xFF64748B),
+                size: (21 * s).clamp(18.0, 23.0),
               ),
             ),
             const SizedBox(height: 3),
@@ -152,9 +174,9 @@ class _MainLayoutState extends State<MainLayout> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.outfit(
-                color: isSelected ? color1 : const Color(0xFF94A3B8),
+                color: isSelected ? color1 : const Color(0xFF64748B),
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 12,
+                fontSize: 11,
               ),
             ),
           ],

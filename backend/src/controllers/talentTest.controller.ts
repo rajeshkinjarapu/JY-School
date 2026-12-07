@@ -652,7 +652,11 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
     const cleanFather = String(fatherName || '').trim();
     const cleanPhone = String(phone || '').replace(/\s+/g, '').trim();
     const cleanVillage = String(village || '').trim();
-    const cleanRefTeacher = String(referenceTeacher || '').trim();
+    const isTeacherUser = String(req.user?.role || '').toUpperCase() === 'TEACHER';
+    const cleanRefTeacher =
+      String(referenceTeacher || '').trim() ||
+      (isTeacherUser ? String(req.user?.name || '').trim() : '');
+    const sourceLabel = isTeacherUser ? 'TEACHER_APP' : 'ADMIN_DESK';
     const cleanSchool =
       String(schoolName || '').trim() ||
       (config.formConfig?.showSchoolName === false
@@ -1387,7 +1391,11 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
     const cleanFather = String(fatherName || '').trim();
     const cleanPhone = String(phone || '').trim();
     const cleanVillage = String(village || '').trim();
-    const cleanRefTeacher = String(referenceTeacher || '').trim();
+    const isTeacherUser = String(req.user?.role || '').toUpperCase() === 'TEACHER';
+    const cleanRefTeacher =
+      String(referenceTeacher || '').trim() ||
+      (isTeacherUser ? String(req.user?.name || '').trim() : '');
+    const sourceLabel = isTeacherUser ? 'TEACHER_APP' : 'ADMIN_DESK';
     const cleanSchool =
       String(schoolName || '').trim() ||
       config.formConfig?.defaultSchoolName ||
@@ -1440,7 +1448,7 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
         $10, $11, $12, $13, $14, $15, $16,
         $17, $18, $19, $20,
         $21, $22, $23, 'APPROVED',
-        $24, $25, 'ADMIN_DESK', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        $24, $25, $26, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       );`,
       newId,
       config.id,
@@ -1466,7 +1474,8 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
       paymentScreenshotUrl ? String(paymentScreenshotUrl).trim() : null,
       resolvedFee <= 0 ? 'VERIFIED' : String(paymentStatus || 'VERIFIED').toUpperCase(),
       seatOrRoom ? String(seatOrRoom).trim() : null,
-      remarks ? String(remarks).trim() : null
+      remarks ? String(remarks).trim() : null,
+      sourceLabel
     );
 
     const createdRows: any[] = await prisma.$queryRawUnsafe(

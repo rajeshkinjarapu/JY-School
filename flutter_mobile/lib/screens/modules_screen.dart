@@ -43,6 +43,7 @@ import 'transactions_screen.dart';
 import 'admin_app_installs_screen.dart';
 import 'competitive_exams_list_screen.dart';
 import 'student_feedback_screen.dart';
+import 'teacher_talent_test_screen.dart';
 
 class ModulesScreen extends StatefulWidget {
   const ModulesScreen({super.key});
@@ -105,7 +106,8 @@ class _ModulesScreenState extends State<ModulesScreen> {
       {'title': 'Question Papers', 'icon': Icons.description_rounded, 'assetIcon': 'app icons/question papers.png', 'color': const Color(0xFFF59E0B), 'page': const QuestionPapersScreen()},
       {'title': 'Answer Keys', 'icon': Icons.vpn_key_rounded, 'assetIcon': 'app icons/answer key.png', 'color': const Color(0xFF10B981), 'page': const AnswerKeysScreen()},
       {'title': 'Marks Entry', 'icon': Icons.edit_note_rounded, 'assetIcon': 'app icons/marks entry.png', 'color': const Color(0xFFF97316), 'page': const MarksUploadScreen()},
-      {'title': 'Online CBT', 'icon': Icons.monitor_heart_rounded, 'color': const Color(0xFF5B3DF5), 'page': const CompetitiveExamsListScreen(isStaff: true)},
+      {'title': 'Online Exam', 'icon': Icons.quiz_rounded, 'assetIcon': 'app icons/online exam.png', 'color': const Color(0xFF4F46E5), 'page': const CompetitiveExamsListScreen(isStaff: true)},
+      {'title': 'Talent Test', 'icon': Icons.emoji_events_rounded, 'color': const Color(0xFFD97706), 'page': const TeacherTalentTestScreen(initialTab: 0)},
       {'title': 'Attendance', 'icon': Icons.how_to_reg_rounded, 'assetIcon': 'app icons/mark attendance.png', 'color': const Color(0xFFD97706), 'page': const AttendanceScreen()},
       {'title': 'Home Work', 'icon': Icons.edit_document, 'assetIcon': 'app icons/home work.png', 'color': const Color(0xFFD79F17), 'page': const HomeworkScreen()},
       {'title': 'Subjects', 'icon': Icons.menu_book_rounded, 'assetIcon': 'app icons/subjects.png', 'color': const Color(0xFF7CB342), 'page': const SubjectsScreen()},
@@ -127,7 +129,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
       {'title': 'ID Card', 'icon': Icons.badge_rounded, 'color': const Color(0xFF3B82F6), 'page': null},
       {'title': 'Message Teacher', 'icon': Icons.chat_rounded, 'assetIcon': 'app icons/messaging.png', 'color': const Color(0xFF14B8A6), 'page': const MessagesScreen()},
       {'title': 'Exam Schedule', 'icon': Icons.event_note_rounded, 'assetIcon': 'app icons/results.png', 'color': const Color(0xFF0284C7), 'page': StudentExamsDashboardScreen(user: _userMap)},
-      {'title': 'Online CBT', 'icon': Icons.computer_rounded, 'color': const Color(0xFF5B3DF5), 'page': const CompetitiveExamsListScreen(isStaff: false)},
+      {'title': 'Online Exam', 'icon': Icons.quiz_rounded, 'assetIcon': 'app icons/online exam.png', 'color': const Color(0xFF4F46E5), 'page': const CompetitiveExamsListScreen(isStaff: false)},
       {'title': 'Timetable', 'icon': Icons.schedule_rounded, 'assetIcon': 'app icons/timetable.png', 'color': const Color(0xFFEA580C), 'page': const TimetableScreen()},
       {'title': 'Attendance', 'icon': Icons.how_to_reg_rounded, 'assetIcon': 'app icons/mark attendance.png', 'color': const Color(0xFF10B981), 'page': const AttendanceScreen()},
       {'title': 'Home Work', 'icon': Icons.edit_document, 'assetIcon': 'app icons/home work.png', 'color': const Color(0xFFEAB308), 'page': const HomeworkScreen()},
@@ -151,29 +153,30 @@ class _ModulesScreenState extends State<ModulesScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FE),
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         title: Text(
           'All Modules',
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFF00114F), Color(0xFF000A30)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+          style: GoogleFonts.outfit(
+            color: const Color(0xFF0F172A),
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
           ),
         ),
+        iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
         elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: const Color(0xFFE2E8F0)),
+        ),
       ),
       body: GridView.builder(
-        padding: EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 16.0 + MediaQuery.of(context).padding.bottom + 20),
+        padding: EdgeInsets.fromLTRB(12.0, 14.0, 12.0, 16.0 + MediaQuery.of(context).padding.bottom + 16),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          crossAxisSpacing: 14.0,
-          mainAxisSpacing: 14.0,
-          childAspectRatio: 1.0,
+          crossAxisCount: 4,
+          crossAxisSpacing: 10.0,
+          mainAxisSpacing: 10.0,
+          childAspectRatio: 0.88,
         ),
         itemCount: modules.length,
         itemBuilder: (context, index) {
@@ -201,71 +204,65 @@ class _ModulesScreenState extends State<ModulesScreen> {
         }
       },
       child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.18),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
+              color: color.withOpacity(0.10),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: assetIcon != null
-              ? CustomNetworkImage(
-                  ApiService.getAppIconUrl(assetIcon),
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  errorBuilder: (c, e, s) => Container(
-                    color: color.withOpacity(0.08),
-                    padding: const EdgeInsets.all(6),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(icon, color: color, size: 32),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            title,
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.poppins(
-                              color: const Color(0xFF1E293B),
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (assetIcon != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: CustomNetworkImage(
+                    ApiService.getAppIconUrl(assetIcon),
+                    fit: BoxFit.cover,
+                    errorBuilder: (c, e, s) => Container(
+                      decoration: BoxDecoration(
+                        color: color.withOpacity(0.10),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(icon, color: color, size: 22),
                     ),
                   ),
-                )
-              : Container(
-                  color: color.withOpacity(0.08),
-                  padding: const EdgeInsets.all(8),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(icon, color: color, size: 32),
-                      const SizedBox(height: 6),
-                      Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.poppins(
-                          color: const Color(0xFF1E293B),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
                 ),
+              )
+            else
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+            const SizedBox(height: 6),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                color: const Color(0xFF1E293B),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                height: 1.15,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
     );
