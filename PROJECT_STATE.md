@@ -1936,3 +1936,13 @@
 ## 2026-12-07 — App Controls `/api` Prefix & Flutter Grid Filtering
 - `frontend/src/pages/settings/AppPermissionsPage.tsx` మరియు `flutter_mobile/lib/services/app_permissions_service.dart` లో missing `/api` prefix సరిచేశాము.
 - `flutter_mobile/lib/screens/dashboard_screen.dart` మరియు `modules_screen.dart` లోని Teacher & Student Dashboard/More icons ను `AppPermissionsService` కు కనెక్ట్ చేశాము.
+
+
+## 2026-12-07 — Talent Test Form Field Order & Default School Name Fix
+- `Website/pages.js`, `Website/cms.js`, `backend/src/controllers/talentTest.controller.ts`, మరియు `flutter_mobile/lib/screens/teacher_talent_test_screen.dart` లలో:
+  - ఫీల్డ్ ఆర్డర్: `Student Full Name` -> `Gender` -> `Date of Birth` -> `Father / Guardian Name` -> `Mother Name` -> `Parent Mobile / WhatsApp` -> `Class & Medium` గా మార్చాము.
+  - `Current School Name` డిఫాల్ట్ విలువ (`Sri Venkateswara JY School`) తొలగించి empty గా ఉంచాము.
+
+
+## 2026-12-07 — GitHub Actions Maven Central 429 Fix
+- `flutter_mobile/android/settings.gradle.kts` మరియు `flutter_mobile/android/build.gradle.kts` లో Google Maven Central Mirror (`https://maven-central.storage-download.googleapis.com/maven2/`) ను జతచేసి `repo.maven.apache.org` `429 Too Many Requests` ఎర్రర్‌ను నివారించాము.

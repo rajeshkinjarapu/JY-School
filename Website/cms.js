@@ -1702,8 +1702,8 @@ const bindPageForms = () => {
             }
             const ssStEl = document.getElementById('er-screenshot-status');
             if (ssStEl) ssStEl.textContent = '';
-            if (evCfg.formConfig?.defaultSchoolName && document.getElementById('er-schoolName')) {
-                document.getElementById('er-schoolName').value = evCfg.formConfig.defaultSchoolName;
+            if (document.getElementById('er-schoolName')) {
+                document.getElementById('er-schoolName').value = '';
             }
         } catch {
             out.innerHTML = '<div class="p-4 rounded-2xl bg-rose-50 text-rose-700 text-xs font-bold">Unable to submit registration right now. Please try again.</div>';
@@ -2961,17 +2961,15 @@ const hydrateExamServiceWidgets = async (data) => {
             const showVillage = formCfg.showVillage !== false;
             const showRefTeacher = formCfg.showReferenceTeacher !== false;
             const showDob = formCfg.showDob !== false;
-            const showGender = Boolean(formCfg.showGender);
-            const showMother = Boolean(formCfg.showMotherName);
+            const showGender = true;
+            const showMother = true;
             const showPhoto = formCfg.showPhotoUpload !== false;
 
             document.getElementById('er-wrap-photo')?.classList.toggle('hidden', !showPhoto);
             document.getElementById('er-wrap-schoolName')?.classList.toggle('hidden', !showSchool);
             if (document.getElementById('er-schoolName')) {
                 document.getElementById('er-schoolName').required = showSchool;
-                if (formCfg.defaultSchoolName) {
-                    document.getElementById('er-schoolName').value = formCfg.defaultSchoolName;
-                }
+                document.getElementById('er-schoolName').value = '';
             }
             document.getElementById('er-wrap-medium')?.classList.toggle('hidden', !showMedium);
             const clsWrap = document.getElementById('er-wrap-classStudying');

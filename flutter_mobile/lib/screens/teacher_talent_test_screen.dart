@@ -37,12 +37,14 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
   // Form controllers
   final _studentNameCtrl = TextEditingController();
   final _fatherNameCtrl = TextEditingController();
+  final _motherNameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _schoolNameCtrl = TextEditingController();
   final _villageCtrl = TextEditingController();
   final _dobCtrl = TextEditingController();
   final _utrCtrl = TextEditingController();
 
+  String _selectedGender = 'MALE';
   String _selectedClass = 'Class 6';
   String _selectedMedium = 'English';
   String _selectedRefTeacher = '';
@@ -70,6 +72,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
   void dispose() {
     _studentNameCtrl.dispose();
     _fatherNameCtrl.dispose();
+    _motherNameCtrl.dispose();
     _phoneCtrl.dispose();
     _schoolNameCtrl.dispose();
     _villageCtrl.dispose();
@@ -158,9 +161,6 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
         _registrations = regs;
         _referenceTeachers = teachers;
         _selectedClass = classOpts.contains(_selectedClass) ? _selectedClass : classOpts.first;
-        if (_schoolNameCtrl.text.trim().isEmpty && defaultSchool.isNotEmpty) {
-          _schoolNameCtrl.text = defaultSchool;
-        }
         _selectedRefTeacher = defaultRef;
         if (isFree) {
           _selectedPaymentMethod = 'FREE';
@@ -209,13 +209,15 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
     setState(() => _isSubmitting = true);
     final payload = <String, dynamic>{
       'studentName': _studentNameCtrl.text.trim(),
+      'gender': _selectedGender,
+      'dob': _dobCtrl.text.trim(),
       'fatherName': _fatherNameCtrl.text.trim(),
+      'motherName': _motherNameCtrl.text.trim(),
       'phone': _phoneCtrl.text.trim(),
       'schoolName': _schoolNameCtrl.text.trim(),
       'classStudying': _selectedClass,
       'medium': _selectedMedium,
       'village': _villageCtrl.text.trim(),
-      'dob': _dobCtrl.text.trim(),
       'referenceTeacher': _selectedRefTeacher.trim(),
       'paymentMethod': isFree ? 'FREE' : _selectedPaymentMethod,
       'paymentStatus': isFree
@@ -237,7 +239,9 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
         }
         _studentNameCtrl.clear();
         _fatherNameCtrl.clear();
+        _motherNameCtrl.clear();
         _phoneCtrl.clear();
+        _schoolNameCtrl.clear();
         _villageCtrl.clear();
         _dobCtrl.clear();
         _utrCtrl.clear();
@@ -608,6 +612,35 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
                           validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter student name' : null,
                         ),
                         const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildDropdown(
+                                label: 'Gender',
+                                value: _selectedGender,
+                                items: const ['MALE', 'FEMALE'],
+                                onChanged: (v) {
+                                  if (v != null) setState(() => _selectedGender = v);
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: _pickDob,
+                                child: AbsorbPointer(
+                                  child: _buildInput(
+                                    controller: _dobCtrl,
+                                    label: 'Date of Birth',
+                                    hint: 'YYYY-MM-DD',
+                                    icon: Icons.cake_outlined,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         _buildInput(
                           controller: _fatherNameCtrl,
                           label: 'Father / Guardian Name *',
@@ -615,6 +648,14 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
                           icon: Icons.family_restroom_rounded,
                           textCapitalization: TextCapitalization.characters,
                           validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter father name' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildInput(
+                          controller: _motherNameCtrl,
+                          label: 'Mother Name',
+                          hint: 'Enter mother full name',
+                          icon: Icons.person_2_outlined,
+                          textCapitalization: TextCapitalization.characters,
                         ),
                         const SizedBox(height: 12),
                         _buildInput(
@@ -682,18 +723,6 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
                           icon: Icons.location_on_outlined,
                           textCapitalization: TextCapitalization.characters,
                           validator: (v) => (v == null || v.trim().isEmpty) ? 'Village / Town is required' : null,
-                        ),
-                        const SizedBox(height: 12),
-                        GestureDetector(
-                          onTap: _pickDob,
-                          child: AbsorbPointer(
-                            child: _buildInput(
-                              controller: _dobCtrl,
-                              label: 'Date of Birth (Optional)',
-                              hint: 'YYYY-MM-DD',
-                              icon: Icons.cake_outlined,
-                            ),
-                          ),
                         ),
                         const SizedBox(height: 12),
                         Text(

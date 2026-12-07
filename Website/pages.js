@@ -311,17 +311,38 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
+                                    <div class="sm:col-span-2">
                                         <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
                                             <i class="fa-solid fa-user text-indigo-500 mr-1"></i>Student Full Name *
                                         </label>
                                         <input id="er-studentName" required type="text" placeholder="Enter student full name" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
+                                    </div>
+                                    <div id="er-wrap-gender">
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                            <i class="fa-solid fa-venus-mars text-indigo-500 mr-1"></i>Gender
+                                        </label>
+                                        <select id="er-gender" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
+                                            <option value="MALE">Male</option>
+                                            <option value="FEMALE">Female</option>
+                                        </select>
+                                    </div>
+                                    <div id="er-wrap-dob">
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                            <i class="fa-solid fa-cake-candles text-amber-500 mr-1"></i>Date of Birth
+                                        </label>
+                                        <input id="er-dob" type="date" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
                                     </div>
                                     <div>
                                         <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
                                             <i class="fa-solid fa-user-tie text-indigo-500 mr-1"></i>Father / Guardian Name *
                                         </label>
                                         <input id="er-fatherName" required type="text" placeholder="Enter father full name" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
+                                    </div>
+                                    <div id="er-wrap-motherName">
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                            <i class="fa-solid fa-person-dress text-rose-500 mr-1"></i>Mother Name
+                                        </label>
+                                        <input id="er-motherName" type="text" placeholder="Enter mother full name" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition">
                                     </div>
                                     <div>
                                         <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
@@ -365,7 +386,7 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                         <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
                                             <i class="fa-solid fa-school text-sky-600 mr-1"></i>Current School Name *
                                         </label>
-                                        <input id="er-schoolName" type="text" value="Sri Venkateswara JY School" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
+                                        <input id="er-schoolName" required type="text" value="" placeholder="Enter current school name" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
                                     </div>
                                     <div id="er-wrap-village">
                                         <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
@@ -373,29 +394,12 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                         </label>
                                         <input id="er-village" required type="text" placeholder="Enter Village / Town name" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
                                     </div>
-                                    <div id="er-wrap-dob">
-                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
-                                            <i class="fa-solid fa-cake-candles text-amber-500 mr-1"></i>Date of Birth
-                                        </label>
-                                        <input id="er-dob" type="date" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
-                                    </div>
-                                    <div id="er-wrap-referenceTeacher">
+                                    <div id="er-wrap-referenceTeacher" class="sm:col-span-2">
                                         <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
                                             <i class="fa-solid fa-chalkboard-user text-indigo-600 mr-1"></i>Reference Teacher Name
                                         </label>
                                         <select id="er-referenceTeacher" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
                                             <option value="">-- Select Reference Teacher (Optional) --</option>
-                                        </select>
-                                    </div>
-                                    <div id="er-wrap-motherName" class="hidden">
-                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">Mother Name</label>
-                                        <input id="er-motherName" type="text" placeholder="Mother full name" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 transition">
-                                    </div>
-                                    <div id="er-wrap-gender" class="hidden">
-                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">Gender</label>
-                                        <select id="er-gender" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500">
-                                            <option value="MALE">Male</option>
-                                            <option value="FEMALE">Female</option>
                                         </select>
                                     </div>
                                 </div>

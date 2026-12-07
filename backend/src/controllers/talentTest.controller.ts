@@ -48,12 +48,12 @@ const DEFAULT_FORM_CONFIG: DynamicFormConfig = {
   showVillage: true,
   showSchoolName: true,
   showReferenceTeacher: true,
-  showGender: false,
-  showMotherName: false,
+  showGender: true,
+  showMotherName: true,
   showPhotoUpload: false,
   showHallTicketDownload: true,
   enableMarksAndRanks: true,
-  defaultSchoolName: 'Sri Venkateswara JY School',
+  defaultSchoolName: '',
   customFields: [],
 };
 
