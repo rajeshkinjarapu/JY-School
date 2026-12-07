@@ -1,5 +1,16 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Study Certificate Header Photo Default Off + Toggle, Admission No Replace Ref No & 3x Principal Signature (December 07, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796626928920_35abb7b0.jpg`, `media_1796627039800_c0d2754f.jpg`):** Study Certificate (`/office-tools/study-certificate`) లో:
+  1. హెడర్‌లో డిఫాల్ట్‌గా స్టూడెంట్ ఫోటో బాక్స్ ఉండకూడదు.
+  2. ఫోటో ఉంచుకోవాలా వద్దా అని ఎంచుకునే ఆప్షన్ (`Student Photo` టోగుల్) ఉండాలి.
+  3. `Ref No:` బాక్స్‌ను తీసివేసి, ఆ స్థానంలో `Admission No:` బాక్స్ ఉండాలి.
+  4. Headmaster / Principal సంతకం ఇమేజ్ **3x సైజ్**లో పెద్దదిగా కనిపించాలి.
+- **చేసిన మార్పులు ([StudyCertificatePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/StudyCertificatePage.tsx)):**
+  1. **Student Photo ఆప్షన్ & డిఫాల్ట్ ఆఫ్:** `showPhoto` డిఫాల్ట్ విలువను `false` కి మార్చి, లెఫ్ట్ కంట్రోల్స్‌లో `Student Photo` టోగుల్ బటన్‌ను ఉంచాము.
+  2. **Ref No తొలగింపు & Admission No:** A4 లైవ్ ప్రివ్యూ (`renderPreviewSheet`) మరియు ప్రింట్/PDF HTML (`generateCertificateHtml`) రెండింటిలోనూ `Ref No:` బాక్స్ తొలగించి, దాని స్థానంలో ఎడమవైపు `Admission No:` బాక్స్ మరియు కుడివైపు `UDISE:` బాక్స్ అమర్చాము.
+  3. **3x Principal Signature:** లైవ్ ప్రివ్యూ (`h-[168px]`, `w-72`) మరియు ప్రింట్/PDF CSS (`.sig-img-wrap { height: 48mm; }`, `.footer-sign { width: 76mm; }`) లో హెడ్‌మాస్టర్ / ప్రిన్సిపాల్ సంతకం ఎత్తును `3x` పెంచాము.
+
 ## చివరి సంభాషణ - Student Profile Page Exact Executive Light-Theme Redesign (December 07, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796626112321_5b2b6a25.jpg`):** పంపిన స్క్రీన్‌షాట్/మోకప్ డిజైన్ ప్రకారం కచ్చితంగా అదే లేఅవుట్‌లో Student Profile పేజీని డిజైన్ చేయమని కోరారు.
 - **చేసిన మార్పులు ([StudentProfilePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentProfilePage.tsx)):**

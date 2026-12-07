@@ -149,7 +149,7 @@ export const StudyCertificatePage: React.FC = () => {
   });
 
   // Visibility options
-  const [showPhoto, setShowPhoto] = useState(true);
+  const [showPhoto, setShowPhoto] = useState(false);
   const [showDob, setShowDob] = useState(true);
   const [showSignature, setShowSignature] = useState(true);
   const [showQr, setShowQr] = useState(true);
@@ -503,8 +503,7 @@ export const StudyCertificatePage: React.FC = () => {
             <div class="cert-main-title"><span>${certHeading}</span></div>
 
             <div class="cert-meta-bar">
-              <div class="meta-box">Ref No: <span class="m-val">${cert.certRefNo}</span></div>
-              <div class="meta-box">Admission / Roll: <span class="m-val">${cert.admissionNo}</span></div>
+              <div class="meta-box">Admission No: <span class="m-val">${cert.admissionNo}</span></div>
               <div class="meta-box">UDISE: <span class="m-val">${cert.udiseCode}</span></div>
             </div>
 
@@ -625,15 +624,15 @@ export const StudyCertificatePage: React.FC = () => {
     .academic-table th { background: ${activeTheme.primary}; color: #fff; padding: 2.5mm 3mm; font-weight: 900; text-transform: uppercase; text-align: center; }
     .academic-table td { padding: 2.2mm 3mm; text-align: center; border-bottom: 1px solid #cbd5e1; font-weight: 700; color: #1e293b; }
     .academic-table tr:last-child td { border-bottom: none; }
-    .cert-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 6mm; padding-top: 4mm; border-top: 1px dashed #cbd5e1; }
+    .cert-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 3mm; padding-top: 3mm; border-top: 1px dashed #cbd5e1; }
     .footer-meta { display: flex; flex-direction: column; gap: 2mm; font-size: 11pt; font-weight: 700; color: #334155; }
     .f-label { font-style: italic; margin-right: 2mm; }
     .f-val { font-weight: 900; color: ${activeTheme.primary}; border-bottom: 1px dotted #64748b; padding: 0 2mm; }
     .footer-qr { display: flex; flex-direction: column; align-items: center; font-family: Arial, sans-serif; font-size: 7pt; font-weight: 900; color: #64748b; }
     .footer-qr img { width: 15mm; height: 15mm; border: 1px solid #cbd5e1; padding: 0.5mm; background: #fff; margin-bottom: 0.5mm; }
-    .footer-sign { text-align: center; width: 58mm; }
-    .sig-img-wrap { height: 17mm; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 1mm; }
-    .sig-img-wrap img { max-height: 16mm; max-width: 46mm; object-fit: contain; }
+    .footer-sign { text-align: center; width: 76mm; }
+    .sig-img-wrap { height: 48mm; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 1mm; }
+    .sig-img-wrap img { height: 100%; max-height: 48mm; width: auto; max-width: 100%; object-fit: contain; }
     .sig-line { border-bottom: 1.5px solid ${activeTheme.primary}; margin-bottom: 1.5mm; }
     .sig-label { font-size: 9.5pt; font-weight: 900; color: ${activeTheme.primary}; letter-spacing: 0.6px; }
   </style>
@@ -813,13 +812,10 @@ export const StudyCertificatePage: React.FC = () => {
             </span>
           </div>
 
-          {/* Ref No, Admission No & UDISE Bar */}
+          {/* Admission No & UDISE Bar */}
           <div className="flex justify-between items-center gap-2 my-4 font-sans text-xs">
             <div style={{ borderColor: activeTheme.primary }} className="border px-3 py-1.5 rounded bg-white/85 font-bold text-slate-600">
-              Ref No: <strong style={{ color: activeTheme.primary }} className="font-black ml-1">{currentPreviewData.certRefNo}</strong>
-            </div>
-            <div style={{ borderColor: activeTheme.primary }} className="border px-3 py-1.5 rounded bg-white/85 font-bold text-slate-600">
-              Admission / Roll: <strong style={{ color: activeTheme.primary }} className="font-black ml-1">{currentPreviewData.admissionNo}</strong>
+              Admission No: <strong style={{ color: activeTheme.primary }} className="font-black ml-1">{currentPreviewData.admissionNo}</strong>
             </div>
             <div style={{ borderColor: activeTheme.primary }} className="border px-3 py-1.5 rounded bg-white/85 font-bold text-slate-600">
               UDISE: <strong style={{ color: activeTheme.primary }} className="font-black ml-1">{currentPreviewData.udiseCode}</strong>
@@ -991,10 +987,10 @@ export const StudyCertificatePage: React.FC = () => {
             </div>
           )}
 
-          <div className="text-center w-52">
-            <div className="h-14 flex items-end justify-center mb-1">
+          <div className="text-center w-72">
+            <div className="h-[168px] w-full flex items-end justify-center mb-1">
               {showSignature && principalSignSrc && (
-                <img src={principalSignSrc} alt="Principal Signature" crossOrigin="anonymous" className="max-h-14 max-w-44 object-contain" />
+                <img src={principalSignSrc} alt="Principal Signature" crossOrigin="anonymous" className="h-full max-h-[168px] w-auto max-w-full object-contain" />
               )}
             </div>
             <div style={{ borderBottom: `2px solid ${activeTheme.primary}` }} className="mb-1.5" />
@@ -1141,7 +1137,7 @@ export const StudyCertificatePage: React.FC = () => {
               </div>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {[
-                  ['Photo', showPhoto, setShowPhoto] as const,
+                  ['Student Photo', showPhoto, setShowPhoto] as const,
                   ['DOB', showDob, setShowDob] as const,
                   ['Principal Sign', showSignature, setShowSignature] as const,
                   ['QR Verify', showQr, setShowQr] as const,
