@@ -280,7 +280,7 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                 </span>
                                 <div>
                                     <h2 class="text-sm sm:text-base font-black text-slate-900 leading-tight">Candidate Registration Form</h2>
-                                    <p id="exam-reg-form-sub" class="text-[10.5px] font-semibold text-slate-500">Fill candidate details &amp; upload photo for your official Hall Ticket</p>
+                                    <p id="exam-reg-form-sub" class="text-[10.5px] font-semibold text-slate-500">Fill candidate details for your official Hall Ticket</p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2">
@@ -300,38 +300,14 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                 <span>Free Open Registration — No fee payment required!</span>
                             </div>
 
-                            <!-- Section 1: Candidate Photo & Personal Identity -->
+                            <!-- Section 1: Candidate Identity -->
                             <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-[#F8FAFF] via-white to-[#EEF2FF]/60 border border-indigo-100/90 space-y-3.5">
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2">
                                         <span class="w-5 h-5 rounded-lg bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center">1</span>
-                                        <span class="text-[11px] font-black uppercase tracking-wider text-indigo-900">Candidate Identity &amp; Photo</span>
+                                        <span class="text-[11px] font-black uppercase tracking-wider text-indigo-900">Candidate Identity</span>
                                     </div>
                                     <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-100">* Required</span>
-                                </div>
-
-                                <!-- Passport Photo Upload Card -->
-                                <div id="er-wrap-photo" class="p-3 rounded-2xl bg-white border border-dashed border-indigo-300 shadow-2xs">
-                                    <div class="flex items-center gap-3.5">
-                                        <div id="er-photo-preview" class="w-16 h-20 rounded-xl bg-gradient-to-br from-indigo-50 to-sky-50 border border-indigo-200 flex flex-col items-center justify-center text-indigo-400 overflow-hidden shrink-0 shadow-2xs">
-                                            <i class="fa-solid fa-user-graduate text-xl"></i>
-                                            <span class="text-[8px] font-extrabold uppercase mt-1 tracking-wide">Photo</span>
-                                        </div>
-                                        <div class="min-w-0 flex-1 space-y-1.5">
-                                            <div class="flex flex-wrap items-center justify-between gap-1.5">
-                                                <label class="text-[11px] font-black text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
-                                                    <i class="fa-solid fa-camera text-indigo-600"></i>Student Passport Photo
-                                                </label>
-                                                <span id="er-photo-status" class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">Printed on Hall Ticket</span>
-                                            </div>
-                                            <p class="text-[10.5px] font-medium text-slate-500 leading-snug">Any camera/gallery size works — auto-compressed &amp; fitted cleanly on your Hall Ticket.</p>
-                                            <label for="er-photo-file" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black cursor-pointer shadow-xs transition">
-                                                <i class="fa-solid fa-cloud-arrow-up"></i>
-                                                <span>Choose / Take Photo</span>
-                                            </label>
-                                            <input id="er-photo-file" type="file" accept="image/*" class="hidden">
-                                        </div>
-                                    </div>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -393,15 +369,23 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                     </div>
                                     <div id="er-wrap-village">
                                         <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
-                                            <i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>Village / Town
+                                            <i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>Village / Town *
                                         </label>
-                                        <input id="er-village" type="text" placeholder="Village / Narasannapeta" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
+                                        <input id="er-village" required type="text" placeholder="Enter Village / Town name" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
                                     </div>
                                     <div id="er-wrap-dob">
                                         <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
                                             <i class="fa-solid fa-cake-candles text-amber-500 mr-1"></i>Date of Birth
                                         </label>
                                         <input id="er-dob" type="date" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
+                                    </div>
+                                    <div id="er-wrap-referenceTeacher">
+                                        <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">
+                                            <i class="fa-solid fa-chalkboard-user text-indigo-600 mr-1"></i>Reference Teacher Name
+                                        </label>
+                                        <select id="er-referenceTeacher" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
+                                            <option value="">-- Select Reference Teacher (Optional) --</option>
+                                        </select>
                                     </div>
                                     <div id="er-wrap-motherName" class="hidden">
                                         <label class="block text-[10.5px] font-black text-slate-700 uppercase mb-1">Mother Name</label>

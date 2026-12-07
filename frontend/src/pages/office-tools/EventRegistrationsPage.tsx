@@ -161,7 +161,8 @@ export const EventRegistrationsPage: React.FC = () => {
           r.hallTicketNo.toLowerCase().includes(term) ||
           r.phone.toLowerCase().includes(term) ||
           r.schoolName.toLowerCase().includes(term) ||
-          (r.village || '').toLowerCase().includes(term);
+          (r.village || '').toLowerCase().includes(term) ||
+          (r.referenceTeacher || '').toLowerCase().includes(term);
         if (!hit) return false;
       }
       return true;
@@ -210,6 +211,7 @@ export const EventRegistrationsPage: React.FC = () => {
         'Medium',
         'School Name',
         'Village',
+        'Reference Teacher',
         'Fee Paid (INR)',
         'Method',
         'UTR No',
@@ -227,6 +229,7 @@ export const EventRegistrationsPage: React.FC = () => {
         r.medium || 'English',
         r.schoolName,
         r.village || '-',
+        r.referenceTeacher || '-',
         r.feeAmount ?? 0,
         r.paymentMethod || 'UPI',
         r.utrNumber || '-',
@@ -575,6 +578,11 @@ export const EventRegistrationsPage: React.FC = () => {
                             {reg.village && (
                               <div className="text-[10.5px] font-semibold text-rose-600 inline-flex items-center gap-1 mt-0.5">
                                 <MapPin className="w-3 h-3" /> {reg.village}
+                              </div>
+                            )}
+                            {reg.referenceTeacher && (
+                              <div className="text-[10.5px] font-bold text-indigo-700 mt-0.5">
+                                Ref: {reg.referenceTeacher}
                               </div>
                             )}
                           </td>

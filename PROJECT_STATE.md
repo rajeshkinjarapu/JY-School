@@ -1,5 +1,18 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Talent Test Form Updates (Village Mandatory, Teacher DB Reference Teacher & Identity Photo Removal) + Question Paper Studio Manual & Targeted Single-Question AI (December 07, 2026)
+- **యూజర్ అభ్యర్థనలు:**
+  1. **Talent Test Public Registration Form (`media_1796632028283_c9714d17.jpg`):** `Village / Town` తప్పనిసరి (mandatory) చేయాలి, Teacher Database నుండి `Reference Teacher Name` డ్రాప్‌డౌన్ జోడించాలి, మరియు `Candidate Identity & Photo` సెక్షన్ నుండి `Photo` ను తొలగించాలి.
+  2. **Question Paper Studio (`media_1796627318183_0ec089cf.jpg`):** అన్నింటికీ AI పై ఆధారపడకుండా సెక్షన్లు & ప్రశ్నలు పూర్తిగా మాన్యువల్‌గా ఎంట్రీ చేసే ఆప్షన్ ఉండాలి; అలాగే సెక్షన్ 1 లో 4వ లేదా 5వ ప్రశ్న మాత్రమే అడిగితే ఆ ఒక్క ప్రశ్నే AI జనరేట్ చేయాలి (పేపర్ మొత్తం కాదు).
+- **చేసిన పూర్తి మార్పులు:**
+  1. **Talent Test (`Website/pages.js`, `Website/cms.js`, `talentTest.controller.ts`, `talentTest.routes.ts`, `talentTestPdf.ts`, `EventStudioSettingsTab.tsx`, `RamanujanTalentTestPage.tsx`, `EventRegistrationsPage.tsx`):**
+     - `Website/pages.js` లో `Candidate Identity & Photo` నుండి ఫోటో సెక్షన్ & టెక్స్ట్ తొలగించి `Candidate Identity` గా మార్చాము (`showPhotoUpload: false` default).
+     - `Village / Town *` ను వెబ్‌సైట్, Admin Walk-In, మరియు బ్యాకెండ్ వ్యాలిడేషన్‌లో తప్పనిసరి (mandatory) చేశాము.
+     - `prisma.teacher` (Teacher Database) నుండి యాక్టివ్ టీచర్లను తీసుకొచ్చే `getActiveReferenceTeachers()` + `GET /api/talent-test/public/teachers` + `"TalentTestRegistration"."referenceTeacher"` కాలమ్ జోడించి, వెబ్‌సైట్ ఫారమ్, Admin వాక్-ఇన్, టేబుల్ బ్యాడ్జ్, హాల్ టికెట్ స్టేటస్ & Excel ఎక్స్‌పోర్ట్ లలో అమర్చాము.
+  2. **Question Paper Studio (`import.controller.ts`, `LiveLatexPreview.tsx`, `NavodayaPaperGeneratorPage.tsx`):**
+     - **100% Zero-AI Manual Studio (`Manual` ట్యాబ్ + `+ Empty (No AI)`):** సెక్షన్లను ఖాళీగా లేదా N స్లాట్లతో క్రియేట్ చేయడం, ఆర్డర్ మార్చడం (`↑`/`↓`), MCQ/A&R ఫారమ్ లేదా ఫ్రీ టెక్స్ట్ ద్వారా మాన్యువల్ ప్రశ్నలు జోడించడం అమలు చేశాము.
+     - **Targeted Single-Question AI (`mode: 'targeted-questions'`):** `AI Edit` లో `1 Question (Fast)` / `1 Section Only` / `Whole Paper` సెలెక్టర్, A4 ప్రివ్యూ పై ప్రతి సెక్షన్ క్రింద `✨ AI Generate Q#N`, ఎడిటర్ మోడల్ లో సింగిల్-క్వశ్చన్ AI బార్, మరియు `"section 1 lo 4th question..."` తరహా ప్రాంప్ట్‌లను పేపర్ మొత్తం మార్చకుండా ఆ ఒక్క ప్రశ్నకే రూట్ చేసే డిటెక్టర్ జోడించాము (`handlePrintElement` / `/api/generated-papers/${paperId}` ఏమాత్రం మార్చలేదు).
+
 ## చివరి సంభాషణ - Study Certificate Header Photo Default Off + Toggle, Admission No Replace Ref No & 3x Principal Signature (December 07, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796626928920_35abb7b0.jpg`, `media_1796627039800_c0d2754f.jpg`):** Study Certificate (`/office-tools/study-certificate`) లో:
   1. హెడర్‌లో డిఫాల్ట్‌గా స్టూడెంట్ ఫోటో బాక్స్ ఉండకూడదు.

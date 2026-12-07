@@ -12,6 +12,7 @@ export interface DynamicFormConfig {
   showDob?: boolean;
   showVillage?: boolean;
   showSchoolName?: boolean;
+  showReferenceTeacher?: boolean;
   showGender?: boolean;
   showMotherName?: boolean;
   showPhotoUpload?: boolean;
@@ -78,6 +79,7 @@ export interface TalentTestRegistrationData {
   classStudying: string;
   medium?: string;
   village?: string | null;
+  referenceTeacher?: string | null;
   dob?: string | null;
   gender?: string | null;
   photoUrl?: string | null;

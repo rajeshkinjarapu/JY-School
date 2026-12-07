@@ -157,6 +157,9 @@ export const RamanujanTalentTestPage: React.FC = () => {
   const [registrations, setRegistrations] = useState<TalentTestRegistrationData[]>([]);
   const [config, setConfig] = useState<TalentTestConfigData>({});
   const [school, setSchool] = useState<SchoolBrandingInfo>({});
+  const [referenceTeachers, setReferenceTeachers] = useState<
+    Array<{ id: string; employeeId?: string; name: string; specialization?: string }>
+  >([]);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -180,6 +183,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
     classStudying: 'Class 6',
     medium: 'English',
     village: '',
+    referenceTeacher: '',
     dob: '',
     paymentMethod: 'CASH',
     utrNumber: '',
@@ -273,6 +277,9 @@ export const RamanujanTalentTestPage: React.FC = () => {
         }));
       }
       if (payload.school) setSchool(payload.school);
+      if (Array.isArray(payload.referenceTeachers)) {
+        setReferenceTeachers(payload.referenceTeachers);
+      }
 
       const initialDraft: Record<string, string> = {};
       list.forEach((r) => {
@@ -322,7 +329,8 @@ export const RamanujanTalentTestPage: React.FC = () => {
           r.hallTicketNo.toLowerCase().includes(term) ||
           r.phone.toLowerCase().includes(term) ||
           r.schoolName.toLowerCase().includes(term) ||
-          (r.village || '').toLowerCase().includes(term);
+          (r.village || '').toLowerCase().includes(term) ||
+          (r.referenceTeacher || '').toLowerCase().includes(term);
         if (!hit) return false;
       }
       return true;
@@ -458,9 +466,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
       !walkInForm.studentName.trim() ||
       !walkInForm.fatherName.trim() ||
       !walkInForm.phone.trim() ||
-      !walkInForm.schoolName.trim()
+      !walkInForm.schoolName.trim() ||
+      !walkInForm.village.trim()
     ) {
-      toast.error('Fill all required student fields');
+      toast.error('Fill all required student fields including Village / Town');
       return;
     }
 
@@ -488,6 +497,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
           classStudying: config.classOptions?.[0] || 'Class 6',
           medium: 'English',
           village: '',
+          referenceTeacher: '',
           dob: '',
           paymentMethod: config.isFreeEvent ? 'FREE' : 'CASH',
           utrNumber: '',
@@ -633,6 +643,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
           'Medium',
           'School Name',
           'Village',
+          'Reference Teacher',
           ...customDefs.map((d) => d.label),
           'Fee (Rs)',
           'Payment Mode',
@@ -666,6 +677,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
             r.medium || 'English',
             r.schoolName,
             r.village || '-',
+            r.referenceTeacher || '-',
             ...customDefs.map((d) => r.customFields?.[d.key] ?? '-'),
             r.feeAmount ?? 0,
             r.paymentMethod || 'UPI',
@@ -1495,6 +1507,11 @@ export const RamanujanTalentTestPage: React.FC = () => {
                                     {reg.village}
                                   </div>
                                 )}
+                                {reg.referenceTeacher && (
+                                  <div className="text-[10.5px] text-indigo-700 font-bold mt-0.5">
+                                    Ref: {reg.referenceTeacher}
+                                  </div>
+                                )}
                                 {reg.customFields && Object.keys(reg.customFields).length > 0 && (
                                   <div className="flex flex-wrap gap-1 mt-1">
                                     {Object.entries(reg.customFields).map(([k, v]) => {
@@ -1975,11 +1992,13 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Village / Town</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Village / Town *</label>
                   <input
                     type="text"
+                    required
                     value={walkInForm.village}
                     onChange={(e) => setWalkInForm((p) => ({ ...p, village: e.target.value }))}
+                    placeholder="Enter Village / Town name"
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold uppercase outline-none focus:border-indigo-500"
                   />
                 </div>
@@ -1991,6 +2010,26 @@ export const RamanujanTalentTestPage: React.FC = () => {
                     onChange={(e) => setWalkInForm((p) => ({ ...p, dob: e.target.value }))}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-indigo-500"
                   />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Reference Teacher (Teacher Database)
+                  </label>
+                  <select
+                    value={walkInForm.referenceTeacher}
+                    onChange={(e) =>
+                      setWalkInForm((p) => ({ ...p, referenceTeacher: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:border-indigo-500"
+                  >
+                    <option value="">-- Select Reference Teacher (Optional) --</option>
+                    {referenceTeachers.map((t) => (
+                      <option key={t.id} value={t.name}>
+                        {t.name}
+                        {t.specialization ? ` (${t.specialization})` : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 {!config.isFreeEvent && (
                   <div className="sm:col-span-2">

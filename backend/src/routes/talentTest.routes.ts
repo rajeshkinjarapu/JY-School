@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   getPublicEventsList,
   getPublicTalentTestInfo,
+  getPublicReferenceTeachers,
   registerPublicTalentTest,
   lookupPublicHallTicket,
   getAdminEvents,
@@ -23,6 +24,7 @@ const router = Router();
 
 // Public Website Routes (Zero Auth Required — Multi-Event & Legacy Compatible)
 router.get('/public/events', getPublicEventsList);
+router.get('/public/teachers', getPublicReferenceTeachers);
 router.get('/public/event/:slug', getPublicTalentTestInfo);
 router.get('/public/info', getPublicTalentTestInfo);
 router.post('/public/register/:slug', registerPublicTalentTest);

@@ -431,6 +431,7 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
                         <div><span class="text-slate-500 block text-[10px]">Class &amp; Medium</span><strong>${esc(r.classStudying)} (${esc(r.medium || 'English')})</strong></div>
                         <div><span class="text-slate-500 block text-[10px]">Mobile Number</span><strong>${esc(r.phone)}</strong></div>
                         <div><span class="text-slate-500 block text-[10px]">Village / Town</span><strong>${esc(r.village || '-')}</strong></div>
+                        ${r.referenceTeacher ? `<div><span class="text-slate-500 block text-[10px]">Reference Teacher</span><strong>${esc(r.referenceTeacher)}</strong></div>` : ''}
                         <div><span class="text-slate-500 block text-[10px]">Present School</span><strong>${esc(r.schoolName)}</strong></div>
                         <div><span class="text-slate-500 block text-[10px]">Exam Date &amp; Time</span><strong>${esc(evCfg.examDate || '-')} &bull; ${esc(evCfg.examTime || '-')}</strong></div>
                         <div><span class="text-slate-500 block text-[10px]">Exam Venue</span><strong>${esc(evCfg.venue || 'Campus')}</strong></div>
@@ -1549,6 +1550,12 @@ const bindPageForms = () => {
         const activeSlug = getActiveEventSlug();
         const cfg = ACTIVE_EVENT_CONFIG || {};
         const isFree = Boolean(cfg.isFreeEvent) || Number(cfg.registrationFee ?? 0) <= 0;
+        const villageInputVal = String(document.getElementById('er-village')?.value || '').trim();
+        if (cfg.formConfig?.showVillage !== false && !villageInputVal) {
+            out.innerHTML = `<div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">Please enter Village / Town name.</div>`;
+            document.getElementById('er-village')?.focus();
+            return;
+        }
 
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Compressing &amp; Submitting...';
@@ -1602,6 +1609,7 @@ const bindPageForms = () => {
                     classStudying: document.getElementById('er-classStudying')?.value || '',
                     medium: document.getElementById('er-medium')?.value || 'English',
                     village: document.getElementById('er-village')?.value || '',
+                    referenceTeacher: document.getElementById('er-referenceTeacher')?.value || '',
                     dob: document.getElementById('er-dob')?.value || '',
                     photoUrl,
                     utrNumber: isFree ? '' : (document.getElementById('er-utrNumber')?.value || ''),
@@ -2897,6 +2905,7 @@ const hydrateExamServiceWidgets = async (data) => {
             const showSchool = formCfg.showSchoolName !== false;
             const showMedium = formCfg.showMedium !== false;
             const showVillage = formCfg.showVillage !== false;
+            const showRefTeacher = formCfg.showReferenceTeacher !== false;
             const showDob = formCfg.showDob !== false;
             const showGender = Boolean(formCfg.showGender);
             const showMother = Boolean(formCfg.showMotherName);
@@ -2914,6 +2923,31 @@ const hydrateExamServiceWidgets = async (data) => {
             const clsWrap = document.getElementById('er-wrap-classStudying');
             if (clsWrap) clsWrap.className = showMedium ? 'col-span-1' : 'col-span-2';
             document.getElementById('er-wrap-village')?.classList.toggle('hidden', !showVillage);
+            const villageEl = document.getElementById('er-village');
+            if (villageEl) villageEl.required = showVillage;
+            document.getElementById('er-wrap-referenceTeacher')?.classList.toggle('hidden', !showRefTeacher);
+            const refTeacherSel = document.getElementById('er-referenceTeacher');
+            if (refTeacherSel) {
+                const rawTeachers = Array.isArray(json.data?.referenceTeachers) && json.data.referenceTeachers.length > 0
+                    ? json.data.referenceTeachers
+                    : (Array.isArray(CMS_CACHE?.faculty) ? CMS_CACHE.faculty : []);
+                const seenNames = new Set();
+                const teacherOpts = rawTeachers
+                    .map((t) => ({
+                        name: String(t?.name || '').trim(),
+                        spec: String(t?.specialization || '').trim(),
+                    }))
+                    .filter((t) => {
+                        if (!t.name) return false;
+                        const k = t.name.toLowerCase();
+                        if (seenNames.has(k)) return false;
+                        seenNames.add(k);
+                        return true;
+                    })
+                    .sort((a, b) => a.name.localeCompare(b.name));
+                refTeacherSel.innerHTML = `<option value="">-- Select Reference Teacher (Optional) --</option>` +
+                    teacherOpts.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}${t.spec ? ` (${esc(t.spec)})` : ''}</option>`).join('');
+            }
             const dobWrap = document.getElementById('er-wrap-dob');
             if (dobWrap) {
                 dobWrap.classList.toggle('hidden', !showDob);

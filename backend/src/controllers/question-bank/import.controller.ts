@@ -574,6 +574,8 @@ export const generateAcademicPaperWithGemini = async (req: Request, res: Respons
       activeSection = null,
       currentQuestion = '',
       currentSections = [],
+      targetQuestionNumbers = [],
+      existingQuestionsContext = '',
       questionStartNumber = 1,
       includeSvgDiagrams = false,
       verbatimOnly = false,
@@ -761,6 +763,45 @@ Return ONLY raw JSON (no markdown fences) matching this exact object:
 {
   "content": "ALL numbered questions string for this section following all formatting rules above",
   "answerKey": "Concise answer key / brief marking points for EVERY question in this section"
+}`;
+    } else if (mode === 'targeted-questions' && activeSection) {
+      maxTokens = 4096;
+      const requestedNums: number[] =
+        Array.isArray(targetQuestionNumbers) && targetQuestionNumbers.length > 0
+          ? targetQuestionNumbers
+              .map((n: any) => Number(n))
+              .filter((n: number) => Number.isFinite(n) && n > 0)
+          : [Number(questionStartNumber) || 1];
+      const countReq = requestedNums.length;
+      fullPaperSchemaPrompt = `You are an expert Indian School Exam Paper Setter.
+STRICT SINGLE-TARGET RULE: The teacher wants you to generate ONLY ${countReq} specific question(s) — Question Number(s): ${requestedNums.join(', ')} — inside the single section below.
+NEVER generate a whole question paper, NEVER generate other sections, and NEVER generate any questions outside [${requestedNums.join(', ')}].
+
+Subject: ${subject}
+Class: ${examClass || 'School Level'}
+Paper Language / Medium: ${paperLanguage}
+Target Section Info: ${JSON.stringify(activeSection)}
+${existingQuestionsContext ? `Existing Questions Already In This Section (do NOT repeat them):\n${existingQuestionsContext}` : ''}
+
+Teacher Request (may be English, Telugu/Tenglish, or Hindi):
+${promptText || `Generate ${countReq} high-quality question(s) matching ${activeSection.sectionType || 'MIXED'} (${activeSection.marksPerQuestion || '1'} Mark(s) each).`}
+
+${formattingRules}
+
+STRICT OUTPUT RULES:
+1. Return EXACTLY ${countReq} item(s) in "questions", one for each requested questionNumber: ${requestedNums.join(', ')}.
+2. Each "block" MUST start with "<questionNumber>. " matching its exact questionNumber and follow the section format (MCQs with (A)-(D), Assertion & Reason, Fill in the Blanks, Match pipe table, or descriptive with [MARKS:${activeSection.marksPerQuestion || '1'}]).
+3. Do NOT repeat existing questions shown above.
+
+Return ONLY raw JSON (no markdown fences):
+{
+  "questions": [
+    {
+      "questionNumber": ${requestedNums[0]},
+      "block": "${requestedNums[0]}. ...",
+      "answerKey": "${requestedNums[0]}. ..."
+    }
+  ]
 }`;
     } else if (mode === 'regenerate-question') {
       maxTokens = 4096;

@@ -73,6 +73,7 @@ export interface LiveLatexPreviewProps {
   generatingSectionIds?: string[];
   onEditQuestion?: (sectionId: string, rawBlockText: string) => void;
   onAddQuestionToSection?: (sectionId: string, nextQuestionNumber: number) => void;
+  onAiAddQuestionToSection?: (sectionId: string, nextQuestionNumber: number) => void;
   onRegenerateQuestion?: (sectionId: string, rawBlockText: string) => void;
   onDeleteQuestion?: (sectionId: string, rawBlockText: string) => void;
   onEditSectionHeader?: (sectionId: string) => void;
@@ -137,6 +138,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   generatingSectionIds = [],
   onEditQuestion,
   onAddQuestionToSection,
+  onAiAddQuestionToSection,
   onRegenerateQuestion,
   onDeleteQuestion,
   onEditSectionHeader,
@@ -1775,16 +1777,28 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               }
             >
               {sectionBlocks}
-              {interactiveMode && onAddQuestionToSection && !generatingSectionIds.includes(section.id) && (
-                <div className="print:hidden mt-2 mb-1 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onAddQuestionToSection(section.id, nextQuestionNumInSection)}
-                    className="px-3 py-1 rounded-full border border-dashed border-indigo-300 bg-indigo-50/75 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-sans font-extrabold cursor-pointer transition-all"
-                    title={`Type or paste question #${nextQuestionNumInSection} directly into ${section.name}`}
-                  >
-                    + Type / Paste Question #{nextQuestionNumInSection}
-                  </button>
+              {interactiveMode && (onAddQuestionToSection || onAiAddQuestionToSection) && !generatingSectionIds.includes(section.id) && (
+                <div className="print:hidden mt-2 mb-1 flex flex-wrap items-center gap-2">
+                  {onAddQuestionToSection && (
+                    <button
+                      type="button"
+                      onClick={() => onAddQuestionToSection(section.id, nextQuestionNumInSection)}
+                      className="px-3 py-1 rounded-full border border-dashed border-indigo-300 bg-indigo-50/75 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-sans font-extrabold cursor-pointer transition-all"
+                      title={`Type or paste question #${nextQuestionNumInSection} manually into ${section.name} (Zero AI)`}
+                    >
+                      + Type / Paste Question #{nextQuestionNumInSection}
+                    </button>
+                  )}
+                  {onAiAddQuestionToSection && (
+                    <button
+                      type="button"
+                      onClick={() => onAiAddQuestionToSection(section.id, nextQuestionNumInSection)}
+                      className="px-3 py-1 rounded-full border border-dashed border-violet-300 bg-violet-50/80 hover:bg-violet-100 text-violet-700 text-[10.5px] font-sans font-extrabold cursor-pointer transition-all"
+                      title={`Ask AI to generate ONLY question #${nextQuestionNumInSection} in ${section.name} (leaves rest of paper untouched)`}
+                    >
+                      ✨ AI Generate Q#{nextQuestionNumInSection}
+                    </button>
+                  )}
                 </div>
               )}
               {generatingSectionIds.includes(section.id) && sectionBlocks.length === 0 && (

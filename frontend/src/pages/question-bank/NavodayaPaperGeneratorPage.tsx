@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   BookOpen,
   Building2,
   CheckCircle2,
@@ -12,6 +14,8 @@ import {
   Layers,
   Maximize,
   Palette,
+  Pencil,
+  Plus,
   Printer,
   RefreshCw,
   RotateCcw,
@@ -98,7 +102,7 @@ const PAPER_LANGUAGE_QUICK_PILLS = [
   { value: 'Bilingual (English + Hindi)', shortLabel: 'Eng + Hin' },
 ];
 
-type CommandBarMode = 'new' | 'section' | 'edit' | 'paste';
+type CommandBarMode = 'new' | 'manual' | 'section' | 'edit' | 'paste';
 type DensityMode = 'normal' | 'compact' | 'tight';
 
 interface PromptAttachment {
@@ -398,6 +402,25 @@ export const QuestionPaperGeneratorPage = () => {
     SECTION_TYPE_META.MCQ.defaultInstructions,
   );
 
+  // Manual Zero-AI Section & Question Studio State
+  const [manualSelectedSectionId, setManualSelectedSectionId] = useState<string>('');
+  const [manualNewSecName, setManualNewSecName] = useState<string>('');
+  const [manualShowNewSectionForm, setManualShowNewSectionForm] = useState<boolean>(false);
+  const [manualInputMode, setManualInputMode] = useState<'form' | 'raw'>('form');
+  const [manualQStem, setManualQStem] = useState<string>('');
+  const [manualQReason, setManualQReason] = useState<string>('');
+  const [manualOptA, setManualOptA] = useState<string>('');
+  const [manualOptB, setManualOptB] = useState<string>('');
+  const [manualOptC, setManualOptC] = useState<string>('');
+  const [manualOptD, setManualOptD] = useState<string>('');
+
+  // Targeted AI Edit Scope State (Single Question / Single Section / Whole Paper)
+  const [editScope, setEditScope] = useState<'question' | 'section' | 'paper'>('question');
+  const [editTargetSectionId, setEditTargetSectionId] = useState<string>('');
+  const [editTargetQInput, setEditTargetQInput] = useState<string>('1');
+  const [singleQAiPrompt, setSingleQAiPrompt] = useState<string>('');
+  const [isSingleQAiLoading, setIsSingleQAiLoading] = useState<boolean>(false);
+
   // Saved Reusable Paper Design Templates
   const [savedTemplates, setSavedTemplates] = useState<PaperDesignTemplate[]>(() => {
     try {
@@ -418,6 +441,8 @@ export const QuestionPaperGeneratorPage = () => {
     sectionId: string;
     originalBlock: string;
     draftText: string;
+    targetSlotNum?: number;
+    focusAi?: boolean;
   } | null>(null);
 
   // Inline Section Heading, Instruction & Marks Formula Editor Modal
@@ -455,6 +480,16 @@ export const QuestionPaperGeneratorPage = () => {
     }
     return Number(maxMarks || 0);
   }, [previewSource, sections, maxMarks]);
+
+  const resolvedManualSection = useMemo(
+    () => sections.find((s) => s.id === manualSelectedSectionId) || sections[0] || null,
+    [sections, manualSelectedSectionId],
+  );
+
+  const resolvedEditSection = useMemo(
+    () => sections.find((s) => s.id === editTargetSectionId) || sections[0] || null,
+    [sections, editTargetSectionId],
+  );
 
   const currentDensity: DensityMode =
     fontSize === 'xsmall' || questionSpacing === 'tight'
@@ -997,6 +1032,128 @@ export const QuestionPaperGeneratorPage = () => {
     }));
   };
 
+  const splitSectionContentBlocks = (raw: string): string[] => {
+    if (!raw || !raw.trim()) return [];
+    let normalized = raw.replace(/\r\n/g, '\n').trim();
+    normalized = normalized.replace(/(\|[^\n]*\n)\n+([^\n]*\|)/g, '$1$2');
+    normalized = normalized.replace(
+      /(\n\s*)\n+(\s*(?:\([A-Da-d]\)|\([ivxlcdm]+\)|\[OR\]|\(Note\s*:))/gi,
+      '$1$2',
+    );
+    normalized = normalized.replace(
+      /([^\n])\n+(\s*(?:\d+|[IVXLCDM]+)\.\s+(?![^\n]*\|))/gi,
+      '$1\n\n$2',
+    );
+    return normalized
+      .split(/\n{2,}/)
+      .map((b) => b.trim())
+      .filter(Boolean);
+  };
+
+  const romanStrToNumber = (r: string): number => {
+    const map: Record<string, number> = { I: 1, V: 5, X: 10, L: 50 };
+    const s = r.toUpperCase();
+    let total = 0;
+    for (let i = 0; i < s.length; i++) {
+      const cur = map[s[i]] || 0;
+      const nxt = map[s[i + 1]] || 0;
+      total += cur < nxt ? -cur : cur;
+    }
+    return total;
+  };
+
+  /**
+   * Detects when a teacher asks for ONLY specific question(s) in a section
+   * (e.g. "section 1 lo 4th question kavali" or "section A q4, q5")
+   * so we ONLY generate those question(s) instead of regenerating the entire paper.
+   */
+  const detectTargetedQuestionRequest = (
+    rawPrompt: string,
+    currentSecs: PaperSection[],
+  ): { sectionId: string; questionNumbers: number[] } | null => {
+    if (!rawPrompt.trim() || currentSecs.length === 0) return null;
+    const text = rawPrompt.trim();
+
+    if (/\b(whole paper|full paper|all sections|create\s+\d+\s+sections)\b/i.test(text)) {
+      return null;
+    }
+
+    const qNums: number[] = [];
+    const ordPairMatch = text.match(
+      /\b(\d+)(?:st|nd|rd|th)\s*(?:(?:\b(?:and|or)\b|,|&)\s*(\d+)(?:st|nd|rd|th))?\s*(?:q|qn|ques|question|questions)?\b/i,
+    );
+    const qWordMatch = text.match(
+      /\b(?:questions?|ques|qn|q\.?|q#)\s*(?:no\.?\s*)?#?(\d+)(?:\s*(?:\b(?:and|or)\b|,|&)\s*#?(\d+))?\b/i,
+    );
+
+    const ordIsClass =
+      ordPairMatch &&
+      new RegExp(`\\b${ordPairMatch[1]}(?:st|nd|rd|th)\\s*(?:class|std|grade|board)\\b`, 'i').test(
+        text,
+      );
+
+    if (ordPairMatch && !ordIsClass) {
+      const n1 = Number(ordPairMatch[1]);
+      if (n1 >= 1 && n1 <= 100) qNums.push(n1);
+      if (ordPairMatch[2]) {
+        const n2 = Number(ordPairMatch[2]);
+        const usedOr = /\bor\b/i.test(ordPairMatch[0]) && !/\bquestions\b/i.test(ordPairMatch[0]);
+        if (!usedOr && n2 >= 1 && n2 <= 100 && n2 !== n1) qNums.push(n2);
+      }
+    } else if (qWordMatch) {
+      const n1 = Number(qWordMatch[1]);
+      if (n1 >= 1 && n1 <= 100) qNums.push(n1);
+      if (qWordMatch[2]) {
+        const n2 = Number(qWordMatch[2]);
+        const usedOr = /\bor\b/i.test(qWordMatch[0]) && !/\bquestions\b/i.test(qWordMatch[0]);
+        if (!usedOr && n2 >= 1 && n2 <= 100 && n2 !== n1) qNums.push(n2);
+      }
+    }
+
+    if (qNums.length === 0) return null;
+
+    const secMatch = text.match(/\b(?:section|sec)\s*[-–:#]?\s*(\d+|[A-Z]|[IVXLCDM]+)\b/i);
+    let targetSec: PaperSection | undefined;
+    if (secMatch) {
+      const token = secMatch[1].trim();
+      if (/^\d+$/.test(token)) {
+        targetSec = currentSecs[Number(token) - 1];
+      } else if (
+        /^[IVXLCDM]+$/i.test(token) &&
+        token.length <= 4 &&
+        (token.length > 1 || token.toUpperCase() === 'I')
+      ) {
+        targetSec = currentSecs[romanStrToNumber(token) - 1];
+      }
+      if (!targetSec && /^[A-Za-z]$/.test(token)) {
+        const upper = token.toUpperCase();
+        targetSec =
+          currentSecs.find((s) => new RegExp(`[-–:\\s]${upper}\\b`, 'i').test(s.name)) ||
+          currentSecs[upper.charCodeAt(0) - 65];
+      }
+    }
+
+    if (!targetSec) {
+      const targetN = qNums[0];
+      let cursor = 0;
+      for (let i = 0; i < currentSecs.length; i++) {
+        const sec = currentSecs[i];
+        if (i === 0 || sec.numberingMode === 'restart') cursor = 0;
+        const blocks = splitSectionContentBlocks(sec.content);
+        const startN = cursor + 1;
+        const endN = cursor + blocks.length;
+        if (targetN >= startN && targetN <= endN) {
+          targetSec = sec;
+          break;
+        }
+        cursor = endN;
+      }
+      if (!targetSec) targetSec = currentSecs[0];
+    }
+
+    return targetSec ? { sectionId: targetSec.id, questionNumbers: qNums } : null;
+  };
+
   /**
    * 2-Step Parallel AI Paper Pipeline:
    * Step 1 (~1.5s): Plan fast blueprint -> immediately paint skeleton sections on A4 canvas
@@ -1011,6 +1168,14 @@ export const QuestionPaperGeneratorPage = () => {
     starterInstructions?: string;
   }) => {
     const promptVal = (opts?.promptOverride ?? aiPrompt).trim();
+
+    if (!opts?.starterSections && sections.length > 0 && promptVal) {
+      const targeted = detectTargetedQuestionRequest(promptVal, sections);
+      if (targeted) {
+        await runTargetedQuestionGeneration(targeted.sectionId, targeted.questionNumbers, promptVal);
+        return;
+      }
+    }
 
     // If screenshots/PDFs are attached or raw numbered questions are pasted, extract strictly verbatim (zero extra words!)
     const wantsInventNew =
@@ -1288,11 +1453,264 @@ export const QuestionPaperGeneratorPage = () => {
   };
 
   /**
+   * Generate ONLY specific question number(s) inside ONE section (leaves entire rest of paper untouched!)
+   */
+  const runTargetedQuestionGeneration = async (
+    sectionId: string,
+    questionNumbers: number[],
+    customPrompt: string,
+    clearPromptAfter = true,
+  ) => {
+    const targetSec = sections.find((s) => s.id === sectionId);
+    if (!targetSec) {
+      toast.error('Please select a target section first.');
+      return;
+    }
+
+    const reqNums = Array.from(
+      new Set(
+        questionNumbers
+          .map((n) => Number(n))
+          .filter((n) => Number.isFinite(n) && n >= 1 && n <= 200),
+      ),
+    );
+    if (reqNums.length === 0) {
+      toast.error('Enter valid question number(s), e.g. 4 or 4, 5.');
+      return;
+    }
+
+    const existingBlocks = splitSectionContentBlocks(targetSec.content);
+    setIsGenerating(true);
+    setGeneratingSectionIds([targetSec.id]);
+    setGenerationStatus(
+      `Generating ONLY Q#${reqNums.join(', #')} in ${targetSec.name} (rest of paper untouched)...`,
+    );
+    const toastId = toast.loading(
+      `🎯 Generating ONLY Q#${reqNums.join(', #')} in ${targetSec.name}...`,
+    );
+
+    try {
+      const attachmentPayload =
+        aiAttachments.length > 0
+          ? aiAttachments.map(({ base64, mimeType, name }) => ({ base64, mimeType, name }))
+          : undefined;
+
+      const res = await api.post(
+        '/api/questions/generate-academic-paper',
+        {
+          mode: 'targeted-questions',
+          activeSection: {
+            name: targetSec.name,
+            sectionType: targetSec.sectionType,
+            marksPerQuestion: targetSec.marksPerQuestion,
+            instructions: targetSec.instructions,
+          },
+          targetQuestionNumbers: reqNums,
+          existingQuestionsContext: existingBlocks.slice(0, 14).join('\n\n'),
+          promptText:
+            customPrompt.trim() ||
+            `Generate high-quality question(s) #${reqNums.join(', #')} matching ${targetSec.name}.`,
+          subject: examSubject,
+          examClass,
+          paperLanguage,
+          includeSvgDiagrams:
+            targetSec.sectionType === 'DIAGRAM' ||
+            /\b(diagram|svg|figure|sketch)\b/i.test(customPrompt),
+          provider: activeAiModel,
+          apiKey: getSelectedApiKey(),
+          imageBase64: attachmentPayload?.[0]?.base64 || undefined,
+          imageMimeType: attachmentPayload?.[0]?.mimeType || undefined,
+          attachments: attachmentPayload,
+        },
+        { timeout: 60000 },
+      );
+
+      const generatedList: Array<{ questionNumber: number; block: string; answerKey?: string }> =
+        Array.isArray(res.data?.questions) ? res.data.questions : [];
+      if (generatedList.length === 0) {
+        throw new Error('AI returned no targeted question.');
+      }
+
+      setPreviewSource('ai-sections');
+      setSections((prev) =>
+        renumberPaperSections(
+          prev.map((sec) => {
+            if (sec.id !== targetSec.id) return sec;
+            const blocks = splitSectionContentBlocks(sec.content);
+            for (const item of generatedList) {
+              const qNum = Number(item.questionNumber);
+              const cleanBlock = (item.block || '').trim();
+              if (!cleanBlock) continue;
+              const formattedBlock = /^\d+[\.\)]\s+/.test(cleanBlock)
+                ? cleanBlock.replace(/^(\d+)\)\s+/, '$1. ')
+                : `${qNum || blocks.length + 1}. ${cleanBlock}`;
+
+              const exactIdx = blocks.findIndex((b) => {
+                const m = b.match(/^(\d+)\.\s+/);
+                return m && Number(m[1]) === qNum;
+              });
+              if (exactIdx !== -1) {
+                blocks[exactIdx] = formattedBlock;
+              } else if (qNum >= 1 && qNum <= blocks.length) {
+                blocks[qNum - 1] = formattedBlock;
+              } else {
+                blocks.push(formattedBlock);
+              }
+            }
+            return { ...sec, content: blocks.join('\n\n') };
+          }),
+        ),
+      );
+
+      const addedKeys = generatedList
+        .map((q) => q.answerKey)
+        .filter(Boolean)
+        .join('\n');
+      if (addedKeys) {
+        setAnswerKeyText((prev) =>
+          prev ? `${prev}\n• ${targetSec.name}: ${addedKeys}` : `${targetSec.name}:\n${addedKeys}`,
+        );
+      }
+
+      if (clearPromptAfter) {
+        setAiPrompt('');
+        setAiAttachments([]);
+      }
+      toast.success(
+        `Generated ONLY Q#${reqNums.join(', #')} in ${targetSec.name} — rest of paper untouched!`,
+        { id: toastId },
+      );
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Targeted generation failed.', {
+        id: toastId,
+      });
+    } finally {
+      setIsGenerating(false);
+      setGenerationStatus('');
+      setGeneratingSectionIds([]);
+    }
+  };
+
+  /**
+   * AI Edit scoped strictly to ONE selected section (never touches any other section)
+   */
+  const runTargetedSectionEdit = async (sectionId: string, instructionPrompt: string) => {
+    const targetSec = sections.find((s) => s.id === sectionId);
+    if (!targetSec) {
+      toast.error('Please select a target section first.');
+      return;
+    }
+    if (!instructionPrompt.trim() && aiAttachments.length === 0) {
+      toast.error(`Describe what to update inside ${targetSec.name}.`);
+      return;
+    }
+
+    setIsGenerating(true);
+    setGeneratingSectionIds([targetSec.id]);
+    setGenerationStatus(`Updating ONLY ${targetSec.name}...`);
+    const toastId = toast.loading(`Updating ONLY ${targetSec.name} with AI...`);
+
+    try {
+      const attachmentPayload =
+        aiAttachments.length > 0
+          ? aiAttachments.map(({ base64, mimeType, name }) => ({ base64, mimeType, name }))
+          : undefined;
+      const res = await api.post(
+        '/api/questions/generate-academic-paper',
+        {
+          mode: 'ai-edit-paper',
+          promptText: instructionPrompt.trim() || 'Update this section cleanly.',
+          currentSections: [targetSec],
+          subject: examSubject,
+          examClass,
+          totalMarks: String(
+            Number(targetSec.attemptCount || targetSec.totalQuestions || 1) *
+              Number(targetSec.marksPerQuestion || 1),
+          ),
+          paperLanguage,
+          includeSvgDiagrams: /\b(diagram|svg|figure|sketch)\b/i.test(instructionPrompt),
+          provider: activeAiModel,
+          apiKey: getSelectedApiKey(),
+          imageBase64: attachmentPayload?.[0]?.base64 || undefined,
+          imageMimeType: attachmentPayload?.[0]?.mimeType || undefined,
+          attachments: attachmentPayload,
+        },
+        { timeout: 120000 },
+      );
+
+      const updatedArr = Array.isArray(res.data?.sections) ? res.data.sections : [];
+      if (updatedArr.length === 0) {
+        throw new Error('AI returned no updated section.');
+      }
+      const updatedOne = updatedArr[0];
+      setPreviewSource('ai-sections');
+      setSections((prev) =>
+        renumberPaperSections(
+          prev.map((sec) =>
+            sec.id === targetSec.id
+              ? {
+                  ...sec,
+                  name: updatedOne.name || sec.name,
+                  instructions: updatedOne.instructions || sec.instructions,
+                  content: updatedOne.content ?? sec.content,
+                }
+              : sec,
+          ),
+        ),
+      );
+      if (res.data?.answerKey) {
+        setAnswerKeyText((prev) =>
+          prev ? `${prev}\n\n${targetSec.name}:\n${res.data.answerKey}` : res.data.answerKey,
+        );
+      }
+      setAiPrompt('');
+      setAiAttachments([]);
+      toast.success(`Updated ONLY ${targetSec.name} (other sections untouched)!`, { id: toastId });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Section AI edit failed.', {
+        id: toastId,
+      });
+    } finally {
+      setIsGenerating(false);
+      setGenerationStatus('');
+      setGeneratingSectionIds([]);
+    }
+  };
+
+  /**
    * Conversational AI Edit across the existing paper
    */
   const runConversationalEdit = async () => {
     if (!aiPrompt.trim() && aiAttachments.length === 0) {
       toast.error('Type what you want to change or attach a reference photo.');
+      return;
+    }
+
+    if (editScope === 'question' && resolvedEditSection) {
+      const parsedNums = editTargetQInput
+        .split(/[\s,;&]+/)
+        .map((s) => Number(s.replace(/[^0-9]/g, '')))
+        .filter((n) => Number.isFinite(n) && n >= 1);
+      const qList =
+        parsedNums.length > 0
+          ? parsedNums
+          : [splitSectionContentBlocks(resolvedEditSection.content).length + 1];
+      await runTargetedQuestionGeneration(resolvedEditSection.id, qList, aiPrompt);
+      return;
+    }
+
+    if (editScope === 'section' && resolvedEditSection) {
+      await runTargetedSectionEdit(resolvedEditSection.id, aiPrompt);
+      return;
+    }
+
+    const autoTargeted = detectTargetedQuestionRequest(aiPrompt, sections);
+    if (autoTargeted) {
+      await runTargetedQuestionGeneration(
+        autoTargeted.sectionId,
+        autoTargeted.questionNumbers,
+        aiPrompt,
+      );
       return;
     }
 
@@ -1402,35 +1820,38 @@ export const QuestionPaperGeneratorPage = () => {
 
   const renumberPaperSections = (secs: PaperSection[]): PaperSection[] => {
     let runningNum = 0;
-    return secs
-      .map((sec, sIdx) => {
-        if (sIdx === 0 || sec.numberingMode === 'restart') {
-          runningNum = 0;
+    return secs.map((sec, sIdx) => {
+      if (sIdx === 0 || sec.numberingMode === 'restart') {
+        runningNum = 0;
+      }
+      const blocks = splitSectionContentBlocks(sec.content || '');
+      const renumberedBlocks = blocks.map((blk) => {
+        if (/^\d+\.\s+/.test(blk)) {
+          runningNum += 1;
+          return blk.replace(/^\d+\.\s+/, `${runningNum}. `);
         }
-        const blocks = (sec.content || '')
-          .split(/\n{2,}/)
-          .map((b) => b.trim())
-          .filter(Boolean);
-        const renumberedBlocks = blocks.map((blk) => {
-          if (/^\d+\.\s+/.test(blk)) {
-            runningNum += 1;
-            return blk.replace(/^\d+\.\s+/, `${runningNum}. `);
-          }
-          return blk;
-        });
+        return blk;
+      });
+      if (renumberedBlocks.length === 0) {
         return {
           ...sec,
-          totalQuestions: String(renumberedBlocks.length || sec.totalQuestions || '0'),
-          attemptCount: String(
-            Math.min(
-              Number(sec.attemptCount || renumberedBlocks.length || 0),
-              renumberedBlocks.length,
-            ) || renumberedBlocks.length,
-          ),
-          content: renumberedBlocks.join('\n\n'),
+          totalQuestions: sec.totalQuestions || '0',
+          attemptCount: '0',
+          content: '',
         };
-      })
-      .filter((sec) => sec.content.trim().length > 0);
+      }
+      return {
+        ...sec,
+        totalQuestions: String(renumberedBlocks.length),
+        attemptCount: String(
+          Math.min(
+            Number(sec.attemptCount || renumberedBlocks.length || 0),
+            renumberedBlocks.length,
+          ) || renumberedBlocks.length,
+        ),
+        content: renumberedBlocks.join('\n\n'),
+      };
+    });
   };
 
   const handleDeleteSingleQuestion = (sectionId: string, originalBlock: string) => {
@@ -1509,7 +1930,224 @@ export const QuestionPaperGeneratorPage = () => {
     if (sectionBuilderTargetId === secId) {
       setSectionBuilderTargetId('__new__');
     }
+    if (manualSelectedSectionId === secId) {
+      setManualSelectedSectionId('');
+    }
     toast.success('Section removed & paper renumbered!');
+  };
+
+  // Zero-AI Manual Section Creation (either blank ready-to-type or with N editable starter slots)
+  const handleCreateManualSection = (withStarterSlots = false) => {
+    const reqCount = Math.max(1, Number(sectionBuilderCount || 5));
+    const reqMarks = Math.max(0.5, Number(sectionBuilderMarks || 1));
+    const meta = SECTION_TYPE_META[sectionBuilderType];
+    const nextLetter = String.fromCharCode(65 + sections.length);
+    const chosenName = manualNewSecName.trim() || `SECTION - ${nextLetter}`;
+    const newId = `sec-man-${Date.now()}`;
+
+    let initialContent = '';
+    if (withStarterSlots) {
+      const slotLines: string[] = [];
+      for (let i = 1; i <= reqCount; i++) {
+        if (sectionBuilderType === 'MCQ') {
+          slotLines.push(
+            `${i}. [Type Question ${i} here]\n(A) Option A\n(B) Option B\n(C) Option C\n(D) Option D`,
+          );
+        } else if (sectionBuilderType === 'ASSERTION_REASON') {
+          slotLines.push(
+            `${i}. Assertion (A): [Write Assertion]\nReason (R): [Write Reason]\n(A) Both A and R are true and R is the correct explanation of A.\n(B) Both A and R are true but R is not the correct explanation of A.\n(C) A is true but R is false.\n(D) A is false but R is true.`,
+          );
+        } else if (sectionBuilderType === 'FILL_BLANKS') {
+          slotLines.push(`${i}. [Write fill in the blank sentence with _____ here]`);
+        } else if (sectionBuilderType === 'MATCH') {
+          slotLines.push(
+            `${i}. Match the following:\nList - A | List - B\n1. Item 1 | (a) Choice A\n2. Item 2 | (b) Choice B\n3. Item 3 | (c) Choice C\n4. Item 4 | (d) Choice D`,
+          );
+        } else {
+          slotLines.push(`${i}. [Type Question ${i} here] [MARKS:${reqMarks}]`);
+        }
+      }
+      initialContent = slotLines.join('\n\n');
+    }
+
+    const newSec: PaperSection = {
+      id: newId,
+      name: chosenName,
+      sectionType: sectionBuilderType,
+      instructions: (sectionBuilderInstr || meta.defaultInstructions).replace(/^\s*Note\s*:\s*/i, ''),
+      totalQuestions: withStarterSlots ? String(reqCount) : '0',
+      attemptCount: withStarterSlots ? String(reqCount) : '0',
+      marksPerQuestion: String(reqMarks),
+      layout: '1-col',
+      numberingMode: sections.length === 0 ? 'restart' : 'continue',
+      marksMode: 'uniform',
+      content: initialContent,
+    };
+
+    setPreviewSource('ai-sections');
+    setSections((prev) => renumberPaperSections([...prev, newSec]));
+    setManualSelectedSectionId(newId);
+    setEditTargetSectionId(newId);
+    setManualNewSecName('');
+    setManualShowNewSectionForm(false);
+    setCommandMode('manual');
+    toast.success(
+      withStarterSlots
+        ? `Created ${chosenName} with ${reqCount} editable question slots (Zero AI)!`
+        : `Created blank ${chosenName} (Zero AI) — add questions manually or ask AI per slot!`,
+    );
+  };
+
+  const handleMoveSection = (secId: string, dir: -1 | 1) => {
+    setSections((prev) => {
+      const idx = prev.findIndex((s) => s.id === secId);
+      const nextIdx = idx + dir;
+      if (idx === -1 || nextIdx < 0 || nextIdx >= prev.length) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(idx, 1);
+      copy.splice(nextIdx, 0, moved);
+      return renumberPaperSections(copy);
+    });
+  };
+
+  // Zero-AI Manual Question Addition inside Manual Studio
+  const handleAddManualQuestionToSection = () => {
+    const targetSec = resolvedManualSection;
+    if (!targetSec) {
+      toast.error('Create or select a section first.');
+      return;
+    }
+
+    let formattedBlock = '';
+    const existingCount = splitSectionContentBlocks(targetSec.content).length;
+    const nextNum = existingCount + 1;
+    const secType = targetSec.sectionType || 'MIXED';
+
+    if (manualInputMode === 'form' && secType === 'MCQ') {
+      if (!manualQStem.trim()) {
+        toast.error('Please enter the question text.');
+        return;
+      }
+      const opts = [
+        manualOptA.trim() ? `(A) ${manualOptA.trim()}` : '',
+        manualOptB.trim() ? `(B) ${manualOptB.trim()}` : '',
+        manualOptC.trim() ? `(C) ${manualOptC.trim()}` : '',
+        manualOptD.trim() ? `(D) ${manualOptD.trim()}` : '',
+      ].filter(Boolean);
+      const cleanStem = manualQStem.trim().replace(/^\d+[\.\)]\s+/, '');
+      formattedBlock = [`${nextNum}. ${cleanStem}`, ...opts].join('\n');
+    } else if (manualInputMode === 'form' && secType === 'ASSERTION_REASON') {
+      if (!manualQStem.trim() || !manualQReason.trim()) {
+        toast.error('Please enter both Assertion (A) and Reason (R).');
+        return;
+      }
+      const aText =
+        manualOptA.trim() || 'Both A and R are true and R is the correct explanation of A.';
+      const bText =
+        manualOptB.trim() || 'Both A and R are true but R is not the correct explanation of A.';
+      const cText = manualOptC.trim() || 'A is true but R is false.';
+      const dText = manualOptD.trim() || 'A is false but R is true.';
+      formattedBlock = `${nextNum}. Assertion (A): ${manualQStem.trim()}\nReason (R): ${manualQReason.trim()}\n(A) ${aText}\n(B) ${bText}\n(C) ${cText}\n(D) ${dText}`;
+    } else {
+      const raw = manualQStem.trim();
+      if (!raw) {
+        toast.error('Please type or paste your question first.');
+        return;
+      }
+      formattedBlock = /^\d+[\.\)]\s+/.test(raw)
+        ? raw.replace(/^(\d+)\)\s+/, '$1. ')
+        : `${nextNum}. ${raw}`;
+    }
+
+    setPreviewSource('ai-sections');
+    setSections((prev) =>
+      renumberPaperSections(
+        prev.map((sec) => {
+          if (sec.id !== targetSec.id) return sec;
+          return {
+            ...sec,
+            content: sec.content
+              ? `${sec.content.trimEnd()}\n\n${formattedBlock}`
+              : formattedBlock,
+          };
+        }),
+      ),
+    );
+
+    setManualQStem('');
+    setManualQReason('');
+    setManualOptA('');
+    setManualOptB('');
+    setManualOptC('');
+    setManualOptD('');
+    toast.success(`Added question manually to ${targetSec.name} (Zero AI)!`);
+  };
+
+  // Single-Question AI inside the Question Editor / AI Add Modal (never touches rest of paper)
+  const handleGenerateInsideQuestionModal = async () => {
+    if (!editingTarget) return;
+    const targetSec = sections.find((s) => s.id === editingTarget.sectionId);
+    if (!targetSec) return;
+
+    const slotNum =
+      editingTarget.targetSlotNum ||
+      (() => {
+        const m = editingTarget.draftText.trim().match(/^(\d+)\.\s*/);
+        return m ? Number(m[1]) : splitSectionContentBlocks(targetSec.content).length + 1;
+      })();
+
+    setIsSingleQAiLoading(true);
+    const toastId = toast.loading(`✨ Generating ONLY Q#${slotNum} for ${targetSec.name}...`);
+    try {
+      const existingBlocks = splitSectionContentBlocks(targetSec.content);
+      const res = await api.post(
+        '/api/questions/generate-academic-paper',
+        {
+          mode: 'targeted-questions',
+          activeSection: {
+            name: targetSec.name,
+            sectionType: targetSec.sectionType,
+            marksPerQuestion: targetSec.marksPerQuestion,
+            instructions: targetSec.instructions,
+          },
+          targetQuestionNumbers: [slotNum],
+          existingQuestionsContext: existingBlocks.slice(0, 14).join('\n\n'),
+          promptText:
+            singleQAiPrompt.trim() ||
+            `Generate one high-quality ${targetSec.sectionType || 'question'} for Question #${slotNum} (${targetSec.marksPerQuestion || '1'} Marks).`,
+          subject: examSubject,
+          examClass,
+          paperLanguage,
+          includeSvgDiagrams:
+            targetSec.sectionType === 'DIAGRAM' ||
+            /\b(diagram|svg|figure|sketch)\b/i.test(singleQAiPrompt),
+          provider: activeAiModel,
+          apiKey: getSelectedApiKey(),
+        },
+        { timeout: 60000 },
+      );
+
+      const qItem = Array.isArray(res.data?.questions) ? res.data.questions[0] : null;
+      const newBlock = (qItem?.block || '').trim();
+      if (!newBlock) throw new Error('AI returned an empty question.');
+
+      const formatted = /^\d+[\.\)]\s+/.test(newBlock)
+        ? newBlock.replace(/^(\d+)\)\s+/, '$1. ')
+        : `${slotNum}. ${newBlock}`;
+      setEditingTarget((prev) => (prev ? { ...prev, draftText: formatted } : null));
+      if (qItem?.answerKey) {
+        setAnswerKeyText((prev) =>
+          prev ? `${prev}\n• ${targetSec.name} Q#${slotNum}: ${qItem.answerKey}` : qItem.answerKey,
+        );
+      }
+      toast.success(`Generated ONLY Q#${slotNum}! Review & click Save below.`, { id: toastId });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Single-question AI failed.', {
+        id: toastId,
+      });
+    } finally {
+      setIsSingleQAiLoading(false);
+    }
   };
 
   /**
@@ -1575,14 +2213,21 @@ export const QuestionPaperGeneratorPage = () => {
           content: '',
         };
 
+    const promptVal = aiPrompt.trim();
+    if (sections.length > 0 && promptVal) {
+      const targeted = detectTargetedQuestionRequest(promptVal, sections);
+      if (targeted) {
+        await runTargetedQuestionGeneration(targeted.sectionId, targeted.questionNumbers, promptVal);
+        return;
+      }
+    }
+
     setIsGenerating(true);
     setGenerationStatus(`Generating ${reqCount} ${meta.shortLabel} questions for ${activeSectionName}...`);
     setGeneratingSectionIds([newSectionId]);
     const toastId = toast.loading(`⚡ Writing ${activeSectionName} (${meta.shortLabel})...`, {
       id: 'single-sec-ai',
     });
-
-    const promptVal = aiPrompt.trim();
     const looksLikePastedQuestions =
       /(?:^|\n)\s*\d+[\.\)]\s+\S+[\s\S]*\n\s*\d+[\.\)]\s+\S+/.test(promptVal) ||
       promptVal.split(/\n{2,}/).filter((b) => b.trim().length > 0).length >= 2;
@@ -1801,7 +2446,7 @@ export const QuestionPaperGeneratorPage = () => {
 
   // Handle Unified Bottom Bar Submit
   const handleCommandBarSubmit = () => {
-    if (isGenerating) return;
+    if (isGenerating || commandMode === 'manual') return;
     if (commandMode === 'new') {
       runParallelPaperBuilder();
       return;
@@ -3932,57 +4577,550 @@ export const QuestionPaperGeneratorPage = () => {
             )}
           </div>
 
-          {/* 4-Mode Switcher: Full Paper | + Add Section | AI Edit | Paste */}
-          <div className="grid grid-cols-4 p-1 bg-white rounded-2xl border border-[#DDD6FE] shadow-sm gap-1">
+          {/* 5-Mode Switcher: Full AI | Manual | + Section | AI Edit | Paste */}
+          <div className="grid grid-cols-5 p-1 bg-white rounded-2xl border border-[#DDD6FE] shadow-sm gap-1">
             <button
               type="button"
               onClick={() => setCommandMode('new')}
-              className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+              className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 commandMode === 'new'
                   ? 'bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] text-white shadow-md'
                   : 'text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/50'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Full Paper</span>
+              <Sparkles className="w-3 h-3 shrink-0" />
+              <span className="truncate">Full AI</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCommandMode('manual')}
+              className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+                commandMode === 'manual'
+                  ? 'bg-gradient-to-r from-[#059669] to-[#0D9488] text-white shadow-md'
+                  : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/60'
+              }`}
+              title="Build sections & type questions manually without AI"
+            >
+              <Pencil className="w-3 h-3 shrink-0" />
+              <span className="truncate">Manual</span>
             </button>
             <button
               type="button"
               onClick={() => setCommandMode('section')}
-              className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+              className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 commandMode === 'section'
                   ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-md'
                   : 'text-slate-600 hover:text-sky-700 hover:bg-sky-50/50'
               }`}
             >
-              <Layers className="w-3.5 h-3.5 shrink-0" />
+              <Layers className="w-3 h-3 shrink-0" />
               <span className="truncate">+ Section</span>
             </button>
             <button
               type="button"
               onClick={() => setCommandMode('edit')}
-              className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+              className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 commandMode === 'edit'
                   ? 'bg-gradient-to-r from-[#EC4899] to-[#8B5CF6] text-white shadow-md'
                   : 'text-slate-600 hover:text-fuchsia-700 hover:bg-fuchsia-50/50'
               }`}
             >
-              <Wand2 className="w-3.5 h-3.5 shrink-0" />
+              <Wand2 className="w-3 h-3 shrink-0" />
               <span className="truncate">AI Edit</span>
             </button>
             <button
               type="button"
               onClick={() => setCommandMode('paste')}
-              className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
+              className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 commandMode === 'paste'
                   ? 'bg-gradient-to-r from-[#10B981] to-[#0284C7] text-white shadow-md'
                   : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/50'
               }`}
             >
-              <FileText className="w-3.5 h-3.5 shrink-0" />
+              <FileText className="w-3 h-3 shrink-0" />
               <span className="truncate">Paste</span>
             </button>
           </div>
+
+          {/* 100% ZERO-AI MANUAL SECTION & QUESTION ENTRY STUDIO */}
+          {commandMode === 'manual' && (
+            <div className="flex-1 flex flex-col gap-3">
+              {/* Manual Header & Quick Actions */}
+              <div className="rounded-2xl p-3 bg-gradient-to-r from-[#ECFDF5] via-white to-[#F0FDFA] border border-[#A7F3D0] shadow-xs flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-extrabold text-emerald-900">
+                    Manual Builder (Zero AI Needed)
+                  </div>
+                  <div className="text-[10px] font-semibold text-emerald-700">
+                    Create sections, add/edit questions slot-by-slot anytime
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setManualShowNewSectionForm((v) => !v)}
+                    className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-xs cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>New Section</span>
+                  </button>
+                  {sections.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearPaperForFreshStart}
+                      className="px-2 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Create New Manual Section Form */}
+              {(manualShowNewSectionForm || sections.length === 0) && (
+                <div className="rounded-2xl p-3.5 bg-white border border-emerald-200 shadow-xs space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
+                      Create Manual Section
+                    </span>
+                    {sections.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setManualShowNewSectionForm(false)}
+                        className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1">
+                    {(Object.keys(SECTION_TYPE_META) as SectionTypeId[]).map((tid) => {
+                      const meta = SECTION_TYPE_META[tid];
+                      const active = sectionBuilderType === tid;
+                      return (
+                        <button
+                          key={tid}
+                          type="button"
+                          onClick={() => handleSelectSectionBuilderType(tid)}
+                          className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border cursor-pointer transition-all ${
+                            active
+                              ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50'
+                          }`}
+                        >
+                          {meta.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-12 gap-2">
+                    <div className="col-span-6">
+                      <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                        Section Title
+                      </label>
+                      <input
+                        type="text"
+                        value={manualNewSecName}
+                        onChange={(e) => setManualNewSecName(e.target.value)}
+                        placeholder={`SECTION - ${String.fromCharCode(65 + sections.length)}`}
+                        className="w-full rounded-xl border border-emerald-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div className="col-span-3">
+                      <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                        Questions
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={40}
+                        value={sectionBuilderCount}
+                        onChange={(e) => setSectionBuilderCount(e.target.value)}
+                        className="w-full rounded-xl border border-emerald-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div className="col-span-3">
+                      <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                        Marks Each
+                      </label>
+                      <input
+                        type="number"
+                        min={0.5}
+                        step={0.5}
+                        value={sectionBuilderMarks}
+                        onChange={(e) => setSectionBuilderMarks(e.target.value)}
+                        className="w-full rounded-xl border border-emerald-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-extrabold text-indigo-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                      Section Instruction
+                    </label>
+                    <input
+                      type="text"
+                      value={sectionBuilderInstr}
+                      onChange={(e) => setSectionBuilderInstr(e.target.value)}
+                      placeholder="Answer the following questions."
+                      className="w-full rounded-xl border border-emerald-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleCreateManualSection(false)}
+                      className="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-xs cursor-pointer"
+                    >
+                      + Blank Section (No AI)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCreateManualSection(true)}
+                      className="py-2 px-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 text-[11px] font-extrabold cursor-pointer"
+                    >
+                      + With {sectionBuilderCount || 5} Blank Slots
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Active Sections Switcher & Manual Question Entry */}
+              {sections.length > 0 && resolvedManualSection && (
+                <div className="rounded-2xl p-3.5 bg-white border border-indigo-100 shadow-xs space-y-3 flex-1 flex flex-col">
+                  {/* Section Selector Strip */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {sections.map((sec, idx) => {
+                      const active = sec.id === resolvedManualSection.id;
+                      const cnt = splitSectionContentBlocks(sec.content).length;
+                      return (
+                        <button
+                          key={sec.id}
+                          type="button"
+                          onClick={() => setManualSelectedSectionId(sec.id)}
+                          className={`px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold border cursor-pointer transition-all ${
+                            active
+                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50'
+                          }`}
+                        >
+                          Sec {idx + 1}: {sec.name} ({cnt}Q)
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Selected Section Header Toolbar */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F8FAFF] border border-indigo-100">
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-slate-800 truncate">
+                        {resolvedManualSection.name} • {resolvedManualSection.marksPerQuestion}M each
+                      </div>
+                      <div className="text-[10px] font-medium text-slate-500 truncate">
+                        {resolvedManualSection.instructions}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleMoveSection(resolvedManualSection.id, -1)}
+                        className="p-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-indigo-50 cursor-pointer"
+                        title="Move Section Up"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleMoveSection(resolvedManualSection.id, 1)}
+                        className="p-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-indigo-50 cursor-pointer"
+                        title="Move Section Down"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingSectionMeta({
+                            sectionId: resolvedManualSection.id,
+                            name: resolvedManualSection.name,
+                            instructions: (resolvedManualSection.instructions || '').replace(
+                              /^\s*Note\s*:\s*/i,
+                              '',
+                            ),
+                            attemptCount: String(
+                              resolvedManualSection.attemptCount ||
+                                resolvedManualSection.totalQuestions ||
+                                '1',
+                            ),
+                            marksPerQuestion: String(resolvedManualSection.marksPerQuestion || '1'),
+                          })
+                        }
+                        className="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-[10px] font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
+                      >
+                        Edit Header
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSectionById(resolvedManualSection.id)}
+                        className="p-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                        title="Delete Section"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Existing Questions List Inside This Section */}
+                  {(() => {
+                    const secBlocks = splitSectionContentBlocks(resolvedManualSection.content);
+                    const nextNum = secBlocks.length + 1;
+                    const secType = resolvedManualSection.sectionType || 'MIXED';
+                    return (
+                      <>
+                        {secBlocks.length > 0 && (
+                          <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
+                            {secBlocks.map((blk, qIdx) => {
+                              const firstLine = blk.split('\n')[0] || blk;
+                              return (
+                                <div
+                                  key={`${resolvedManualSection.id}-q-${qIdx}`}
+                                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300"
+                                >
+                                  <span className="text-[11px] font-semibold text-slate-700 truncate flex-1">
+                                    {firstLine}
+                                  </span>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSingleQAiPrompt('');
+                                        setEditingTarget({
+                                          sectionId: resolvedManualSection.id,
+                                          originalBlock: blk,
+                                          draftText: blk,
+                                          targetSlotNum: qIdx + 1,
+                                        });
+                                      }}
+                                      className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-700 hover:text-indigo-700 hover:border-indigo-300 cursor-pointer"
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSingleQAiPrompt('');
+                                        setEditingTarget({
+                                          sectionId: resolvedManualSection.id,
+                                          originalBlock: blk,
+                                          draftText: blk,
+                                          targetSlotNum: qIdx + 1,
+                                          focusAi: true,
+                                        });
+                                      }}
+                                      className="px-2 py-0.5 rounded-lg bg-violet-50 border border-violet-200 text-[10px] font-bold text-violet-700 hover:bg-violet-100 cursor-pointer"
+                                      title="Ask AI to write/replace ONLY this question"
+                                    >
+                                      AI
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleDeleteSingleQuestion(resolvedManualSection.id, blk)
+                                      }
+                                      className="px-1.5 py-0.5 rounded-lg text-rose-500 hover:bg-rose-50 text-xs font-black cursor-pointer"
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* Manual Question Composer */}
+                        <div className="rounded-xl p-3 bg-[#F8FAFF] border border-indigo-200 space-y-2.5 mt-auto">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-extrabold text-indigo-900">
+                              Type Question #{nextNum} ({SECTION_TYPE_META[(secType as SectionTypeId)]?.shortLabel || secType})
+                            </span>
+                            {(secType === 'MCQ' || secType === 'ASSERTION_REASON') && (
+                              <div className="flex rounded-lg bg-white border border-indigo-200 p-0.5 text-[10px] font-bold">
+                                <button
+                                  type="button"
+                                  onClick={() => setManualInputMode('form')}
+                                  className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                                    manualInputMode === 'form'
+                                      ? 'bg-indigo-600 text-white'
+                                      : 'text-slate-600'
+                                  }`}
+                                >
+                                  Form
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setManualInputMode('raw')}
+                                  className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                                    manualInputMode === 'raw'
+                                      ? 'bg-indigo-600 text-white'
+                                      : 'text-slate-600'
+                                  }`}
+                                >
+                                  Raw
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          {manualInputMode === 'form' && secType === 'MCQ' ? (
+                            <div className="space-y-2">
+                              <textarea
+                                rows={2}
+                                value={manualQStem}
+                                onChange={(e) => setManualQStem(e.target.value)}
+                                placeholder={`Type question #${nextNum} text (math uses $...$)...`}
+                                className="w-full rounded-xl border border-indigo-200 bg-white p-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                              />
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <input
+                                  type="text"
+                                  value={manualOptA}
+                                  onChange={(e) => setManualOptA(e.target.value)}
+                                  placeholder="(A) Option 1"
+                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-800 focus:outline-none focus:border-indigo-500"
+                                />
+                                <input
+                                  type="text"
+                                  value={manualOptB}
+                                  onChange={(e) => setManualOptB(e.target.value)}
+                                  placeholder="(B) Option 2"
+                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-800 focus:outline-none focus:border-indigo-500"
+                                />
+                                <input
+                                  type="text"
+                                  value={manualOptC}
+                                  onChange={(e) => setManualOptC(e.target.value)}
+                                  placeholder="(C) Option 3"
+                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-800 focus:outline-none focus:border-indigo-500"
+                                />
+                                <input
+                                  type="text"
+                                  value={manualOptD}
+                                  onChange={(e) => setManualOptD(e.target.value)}
+                                  placeholder="(D) Option 4"
+                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-800 focus:outline-none focus:border-indigo-500"
+                                />
+                              </div>
+                            </div>
+                          ) : manualInputMode === 'form' && secType === 'ASSERTION_REASON' ? (
+                            <div className="space-y-1.5">
+                              <input
+                                type="text"
+                                value={manualQStem}
+                                onChange={(e) => setManualQStem(e.target.value)}
+                                placeholder="Assertion (A): Write statement..."
+                                className="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                              />
+                              <input
+                                type="text"
+                                value={manualQReason}
+                                onChange={(e) => setManualQReason(e.target.value)}
+                                placeholder="Reason (R): Write reason..."
+                                className="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                              />
+                              <p className="text-[10px] text-slate-500">
+                                Standard (A)-(D) options are added automatically unless customized.
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setManualQStem((p) => `${p} _____ `)}
+                                  className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600 hover:bg-indigo-50 cursor-pointer"
+                                >
+                                  + Blank
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setManualQStem((p) => `${p}\n[OR]\n(b) `)}
+                                  className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600 hover:bg-indigo-50 cursor-pointer"
+                                >
+                                  + [OR]
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setManualQStem((p) =>
+                                      `${p.trimEnd()}\nList - A | List - B\n1. Item 1 | (a) Match A\n2. Item 2 | (b) Match B\n3. Item 3 | (c) Match C\n4. Item 4 | (d) Match D`.trim(),
+                                    )
+                                  }
+                                  className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-teal-700 hover:bg-teal-50 cursor-pointer"
+                                >
+                                  + Match Table
+                                </button>
+                              </div>
+                              <textarea
+                                rows={3}
+                                value={manualQStem}
+                                onChange={(e) => setManualQStem(e.target.value)}
+                                placeholder={`Type or paste question #${nextNum} text manually (zero AI)...`}
+                                className="w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                              />
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={handleAddManualQuestionToSection}
+                              className="py-2 px-3 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>Add Q#{nextNum} (No AI)</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isGenerating}
+                              onClick={() => {
+                                if (manualQStem.trim()) {
+                                  runTargetedQuestionGeneration(
+                                    resolvedManualSection.id,
+                                    [nextNum],
+                                    manualQStem,
+                                    false,
+                                  );
+                                  setManualQStem('');
+                                } else {
+                                  setSingleQAiPrompt('');
+                                  setEditingTarget({
+                                    sectionId: resolvedManualSection.id,
+                                    originalBlock: '__NEW_QUESTION__',
+                                    draftText: `${nextNum}. `,
+                                    targetSlotNum: nextNum,
+                                    focusAi: true,
+                                  });
+                                }
+                              }}
+                              className="py-2 px-3 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                              title="Ask AI for ONLY this single question without changing the rest of the paper"
+                            >
+                              <Sparkles className="w-3.5 h-3.5" />
+                              <span>Ask AI for Q#{nextNum} Only</span>
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Section-by-Section Incremental Controls (when "+ Section" mode active) */}
           {commandMode === 'section' && (
@@ -3991,16 +5129,26 @@ export const QuestionPaperGeneratorPage = () => {
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-800">
                   1. Pick Section Type ({SECTION_TYPE_META[sectionBuilderType].shortLabel})
                 </span>
-                {sections.length > 0 && (
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={handleClearPaperForFreshStart}
-                    className="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold cursor-pointer transition-colors"
-                    title="Clear all existing sections and start fresh from SECTION - A"
+                    onClick={() => handleCreateManualSection(false)}
+                    className="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold cursor-pointer transition-colors"
+                    title="Create this section immediately without AI so you can type manually"
                   >
-                    Clear Paper
+                    + Empty (No AI)
                   </button>
-                )}
+                  {sections.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearPaperForFreshStart}
+                      className="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold cursor-pointer transition-colors"
+                      title="Clear all existing sections and start fresh from SECTION - A"
+                    >
+                      Clear Paper
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Quick Section Type Pills */}
@@ -4142,7 +5290,132 @@ export const QuestionPaperGeneratorPage = () => {
             </div>
           )}
 
-          {/* Main Spacious AI Prompt / Upload / Paste Studio (Supports Multi-Screenshot Paste, Multi-File Select & Drag-Drop) */}
+          {/* Targeted Scope Controls (when "AI Edit" mode active) */}
+          {commandMode === 'edit' && (
+            <div className="rounded-2xl p-3.5 bg-gradient-to-br from-[#FDF2F8]/80 via-white to-[#F5F3FF] border border-[#FBCFE8] shadow-sm space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-800">
+                  AI Target Scope
+                </span>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  Never overwrites rest of paper
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    ['question', '1 Question (Fast)'],
+                    ['section', '1 Section Only'],
+                    ['paper', 'Whole Paper'],
+                  ] as const
+                ).map(([scopeKey, scopeLabel]) => (
+                  <button
+                    key={scopeKey}
+                    type="button"
+                    onClick={() => setEditScope(scopeKey)}
+                    className={`py-1.5 px-2 rounded-xl text-[10.5px] font-extrabold border cursor-pointer transition-all ${
+                      editScope === scopeKey
+                        ? 'bg-gradient-to-r from-[#EC4899] to-[#8B5CF6] text-white border-transparent shadow-xs'
+                        : 'bg-white text-slate-600 border-fuchsia-200 hover:bg-fuchsia-50'
+                    }`}
+                  >
+                    {scopeLabel}
+                  </button>
+                ))}
+              </div>
+
+              {(editScope === 'question' || editScope === 'section') && sections.length > 0 && resolvedEditSection && (
+                <div className="space-y-2 pt-0.5">
+                  <div className="grid grid-cols-12 gap-2">
+                    <div className={editScope === 'question' ? 'col-span-7' : 'col-span-12'}>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                        Target Section
+                      </label>
+                      <select
+                        value={resolvedEditSection.id}
+                        onChange={(e) => {
+                          setEditTargetSectionId(e.target.value);
+                          const chosen = sections.find((s) => s.id === e.target.value);
+                          const nextN = chosen
+                            ? splitSectionContentBlocks(chosen.content).length + 1
+                            : 1;
+                          setEditTargetQInput(String(nextN));
+                        }}
+                        className="w-full rounded-xl border border-fuchsia-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 focus:outline-none focus:border-fuchsia-500"
+                      >
+                        {sections.map((sec, idx) => (
+                          <option key={sec.id} value={sec.id}>
+                            Section {idx + 1}: {sec.name} ({splitSectionContentBlocks(sec.content).length}Q)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {editScope === 'question' && (
+                      <div className="col-span-5">
+                        <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                          Question # (e.g. 4 or 4, 5)
+                        </label>
+                        <input
+                          type="text"
+                          value={editTargetQInput}
+                          onChange={(e) => setEditTargetQInput(e.target.value)}
+                          placeholder="e.g. 4"
+                          className="w-full rounded-xl border border-fuchsia-200 bg-white px-2.5 py-1.5 text-xs font-extrabold text-fuchsia-900 focus:outline-none focus:border-fuchsia-500"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {editScope === 'question' && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="text-[10px] font-bold text-slate-500 mr-0.5">Quick Pick:</span>
+                      {splitSectionContentBlocks(resolvedEditSection.content).map((blk, idx) => {
+                        const printedM = blk.match(/^(\d+)\.\s+/);
+                        const numLabel = printedM ? printedM[1] : String(idx + 1);
+                        const isPicked = editTargetQInput.trim() === numLabel;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setEditTargetQInput(numLabel)}
+                            className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold border cursor-pointer ${
+                              isPicked
+                                ? 'bg-fuchsia-600 text-white border-fuchsia-600'
+                                : 'bg-white text-slate-700 border-fuchsia-200 hover:bg-fuchsia-50'
+                            }`}
+                          >
+                            Q{numLabel}
+                          </button>
+                        );
+                      })}
+                      {(() => {
+                        const blocks = splitSectionContentBlocks(resolvedEditSection.content);
+                        const lastM = blocks[blocks.length - 1]?.match(/^(\d+)\.\s+/);
+                        const nextQ = lastM ? Number(lastM[1]) + 1 : blocks.length + 1;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setEditTargetQInput(String(nextQ))}
+                            className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold border cursor-pointer ${
+                              editTargetQInput.trim() === String(nextQ)
+                                ? 'bg-violet-600 text-white border-violet-600'
+                                : 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100'
+                            }`}
+                          >
+                            + Add Q#{nextQ}
+                          </button>
+                        );
+                      })()}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Main Spacious AI Prompt / Upload / Paste Studio (Hidden in pure Manual mode) */}
+          {commandMode !== 'manual' && (
           <div
             onPaste={handleCommandBarPaste}
             onDragOver={(e) => {
@@ -4180,7 +5453,11 @@ export const QuestionPaperGeneratorPage = () => {
                               )}`
                         }`
                       : commandMode === 'edit'
-                        ? 'Tell AI What to Update'
+                        ? editScope === 'question'
+                          ? `Prompt for ONLY Q#${editTargetQInput || '1'} (${resolvedEditSection?.name || 'Section 1'})`
+                          : editScope === 'section'
+                            ? `Update ONLY ${resolvedEditSection?.name || 'Selected Section'}`
+                            : 'Tell AI What to Update'
                         : 'Paste Paper Text, LaTeX or Photos'}
                 </span>
               </div>
@@ -4299,7 +5576,11 @@ export const QuestionPaperGeneratorPage = () => {
                   : commandMode === 'section'
                     ? `Paste EXACT questions here & click "Use Exact Text (No AI)" — OR type a topic & click "Generate & Add"`
                     : commandMode === 'edit'
-                      ? `Example:\n"Make Section B questions more challenging" OR "Translate Section A to Telugu" OR "Add a triangle SVG question"`
+                      ? editScope === 'question'
+                        ? `Example:\n"Quadratic equations word problem" OR "Section 1 lo 4th question about photosynthesis"`
+                        : editScope === 'section'
+                          ? `Example:\n"Make questions in this section more challenging" OR "Translate this section to Telugu"`
+                          : `Example:\n"Make Section B questions more challenging" OR "In Section 1 generate 4th question on trigonometry"`
                       : `Paste any copied exam paper text OR raw LaTeX code here — click "Apply Exact Text (No AI)" for 100% verbatim questions.`
               }
               className={`flex-1 w-full rounded-xl border border-indigo-200 bg-white p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 leading-relaxed shadow-inner resize-none ${
@@ -4391,7 +5672,11 @@ export const QuestionPaperGeneratorPage = () => {
                       ? aiAttachments.length > 0
                         ? `Generate Exact Paper (${aiAttachments.length} ${aiAttachments.length === 1 ? 'File' : 'Files'})`
                         : 'Generate Question Paper'
-                      : 'Apply AI Edit to Paper'}
+                      : editScope === 'question'
+                        ? `Generate Only Q#${editTargetQInput || '1'} (Not Full Paper)`
+                        : editScope === 'section'
+                          ? `Update Only ${resolvedEditSection?.name || 'Section'}`
+                          : 'Apply AI Edit to Paper'}
                 </span>
               </button>
             )}
@@ -4403,6 +5688,7 @@ export const QuestionPaperGeneratorPage = () => {
               </div>
             )}
           </div>
+          )}
 
           {/* Direct Edit & Design Tip Card */}
           <div className="rounded-2xl p-3 bg-gradient-to-r from-[#D1FAE5]/70 via-[#ECFDF5] to-white border border-[#A7F3D0] text-[11px] text-emerald-900 leading-relaxed space-y-1 shadow-sm">
@@ -4531,20 +5817,33 @@ export const QuestionPaperGeneratorPage = () => {
                   showPageGuides={showPageGuides}
                   generatingSectionIds={generatingSectionIds}
                   onPageMetricsChange={(count) => setPageCount(count)}
-                  onEditQuestion={(sectionId, rawBlock) =>
+                  onEditQuestion={(sectionId, rawBlock) => {
+                    setSingleQAiPrompt('');
                     setEditingTarget({
                       sectionId,
                       originalBlock: rawBlock,
                       draftText: rawBlock,
-                    })
-                  }
-                  onAddQuestionToSection={(sectionId, nextNum) =>
+                    });
+                  }}
+                  onAddQuestionToSection={(sectionId, nextNum) => {
+                    setSingleQAiPrompt('');
                     setEditingTarget({
                       sectionId,
                       originalBlock: '__NEW_QUESTION__',
                       draftText: `${nextNum}. `,
-                    })
-                  }
+                      targetSlotNum: nextNum,
+                    });
+                  }}
+                  onAiAddQuestionToSection={(sectionId, nextNum) => {
+                    setSingleQAiPrompt('');
+                    setEditingTarget({
+                      sectionId,
+                      originalBlock: '__NEW_QUESTION__',
+                      draftText: `${nextNum}. `,
+                      targetSlotNum: nextNum,
+                      focusAi: true,
+                    });
+                  }}
                   onRegenerateQuestion={handleRegenerateSingleQuestion}
                   onDeleteQuestion={handleDeleteSingleQuestion}
                   onEditSectionHeader={(secId) => {
@@ -4644,6 +5943,49 @@ export const QuestionPaperGeneratorPage = () => {
               </button>
             </div>
             <div className="p-5 space-y-3 overflow-y-auto">
+              {/* Single-Question Targeted AI Assistant (Never touches rest of paper) */}
+              <div className="rounded-xl p-3 bg-gradient-to-r from-[#F5F3FF] via-white to-[#EEF2FF] border border-indigo-200 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold text-indigo-800 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-violet-600" />
+                    <span>Ask AI for ONLY This Question (Leaves rest of paper untouched)</span>
+                  </span>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    autoFocus={Boolean(editingTarget.focusAi)}
+                    value={singleQAiPrompt}
+                    onChange={(e) => setSingleQAiPrompt(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleGenerateInsideQuestionModal();
+                      }
+                    }}
+                    placeholder="Topic/request for ONLY this question (e.g. 'Quadratic equation MCQ' or 'Ohm's law 2M')"
+                    className="flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={isSingleQAiLoading}
+                    onClick={handleGenerateInsideQuestionModal}
+                    className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] hover:from-[#6D28D9] hover:to-[#4338CA] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-60 cursor-pointer shrink-0"
+                  >
+                    {isSingleQAiLoading ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {isSingleQAiLoading
+                        ? 'Generating...'
+                        : `Generate Only Q#${editingTarget.targetSlotNum || ''}`}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
                   <button

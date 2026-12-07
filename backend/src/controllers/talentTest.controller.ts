@@ -32,6 +32,7 @@ export interface DynamicFormConfig {
   showDob?: boolean;
   showVillage?: boolean;
   showSchoolName?: boolean;
+  showReferenceTeacher?: boolean;
   showGender?: boolean;
   showMotherName?: boolean;
   showPhotoUpload?: boolean;
@@ -46,9 +47,10 @@ const DEFAULT_FORM_CONFIG: DynamicFormConfig = {
   showDob: true,
   showVillage: true,
   showSchoolName: true,
+  showReferenceTeacher: true,
   showGender: false,
   showMotherName: false,
-  showPhotoUpload: true,
+  showPhotoUpload: false,
   showHallTicketDownload: true,
   enableMarksAndRanks: true,
   defaultSchoolName: 'Sri Venkateswara JY School',
@@ -176,7 +178,7 @@ export async function ensureTalentTestTables(): Promise<void> {
         "prizesInfo" TEXT NOT NULL DEFAULT 'Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.',
         "contactPhone" TEXT NOT NULL DEFAULT '',
         "publicWebsiteUrl" TEXT DEFAULT 'https://jyschool.vercel.app',
-        "formConfigJson" TEXT NOT NULL DEFAULT '{"showMedium":true,"showDob":true,"showVillage":true,"showSchoolName":true,"showGender":false,"showMotherName":false,"showPhotoUpload":false,"showHallTicketDownload":true,"enableMarksAndRanks":true,"defaultSchoolName":"Sri Venkateswara JY School","customFields":[]}',
+        "formConfigJson" TEXT NOT NULL DEFAULT '{"showMedium":true,"showDob":true,"showVillage":true,"showSchoolName":true,"showReferenceTeacher":true,"showGender":false,"showMotherName":false,"showPhotoUpload":false,"showHallTicketDownload":true,"enableMarksAndRanks":true,"defaultSchoolName":"Sri Venkateswara JY School","customFields":[]}',
         "maxRegistrations" INTEGER NOT NULL DEFAULT 0,
         "isRegistrationOpen" BOOLEAN NOT NULL DEFAULT true,
         "isPublishedToWebsite" BOOLEAN NOT NULL DEFAULT true,
@@ -234,6 +236,9 @@ export async function ensureTalentTestTables(): Promise<void> {
     );
     await prisma.$executeRawUnsafe(
       `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "customFieldsJson" TEXT;`
+    );
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "referenceTeacher" TEXT;`
     );
     await prisma.$executeRawUnsafe(
       `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_phone_idx" ON "TalentTestRegistration"("phone");`
@@ -339,6 +344,33 @@ async function getSchoolBrandingAndUpi() {
   const qrCodeUrl = legacySettings?.qrCodeUrl || schoolSettings?.qrCodeUrl || '';
 
   return { schoolName, schoolAddress, schoolPhone, schoolLogo, upiId, qrCodeUrl };
+}
+
+async function getActiveReferenceTeachers(): Promise<
+  Array<{ id: string; employeeId: string; name: string; specialization: string }>
+> {
+  try {
+    const teachers = await prisma.teacher.findMany({
+      where: { user: { isActive: true } },
+      orderBy: { user: { name: 'asc' } },
+      select: {
+        id: true,
+        employeeId: true,
+        specialization: true,
+        user: { select: { name: true } },
+      },
+    });
+    return teachers
+      .map((t: any) => ({
+        id: t.id,
+        employeeId: t.employeeId || '',
+        name: String(t.user?.name || '').trim(),
+        specialization: String(t.specialization || '').trim(),
+      }))
+      .filter((t) => t.name.length > 0);
+  } catch {
+    return [];
+  }
 }
 
 function hydrateEvent(row: any, school?: any) {
@@ -481,6 +513,17 @@ async function getEventRegistrationCount(eventId: string): Promise<number> {
 // PUBLIC ENDPOINTS (Zero Auth Required — Dynamic Event Engine)
 // ═════════════════════════════════════════════════════════════════════════════
 
+// 1A-PRE. PUBLIC: List active teachers from Teacher database for Reference Teacher dropdown
+export const getPublicReferenceTeachers = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const teachers = await getActiveReferenceTeachers();
+    res.json({ success: true, data: { teachers } });
+  } catch (err: any) {
+    console.error('getPublicReferenceTeachers error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load reference teachers' });
+  }
+};
+
 // 1A. PUBLIC: List all active/published Events & Talent Tests for Website Menu / Hub
 export const getPublicEventsList = async (_req: Request, res: Response): Promise<void> => {
   try {
@@ -524,8 +567,11 @@ export const getPublicTalentTestInfo = async (req: Request, res: Response): Prom
       return;
     }
 
-    const school = await getSchoolBrandingAndUpi();
-    const registrationCount = await getEventRegistrationCount(rawEvent.id);
+    const [school, registrationCount, referenceTeachers] = await Promise.all([
+      getSchoolBrandingAndUpi(),
+      getEventRegistrationCount(rawEvent.id),
+      getActiveReferenceTeachers(),
+    ]);
     const hydrated = hydrateEvent({ ...rawEvent, registrationCount }, school);
 
     res.json({
@@ -534,6 +580,7 @@ export const getPublicTalentTestInfo = async (req: Request, res: Response): Prom
         config: hydrated,
         event: hydrated,
         school,
+        referenceTeachers,
       },
     });
   } catch (err: any) {
@@ -591,6 +638,7 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
       classStudying,
       medium,
       village,
+      referenceTeacher,
       dob,
       gender,
       photoUrl,
@@ -603,6 +651,8 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
     const cleanName = String(studentName || '').trim();
     const cleanFather = String(fatherName || '').trim();
     const cleanPhone = String(phone || '').replace(/\s+/g, '').trim();
+    const cleanVillage = String(village || '').trim();
+    const cleanRefTeacher = String(referenceTeacher || '').trim();
     const cleanSchool =
       String(schoolName || '').trim() ||
       (config.formConfig?.showSchoolName === false
@@ -614,6 +664,14 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
       res.status(400).json({
         success: false,
         message: 'Student Name, Father Name, Mobile Number, School Name, and Class/Category are required.',
+      });
+      return;
+    }
+
+    if (config.formConfig?.showVillage !== false && !cleanVillage) {
+      res.status(400).json({
+        success: false,
+        message: 'Village / Town is required.',
       });
       return;
     }
@@ -679,16 +737,16 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
       `INSERT INTO "TalentTestRegistration" (
         "id", "eventId", "registrationNo", "hallTicketNo",
         "studentName", "fatherName", "motherName", "phone", "alternatePhone",
-        "schoolName", "classStudying", "medium", "village", "dob", "gender",
+        "schoolName", "classStudying", "medium", "village", "referenceTeacher", "dob", "gender",
         "photoUrl", "customFieldsJson", "feeAmount", "paymentMethod",
         "utrNumber", "paymentScreenshotUrl", "paymentStatus", "status",
         "registeredSource", "createdAt", "updatedAt"
       ) VALUES (
         $1, $2, $3, $4,
         $5, $6, $7, $8, $9,
-        $10, $11, $12, $13, $14, $15,
-        $16, $17, $18, $19,
-        $20, $21, $22, 'REGISTERED',
+        $10, $11, $12, $13, $14, $15, $16,
+        $17, $18, $19, $20,
+        $21, $22, $23, 'REGISTERED',
         'WEBSITE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       );`,
       newId,
@@ -703,7 +761,8 @@ export const registerPublicTalentTest = async (req: Request, res: Response): Pro
       (cleanSchool || school.schoolName).toUpperCase(),
       cleanClass,
       String(medium || 'English').trim(),
-      village ? String(village).trim().toUpperCase() : null,
+      cleanVillage ? cleanVillage.toUpperCase() : null,
+      cleanRefTeacher ? cleanRefTeacher.toUpperCase() : null,
       dob ? String(dob).trim() : null,
       gender ? String(gender).trim().toUpperCase() : 'MALE',
       photoUrl ? String(photoUrl).trim() : null,
@@ -1253,12 +1312,13 @@ export const getAdminRegistrations = async (req: AuthRequest, res: Response): Pr
     const rawEvent = await findEventBySlugOrId(eventParam);
     const resolvedEventId = rawEvent?.id || '1';
 
-    const [regRows, school] = await Promise.all([
+    const [regRows, school, referenceTeachers] = await Promise.all([
       prisma.$queryRawUnsafe(
         `SELECT * FROM "TalentTestRegistration" WHERE "eventId" = $1 ORDER BY "createdAt" DESC;`,
         resolvedEventId
       ) as Promise<any[]>,
       getSchoolBrandingAndUpi(),
+      getActiveReferenceTeachers(),
     ]);
 
     const registrations = (regRows || []).map(hydrateRegistration);
@@ -1271,6 +1331,7 @@ export const getAdminRegistrations = async (req: AuthRequest, res: Response): Pr
         config: hydratedEvent,
         event: hydratedEvent,
         school,
+        referenceTeachers,
       },
     });
   } catch (err: any) {
@@ -1308,6 +1369,7 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
       classStudying,
       medium,
       village,
+      referenceTeacher,
       dob,
       gender,
       photoUrl,
@@ -1324,6 +1386,8 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
     const cleanName = String(studentName || '').trim();
     const cleanFather = String(fatherName || '').trim();
     const cleanPhone = String(phone || '').trim();
+    const cleanVillage = String(village || '').trim();
+    const cleanRefTeacher = String(referenceTeacher || '').trim();
     const cleanSchool =
       String(schoolName || '').trim() ||
       config.formConfig?.defaultSchoolName ||
@@ -1334,6 +1398,14 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
       res.status(400).json({
         success: false,
         message: 'Student Name, Father Name, Mobile Number, School Name, and Class are required.',
+      });
+      return;
+    }
+
+    if (config.formConfig?.showVillage !== false && !cleanVillage) {
+      res.status(400).json({
+        success: false,
+        message: 'Village / Town is required.',
       });
       return;
     }
@@ -1358,17 +1430,17 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
       `INSERT INTO "TalentTestRegistration" (
         "id", "eventId", "registrationNo", "hallTicketNo",
         "studentName", "fatherName", "motherName", "phone", "alternatePhone",
-        "schoolName", "classStudying", "medium", "village", "dob", "gender",
+        "schoolName", "classStudying", "medium", "village", "referenceTeacher", "dob", "gender",
         "photoUrl", "customFieldsJson", "feeAmount", "paymentMethod",
         "utrNumber", "paymentScreenshotUrl", "paymentStatus", "status",
         "seatOrRoom", "remarks", "registeredSource", "createdAt", "updatedAt"
       ) VALUES (
         $1, $2, $3, $4,
         $5, $6, $7, $8, $9,
-        $10, $11, $12, $13, $14, $15,
-        $16, $17, $18, $19,
-        $20, $21, $22, 'APPROVED',
-        $23, $24, 'ADMIN_DESK', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        $10, $11, $12, $13, $14, $15, $16,
+        $17, $18, $19, $20,
+        $21, $22, $23, 'APPROVED',
+        $24, $25, 'ADMIN_DESK', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       );`,
       newId,
       config.id,
@@ -1382,7 +1454,8 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
       cleanSchool.toUpperCase(),
       cleanClass,
       String(medium || 'English').trim(),
-      village ? String(village).trim().toUpperCase() : null,
+      cleanVillage ? cleanVillage.toUpperCase() : null,
+      cleanRefTeacher ? cleanRefTeacher.toUpperCase() : null,
       dob ? String(dob).trim() : null,
       gender ? String(gender).trim().toUpperCase() : 'MALE',
       photoUrl ? String(photoUrl).trim() : null,
@@ -1467,6 +1540,17 @@ export const updateAdminRegistration = async (req: AuthRequest, res: Response): 
         where: { id },
         data: payload,
       });
+    }
+
+    if (req.body.referenceTeacher !== undefined) {
+      const refTeacherStr = req.body.referenceTeacher
+        ? String(req.body.referenceTeacher).trim().toUpperCase()
+        : null;
+      await prisma.$executeRawUnsafe(
+        `UPDATE "TalentTestRegistration" SET "referenceTeacher" = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE "id" = $2;`,
+        refTeacherStr,
+        id
+      );
     }
 
     if (req.body.customFields !== undefined) {
