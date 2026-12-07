@@ -1956,3 +1956,7 @@
 ## 2026-12-07 — Dynamic Icon Move & Reorder (Dashboard ↔ More ↔ Bottom Nav)
 - **Backend & Web UI:** `appPermissions.routes.ts` మరియు `AppPermissionsPage.tsx` లో ప్రతి ఐకాన్‌ను `DASHBOARD`, `BOTTOM_NAV`, `MORE`, `HIDDEN` జోన్ల మధ్య move చేయడం మరియు Up/Down reorder చేయడం సిద్ధం చేశాము.
 - **Flutter:** `feature_registry.dart` మరియు `app_permissions_service.dart` ద్వారా `dashboard_screen.dart`, `modules_screen.dart`, `main_layout.dart` పూర్తిగా డైనమిక్‌గా రన్ అయ్యేలా అప్‌డేట్ చేశాము.
+
+
+## 2026-12-07 — Talent Test Mobile Form Cleanup
+- `Website/pages.js` లో `1 Candidate Identity` మరియు `2 School & Personal Details` సెక్షన్ హెడర్లు తొలగించి, మొబైల్ వ్యూ కోసం పెద్ద, క్లీన్ ఇన్‌పుట్‌లతో ఫారమ్ ను రీడిజైన్ చేశాము.
