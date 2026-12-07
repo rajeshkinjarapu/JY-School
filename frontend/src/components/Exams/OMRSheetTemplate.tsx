@@ -29,10 +29,6 @@ export interface OMRSheetTemplateProps {
   };
 }
 
-type FlatRow =
-  | { type: 'header'; title: string; range: string; count: number }
-  | { type: 'q'; qNo: number };
-
 export const OMRSheetTemplate: React.FC<OMRSheetTemplateProps> = ({
   mode,
   exam,
@@ -42,36 +38,33 @@ export const OMRSheetTemplate: React.FC<OMRSheetTemplateProps> = ({
   schoolSettings = {},
   student,
 }) => {
-  const totalQuestions = sections.reduce((sum, s) => sum + Math.max(0, Number(s.count) || 0), 0);
-
-  // Build flat sequence of section headers + question rows, then distribute evenly across 4 (or 5) vertical columns
-  // so 20 to 120+ questions always fit cleanly on 1 single A4 page with zero overflow!
-  const flatItems: FlatRow[] = [];
   let runningNo = 1;
-  sections.forEach((sec) => {
-    const cnt = Math.max(0, Number(sec.count) || 0);
-    if (cnt === 0) return;
-    const start = runningNo;
-    const end = runningNo + cnt - 1;
-    flatItems.push({
-      type: 'header',
-      title: sec.subject,
-      range: `Q.${start}–${end}`,
-      count: cnt,
+  const activeSections = sections
+    .filter((s) => Number(s.count) > 0)
+    .map((s) => {
+      const cnt = Math.max(1, Number(s.count) || 0);
+      const start = runningNo;
+      const items = Array.from({ length: cnt }, () => runningNo++);
+      return {
+        subject: s.subject,
+        start,
+        end: runningNo - 1,
+        items,
+      };
     });
-    for (let i = 0; i < cnt; i++) {
-      flatItems.push({ type: 'q', qNo: runningNo++ });
-    }
-  });
 
-  const numCols = totalQuestions > 100 ? 5 : 4;
-  const rowsPerCol = Math.ceil(flatItems.length / numCols);
-  const columns: FlatRow[][] = Array.from({ length: numCols }, (_, cIdx) =>
-    flatItems.slice(cIdx * rowsPerCol, (cIdx + 1) * rowsPerCol)
-  );
+  const totalQuestions = runningNo - 1;
+  // Grid layout: 1-3 subjects -> side-by-side columns; 4 subjects -> 2x2 or 4 cols; 5-6 subjects -> 3x2 grid
+  const gridColsClass =
+    activeSections.length <= 1
+      ? 'grid-cols-1'
+      : activeSections.length === 2
+        ? 'grid-cols-2'
+        : activeSections.length === 4
+          ? 'grid-cols-2'
+          : 'grid-cols-3';
 
-  const isCompactRows = rowsPerCol > 24;
-  const isSuperCompact = rowsPerCol > 28;
+  const useTwoRowGrid = activeSections.length >= 4;
 
   const resolveLogo = (url?: string) => {
     if (!url || url === 'null' || url === 'undefined') return '/logo.png';
@@ -99,20 +92,20 @@ export const OMRSheetTemplate: React.FC<OMRSheetTemplateProps> = ({
         height: '297mm',
         minHeight: '297mm',
         maxHeight: '297mm',
-        padding: '9mm 10mm',
+        padding: '8.5mm 9.5mm',
         fontFamily: "'Segoe UI', Roboto, Arial, sans-serif",
       }}
     >
-      {/* 4 Corner Black Alignment Fiducial Squares (Camera / OMR Scanner Registration) */}
-      <div className="absolute top-[4.5mm] left-[4.5mm] w-[4.5mm] h-[4.5mm] bg-black" />
-      <div className="absolute top-[4.5mm] right-[4.5mm] w-[4.5mm] h-[4.5mm] bg-black" />
-      <div className="absolute bottom-[4.5mm] left-[4.5mm] w-[4.5mm] h-[4.5mm] bg-black" />
-      <div className="absolute bottom-[4.5mm] right-[4.5mm] w-[4.5mm] h-[4.5mm] bg-black" />
+      {/* 4 Corner Black Alignment Fiducial Squares */}
+      <div className="absolute top-[4mm] left-[4mm] w-[4.5mm] h-[4.5mm] bg-black" />
+      <div className="absolute top-[4mm] right-[4mm] w-[4.5mm] h-[4.5mm] bg-black" />
+      <div className="absolute bottom-[4mm] left-[4mm] w-[4.5mm] h-[4.5mm] bg-black" />
+      <div className="absolute bottom-[4mm] right-[4mm] w-[4.5mm] h-[4.5mm] bg-black" />
 
-      {/* Outer OMR Border Frame */}
-      <div className="w-full h-full border-[1.8px] border-[#1e1b4b] p-2.5 flex flex-col justify-between gap-2 box-border bg-white">
-        {/* 1. OFFICIAL INSTITUTION & EXAM HEADER */}
-        <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-[#1e1b4b] pb-2">
+      {/* Outer OMR Frame */}
+      <div className="w-full h-full border-[2px] border-[#1e1b4b] p-2.5 flex flex-col justify-between gap-2 box-border bg-white">
+        {/* 1. INSTITUTION & EXAM HEADER */}
+        <div className="flex items-center justify-between gap-3 border-b-[1.8px] border-[#1e1b4b] pb-2 shrink-0">
           <div className="w-12 h-12 shrink-0 border border-indigo-200 rounded-lg p-1 flex items-center justify-center bg-white overflow-hidden">
             <img
               src={resolveLogo(schoolSettings.logoUrl)}
@@ -153,10 +146,9 @@ export const OMRSheetTemplate: React.FC<OMRSheetTemplateProps> = ({
           </div>
         </div>
 
-        {/* 2. CANDIDATE DETAILS + INSTRUCTIONS STRIP */}
+        {/* 2. CANDIDATE DETAILS + ROLL NO MATRIX / QR */}
         {mode === 'BLANK' ? (
-          <div className="grid grid-cols-12 gap-2.5 border border-[#1e1b4b] rounded-md p-2 bg-[#f8fafc]">
-            {/* Left 6 Cols: Write-in Info + Booklet Set + Bubble Instructions */}
+          <div className="grid grid-cols-12 gap-2.5 border border-[#1e1b4b] rounded-md p-2 bg-[#f8fafc] shrink-0">
             <div className="col-span-6 flex flex-col justify-between gap-1.5">
               <div className="bg-white border border-slate-300 rounded px-2 py-1">
                 <span className="text-[7.5px] font-black uppercase tracking-wider text-slate-500 block">
@@ -185,7 +177,6 @@ export const OMRSheetTemplate: React.FC<OMRSheetTemplateProps> = ({
                 </div>
               </div>
 
-              {/* Visual Marking Guide (Correct vs Wrong) */}
               <div className="bg-white border border-slate-300 rounded px-2 py-1 flex items-center justify-between text-[7.5px] font-bold text-slate-700">
                 <div className="flex items-center gap-1">
                   <span className="text-emerald-700 font-black">CORRECT:</span>
@@ -202,7 +193,6 @@ export const OMRSheetTemplate: React.FC<OMRSheetTemplateProps> = ({
               </div>
             </div>
 
-            {/* Right 6 Cols: 6-Digit Roll No OMR Matrix */}
             <div className="col-span-6 bg-white border border-slate-300 rounded p-1.5">
               <div className="text-[8px] font-black uppercase tracking-wider text-[#1e1b4b] text-center mb-1 border-b border-slate-200 pb-0.5">
                 Roll Number / Student ID
@@ -225,7 +215,7 @@ export const OMRSheetTemplate: React.FC<OMRSheetTemplateProps> = ({
             </div>
           </div>
         ) : (
-          <div className="border border-[#1e1b4b] rounded-md p-2 bg-[#f8fafc] flex items-center justify-between gap-3">
+          <div className="border border-[#1e1b4b] rounded-md p-2 bg-[#f8fafc] flex items-center justify-between gap-3 shrink-0">
             <div className="w-14 h-[68px] shrink-0 border-[1.5px] border-[#1e1b4b] rounded bg-white flex items-center justify-center overflow-hidden p-0.5">
               {resolvePhoto(student?.photo) ? (
                 <img
@@ -282,70 +272,68 @@ export const OMRSheetTemplate: React.FC<OMRSheetTemplateProps> = ({
           </div>
         )}
 
-        {/* 3. MULTI-COLUMN QUESTION RESPONSE GRID (FITS 20–120+ BITS ON 1 A4 PAGE) */}
+        {/* 3. SUBJECT-GROUPED OMR BOXES (Each Subject in its Own Clean Box, Filling Full A4 Height!) */}
         <div
-          className="flex-1 grid gap-2 overflow-hidden min-h-0"
-          style={{ gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))` }}
+          className={`flex-1 grid ${gridColsClass} ${useTwoRowGrid ? 'grid-rows-2' : ''} gap-2.5 min-h-0 overflow-hidden`}
         >
-          {columns.map((colRows, cIdx) => (
-            <div
-              key={cIdx}
-              className="border border-[#1e1b4b] rounded-md overflow-hidden flex flex-col bg-white"
-            >
-              {/* Column Top Header */}
-              <div className="bg-[#1e1b4b] text-white px-2 py-1 flex items-center justify-between text-[8px] font-black uppercase tracking-wider shrink-0">
-                <span>Q.No</span>
-                <div className="flex items-center gap-[9px] pr-0.5">
-                  <span>A</span>
-                  <span>B</span>
-                  <span>C</span>
-                  <span>D</span>
+          {activeSections.map((sec, sIdx) => {
+            const splitTwoSubCols = sec.items.length > 26;
+            const half = Math.ceil(sec.items.length / 2);
+            const subCols = splitTwoSubCols ? [sec.items.slice(0, half), sec.items.slice(half)] : [sec.items];
+
+            return (
+              <div
+                key={sIdx}
+                className="border-[1.4px] border-[#1e1b4b] rounded-md overflow-hidden flex flex-col bg-white min-h-0"
+              >
+                {/* Subject Box Header */}
+                <div className="bg-[#1e1b4b] text-white px-2.5 py-1 flex items-center justify-between gap-1 shrink-0">
+                  <span className="text-[9px] font-black uppercase tracking-wider truncate">{sec.subject}</span>
+                  <span className="text-[8px] font-bold text-amber-300 shrink-0">
+                    Q.{sec.start}–{sec.end}
+                  </span>
+                </div>
+
+                {/* Bubble Columns inside Subject Box */}
+                <div className={`flex-1 grid ${splitTwoSubCols ? 'grid-cols-2 divide-x divide-slate-200' : 'grid-cols-1'} min-h-0`}>
+                  {subCols.map((colItems, cIdx) => (
+                    <div key={cIdx} className="flex flex-col justify-between px-2 py-1.5 min-h-0">
+                      {colItems.map((qNo) => (
+                        <div
+                          key={qNo}
+                          className={`flex items-center justify-between px-1 rounded-xs ${
+                            qNo % 5 === 0 ? 'bg-rose-50/70' : ''
+                          }`}
+                        >
+                          <span className="text-[9px] font-black text-slate-800 w-6 text-right tabular-nums shrink-0">
+                            {qNo}.
+                          </span>
+                          <div className={`flex items-center ${splitTwoSubCols ? 'gap-1' : 'gap-2'}`}>
+                            {['A', 'B', 'C', 'D'].map((opt) => (
+                              <span
+                                key={opt}
+                                className={`${
+                                  splitTwoSubCols || useTwoRowGrid
+                                    ? 'w-[13.5px] h-[13.5px] text-[7px]'
+                                    : 'w-[16px] h-[16px] text-[8px]'
+                                } rounded-full border-[1.3px] border-rose-700 text-rose-700 font-bold flex items-center justify-center bg-white leading-none`}
+                              >
+                                {opt}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
                 </div>
               </div>
-
-              {/* Column Rows */}
-              <div className="flex-1 flex flex-col justify-start divide-y divide-slate-100 px-1.5 py-1">
-                {colRows.map((row, rIdx) =>
-                  row.type === 'header' ? (
-                    <div
-                      key={`h_${rIdx}`}
-                      className="bg-rose-50 border border-rose-200 text-rose-900 px-1.5 py-0.5 rounded-xs my-0.5 flex items-center justify-between gap-1"
-                    >
-                      <span className="text-[7.5px] font-black uppercase truncate">{row.title}</span>
-                      <span className="text-[7px] font-extrabold text-rose-700 shrink-0">{row.range}</span>
-                    </div>
-                  ) : (
-                    <div
-                      key={`q_${row.qNo}`}
-                      className={`flex items-center justify-between ${
-                        isSuperCompact ? 'py-[1.5px]' : isCompactRows ? 'py-[2.5px]' : 'py-[3.5px]'
-                      } ${row.qNo % 5 === 0 ? 'bg-slate-50/90' : ''}`}
-                    >
-                      <span className="text-[8.5px] font-black text-slate-800 w-5 text-right tabular-nums shrink-0">
-                        {row.qNo}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {['A', 'B', 'C', 'D'].map((opt) => (
-                          <span
-                            key={opt}
-                            className={`${
-                              isSuperCompact ? 'w-[13px] h-[13px] text-[6.5px]' : 'w-[14.5px] h-[14.5px] text-[7px]'
-                            } rounded-full border-[1.2px] border-rose-700/85 text-rose-700 font-bold flex items-center justify-center bg-white leading-none`}
-                          >
-                            {opt}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                )}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* 4. FOOTER & SIGNATURES */}
-        <div className="border-t-[1.5px] border-[#1e1b4b] pt-1.5 flex items-end justify-between gap-4 text-[8.5px] shrink-0">
+        <div className="border-t-[1.8px] border-[#1e1b4b] pt-1.5 flex items-end justify-between gap-4 text-[8.5px] shrink-0">
           <div className="w-44 text-center">
             <div className="h-5 border-b border-dashed border-slate-500 mb-0.5" />
             <span className="font-black uppercase text-slate-800 tracking-wider">Candidate&apos;s Signature</span>

@@ -380,7 +380,12 @@ export const OMRSheetsTab: React.FC<OMRSheetsTabProps> = ({ exams, streamCategor
               Please select a class above to generate pre-filled Student OMR Sheets with Photos &amp; QR Codes.
             </div>
           ) : (
-            <div id="omr-print-area" className="flex flex-col items-center gap-6 bg-slate-100 p-4 rounded-2xl">
+            <div className="bg-slate-100 p-4 rounded-2xl flex flex-col items-center overflow-x-auto">
+              <div
+                id="omr-print-area"
+                className="flex flex-col items-center gap-6 origin-top"
+                style={{ zoom: 0.78 }}
+              >
               {omrMode === 'BLANK' ? (
                 <div className="omr-page-break shadow-lg">
                   <OMRSheetTemplate
@@ -414,6 +419,7 @@ export const OMRSheetsTab: React.FC<OMRSheetsTabProps> = ({ exams, streamCategor
                   </div>
                 ))
               )}
+              </div>
             </div>
           )}
         </div>
