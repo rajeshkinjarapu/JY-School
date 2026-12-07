@@ -79,22 +79,24 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
   settings = {},
   streamCategory
 }) => {
+  const sampleMarks = data.marks && data.marks.length > 0 ? data.marks : (data.studentId || data.rollNo ? [] : [
+    { subject: "Mathematics", maxMarks: 100, obtained: 98 },
+    { subject: "Physics", maxMarks: 100, obtained: 95 },
+    { subject: "Chemistry", maxMarks: 100, obtained: 92 },
+  ]);
+  const computedTotal = data.total ?? sampleMarks.reduce((acc: number, m: any) => acc + (Number(m.obtained) || 0), 0);
   const safeData = {
     studentName: data.studentName || "VENKATA SAI KUMAR",
     rollNo: data.rollNo || "SVJY-2026-045",
     className: data.className || "Class X",
     section: data.section || "Olympiad Batch",
     mobile: data.mobile || "9076882376",
-    rank: data.rank || "",
+    rank: data.rank || "1",
     photo: data.photo || "",
-    total: data.total || 0,
+    total: computedTotal,
     academicYear: data.academicYear || "2026-2027",
     location: data.location || "Narasannapeta",
-    marks: data.marks && data.marks.length > 0 ? data.marks : (data.studentId || data.rollNo ? [] : [
-      { subject: "Mathematics", maxMarks: 100, obtained: 98 },
-      { subject: "Physics", maxMarks: 100, obtained: 95 },
-      { subject: "Chemistry", maxMarks: 100, obtained: 92 },
-    ])
+    marks: sampleMarks
   };
 
   const TOTAL_MAX_MARKS = safeData.marks.reduce((sum: number, m: any) => sum + (Number(m.maxMarks ?? m.max) || 100), 0);

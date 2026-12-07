@@ -90,6 +90,7 @@ const AttendanceMissingDatesPage = lazy(() => import('../pages/attendance/Attend
 const HolidayCalendarPage = lazy(routeImports['/attendance/holidays']);
 const ExamListPage = lazy(routeImports['/exams']);
 const CreateExamPage = lazy(routeImports['/exams/create']);
+const ProgressCardSettingsPage = lazy(() => import('../pages/exams/ProgressCardSettingsPage'));
 const MarksEntryPage = lazy(() => import('../pages/exams/MarksEntryPage'));
 const ReportCardPage = lazy(() => import('../pages/exams/ReportCardPage'));
 const AppProgressCardView = lazy(() => import('../pages/exams/AppProgressCardView').then(m => ({ default: m.AppProgressCardView })));
@@ -540,6 +541,14 @@ export const router = createBrowserRouter([
       {
         path: 'exams/create',
         element: withSuspense(<CreateExamPage />),
+      },
+      {
+        path: 'exams/progress-card-settings',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <ProgressCardSettingsPage />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'exams/:id/entry',

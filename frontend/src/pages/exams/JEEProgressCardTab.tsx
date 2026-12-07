@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import { formatExamOptionLabel } from '../../utils/formatters';
 import { sortClasses } from '../../utils/sortClasses';
@@ -17,6 +18,7 @@ import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
 
 export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA' }> = ({ exams, streamCategory }) => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const isTeacher = user?.role === 'TEACHER' || user?.role === 'ADMIN'; // Treated the same for this view per instructions
@@ -725,8 +727,16 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
         {isSuperAdmin && selectedExam && (
           <div className="flex flex-wrap sm:flex-nowrap gap-2 w-full sm:w-auto mt-2 sm:mt-0 justify-end">
              <button 
-               onClick={() => setShowSettings(!showSettings)} 
-               className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-fuchsia-400 hover:text-fuchsia-500 hover:bg-fuchsia-50 shadow-sm px-4 py-2 rounded-xl text-xs uppercase tracking-widest font-black transition-all duration-300 flex items-center gap-2"
+               onClick={() => navigate('/exams/progress-card-settings', {
+                 state: {
+                   exam: selectedExam,
+                   streamCategory,
+                   sampleStudent: studentsData[0],
+                   initialSettings: { ...(selectedExam?.admitCardSettings || {}), logoUrl, signatureUrl, teacherSignatureUrl, examNameOverride },
+                   returnTab: 'jee-progress-card',
+                 },
+               })} 
+               className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-fuchsia-400 hover:text-fuchsia-500 hover:bg-fuchsia-50 shadow-sm px-4 py-2 rounded-xl text-xs uppercase tracking-widest font-black transition-all duration-300 flex items-center gap-2 cursor-pointer"
              >
                <Settings className="w-4 h-4" /> Settings
              </button>
