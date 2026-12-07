@@ -171,9 +171,20 @@ export const EventRegistrationsPage: React.FC = () => {
 
   const handleVerifyPayment = async (regId: string, status: 'VERIFIED' | 'REJECTED') => {
     try {
-      await api.patch(`/api/talent-test/registrations/${regId}/verify`, { status });
+      await api.put(`/api/talent-test/registrations/${regId}`, {
+        paymentStatus: status,
+        status: status === 'VERIFIED' ? 'APPROVED' : 'REGISTERED',
+      });
       setRegistrations((prev) =>
-        prev.map((r) => (r.id === regId ? { ...r, paymentStatus: status } : r))
+        prev.map((r) =>
+          r.id === regId
+            ? {
+                ...r,
+                paymentStatus: status,
+                status: status === 'VERIFIED' ? 'APPROVED' : 'REGISTERED',
+              }
+            : r
+        )
       );
       toast.success(
         status === 'VERIFIED'
@@ -184,6 +195,157 @@ export const EventRegistrationsPage: React.FC = () => {
     } catch {
       toast.error('Failed to update verification status');
     }
+  };
+
+  // Isolated A4 Iframe Printer (Prevents blank print pages caused by fixed/overflow layout wrappers)
+  const handlePrintRegisterSheet = async () => {
+    const sheetEl = document.getElementById('er-printable-register-sheet');
+    if (!sheetEl) {
+      window.print();
+      return;
+    }
+
+    const oldIframe = document.getElementById('er-print-iframe');
+    if (oldIframe) oldIframe.remove();
+
+    const cloneEl = sheetEl.cloneNode(true) as HTMLElement;
+    cloneEl.style.boxShadow = 'none';
+    cloneEl.style.border = 'none';
+    cloneEl.style.borderRadius = '0';
+    cloneEl.style.width = '100%';
+    cloneEl.style.margin = '0';
+
+    const toastId = toast.loading('Preparing A4 print preview...');
+    const iframe = document.createElement('iframe');
+    iframe.id = 'er-print-iframe';
+    iframe.style.cssText =
+      'position:fixed;top:0;left:0;width:210mm;height:100vh;border:0;opacity:0;pointer-events:none;z-index:-9999;';
+    document.body.appendChild(iframe);
+
+    const printDoc = iframe.contentDocument;
+    const printWin = iframe.contentWindow;
+    if (!printDoc || !printWin) {
+      toast.dismiss(toastId);
+      iframe.remove();
+      window.print();
+      return;
+    }
+
+    const safeTitle = String(config.title || 'Candidate Registration Register')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    const inlineStylesMarkup = Array.from(document.querySelectorAll('style'))
+      .map((s) => s.outerHTML)
+      .join('\n');
+    const stylesheetLinks = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ) as HTMLLinkElement[];
+
+    printDoc.open();
+    printDoc.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="color-scheme" content="light" />
+  <title>${safeTitle}</title>
+  ${inlineStylesMarkup}
+  <meta id="er-print-style-anchor" />
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    #er-printable-register-sheet {
+      width: 100% !important;
+      max-width: none !important;
+      box-shadow: none !important;
+      border: 0 !important;
+      padding: 0 !important;
+    }
+    table { page-break-inside: auto; border-collapse: collapse; width: 100%; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    thead { display: table-header-group; }
+  </style>
+</head>
+<body>${cloneEl.outerHTML}</body>
+</html>`);
+    printDoc.close();
+
+    const waitTimeout = (p: Promise<unknown>, ms: number) =>
+      Promise.race([p, new Promise<void>((r) => setTimeout(r, ms))]);
+
+    const anchorEl = printDoc.getElementById('er-print-style-anchor');
+    const fallbacks: Array<() => void> = [];
+    const linkPromises = stylesheetLinks.map(
+      (srcLink) =>
+        new Promise<void>((resolve) => {
+          const href = srcLink.href || srcLink.getAttribute('href');
+          if (!href) {
+            resolve();
+            return;
+          }
+          const link = printDoc.createElement('link');
+          link.rel = 'stylesheet';
+          if (srcLink.crossOrigin) link.crossOrigin = srcLink.crossOrigin;
+          let settled = false;
+          const finish = () => {
+            if (!settled) {
+              settled = true;
+              resolve();
+            }
+          };
+          const injectFallback = () => {
+            if (!link.sheet) {
+              try {
+                if (srcLink.sheet?.cssRules) {
+                  const st = printDoc.createElement('style');
+                  st.textContent = Array.from(srcLink.sheet.cssRules)
+                    .map((r) => r.cssText)
+                    .join('\n');
+                  anchorEl?.parentNode?.insertBefore(st, anchorEl);
+                }
+              } catch {
+                // cross-origin ignore
+              }
+            }
+          };
+          fallbacks.push(injectFallback);
+          link.onload = finish;
+          link.onerror = () => {
+            injectFallback();
+            finish();
+          };
+          link.href = href;
+          anchorEl?.parentNode?.insertBefore(link, anchorEl);
+          if (link.sheet) finish();
+        })
+    );
+
+    await waitTimeout(Promise.all(linkPromises), 5000);
+    fallbacks.forEach((fn) => fn());
+    if (printDoc.fonts) {
+      await waitTimeout(printDoc.fonts.ready.catch(() => {}), 2500);
+    }
+    await waitTimeout(
+      new Promise<void>((resolve) =>
+        printWin.requestAnimationFrame(() => printWin.requestAnimationFrame(() => resolve()))
+      ),
+      250
+    );
+
+    toast.dismiss(toastId);
+    const cleanup = () => {
+      setTimeout(() => iframe.remove(), 300);
+    };
+    printWin.addEventListener('afterprint', cleanup, { once: true });
+    setTimeout(cleanup, 60000);
+    printWin.focus();
+    printWin.print();
   };
 
   const handleDeleteRegistration = async (reg: TalentTestRegistrationData) => {
@@ -608,14 +770,27 @@ export const EventRegistrationsPage: React.FC = () => {
                                 </span>
                               )}
                             </div>
+                            {reg.utrNumber && (
+                              <div className="text-[10px] font-mono font-semibold text-slate-600 bg-slate-50 inline-block px-2 py-0.5 rounded border border-slate-200 mt-1">
+                                UTR: {reg.utrNumber}
+                              </div>
+                            )}
                             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                              {reg.paymentProofUrl && (
+                              {(reg.paymentScreenshotUrl || (reg as any).paymentProofUrl) && (
                                 <button
                                   type="button"
                                   onClick={() => setProofModalReg(reg)}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-extrabold border border-indigo-200 cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-extrabold border border-indigo-200 cursor-pointer"
                                 >
-                                  <Eye className="w-3 h-3" /> View Proof
+                                  <img
+                                    src={resolveFileUrl(
+                                      reg.paymentScreenshotUrl || (reg as any).paymentProofUrl
+                                    )}
+                                    alt="Proof thumb"
+                                    className="w-4 h-4 rounded object-cover border border-indigo-200"
+                                  />
+                                  <Eye className="w-3 h-3" />
+                                  <span>View Proof</span>
                                 </button>
                               )}
                               {!isVerified && (
@@ -682,7 +857,7 @@ export const EventRegistrationsPage: React.FC = () => {
       {/* Payment Proof Modal */}
       {proofModalReg && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 print:hidden"
+          className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs flex items-center justify-center p-4 print:hidden"
           onClick={() => setProofModalReg(null)}
         >
           <div
@@ -706,7 +881,9 @@ export const EventRegistrationsPage: React.FC = () => {
             </div>
             <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 max-h-80 flex items-center justify-center">
               <img
-                src={resolveFileUrl(proofModalReg.paymentProofUrl)}
+                src={resolveFileUrl(
+                  proofModalReg.paymentScreenshotUrl || (proofModalReg as any).paymentProofUrl
+                )}
                 alt="Payment Proof"
                 className="max-h-80 object-contain"
               />
@@ -733,7 +910,7 @@ export const EventRegistrationsPage: React.FC = () => {
 
       {/* A4 Live Print Preview Modal */}
       {showPrintPreview && (
-        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs overflow-y-auto p-3 sm:p-6 print:static print:bg-white print:p-0">
+        <div className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs overflow-y-auto p-3 sm:p-6 print:static print:bg-white print:p-0">
           <div className="max-w-[210mm] mx-auto space-y-3 print:max-w-none print:space-y-0">
             {/* Print Preview Toolbar */}
             <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-lg print:hidden">
@@ -749,7 +926,7 @@ export const EventRegistrationsPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={handlePrintRegisterSheet}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -775,11 +952,11 @@ export const EventRegistrationsPage: React.FC = () => {
             </div>
 
             {/* A4 White Paper Sheet */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 sm:p-8 text-slate-900 print:border-0 print:shadow-none print:rounded-none print:p-4">
+            <div id="er-printable-register-sheet" className="bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 sm:p-8 text-slate-900 print:border-0 print:shadow-none print:rounded-none print:p-4">
               {/* Institutional Header */}
-              <div className="border-b-2 border-indigo-900 pb-4 mb-4 flex items-center justify-between gap-4">
+              <div className="border-b-2 border-indigo-700 pb-4 mb-4 flex items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-lg sm:text-xl font-black text-indigo-950 uppercase tracking-tight">
+                  <h1 className="text-lg sm:text-xl font-black text-indigo-900 uppercase tracking-tight">
                     {school.schoolName || 'SRI VENKATESWARA JY SCHOOL'}
                   </h1>
                   <p className="text-xs font-semibold text-slate-600">{school.address || ''}</p>
@@ -822,18 +999,18 @@ export const EventRegistrationsPage: React.FC = () => {
               </div>
 
               {/* Register Table */}
-              <table className="w-full text-left border-collapse text-[11px]">
+              <table className="w-full text-left border-collapse text-[11px] custom-report-table">
                 <thead>
-                  <tr className="bg-indigo-950 text-white font-black uppercase text-[10px]">
-                    <th className="py-2 px-2.5 border border-indigo-900">S.No</th>
-                    <th className="py-2 px-2.5 border border-indigo-900">{passLabel} No</th>
-                    <th className="py-2 px-2.5 border border-indigo-900">Candidate Name</th>
-                    <th className="py-2 px-2.5 border border-indigo-900">Father Name</th>
-                    <th className="py-2 px-2.5 border border-indigo-900">Mobile</th>
-                    <th className="py-2 px-2.5 border border-indigo-900">Class</th>
-                    <th className="py-2 px-2.5 border border-indigo-900">School / Town</th>
-                    <th className="py-2 px-2.5 border border-indigo-900">Fee &amp; Status</th>
-                    <th className="py-2 px-2.5 border border-indigo-900 w-24">Signature</th>
+                  <tr className="bg-indigo-700 text-white font-black uppercase text-[10px]">
+                    <th className="!text-white py-2 px-2.5 border border-indigo-600">S.No</th>
+                    <th className="!text-white py-2 px-2.5 border border-indigo-600">{passLabel} No</th>
+                    <th className="!text-white py-2 px-2.5 border border-indigo-600">Candidate Name</th>
+                    <th className="!text-white py-2 px-2.5 border border-indigo-600">Father Name</th>
+                    <th className="!text-white py-2 px-2.5 border border-indigo-600">Mobile</th>
+                    <th className="!text-white py-2 px-2.5 border border-indigo-600">Class</th>
+                    <th className="!text-white py-2 px-2.5 border border-indigo-600">School / Town</th>
+                    <th className="!text-white py-2 px-2.5 border border-indigo-600">Fee &amp; Status</th>
+                    <th className="!text-white py-2 px-2.5 border border-indigo-600 w-24">Signature</th>
                   </tr>
                 </thead>
                 <tbody>

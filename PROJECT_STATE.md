@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Event Registrations Uploaded Screenshot & Blank Print Fix (December 07, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796632400884_2f2cf0e7.jpg`, `media_1796632438709_2b4c82db.jpg`):**
+  1. `/office-tools/ramanujan-talent-test/registrations` పేజీలో విద్యార్థి అప్‌లోడ్ చేసిన పేమెంట్ స్క్రీన్‌షాట్ కనిపించడం లేదు.
+  2. `Print Preview -> Print Now` క్లిక్ చేసినప్పుడు ఖాళీ పేజీ ప్రింట్ అవుతోంది.
+- **గుర్తించిన రూట్ కారణాలు & చేసిన మార్పులు ([EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx)):**
+  1. **Payment Screenshot & Verify API Fix:** టేబుల్ మరియు మోడల్‌లో `paymentProofUrl` అని తప్పు ప్రాపర్టీ పేరు వాడటం వల్ల స్క్రీన్‌షాట్ రాలేదు — దాన్ని బ్యాకెండ్ నుండి వచ్చే `paymentScreenshotUrl` కు మార్చి టేబుల్‌లో థంబ్‌నెయిల్ + `View Proof` బటన్, `UTR` నంబర్ జతచేశాము. అలాగే 404 ఇచ్చే `PATCH .../verify` ను `PUT /api/talent-test/registrations/:id` కి సరిచేశాము.
+  2. **Isolated A4 Iframe Print:** మెయిన్ లేఅవుట్ `overflow-auto`/`h-screen` వల్ల ఖాళీ ప్రింట్ వస్తున్న సమస్యను `handlePrintRegisterSheet()` ఐసోలేటెడ్ ప్రింట్ Iframe విధానంతో పరిష్కరించాము (A4 లో పూర్తి Candidate Register స్పష్టంగా ప్రింట్ అవుతుంది).
+
 ## చివరి సంభాషణ - Talent Test Form Updates (Village Mandatory, Teacher DB Reference Teacher & Identity Photo Removal) + Question Paper Studio Manual & Targeted Single-Question AI (December 07, 2026)
 - **యూజర్ అభ్యర్థనలు:**
   1. **Talent Test Public Registration Form (`media_1796632028283_c9714d17.jpg`):** `Village / Town` తప్పనిసరి (mandatory) చేయాలి, Teacher Database నుండి `Reference Teacher Name` డ్రాప్‌డౌన్ జోడించాలి, మరియు `Candidate Identity & Photo` సెక్షన్ నుండి `Photo` ను తొలగించాలి.
