@@ -62,9 +62,9 @@ const AppPermissionsPage: React.FC = () => {
     setLoading(true);
     try {
       const [configRes, teachersRes, studentsRes] = await Promise.all([
-        api.get('/app-permissions/config'),
-        api.get('/teachers?limit=500').catch(() => ({ data: [] })),
-        api.get('/students?limit=1000').catch(() => ({ data: [] })),
+        api.get('/api/app-permissions/config'),
+        api.get('/api/teachers?limit=500').catch(() => ({ data: [] })),
+        api.get('/api/students?limit=1000').catch(() => ({ data: [] })),
       ]);
 
       const cfg = configRes.data || {};
@@ -173,12 +173,12 @@ const AppPermissionsPage: React.FC = () => {
     setSaving(true);
     try {
       if (scopeMode === 'ROLE_DEFAULT') {
-        await api.put(`/app-permissions/defaults/${activeRole}`, {
+        await api.put(`/api/app-permissions/defaults/${activeRole}`, {
           features: defaults[activeRole],
         });
         toast.success(`${activeRole === 'TEACHER' ? 'Teacher' : 'Student'} App default permissions saved!`);
       } else if (selectedUserId) {
-        await api.put(`/app-permissions/user/${selectedUserId}`, {
+        await api.put(`/api/app-permissions/user/${selectedUserId}`, {
           features: overrides[selectedUserId] || {},
         });
         toast.success(`Custom permissions saved for ${selectedUser?.name || 'user'}!`);
@@ -194,7 +194,7 @@ const AppPermissionsPage: React.FC = () => {
     if (!selectedUserId) return;
     setSaving(true);
     try {
-      await api.delete(`/app-permissions/user/${selectedUserId}`);
+      await api.delete(`/api/app-permissions/user/${selectedUserId}`);
       setOverrides((prev) => {
         const copy = { ...prev };
         delete copy[selectedUserId];

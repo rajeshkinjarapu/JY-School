@@ -1931,3 +1931,8 @@
 ## 2026-12-07 — Backend & Frontend Build Errors Fix
 - `backend/src/controllers/talentTest.controller.ts`: line 655 & 658 వద్ద `req.user` ను `(req as any).user` గా మార్చి TypeScript build error సరిచేశాము.
 - `frontend/src/pages/settings/AppPermissionsPage.tsx`: API import path ను `../../api/axios` గా సరిచేశాము.
+
+
+## 2026-12-07 — App Controls `/api` Prefix & Flutter Grid Filtering
+- `frontend/src/pages/settings/AppPermissionsPage.tsx` మరియు `flutter_mobile/lib/services/app_permissions_service.dart` లో missing `/api` prefix సరిచేశాము.
+- `flutter_mobile/lib/screens/dashboard_screen.dart` మరియు `modules_screen.dart` లోని Teacher & Student Dashboard/More icons ను `AppPermissionsService` కు కనెక్ట్ చేశాము.

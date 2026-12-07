@@ -6,6 +6,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
+import '../services/app_permissions_service.dart';
 import 'login_screen.dart';
 import 'attendance_screen.dart';
 import 'fees_screen.dart';
@@ -142,6 +143,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     NotificationService().syncDeviceToken();
+    AppPermissionsService.instance.refresh().then((_) {
+      if (mounted) setState(() {});
+    });
     _checkAndShowBirthdayPoster();
   }
 
@@ -1981,54 +1985,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
         mainAxisSpacing: 16,
         childAspectRatio: 1.3,
         children: [
-          _buildNavigationCard(
-            icon: Icons.calendar_month_rounded,
-            color: const Color(0xFF6366F1),
-            title: 'Attendance',
-            subtitle: 'Daily check-in logs',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const AttendanceScreen()),
-              );
-            },
-          ),
-          _buildNavigationCard(
-            icon: Icons.currency_rupee_rounded,
-            color: const Color(0xFF10B981),
-            title: 'Fees',
-            subtitle: 'Dues & invoices',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const FeesScreen()),
-              );
-            },
-          ),
-          _buildNavigationCard(
-            icon: Icons.quiz_rounded,
-            color: const Color(0xFFF59E0B),
-            title: 'Exams',
-            subtitle: 'Grades & Admit Cards',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const ExamsScreen()),
-              );
-            },
-          ),
-          _buildNavigationCard(
-            icon: Icons.schedule_rounded,
-            color: const Color(0xFFEF4444),
-            title: 'Timetable',
-            subtitle: 'Your weekly classes',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const TimetableScreen()),
-              );
-            },
-          ),
+          if (AppPermissionsService.instance.isEnabled('my_attendance'))
+            _buildNavigationCard(
+              icon: Icons.calendar_month_rounded,
+              color: const Color(0xFF6366F1),
+              title: 'Attendance',
+              subtitle: 'Daily check-in logs',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const AttendanceScreen()),
+                );
+              },
+            ),
+          if (AppPermissionsService.instance.isEnabled('fee_status'))
+            _buildNavigationCard(
+              icon: Icons.currency_rupee_rounded,
+              color: const Color(0xFF10B981),
+              title: 'Fees',
+              subtitle: 'Dues & invoices',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const FeesScreen()),
+                );
+              },
+            ),
+          if (AppPermissionsService.instance.isEnabled('exam_results'))
+            _buildNavigationCard(
+              icon: Icons.quiz_rounded,
+              color: const Color(0xFFF59E0B),
+              title: 'Exams',
+              subtitle: 'Grades & Admit Cards',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ExamsScreen()),
+                );
+              },
+            ),
+          if (AppPermissionsService.instance.isEnabled('timetable'))
+            _buildNavigationCard(
+              icon: Icons.schedule_rounded,
+              color: const Color(0xFFEF4444),
+              title: 'Timetable',
+              subtitle: 'Your weekly classes',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const TimetableScreen()),
+                );
+              },
+            ),
         ],
       );
     } else if (role == 'TEACHER') {
@@ -2040,18 +2048,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
         mainAxisSpacing: 10,
         childAspectRatio: 1.0,
         children: [
-          _buildImageCard(imagePath: 'app icons/mark attendance.png', title: 'Mark Attendance', borderColor: const Color(0xFF10B981), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherAttendanceScreen()))),
-          _buildImageCard(imagePath: 'app icons/my studens.png', title: 'My Students', borderColor: const Color(0xFF8B5CF6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentsScreen()))),
-          _buildImageCard(imagePath: 'app icons/timetable.png', title: 'Timetable', borderColor: const Color(0xFF6366F1), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TimetableScreen()))),
-          _buildImageCard(imagePath: 'app icons/marks entry.png', title: 'Marks Entry', borderColor: const Color(0xFFF97316), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarksUploadScreen()))),
-          _buildImageCard(imagePath: 'app icons/results.png', title: 'Results', borderColor: const Color(0xFF10B981), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ResultsScreen()))),
-          _buildImageCard(imagePath: 'app icons/progress card.png', title: 'Progress Cards', borderColor: const Color(0xFFD946EF), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressCardScreen()))),
-          _buildImageCard(imagePath: 'app icons/fee remainder.png', title: 'Fee Reminder', borderColor: const Color(0xFF14B8A6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeeReminderSearchScreen()))),
-          _buildImageCard(imagePath: 'app icons/home work.png', title: 'Home Work', borderColor: const Color(0xFFEAB308), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherHomeworkScreen()))),
-          _buildImageCard(imagePath: 'app icons/leave apply.png', title: 'Leave Apply', borderColor: const Color(0xFF3B82F6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaveDashboardScreen()))),
-          _buildIconWidgetCard(icon: Icons.emoji_events_rounded, title: 'Talent Test', borderColor: const Color(0xFF4F46E5), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherTalentTestScreen(initialTab: 0)))),
-          _buildImageCard(imagePath: 'app icons/online exam.png', title: 'Online Exam', borderColor: const Color(0xFF2563EB), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CompetitiveExamsListScreen(isStaff: true)))),
-          _buildImageCard(imagePath: 'app icons/my salary.png', title: 'My Salary', borderColor: const Color(0xFF059669), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalaryScreen()))),
+          if (AppPermissionsService.instance.isEnabled('mark_attendance'))
+            _buildImageCard(imagePath: 'app icons/mark attendance.png', title: 'Mark Attendance', borderColor: const Color(0xFF10B981), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherAttendanceScreen()))),
+          if (AppPermissionsService.instance.isEnabled('my_students'))
+            _buildImageCard(imagePath: 'app icons/my studens.png', title: 'My Students', borderColor: const Color(0xFF8B5CF6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentsScreen()))),
+          if (AppPermissionsService.instance.isEnabled('timetable'))
+            _buildImageCard(imagePath: 'app icons/timetable.png', title: 'Timetable', borderColor: const Color(0xFF6366F1), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TimetableScreen()))),
+          if (AppPermissionsService.instance.isEnabled('marks_entry'))
+            _buildImageCard(imagePath: 'app icons/marks entry.png', title: 'Marks Entry', borderColor: const Color(0xFFF97316), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarksUploadScreen()))),
+          if (AppPermissionsService.instance.isEnabled('results'))
+            _buildImageCard(imagePath: 'app icons/results.png', title: 'Results', borderColor: const Color(0xFF10B981), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ResultsScreen()))),
+          if (AppPermissionsService.instance.isEnabled('progress_cards'))
+            _buildImageCard(imagePath: 'app icons/progress card.png', title: 'Progress Cards', borderColor: const Color(0xFFD946EF), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressCardScreen()))),
+          if (AppPermissionsService.instance.isEnabled('fee_reminder'))
+            _buildImageCard(imagePath: 'app icons/fee remainder.png', title: 'Fee Reminder', borderColor: const Color(0xFF14B8A6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeeReminderSearchScreen()))),
+          if (AppPermissionsService.instance.isEnabled('homework'))
+            _buildImageCard(imagePath: 'app icons/home work.png', title: 'Home Work', borderColor: const Color(0xFFEAB308), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherHomeworkScreen()))),
+          if (AppPermissionsService.instance.isEnabled('leave_apply'))
+            _buildImageCard(imagePath: 'app icons/leave apply.png', title: 'Leave Apply', borderColor: const Color(0xFF3B82F6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaveDashboardScreen()))),
+          if (AppPermissionsService.instance.isEnabled('talent_test'))
+            _buildIconWidgetCard(icon: Icons.emoji_events_rounded, title: 'Talent Test', borderColor: const Color(0xFF4F46E5), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherTalentTestScreen(initialTab: 0)))),
+          if (AppPermissionsService.instance.isEnabled('online_exam'))
+            _buildImageCard(imagePath: 'app icons/online exam.png', title: 'Online Exam', borderColor: const Color(0xFF2563EB), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CompetitiveExamsListScreen(isStaff: true)))),
+          if (AppPermissionsService.instance.isEnabled('teacher_salary'))
+            _buildImageCard(imagePath: 'app icons/my salary.png', title: 'My Salary', borderColor: const Color(0xFF059669), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalaryScreen()))),
         ],
       );
     } else {

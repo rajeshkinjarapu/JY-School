@@ -11,7 +11,7 @@ class AppPermissionsService {
 
   Future<void> refresh() async {
     try {
-      final res = await ApiService.get('/app-permissions/my');
+      final res = await ApiService.get('/api/app-permissions/my');
       if (res is Map && res['features'] is Map) {
         final raw = res['features'] as Map;
         final next = <String, bool>{};
