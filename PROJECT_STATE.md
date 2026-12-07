@@ -1915,3 +1915,8 @@
   - రిఫరెన్స్ కలర్స్‌తో పిల్ యాక్షన్ బటన్లు (`Upload Students`, `Upload Photos`, వైలెట్ గ్రేడియంట్ `Print Studio`, మింట్ `Excel`, రోజ్ `Promote`, ఇండిగో `Add`).
   - ఎలివేటెడ్ వైట్ `Search students...` & `All Classes v` ఫిల్టర్ బార్ (ఫ్రాస్టెడ్ పేస్టల్ కంటైనర్ & మధ్యలో డివైడర్‌తో).
 ... [truncated for diff preview]
+
+
+## 2026-12-07 — Shorebird Patch Build Error Fix
+- `flutter_mobile/lib/screens/student_feedback_screen.dart` లోని line 1072 వద్ద ఉన్న undefined `_initial(sName)` method error ను సరిచేశాము (`sName.trim().isNotEmpty ? sName.trim()[0].toUpperCase() : '?'`).
+- GitHub Actions లో మళ్ళీ Shorebird Patch run చేయడానికి `git push origin main` commands అందించాము.

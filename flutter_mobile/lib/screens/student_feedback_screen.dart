@@ -1069,7 +1069,7 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
                                             radius: 17,
                                             backgroundColor: const Color(0xFFE0E7FF),
                                             child: Text(
-                                              _initial(sName),
+                                              sName.trim().isNotEmpty ? sName.trim()[0].toUpperCase() : '?',
                                               style: const TextStyle(color: Color(0xFF3730A3), fontWeight: FontWeight.bold, fontSize: 12),
                                             ),
                                           ),
