@@ -448,7 +448,8 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
         ? r.paymentStatus === 'VERIFIED'
         : (r.paymentStatus === 'VERIFIED' || Number(r.feeAmount ?? 0) <= 0);
     const isRejected = r.paymentStatus === 'REJECTED';
-    const waNum = String(CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
+    const rawWa = String(evCfg?.contactPhone || '7661811121').replace(/\D/g, '');
+    const waNum = rawWa.length === 10 ? `91${rawWa}` : (rawWa || '917661811121');
     const alertBoxId = `ht-pending-alert-${opts.isInstant ? 'inst' : Number(opts.lookupIdx || 0)}`;
 
     if (isVerified) {
@@ -2927,8 +2928,8 @@ const hydrateExamServiceWidgets = async (data) => {
             // Dynamic Helpdesk WhatsApp link
             const waHelp = document.getElementById('exam-reg-wa-help');
             if (waHelp) {
-                const helpPhone = String(cfg.contactPhone || CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
-                const waDest = helpPhone.length === 10 ? `91${helpPhone}` : (helpPhone || '919502924437');
+                const helpPhone = String(cfg.contactPhone || '7661811121').replace(/\D/g, '');
+                const waDest = helpPhone.length === 10 ? `91${helpPhone}` : (helpPhone || '917661811121');
                 waHelp.href = `https://wa.me/${waDest}?text=${encodeURIComponent(`Hello JY School! I need help with "${cfg.title || 'Event'}" registration.`)}`;
             }
 

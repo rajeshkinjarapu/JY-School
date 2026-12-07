@@ -137,7 +137,7 @@ export async function ensureTalentTestTables(): Promise<void> {
         "hallTicketPrefix" TEXT NOT NULL DEFAULT 'SRMT-2026-',
         "instructions" TEXT NOT NULL DEFAULT 'Bring your printed Hall Ticket and valid School ID Card. Carry two black/blue ballpoint pens. Reach the examination centre 30 minutes before exam time.',
         "prizesInfo" TEXT NOT NULL DEFAULT 'Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.',
-        "contactPhone" TEXT NOT NULL DEFAULT '',
+        "contactPhone" TEXT NOT NULL DEFAULT '7661811121',
         "publicWebsiteUrl" TEXT DEFAULT 'https://jyschool.vercel.app',
         "isRegistrationOpen" BOOLEAN NOT NULL DEFAULT true,
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -176,7 +176,7 @@ export async function ensureTalentTestTables(): Promise<void> {
         "hallTicketPrefix" TEXT NOT NULL DEFAULT 'SRMT-2026-',
         "instructions" TEXT NOT NULL DEFAULT 'Bring your printed Hall Ticket and valid School ID Card. Carry two black/blue ballpoint pens. Reach the examination centre 30 minutes before exam time.',
         "prizesInfo" TEXT NOT NULL DEFAULT 'Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.',
-        "contactPhone" TEXT NOT NULL DEFAULT '',
+        "contactPhone" TEXT NOT NULL DEFAULT '7661811121',
         "publicWebsiteUrl" TEXT DEFAULT 'https://jyschool.vercel.app',
         "formConfigJson" TEXT NOT NULL DEFAULT '{"showMedium":true,"showDob":true,"showVillage":true,"showSchoolName":true,"showReferenceTeacher":true,"showGender":false,"showMotherName":false,"showPhotoUpload":false,"showHallTicketDownload":true,"enableMarksAndRanks":true,"defaultSchoolName":"Sri Venkateswara JY School","customFields":[]}',
         "maxRegistrations" INTEGER NOT NULL DEFAULT 0,
@@ -309,7 +309,7 @@ export async function ensureTalentTestTables(): Promise<void> {
         legacyCfg.hallTicketPrefix && legacyCfg.hallTicketPrefix !== 'SRMT-2026-' ? legacyCfg.hallTicketPrefix : 'SRMT-',
         legacyCfg.instructions || 'Bring your printed Hall Ticket and valid School ID Card. Carry two black/blue ballpoint pens. Reach the examination centre 30 minutes before exam time.',
         legacyCfg.prizesInfo || 'Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.',
-        legacyCfg.contactPhone || '',
+        legacyCfg.contactPhone || '7661811121',
         legacyCfg.publicWebsiteUrl || 'https://jyschool.vercel.app',
         legacyCfg.isRegistrationOpen !== false,
         legacyCfg.isRegistrationOpen === false ? 'CLOSED' : 'OPEN'

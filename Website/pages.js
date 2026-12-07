@@ -475,7 +475,7 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                 <i class="fa-solid fa-trophy text-amber-500"></i>Highlights &amp; Merit Awards
                             </h4>
                             <p id="exam-reg-prizes" class="text-slate-600 leading-relaxed">Top rankers receive Cash Prizes, Medals, Merit Certificates &amp; Scholarships.</p>
-                            <a id="exam-reg-wa-help" href="https://wa.me/919502924437?text=Hello%20JY%20School!%20I%20need%20help%20with%20Event%20Registration." target="_blank" rel="noopener" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center justify-center gap-2 transition">
+                            <a id="exam-reg-wa-help" href="https://wa.me/917661811121?text=Hello%20JY%20School!%20I%20need%20help%20with%20Event%20Registration." target="_blank" rel="noopener" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center justify-center gap-2 transition">
                                 <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Event Helpdesk
                             </a>
                         </div>
