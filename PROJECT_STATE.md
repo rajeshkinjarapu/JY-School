@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website CMS Complete 2-Column Studio Redesign (No Clutter / Zero Unused KPI Cards) (December 07, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796621683933_9b451d1c.jpg`):** పైన ఉన్న పనికిరాని 5 KPI కార్డులను తొలగించి, UI మొత్తాన్ని ఆధునికంగా & అందంగా మార్చమని కోరారు.
+- **చేసిన మార్పు ([WebsiteManagerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteManagerPage.tsx)):**
+  1. టాప్‌లో ఉన్న 5 KPI కార్డులు మరియు కట్ అవుతున్న హారిజాంటల్ స్క్రోల్ ట్యాబ్‌లను పూర్తిగా తొలగించాము.
+  2. **2-Column Website Studio Architecture:** ఎడమవైపు వర్గీకృత Navigation Rail (`Design & Structure`, `Pages & Content`, `Exams & Contact`) మరియు కుడివైపు క్లీన్ Editor Canvas నిర్మించాము.
+  3. **Interactive Visual Blueprint Overview:** హోమ్‌పేజీలో Header బ్లాక్, Hero Slides + 6 Dock Cards బ్లాక్, Built-In Pages బ్లాక్, మరియు Institutional Footer బ్లాక్ లను క్లిక్ చేసి డైరెక్ట్‌గా ఎడిట్ చేసే విజువల్ లేఅవుట్ అమర్చాము.
+
 ## చివరి సంభాషణ - Full Website Master Control Center (/settings/website) + Professional Light Footer + Scroll-Only Visibility (December 07, 2026)
 - **యూజర్ అభ్యర్థన:** `/settings/website` లోనే వెబ్‌సైట్ యొక్క పూర్తి Admin కంట్రోల్ (Header & Dropdowns, Footer Columns, Hero Slides, 6 Dock Cards, Built-In Pages, Custom Pages, Gallery/Circulars Uploads) మరియు అన్ని పేజీలలో స్క్రోల్ చేస్తే మాత్రమే కనిపించే ప్రొఫెషనల్ Footer ఉండాలని కోరారు.
 - **పూర్తయిన అన్ని దశలు (Phases 1–5 Complete):**
