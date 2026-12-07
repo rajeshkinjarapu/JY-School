@@ -1396,13 +1396,23 @@ export const ExamListPage: React.FC = () => {
               </button>
             )}
             {isAdmin && (activeTab === '' || activeTab === 'examination') && (
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className="px-4 py-2 rounded-xl bg-white text-[#5B21B6] hover:bg-indigo-50 text-xs font-black flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
-              >
-                <Plus className="w-4 h-4" /> Create Exam
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowTemplatesModal(true)}
+                  className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Exam Templates</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="px-4 py-2 rounded-xl bg-white text-[#5B21B6] hover:bg-indigo-50 text-xs font-black flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" /> Create Exam
+                </button>
+              </>
             )}
           </div>
         }
@@ -1470,8 +1480,8 @@ export const ExamListPage: React.FC = () => {
           );
         })()}
 
-        {/* Persistent Quick Module Switcher Bar when inside any tab */}
-        {activeTab !== '' && (
+        {/* Persistent Quick Module Switcher Bar when inside any tab (hidden on Exams List 5-KPI landing) */}
+        {activeTab !== '' && (activeTab !== 'examination' || examCategoryFilter !== 'ALL') && (
           <div className="bg-white rounded-[20px] border border-[#DDD7F3] shadow-[0_4px_18px_-6px_rgba(79,70,229,0.1)] p-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
             <button
               type="button"
@@ -2921,30 +2931,7 @@ export const ExamListPage: React.FC = () => {
 
         if (examCategoryFilter === 'ALL') {
           return (
-            <div className="space-y-6 animate-fade-in">
-              {/* Clean Header Strip for Exam Templates & Streams */}
-              <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-black text-[#1E1B4B] flex items-center gap-2">
-                    <Layers className="w-5 h-5 text-[#5B21B6]" />
-                    Examination Templates & Streams
-                  </h2>
-                  <p className="text-xs font-semibold text-slate-500 mt-1">
-                    Select an examination template stream below to view exams, admit cards, marks upload, and results
-                  </p>
-                </div>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setShowTemplatesModal(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white text-xs font-black shadow-md shadow-indigo-500/20 transition cursor-pointer self-start sm:self-auto"
-                  >
-                    <Layers className="w-4 h-4" />
-                    Manage Class Templates
-                  </button>
-                )}
-              </div>
-
+            <div className="animate-fade-in">
               {/* 5 Clean Light-Theme Pastel KPI Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                 {EXAM_CATEGORIES.map((cat) => {
