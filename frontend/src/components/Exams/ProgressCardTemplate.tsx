@@ -2,16 +2,81 @@ import React from 'react';
 import { Award, User, Hash, GraduationCap, Phone, Calendar, MapPin, Medal, BarChart3, PenTool, ClipboardList } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 
+type StreamCategory = 'JEE' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA';
+
 interface ProgressCardTemplateProps {
   data?: any;
   exam?: any;
   settings?: any;
+  streamCategory?: StreamCategory;
 }
+
+const getCceGradeInfo = (pct: number) => {
+  if (pct >= 91) return { grade: 'A1', gp: 10, label: 'Outstanding' };
+  if (pct >= 81) return { grade: 'A2', gp: 9, label: 'Excellent' };
+  if (pct >= 71) return { grade: 'B1', gp: 8, label: 'Very Good' };
+  if (pct >= 61) return { grade: 'B2', gp: 7, label: 'Good' };
+  if (pct >= 51) return { grade: 'C1', gp: 6, label: 'Above Avg' };
+  if (pct >= 41) return { grade: 'C2', gp: 5, label: 'Average' };
+  if (pct >= 35) return { grade: 'D', gp: 4, label: 'Pass' };
+  return { grade: 'E', gp: 0, label: 'Needs Focus' };
+};
+
+const STREAM_CARD_THEMES: Record<StreamCategory, {
+  badgeTitle: string;
+  outerBorder: string;
+  innerBorder: string;
+  headerBg: string;
+  accentColor: string;
+  subBarBg: string;
+}> = {
+  JEE: {
+    badgeTitle: 'JEE COMPETITIVE SCORECARD',
+    outerBorder: '#7c2d12',
+    innerBorder: '#f59e0b',
+    headerBg: '#7c2d12',
+    accentColor: '#fbbf24',
+    subBarBg: '#fffbeb',
+  },
+  BOARD_OBJECTIVE: {
+    badgeTitle: 'BOARD OBJECTIVE RESULT CARD',
+    outerBorder: '#1e3a8a',
+    innerBorder: '#3b82f6',
+    headerBg: '#1e3a8a',
+    accentColor: '#93c5fd',
+    subBarBg: '#eff6ff',
+  },
+  NAVODAYA: {
+    badgeTitle: 'NAVODAYA MODEL SCORECARD',
+    outerBorder: '#134e4a',
+    innerBorder: '#14b8a6',
+    headerBg: '#134e4a',
+    accentColor: '#5eead4',
+    subBarBg: '#f0fdfa',
+  },
+  FA: {
+    badgeTitle: 'CCE FORMATIVE REPORT CARD',
+    outerBorder: '#064e3b',
+    innerBorder: '#10b981',
+    headerBg: '#064e3b',
+    accentColor: '#6ee7b7',
+    subBarBg: '#ecfdf5',
+  },
+  SA: {
+    badgeTitle: 'SUMMATIVE TERM PROGRESS CARD',
+    outerBorder: '#3b0764',
+    innerBorder: '#8b5cf6',
+    headerBg: '#3b0764',
+    accentColor: '#ddd6fe',
+    subBarBg: '#f5f3ff',
+  },
+};
 
 export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
   data = {},
   exam = {},
-  settings = {}
+  settings = {},
+  streamCategory
 }) => {
   const safeData = {
     studentName: data.studentName || "VENKATA SAI KUMAR",
@@ -37,7 +102,22 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
   const PASS_THRESHOLD = 35;
 
   const examTitle = settings?.examNameOverride || exam?.name || 'EXAMINATION RESULT CARD';
-  const isNavodaya = String(examTitle || exam?.name || '').toUpperCase().includes('NAVODAYA');
+  const resolvedStream: StreamCategory = (() => {
+    const raw = String(streamCategory || exam?.category || '').toUpperCase();
+    if (raw === 'JEE' || raw === 'BOARD_OBJECTIVE' || raw === 'NAVODAYA' || raw === 'FA' || raw === 'SA') {
+      return raw as StreamCategory;
+    }
+    const upper = String(examTitle || exam?.name || '').toUpperCase();
+    if (upper.includes('JEE')) return 'JEE';
+    if (upper.includes('NAVODAYA')) return 'NAVODAYA';
+    if (upper.includes('BOARD') || upper.includes('OBJECTIVE')) return 'BOARD_OBJECTIVE';
+    if (/\bSA[-\s]?\d|\bSUMMATIVE/.test(upper)) return 'SA';
+    return 'FA';
+  })();
+  const theme = STREAM_CARD_THEMES[resolvedStream];
+  const isNavodaya = resolvedStream === 'NAVODAYA';
+  const isCceFormat = resolvedStream === 'FA' || resolvedStream === 'SA';
+  const overallCce = getCceGradeInfo(Number(totalPct));
   const logoUrl = settings?.logoUrl;
   const teacherSignatureUrl = settings?.teacherSignatureUrl;
   const principalSignatureUrl = settings?.signatureUrl || settings?.principalSignatureUrl;
@@ -81,9 +161,9 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
         />
       </div>
 
-      {/* Double Border Frame: Outer Navy Blue (3px) + Gap + Inner Gold (1.5px) */}
-      <div className="w-full h-full flex-1 border-[3px] border-[#0b1a33] p-[2.5px] relative flex flex-col z-10 bg-transparent box-border">
-        <div className="w-full h-full flex-1 border border-[#f39c12] flex flex-col justify-between bg-white/95 relative p-5 box-border">
+      {/* Stream-Locked Double Border Frame */}
+      <div className="w-full h-full flex-1 border-[3px] p-[2.5px] relative flex flex-col z-10 bg-transparent box-border" style={{ borderColor: theme.outerBorder }}>
+        <div className="w-full h-full flex-1 border flex flex-col justify-between bg-white/95 relative p-5 box-border" style={{ borderColor: theme.innerBorder }}>
 
           {/* 1. Header Area */}
           <div>
@@ -111,9 +191,9 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
 
             {/* Title Badges */}
             <div className="flex flex-col items-center py-2.5 border-b border-slate-200">
-              <div className="bg-[#0b1a33] text-white px-7 py-1 rounded-sm shadow-sm transform -skew-x-12 mb-1">
-                <h2 className="text-sm font-black uppercase tracking-[0.25em] transform skew-x-12 text-[#fbbf24] flex items-center gap-2">
-                  <span>✦</span> RESULT CARD <span>✦</span>
+              <div className="text-white px-7 py-1 rounded-sm shadow-sm transform -skew-x-12 mb-1" style={{ backgroundColor: theme.headerBg }}>
+                <h2 className="text-sm font-black uppercase tracking-[0.22em] transform skew-x-12 flex items-center gap-2" style={{ color: theme.accentColor }}>
+                  <span>✦</span> {theme.badgeTitle} <span>✦</span>
                 </h2>
               </div>
               <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest text-center">
@@ -124,13 +204,13 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
 
           {/* 2. Candidate Details Box */}
           <div className="rounded-xl border border-slate-300 overflow-hidden shadow-2xs bg-white my-3">
-            <div className="bg-[#0b1a33] px-4 py-2 flex items-center justify-between">
+            <div className="px-4 py-2 flex items-center justify-between" style={{ backgroundColor: theme.headerBg }}>
               <h4 className="text-xs font-bold uppercase tracking-widest text-white flex items-center gap-2">
-                <User className="w-3.5 h-3.5 text-[#fbbf24]" /> Candidate Details
+                <User className="w-3.5 h-3.5" style={{ color: theme.accentColor }} /> Candidate Details
               </h4>
               {safeData.rank ? (
-                <span className="bg-[#fbbf24] text-[#0b1a33] font-black text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-xs">
-                  <Medal className="w-3 h-3 text-[#0b1a33]" /> Class Rank #{safeData.rank}
+                <span className="font-black text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-xs" style={{ backgroundColor: theme.accentColor, color: theme.headerBg }}>
+                  <Medal className="w-3 h-3" /> {resolvedStream === 'JEE' ? `Batch Rank #${safeData.rank}` : `Class Rank #${safeData.rank}`}
                 </span>
               ) : null}
             </div>
@@ -203,12 +283,12 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
             <div className="border border-slate-300 rounded-lg overflow-hidden shadow-2xs">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#0b1a33] text-white" style={{ backgroundColor: '#0b1a33', color: '#ffffff' }}>
+                  <tr className="text-white" style={{ backgroundColor: theme.headerBg, color: '#ffffff' }}>
                     <th className="py-2.5 px-4 font-bold uppercase tracking-wider text-[11px] text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>Subject</span></th>
                     <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>Marks Obtained</span></th>
                     <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>Max Marks</span></th>
-                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>% Score</span></th>
-                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>Status</span></th>
+                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>{isCceFormat ? 'CCE Grade' : '% Score'}</span></th>
+                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>{resolvedStream === 'FA' ? 'Grade Pt' : 'Status'}</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
@@ -217,25 +297,33 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                     const isAB = sub.remarks === 'AB' || sub.obtained === 'AB';
                     const obt = isAB ? 'AB' : (Number(sub.obtained) || 0);
                     const obtNum = Number(sub.obtained) || 0;
-                    const subPct = isAB ? '0.0' : (max > 0 ? (obtNum / max) * 100 : 0).toFixed(1);
-                    const isPass = !isAB && (max > 0 ? (obtNum / max) * 100 >= PASS_THRESHOLD : false);
+                    const subPctNum = isAB ? 0 : (max > 0 ? (obtNum / max) * 100 : 0);
+                    const subPct = subPctNum.toFixed(1);
+                    const isPass = !isAB && subPctNum >= PASS_THRESHOLD;
+                    const cceInfo = getCceGradeInfo(subPctNum);
 
                     return (
                       <tr key={i} className={i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}>
                         <td className="py-2.5 px-4 font-bold text-slate-800 uppercase flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-[#0b1a33]" />
+                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: theme.headerBg }} />
                           {sub.subject}
                         </td>
                         <td className={`py-2.5 px-3 text-center font-black text-sm ${isAB ? 'text-red-600' : 'text-slate-900'}`}>
                           {obt}
                         </td>
                         <td className="py-2.5 px-3 text-center font-semibold text-slate-600">{max}</td>
-                        <td className="py-2.5 px-3 text-center font-extrabold text-indigo-700">{subPct}%</td>
+                        <td className="py-2.5 px-3 text-center font-extrabold text-indigo-700">
+                          {isCceFormat ? (isAB ? 'AB' : cceInfo.grade) : `${subPct}%`}
+                        </td>
                         <td className="py-2.5 px-3 text-center font-bold">
                           {isAB ? (
                             <span className="text-[10px] text-red-600 font-black">ABSENT</span>
+                          ) : resolvedStream === 'FA' ? (
+                            <span className="text-xs font-black text-emerald-700">{cceInfo.gp}</span>
                           ) : isPass ? (
-                            <span className="text-[10px] text-emerald-600 font-extrabold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">PASS</span>
+                            <span className="text-[10px] text-emerald-600 font-extrabold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                              {resolvedStream === 'SA' ? cceInfo.label.toUpperCase() : 'PASS'}
+                            </span>
                           ) : (
                             <span className="text-[10px] text-rose-600 font-extrabold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">NEEDS FOCUS</span>
                           )}
@@ -244,7 +332,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                     );
                   })}
                   {/* Total Row */}
-                  <tr className="bg-amber-50/80 border-t-2 border-[#0b1a33]">
+                  <tr className="border-t-2" style={{ backgroundColor: theme.subBarBg, borderColor: theme.outerBorder }}>
                     <td className="py-3 px-4 font-black text-slate-900 uppercase tracking-wider text-xs flex items-center gap-1.5">
                       <span className="text-red-600">✦</span> GRAND TOTAL
                     </td>
@@ -252,9 +340,19 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                       {safeData.total}
                     </td>
                     <td className="py-3 px-3 text-center font-bold text-slate-800">{TOTAL_MAX_MARKS}</td>
-                    <td className="py-3 px-3 text-center font-black text-sm text-[#0b1a33]">{totalPct}%</td>
+                    <td className="py-3 px-3 text-center font-black text-sm text-slate-900">
+                      {isCceFormat ? `${overallCce.grade} (${totalPct}%)` : `${totalPct}%`}
+                    </td>
                     <td className="py-3 px-3 text-center font-black text-xs text-emerald-700 uppercase">
-                      {Number(totalPct) >= 75 ? 'DISTINCTION' : Number(totalPct) >= 60 ? 'FIRST CLASS' : Number(totalPct) >= PASS_THRESHOLD ? 'PASSED' : 'FAILED'}
+                      {resolvedStream === 'FA'
+                        ? `GP ${overallCce.gp}`
+                        : Number(totalPct) >= 75
+                          ? 'DISTINCTION'
+                          : Number(totalPct) >= 60
+                            ? 'FIRST CLASS'
+                            : Number(totalPct) >= PASS_THRESHOLD
+                              ? 'PASSED'
+                              : 'FAILED'}
                     </td>
                   </tr>
                 </tbody>
@@ -337,8 +435,8 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
           </div>
 
           {/* 6. Footer bar */}
-          <div className="bg-[#0b1a33] text-white text-[9.5px] font-semibold text-center py-1.5 px-3 rounded-b -mx-5 -mb-5 mt-2 tracking-wide">
-            ★ This is a computer-generated official Progress Card issued by Sri Venkateswara JY School ★
+          <div className="text-white text-[9.5px] font-semibold text-center py-1.5 px-3 rounded-b -mx-5 -mb-5 mt-2 tracking-wide" style={{ backgroundColor: theme.headerBg }}>
+            ★ Official {theme.badgeTitle} issued by {settings?.schoolName || 'Sri Venkateswara JY School'} ★
           </div>
 
         </div>

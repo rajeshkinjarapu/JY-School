@@ -348,202 +348,150 @@ export const ExamStatusTab: React.FC<{ exams: any[] }> = ({ exams }) => {
 
       {activeExamData ? (
         <>
-          {/* ══ 2. LIGHT PASTEL KPI SUMMARY METRICS ══ */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            <div className="bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border border-[#D8CEF6] p-4 sm:p-5 rounded-[22px] shadow-xs">
-              <div className="flex justify-between items-start">
-                <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-[#5B21B6]">Total Classes</span>
-                <div className="p-2 bg-[#5B21B6] text-white rounded-xl shadow-xs">
-                  <GraduationCap className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-2xl sm:text-3xl font-black mt-2 tracking-tight text-[#1E1B4B]">{metrics.total}</p>
-              <p className="text-[10px] sm:text-xs font-bold text-slate-600 mt-1">
-                {metrics.totalSubjectEntries} Total Subject Entries
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border border-emerald-200 p-4 sm:p-5 rounded-[22px] shadow-xs">
-              <div className="flex justify-between items-start">
-                <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-emerald-700">Completed</span>
-                <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
-                  <CheckCircle2 className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-2xl sm:text-3xl font-black mt-2 tracking-tight text-emerald-950">{metrics.completed}</p>
-              <p className="text-[10px] sm:text-xs font-bold text-emerald-800/80 mt-1">
-                {metrics.completedSubjectEntries} Subjects Finished
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-br from-[#FFF6E5] to-[#FFE4B8] border border-amber-200 p-4 sm:p-5 rounded-[22px] shadow-xs">
-              <div className="flex justify-between items-start">
-                <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-amber-800">In Progress (Draft)</span>
-                <div className="p-2 bg-amber-500 text-white rounded-xl shadow-xs">
-                  <Clock className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-2xl sm:text-3xl font-black mt-2 tracking-tight text-amber-950">{metrics.draft}</p>
-              <p className="text-[10px] sm:text-xs font-bold text-amber-800/80 mt-1">
-                Partially Entered Classes
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-br from-[#FFEFEF] to-[#FFD2D7] border border-rose-200 p-4 sm:p-5 rounded-[22px] shadow-xs">
-              <div className="flex justify-between items-start">
-                <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-rose-700">Pending Classes</span>
-                <div className="p-2 bg-rose-500 text-white rounded-xl shadow-xs">
-                  <AlertCircle className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-2xl sm:text-3xl font-black mt-2 tracking-tight text-rose-950">{metrics.pending}</p>
-              <p className="text-[10px] sm:text-xs font-bold text-rose-800/80 mt-1">
-                {metrics.pendingSubjectEntries} Subjects Awaiting Marks
-              </p>
-            </div>
-          </div>
-
-          {/* Overall Exam Completion Bar */}
-          <div className="bg-white p-4 rounded-[20px] border border-[#DDD7F3] shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <div className="w-11 h-11 rounded-2xl bg-[#F2EDFF] border border-[#DDD7F3] flex items-center justify-center text-[#5B21B6] font-black shrink-0">
-                {metrics.overallPercentage}%
-              </div>
+          {/* ══ 2. COMPACT LIGHT PASTEL KPI SUMMARY METRICS ══ */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-gradient-to-br from-[#F2EDFF] to-[#E9E2FF] border border-[#D8CEF6] p-3.5 rounded-[18px] shadow-xs flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-black text-[#1E1B4B]">
-                  Overall Marks Completion Rate
-                </p>
-                <p className="text-[11px] font-bold text-slate-500 mt-0.5">
-                  {metrics.completedSubjectEntries} of {metrics.totalSubjectEntries} total subject entries entered
-                </p>
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#5B21B6]">Total Classes</span>
+                <p className="text-2xl font-black text-[#1E1B4B] leading-tight mt-0.5">{metrics.total}</p>
+                <p className="text-[10px] font-bold text-slate-600">{metrics.totalSubjectEntries} Entries</p>
+              </div>
+              <div className="w-9 h-9 bg-[#5B21B6] text-white rounded-xl flex items-center justify-center shadow-xs shrink-0">
+                <GraduationCap className="w-4 h-4" />
               </div>
             </div>
 
-            <div className="w-full sm:max-w-md bg-indigo-50 rounded-full h-3 overflow-hidden p-0.5 border border-indigo-100">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#5B21B6] via-emerald-500 to-teal-500 transition-all duration-700"
-                style={{ width: `${metrics.overallPercentage}%` }}
-              />
+            <div className="bg-gradient-to-br from-[#E5FAEF] to-[#D1F5E3] border border-emerald-200 p-3.5 rounded-[18px] shadow-xs flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700">Completed</span>
+                <p className="text-2xl font-black text-emerald-950 leading-tight mt-0.5">{metrics.completed}</p>
+                <p className="text-[10px] font-bold text-emerald-800/80">{metrics.completedSubjectEntries} Done</p>
+              </div>
+              <div className="w-9 h-9 bg-emerald-600 text-white rounded-xl flex items-center justify-center shadow-xs shrink-0">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-br from-[#FFF6E5] to-[#FFEBC7] border border-amber-200 p-3.5 rounded-[18px] shadow-xs flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-800">In Progress</span>
+                <p className="text-2xl font-black text-amber-950 leading-tight mt-0.5">{metrics.draft}</p>
+                <p className="text-[10px] font-bold text-amber-800/80">Partial Drafts</p>
+              </div>
+              <div className="w-9 h-9 bg-amber-500 text-white rounded-xl flex items-center justify-center shadow-xs shrink-0">
+                <Clock className="w-4 h-4" />
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-br from-[#FFEFEF] to-[#FFDCE0] border border-rose-200 p-3.5 rounded-[18px] shadow-xs flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-rose-700">Pending</span>
+                <p className="text-2xl font-black text-rose-950 leading-tight mt-0.5">{metrics.pending}</p>
+                <p className="text-[10px] font-bold text-rose-800/80">{metrics.pendingSubjectEntries} Awaiting</p>
+              </div>
+              <div className="w-9 h-9 bg-rose-500 text-white rounded-xl flex items-center justify-center shadow-xs shrink-0">
+                <AlertCircle className="w-4 h-4" />
+              </div>
             </div>
           </div>
 
-          {/* ══ 3. FILTERS & SEARCH CONTROLS ══ */}
-          <div className="bg-white p-4 rounded-[20px] border border-[#DDD7F3] shadow-xs space-y-3">
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5 p-1 bg-[#F8FAFF] rounded-xl border border-indigo-100">
+          {/* ══ 3. COMPACT FILTERS, PROGRESS & SEARCH BAR ══ */}
+          <div className="bg-white p-3 rounded-[18px] border border-[#DDD7F3] shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="px-2.5 py-1.5 rounded-xl bg-[#F2EDFF] text-[#5B21B6] text-xs font-black border border-[#DDD7F3]">
+                {metrics.overallPercentage}% Complete
+              </span>
+              <div className="flex flex-wrap gap-1 p-1 bg-[#F8FAFF] rounded-xl border border-indigo-100">
                 <button
                   onClick={() => setStatusFilter('all')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                    statusFilter === 'all'
-                      ? 'bg-[#5B21B6] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-[#5B21B6]'
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                    statusFilter === 'all' ? 'bg-[#5B21B6] text-white shadow-xs' : 'text-slate-600 hover:text-[#5B21B6]'
                   }`}
                 >
                   All ({metrics.total})
                 </button>
                 <button
                   onClick={() => setStatusFilter('pending')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                    statusFilter === 'pending'
-                      ? 'bg-rose-500 text-white shadow-xs'
-                      : 'text-rose-600 hover:bg-rose-50'
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                    statusFilter === 'pending' ? 'bg-rose-500 text-white shadow-xs' : 'text-rose-600 hover:bg-rose-50'
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-current" />
-                  Pending Only ({metrics.pending})
+                  Pending ({metrics.pending})
                 </button>
                 <button
                   onClick={() => setStatusFilter('draft')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                    statusFilter === 'draft'
-                      ? 'bg-amber-500 text-white shadow-xs'
-                      : 'text-amber-700 hover:bg-amber-50'
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                    statusFilter === 'draft' ? 'bg-amber-500 text-white shadow-xs' : 'text-amber-700 hover:bg-amber-50'
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-current" />
-                  In Progress ({metrics.draft})
+                  Draft ({metrics.draft})
                 </button>
                 <button
                   onClick={() => setStatusFilter('completed')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                    statusFilter === 'completed'
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-emerald-700 hover:bg-emerald-50'
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                    statusFilter === 'completed' ? 'bg-emerald-600 text-white shadow-xs' : 'text-emerald-700 hover:bg-emerald-50'
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-current" />
-                  Completed ({metrics.completed})
+                  Done ({metrics.completed})
                 </button>
               </div>
+            </div>
 
-              <div className="flex items-center gap-2 flex-1 md:max-w-md">
-                <select
-                  value={selectedClassFilter}
-                  onChange={(e) => setSelectedClassFilter(e.target.value)}
-                  className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3 py-2 text-xs font-bold text-[#1E1B4B] focus:outline-none focus:border-[#5B21B6] cursor-pointer max-w-[140px] truncate"
-                >
-                  <option value="all">All Classes</option>
-                  {processedClasses.map((cls: any) => (
-                    <option key={cls.id} value={cls.id}>
-                      {cls.name} – {cls.section}
-                    </option>
-                  ))}
-                </select>
+            <div className="flex items-center gap-2 flex-1 lg:max-w-sm">
+              <select
+                value={selectedClassFilter}
+                onChange={(e) => setSelectedClassFilter(e.target.value)}
+                className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#1E1B4B] focus:outline-none focus:border-[#5B21B6] cursor-pointer max-w-[130px] truncate"
+              >
+                <option value="all">All Classes</option>
+                {processedClasses.map((cls: any) => (
+                  <option key={cls.id} value={cls.id}>
+                    {cls.name} – {cls.section}
+                  </option>
+                ))}
+              </select>
 
-                <div className="relative flex-1">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search class or subject..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-[#F8FAFF] border border-indigo-100 rounded-xl pl-8 pr-3 py-2 text-xs font-bold text-[#1E1B4B] focus:outline-none focus:border-[#5B21B6] transition-all placeholder:text-slate-400"
-                  />
-                  {searchQuery && (
-                    <button
-                      onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search class..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-[#F8FAFF] border border-indigo-100 rounded-xl pl-8 pr-6 py-1.5 text-xs font-bold text-[#1E1B4B] focus:outline-none focus:border-[#5B21B6] transition-all placeholder:text-slate-400"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+                  >
+                    ×
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
-          {/* ══ 4. VIEW MODE 1: CLASS-WISE CARDS ══ */}
+          {/* ══ 4. VIEW MODE 1: COMPACT CLASS-WISE CARDS ══ */}
           {viewMode === 'cards' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between px-1">
-                <p className="text-xs font-black uppercase tracking-wider text-slate-500">
-                  Showing {filteredClasses.length} of {processedClasses.length} Classes
-                </p>
-                <span className="text-[11px] font-bold text-[#5B21B6] flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> Pending subjects highlighted below
-                </span>
-              </div>
-
+            <div>
               {filteredClasses.length === 0 ? (
-                <div className="bg-white rounded-[24px] p-12 text-center border border-[#DDD7F3] shadow-xs flex flex-col items-center justify-center">
-                  <div className="w-14 h-14 rounded-2xl bg-[#F2EDFF] flex items-center justify-center text-[#5B21B6] mb-3">
-                    <Shield className="w-7 h-7" />
-                  </div>
-                  <h4 className="text-base font-black text-[#1E1B4B]">No Classes Match Your Filter</h4>
-                  <p className="text-xs text-slate-500 font-semibold mt-1">Try switching the status filter or clearing your search.</p>
+                <div className="bg-white rounded-[20px] p-10 text-center border border-[#DDD7F3] shadow-xs flex flex-col items-center justify-center">
+                  <Shield className="w-8 h-8 text-indigo-300 mb-2" />
+                  <h4 className="text-sm font-black text-[#1E1B4B]">No Classes Match Your Filter</h4>
                   <button
                     onClick={() => {
                       setStatusFilter('all');
                       setSelectedClassFilter('all');
                       setSearchQuery('');
                     }}
-                    className="mt-4 px-4 py-2 bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] rounded-xl text-xs font-black transition-all cursor-pointer"
+                    className="mt-3 px-4 py-1.5 bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] rounded-xl text-xs font-black transition-all cursor-pointer"
                   >
-                    Reset All Filters
+                    Reset Filters
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                   {filteredClasses.map((cls: any) => {
                     const isDone = cls.statusType === 'completed';
                     const hasPending = cls.pendingUnique > 0;
@@ -551,128 +499,77 @@ export const ExamStatusTab: React.FC<{ exams: any[] }> = ({ exams }) => {
                     return (
                       <div
                         key={cls.id}
-                        className="bg-white rounded-[22px] p-5 border border-[#DDD7F3] shadow-[0_4px_20px_rgba(79,70,229,0.05)] hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-4 group relative overflow-hidden"
+                        className="bg-white rounded-[18px] p-3.5 border border-[#DDD7F3] shadow-[0_4px_14px_-6px_rgba(79,70,229,0.08)] hover:shadow-md transition-all flex flex-col justify-between gap-2.5 relative overflow-hidden"
                       >
                         <div
-                          className={`absolute top-0 left-0 w-1.5 h-full ${
-                            isDone
-                              ? 'bg-emerald-500'
-                              : cls.statusType === 'draft'
-                              ? 'bg-amber-500'
-                              : 'bg-rose-500'
+                          className={`absolute top-0 left-0 w-1 h-full ${
+                            isDone ? 'bg-emerald-500' : cls.statusType === 'draft' ? 'bg-amber-500' : 'bg-rose-500'
                           }`}
                         />
 
-                        <div>
-                          <div className="flex items-start justify-between gap-2 pl-2">
-                            <div>
-                              <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-black bg-[#F2EDFF] text-[#5B21B6] border border-[#DDD7F3]">
-                                {cls.name} – {cls.section}
-                              </span>
-                              <p className="text-[11px] font-bold text-slate-400 mt-1 pl-0.5">
-                                {cls.totalUnique} Subjects Configured
-                              </p>
-                            </div>
+                        <div className="pl-2 flex items-center justify-between gap-2">
+                          <span className="px-2.5 py-1 rounded-lg text-xs font-black bg-[#F2EDFF] text-[#5B21B6] border border-[#DDD7F3]">
+                            {cls.name} – {cls.section}
+                          </span>
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black uppercase border ${cls.badgeColor}`}>
+                            {cls.isExplicitlyFrozen ? (
+                              <><Lock className="w-2.5 h-2.5" /> Frozen</>
+                            ) : isDone ? (
+                              <><CheckCircle2 className="w-2.5 h-2.5" /> Done</>
+                            ) : cls.statusType === 'draft' ? (
+                              <><Edit3 className="w-2.5 h-2.5" /> Draft</>
+                            ) : (
+                              <><XCircle className="w-2.5 h-2.5" /> Pending</>
+                            )}
+                          </span>
+                        </div>
 
-                            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider border shadow-xs ${cls.badgeColor}`}>
-                              {cls.isExplicitlyFrozen ? (
-                                <><Lock className="w-3 h-3" /> Frozen</>
-                              ) : isDone ? (
-                                <><CheckCircle2 className="w-3 h-3" /> Done</>
-                              ) : cls.statusType === 'draft' ? (
-                                <><Edit3 className="w-3 h-3" /> Draft</>
-                              ) : (
-                                <><XCircle className="w-3 h-3" /> Pending</>
-                              )}
+                        <div className="pl-2 space-y-1">
+                          <div className="flex justify-between items-center text-[11px]">
+                            <span className="font-bold text-slate-500">
+                              {cls.enteredUnique}/{cls.totalUnique} Subjects
+                            </span>
+                            <span className={`font-black ${isDone ? 'text-emerald-600' : 'text-[#5B21B6]'}`}>
+                              {cls.progress}%
                             </span>
                           </div>
-
-                          <div className="mt-3.5 pl-2 space-y-1.5">
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="font-black text-slate-600">
-                                {cls.enteredUnique} of {cls.totalUnique} Entered
-                              </span>
-                              <span className={`font-black ${isDone ? 'text-emerald-600' : 'text-[#5B21B6]'}`}>
-                                {cls.progress}%
-                              </span>
-                            </div>
-                            <div className="w-full bg-indigo-50 rounded-full h-2 overflow-hidden">
-                              <div
-                                className={`h-full rounded-full transition-all duration-500 ${
-                                  isDone
-                                    ? 'bg-emerald-500'
-                                    : cls.progress > 0
-                                    ? 'bg-[#5B21B6]'
-                                    : 'bg-rose-400'
-                                }`}
-                                style={{ width: `${Math.max(cls.progress, 5)}%` }}
-                              />
-                            </div>
+                          <div className="w-full bg-indigo-50 rounded-full h-1.5 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-500 ${
+                                isDone ? 'bg-emerald-500' : cls.progress > 0 ? 'bg-[#5B21B6]' : 'bg-rose-400'
+                              }`}
+                              style={{ width: `${Math.max(cls.progress, 5)}%` }}
+                            />
                           </div>
                         </div>
 
-                        <div className="space-y-3 pl-2 pt-2 border-t border-indigo-50">
+                        <div className="pl-2 pt-2 border-t border-indigo-50 flex items-center justify-between gap-2">
                           {hasPending ? (
-                            <div>
-                              <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 flex items-center gap-1">
-                                  <AlertCircle className="w-3 h-3" />
-                                  Pending Marks ({cls.pendingUnique})
-                                </span>
-                                <button
-                                  onClick={() => handleCopyClassPending(cls)}
-                                  className="text-[10px] font-bold text-slate-400 hover:text-[#5B21B6] flex items-center gap-0.5 cursor-pointer"
-                                  title="Copy pending subjects for WhatsApp"
-                                >
-                                  <Copy className="w-3 h-3" /> Copy
-                                </button>
-                              </div>
-                              <div className="flex flex-wrap gap-1.5">
-                                {cls.pendingSubjectsList.map((sub: any) => (
-                                  <span
-                                    key={sub.id || sub.name}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-black bg-rose-50 text-rose-700 border border-rose-200/80 shadow-xs"
-                                  >
-                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                                    {sub.name}
-                                  </span>
-                                ))}
-                              </div>
+                            <div className="flex-1 min-w-0 flex items-center gap-1 overflow-hidden">
+                              <span className="text-[10px] font-black text-rose-600 truncate" title={cls.pendingSubjectsList.map((s: any) => s.name).join(', ')}>
+                                Pending: {cls.pendingSubjectsList.map((s: any) => s.name).join(', ')}
+                              </span>
+                              <button
+                                onClick={() => handleCopyClassPending(cls)}
+                                className="p-1 text-slate-400 hover:text-[#5B21B6] shrink-0 cursor-pointer"
+                                title="Copy pending subjects"
+                              >
+                                <Copy className="w-3 h-3" />
+                              </button>
                             </div>
                           ) : (
-                            <div className="p-3 bg-emerald-50/70 rounded-xl border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                              <span>All subjects marks entered successfully!</span>
-                            </div>
+                            <span className="text-[10px] font-black text-emerald-700 flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                              All Entered
+                            </span>
                           )}
 
-                          {cls.enteredUnique > 0 && hasPending && (
-                            <div>
-                              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 mb-1.5 flex items-center gap-1">
-                                <Check className="w-3 h-3" strokeWidth={3} />
-                                Completed ({cls.enteredUnique})
-                              </span>
-                              <div className="flex flex-wrap gap-1.5">
-                                {cls.enteredSubjectsList.map((sub: any) => (
-                                  <span
-                                    key={sub.id || sub.name}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50/80 text-emerald-700 border border-emerald-200"
-                                  >
-                                    ✓ {sub.name}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="pl-2 pt-2 border-t border-indigo-50 flex items-center gap-2">
                           <button
                             onClick={() => handleGoToMarksEntry(cls.id)}
-                            className="flex-1 py-2.5 px-3 bg-[#F2EDFF] hover:bg-gradient-to-r hover:from-[#5B21B6] hover:to-[#7C3AED] text-[#5B21B6] hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                            className="px-2.5 py-1 bg-[#F2EDFF] hover:bg-[#5B21B6] text-[#5B21B6] hover:text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-1 shrink-0 cursor-pointer"
                           >
-                            <span>Enter Marks</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
+                            <span>Marks</span>
+                            <ArrowRight className="w-3 h-3" />
                           </button>
                         </div>
                       </div>

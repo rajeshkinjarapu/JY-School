@@ -14,7 +14,7 @@ import { ProgressCardTemplate } from '../../components/Exams/ProgressCardTemplat
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
 
-export const ProgressCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
+export const ProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA' }> = ({ exams, streamCategory }) => {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const isTeacher = user?.role === 'TEACHER';
@@ -698,7 +698,7 @@ export const ProgressCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
           
             {studentsData.map((data, idx) => (
               <div key={data.studentId} id={`progress-card-${idx}`} className="progress-card-wrapper bg-white hidden" style={{ width: '210mm', minHeight: '297mm', height: '297mm', boxSizing: 'border-box' }}>
-                <ProgressCardTemplate data={data} exam={selectedExam} settings={mergedSettings} />
+                <ProgressCardTemplate data={data} exam={selectedExam} settings={mergedSettings} streamCategory={streamCategory} />
               </div>
             ))}
           </div>

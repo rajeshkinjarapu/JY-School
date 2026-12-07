@@ -1892,7 +1892,11 @@ export const ExamListPage: React.FC = () => {
           return (
             <div>
               <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
-              {isCceStream ? <ProgressCardTab exams={scoped} /> : <JEEProgressCardTab exams={scoped} />}
+              {isCceStream ? (
+                <ProgressCardTab exams={scoped} streamCategory={examCategoryFilter} />
+              ) : (
+                <JEEProgressCardTab exams={scoped} streamCategory={examCategoryFilter} />
+              )}
             </div>
           );
         })()
