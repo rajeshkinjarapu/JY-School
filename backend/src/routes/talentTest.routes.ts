@@ -13,6 +13,7 @@ import {
   getAdminRegistrations,
   createAdminRegistration,
   updateAdminRegistration,
+  verifyAdminRegistration,
   saveBulkMarksAndRanks,
   deleteAdminRegistration,
   updateTalentTestConfig,
@@ -52,6 +53,7 @@ router.get('/registrations', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAd
 router.post('/registrations', authorize('SUPER_ADMIN', 'ADMIN'), createAdminRegistration);
 router.post('/registrations/bulk-marks', authorize('SUPER_ADMIN', 'ADMIN'), saveBulkMarksAndRanks);
 router.put('/registrations/:id', authorize('SUPER_ADMIN', 'ADMIN'), updateAdminRegistration);
+router.patch('/registrations/:id/verify', authorize('SUPER_ADMIN', 'ADMIN'), verifyAdminRegistration);
 router.delete('/registrations/:id', authorize('SUPER_ADMIN', 'ADMIN'), deleteAdminRegistration);
 router.put('/config', authorize('SUPER_ADMIN', 'ADMIN'), updateTalentTestConfig);
 router.post('/publish-website-link', authorize('SUPER_ADMIN', 'ADMIN'), publishLinkToWebsite);

@@ -6,7 +6,8 @@
   2. `Print Preview -> Print Now` క్లిక్ చేసినప్పుడు ఖాళీ పేజీ ప్రింట్ అవుతోంది.
 - **గుర్తించిన రూట్ కారణాలు & చేసిన మార్పులు ([EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx)):**
   1. **Payment Screenshot & Verify API Fix:** టేబుల్ మరియు మోడల్‌లో `paymentProofUrl` అని తప్పు ప్రాపర్టీ పేరు వాడటం వల్ల స్క్రీన్‌షాట్ రాలేదు — దాన్ని బ్యాకెండ్ నుండి వచ్చే `paymentScreenshotUrl` కు మార్చి టేబుల్‌లో థంబ్‌నెయిల్ + `View Proof` బటన్, `UTR` నంబర్ జతచేశాము. అలాగే 404 ఇచ్చే `PATCH .../verify` ను `PUT /api/talent-test/registrations/:id` కి సరిచేశాము.
-  2. **Isolated A4 Iframe Print:** మెయిన్ లేఅవుట్ `overflow-auto`/`h-screen` వల్ల ఖాళీ ప్రింట్ వస్తున్న సమస్యను `handlePrintRegisterSheet()` ఐసోలేటెడ్ ప్రింట్ Iframe విధానంతో పరిష్కరించాము (A4 లో పూర్తి Candidate Register స్పష్టంగా ప్రింట్ అవుతుంది).
+  2. **Backend Verify Alias Fix ([talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts), [talentTest.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/talentTest.routes.ts)):** క్యాచ్ అయిన పాత ఫ్రంట్‌ఎండ్ బండిల్ `PATCH /api/talent-test/registrations/:id/verify` కు రిక్వెస్ట్ పంపినా పనిచేసేలా `verifyAdminRegistration` కంట్రోలర్ మరియు రూట్‌ను జోడించాము.
+  3. **Isolated A4 Iframe Print:** మెయిన్ లేఅవుట్ `overflow-auto`/`h-screen` వల్ల ఖాళీ ప్రింట్ వస్తున్న సమస్యను `handlePrintRegisterSheet()` ఐసోలేటెడ్ ప్రింట్ Iframe విధానంతో పరిష్కరించాము (A4 లో పూర్తి Candidate Register స్పష్టంగా ప్రింట్ అవుతుంది).
 
 ## చివరి సంభాషణ - Talent Test Form Updates (Village Mandatory, Teacher DB Reference Teacher & Identity Photo Removal) + Question Paper Studio Manual & Targeted Single-Question AI (December 07, 2026)
 - **యూజర్ అభ్యర్థనలు:**

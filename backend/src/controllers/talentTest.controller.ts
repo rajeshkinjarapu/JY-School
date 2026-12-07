@@ -1581,6 +1581,20 @@ export const updateAdminRegistration = async (req: AuthRequest, res: Response): 
   }
 };
 
+// 6b. ADMIN: Verify or Reject Registration Payment (Backwards-compatible PATCH /verify alias)
+export const verifyAdminRegistration = async (req: AuthRequest, res: Response): Promise<void> => {
+  const rawStatus = String(req.body.paymentStatus || req.body.status || 'VERIFIED')
+    .trim()
+    .toUpperCase();
+  const normalizedPayStatus = rawStatus === 'REJECTED' ? 'REJECTED' : 'VERIFIED';
+  req.body = {
+    ...req.body,
+    paymentStatus: normalizedPayStatus,
+    status: normalizedPayStatus === 'VERIFIED' ? 'APPROVED' : 'REGISTERED',
+  };
+  return updateAdminRegistration(req, res);
+};
+
 // 7. ADMIN: Bulk Save Marks & Auto-Compute Class-Wise Ranks (Strictly Scoped Per Event!)
 export const saveBulkMarksAndRanks = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
