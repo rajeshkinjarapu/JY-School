@@ -248,15 +248,17 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
               {cfg.showLogo && <div className="w-10 shrink-0 pointer-events-none" aria-hidden="true" />}
             </div>
 
-            {/* Title Badges */}
+            {/* Title Badges: Exam Name in Blue/Themed Ribbon Box + Bold Result Card Below */}
             <div className="flex flex-col items-center py-2.5 border-b border-slate-200">
-              <div className="text-white px-7 py-1 rounded-sm shadow-sm transform -skew-x-12 mb-1" style={{ backgroundColor: theme.headerBg }}>
-                <h2 className="text-sm font-black uppercase tracking-[0.22em] transform skew-x-12 flex items-center gap-2" style={{ color: theme.accentColor }}>
-                  <span>✦</span> {cardBadgeTitle} <span>✦</span>
+              <div className="text-white px-8 py-1.5 rounded-sm shadow-sm transform -skew-x-12 mb-1.5" style={{ backgroundColor: theme.headerBg }}>
+                <h2 className="text-sm font-black uppercase tracking-[0.14em] transform skew-x-12 flex items-center gap-2 text-white">
+                  <span style={{ color: theme.accentColor }}>✦</span>
+                  <span>{examTitle}</span>
+                  <span style={{ color: theme.accentColor }}>✦</span>
                 </h2>
               </div>
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest text-center">
-                {examTitle}
+              <h3 className="text-sm font-black uppercase tracking-[0.24em] text-center" style={{ color: theme.headerBg }}>
+                {cardBadgeTitle}
               </h3>
             </div>
           </div>
