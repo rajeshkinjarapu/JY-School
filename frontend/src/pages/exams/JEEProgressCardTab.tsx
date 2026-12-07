@@ -12,6 +12,7 @@ import { triggerDownloadNotification } from "../../utils/downloadNotification";
 import { shareFileNatively } from '../../utils/nativeShare';
 import toast from 'react-hot-toast';
 import { ProgressCardTemplate } from '../../components/Exams/ProgressCardTemplate';
+import { ProgressCardSettingsModal } from '../../components/Exams/ProgressCardSettingsModal';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -765,37 +766,20 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
         )}
       </div>
 
-      {/* Super Admin Settings Panel */}
+      {/* Super Admin Settings Studio Modal */}
       {showSettings && selectedExamId && isSuperAdmin && (
-        <div className="bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 p-6 rounded-2xl shadow-sm mb-6 print:hidden flex flex-col gap-6 animate-fade-in-up">
-          <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4 mb-2">
-            <h3 className="font-black text-lg text-slate-800 dark:text-slate-200 flex items-center gap-2">
-              <Settings className="w-5 h-5 text-indigo-500" /> Progress Card Settings
-            </h3>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-4 md:col-span-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Custom Exam Name (Optional)</label>
-              <input
-                type="text"
-                value={examNameOverride}
-                onChange={(e) => setExamNameOverride(e.target.value)}
-                placeholder={`Default: ${selectedExam?.name || 'EXAMINATION RESULT CARD'}`}
-                className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
-              />
-            </div>
-            
-            {/* The Logo and Signatures are now uploaded during Exam Creation itself, so no need to show upload fields here. They will automatically load. */}
-            
-          </div>
-          
-          <div className="flex justify-end pt-6 mt-4 border-t border-slate-100 dark:border-slate-800">
-            <button onClick={handleSaveSettings} className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/20 px-6 py-2.5 rounded-xl text-sm font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2">
-              <Save className="w-4 h-4" /> Save Configuration
-            </button>
-          </div>
-        </div>
+        <ProgressCardSettingsModal
+          isOpen={showSettings}
+          onClose={() => setShowSettings(false)}
+          exam={selectedExam}
+          streamCategory={streamCategory}
+          sampleStudent={studentsData[0]}
+          initialSettings={{ ...(selectedExam?.admitCardSettings || {}), logoUrl, signatureUrl, teacherSignatureUrl, examNameOverride }}
+          onSaved={(newSettings, nextExamOverride) => {
+            if (selectedExam) selectedExam.admitCardSettings = newSettings;
+            setExamNameOverride(nextExamOverride);
+          }}
+        />
       )}
 
       {/* Global Actions - Visible ONLY to Super Admin */}

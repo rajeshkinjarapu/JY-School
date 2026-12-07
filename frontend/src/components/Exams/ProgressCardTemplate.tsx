@@ -1,6 +1,7 @@
 import React from 'react';
 import { Award, User, Hash, GraduationCap, Phone, Calendar, MapPin, Medal, BarChart3, PenTool, ClipboardList } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
+import { DEFAULT_PROGRESS_CARD_CONFIG, getStreamProgressCardDefaults, type ProgressCardConfig } from './ProgressCardSettingsModal';
 
 type StreamCategory = 'JEE' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA';
 
@@ -102,7 +103,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
   const PASS_THRESHOLD = 35;
 
   const examTitle = settings?.examNameOverride || exam?.name || 'EXAMINATION RESULT CARD';
-  const resolvedStream: StreamCategory = (() => {
+  const baseStream: StreamCategory = (() => {
     const raw = String(streamCategory || exam?.category || '').toUpperCase();
     if (raw === 'JEE' || raw === 'BOARD_OBJECTIVE' || raw === 'NAVODAYA' || raw === 'FA' || raw === 'SA') {
       return raw as StreamCategory;
@@ -114,9 +115,20 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
     if (/\bSA[-\s]?\d|\bSUMMATIVE/.test(upper)) return 'SA';
     return 'FA';
   })();
+
+  const cfg: ProgressCardConfig = {
+    ...DEFAULT_PROGRESS_CARD_CONFIG,
+    ...getStreamProgressCardDefaults(baseStream),
+    ...(settings?.progressCardConfig || {}),
+  };
+
+  const resolvedStream: StreamCategory = cfg.themeOverride || baseStream;
   const theme = STREAM_CARD_THEMES[resolvedStream];
+  const cardBadgeTitle = cfg.cardTitle?.trim() || theme.badgeTitle;
+  const effectivePassThreshold = Number(cfg.passThreshold) || 35;
   const isNavodaya = resolvedStream === 'NAVODAYA';
-  const isCceFormat = resolvedStream === 'FA' || resolvedStream === 'SA';
+  const isCceFormat = cfg.scoreMode === 'MARKS_GRADE' || cfg.scoreMode === 'MARKS_PCT_GRADE' || (cfg.scoreMode === 'AUTO' && (resolvedStream === 'FA' || resolvedStream === 'SA'));
+  const showPctWithGrade = cfg.scoreMode === 'MARKS_PCT_GRADE';
   const overallCce = getCceGradeInfo(Number(totalPct));
   const logoUrl = settings?.logoUrl;
   const teacherSignatureUrl = settings?.teacherSignatureUrl;
@@ -168,13 +180,15 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
           {/* 1. Header Area */}
           <div>
             <div className="flex items-center gap-4 pb-3 border-b-2 border-slate-900/80">
-              <div className="w-20 h-20 shrink-0 bg-white border border-slate-200 p-1.5 shadow-xs rounded-xl flex items-center justify-center overflow-hidden">
-                {resolveUrl(logoUrl) ? (
-                  <img src={resolveUrl(logoUrl)} alt="Logo" className="max-w-full max-h-full object-contain" crossOrigin="anonymous" />
-                ) : (
-                  <Award className="w-10 h-10 text-[#0b1a33]" />
-                )}
-              </div>
+              {cfg.showLogo && (
+                <div className="w-20 h-20 shrink-0 bg-white border border-slate-200 p-1.5 shadow-xs rounded-xl flex items-center justify-center overflow-hidden">
+                  {resolveUrl(logoUrl) ? (
+                    <img src={resolveUrl(logoUrl)} alt="Logo" className="max-w-full max-h-full object-contain" crossOrigin="anonymous" />
+                  ) : (
+                    <Award className="w-10 h-10 text-[#0b1a33]" />
+                  )}
+                </div>
+              )}
               <div className="flex-1 text-center min-w-0">
                 <h1 className="text-[26px] font-black uppercase tracking-wide text-[#0b1a33] leading-tight whitespace-nowrap" style={{ fontFamily: '"Georgia", serif', fontWeight: 900 }}>
                   {settings?.schoolName || "SRI VENKATESWARA JY SCHOOL"}
@@ -186,14 +200,14 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                   {settings?.schoolAddress || settings?.headerAddress || "Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta"}
                 </p>
               </div>
-              <div className="w-10 shrink-0 pointer-events-none" aria-hidden="true" />
+              {cfg.showLogo && <div className="w-10 shrink-0 pointer-events-none" aria-hidden="true" />}
             </div>
 
             {/* Title Badges */}
             <div className="flex flex-col items-center py-2.5 border-b border-slate-200">
               <div className="text-white px-7 py-1 rounded-sm shadow-sm transform -skew-x-12 mb-1" style={{ backgroundColor: theme.headerBg }}>
                 <h2 className="text-sm font-black uppercase tracking-[0.22em] transform skew-x-12 flex items-center gap-2" style={{ color: theme.accentColor }}>
-                  <span>✦</span> {theme.badgeTitle} <span>✦</span>
+                  <span>✦</span> {cardBadgeTitle} <span>✦</span>
                 </h2>
               </div>
               <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest text-center">
@@ -208,7 +222,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
               <h4 className="text-xs font-bold uppercase tracking-widest text-white flex items-center gap-2">
                 <User className="w-3.5 h-3.5" style={{ color: theme.accentColor }} /> Candidate Details
               </h4>
-              {safeData.rank ? (
+              {cfg.showRank && safeData.rank ? (
                 <span className="font-black text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-xs" style={{ backgroundColor: theme.accentColor, color: theme.headerBg }}>
                   <Medal className="w-3 h-3" /> {resolvedStream === 'JEE' ? `Batch Rank #${safeData.rank}` : `Class Rank #${safeData.rank}`}
                 </span>
@@ -223,49 +237,59 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                   </span>
                   <span className="font-black text-slate-900 uppercase text-[13px] leading-snug break-words">{safeData.studentName}</span>
                 </div>
-                <div className="flex items-center gap-3 pt-1.5">
-                  <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
-                    <Hash className="w-3.5 h-3.5 text-indigo-600 shrink-0" /> Student ID:
-                  </span>
-                  <span className="font-extrabold text-slate-900 uppercase text-xs">{safeData.rollNo}</span>
-                </div>
+                {cfg.showRollNo && (
+                  <div className="flex items-center gap-3 pt-1.5">
+                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
+                      <Hash className="w-3.5 h-3.5 text-indigo-600 shrink-0" /> Student ID:
+                    </span>
+                    <span className="font-extrabold text-slate-900 uppercase text-xs">{safeData.rollNo}</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-3 pt-1.5">
                   <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
                     <GraduationCap className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Class &amp; Sec:
                   </span>
                   <span className="font-extrabold text-slate-900 uppercase text-xs">{safeData.className} {safeData.section ? `- ${safeData.section}` : ''}</span>
                 </div>
-                <div className="flex items-center gap-3 pt-1.5">
-                  <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 text-cyan-600 shrink-0" /> Academic Year:
-                  </span>
-                  <span className="font-bold text-slate-800 text-xs">{safeData.academicYear}</span>
-                </div>
-                <div className="flex items-center gap-3 pt-1.5">
-                  <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-rose-500 shrink-0" /> Mobile:
-                  </span>
-                  <span className="font-bold text-slate-800 text-xs">{safeData.mobile}</span>
-                </div>
-                <div className="flex items-center gap-3 pt-1.5">
-                  <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-pink-600 shrink-0" /> Location:
-                  </span>
-                  <span className="font-bold text-slate-800 text-xs">{safeData.location}</span>
-                </div>
-              </div>
-
-              {/* Student Photo */}
-              <div className={`shrink-0 ${isNavodaya ? 'w-32 h-36' : 'w-28 h-36'} p-1 bg-white border-2 border-[#f39c12] rounded-lg shadow-sm flex items-center justify-center overflow-hidden`}>
-                {resolveUrl(safeData.photo) ? (
-                  <img src={resolveUrl(safeData.photo)} alt="Candidate Photo" className="w-full h-full object-cover rounded" />
-                ) : (
-                  <div className="flex flex-col items-center justify-center text-slate-400 text-[10px] font-bold">
-                    <User className="w-8 h-8 text-slate-300 mb-1" />
-                    <span>PHOTO</span>
+                {cfg.showAcademicYear && (
+                  <div className="flex items-center gap-3 pt-1.5">
+                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5 text-cyan-600 shrink-0" /> Academic Year:
+                    </span>
+                    <span className="font-bold text-slate-800 text-xs">{safeData.academicYear}</span>
+                  </div>
+                )}
+                {cfg.showMobile && (
+                  <div className="flex items-center gap-3 pt-1.5">
+                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-rose-500 shrink-0" /> Mobile:
+                    </span>
+                    <span className="font-bold text-slate-800 text-xs">{safeData.mobile}</span>
+                  </div>
+                )}
+                {cfg.showLocation && (
+                  <div className="flex items-center gap-3 pt-1.5">
+                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px] w-36 shrink-0 whitespace-nowrap flex items-center gap-2">
+                      <MapPin className="w-3.5 h-3.5 text-pink-600 shrink-0" /> Location:
+                    </span>
+                    <span className="font-bold text-slate-800 text-xs">{safeData.location}</span>
                   </div>
                 )}
               </div>
+
+              {/* Student Photo */}
+              {cfg.showPhoto && (
+                <div className={`shrink-0 ${isNavodaya ? 'w-32 h-36' : 'w-28 h-36'} p-1 bg-white border-2 rounded-lg shadow-sm flex items-center justify-center overflow-hidden`} style={{ borderColor: theme.innerBorder }}>
+                  {resolveUrl(safeData.photo) ? (
+                    <img src={resolveUrl(safeData.photo)} alt="Candidate Photo" className="w-full h-full object-cover rounded" />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-slate-400 text-[10px] font-bold">
+                      <User className="w-8 h-8 text-slate-300 mb-1" />
+                      <span>PHOTO</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -287,8 +311,10 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                     <th className="py-2.5 px-4 font-bold uppercase tracking-wider text-[11px] text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>Subject</span></th>
                     <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>Marks Obtained</span></th>
                     <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>Max Marks</span></th>
-                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>{isCceFormat ? 'CCE Grade' : '% Score'}</span></th>
-                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>{resolvedStream === 'FA' ? 'Grade Pt' : 'Status'}</span></th>
+                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>{isCceFormat ? (showPctWithGrade ? '% & Grade' : 'CCE Grade') : '% Score'}</span></th>
+                    {cfg.showStatusCol && (
+                      <th className="py-2.5 px-3 font-bold uppercase tracking-wider text-[11px] text-center text-white" style={{ color: '#ffffff' }}><span style={{ color: '#ffffff' }}>{resolvedStream === 'FA' ? 'Grade Pt' : 'Status'}</span></th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
@@ -299,7 +325,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                     const obtNum = Number(sub.obtained) || 0;
                     const subPctNum = isAB ? 0 : (max > 0 ? (obtNum / max) * 100 : 0);
                     const subPct = subPctNum.toFixed(1);
-                    const isPass = !isAB && subPctNum >= PASS_THRESHOLD;
+                    const isPass = !isAB && subPctNum >= effectivePassThreshold;
                     const cceInfo = getCceGradeInfo(subPctNum);
 
                     return (
@@ -313,21 +339,23 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                         </td>
                         <td className="py-2.5 px-3 text-center font-semibold text-slate-600">{max}</td>
                         <td className="py-2.5 px-3 text-center font-extrabold text-indigo-700">
-                          {isCceFormat ? (isAB ? 'AB' : cceInfo.grade) : `${subPct}%`}
+                          {isCceFormat ? (isAB ? 'AB' : (showPctWithGrade ? `${subPct}% (${cceInfo.grade})` : cceInfo.grade)) : `${subPct}%`}
                         </td>
-                        <td className="py-2.5 px-3 text-center font-bold">
-                          {isAB ? (
-                            <span className="text-[10px] text-red-600 font-black">ABSENT</span>
-                          ) : resolvedStream === 'FA' ? (
-                            <span className="text-xs font-black text-emerald-700">{cceInfo.gp}</span>
-                          ) : isPass ? (
-                            <span className="text-[10px] text-emerald-600 font-extrabold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                              {resolvedStream === 'SA' ? cceInfo.label.toUpperCase() : 'PASS'}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-rose-600 font-extrabold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">NEEDS FOCUS</span>
-                          )}
-                        </td>
+                        {cfg.showStatusCol && (
+                          <td className="py-2.5 px-3 text-center font-bold">
+                            {isAB ? (
+                              <span className="text-[10px] text-red-600 font-black">ABSENT</span>
+                            ) : resolvedStream === 'FA' ? (
+                              <span className="text-xs font-black text-emerald-700">{cceInfo.gp}</span>
+                            ) : isPass ? (
+                              <span className="text-[10px] text-emerald-600 font-extrabold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                {resolvedStream === 'SA' ? cceInfo.label.toUpperCase() : 'PASS'}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-rose-600 font-extrabold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">NEEDS FOCUS</span>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -343,17 +371,21 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                     <td className="py-3 px-3 text-center font-black text-sm text-slate-900">
                       {isCceFormat ? `${overallCce.grade} (${totalPct}%)` : `${totalPct}%`}
                     </td>
-                    <td className="py-3 px-3 text-center font-black text-xs text-emerald-700 uppercase">
-                      {resolvedStream === 'FA'
-                        ? `GP ${overallCce.gp}`
-                        : Number(totalPct) >= 75
-                          ? 'DISTINCTION'
-                          : Number(totalPct) >= 60
-                            ? 'FIRST CLASS'
-                            : Number(totalPct) >= PASS_THRESHOLD
-                              ? 'PASSED'
-                              : 'FAILED'}
-                    </td>
+                    {cfg.showStatusCol && (
+                      <td className="py-3 px-3 text-center font-black text-xs text-emerald-700 uppercase">
+                        {cfg.showDivision
+                          ? (resolvedStream === 'FA'
+                              ? `GP ${overallCce.gp}`
+                              : Number(totalPct) >= 75
+                                ? 'DISTINCTION'
+                                : Number(totalPct) >= 60
+                                  ? 'FIRST CLASS'
+                                  : Number(totalPct) >= effectivePassThreshold
+                                    ? 'PASSED'
+                                    : 'FAILED')
+                          : (Number(totalPct) >= effectivePassThreshold ? 'PASSED' : 'FAILED')}
+                      </td>
+                    )}
                   </tr>
                 </tbody>
               </table>
@@ -361,23 +393,34 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
           </div>
 
           {/* 4. Visual Score & Progress Gauge */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2">
-            <div className="flex justify-between items-center text-xs font-bold text-slate-600 mb-1.5">
-              <span>Overall Performance Gauge</span>
-              <span className="text-indigo-700 font-black">{totalPct}% Overall Score</span>
+          {cfg.showGauge && (
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2">
+              <div className="flex justify-between items-center text-xs font-bold text-slate-600 mb-1.5">
+                <span>Overall Performance Gauge</span>
+                <span className="text-indigo-700 font-black">{totalPct}% Overall Score</span>
+              </div>
+              <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden shadow-inner">
+                <div
+                  className="h-full bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-500 rounded-full transition-all"
+                  style={{ width: `${barWidth}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] text-slate-400 mt-1 font-semibold">
+                <span>0%</span>
+                <span className="text-slate-600 font-bold">Pass Threshold: {effectivePassThreshold}%</span>
+                <span>100%</span>
+              </div>
             </div>
-            <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden shadow-inner">
-              <div
-                className="h-full bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-500 rounded-full transition-all"
-                style={{ width: `${barWidth}%` }}
-              />
+          )}
+
+          {cfg.showRemarksBox && (
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 my-1 text-xs">
+              <span className="font-black uppercase tracking-wider text-slate-700 text-[10px] block mb-0.5">Teacher Remarks / Note:</span>
+              <p className="text-slate-600 font-semibold text-[11px]">
+                {cfg.remarksText?.trim() || 'Keep up the good effort and maintain consistent daily practice.'}
+              </p>
             </div>
-            <div className="flex justify-between text-[10px] text-slate-400 mt-1 font-semibold">
-              <span>0%</span>
-              <span className="text-slate-600 font-bold">Pass Threshold: {PASS_THRESHOLD}%</span>
-              <span>100%</span>
-            </div>
-          </div>
+          )}
 
           {/* 5. Result Summary & Signatures */}
           <div className="mt-auto pt-3 border-t-2 border-dashed border-slate-200 flex items-end justify-between">
@@ -389,54 +432,69 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
                 {totalPct}%
               </div>
               <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">
-                Result Status: {Number(totalPct) >= PASS_THRESHOLD ? 'Qualified / Passed' : 'Needs Improvement'}
+                Result Status: {Number(totalPct) >= effectivePassThreshold ? 'Qualified / Passed' : 'Needs Improvement'}
               </div>
             </div>
 
-            <div className="flex items-end gap-10">
-              {/* Teacher Signature */}
-              <div className="text-center w-36 flex flex-col items-center">
-                <div className="h-16 flex items-end justify-center mb-1">
-                  {resolveUrl(teacherSignatureUrl) ? (
-                    <img
-                      src={resolveUrl(teacherSignatureUrl)}
-                      alt="Teacher Signature"
-                      className="max-h-14 max-w-full object-contain"
-                      crossOrigin="anonymous"
-                    />
-                  ) : (
-                    <div className="w-32 border-b-2 border-dashed border-slate-400 mb-2" />
-                  )}
+            <div className="flex items-end gap-8">
+              {cfg.showParentSignature && (
+                <div className="text-center w-32 flex flex-col items-center">
+                  <div className="h-16 flex items-end justify-center mb-1">
+                    <div className="w-28 border-b-2 border-dashed border-slate-400 mb-2" />
+                  </div>
+                  <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-800">
+                    Parent Signature
+                  </span>
                 </div>
-                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-800 flex items-center gap-1">
-                  <PenTool className="w-3 h-3 text-orange-500" /> Class Teacher
-                </span>
-              </div>
+              )}
+
+              {/* Teacher Signature */}
+              {cfg.showTeacherSignature && (
+                <div className="text-center w-36 flex flex-col items-center">
+                  <div className="h-16 flex items-end justify-center mb-1">
+                    {resolveUrl(teacherSignatureUrl) ? (
+                      <img
+                        src={resolveUrl(teacherSignatureUrl)}
+                        alt="Teacher Signature"
+                        className="max-h-14 max-w-full object-contain"
+                        crossOrigin="anonymous"
+                      />
+                    ) : (
+                      <div className="w-32 border-b-2 border-dashed border-slate-400 mb-2" />
+                    )}
+                  </div>
+                  <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-800 flex items-center gap-1">
+                    <PenTool className="w-3 h-3 text-orange-500" /> Class Teacher
+                  </span>
+                </div>
+              )}
 
               {/* Principal Signature */}
-              <div className="text-center w-44 flex flex-col items-center">
-                <div className="h-16 flex items-end justify-center mb-1 relative">
-                  {resolveUrl(principalSignatureUrl) ? (
-                    <img
-                      src={resolveUrl(principalSignatureUrl)}
-                      alt="Principal Signature"
-                      className="max-h-16 max-w-full object-contain mix-blend-multiply"
-                      crossOrigin="anonymous"
-                    />
-                  ) : (
-                    <div className="w-36 border-b-2 border-dashed border-slate-400 mb-2" />
-                  )}
+              {cfg.showPrincipalSignature && (
+                <div className="text-center w-44 flex flex-col items-center">
+                  <div className="h-16 flex items-end justify-center mb-1 relative">
+                    {resolveUrl(principalSignatureUrl) ? (
+                      <img
+                        src={resolveUrl(principalSignatureUrl)}
+                        alt="Principal Signature"
+                        className="max-h-16 max-w-full object-contain mix-blend-multiply"
+                        crossOrigin="anonymous"
+                      />
+                    ) : (
+                      <div className="w-36 border-b-2 border-dashed border-slate-400 mb-2" />
+                    )}
+                  </div>
+                  <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-900 flex items-center gap-1">
+                    <PenTool className="w-3 h-3 text-orange-500" /> Principal / Head Master
+                  </span>
                 </div>
-                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-900 flex items-center gap-1">
-                  <PenTool className="w-3 h-3 text-orange-500" /> Principal / Head Master
-                </span>
-              </div>
+              )}
             </div>
           </div>
 
           {/* 6. Footer bar */}
           <div className="text-white text-[9.5px] font-semibold text-center py-1.5 px-3 rounded-b -mx-5 -mb-5 mt-2 tracking-wide" style={{ backgroundColor: theme.headerBg }}>
-            ★ Official {theme.badgeTitle} issued by {settings?.schoolName || 'Sri Venkateswara JY School'} ★
+            {cfg.footerText?.trim() || `★ Official ${cardBadgeTitle} issued by ${settings?.schoolName || 'Sri Venkateswara JY School'} ★`}
           </div>
 
         </div>
