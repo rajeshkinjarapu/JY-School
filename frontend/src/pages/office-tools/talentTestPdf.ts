@@ -116,16 +116,30 @@ const ACCENT_RGB: Record<string, [number, number, number]> = {
 };
 
 const DEFAULT_FIVE_INSTRUCTIONS = [
-  'Carry this printed Official Hall Ticket along with a valid School ID Card or Aadhaar Card to the exam hall.',
-  'Report at the examination centre at least 30 minutes prior to the scheduled commencement of the examination.',
-  'Bring two blue or black ballpoint pens and an HB pencil; calculators or writing pads are strictly prohibited.',
-  'Mobile phones, smartwatches, and all electronic gadgets are strictly prohibited inside the examination premises.',
-  'Follow all directions of the Invigilator strictly and remain seated until the question paper & OMR sheet are collected.',
+  'Parents / Guardians are strictly not allowed inside the examination hall.',
+  'Carry this printed Official Hall Ticket along with a valid School ID Card or Aadhaar Card.',
+  'Report at the examination centre at least 30 minutes prior to the scheduled exam time.',
+  'Bring two blue or black ballpoint pens; calculators, smartwatches, and mobile phones are prohibited.',
+  'Follow all directions of the Invigilator strictly and remain seated until the OMR/answer sheet is collected.',
 ];
 
 const buildFiveInstructions = (raw?: string | null): string[] => {
   const cleaned = String(raw || '').trim();
-  const parsed: string[] = [];
+  const parsed: string[] = [DEFAULT_FIVE_INSTRUCTIONS[0]];
+  const isDup = (text: string) => {
+    const l = text.toLowerCase();
+    return parsed.some((p) => {
+      const pl = p.toLowerCase();
+      return (
+        pl === l ||
+        (l.includes('parent') && pl.includes('parent')) ||
+        (l.includes('hall ticket') && pl.includes('hall ticket')) ||
+        (l.includes('30 minutes') && pl.includes('30 minutes')) ||
+        (l.includes('ballpoint') && pl.includes('ballpoint')) ||
+        (l.includes('invigilator') && pl.includes('invigilator'))
+      );
+    });
+  };
 
   if (cleaned) {
     const rawChunks = cleaned
@@ -135,15 +149,15 @@ const buildFiveInstructions = (raw?: string | null): string[] => {
 
     for (const chunk of rawChunks) {
       if (parsed.length < 5) {
-        parsed.push(chunk.endsWith('.') ? chunk : `${chunk}.`);
+        const formatted = chunk.endsWith('.') ? chunk : `${chunk}.`;
+        if (!isDup(formatted)) parsed.push(formatted);
       }
     }
   }
 
   for (const fallback of DEFAULT_FIVE_INSTRUCTIONS) {
     if (parsed.length >= 5) break;
-    const prefix = fallback.slice(0, 18).toLowerCase();
-    if (!parsed.some((p) => p.toLowerCase().includes(prefix))) {
+    if (!isDup(fallback)) {
       parsed.push(fallback);
     }
   }

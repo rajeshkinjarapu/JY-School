@@ -378,9 +378,7 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                     <label class="block text-[11.5px] sm:text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1.5">
                                         <i class="fa-solid fa-chalkboard-user text-indigo-600 mr-1.5"></i>Reference Teacher Name
                                     </label>
-                                    <select id="er-referenceTeacher" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
-                                        <option value="">-- Select Reference Teacher (Optional) --</option>
-                                    </select>
+                                    <input id="er-referenceTeacher" type="text" oninput="this.value = this.value.toUpperCase()" placeholder="Enter reference teacher name (Optional)" class="w-full px-4 py-3 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-bold uppercase text-slate-900 outline-none focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 transition">
                                 </div>
                             </div>
 

@@ -1,5 +1,18 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Hall Ticket Instructions Update (Point 1: Parents Not Allowed & Deduplication), Ramanujan Header, Manual Teacher, Uppercase/Unique Reg & App Controls Live Sync (December 07, 2026)
+- **యూజర్ అభ్యర్థనలు:**
+  1. Hall Ticket ముఖ్య సూచనలలో (`IMPORTANT INSTRUCTIONS FOR CANDIDATES`) 1వ పాయింట్‌గా `"Parents / Guardians are strictly not allowed inside the examination hall."` ఉండాలి మరియు రిపీట్ అయ్యే డూప్లికేట్ లైన్లు (`Hall Ticket + ID Card`, `30 minutes before exam` రెండుసార్లు రావడం) తొలగించాలి.
+  2. Hall Ticket హెడర్ లో **Srinivasa Ramanujan** చిత్రం కనిపించాలి.
+  3. Talent Test రిజిస్ట్రేషన్‌లో **Reference Teacher Name** డేటాబేస్ డ్రాప్‌డౌన్ కాకుండా మాన్యువల్‌గా టైప్ చేసుకునే టెక్స్ట్ ఫీల్డ్‌గా ఉండాలి.
+  4. రిజిస్ట్రేషన్ ఫారమ్‌లో ఏం టైప్ చేసినా **CAPITAL LETTERS** లోనే రావాలి, ఒక మొబైల్ నంబర్‌తో ఒకటే రిజిస్ట్రేషన్ అవ్వాలి (డూప్లికేట్ మొబైల్/పేర్లు అడ్డుకోవాలి), మరియు `UPI / PhonePe` వద్ద **`Click Here to Pay via PhonePe / GPay / UPI`** స్పష్టంగా కనిపించాలి.
+  5. మొబైల్ వ్యూలో రిజిస్ట్రేషన్ ఫారమ్ పెద్దదిగా, అందంగా ఉండాలి మరియు `1 Candidate Identity` / `2 School & Personal Details` హెడర్లు తొలగించాలి.
+  6. **App Controls** (`More` ట్యాబ్, `DASHBOARD`, `BOTTOM_NAV`, `HIDDEN`) అన్ని రోల్స్‌లోనూ తక్షణమే లైవ్‌లో అప్‌డేట్ అవ్వాలి (`Quiz` లో Ramanujan Test తీసివేయాలి), **Website CMS** పేరు **Website Admin** గా మారి లోడింగ్ స్టక్ అవ్వకుండా ఓపెన్ అవ్వాలి, మరియు Super Admin Sidebar పైన **Search Box** ఉండాలి.
+- **చేసిన మార్పులు:**
+  1. **Hall Ticket Instructions & Header ([cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js), [talentTestPdf.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestPdf.ts)):** `DEFAULT_HALL_TICKET_INSTRUCTIONS` / `DEFAULT_FIVE_INSTRUCTIONS` లో 1వ పాయింట్ `"Parents / Guardians are strictly not allowed inside the examination hall."` గా మార్చి, `isDup` సెమాంటిక్ చెక్ ద్వారా 5 యూనిక్ పాయింట్లు మాత్రమే వచ్చేలా డూప్లికేషన్ తొలగించాము. అలాగే Hall Ticket PDF హెడర్‌లో Srinivasa Ramanujan పోర్ట్రెయిట్ ఇమేజ్ జతచేశాము.
+  2. **Talent Test Form, Uppercase, Dedup & Manual Teacher ([pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js), [talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts)):** సెక్షన్ హెడర్లు తొలగించి మొబైల్ వ్యూ ప్యాడింగ్/ఫాంట్లు పెంచాము, అన్ని టెక్స్ట్ ఇన్‌పుట్‌లకు ఆటో-అప్పర్‌కేస్ అమలు చేశాము, `Reference Teacher Name` ను మాన్యువల్ టెక్స్ట్ ఇన్‌పుట్‌గా మార్చాము, `Click Here to Pay via PhonePe / GPay / UPI` బటన్ చేర్చాము, మరియు మొబైల్ నంబర్ / డూప్లికేట్ నేమ్ చెక్ జతచేశాము.
+  3. **Sidebar Search, Website Admin & App Controls Live Sync ([Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx), [AppPermissionsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/AppPermissionsPage.tsx), [app_permissions_service.dart](file:///d:/JY School/JY-School-main/flutter_mobile/lib/services/app_permissions_service.dart), [main_layout.dart](file:///d:/JY School/JY-School-main/flutter_mobile/lib/screens/main_layout.dart)):** Super Admin Sidebar కు Search Box, `Website Admin` రీనేమ్ & టైమ్‌అవుట్ ఫిక్స్, మరియు Flutter App Controls లో `More` ట్యాబ్ + 15 సెకన్ల లైవ్ సింక్ అమలు చేశాము.
+
 ## చివరి సంభాషణ - Event Registrations Page Light-Theme Pastel UI Redesign (December 07, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796635965980_5a77c728.jpg`):** `/office-tools/ramanujan-talent-test/registrations` పేజీ మొత్తం వ్యూను ఆధునికంగా మార్చమని కోరారు.
 - **చేసిన మార్పు ([EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx)):**
@@ -1987,3 +2000,7 @@
 
 ## 2026-12-07 — Hall Ticket PDF Header Ramanujan Portrait
 - `Website/cms.js` మరియు `frontend/src/pages/office-tools/talentTestPdf.ts` లో Hall Ticket PDF Header లో శ్రీనివాస రామానుజన్ ఫోటో జతచేశాము.
+
+
+## 2026-12-07 — Reference Teacher Manual Text Input
+- `Website/pages.js` మరియు `Website/cms.js` లలో `Reference Teacher Name` ను డేటాబేస్ డ్రాప్‌డౌన్ బదులు manual uppercase text input గా మార్చాము.
