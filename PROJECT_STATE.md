@@ -1,5 +1,15 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Full-Screen Payment Proof Viewer (Download & Zoom) + Executive Hall Ticket PDF Redesign (December 07, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796633366764_9d7768b9.jpg`):**
+  1. Payment Proof (`View Proof`) ఫుల్ స్క్రీన్ లో పెద్దగా రావాలి మరియు **Download** ఆప్షన్ కూడా ఉండాలి.
+  2. Hall Ticket లో Student Photo / Affix Photo బాక్స్ తొలగించి, అందంగా ప్రొఫెషనల్‌గా డిజైన్ చేయాలి.
+  3. Hall Ticket పై టెక్స్ట్ సైజ్ పెంచాలి, Instructions లో **5 పాయింట్లు** స్పష్టంగా రావాలి.
+  4. Hall Ticket పై `Rs.50 (UPI)` అని ఉండకూడదు — Verify బ్యాడ్జ్ మరింత మెరుగ్గా (`OFFICIALLY VERIFIED · ADMITTED`) ఉండాలి.
+- **చేసిన మార్పులు:**
+  1. [PaymentProofLightboxModal.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/PaymentProofLightboxModal.tsx), [EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx), [RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx): పూర్తి-స్క్రీన్ లైట్-థీమ్ Payment Proof Viewer ను నిర్మించాము (`Zoom +/-/Fit`, డైరెక్ట్ **`Download`** బటన్, `Open Tab`, `Reject`, `Verify & Unlock Hall Ticket`, మరియు `Esc` క్లోజ్).
+  2. [talentTestPdf.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestPdf.ts) & [cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js): A4 Landscape Hall Ticket PDF ను పూర్తిగా రీడిజైన్ చేశాము — ఫోటో బాక్స్ పూర్తిగా తొలగించాము (`renderHallTicketStatusCard` లో కూడా), `Rs.50 (UPI)` తీసివేసి వెక్టర్ చెక్‌మార్క్ సీల్‌తో **`OFFICIALLY VERIFIED · ADMITTED`** బ్యాడ్జ్ ఇచ్చాము, అన్ని టెక్స్ట్ సైజ్‌లు పెంచి పూర్తి-వెడల్పు `Candidate Particulars` + `Exam Schedule & Venue` కార్డులు మరియు **5 స్పష్టమైన నంబర్డ్ Instructions (`1.` – `5.`)** అమర్చాము.
+
 ## చివరి సంభాషణ - Event Registrations Uploaded Screenshot & Blank Print Fix (December 07, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796632400884_2f2cf0e7.jpg`, `media_1796632438709_2b4c82db.jpg`):**
   1. `/office-tools/ramanujan-talent-test/registrations` పేజీలో విద్యార్థి అప్‌లోడ్ చేసిన పేమెంట్ స్క్రీన్‌షాట్ కనిపించడం లేదు.

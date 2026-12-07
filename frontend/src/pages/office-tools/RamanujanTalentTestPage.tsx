@@ -42,6 +42,7 @@ import {
   type TalentTestConfigData,
   type TalentTestRegistrationData,
 } from './talentTestPdf';
+import { PaymentProofLightboxModal } from './PaymentProofLightboxModal';
 
 const DEFAULT_CLASS_OPTIONS = [
   'Class 3',
@@ -1765,57 +1766,21 @@ export const RamanujanTalentTestPage: React.FC = () => {
         />
       )}
 
-      {/* ── MODAL 2: PAYMENT SCREENSHOT REVIEW ── */}
-      {previewScreenshot && (
-        <div className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-indigo-100 shadow-2xl max-w-lg w-full overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-[#FAF9FF]">
-              <div>
-                <h3 className="text-base font-black text-slate-900">
-                  Payment Proof — {previewScreenshot.hallTicketNo}
-                </h3>
-                <p className="text-xs font-semibold text-slate-500">
-                  {previewScreenshot.studentName} · ₹{previewScreenshot.feeAmount} (
-                  {previewScreenshot.paymentMethod})
-                  {previewScreenshot.utrNumber ? ` · UTR: ${previewScreenshot.utrNumber}` : ''}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewScreenshot(null)}
-                className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 bg-slate-50 flex items-center justify-center max-h-[60vh] overflow-auto">
-              <img
-                src={resolveFileUrl(previewScreenshot.paymentScreenshotUrl)}
-                alt="Payment Screenshot"
-                className="max-h-[52vh] object-contain rounded-2xl border border-slate-200 bg-white"
-              />
-            </div>
-            <div className="px-5 py-4 border-t border-slate-100 flex items-center justify-end gap-2 bg-white">
-              <button
-                type="button"
-                onClick={() => handleVerifyPayment(previewScreenshot, 'REJECTED')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
-              >
-                <XCircle className="w-4 h-4" />
-                Reject
-              </button>
-              <button
-                type="button"
-                onClick={() => handleVerifyPayment(previewScreenshot, 'VERIFIED')}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer shadow-xs"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                Verify Payment &amp; Unlock Hall Ticket
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ── MODAL 2: FULL-SCREEN PAYMENT SCREENSHOT REVIEW ── */}
+      <PaymentProofLightboxModal
+        registration={previewScreenshot}
+        proofUrl={
+          previewScreenshot
+            ? resolveFileUrl(
+                previewScreenshot.paymentScreenshotUrl ||
+                  (previewScreenshot as any).paymentProofUrl
+              )
+            : ''
+        }
+        passLabel={passLabel}
+        onClose={() => setPreviewScreenshot(null)}
+        onVerify={(reg, status) => handleVerifyPayment(reg, status)}
+      />
 
       {/* ── MODAL 2B: STUDENT PHOTO LIGHTBOX PREVIEW ── */}
       {previewStudentPhoto && (

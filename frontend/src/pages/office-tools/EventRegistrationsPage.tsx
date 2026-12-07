@@ -29,6 +29,7 @@ import {
   type TalentTestConfigData,
   type TalentTestRegistrationData,
 } from './talentTestPdf';
+import { PaymentProofLightboxModal } from './PaymentProofLightboxModal';
 
 const AVATAR_TONES = [
   'from-indigo-500 to-violet-600',
@@ -655,7 +656,7 @@ export const EventRegistrationsPage: React.FC = () => {
                     <tr className="bg-gradient-to-r from-[#4F46E5] to-[#6366F1] text-white text-[10.5px] font-black uppercase tracking-wider">
                       <th className="py-3 px-4 text-white">#</th>
                       <th className="py-3 px-4 text-white">{passLabel} No &amp; Source</th>
-                      <th className="py-3 px-4 text-white">Candidate Photo &amp; Identity</th>
+                      <th className="py-3 px-4 text-white">Candidate Identity</th>
                       <th className="py-3 px-4 text-white">Class, School &amp; Town</th>
                       <th className="py-3 px-4 text-white">Payment &amp; Verification</th>
                       <th className="py-3 px-4 text-right text-white">{passLabel} &amp; Actions</th>
@@ -854,59 +855,20 @@ export const EventRegistrationsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Payment Proof Modal */}
-      {proofModalReg && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs flex items-center justify-center p-4 print:hidden"
-          onClick={() => setProofModalReg(null)}
-        >
-          <div
-            className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-sm font-black text-slate-900">Payment Proof — {proofModalReg.studentName}</h3>
-                <p className="text-[11px] font-semibold text-slate-500">
-                  {proofModalReg.hallTicketNo} · UTR: {proofModalReg.utrNumber || 'N/A'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setProofModalReg(null)}
-                className="p-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 max-h-80 flex items-center justify-center">
-              <img
-                src={resolveFileUrl(
-                  proofModalReg.paymentScreenshotUrl || (proofModalReg as any).paymentProofUrl
-                )}
-                alt="Payment Proof"
-                className="max-h-80 object-contain"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => handleVerifyPayment(proofModalReg.id, 'REJECTED')}
-                className="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
-              >
-                Reject
-              </button>
-              <button
-                type="button"
-                onClick={() => handleVerifyPayment(proofModalReg.id, 'VERIFIED')}
-                className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer"
-              >
-                Verify &amp; Unlock
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Full-Screen Payment Proof Viewer */}
+      <PaymentProofLightboxModal
+        registration={proofModalReg}
+        proofUrl={
+          proofModalReg
+            ? resolveFileUrl(
+                proofModalReg.paymentScreenshotUrl || (proofModalReg as any).paymentProofUrl
+              )
+            : ''
+        }
+        passLabel={passLabel}
+        onClose={() => setProofModalReg(null)}
+        onVerify={(reg, status) => handleVerifyPayment(reg.id, status)}
+      />
 
       {/* A4 Live Print Preview Modal */}
       {showPrintPreview && (
