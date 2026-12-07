@@ -1419,8 +1419,8 @@ export const ExamListPage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
-        {/* Global 5-Stream Exam Separator Bar (Shown when inside a stream or in other tabs; hidden on Exams List landing so only KPI cards show) */}
-        {(activeTab !== 'examination' || examCategoryFilter !== 'ALL') && (() => {
+        {/* Global 5-Stream Exam Separator Bar (Shown in Admit Card, Marks Upload, Results, Progress Card tabs — hidden in Exams List for ultra-clean UI) */}
+        {activeTab !== '' && activeTab !== 'examination' && (() => {
           const scopedCount = examCategoryFilter === 'ALL'
             ? exams.length
             : exams.filter((ex) => resolveExamCategory(ex) === examCategoryFilter).length;
@@ -1480,8 +1480,8 @@ export const ExamListPage: React.FC = () => {
           );
         })()}
 
-        {/* Persistent Quick Module Switcher Bar when inside any tab (hidden on Exams List 5-KPI landing) */}
-        {activeTab !== '' && (activeTab !== 'examination' || examCategoryFilter !== 'ALL') && (
+        {/* Persistent Quick Module Switcher Bar (hidden in Exams List so only 1 clean toolbar is shown) */}
+        {activeTab !== '' && activeTab !== 'examination' && (
           <div className="bg-white rounded-[20px] border border-[#DDD7F3] shadow-[0_4px_18px_-6px_rgba(79,70,229,0.1)] p-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
             <button
               type="button"
