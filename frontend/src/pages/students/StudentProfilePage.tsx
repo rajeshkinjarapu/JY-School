@@ -504,9 +504,6 @@ export const StudentProfilePage: React.FC = () => {
   }
 
   const { percentage, completed, missing, total } = getProfileCompleteness(student);
-  const feeRingRadius = 22;
-  const feeRingCircumference = 2 * Math.PI * feeRingRadius;
-  const feeRingOffset = feeRingCircumference - (feeRingCircumference * feeProgress) / 100;
 
   const calculateAge = (dobString?: string) => {
     if (!dobString) return null;
@@ -536,27 +533,10 @@ export const StudentProfilePage: React.FC = () => {
   const totalFeePaid = student.feePayments?.reduce((sum: number, p: any) => sum + (p.amountPaid || 0), 0) || 0;
   const totalFeePending = Math.max(0, totalFeeObligation - totalFeePaid);
   const feeProgress = totalFeeObligation > 0 ? Math.min(100, Math.round((totalFeePaid / totalFeeObligation) * 100)) : 100;
+  const feeRingRadius = 22;
+  const feeRingCircumference = 2 * Math.PI * feeRingRadius;
+  const feeRingOffset = feeRingCircumference - (feeRingCircumference * feeProgress) / 100;
   const studentAge = calculateAge(student.dob);
-
-  const studentChecklist = [
-    { label: 'Student Photo', done: Boolean(student?.user?.photoUrl), action: () => document.getElementById('student-photo-file-input')?.click() },
-    { label: 'Date of Birth', done: Boolean(student?.dob), action: openDemographicsModal },
-    { label: 'Gender', done: Boolean(student?.gender), action: openDemographicsModal },
-    { label: 'Blood Group', done: Boolean(student?.bloodGroup), action: openDemographicsModal },
-    { label: 'Aadhaar Number', done: Boolean(student?.aadharNo), action: openDemographicsModal },
-    { label: 'PEN Number (UDISE+)', done: Boolean(student?.penNumber), action: openDemographicsModal },
-    { label: 'Child ID', done: Boolean(student?.childId), action: openDemographicsModal },
-    { label: 'APAAR ID', done: Boolean(student?.apaarId), action: openDemographicsModal },
-    { label: 'Class & Section', done: Boolean(student?.classId), action: () => {
-      setNewClassId(student?.classId || '');
-      if (classes.length === 0) {
-        api.get('/api/classes').then(res => setClasses(res.data.data || res.data || [])).catch(() => {});
-      }
-      setShowSectionModal(true);
-    } },
-  ];
-  const studentCompletedCount = studentChecklist.filter(item => item.done).length;
-  const studentPercentage = Math.round((studentCompletedCount / studentChecklist.length) * 100);
 
   const primaryParentPhone = student.fatherPhone || student.motherPhone || student.guardianPhone || '';
   const whatsappPhone = primaryParentPhone.replace(/\D/g, '');
