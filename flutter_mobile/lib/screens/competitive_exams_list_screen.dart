@@ -262,7 +262,7 @@ class _CompetitiveExamsListScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.isStaff ? 'Online CBT Control' : 'Online CBT Exams',
+              widget.isStaff ? 'Online Exam Control' : 'Online Exams',
               style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
             ),
             Text(
@@ -356,7 +356,7 @@ class _CompetitiveExamsListScreenState
                                 child: const Icon(Icons.assignment_turned_in_rounded, size: 32, color: Color(0xFF5B3DF5)),
                               ),
                               const SizedBox(height: 12),
-                              Text('No Online CBT Exams Found', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A))),
+                              Text('No Online Exams Found', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A))),
                               const SizedBox(height: 4),
                               Text(
                                 widget.isStaff
@@ -673,81 +673,124 @@ class _CompetitiveExamsListScreenState
             '$qCount Questions • $subCount Submissions • ${exam['duration'] ?? 60} mins • ${exam['totalMarks'] ?? 100} marks',
             style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          const SizedBox(height: 14),
+          Row(
             children: [
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CompetitiveLiveMonitorScreen(examId: examId, examTitle: title),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.monitor_heart_rounded, size: 15),
-                label: const Text('Live Monitor'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE11D48),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  textStyle: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800),
+              Expanded(
+                child: _staffActionButton(
+                  label: 'Live Monitor',
+                  icon: Icons.visibility_rounded,
+                  bgColor: const Color(0xFFE11D48),
+                  fgColor: Colors.white,
+                  borderColor: const Color(0xFFE11D48),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CompetitiveLiveMonitorScreen(examId: examId, examTitle: title),
+                      ),
+                    );
+                  },
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CompetitiveExamLeaderboardScreen(examId: examId, examTitle: title),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.emoji_events_rounded, size: 15),
-                label: const Text('Ranks'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFD97706),
-                  side: const BorderSide(color: Color(0xFFFDE2BA)),
-                  backgroundColor: const Color(0xFFFFF4E5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  textStyle: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _staffActionButton(
+                  label: 'Ranks',
+                  icon: Icons.emoji_events_rounded,
+                  bgColor: const Color(0xFFFFF4E5),
+                  fgColor: const Color(0xFFD97706),
+                  borderColor: const Color(0xFFFDE2BA),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CompetitiveExamLeaderboardScreen(examId: examId, examTitle: title),
+                      ),
+                    );
+                  },
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: () => _openItemAnalysisSheet(examId, title),
-                icon: const Icon(Icons.analytics_outlined, size: 15),
-                label: const Text('Item Analysis'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF2563EB),
-                  side: const BorderSide(color: Color(0xFFD4E6FF)),
-                  backgroundColor: const Color(0xFFEAF3FF),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  textStyle: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _staffActionButton(
+                  label: 'Item Analysis',
+                  icon: Icons.bar_chart_rounded,
+                  bgColor: const Color(0xFFEAF3FF),
+                  fgColor: const Color(0xFF2563EB),
+                  borderColor: const Color(0xFFD4E6FF),
+                  onTap: () => _openItemAnalysisSheet(examId, title),
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CompetitiveCbtExamScreen(examId: examId, isStaffPreview: true),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                label: const Text('Preview CBT'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF5B3DF5),
-                  side: const BorderSide(color: Color(0xFFDDD4FE)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  textStyle: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _staffActionButton(
+                  label: 'Preview Exam',
+                  icon: Icons.play_circle_fill_rounded,
+                  bgColor: const Color(0xFFF5F3FF),
+                  fgColor: const Color(0xFF5B3DF5),
+                  borderColor: const Color(0xFFDDD4FE),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CompetitiveCbtExamScreen(examId: examId, isStaffPreview: true),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _staffActionButton({
+    required String label,
+    required IconData icon,
+    required Color bgColor,
+    required Color fgColor,
+    required Color borderColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: fgColor),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: fgColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
