@@ -178,8 +178,15 @@ export const ExamListPage: React.FC = () => {
   // Directory & Question Papers UI Filters
   const [examSearch, setExamSearch] = useState('');
   const [examCategoryFilter, setExamCategoryFilter] = useState<'ALL' | ExamCategoryKey>('ALL');
+  const [examViewMode, setExamViewMode] = useState<'grid' | 'list'>(() => {
+    const saved = localStorage.getItem('exam_stream_view_mode');
+    return saved === 'list' ? 'list' : 'grid';
+  });
+  const handleChangeExamViewMode = (mode: 'grid' | 'list') => {
+    setExamViewMode(mode);
+    localStorage.setItem('exam_stream_view_mode', mode);
+  };
   const [showTemplatesModal, setShowTemplatesModal] = useState(false);
-  const [examViewMode, setExamViewMode] = useState<'grid' | 'list'>('grid');
   const [qpSearch, setQpSearch] = useState('');
   const [qpStatusFilter, setQpStatusFilter] = useState<'ALL' | 'PUBLISHED' | 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED'>('ALL');
   const [qpClassFilter, setQpClassFilter] = useState('');
@@ -2963,114 +2970,95 @@ export const ExamListPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-2.5">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTemplatesModal(true)}
+                    className="px-3 py-2 rounded-xl bg-[#F8FAFF] hover:bg-indigo-50 text-[#5B21B6] border border-indigo-100 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
+                    title="Configure templates, subjects, marks & teacher access for this stream"
+                  >
+                    <Settings className="w-3.5 h-3.5" />
+                    <span>{activeStreamMeta?.shortLabel || 'Stream'} Settings</span>
+                  </button>
+                )}
+
                 <div className="flex items-center bg-[#F8FAFF] p-1 rounded-xl border border-indigo-100">
                   <button
                     type="button"
-                    onClick={() => setExamViewMode('grid')}
-                    className={`p-1.5 rounded-lg transition-all cursor-pointer ${examViewMode === 'grid' ? 'bg-white text-[#5B21B6] shadow-xs' : 'text-slate-400 hover:text-slate-600'}`}
-                    title="Card View"
+                    onClick={() => handleChangeExamViewMode('grid')}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1 transition-all cursor-pointer ${examViewMode === 'grid' ? 'bg-white text-[#5B21B6] shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}
+                    title="Grid View"
                   >
-                    <LayoutGrid className="w-4 h-4" />
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>Grid</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => setExamViewMode('list')}
-                    className={`p-1.5 rounded-lg transition-all cursor-pointer ${examViewMode === 'list' ? 'bg-white text-[#5B21B6] shadow-xs' : 'text-slate-400 hover:text-slate-600'}`}
-                    title="Table View"
+                    onClick={() => handleChangeExamViewMode('list')}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1 transition-all cursor-pointer ${examViewMode === 'list' ? 'bg-white text-[#5B21B6] shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}
+                    title="List View"
                   >
-                    <List className="w-4 h-4" />
+                    <List className="w-3.5 h-3.5" />
+                    <span>List</span>
                   </button>
                 </div>
 
                 {isAdmin && (
                   <button
                     onClick={openCreateModal}
-                    className="bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white px-4 py-2.5 rounded-xl flex items-center gap-2 text-xs font-black transition-all shadow-md shadow-indigo-500/20 cursor-pointer"
+                    className="bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-black transition-all shadow-sm cursor-pointer"
                   >
-                    <Plus className="w-4 h-4" /> Create Exam
+                    <Plus className="w-3.5 h-3.5" /> Create Exam
                   </button>
                 )}
               </div>
             </div>
 
             {examViewMode === 'grid' ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
                 {filteredExams.map(e => {
-                  const isExpanded = expandedExam === e.id;
                   const meta = getExamMeta(e);
                   return (
                     <div
                       key={e.id}
-                      className="bg-white rounded-[22px] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] border border-[#DDD7F3] hover:shadow-md hover:border-[#7C3AED]/50 transition-all flex flex-col justify-between relative overflow-hidden group"
+                      className="bg-white rounded-[18px] shadow-[0_4px_14px_-6px_rgba(79,70,229,0.1)] border border-[#DDD7F3] hover:shadow-md hover:border-[#7C3AED]/50 transition-all flex flex-col justify-between overflow-hidden"
                     >
-                      {/* Top Color Accent Strip */}
-                      <div className={`h-1.5 w-full bg-gradient-to-r ${meta.accentBar}`} />
+                      <div className={`h-1 w-full bg-gradient-to-r ${meta.accentBar}`} />
 
-                      <div className="p-5 flex-1 flex flex-col gap-4">
-                        <div className="flex justify-between items-start gap-2">
-                          <div className="space-y-1.5 min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${meta.badgeCss}`}>
-                                {meta.catLabel}
-                              </span>
-                              {e.term && (
-                                <span className="bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-black uppercase px-2 py-0.5 rounded-full">
-                                  {e.term}
-                                </span>
-                              )}
-                            </div>
-                            <h3 className="text-[15px] sm:text-base font-black text-[#1E1B4B] leading-snug">{e.name}</h3>
-                            <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-                              <Calendar className="w-3.5 h-3.5 text-indigo-400" />
-                              {new Date(e.examDate).toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}
-                            </p>
-                          </div>
-
-                          <div className="text-right shrink-0 bg-[#F8FAFF] border border-indigo-100 rounded-xl px-2.5 py-1.5">
-                            <span className="block text-[10px] font-black text-[#5B21B6]">{meta.sortedCls.length} Classes</span>
-                            <span className="block text-[10px] font-bold text-slate-400">{meta.subCount || '—'} Subj</span>
-                          </div>
+                      <div className="p-3.5 flex-1 flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${meta.badgeCss}`}>
+                            {meta.catLabel}
+                          </span>
+                          <span className="text-[10px] font-extrabold text-[#5B21B6] bg-[#F8FAFF] border border-indigo-100 px-2 py-0.5 rounded-md">
+                            {meta.sortedCls.length} Cls · {meta.subCount || '—'} Subj
+                          </span>
                         </div>
 
-                        <div>
-                          <div className="text-[10px] font-black uppercase text-slate-400 mb-2 tracking-wider">Target Classes</div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {meta.sortedCls.slice(0, isExpanded ? undefined : 4).map((c: any) => (
-                              <span key={c.id} className="bg-[#F8FAFF] text-[#1E1B4B] px-2.5 py-1 rounded-lg text-[11px] font-black border border-indigo-100/80">
-                                {c.name}-{c.section}
-                              </span>
-                            ))}
-                            {meta.sortedCls.length > 4 && (
-                              <button
-                                type="button"
-                                onClick={() => setExpandedExam(isExpanded ? null : e.id)}
-                                className="bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] px-2.5 py-1 rounded-lg text-[11px] font-black border border-[#DDD7F3] cursor-pointer transition-colors"
-                              >
-                                {isExpanded ? 'Show less' : `+${meta.sortedCls.length - 4} more`}
-                              </button>
-                            )}
-                            {meta.sortedCls.length === 0 && (
-                              <span className="text-xs font-bold text-slate-400 italic">No classes assigned</span>
-                            )}
-                          </div>
-                        </div>
+                        <h3 className="text-sm font-black text-[#1E1B4B] leading-snug line-clamp-2" title={e.name}>
+                          {e.name}
+                        </h3>
+
+                        <p className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-indigo-400 shrink-0" />
+                          {new Date(e.examDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </p>
                       </div>
 
-                      {/* Always-Accessible Quick Actions Footer */}
-                      <div className="px-5 py-3.5 bg-[#F8FAFF]/90 border-t border-indigo-50 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
+                      <div className="px-3.5 py-2.5 bg-[#F8FAFF] border-t border-indigo-50 flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => { setSelectedWrittenExamId(e.id); selectTab('written-exam'); }}
-                            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white text-[11px] font-black flex items-center gap-1 shadow-xs cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white text-[10px] font-black flex items-center gap-1 cursor-pointer"
                           >
                             <Edit3 className="w-3 h-3" /> Marks
                           </button>
                           <button
                             type="button"
                             onClick={() => selectTab('results')}
-                            className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-black flex items-center gap-1 cursor-pointer transition-colors"
+                            className="px-2 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-black flex items-center gap-1 cursor-pointer"
                           >
                             <Award className="w-3 h-3" /> Results
                           </button>
@@ -3078,56 +3066,30 @@ export const ExamListPage: React.FC = () => {
 
                         {isAdmin && (
                           <div className="flex items-center gap-1">
-                            <select
-                              value={meta.catKey}
-                              onChange={(ev) => handleQuickMoveCategory(e.id, ev.target.value as ExamCategoryKey)}
-                              className="px-2 py-1 rounded-lg bg-white border border-indigo-100 text-[10px] font-extrabold text-slate-700 cursor-pointer outline-none focus:border-indigo-400"
-                              title="Move exam to another category (existing marks stay safe)"
-                            >
-                              {EXAM_CATEGORIES.map((c) => (
-                                <option key={c.key} value={c.key}>{c.shortLabel}</option>
-                              ))}
-                            </select>
                             <button
                               type="button"
                               onClick={() => openEditModal(e)}
-                              className="p-1.5 rounded-xl bg-white hover:bg-[#F2EDFF] text-[#5B21B6] border border-indigo-100 transition-colors cursor-pointer"
+                              className="p-1 rounded-lg bg-white hover:bg-[#F2EDFF] text-[#5B21B6] border border-indigo-100 cursor-pointer"
                               title="Edit Configuration"
                             >
-                              <Edit3 className="w-3.5 h-3.5" />
+                              <Edit3 className="w-3 h-3" />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDuplicateExam(e)}
-                              className="p-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-600 border border-emerald-200/70 transition-colors cursor-pointer"
+                              className="p-1 rounded-lg bg-white hover:bg-emerald-50 text-emerald-600 border border-emerald-200/70 cursor-pointer"
                               title="Duplicate Exam"
                             >
-                              <Copy className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                try {
-                                  await api.post(`/api/exams/${e.id}/sync-from-marks`);
-                                  toast.success('Subjects synced successfully based on marks!');
-                                  fetchExams(true);
-                                } catch (err: any) {
-                                  toast.error(err.response?.data?.message || 'Sync failed');
-                                }
-                              }}
-                              className="p-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-600 border border-amber-200/70 transition-colors cursor-pointer"
-                              title="Restore Subjects from Marks"
-                            >
-                              <RefreshCw className="w-3.5 h-3.5" />
+                              <Copy className="w-3 h-3" />
                             </button>
                             {user?.role === 'SUPER_ADMIN' && (
                               <button
                                 type="button"
                                 onClick={() => handleDeleteExam(e.id)}
-                                className="p-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-500 border border-rose-200/70 transition-colors cursor-pointer"
+                                className="p-1 rounded-lg bg-white hover:bg-rose-50 text-rose-500 border border-rose-200/70 cursor-pointer"
                                 title="Delete Exam"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-3 h-3" />
                               </button>
                             )}
                           </div>
