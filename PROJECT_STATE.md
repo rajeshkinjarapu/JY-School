@@ -1,5 +1,18 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Competitive Exam Paper Print Blank Pages Fix (December 07, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796615964331_8cf9158d.jpg`):** `/competitive-exams/:id/paper` లో `Print / Download PDF` క్లిక్ చేసినప్పుడు 2 ఖాళీ తెల్ల పేజీలు వస్తున్నాయని తెలిపారు.
+- **చేసిన మార్పు ([CompetitiveExamPaperPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamPaperPage.tsx)):** `MCQPaperGeneratorPage.tsx` లోని `printPaper` ను మార్చకుండానే, `CompetitiveExamPaperPage.tsx` లోని `handlePrint` లో `@media print { body, body *, #a4-preview-paper, #a4-preview-paper * { visibility: visible !important; } }` మరియు A4 portrait CSS తో ప్రత్యేక print iframe అమలు చేశాము.
+
+## చివరి సంభాషణ - Git Updates Download సూచన & Website Header/Footer Customization WIP (December 07, 2026)
+- **యూజర్ అభ్యర్థన:** Git నుండి అప్‌డేట్లు మొత్తం డౌన్‌లోడ్ చేయమని అడిగారు (మరియు అంతకుముందు Website Footer ప్రొఫెషనల్ రీడిజైన్ + Header/Footer ప్రతి ఆప్షన్ Admin లో ఎడిట్/షో/హైడ్ చేసేలా + అన్ని పేజీలలో స్క్రోల్ చేస్తే మాత్రమే Footer కనిపించేలా కోరారు).
+- **ఇప్పటివరకు చేసిన మార్పులు (WIP):**
+  1. [website.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/website.controller.ts): `WebsiteSettings` లో `headerConfigJson` & `footerConfigJson` కాలమ్‌లు మరియు రీడ్/అప్‌డేట్ API సపోర్ట్ జోడించాము.
+  2. [Website/index.html](file:///d:/JY%20School/JY-School-main/Website/index.html) & [Website/pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js): `#page-view` కు `min-height: calc(100dvh - var(--site-header-h) + 8px)` మరియు `syncSiteHeaderHeight()` జతచేశాము, అలాగే Footer ను ప్రొఫెషనల్ Light-Theme Institutional Footer గా మార్చాము & Header ఎలిమెంట్లకు IDలు జతచేశాము.
+  3. [Website/cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js): డమ్మీ `123 Education Street` అడ్రస్ క్లీనప్ & `applyCustomHeaderAndFooter` హుక్ సిద్ధం చేశాము.
+- **మిగిలిన దశలు (Git Pull తర్వాత పూర్తి చేయవలసినవి):** `Website/cms.js` లో `applyCustomHeaderAndFooter` ఫంక్షన్ పూర్తి చేయడం మరియు `WebsiteManagerPage.tsx` లో Admin Header/Footer Customizer UI జతచేయడం.
+- **రూల్ ప్రకారం:** టెర్మినల్ కమాండ్‌లు ఆటోమేటిక్‌గా నడపకుండా, లోకల్ PC (`d:\JY School\JY-School-main`) మరియు VPS (`ssh root@66.116.252.191`) కోసం కమాండ్‌లు యూజర్‌కు ఇచ్చాము.
+
 ## చివరి సంభాషణ - Class-Wise SRMT-XXXX Serials, Compressed Student Photo on Hall Ticket, Mobile Form & Admin 3-Zone Colorful UI (December 05, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796468685537_1838bb9b.png`, `media_1796468758037_594c3d11.jpg`):**
   1. **Class-wise `SRMT-XXXX` Hall Ticket Serials:** 5th (`SRMT-5001`), 6th (`SRMT-6001`), 7th (`SRMT-7001`), 8th (`SRMT-8001`), 9th (`SRMT-9001`), 10th (`SRMT-1001`) చొప్పున ప్రతి తరగతికి వేరే సీరియల్ రావాలి.

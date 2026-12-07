@@ -8,7 +8,6 @@ import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import toast from 'react-hot-toast';
 import { LiveLatexPreview } from '../../components/QuestionBank/LiveLatexPreview';
-import { printPaper } from '../question-bank/MCQPaperGeneratorPage';
 
 const CompetitiveExamPaperPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -131,7 +130,74 @@ const CompetitiveExamPaperPage: React.FC = () => {
       toast.error('No questions in paper to print');
       return;
     }
-    await printPaper('a4-preview-paper');
+    const el = document.getElementById('a4-preview-paper');
+    if (!el) {
+      toast.error('Paper preview not ready');
+      return;
+    }
+
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText =
+      'position:fixed;top:0;left:0;width:210mm;height:100vh;border:0;opacity:0;pointer-events:none;z-index:-9999;';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentDocument!;
+    const win = iframe.contentWindow!;
+    const inlineStyles = Array.from(document.querySelectorAll('style'))
+      .map((n) => n.outerHTML)
+      .join('\n');
+    const stylesheetLinks = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ) as HTMLLinkElement[];
+
+    doc.open();
+    doc.write(`<!doctype html><html><head><meta charset="utf-8">${inlineStyles}
+<style>
+  @page { size: A4 portrait; margin: 10mm 0; }
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    width: 210mm !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @media print {
+    body, body *, #a4-preview-paper, #a4-preview-paper * {
+      visibility: visible !important;
+    }
+  }
+  #a4-preview-paper {
+    transform: none !important;
+    zoom: 1 !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    min-width: 210mm !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    visibility: visible !important;
+  }
+  .katex .hide-tail { overflow: hidden !important; }
+  .katex svg { overflow: hidden !important; }
+  .katex-display { overflow: visible !important; }
+  .question-block { break-inside: avoid !important; page-break-inside: avoid !important; }
+</style></head><body>${el.outerHTML}</body></html>`);
+    doc.close();
+
+    for (const link of stylesheetLinks) {
+      const cloned = doc.createElement('link');
+      cloned.rel = 'stylesheet';
+      cloned.href = link.href;
+      doc.head.appendChild(cloned);
+    }
+
+    await new Promise((r) => setTimeout(r, 450));
+    win.focus();
+    win.print();
+    setTimeout(() => {
+      iframe.remove();
+    }, 1500);
   };
 
   return (
