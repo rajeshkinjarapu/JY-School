@@ -87,55 +87,64 @@ class _ModulesScreenState extends State<ModulesScreen> {
     
     final isTeacher = _userRole == 'TEACHER';
     final isStudent = _userRole == 'STUDENT';
+    final isSuper = _userRole == 'SUPER_ADMIN' || _userRole == 'GROUP_CHAIRMAN';
+    bool canSee(String key) => isSuper || AppPermissionsService.instance.isEnabled(key);
 
     // A comprehensive list of modules for the More page
     final List<Map<String, dynamic>> adminModules = [
-      if (!isTeacher) {'title': 'Students', 'icon': Icons.groups_rounded, 'assetIcon': 'app icons/my studens.png', 'color': const Color(0xFF4285F4), 'page': const StudentsScreen()},
-      if (!isTeacher) {'title': 'Teachers', 'icon': Icons.person_pin_rounded, 'assetIcon': 'app icons/teachers.png', 'color': const Color(0xFFEA4335), 'page': const TeachersScreen()},
-      if (!isTeacher) {'title': 'Classes', 'icon': Icons.school_rounded, 'assetIcon': 'app icons/classes.png', 'color': const Color(0xFF34A853), 'page': ClassesScreen()},
-      {
-        'title': 'Admissions',
-        'icon': Icons.person_add_alt_1_rounded,
-        'assetIcon': 'app icons/admissions.png',
-        'color': const Color(0xFF4F46E5),
-        'page': isTeacher ? const AdmissionRegistrationScreen() : const AdmissionsListScreen(),
-      },
-      if (!isTeacher) {'title': 'Fee Collection', 'icon': Icons.credit_card_rounded, 'assetIcon': 'app icons/collect fee.png', 'color': const Color(0xFFFBBC05), 'page': const StudentFeeSearchScreen()},
-      if (!isTeacher) {'title': 'Installments', 'icon': Icons.receipt_long_rounded, 'assetIcon': 'app icons/installments.png', 'color': const Color(0xFF00ACC1), 'page': const FeeInstallmentReportScreen()},
-      if (!isTeacher) {'title': 'Transactions', 'icon': Icons.sync_alt_rounded, 'assetIcon': 'app icons/transactions.png', 'color': const Color(0xFFFF7043), 'page': const TransactionsScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('fee_reminder'))
+      if (!isTeacher && canSee('students')) {'title': 'Students', 'icon': Icons.groups_rounded, 'assetIcon': 'app icons/my studens.png', 'color': const Color(0xFF4285F4), 'page': const StudentsScreen()},
+      if (!isTeacher && canSee('teachers')) {'title': 'Teachers', 'icon': Icons.person_pin_rounded, 'assetIcon': 'app icons/teachers.png', 'color': const Color(0xFFEA4335), 'page': const TeachersScreen()},
+      if (!isTeacher && canSee('classes')) {'title': 'Classes', 'icon': Icons.school_rounded, 'assetIcon': 'app icons/classes.png', 'color': const Color(0xFF34A853), 'page': ClassesScreen()},
+      if (canSee('admissions'))
+        {
+          'title': 'Admissions',
+          'icon': Icons.person_add_alt_1_rounded,
+          'assetIcon': 'app icons/admissions.png',
+          'color': const Color(0xFF4F46E5),
+          'page': isTeacher ? const AdmissionRegistrationScreen() : const AdmissionsListScreen(),
+        },
+      if (!isTeacher && canSee('fees_collect')) {'title': 'Fee Collection', 'icon': Icons.credit_card_rounded, 'assetIcon': 'app icons/collect fee.png', 'color': const Color(0xFFFBBC05), 'page': const StudentFeeSearchScreen()},
+      if (!isTeacher && canSee('fee_installments')) {'title': 'Installments', 'icon': Icons.receipt_long_rounded, 'assetIcon': 'app icons/installments.png', 'color': const Color(0xFF00ACC1), 'page': const FeeInstallmentReportScreen()},
+      if (!isTeacher && canSee('transactions')) {'title': 'Transactions', 'icon': Icons.sync_alt_rounded, 'assetIcon': 'app icons/transactions.png', 'color': const Color(0xFFFF7043), 'page': const TransactionsScreen()},
+      if (canSee('fee_reminder'))
         {'title': 'Fee Reminder', 'icon': Icons.notifications_active_rounded, 'assetIcon': 'app icons/fee remainder.png', 'color': const Color(0xFFEAB308), 'page': const FeeReminderSearchScreen()},
-      if (!isTeacher) {'title': 'Finance', 'icon': Icons.account_balance_wallet_rounded, 'assetIcon': 'app icons/my salary.png', 'color': const Color(0xFFF43F5E), 'page': const FinanceScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('results'))
+      if (!isTeacher && canSee('fees_collect')) {'title': 'Finance', 'icon': Icons.account_balance_wallet_rounded, 'assetIcon': 'app icons/my salary.png', 'color': const Color(0xFFF43F5E), 'page': const FinanceScreen()},
+      if (canSee('results'))
         {'title': 'Results', 'icon': Icons.fact_check_rounded, 'assetIcon': 'app icons/results.png', 'color': const Color(0xFF8E24AA), 'page': const ResultsScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('progress_cards'))
+      if (canSee('progress_cards'))
         {'title': 'Progress Card', 'icon': Icons.emoji_events_rounded, 'assetIcon': 'app icons/progress card.png', 'color': const Color(0xFFF06292), 'page': const ProgressCardScreen()},
-      {'title': 'Question Papers', 'icon': Icons.description_rounded, 'assetIcon': 'app icons/question papers.png', 'color': const Color(0xFFF59E0B), 'page': const QuestionPapersScreen()},
-      {'title': 'Answer Keys', 'icon': Icons.vpn_key_rounded, 'assetIcon': 'app icons/answer key.png', 'color': const Color(0xFF10B981), 'page': const AnswerKeysScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('marks_entry'))
+      if (canSee('question_papers'))
+        {'title': 'Question Papers', 'icon': Icons.description_rounded, 'assetIcon': 'app icons/question papers.png', 'color': const Color(0xFFF59E0B), 'page': const QuestionPapersScreen()},
+      if (canSee('answer_keys'))
+        {'title': 'Answer Keys', 'icon': Icons.vpn_key_rounded, 'assetIcon': 'app icons/answer key.png', 'color': const Color(0xFF10B981), 'page': const AnswerKeysScreen()},
+      if (canSee('marks_entry'))
         {'title': 'Marks Entry', 'icon': Icons.edit_note_rounded, 'assetIcon': 'app icons/marks entry.png', 'color': const Color(0xFFF97316), 'page': const MarksUploadScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('online_exam'))
+      if (canSee('online_exam'))
         {'title': 'Online Exam', 'icon': Icons.quiz_rounded, 'assetIcon': 'app icons/online exam.png', 'color': const Color(0xFF4F46E5), 'page': const CompetitiveExamsListScreen(isStaff: true)},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('talent_test'))
+      if (canSee('talent_test'))
         {'title': 'Talent Test', 'icon': Icons.emoji_events_rounded, 'color': const Color(0xFFD97706), 'page': const TeacherTalentTestScreen(initialTab: 0)},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('teacher_attendance'))
+      if (isTeacher ? canSee('teacher_attendance') : canSee('attendance'))
         {'title': 'Attendance', 'icon': Icons.how_to_reg_rounded, 'assetIcon': 'app icons/mark attendance.png', 'color': const Color(0xFFD97706), 'page': const AttendanceScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('homework'))
+      if (canSee('homework'))
         {'title': 'Home Work', 'icon': Icons.edit_document, 'assetIcon': 'app icons/home work.png', 'color': const Color(0xFFD79F17), 'page': const HomeworkScreen()},
-      {'title': 'Subjects', 'icon': Icons.menu_book_rounded, 'assetIcon': 'app icons/subjects.png', 'color': const Color(0xFF7CB342), 'page': const SubjectsScreen()},
-      {'title': 'Address Data', 'icon': Icons.location_on_rounded, 'assetIcon': 'app icons/address data.png', 'color': const Color(0xFF10B981), 'page': StudentAddressCollectionScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('student_feedback'))
+      if (canSee('subjects'))
+        {'title': 'Subjects', 'icon': Icons.menu_book_rounded, 'assetIcon': 'app icons/subjects.png', 'color': const Color(0xFF7CB342), 'page': const SubjectsScreen()},
+      if (canSee('address_data'))
+        {'title': 'Address Data', 'icon': Icons.location_on_rounded, 'assetIcon': 'app icons/address data.png', 'color': const Color(0xFF10B981), 'page': StudentAddressCollectionScreen()},
+      if (canSee('student_feedback'))
         {'title': 'Student Feedback', 'icon': Icons.rate_review_rounded, 'color': const Color(0xFF4F46E5), 'page': const StudentFeedbackScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('gate_pass'))
+      if (canSee('gate_pass'))
         {'title': 'Gate Pass', 'icon': Icons.exit_to_app_rounded, 'assetIcon': 'app icons/gate pass.png', 'color': const Color(0xFF8B5CF6), 'page': isTeacher ? const TeacherGatePassScreen() : const GatePassScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('leave_apply'))
+      if (canSee('leave_apply') || (!isTeacher && canSee('leave_approvals')))
         {'title': 'Leave', 'icon': Icons.time_to_leave_rounded, 'assetIcon': 'app icons/leave apply.png', 'color': const Color(0xFFEF4444), 'page': isTeacher ? const LeaveDashboardScreen() : const LeaveScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('timetable'))
+      if (canSee('timetable'))
         {'title': 'Timetable', 'icon': Icons.schedule_rounded, 'assetIcon': 'app icons/timetable.png', 'color': const Color(0xFFEA580C), 'page': const TimetableScreen()},
-      if (!isTeacher) {'title': 'App Installs', 'icon': Icons.install_mobile_rounded, 'assetIcon': 'app icons/app installs.png', 'color': const Color(0xFF673AB7), 'page': const AdminAppInstallsScreen()},
-      {'title': 'School Events', 'icon': Icons.festival_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFFD946EF), 'page': const EventsScreen()},
-      {'title': 'Transport', 'icon': Icons.directions_bus_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFF6366F1), 'page': const TransportScreen()},
-      if (!isTeacher || AppPermissionsService.instance.isEnabled('teacher_salary'))
+      if (!isTeacher && canSee('app_installs')) {'title': 'App Installs', 'icon': Icons.install_mobile_rounded, 'assetIcon': 'app icons/app installs.png', 'color': const Color(0xFF673AB7), 'page': const AdminAppInstallsScreen()},
+      if (canSee('school_events'))
+        {'title': 'School Events', 'icon': Icons.festival_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFFD946EF), 'page': const EventsScreen()},
+      if (canSee('transport') || canSee('transport_routes'))
+        {'title': 'Transport', 'icon': Icons.directions_bus_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFF6366F1), 'page': const TransportScreen()},
+      if (isTeacher ? canSee('teacher_salary') : canSee('salary'))
         {'title': 'My Salary', 'icon': Icons.monetization_on_rounded, 'assetIcon': 'app icons/my salary.png', 'color': const Color(0xFF10B981), 'page': const SalaryScreen()},
       {'title': 'Settings', 'icon': Icons.settings_rounded, 'assetIcon': 'app icons/settings.png', 'color': const Color(0xFF475569), 'page': const ProfileScreen()},
     ];

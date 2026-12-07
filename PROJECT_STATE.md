@@ -1946,3 +1946,8 @@
 
 ## 2026-12-07 — GitHub Actions Maven Central 429 Fix
 - `flutter_mobile/android/settings.gradle.kts` మరియు `flutter_mobile/android/build.gradle.kts` లో Google Maven Central Mirror (`https://maven-central.storage-download.googleapis.com/maven2/`) ను జతచేసి `repo.maven.apache.org` `429 Too Many Requests` ఎర్రర్‌ను నివారించాము.
+
+
+## 2026-12-07 — App Controls Expanded to All 6 Apps
+- `backend/src/routes/appPermissions.routes.ts` మరియు `frontend/src/pages/settings/AppPermissionsPage.tsx` ను **Teacher, Student, Admin, Accountant, Transport Manager, Security** అనే 6 యాప్‌ల కోసం విస్తరించాము.
+- `flutter_mobile` లోని `main_layout.dart`, `dashboard_screen.dart`, `modules_screen.dart` లను ఈ 6 రోల్స్ permissions కు కనెక్ట్ చేశాము.

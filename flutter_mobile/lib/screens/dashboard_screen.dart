@@ -2084,61 +2084,66 @@ class _DashboardScreenState extends State<DashboardScreen> {
         mainAxisSpacing: 16,
         childAspectRatio: 1.3,
         children: [
-          _buildAdminActionCard(
-            title: 'Fees',
-            subtitle: 'COLLECT PAYMENT',
-            bottomText: 'Process new fees',
-            icon: Icons.payment_outlined,
-            gradientStart: const Color(0xFF9E7AFF),
-            gradientEnd: const Color(0xFFB193FF),
-            onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const FinanceScreen()));
-            },
-          ),
-          _buildAdminActionCard(
-            title: 'Exams',
-            subtitle: 'RESULTS',
-            bottomText: 'View exam scores',
-            icon: Icons.description_outlined,
-            gradientStart: const Color(0xFF2DBDFD),
-            gradientEnd: const Color(0xFF55CBFF),
-            onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const ExamsScreen()));
-            },
-          ),
-          _buildAdminActionCard(
-            title: 'Student Fees',
-            subtitle: 'FEE DETAILS',
-            bottomText: 'Student balances & dues',
-            icon: Icons.receipt_long_outlined,
-            gradientStart: const Color(0xFFFF56A5),
-            gradientEnd: const Color(0xFFFF7DBA),
-            onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const StudentFeeSearchScreen()));
-            },
-          ),
-          _buildAdminActionCard(
-            title: 'Reports',
-            subtitle: 'PROGRESS CARDS',
-            bottomText: 'Generate & View',
-            icon: Icons.workspace_premium_outlined,
-            gradientStart: const Color(0xFF27B484),
-            gradientEnd: const Color(0xFF45CA9E),
-            onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const ProgressCardScreen()));
-            },
-          ),
-          _buildAdminActionCard(
-            title: 'Leave Request',
-            subtitle: 'APPROVALS',
-            bottomText: 'Manage staff/student leaves',
-            icon: Icons.assignment_turned_in_outlined,
-            gradientStart: const Color(0xFFFF9E44),
-            gradientEnd: const Color(0xFFFFC074),
-            onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const LeaveScreen()));
-            },
-          ),
+          if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('fees_collect'))
+            _buildAdminActionCard(
+              title: 'Fees',
+              subtitle: 'COLLECT PAYMENT',
+              bottomText: 'Process new fees',
+              icon: Icons.payment_outlined,
+              gradientStart: const Color(0xFF9E7AFF),
+              gradientEnd: const Color(0xFFB193FF),
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (context) => const FinanceScreen()));
+              },
+            ),
+          if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('exams'))
+            _buildAdminActionCard(
+              title: 'Exams',
+              subtitle: 'RESULTS',
+              bottomText: 'View exam scores',
+              icon: Icons.description_outlined,
+              gradientStart: const Color(0xFF2DBDFD),
+              gradientEnd: const Color(0xFF55CBFF),
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (context) => const ExamsScreen()));
+              },
+            ),
+          if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('student_fees'))
+            _buildAdminActionCard(
+              title: 'Student Fees',
+              subtitle: 'FEE DETAILS',
+              bottomText: 'Student balances & dues',
+              icon: Icons.receipt_long_outlined,
+              gradientStart: const Color(0xFFFF56A5),
+              gradientEnd: const Color(0xFFFF7DBA),
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (context) => const StudentFeeSearchScreen()));
+              },
+            ),
+          if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('progress_cards'))
+            _buildAdminActionCard(
+              title: 'Reports',
+              subtitle: 'PROGRESS CARDS',
+              bottomText: 'Generate & View',
+              icon: Icons.workspace_premium_outlined,
+              gradientStart: const Color(0xFF27B484),
+              gradientEnd: const Color(0xFF45CA9E),
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (context) => const ProgressCardScreen()));
+              },
+            ),
+          if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('leave_approvals'))
+            _buildAdminActionCard(
+              title: 'Leave Request',
+              subtitle: 'APPROVALS',
+              bottomText: 'Manage staff/student leaves',
+              icon: Icons.assignment_turned_in_outlined,
+              gradientStart: const Color(0xFFFF9E44),
+              gradientEnd: const Color(0xFFFFC074),
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (context) => const LeaveScreen()));
+              },
+            ),
         ],
       );
     }

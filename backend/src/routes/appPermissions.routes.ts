@@ -6,6 +6,23 @@ import { Role } from '../types/enums';
 
 const router = Router();
 
+export type AppPermissionRole =
+  | 'TEACHER'
+  | 'STUDENT'
+  | 'ADMIN'
+  | 'ACCOUNTANT'
+  | 'TRANSPORT_MANAGER'
+  | 'SECURITY';
+
+const SUPPORTED_ROLES: AppPermissionRole[] = [
+  'TEACHER',
+  'STUDENT',
+  'ADMIN',
+  'ACCOUNTANT',
+  'TRANSPORT_MANAGER',
+  'SECURITY',
+];
+
 export interface FeatureCatalogItem {
   key: string;
   label: string;
@@ -63,11 +80,91 @@ export const STUDENT_FEATURES: FeatureCatalogItem[] = [
   { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
 ];
 
+export const ADMIN_FEATURES: FeatureCatalogItem[] = [
+  // Dashboard Grid
+  { key: 'fees_collect', label: 'Collect Fee / Finance', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'exams', label: 'Exams & Results', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'student_fees', label: 'Student Fee Balances', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'progress_cards', label: 'Progress Cards', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'leave_approvals', label: 'Leave Approvals', category: 'Dashboard Grid', defaultEnabled: true },
+  // Bottom Navigation
+  { key: 'tab_home', label: 'Home Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  { key: 'tab_exam', label: 'Exam Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  { key: 'tab_finance', label: 'Finance Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  { key: 'tab_transport', label: 'Transport Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  // More & Modules
+  { key: 'students', label: 'Students Directory', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'teachers', label: 'Teachers Directory', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'classes', label: 'Classes & Sections', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'admissions', label: 'Admissions', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'fee_installments', label: 'Installment Reports', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'transactions', label: 'Transactions', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'fee_reminder', label: 'Fee Reminder', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'question_papers', label: 'Question Papers', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'answer_keys', label: 'Answer Keys', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'marks_entry', label: 'Marks Entry', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'online_exam', label: 'Online Exam', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'talent_test', label: 'Ramanujan Talent Test', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'attendance', label: 'Attendance', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'homework', label: 'Home Work', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'subjects', label: 'Subjects', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'address_data', label: 'Address Data', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'student_feedback', label: 'Student Feedback', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'gate_pass', label: 'Gate Pass', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'timetable', label: 'Time Table', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'app_installs', label: 'App Installs Monitor', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'school_events', label: 'School Events', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'transport', label: 'Transport', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'salary', label: 'Salary & Payroll', category: 'More & Hubs', defaultEnabled: true },
+];
+
+export const ACCOUNTANT_FEATURES: FeatureCatalogItem[] = [
+  { key: 'fees_collect', label: 'Collect Payment', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'student_fees', label: 'Student Fee Search', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'fee_installments', label: 'Installments Report', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'transactions', label: 'Transactions Ledger', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'fee_reminder', label: 'Fee Reminders', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'salary', label: 'Staff Salary', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'tab_home', label: 'Home Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  { key: 'tab_finance', label: 'Finance Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
+];
+
+export const TRANSPORT_MANAGER_FEATURES: FeatureCatalogItem[] = [
+  { key: 'transport_routes', label: 'Bus Routes & Stops', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'live_tracking', label: 'Live GPS Tracking', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'transport_students', label: 'Transport Students', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'fee_reminder', label: 'Transport Fee Dues', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'announcements', label: 'Announcements', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'messages', label: 'Messages', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'leave_apply', label: 'Leave Apply', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'tab_home', label: 'Home Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  { key: 'tab_transport', label: 'Transport Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
+];
+
+export const SECURITY_FEATURES: FeatureCatalogItem[] = [
+  { key: 'gate_pass', label: 'Gate Pass Scanner & Approvals', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'visitor_log', label: 'Visitor Entry & Exit', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'student_pickup', label: 'Student Pickup Verify', category: 'Dashboard Grid', defaultEnabled: true },
+  { key: 'announcements', label: 'Announcements', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'leave_apply', label: 'Leave Apply', category: 'More & Hubs', defaultEnabled: true },
+  { key: 'tab_home', label: 'Home Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
+];
+
+const ROLE_CATALOG_MAP: Record<AppPermissionRole, FeatureCatalogItem[]> = {
+  TEACHER: TEACHER_FEATURES,
+  STUDENT: STUDENT_FEATURES,
+  ADMIN: ADMIN_FEATURES,
+  ACCOUNTANT: ACCOUNTANT_FEATURES,
+  TRANSPORT_MANAGER: TRANSPORT_MANAGER_FEATURES,
+  SECURITY: SECURITY_FEATURES,
+};
+
 interface AppPermissionsStore {
-  defaults: {
-    TEACHER: Record<string, boolean>;
-    STUDENT: Record<string, boolean>;
-  };
+  defaults: Record<AppPermissionRole, Record<string, boolean>>;
   overrides: Record<string, Record<string, boolean>>;
 }
 
@@ -87,6 +184,10 @@ function readStore(): AppPermissionsStore {
     defaults: {
       TEACHER: buildInitialDefaults(TEACHER_FEATURES),
       STUDENT: buildInitialDefaults(STUDENT_FEATURES),
+      ADMIN: buildInitialDefaults(ADMIN_FEATURES),
+      ACCOUNTANT: buildInitialDefaults(ACCOUNTANT_FEATURES),
+      TRANSPORT_MANAGER: buildInitialDefaults(TRANSPORT_MANAGER_FEATURES),
+      SECURITY: buildInitialDefaults(SECURITY_FEATURES),
     },
     overrides: {},
   };
@@ -97,11 +198,15 @@ function readStore(): AppPermissionsStore {
     }
     const raw = fs.readFileSync(STORE_PATH, 'utf8');
     const parsed = JSON.parse(raw) as Partial<AppPermissionsStore>;
+    const mergedDefaults = { ...defaultStore.defaults };
+    for (const r of SUPPORTED_ROLES) {
+      mergedDefaults[r] = {
+        ...defaultStore.defaults[r],
+        ...(parsed.defaults?.[r] || {}),
+      };
+    }
     return {
-      defaults: {
-        TEACHER: { ...defaultStore.defaults.TEACHER, ...(parsed.defaults?.TEACHER || {}) },
-        STUDENT: { ...defaultStore.defaults.STUDENT, ...(parsed.defaults?.STUDENT || {}) },
-      },
+      defaults: mergedDefaults,
       overrides: parsed.overrides || {},
     };
   } catch {
@@ -125,11 +230,9 @@ router.get('/my', (req: Request, res: Response) => {
   const userId = String(user?.id || '');
   const store = readStore();
 
-  const base = role === 'TEACHER'
-    ? store.defaults.TEACHER
-    : role === 'STUDENT'
-      ? store.defaults.STUDENT
-      : {};
+  const base = SUPPORTED_ROLES.includes(role as AppPermissionRole)
+    ? store.defaults[role as AppPermissionRole]
+    : {};
 
   const userOverride = userId && store.overrides[userId] ? store.overrides[userId] : {};
   const features = { ...base, ...userOverride };
@@ -145,10 +248,7 @@ router.get('/my', (req: Request, res: Response) => {
 router.get('/config', authorize(Role.SUPER_ADMIN, Role.ADMIN), (_req: Request, res: Response) => {
   const store = readStore();
   res.json({
-    catalog: {
-      TEACHER: TEACHER_FEATURES,
-      STUDENT: STUDENT_FEATURES,
-    },
+    catalog: ROLE_CATALOG_MAP,
     defaults: store.defaults,
     overrides: store.overrides,
   });
@@ -156,9 +256,9 @@ router.get('/config', authorize(Role.SUPER_ADMIN, Role.ADMIN), (_req: Request, r
 
 // Super Admin / Admin: update role-level defaults
 router.put('/defaults/:role', authorize(Role.SUPER_ADMIN, Role.ADMIN), (req: Request, res: Response) => {
-  const role = String(req.params.role || '').toUpperCase();
-  if (role !== 'TEACHER' && role !== 'STUDENT') {
-    res.status(400).json({ error: 'Role must be TEACHER or STUDENT' });
+  const role = String(req.params.role || '').toUpperCase() as AppPermissionRole;
+  if (!SUPPORTED_ROLES.includes(role)) {
+    res.status(400).json({ error: `Role must be one of: ${SUPPORTED_ROLES.join(', ')}` });
     return;
   }
   const features = req.body?.features;

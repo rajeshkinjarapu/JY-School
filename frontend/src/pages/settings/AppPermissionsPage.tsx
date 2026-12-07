@@ -11,9 +11,15 @@ import {
   LayoutGrid,
   Navigation,
   Layers,
+  ShieldAlert,
+  Bus,
+  Wallet,
+  UserCog,
 } from 'lucide-react';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
+
+type AppRole = 'TEACHER' | 'STUDENT' | 'ADMIN' | 'ACCOUNTANT' | 'TRANSPORT_MANAGER' | 'SECURITY';
 
 interface FeatureCatalogItem {
   key: string;
@@ -23,12 +29,45 @@ interface FeatureCatalogItem {
 }
 
 interface UserItem {
-  id: string; // userId
+  id: string;
   name: string;
   email?: string;
   phone?: string;
-  subtitle?: string; // employeeId or rollNo + class
+  subtitle?: string;
 }
+
+const ROLE_TABS: Array<{
+  role: AppRole;
+  label: string;
+  plural: string;
+  singular: string;
+  icon: React.ReactNode;
+}> = [
+  { role: 'TEACHER', label: 'Teacher App', plural: 'Teachers', singular: 'Teacher', icon: <Users className="w-4 h-4" /> },
+  { role: 'STUDENT', label: 'Student App', plural: 'Students', singular: 'Student', icon: <GraduationCap className="w-4 h-4" /> },
+  { role: 'ADMIN', label: 'Admin App', plural: 'Admins', singular: 'Admin', icon: <UserCog className="w-4 h-4" /> },
+  { role: 'ACCOUNTANT', label: 'Accountant App', plural: 'Accountants', singular: 'Accountant', icon: <Wallet className="w-4 h-4" /> },
+  { role: 'TRANSPORT_MANAGER', label: 'Transport App', plural: 'Transport Managers', singular: 'Transport Manager', icon: <Bus className="w-4 h-4" /> },
+  { role: 'SECURITY', label: 'Security App', plural: 'Security Staff', singular: 'Security Staff', icon: <ShieldAlert className="w-4 h-4" /> },
+];
+
+const EMPTY_CATALOG: Record<AppRole, FeatureCatalogItem[]> = {
+  TEACHER: [],
+  STUDENT: [],
+  ADMIN: [],
+  ACCOUNTANT: [],
+  TRANSPORT_MANAGER: [],
+  SECURITY: [],
+};
+
+const EMPTY_DEFAULTS: Record<AppRole, Record<string, boolean>> = {
+  TEACHER: {},
+  STUDENT: {},
+  ADMIN: {},
+  ACCOUNTANT: {},
+  TRANSPORT_MANAGER: {},
+  SECURITY: {},
+};
 
 const categoryIcon = (category: string) => {
   if (category.toLowerCase().includes('bottom')) return <Navigation className="w-4 h-4 text-indigo-600" />;
@@ -37,70 +76,96 @@ const categoryIcon = (category: string) => {
 };
 
 const AppPermissionsPage: React.FC = () => {
-  const [activeRole, setActiveRole] = useState<'TEACHER' | 'STUDENT'>('TEACHER');
+  const [activeRole, setActiveRole] = useState<AppRole>('TEACHER');
   const [scopeMode, setScopeMode] = useState<'ROLE_DEFAULT' | 'INDIVIDUAL'>('ROLE_DEFAULT');
 
-  const [catalog, setCatalog] = useState<{ TEACHER: FeatureCatalogItem[]; STUDENT: FeatureCatalogItem[] }>({
-    TEACHER: [],
-    STUDENT: [],
-  });
-  const [defaults, setDefaults] = useState<{ TEACHER: Record<string, boolean>; STUDENT: Record<string, boolean> }>({
-    TEACHER: {},
-    STUDENT: {},
-  });
+  const [catalog, setCatalog] = useState<Record<AppRole, FeatureCatalogItem[]>>(EMPTY_CATALOG);
+  const [defaults, setDefaults] = useState<Record<AppRole, Record<string, boolean>>>(EMPTY_DEFAULTS);
   const [overrides, setOverrides] = useState<Record<string, Record<string, boolean>>>({});
 
-  const [teachers, setTeachers] = useState<UserItem[]>([]);
-  const [students, setStudents] = useState<UserItem[]>([]);
+  const [roleUsers, setRoleUsers] = useState<Record<AppRole, UserItem[]>>({
+    TEACHER: [],
+    STUDENT: [],
+    ADMIN: [],
+    ACCOUNTANT: [],
+    TRANSPORT_MANAGER: [],
+    SECURITY: [],
+  });
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const activeRoleMeta = useMemo(
+    () => ROLE_TABS.find((r) => r.role === activeRole) || ROLE_TABS[0],
+    [activeRole]
+  );
+
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [configRes, teachersRes, studentsRes] = await Promise.all([
+      const [configRes, teachersRes, studentsRes, usersRes] = await Promise.all([
         api.get('/api/app-permissions/config'),
         api.get('/api/teachers?limit=500').catch(() => ({ data: [] })),
         api.get('/api/students?limit=1000').catch(() => ({ data: [] })),
+        api.get('/api/users?limit=500').catch(() => ({ data: [] })),
       ]);
 
       const cfg = configRes.data || {};
-      setCatalog(cfg.catalog || { TEACHER: [], STUDENT: [] });
-      setDefaults(cfg.defaults || { TEACHER: {}, STUDENT: {} });
+      setCatalog({ ...EMPTY_CATALOG, ...(cfg.catalog || {}) });
+      setDefaults({ ...EMPTY_DEFAULTS, ...(cfg.defaults || {}) });
       setOverrides(cfg.overrides || {});
 
       const rawTeachers = Array.isArray(teachersRes.data)
         ? teachersRes.data
         : teachersRes.data?.teachers || teachersRes.data?.data || [];
-      setTeachers(
-        rawTeachers
-          .filter((t: any) => t.userId || t.user?.id)
-          .map((t: any) => ({
-            id: t.userId || t.user?.id,
-            name: t.user?.name || t.name || 'Teacher',
-            email: t.user?.email || '',
-            phone: t.user?.phone || '',
-            subtitle: t.employeeId ? `ID: ${t.employeeId}` : t.specialization || 'Teacher',
-          }))
-      );
+      const teacherItems: UserItem[] = rawTeachers
+        .filter((t: any) => t.userId || t.user?.id)
+        .map((t: any) => ({
+          id: t.userId || t.user?.id,
+          name: t.user?.name || t.name || 'Teacher',
+          email: t.user?.email || '',
+          phone: t.user?.phone || '',
+          subtitle: t.employeeId ? `ID: ${t.employeeId}` : t.specialization || 'Teacher',
+        }));
 
       const rawStudents = Array.isArray(studentsRes.data)
         ? studentsRes.data
         : studentsRes.data?.students || studentsRes.data?.data || [];
-      setStudents(
-        rawStudents
-          .filter((s: any) => s.userId || s.user?.id)
-          .map((s: any) => ({
-            id: s.userId || s.user?.id,
-            name: s.user?.name || s.name || 'Student',
-            email: s.user?.email || '',
-            phone: s.fatherPhone || s.user?.phone || '',
-            subtitle: `${s.rollNo ? `Roll: ${s.rollNo}` : ''}${s.class?.name ? ` • ${s.class.name}` : ''}`.trim(),
-          }))
-      );
+      const studentItems: UserItem[] = rawStudents
+        .filter((s: any) => s.userId || s.user?.id)
+        .map((s: any) => ({
+          id: s.userId || s.user?.id,
+          name: s.user?.name || s.name || 'Student',
+          email: s.user?.email || '',
+          phone: s.fatherPhone || s.user?.phone || '',
+          subtitle: `${s.rollNo ? `Roll: ${s.rollNo}` : ''}${s.class?.name ? ` • ${s.class.name}` : ''}`.trim(),
+        }));
+
+      const rawUsers = Array.isArray(usersRes.data)
+        ? usersRes.data
+        : usersRes.data?.users || usersRes.data?.data || [];
+
+      const byRole = (targetRole: string): UserItem[] =>
+        rawUsers
+          .filter((u: any) => String(u.role || '').toUpperCase() === targetRole)
+          .map((u: any) => ({
+            id: u.id,
+            name: u.name || targetRole,
+            email: u.email || '',
+            phone: u.phone || '',
+            subtitle: u.email || u.phone || targetRole,
+          }));
+
+      setRoleUsers({
+        TEACHER: teacherItems,
+        STUDENT: studentItems,
+        ADMIN: byRole('ADMIN'),
+        ACCOUNTANT: byRole('ACCOUNTANT'),
+        TRANSPORT_MANAGER: byRole('TRANSPORT_MANAGER'),
+        SECURITY: byRole('SECURITY'),
+      });
     } catch (err: any) {
       toast.error(err?.response?.data?.error || 'Failed to load app permissions');
     } finally {
@@ -113,7 +178,7 @@ const AppPermissionsPage: React.FC = () => {
   }, []);
 
   const currentCatalog = catalog[activeRole] || [];
-  const currentUsers = activeRole === 'TEACHER' ? teachers : students;
+  const currentUsers = roleUsers[activeRole] || [];
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -169,6 +234,24 @@ const AppPermissionsPage: React.FC = () => {
     }
   };
 
+  const handleSetAll = (value: boolean) => {
+    const updated: Record<string, boolean> = {};
+    for (const item of currentCatalog) {
+      updated[item.key] = value;
+    }
+    if (scopeMode === 'ROLE_DEFAULT') {
+      setDefaults((prev) => ({
+        ...prev,
+        [activeRole]: updated,
+      }));
+    } else if (selectedUserId) {
+      setOverrides((prev) => ({
+        ...prev,
+        [selectedUserId]: updated,
+      }));
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -176,7 +259,7 @@ const AppPermissionsPage: React.FC = () => {
         await api.put(`/api/app-permissions/defaults/${activeRole}`, {
           features: defaults[activeRole],
         });
-        toast.success(`${activeRole === 'TEACHER' ? 'Teacher' : 'Student'} App default permissions saved!`);
+        toast.success(`${activeRoleMeta.label} default permissions saved!`);
       } else if (selectedUserId) {
         await api.put(`/api/app-permissions/user/${selectedUserId}`, {
           features: overrides[selectedUserId] || {},
@@ -210,22 +293,22 @@ const AppPermissionsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="max-w-7xl mx-auto space-y-5">
         {/* Header */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0">
               <Smartphone className="w-6 h-6 text-indigo-600" />
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-900">Mobile App Feature & Icon Control</h1>
               <p className="text-sm text-slate-500">
-                Control which icons, tabs, and modules appear in the Teacher & Student Flutter Apps (Role-wide or per user).
+                Manage visible icons, tabs & modules across Teacher, Student, Admin, Accountant, Transport & Security Apps.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {scopeMode === 'INDIVIDUAL' && selectedUserId && overrides[selectedUserId] && (
               <button
                 onClick={handleResetUser}
@@ -247,65 +330,78 @@ const AppPermissionsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Role & Scope Switcher */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-2 flex gap-2 shadow-sm">
-            <button
-              onClick={() => {
-                setActiveRole('TEACHER');
-                setSelectedUserId('');
-                setSearchQuery('');
-              }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition ${
-                activeRole === 'TEACHER'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <Users className="w-4 h-4" />
-              Teacher App
-            </button>
-            <button
-              onClick={() => {
-                setActiveRole('STUDENT');
-                setSelectedUserId('');
-                setSearchQuery('');
-              }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition ${
-                activeRole === 'STUDENT'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <GraduationCap className="w-4 h-4" />
-              Student App
-            </button>
+        {/* 6 App Role Switcher */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-2 shadow-sm">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {ROLE_TABS.map((tab) => {
+              const active = activeRole === tab.role;
+              return (
+                <button
+                  key={tab.role}
+                  onClick={() => {
+                    setActiveRole(tab.role);
+                    setSelectedUserId('');
+                    setSearchQuery('');
+                  }}
+                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                    active
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {tab.icon}
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
+        </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-2 flex gap-2 shadow-sm">
+        {/* Scope Mode + Quick Enable/Disable All */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="bg-white rounded-2xl border border-slate-200 p-1.5 flex gap-2 shadow-sm flex-1 max-w-xl">
             <button
               onClick={() => setScopeMode('ROLE_DEFAULT')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-semibold transition ${
                 scopeMode === 'ROLE_DEFAULT'
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
               <ShieldCheck className="w-4 h-4" />
-              All {activeRole === 'TEACHER' ? 'Teachers' : 'Students'} (Default)
+              All {activeRoleMeta.plural} (Default)
             </button>
             <button
               onClick={() => setScopeMode('INDIVIDUAL')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-semibold transition ${
                 scopeMode === 'INDIVIDUAL'
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
               <Users className="w-4 h-4" />
-              Individual {activeRole === 'TEACHER' ? 'Teacher' : 'Student'}
+              Individual {activeRoleMeta.singular}
             </button>
           </div>
+
+          {(scopeMode === 'ROLE_DEFAULT' || selectedUserId) && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleSetAll(true)}
+                className="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition"
+              >
+                Enable All
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetAll(false)}
+                className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold transition"
+              >
+                Disable All
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Main Content */}
@@ -324,14 +420,16 @@ const AppPermissionsPage: React.FC = () => {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={`Search ${activeRole === 'TEACHER' ? 'teacher' : 'student'}...`}
+                    placeholder={`Search ${activeRoleMeta.singular.toLowerCase()}...`}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
 
                 <div className="overflow-y-auto space-y-1.5 pr-1 flex-1">
                   {filteredUsers.length === 0 ? (
-                    <div className="text-center py-8 text-sm text-slate-400">No users found</div>
+                    <div className="text-center py-8 text-sm text-slate-400">
+                      No {activeRoleMeta.plural.toLowerCase()} found
+                    </div>
                   ) : (
                     filteredUsers.map((u) => {
                       const hasCustom = Boolean(overrides[u.id] && Object.keys(overrides[u.id]).length > 0);
@@ -369,7 +467,7 @@ const AppPermissionsPage: React.FC = () => {
                 <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
                   <Users className="w-10 h-10 text-slate-300 mx-auto mb-3" />
                   <h3 className="text-base font-bold text-slate-800">
-                    Select a {activeRole === 'TEACHER' ? 'Teacher' : 'Student'}
+                    Select a {activeRoleMeta.singular}
                   </h3>
                   <p className="text-sm text-slate-500 mt-1">
                     Choose a user from the left list to customize their app icons and navigation tabs.
