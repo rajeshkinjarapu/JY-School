@@ -469,74 +469,67 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
             </div>
           )}
 
-          {/* 5. Result Summary & Signatures */}
-          <div className="mt-auto pt-3 border-t-2 border-dashed border-slate-200 flex items-end justify-between">
-            <div>
-              <div className="text-xs font-black uppercase tracking-wider text-[#0b1a33] flex items-center gap-1.5">
-                <ClipboardList className="w-4 h-4 text-indigo-600" /> Total Marks: {safeData.total} / {TOTAL_MAX_MARKS}
-              </div>
-              <div className="text-4xl font-black text-red-600 tracking-tight mt-0.5 leading-none">
-                {totalPct}%
-              </div>
-              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">
-                Result Status: {Number(totalPct) >= effectivePassThreshold ? 'Qualified / Passed' : 'Needs Improvement'}
-              </div>
-            </div>
-
-            <div className="flex items-end gap-8">
-              {cfg.showParentSignature && (
-                <div className="text-center w-32 flex flex-col items-center">
-                  <div className="h-16 flex items-end justify-center mb-1">
-                    <div className="w-28 border-b-2 border-dashed border-slate-400 mb-2" />
-                  </div>
-                  <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-800">
-                    Parent Signature
-                  </span>
+          {/* 5. Balanced 3-Column Signatures Row (Parent Signature + Class Teacher + Principal) */}
+          <div className="mt-auto pt-3 border-t-2 border-dashed border-slate-200 flex items-end justify-between gap-6 px-2">
+            {/* Left: Parent Signature with generous empty signing space */}
+            {cfg.showParentSignature ? (
+              <div className="text-center w-44 flex flex-col items-center">
+                <div className="h-16 w-full flex items-end justify-center mb-1">
+                  <div className="w-36 border-b-2 border-dashed border-slate-400 mb-2" />
                 </div>
-              )}
+                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-800 flex items-center gap-1">
+                  <PenTool className="w-3 h-3 text-indigo-500" /> Parent Signature
+                </span>
+              </div>
+            ) : (
+              <div className="w-44" />
+            )}
 
-              {/* Teacher Signature */}
-              {cfg.showTeacherSignature && (
-                <div className="text-center w-36 flex flex-col items-center">
-                  <div className="h-16 flex items-end justify-center mb-1">
-                    {resolveUrl(teacherSignatureUrl) ? (
-                      <img
-                        src={resolveUrl(teacherSignatureUrl)}
-                        alt="Teacher Signature"
-                        className="max-h-14 max-w-full object-contain"
-                        crossOrigin="anonymous"
-                      />
-                    ) : (
-                      <div className="w-32 border-b-2 border-dashed border-slate-400 mb-2" />
-                    )}
-                  </div>
-                  <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-800 flex items-center gap-1">
-                    <PenTool className="w-3 h-3 text-orange-500" /> Class Teacher
-                  </span>
+            {/* Middle: Teacher Signature */}
+            {cfg.showTeacherSignature ? (
+              <div className="text-center w-44 flex flex-col items-center">
+                <div className="h-16 flex items-end justify-center mb-1">
+                  {resolveUrl(teacherSignatureUrl) ? (
+                    <img
+                      src={resolveUrl(teacherSignatureUrl)}
+                      alt="Teacher Signature"
+                      className="max-h-14 max-w-full object-contain"
+                      crossOrigin="anonymous"
+                    />
+                  ) : (
+                    <div className="w-36 border-b-2 border-dashed border-slate-400 mb-2" />
+                  )}
                 </div>
-              )}
+                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-800 flex items-center gap-1">
+                  <PenTool className="w-3 h-3 text-orange-500" /> Class Teacher
+                </span>
+              </div>
+            ) : (
+              <div className="w-44" />
+            )}
 
-              {/* Principal Signature */}
-              {cfg.showPrincipalSignature && (
-                <div className="text-center w-44 flex flex-col items-center">
-                  <div className="h-16 flex items-end justify-center mb-1 relative">
-                    {resolveUrl(principalSignatureUrl) ? (
-                      <img
-                        src={resolveUrl(principalSignatureUrl)}
-                        alt="Principal Signature"
-                        className="max-h-16 max-w-full object-contain mix-blend-multiply"
-                        crossOrigin="anonymous"
-                      />
-                    ) : (
-                      <div className="w-36 border-b-2 border-dashed border-slate-400 mb-2" />
-                    )}
-                  </div>
-                  <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-900 flex items-center gap-1">
-                    <PenTool className="w-3 h-3 text-orange-500" /> Principal / Head Master
-                  </span>
+            {/* Right: Principal Signature */}
+            {cfg.showPrincipalSignature ? (
+              <div className="text-center w-44 flex flex-col items-center">
+                <div className="h-16 flex items-end justify-center mb-1 relative">
+                  {resolveUrl(principalSignatureUrl) ? (
+                    <img
+                      src={resolveUrl(principalSignatureUrl)}
+                      alt="Principal Signature"
+                      className="max-h-16 max-w-full object-contain mix-blend-multiply"
+                      crossOrigin="anonymous"
+                    />
+                  ) : (
+                    <div className="w-36 border-b-2 border-dashed border-slate-400 mb-2" />
+                  )}
                 </div>
-              )}
-            </div>
+                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-900 flex items-center gap-1">
+                  <PenTool className="w-3 h-3 text-orange-500" /> Principal / Head Master
+                </span>
+              </div>
+            ) : (
+              <div className="w-44" />
+            )}
           </div>
 
           {/* 6. Footer bar */}

@@ -59,7 +59,7 @@ export const DEFAULT_PROGRESS_CARD_CONFIG: ProgressCardConfig = {
   remarksText: '',
   showTeacherSignature: true,
   showPrincipalSignature: true,
-  showParentSignature: false,
+  showParentSignature: true,
   footerText: '',
 };
 
