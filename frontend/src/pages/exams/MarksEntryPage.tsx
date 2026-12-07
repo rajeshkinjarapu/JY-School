@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
-import { ArrowLeft, Save, Filter, BookOpen, User, Lock, Trash2, Unlock } from 'lucide-react';
+import { ArrowLeft, Save, Filter, BookOpen, User, Lock, Trash2, Unlock, Users, Shield, X, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
 import { getCanonicalSubjectName, getSubjectSortWeight } from './ResultsTab';
@@ -24,6 +24,24 @@ export const MarksEntryPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [isClassFrozen, setIsClassFrozen] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [teacherAccess, setTeacherAccess] = useState<{
+    teacherAccessMode: 'ALL_TEACHERS' | 'CLASS_SUBJECT_TEACHERS' | 'SELECTED_TEACHERS';
+    allowedTeacherIds: string[];
+    classTeachers: any[];
+    allTeachers: any[];
+    canCurrentUserEdit: boolean;
+  }>({
+    teacherAccessMode: 'ALL_TEACHERS',
+    allowedTeacherIds: [],
+    classTeachers: [],
+    allTeachers: [],
+    canCurrentUserEdit: true
+  });
+  const [showTeacherAccessModal, setShowTeacherAccessModal] = useState(false);
+  const [draftAccessMode, setDraftAccessMode] = useState<'ALL_TEACHERS' | 'CLASS_SUBJECT_TEACHERS' | 'SELECTED_TEACHERS'>('ALL_TEACHERS');
+  const [draftTeacherIds, setDraftTeacherIds] = useState<string[]>([]);
+  const [teacherModalScope, setTeacherModalScope] = useState<'CLASS' | 'ALL'>('CLASS');
+  const [savingAccess, setSavingAccess] = useState(false);
   
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('ALL');
 
@@ -47,6 +65,11 @@ export const MarksEntryPage: React.FC = () => {
       const realDbSubjects = payload.realSubjects || [];
 
       setExam(examObj);
+      if (payload.teacherAccess) {
+        setTeacherAccess(payload.teacherAccess);
+        setDraftAccessMode(payload.teacherAccess.teacherAccessMode || 'ALL_TEACHERS');
+        setDraftTeacherIds(Array.isArray(payload.teacherAccess.allowedTeacherIds) ? payload.teacherAccess.allowedTeacherIds : []);
+      }
 
       let frozenArr: string[] = [];
       if (examObj?.frozenClasses) {
@@ -285,6 +308,29 @@ export const MarksEntryPage: React.FC = () => {
     ? subjects 
     : subjects.filter(s => s.id === selectedSubjectId);
 
+  const isEntryLocked = isClassFrozen || (!isAdmin && teacherAccess.canCurrentUserEdit === false);
+
+  const handleSaveTeacherAccess = async () => {
+    setSavingAccess(true);
+    try {
+      await api.patch(`/api/exams/${id}/category`, {
+        teacherAccessMode: draftAccessMode,
+        allowedTeacherIds: draftAccessMode === 'SELECTED_TEACHERS' ? draftTeacherIds : []
+      });
+      setTeacherAccess(prev => ({
+        ...prev,
+        teacherAccessMode: draftAccessMode,
+        allowedTeacherIds: draftAccessMode === 'SELECTED_TEACHERS' ? draftTeacherIds : []
+      }));
+      setShowTeacherAccessModal(false);
+      toast.success('Marks entry teacher permissions updated!');
+    } catch (e: any) {
+      toast.error(e.response?.data?.message || e.message || 'Failed to update teacher access');
+    } finally {
+      setSavingAccess(false);
+    }
+  };
+
   return (
     <div className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 min-h-screen font-sans overflow-x-hidden flex flex-col pb-28 md:pb-0">
       
@@ -330,23 +376,55 @@ export const MarksEntryPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <Filter className="absolute left-4 top-3.5 w-5 h-5 text-indigo-400" />
-            <select 
-              value={selectedSubjectId}
-              onChange={(e) => setSelectedSubjectId(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-white border-2 border-indigo-100 rounded-2xl text-sm font-bold text-slate-700 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all appearance-none shadow-sm cursor-pointer"
-            >
-              <option value="ALL">All Subjects</option>
-              {subjects.map(sub => (
-                <option key={sub.id} value={sub.id}>{sub.name}</option>
-              ))}
-            </select>
-            <div className="absolute right-4 top-4 pointer-events-none">
-              <svg className="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftAccessMode(teacherAccess.teacherAccessMode);
+                  setDraftTeacherIds(teacherAccess.allowedTeacherIds || []);
+                  setShowTeacherAccessModal(true);
+                }}
+                className="px-4 py-2.5 bg-white border-2 border-indigo-100 hover:border-indigo-300 rounded-2xl text-xs font-black text-[#1E1B4B] flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+              >
+                <Shield className="w-4 h-4 text-[#5B21B6]" />
+                <span>
+                  {teacherAccess.teacherAccessMode === 'ALL_TEACHERS'
+                    ? 'Access: All Teachers'
+                    : teacherAccess.teacherAccessMode === 'CLASS_SUBJECT_TEACHERS'
+                      ? 'Access: Class Teachers'
+                      : `Access: ${teacherAccess.allowedTeacherIds.length} Selected`}
+                </span>
+              </button>
+            )}
+
+            <div className="relative flex-1 sm:w-72">
+              <Filter className="absolute left-4 top-3.5 w-5 h-5 text-indigo-400" />
+              <select 
+                value={selectedSubjectId}
+                onChange={(e) => setSelectedSubjectId(e.target.value)}
+                className="w-full pl-12 pr-4 py-3 bg-white border-2 border-indigo-100 rounded-2xl text-sm font-bold text-slate-700 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all appearance-none shadow-sm cursor-pointer"
+              >
+                <option value="ALL">All Subjects</option>
+                {subjects.map(sub => (
+                  <option key={sub.id} value={sub.id}>{sub.name}</option>
+                ))}
+              </select>
+              <div className="absolute right-4 top-4 pointer-events-none">
+                <svg className="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+              </div>
             </div>
           </div>
         </div>
+
+        {!isAdmin && teacherAccess.canCurrentUserEdit === false && (
+          <div className="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3 text-amber-900">
+            <Lock className="w-5 h-5 text-amber-600 shrink-0" />
+            <div className="text-xs font-bold">
+              Marks entry for this exam is currently restricted by Admin ({teacherAccess.teacherAccessMode === 'CLASS_SUBJECT_TEACHERS' ? 'Assigned Class & Subject Teachers Only' : 'Selected Teachers Only'}). View-only mode active.
+            </div>
+          </div>
+        )}
 
         {/* Desktop Table View (Hidden on mobile) */}
         <div className="hidden lg:block overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -394,9 +472,9 @@ export const MarksEntryPage: React.FC = () => {
                                          handleMarkChange(student.id, sub.id, val);
                                       }
                                     }}
-                                    className={`w-[70px] text-center p-2 text-sm font-bold border-2 rounded-lg outline-none transition-all ${isClassFrozen ? 'bg-gray-100 cursor-not-allowed border-gray-200' : 'bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100'} ${(marksData[key] !== 'AB' && marksData[key] && Number(marksData[key]) < (sub.passMarks || 35)) ? 'border-red-300 text-red-600 bg-red-50' : 'border-slate-200 text-slate-800'}`}
+                                    className={`w-[70px] text-center p-2 text-sm font-bold border-2 rounded-lg outline-none transition-all ${isEntryLocked ? 'bg-gray-100 cursor-not-allowed border-gray-200' : 'bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100'} ${(marksData[key] !== 'AB' && marksData[key] && Number(marksData[key]) < (sub.passMarks || 35)) ? 'border-red-300 text-red-600 bg-red-50' : 'border-slate-200 text-slate-800'}`}
                                     placeholder="--"
-                                    disabled={isClassFrozen}
+                                    disabled={isEntryLocked}
                                   />
                           </div>
                         </div>
@@ -443,8 +521,8 @@ export const MarksEntryPage: React.FC = () => {
                           value={marksData[key] !== undefined ? marksData[key] : ''}
                           onChange={(e) => handleMarkChange(student.id, sub.id, e.target.value)}
                           placeholder="Obtained Marks"
-                          disabled={isClassFrozen}
-                          className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-base font-black text-indigo-900 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all placeholder:font-medium placeholder:text-slate-400 shadow-sm"
+                          disabled={isEntryLocked}
+                          className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-base font-black text-indigo-900 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all placeholder:font-medium placeholder:text-slate-400 shadow-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
                         />
                       </div>
                     </div>
@@ -504,13 +582,15 @@ export const MarksEntryPage: React.FC = () => {
               CLEAR MARKS
             </button>
           )}
-          <button
-            onClick={() => handleSave(false)}
-            className="flex-1 sm:flex-none sm:w-auto px-8 py-3 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
-          >
-            <Save className="w-5 h-5" />
-            SUBMIT MARKS
-          </button>
+          {(isAdmin || teacherAccess.canCurrentUserEdit !== false) && (
+            <button
+              onClick={() => handleSave(false)}
+              className="flex-1 sm:flex-none sm:w-auto px-8 py-3 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
+            >
+              <Save className="w-5 h-5" />
+              SUBMIT MARKS
+            </button>
+          )}
           {isAdmin && (
             <button
               onClick={() => handleSave(true)}
@@ -555,6 +635,138 @@ export const MarksEntryPage: React.FC = () => {
               UNFREEZE (ADMIN)
             </button>
           )}
+        </div>
+      )}
+      {/* Teacher Marks Entry Access Control Modal */}
+      {showTeacherAccessModal && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-[24px] w-full max-w-xl shadow-2xl border border-[#DDD7F3] overflow-hidden flex flex-col max-h-[88vh]">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-black flex items-center gap-2">
+                  <Shield className="w-4 h-4" /> Marks Entry Teacher Access
+                </h3>
+                <p className="text-[11px] text-indigo-100 font-semibold mt-0.5">Choose who can enter marks for {exam?.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTeacherAccessModal(false)}
+                className="p-2 bg-white/15 hover:bg-white/25 rounded-xl cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 bg-[#F8FAFF]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {[
+                  { key: 'ALL_TEACHERS', title: 'All Teachers', desc: 'All active teachers' },
+                  { key: 'CLASS_SUBJECT_TEACHERS', title: 'Class Teachers Only', desc: 'Class & subject teachers' },
+                  { key: 'SELECTED_TEACHERS', title: 'Selected Teachers', desc: 'Pick exact teachers' }
+                ].map((opt) => {
+                  const active = draftAccessMode === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setDraftAccessMode(opt.key as any)}
+                      className={`text-left p-3 rounded-xl border-2 transition-all cursor-pointer ${
+                        active ? 'border-[#5B21B6] bg-white shadow-xs' : 'border-slate-200 bg-white/70 hover:border-indigo-200'
+                      }`}
+                    >
+                      <div className="text-xs font-black text-[#1E1B4B] flex items-center justify-between">
+                        <span>{opt.title}</span>
+                        {active && <CheckCircle className="w-3.5 h-3.5 text-[#5B21B6]" />}
+                      </div>
+                      <div className="text-[10px] font-semibold text-slate-500 mt-0.5">{opt.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {draftAccessMode === 'SELECTED_TEACHERS' && (
+                <div className="bg-white rounded-2xl border border-indigo-100 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-black text-[#1E1B4B] flex items-center gap-1.5">
+                      <Users className="w-4 h-4 text-[#5B21B6]" />
+                      Select Teachers ({draftTeacherIds.length} selected)
+                    </span>
+                    <div className="inline-flex bg-[#F8FAFF] p-1 rounded-xl border border-indigo-100">
+                      <button
+                        type="button"
+                        onClick={() => setTeacherModalScope('CLASS')}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer ${
+                          teacherModalScope === 'CLASS' ? 'bg-[#5B21B6] text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        Class Teachers ({teacherAccess.classTeachers.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTeacherModalScope('ALL')}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer ${
+                          teacherModalScope === 'ALL' ? 'bg-[#5B21B6] text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        All Teachers ({teacherAccess.allTeachers.length})
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
+                    {(teacherModalScope === 'CLASS' && teacherAccess.classTeachers.length > 0
+                      ? teacherAccess.classTeachers
+                      : teacherAccess.allTeachers
+                    ).map((t: any) => {
+                      const checked = draftTeacherIds.includes(t.id);
+                      return (
+                        <label
+                          key={t.id}
+                          className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all ${
+                            checked ? 'bg-indigo-50 border-[#5B21B6] text-[#1E1B4B]' : 'bg-white border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              if (e.target.checked) setDraftTeacherIds(prev => [...prev, t.id]);
+                              else setDraftTeacherIds(prev => prev.filter(tid => tid !== t.id));
+                            }}
+                            className="w-3.5 h-3.5 text-[#5B21B6] rounded"
+                          />
+                          <span className="truncate">{t.name}</span>
+                          {t.isClassTeacher && (
+                            <span className="ml-auto px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-black shrink-0">
+                              Class
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-white border-t border-indigo-50 flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowTeacherAccessModal(false)}
+                className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-black cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingAccess}
+                onClick={handleSaveTeacherAccess}
+                className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white text-xs font-black shadow-md cursor-pointer disabled:opacity-60"
+              >
+                {savingAccess ? 'Saving...' : 'Save Access'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -10,7 +10,191 @@ import path from 'path';
 import fs from 'fs';
 import { scanOMRWithGemini } from '../utils/gemini_omr';
 
+const VALID_EXAM_CATEGORIES = ['JEE', 'BOARD_OBJECTIVE', 'NAVODAYA', 'FA', 'SA'] as const;
+export type ExamCategoryType = (typeof VALID_EXAM_CATEGORIES)[number];
+
+export const inferExamCategory = (name?: string | null, term?: string | null): ExamCategoryType => {
+  const txt = `${name || ''} ${term || ''}`.toUpperCase();
+  if (/\b(JEE|IIT|NEET|EAMCET|COMPETITIVE)\b/.test(txt)) return 'JEE';
+  if (/BOARD\s*OBJECTIVE|\bOBJECTIVE\b/.test(txt)) return 'BOARD_OBJECTIVE';
+  if (/NAVODAYA|\bJNV\b/.test(txt)) return 'NAVODAYA';
+  if (/FORMATIVE|\bFA[\s\-_]*[1-4]?\b/.test(txt)) return 'FA';
+  return 'SA';
+};
+
+let examSchemaReady = false;
+let examAutoClassified = false;
+
+export const ensureExamSchemaSetup = async (): Promise<void> => {
+  if (!examSchemaReady) {
+    const stmts = [
+      `CREATE TABLE IF NOT EXISTS "ExamTemplate" (
+        "id" TEXT PRIMARY KEY,
+        "name" TEXT NOT NULL,
+        "category" TEXT NOT NULL DEFAULT 'SA',
+        "description" TEXT,
+        "applicableClassNames" JSONB NOT NULL DEFAULT '[]'::jsonb,
+        "defaultSubjects" JSONB NOT NULL DEFAULT '[]'::jsonb,
+        "maxMarks" DOUBLE PRECISION NOT NULL DEFAULT 100,
+        "passingMarks" DOUBLE PRECISION NOT NULL DEFAULT 35,
+        "negativeMarks" DOUBLE PRECISION NOT NULL DEFAULT 0,
+        "admitCardPreset" JSONB,
+        "resultPreset" JSONB,
+        "teacherAccessMode" TEXT NOT NULL DEFAULT 'ALL_TEACHERS',
+        "allowedTeacherIds" JSONB NOT NULL DEFAULT '[]'::jsonb,
+        "isDefault" BOOLEAN NOT NULL DEFAULT false,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
+      `ALTER TABLE "Exam" ADD COLUMN IF NOT EXISTS "category" TEXT NOT NULL DEFAULT 'SA'`,
+      `ALTER TABLE "Exam" ADD COLUMN IF NOT EXISTS "templateId" TEXT`,
+      `ALTER TABLE "Exam" ADD COLUMN IF NOT EXISTS "teacherAccessMode" TEXT NOT NULL DEFAULT 'ALL_TEACHERS'`,
+      `ALTER TABLE "Exam" ADD COLUMN IF NOT EXISTS "allowedTeacherIds" JSONB NOT NULL DEFAULT '[]'::jsonb`,
+      `ALTER TABLE "Mark" ADD COLUMN IF NOT EXISTS "enteredByTeacherId" TEXT`,
+      `ALTER TABLE "Mark" ADD COLUMN IF NOT EXISTS "enteredByName" TEXT`,
+    ];
+    for (const s of stmts) {
+      await prisma.$executeRawUnsafe(s).catch(() => {});
+    }
+    examSchemaReady = true;
+  }
+
+  if (!examAutoClassified) {
+    examAutoClassified = true;
+    try {
+      // Zero-loss one-time auto-classification for legacy exams still marked default 'SA'
+      const allExams = await prisma.$queryRawUnsafe<Array<{ id: string; name: string; term: string; category: string }>>(
+        `SELECT "id", "name", "term", "category" FROM "Exam"`
+      );
+      for (const ex of allExams || []) {
+        const inferred = inferExamCategory(ex.name, ex.term);
+        if ((!ex.category || ex.category === 'SA') && inferred !== 'SA') {
+          await prisma.$executeRawUnsafe(
+            `UPDATE "Exam" SET "category" = $1 WHERE "id" = $2`,
+            inferred,
+            ex.id
+          ).catch(() => {});
+        }
+      }
+
+      // Seed default 5 Exam Templates once if empty
+      const tplCountRows = await prisma.$queryRawUnsafe<Array<{ cnt: string | number }>>(
+        `SELECT COUNT(*)::int AS cnt FROM "ExamTemplate"`
+      ).catch(() => [{ cnt: 1 }]);
+      const cnt = Number(tplCountRows?.[0]?.cnt || 0);
+      if (cnt === 0) {
+        const defaults = [
+          {
+            name: 'JEE / IIT-NEET Competitive Model',
+            category: 'JEE',
+            description: 'Negative marking (+4/-1), MPC/BiPC subject breakdown & all-campus rank card.',
+            applicableClassNames: ['6th', '7th', '8th', '9th', '10th'],
+            defaultSubjects: [
+              { name: 'MATHEMATICS', maxMarks: 100 },
+              { name: 'PHYSICS', maxMarks: 100 },
+              { name: 'CHEMISTRY', maxMarks: 100 },
+            ],
+            maxMarks: 300,
+            passingMarks: 105,
+            negativeMarks: 1,
+            teacherAccessMode: 'CLASS_SUBJECT_TEACHERS',
+            admitCardPreset: { layout: 'COMPETITIVE', reportingTime: '08:30 AM', instructions: 'Carry black/blue ballpoint pen and school ID card.' },
+            resultPreset: { layout: 'JEE_RANK_CARD', showRank: true, showPercentile: true },
+          },
+          {
+            name: 'Board Objective Assessment',
+            category: 'BOARD_OBJECTIVE',
+            description: 'OMR / Objective pattern exam for core board subjects.',
+            applicableClassNames: ['6th', '7th', '8th', '9th', '10th'],
+            defaultSubjects: [
+              { name: 'TELUGU', maxMarks: 100 },
+              { name: 'HINDI', maxMarks: 100 },
+              { name: 'ENGLISH', maxMarks: 100 },
+              { name: 'MATHEMATICS', maxMarks: 100 },
+              { name: 'SCIENCE', maxMarks: 100 },
+              { name: 'SOCIAL', maxMarks: 100 },
+            ],
+            maxMarks: 100,
+            passingMarks: 35,
+            negativeMarks: 0,
+            teacherAccessMode: 'CLASS_SUBJECT_TEACHERS',
+            admitCardPreset: { layout: 'BOARD_OBJECTIVE', reportingTime: '09:00 AM', instructions: 'Shade OMR bubbles cleanly.' },
+            resultPreset: { layout: 'OBJECTIVE_SUMMARY', showRank: true, showPercentile: false },
+          },
+          {
+            name: 'Navodaya Model Examination',
+            category: 'NAVODAYA',
+            description: 'Dedicated 3-section pattern (Mental Ability, Arithmetic, Language) for Class 5.',
+            applicableClassNames: ['5th'],
+            defaultSubjects: [
+              { name: 'MENTAL ABILITY', maxMarks: 50 },
+              { name: 'ARITHMETIC', maxMarks: 25 },
+              { name: 'LANGUAGE', maxMarks: 25 },
+            ],
+            maxMarks: 100,
+            passingMarks: 40,
+            negativeMarks: 0,
+            teacherAccessMode: 'SELECTED_TEACHERS',
+            admitCardPreset: { layout: 'NAVODAYA_MODEL', reportingTime: '09:00 AM', instructions: 'Section-wise OMR evaluation.' },
+            resultPreset: { layout: 'NAVODAYA_3_SECTION', showRank: true, showPercentile: true },
+          },
+          {
+            name: 'Formative Assessment (FA)',
+            category: 'FA',
+            description: 'CCE Formative Assessment (20/25 Marks) with A1-E2 grading.',
+            applicableClassNames: ['Nursery', 'LKG', 'UKG', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'],
+            defaultSubjects: [
+              { name: 'TELUGU', maxMarks: 20 },
+              { name: 'HINDI', maxMarks: 20 },
+              { name: 'ENGLISH', maxMarks: 20 },
+              { name: 'MATHEMATICS', maxMarks: 20 },
+              { name: 'SCIENCE', maxMarks: 20 },
+              { name: 'SOCIAL', maxMarks: 20 },
+            ],
+            maxMarks: 20,
+            passingMarks: 7,
+            negativeMarks: 0,
+            teacherAccessMode: 'CLASS_SUBJECT_TEACHERS',
+            admitCardPreset: { layout: 'STANDARD_SCHOOL', reportingTime: '09:00 AM', instructions: 'Bring neat assessment notebook.' },
+            resultPreset: { layout: 'CCE_PROGRESS_CARD', showRank: false, showGrades: true },
+          },
+          {
+            name: 'Summative Assessment (SA)',
+            category: 'SA',
+            description: 'Term-end Summative Assessment (80/100 Marks) with full official Progress Card.',
+            applicableClassNames: ['Nursery', 'LKG', 'UKG', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'],
+            defaultSubjects: [
+              { name: 'TELUGU', maxMarks: 100 },
+              { name: 'HINDI', maxMarks: 100 },
+              { name: 'ENGLISH', maxMarks: 100 },
+              { name: 'MATHEMATICS', maxMarks: 100 },
+              { name: 'SCIENCE', maxMarks: 100 },
+              { name: 'SOCIAL', maxMarks: 100 },
+            ],
+            maxMarks: 100,
+            passingMarks: 35,
+            negativeMarks: 0,
+            teacherAccessMode: 'CLASS_SUBJECT_TEACHERS',
+            admitCardPreset: { layout: 'STANDARD_SCHOOL', reportingTime: '09:00 AM', instructions: 'Carry Hall Ticket to every exam.' },
+            resultPreset: { layout: 'CCE_PROGRESS_CARD', showRank: true, showGrades: true },
+          },
+        ];
+
+        for (const tpl of defaults) {
+          await prisma.examTemplate.create({
+            data: {
+              ...tpl,
+              isDefault: true,
+            },
+          }).catch(() => {});
+        }
+      }
+    } catch {}
+  }
+};
+
 export const getAll = async (req: AuthRequest, res: Response): Promise<void> => {
+  await ensureExamSchemaSetup();
   const isStudent = req.user?.role === 'STUDENT';
   let studentClassId = '';
   if (isStudent && req.user?.id) {
@@ -27,6 +211,7 @@ export const getAll = async (req: AuthRequest, res: Response): Promise<void> => 
 
   const classId = isStudent ? studentClassId : ((req.query.classId as string) || '');
   const term = (req.query.term as string) || '';
+  const category = (req.query.category as string) || '';
 
   const where: any = {};
   if (classId) {
@@ -35,6 +220,9 @@ export const getAll = async (req: AuthRequest, res: Response): Promise<void> => 
     };
   }
   if (term) where.term = term;
+  if (category && VALID_EXAM_CATEGORIES.includes(category as ExamCategoryType)) {
+    where.category = category;
+  }
 
   const exams = await prisma.exam.findMany({
     where,
@@ -42,6 +230,10 @@ export const getAll = async (req: AuthRequest, res: Response): Promise<void> => 
       id: true,
       name: true,
       term: true,
+      category: true,
+      templateId: true,
+      teacherAccessMode: true,
+      allowedTeacherIds: true,
       examDate: true,
       maxMarks: true,
       passingMarks: true,
@@ -285,7 +477,11 @@ const normalizeSubjectsToRealIds = async (subjects: any): Promise<any> => {
 
 export const create = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { name, classIds, term, examDate, maxMarks, passingMarks, subjects, admitCardSettings } = req.body;
+    await ensureExamSchemaSetup();
+    const {
+      name, classIds, term, examDate, maxMarks, passingMarks, subjects, admitCardSettings,
+      category, templateId, teacherAccessMode, allowedTeacherIds,
+    } = req.body;
 
     if (!classIds || !Array.isArray(classIds) || classIds.length === 0) {
       return next(createError('Please provide at least one class', 400));
@@ -300,12 +496,19 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
 
     // PERMANENT FIX: Normalize subjects to use real DB IDs before saving
     const normalizedSubjects = subjects ? await normalizeSubjectsToRealIds(subjects) : (subjects || []);
+    const resolvedCategory = VALID_EXAM_CATEGORIES.includes(category)
+      ? category
+      : inferExamCategory(name, term);
 
     // Create a single exam and link it to all selected classes
     const exam = await prisma.exam.create({
       data: {
         name,
         term: term || '',
+        category: resolvedCategory,
+        templateId: templateId || null,
+        teacherAccessMode: teacherAccessMode || 'ALL_TEACHERS',
+        allowedTeacherIds: Array.isArray(allowedTeacherIds) ? allowedTeacherIds : [],
         examDate: new Date(examDate),
         maxMarks: maxMarks || 100,
         passingMarks: passingMarks || 40,
@@ -329,8 +532,12 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
 
 
 export const update = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  await ensureExamSchemaSetup();
   const id = req.params.id as string;
-  const { name, term, examDate, maxMarks, passingMarks, subjects, classIds, admitCardSettings } = req.body;
+  const {
+    name, term, examDate, maxMarks, passingMarks, subjects, classIds, admitCardSettings,
+    category, templateId, teacherAccessMode, allowedTeacherIds,
+  } = req.body;
 
   const existing = await prisma.exam.findUnique({ 
     where: { id },
@@ -455,6 +662,19 @@ export const update = async (req: AuthRequest, res: Response, next: NextFunction
     maxMarks, passingMarks,
     subjects: finalSubjects,
   };
+
+  if (category !== undefined && VALID_EXAM_CATEGORIES.includes(category)) {
+    data.category = category;
+  }
+  if (templateId !== undefined) {
+    data.templateId = templateId || null;
+  }
+  if (teacherAccessMode !== undefined) {
+    data.teacherAccessMode = teacherAccessMode;
+  }
+  if (allowedTeacherIds !== undefined) {
+    data.allowedTeacherIds = Array.isArray(allowedTeacherIds) ? allowedTeacherIds : [];
+  }
 
   if (admitCardSettings !== undefined) {
     data.admitCardSettings = admitCardSettings;
@@ -1346,6 +1566,195 @@ export const scanOmr = async (req: AuthRequest, res: Response, next: NextFunctio
       }
     });
 
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// EXAM TEMPLATES & CATEGORY / TEACHER ACCESS MANAGEMENT
+// ──────────────────────────────────────────────────────────────────────────────
+
+export const getExamTemplates = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await ensureExamSchemaSetup();
+    const category = (req.query.category as string) || '';
+    const where: any = {};
+    if (category && VALID_EXAM_CATEGORIES.includes(category as ExamCategoryType)) {
+      where.category = category;
+    }
+    const templates = await prisma.examTemplate.findMany({
+      where,
+      orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+    });
+    successResponse(res, templates, 'Exam templates fetched');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const createExamTemplate = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await ensureExamSchemaSetup();
+    const {
+      name, category, description, applicableClassNames, defaultSubjects,
+      maxMarks, passingMarks, negativeMarks, admitCardPreset, resultPreset,
+      teacherAccessMode, allowedTeacherIds,
+    } = req.body;
+
+    if (!name || !String(name).trim()) {
+      return next(createError('Template name is required', 400));
+    }
+
+    const template = await prisma.examTemplate.create({
+      data: {
+        name: String(name).trim(),
+        category: VALID_EXAM_CATEGORIES.includes(category) ? category : 'SA',
+        description: description || null,
+        applicableClassNames: Array.isArray(applicableClassNames) ? applicableClassNames : [],
+        defaultSubjects: Array.isArray(defaultSubjects) ? defaultSubjects : [],
+        maxMarks: Number(maxMarks) || 100,
+        passingMarks: Number(passingMarks) || 35,
+        negativeMarks: Number(negativeMarks) || 0,
+        admitCardPreset: admitCardPreset || null,
+        resultPreset: resultPreset || null,
+        teacherAccessMode: teacherAccessMode || 'ALL_TEACHERS',
+        allowedTeacherIds: Array.isArray(allowedTeacherIds) ? allowedTeacherIds : [],
+        isDefault: false,
+      },
+    });
+    successResponse(res, template, 'Exam template created', 201);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateExamTemplate = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await ensureExamSchemaSetup();
+    const templateId = req.params.templateId as string;
+    const {
+      name, category, description, applicableClassNames, defaultSubjects,
+      maxMarks, passingMarks, negativeMarks, admitCardPreset, resultPreset,
+      teacherAccessMode, allowedTeacherIds,
+    } = req.body;
+
+    const data: any = {};
+    if (name !== undefined) data.name = String(name).trim();
+    if (category !== undefined && VALID_EXAM_CATEGORIES.includes(category)) data.category = category;
+    if (description !== undefined) data.description = description;
+    if (applicableClassNames !== undefined) data.applicableClassNames = applicableClassNames;
+    if (defaultSubjects !== undefined) data.defaultSubjects = defaultSubjects;
+    if (maxMarks !== undefined) data.maxMarks = Number(maxMarks) || 100;
+    if (passingMarks !== undefined) data.passingMarks = Number(passingMarks) || 35;
+    if (negativeMarks !== undefined) data.negativeMarks = Number(negativeMarks) || 0;
+    if (admitCardPreset !== undefined) data.admitCardPreset = admitCardPreset;
+    if (resultPreset !== undefined) data.resultPreset = resultPreset;
+    if (teacherAccessMode !== undefined) data.teacherAccessMode = teacherAccessMode;
+    if (allowedTeacherIds !== undefined) data.allowedTeacherIds = Array.isArray(allowedTeacherIds) ? allowedTeacherIds : [];
+
+    const updated = await prisma.examTemplate.update({
+      where: { id: templateId },
+      data,
+    });
+    successResponse(res, updated, 'Exam template updated');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteExamTemplate = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await ensureExamSchemaSetup();
+    const templateId = req.params.templateId as string;
+    await prisma.examTemplate.delete({ where: { id: templateId } });
+    successResponse(res, null, 'Exam template deleted');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateExamCategory = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await ensureExamSchemaSetup();
+    const id = req.params.id as string;
+    const { category, templateId, teacherAccessMode, allowedTeacherIds } = req.body;
+
+    const data: any = {};
+    if (category !== undefined && VALID_EXAM_CATEGORIES.includes(category)) {
+      data.category = category;
+    }
+    if (templateId !== undefined) {
+      data.templateId = templateId || null;
+    }
+    if (teacherAccessMode !== undefined) {
+      data.teacherAccessMode = teacherAccessMode;
+    }
+    if (allowedTeacherIds !== undefined) {
+      data.allowedTeacherIds = Array.isArray(allowedTeacherIds) ? allowedTeacherIds : [];
+    }
+
+    const updated = await prisma.exam.update({
+      where: { id },
+      data,
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        templateId: true,
+        teacherAccessMode: true,
+        allowedTeacherIds: true,
+      },
+    });
+    successResponse(res, updated, 'Exam category & access updated safely (existing marks untouched)');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMarksTeacherOptions = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const classId = (req.query.classId as string) || '';
+
+    const allTeachersRaw = await prisma.teacher.findMany({
+      select: {
+        id: true,
+        employeeId: true,
+        specialization: true,
+        user: { select: { id: true, name: true, photoUrl: true } },
+        classSubjectTeachers: classId
+          ? {
+              where: { classId },
+              select: { subject: { select: { id: true, name: true } } },
+            }
+          : false,
+      },
+      orderBy: { user: { name: 'asc' } },
+    });
+
+    const classObj = classId
+      ? await prisma.class.findUnique({ where: { id: classId }, select: { teacherId: true } })
+      : null;
+
+    const allTeachers = (allTeachersRaw || []).map((t: any) => {
+      const assignedSubs = Array.isArray(t.classSubjectTeachers)
+        ? t.classSubjectTeachers.map((cst: any) => cst.subject?.name).filter(Boolean)
+        : [];
+      const isClassIncharge = Boolean(classObj?.teacherId && classObj.teacherId === t.id);
+      return {
+        id: t.id,
+        employeeId: t.employeeId || '',
+        name: t.user?.name || 'Teacher',
+        photoUrl: t.user?.photoUrl || null,
+        specialization: t.specialization || '',
+        assignedSubjects: assignedSubs,
+        isClassTeacher: isClassIncharge || assignedSubs.length > 0,
+      };
+    });
+
+    const classTeachers = allTeachers.filter((t) => t.isClassTeacher);
+
+    successResponse(res, { classTeachers, allTeachers }, 'Teacher options fetched');
   } catch (error) {
     next(error);
   }

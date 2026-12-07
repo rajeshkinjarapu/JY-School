@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Save, Plus, X, Edit3, Calendar, FileText, CheckCircle, Hash, Layers, RefreshCw, Copy, Upload, Search, Sparkles, Award } from 'lucide-react';
+import { ArrowLeft, Save, Plus, X, Edit3, Calendar, FileText, CheckCircle, Hash, Layers, RefreshCw, Copy, Upload, Search, Sparkles, Award, Users, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { sortClasses, getClassOrderIndex } from '../../utils/sortClasses';
 import { getSubjectSortWeight, getCanonicalSubjectName } from './ResultsTab';
+import { EXAM_CATEGORIES, ExamCategoryKey } from './ExamTemplatesModal';
 
 interface ClassSubjectConfig {
   classId: string;
@@ -17,16 +18,39 @@ export const CreateExamPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const editExam = location.state?.exam;
+  const prefillTemplate = location.state?.template;
   const isDuplicate = location.state?.isDuplicate;
 
   const [classes, setClasses] = useState<any[]>([]);
   const [allDbSubjects, setAllDbSubjects] = useState<any[]>([]);
+  const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [classSearch, setClassSearch] = useState('');
 
-  const [examName, setExamName] = useState(editExam ? (isDuplicate ? `${editExam.name} (Copy)` : editExam.name) : '');
-  const [examCategory, setExamCategory] = useState<'JEE' | 'BOARD' | ''>('');
-  const [boardExamType, setBoardExamType] = useState('');
+  const [examName, setExamName] = useState(
+    editExam
+      ? (isDuplicate ? `${editExam.name} (Copy)` : editExam.name)
+      : (prefillTemplate?.name || '')
+  );
+  const [examCategory, setExamCategory] = useState<ExamCategoryKey | ''>(
+    prefillTemplate?.category || editExam?.category || ''
+  );
+  const [templateId, setTemplateId] = useState<string>(
+    prefillTemplate?.id || editExam?.templateId || ''
+  );
+  const [teacherAccessMode, setTeacherAccessMode] = useState<'ALL_TEACHERS' | 'CLASS_SUBJECT_TEACHERS' | 'SELECTED_TEACHERS'>(
+    prefillTemplate?.teacherAccessMode || editExam?.teacherAccessMode || 'ALL_TEACHERS'
+  );
+  const [allowedTeacherIds, setAllowedTeacherIds] = useState<string[]>(
+    Array.isArray(prefillTemplate?.allowedTeacherIds)
+      ? prefillTemplate.allowedTeacherIds
+      : Array.isArray(editExam?.allowedTeacherIds)
+        ? editExam.allowedTeacherIds
+        : []
+  );
+  const [classTeachersList, setClassTeachersList] = useState<any[]>([]);
+  const [allTeachersList, setAllTeachersList] = useState<any[]>([]);
+  const [teacherPickerScope, setTeacherPickerScope] = useState<'CLASS' | 'ALL'>('CLASS');
   const [examClassIds, setExamClassIds] = useState<string[]>(editExam?.classes?.map((c: any) => c.id) || []);
   const [examDate, setExamDate] = useState(
     editExam?.examDate 
@@ -181,31 +205,115 @@ export const CreateExamPage: React.FC = () => {
         }
       }).catch(err => console.error('Failed to load full exam', err));
 
-      if (editExam.name?.includes('JEE')) setExamCategory('JEE');
-      else if (['FA-1', 'FA-2', 'FA-3', 'FA-4', 'SA-1', 'SA-2', 'Pre-Final'].some(t => editExam.name?.includes(t))) setExamCategory('BOARD');
-      else setExamCategory('');
+      if (editExam.category) {
+        setExamCategory(editExam.category as ExamCategoryKey);
+      } else if (editExam.name?.toLowerCase().includes('jee')) {
+        setExamCategory('JEE');
+      } else if (editExam.name?.toLowerCase().includes('navodaya')) {
+        setExamCategory('NAVODAYA');
+      } else if (editExam.name?.toLowerCase().includes('board')) {
+        setExamCategory('BOARD_OBJECTIVE');
+      } else if (/\bsa[-\s]?\d|\bsummative/i.test(editExam.name || '')) {
+        setExamCategory('SA');
+      } else {
+        setExamCategory('FA');
+      }
+      setTemplateId(editExam.templateId || '');
+      setTeacherAccessMode(editExam.teacherAccessMode || 'ALL_TEACHERS');
+      setAllowedTeacherIds(Array.isArray(editExam.allowedTeacherIds) ? editExam.allowedTeacherIds : []);
     }
   }, [editExam]);
 
+  const applyTemplateConfig = (tpl: any, classList: any[], dbSubList: any[], currentExamDate: string) => {
+    if (!tpl) return;
+    setTemplateId(tpl.id || '');
+    if (tpl.category) setExamCategory(tpl.category as ExamCategoryKey);
+    if (!editExam && tpl.name) setExamName(tpl.name);
+    if (tpl.teacherAccessMode) setTeacherAccessMode(tpl.teacherAccessMode);
+    if (Array.isArray(tpl.allowedTeacherIds)) setAllowedTeacherIds(tpl.allowedTeacherIds);
+
+    const appNames: string[] = Array.isArray(tpl.applicableClassNames)
+      ? tpl.applicableClassNames.map((n: string) => String(n).trim().toLowerCase())
+      : [];
+
+    if (appNames.length > 0 && classList.length > 0) {
+      const matched = classList.filter((c: any) => {
+        const base = String(c.name || '').trim().toLowerCase();
+        const full = `${base}-${String(c.section || '').trim().toLowerCase()}`;
+        return appNames.includes(base) || appNames.includes(full);
+      });
+      if (matched.length > 0) {
+        const matchedIds = matched.map((c: any) => c.id);
+        setExamClassIds(matchedIds);
+        const tplSubs: any[] = Array.isArray(tpl.defaultSubjects) ? tpl.defaultSubjects : [];
+        const newConfigs: Record<string, ClassSubjectConfig> = {};
+        matched.forEach((cls: any) => {
+          const subs = tplSubs.length > 0
+            ? tplSubs.map((s: any, idx: number) => ({
+                id: `${cls.id}_${idx}_${Date.now()}`,
+                name: getCanonicalSubjectName(s.name || ''),
+                maxMarks: Number(s.maxMarks) || Number(tpl.defaultMaxMarks) || 50,
+                date: currentExamDate
+              }))
+            : dbSubList
+                .filter((ds: any) => ds.classId === cls.id)
+                .map((ds: any) => ({
+                  id: ds.id,
+                  name: getCanonicalSubjectName(ds.name),
+                  maxMarks: Number(tpl.defaultMaxMarks) || 50,
+                  date: currentExamDate
+                }));
+          newConfigs[cls.id] = {
+            classId: cls.id,
+            className: `${cls.name}-${cls.section}`,
+            subjects: subs
+          };
+        });
+        setClassConfigs(newConfigs);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const loadTeachers = async () => {
+      try {
+        const firstClassId = examClassIds[0] || '';
+        const res: any = await api.get(`/api/exams/teachers/options${firstClassId ? `?classId=${firstClassId}` : ''}`);
+        const data = res.data?.data || res.data || {};
+        setClassTeachersList(Array.isArray(data.classTeachers) ? data.classTeachers : []);
+        setAllTeachersList(Array.isArray(data.allTeachers) ? data.allTeachers : []);
+      } catch {
+        // non-blocking
+      }
+    };
+    loadTeachers();
+  }, [examClassIds.join(',')]);
+
   const fetchInitialData = async () => {
     try {
-      const [classRes, subRes, settingsRes]: any = await Promise.all([
+      const [classRes, subRes, settingsRes, tplRes]: any = await Promise.all([
         api.get('/api/classes?limit=500'),
         api.get('/api/subjects?limit=5000'),
-        api.get('/api/settings').catch(() => ({ data: {} }))
+        api.get('/api/settings').catch(() => ({ data: {} })),
+        api.get('/api/exams/templates').catch(() => ({ data: { data: [] } }))
       ]);
       const classList = classRes.data || classRes || [];
       const subList = subRes.data || subRes || [];
       const globalSettings = settingsRes.data?.data || settingsRes.data || {};
+      const tplList = tplRes.data?.data || tplRes.data || [];
       
       const sortedClasses = sortClasses(classList);
       setClasses(sortedClasses);
       setAllDbSubjects(subList);
+      setTemplates(Array.isArray(tplList) ? tplList : []);
 
       if (!editExam) {
         setLogoUrl(globalSettings.logoUrl || '');
         setSignatureUrl(globalSettings.principalSignatureUrl || globalSettings.signatureUrl || '');
         setTeacherSignatureUrl(globalSettings.teacherSignatureUrl || '');
+        if (prefillTemplate) {
+          applyTemplateConfig(prefillTemplate, sortedClasses, subList, examDate);
+        }
       }
     } catch {
       toast.error('Failed to load initial data');
@@ -547,6 +655,10 @@ export const CreateExamPage: React.FC = () => {
       if (editExam?.id && !isDuplicate) {
         await api.put(`/api/exams/${editExam.id}`, {
           name: examName,
+          category: examCategory || 'FA',
+          templateId: templateId || null,
+          teacherAccessMode,
+          allowedTeacherIds: teacherAccessMode === 'SELECTED_TEACHERS' ? allowedTeacherIds : [],
           classIds: examClassIds,
           examDate: new Date(examDate),
           maxMarks: activeClassTotalMarks,
@@ -557,6 +669,10 @@ export const CreateExamPage: React.FC = () => {
       } else {
         await api.post('/api/exams', {
           name: examName,
+          category: examCategory || 'FA',
+          templateId: templateId || null,
+          teacherAccessMode,
+          allowedTeacherIds: teacherAccessMode === 'SELECTED_TEACHERS' ? allowedTeacherIds : [],
           classIds: examClassIds,
           examDate: new Date(examDate),
           maxMarks: activeClassTotalMarks,
@@ -630,41 +746,70 @@ export const CreateExamPage: React.FC = () => {
               </div>
 
               <div className="space-y-5">
-                <div>
-                  <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider mb-2.5">Exam Category</label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <label className={`flex items-center gap-3.5 p-4 rounded-2xl border-2 cursor-pointer transition-all ${examCategory === 'JEE' ? 'border-amber-400 bg-gradient-to-br from-[#FFF9EB] to-[#FEF3C7]/60 text-amber-950 shadow-sm' : 'border-slate-200/80 hover:border-amber-200 bg-[#FAFBFF]'}`}>
-                      <input type="radio" name="examCategory" value="JEE" checked={examCategory === 'JEE'} onChange={() => { setExamCategory('JEE'); setBoardExamType(''); setExamName('JEE Mains Model Examination'); }} className="w-4 h-4 text-amber-600 focus:ring-amber-500 cursor-pointer" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-black text-[#1E1B4B] flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-500" /> JEE Mains Exams
-                        </div>
-                        <div className="text-xs font-semibold text-slate-500 mt-0.5">Objective competitive patterns</div>
-                      </div>
-                    </label>
-                    <label className={`flex items-center gap-3.5 p-4 rounded-2xl border-2 cursor-pointer transition-all ${examCategory === 'BOARD' ? 'border-[#6D28D9] bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE]/60 text-[#1E1B4B] shadow-sm' : 'border-slate-200/80 hover:border-indigo-200 bg-[#FAFBFF]'}`}>
-                      <input type="radio" name="examCategory" value="BOARD" checked={examCategory === 'BOARD'} onChange={() => { setExamCategory('BOARD'); setExamName(''); }} className="w-4 h-4 text-[#5B21B6] focus:ring-[#5B21B6] cursor-pointer" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-black text-[#1E1B4B] flex items-center gap-1.5">
-                          <Award className="w-3.5 h-3.5 text-[#5B21B6]" /> Board / Academic Exams
-                        </div>
-                        <div className="text-xs font-semibold text-slate-500 mt-0.5">FA / SA / Pre-Finals / Finals</div>
-                      </div>
-                    </label>
-                  </div>
-                </div>
-
-                {examCategory === 'BOARD' && (
-                  <div className="animate-fade-in">
-                    <label className="block text-[11px] font-black text-slate-600 mb-2 uppercase tracking-wider">Board Exam Type</label>
-                    <select value={boardExamType} onChange={(e) => { setBoardExamType(e.target.value); setExamName(e.target.value + ' Examination'); }} className="w-full px-4 py-3 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-sm font-bold text-slate-800 outline-none focus:border-[#5B21B6] focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all">
-                      <option value="">Select Board Exam Type...</option>
-                      {['FA-1', 'FA-2', 'FA-3', 'FA-4', 'SA-1', 'SA-2', 'Pre-Final'].map(t => (
-                        <option key={t} value={t}>{t}</option>
+                {templates.length > 0 && !editExam && (
+                  <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <span className="text-[11px] font-black text-[#5B21B6] uppercase tracking-wider flex items-center gap-1.5">
+                        <Layers className="w-3.5 h-3.5" /> Quick Load From Class Template
+                      </span>
+                      <p className="text-[11px] font-semibold text-slate-500 mt-0.5">Auto-fills exam stream, applicable classes, default subjects, and teacher access</p>
+                    </div>
+                    <select
+                      value={templateId}
+                      onChange={(e) => {
+                        const chosen = templates.find((t: any) => t.id === e.target.value);
+                        if (chosen) applyTemplateConfig(chosen, classes, allDbSubjects, examDate);
+                        else setTemplateId('');
+                      }}
+                      className="sm:w-64 px-3.5 py-2.5 bg-white border border-[#DDD7F3] rounded-xl text-xs font-black text-[#1E1B4B] outline-none focus:border-[#5B21B6]"
+                    >
+                      <option value="">-- Choose a Template (Optional) --</option>
+                      {templates.map((t: any) => (
+                        <option key={t.id} value={t.id}>{t.name} ({t.category})</option>
                       ))}
                     </select>
                   </div>
                 )}
+
+                <div>
+                  <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider mb-2.5">Exam Stream / Category</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {EXAM_CATEGORIES.map((cat) => {
+                      const active = examCategory === cat.key;
+                      return (
+                        <label
+                          key={cat.key}
+                          className={`flex items-start gap-3 p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
+                            active
+                              ? 'border-[#5B21B6] bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE]/70 text-[#1E1B4B] shadow-sm'
+                              : 'border-slate-200/80 hover:border-indigo-200 bg-[#FAFBFF]'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="examCategory"
+                            value={cat.key}
+                            checked={active}
+                            onChange={() => {
+                              setExamCategory(cat.key);
+                              if (!editExam && !examName.trim()) {
+                                setExamName(`${cat.label} Examination`);
+                              }
+                            }}
+                            className="w-4 h-4 mt-0.5 text-[#5B21B6] focus:ring-[#5B21B6] cursor-pointer"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-xs font-black text-[#1E1B4B] flex items-center gap-1.5">
+                              {cat.key === 'JEE' ? <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" /> : <Award className="w-3.5 h-3.5 text-[#5B21B6] shrink-0" />}
+                              <span className="truncate">{cat.label}</span>
+                            </div>
+                            <div className="text-[11px] font-semibold text-slate-500 mt-0.5 line-clamp-1">{cat.description}</div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <div>
                   <label className="block text-[11px] font-black text-slate-600 mb-2 uppercase tracking-wider">Exam Name / Title</label>
@@ -687,6 +832,94 @@ export const CreateExamPage: React.FC = () => {
                     </div>
                     <p className="text-[10px] text-slate-500 font-bold mt-1.5">Auto-calculated from selected class subjects.</p>
                   </div>
+                </div>
+
+                {/* Marks Entry Teacher Access Control */}
+                <div className="pt-4 border-t border-indigo-50 space-y-3">
+                  <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5 text-[#5B21B6]" /> Marks Entry Teacher Access
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {[
+                      { key: 'ALL_TEACHERS', title: 'All Teachers', sub: 'Any active faculty member' },
+                      { key: 'CLASS_SUBJECT_TEACHERS', title: 'Class Teachers Only', sub: 'Assigned class/subject teachers' },
+                      { key: 'SELECTED_TEACHERS', title: 'Selected Teachers', sub: 'Pick specific teachers' }
+                    ].map((opt) => {
+                      const active = teacherAccessMode === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => setTeacherAccessMode(opt.key as any)}
+                          className={`text-left p-3 rounded-xl border-2 transition-all cursor-pointer ${
+                            active
+                              ? 'border-[#5B21B6] bg-[#F5F3FF] text-[#1E1B4B]'
+                              : 'border-slate-200 bg-white hover:border-indigo-200 text-slate-700'
+                          }`}
+                        >
+                          <div className="text-xs font-black">{opt.title}</div>
+                          <div className="text-[10px] font-semibold text-slate-500 mt-0.5">{opt.sub}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {teacherAccessMode === 'SELECTED_TEACHERS' && (
+                    <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-indigo-100 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-black text-[#1E1B4B] flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-[#5B21B6]" />
+                          Allowed Teachers ({allowedTeacherIds.length} selected)
+                        </span>
+                        <div className="inline-flex bg-white p-1 rounded-xl border border-indigo-100">
+                          <button
+                            type="button"
+                            onClick={() => setTeacherPickerScope('CLASS')}
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer ${teacherPickerScope === 'CLASS' ? 'bg-[#5B21B6] text-white' : 'text-slate-600'}`}
+                          >
+                            Class Teachers ({classTeachersList.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setTeacherPickerScope('ALL')}
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer ${teacherPickerScope === 'ALL' ? 'bg-[#5B21B6] text-white' : 'text-slate-600'}`}
+                          >
+                            All Teachers ({allTeachersList.length})
+                          </button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                        {(teacherPickerScope === 'CLASS' && classTeachersList.length > 0 ? classTeachersList : allTeachersList).map((t: any) => {
+                          const checked = allowedTeacherIds.includes(t.id);
+                          return (
+                            <label
+                              key={t.id}
+                              className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all ${
+                                checked ? 'bg-indigo-50 border-[#5B21B6] text-[#1E1B4B]' : 'bg-white border-slate-200 text-slate-700'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  if (e.target.checked) setAllowedTeacherIds(prev => [...prev, t.id]);
+                                  else setAllowedTeacherIds(prev => prev.filter(id => id !== t.id));
+                                }}
+                                className="w-3.5 h-3.5 text-[#5B21B6] rounded"
+                              />
+                              <span className="truncate">{t.name}</span>
+                              {t.isClassTeacher && (
+                                <span className="ml-auto px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-black shrink-0">Class</span>
+                              )}
+                            </label>
+                          );
+                        })}
+                        {allTeachersList.length === 0 && (
+                          <p className="text-xs text-slate-400 font-semibold col-span-2 py-2">No teachers loaded yet.</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

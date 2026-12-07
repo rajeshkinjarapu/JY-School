@@ -5,7 +5,7 @@ import { prisma } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { calculateGrade } from '../utils/helpers';
 import { createSystemNotification } from './notifications.controller';
-import { areSubjectsMatching, getCanonicalSubjectName } from './exams.controller';
+import { areSubjectsMatching, getCanonicalSubjectName, ensureExamSchemaSetup } from './exams.controller';
 import PDFDocument from 'pdfkit';
 
 export const getByStudent = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
@@ -59,12 +59,13 @@ export const getByExam = async (req: AuthRequest, res: Response, next: NextFunct
 
 export const bulkCreate = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
+    await ensureExamSchemaSetup();
     const { marks } = req.body as {
       marks: { studentId: string; examId: string; subjectId: string; marksObtained: number; maxMarks: number; remarks?: string }[];
     };
     if (!marks?.length) return next(createError('marks array is required', 400));
 
-    // Get the exam to read the JSON subjects
+    // Get the exam to read the JSON subjects & teacher access settings
     const examId = marks[0]?.examId;
     if (!examId) return next(createError('Exam ID is required', 400));
 
@@ -81,6 +82,39 @@ export const bulkCreate = async (req: AuthRequest, res: Response, next: NextFunc
 
     // Pre-fetch all real subjects for those classes
     const classIds = [...new Set(students.map(s => s.classId))];
+
+    // Enforce Teacher Marks Entry Access Control
+    const loggedTeacher = req.user?.id
+      ? await prisma.teacher.findUnique({ where: { userId: req.user.id }, select: { id: true } })
+      : null;
+    if (req.user?.role === 'TEACHER') {
+      const mode = (exam as any)?.teacherAccessMode || 'ALL_TEACHERS';
+      const allowedIds: string[] = Array.isArray((exam as any)?.allowedTeacherIds)
+        ? (exam as any).allowedTeacherIds
+        : [];
+      if (mode === 'SELECTED_TEACHERS') {
+        if (!loggedTeacher?.id || !allowedIds.includes(loggedTeacher.id)) {
+          return next(createError('You are not in the selected teachers list permitted to enter marks for this exam.', 403));
+        }
+      } else if (mode === 'CLASS_SUBJECT_TEACHERS') {
+        if (!loggedTeacher?.id) {
+          return next(createError('Teacher profile not found.', 403));
+        }
+        const [assignedCst, inchargeCls] = await Promise.all([
+          prisma.classSubjectTeacher.findMany({
+            where: { teacherId: loggedTeacher.id, classId: { in: classIds as string[] } },
+            select: { classId: true },
+          }),
+          prisma.class.findMany({
+            where: { teacherId: loggedTeacher.id, id: { in: classIds as string[] } },
+            select: { id: true },
+          }),
+        ]);
+        if (assignedCst.length === 0 && inchargeCls.length === 0) {
+          return next(createError('Only teachers assigned to this class/subject can enter marks for this exam.', 403));
+        }
+      }
+    }
     
     let frozenClasses: string[] = [];
     if (exam?.frozenClasses) {
@@ -267,10 +301,20 @@ export const bulkCreate = async (req: AuthRequest, res: Response, next: NextFunc
         }));
       }
 
+      const enteredByTeacherId = loggedTeacher?.id || null;
+      const enteredByName = req.user?.name || null;
+
       upsertOps.push(prisma.mark.upsert({
         where: { studentId_examId_subjectId: { studentId: m.studentId, examId: m.examId, subjectId: realSubjectId } },
-        update: { marksObtained: finalMarksObtained, maxMarks: actualMaxMarks, grade, remarks: finalRemarks },
-        create: { studentId: m.studentId, examId: m.examId, subjectId: realSubjectId, marksObtained: finalMarksObtained, maxMarks: actualMaxMarks, grade, remarks: finalRemarks },
+        update: {
+          marksObtained: finalMarksObtained, maxMarks: actualMaxMarks, grade, remarks: finalRemarks,
+          enteredByTeacherId, enteredByName,
+        },
+        create: {
+          studentId: m.studentId, examId: m.examId, subjectId: realSubjectId,
+          marksObtained: finalMarksObtained, maxMarks: actualMaxMarks, grade, remarks: finalRemarks,
+          enteredByTeacherId, enteredByName,
+        },
       }));
     }
 
@@ -518,6 +562,7 @@ export const clearMarks = async (req: AuthRequest, res: Response, next: NextFunc
 
 export const getMarksEntryData = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
+    await ensureExamSchemaSetup();
     const examId = (req.query.examId || req.params.examId) as string;
     const classId = (req.query.classId || req.params.classId) as string;
 
@@ -525,14 +570,18 @@ export const getMarksEntryData = async (req: AuthRequest, res: Response, next: N
       return next(createError('examId and classId are required', 400));
     }
 
-    // Parallel fetch: exam, class, students, and realSubjects all executed in parallel
-    const [exam, cls, students, realSubjects] = await Promise.all([
+    // Parallel fetch: exam, class, students, realSubjects, and teachers
+    const [exam, cls, students, realSubjects, allTeachersRaw] = await Promise.all([
       prisma.exam.findUnique({
         where: { id: examId },
         select: {
           id: true,
           name: true,
           term: true,
+          category: true,
+          templateId: true,
+          teacherAccessMode: true,
+          allowedTeacherIds: true,
           examDate: true,
           maxMarks: true,
           passingMarks: true,
@@ -542,7 +591,7 @@ export const getMarksEntryData = async (req: AuthRequest, res: Response, next: N
       }),
       prisma.class.findUnique({
         where: { id: classId },
-        select: { id: true, name: true, section: true }
+        select: { id: true, name: true, section: true, teacherId: true }
       }),
       prisma.student.findMany({
         where: { classId },
@@ -556,10 +605,53 @@ export const getMarksEntryData = async (req: AuthRequest, res: Response, next: N
       prisma.subject.findMany({
         where: { classId },
         select: { id: true, name: true, code: true }
-      })
+      }),
+      prisma.teacher.findMany({
+        select: {
+          id: true,
+          employeeId: true,
+          specialization: true,
+          user: { select: { id: true, name: true } },
+          classSubjectTeachers: {
+            where: { classId },
+            select: { subject: { select: { id: true, name: true } } },
+          },
+        },
+        orderBy: { user: { name: 'asc' } },
+      }),
     ]);
 
     if (!exam) return next(createError('Exam not found', 404));
+
+    const allTeachers = (allTeachersRaw || []).map((t: any) => {
+      const assignedSubjects = (t.classSubjectTeachers || []).map((cst: any) => cst.subject?.name).filter(Boolean);
+      const isClassTeacher = Boolean(cls?.teacherId && cls.teacherId === t.id) || assignedSubjects.length > 0;
+      return {
+        id: t.id,
+        userId: t.user?.id,
+        employeeId: t.employeeId || '',
+        name: t.user?.name || 'Teacher',
+        specialization: t.specialization || '',
+        assignedSubjects,
+        isClassTeacher,
+      };
+    });
+    const classTeachers = allTeachers.filter((t) => t.isClassTeacher);
+
+    const mode = (exam as any).teacherAccessMode || 'ALL_TEACHERS';
+    const allowedTeacherIds: string[] = Array.isArray((exam as any).allowedTeacherIds)
+      ? (exam as any).allowedTeacherIds
+      : [];
+
+    let canCurrentUserEdit = true;
+    if (req.user?.role === 'TEACHER') {
+      const me = allTeachers.find((t) => t.userId === req.user?.id);
+      if (mode === 'SELECTED_TEACHERS') {
+        canCurrentUserEdit = Boolean(me && allowedTeacherIds.includes(me.id));
+      } else if (mode === 'CLASS_SUBJECT_TEACHERS') {
+        canCurrentUserEdit = Boolean(me && me.isClassTeacher);
+      }
+    }
 
     // Fetch marks only for this class's students in this exam
     const studentList = students || [];
@@ -575,6 +667,7 @@ export const getMarksEntryData = async (req: AuthRequest, res: Response, next: N
         marksObtained: true,
         maxMarks: true,
         remarks: true,
+        enteredByName: true,
         subject: { select: { name: true, code: true } }
       }
     }) : [];
@@ -584,7 +677,14 @@ export const getMarksEntryData = async (req: AuthRequest, res: Response, next: N
       currentClass: cls,
       students: studentList,
       marks,
-      realSubjects: realSubjects || []
+      realSubjects: realSubjects || [],
+      teacherAccess: {
+        teacherAccessMode: mode,
+        allowedTeacherIds,
+        classTeachers,
+        allTeachers,
+        canCurrentUserEdit,
+      },
     }, 'Marks entry data fetched');
   } catch (error) {
     next(error);

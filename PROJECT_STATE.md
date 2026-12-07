@@ -1,5 +1,20 @@
 # JY School Project State
 
+## చివరి సంభాషణ - 5-Stream Examination Separation, Class-Wise Exam Templates & Teacher Marks Entry Access Control (December 07, 2026)
+- **యూజర్ అభ్యర్థనలు:**
+  1. Examination విభాగాన్ని **JEE Exams**, **Board Objective Exams**, **Navodaya Model Exams**, **Formative Assessment (FA)**, మరియు **Summative Assessment (SA)** అనే 5 ప్రత్యేక స్ట్రీమ్‌లుగా విడదీయాలి.
+  2. ఇప్పటివరకు ఎంట్రీ చేసిన పాత మార్కులు ఏవీ పాడవకుండా సురక్షితంగా వాటి వాటి స్ట్రీమ్‌లలోకి విడిపోవాలి, అలాగే Admit Cards మరియు Results కూడా ఆయా ఎగ్జామ్ స్ట్రీమ్‌కు అనుగుణంగానే వేరుగా కనిపించాలి.
+  3. తరగతుల వారీగా (**Class-Wise Exam Templates**) టెంప్లేట్‌లు క్రియేట్ చేసుకుని వాటి నుండే పరీక్షలు తయారు చేసుకునే సదుపాయం ఉండాలి.
+  4. మార్క్స్ ఎంట్రీ చేసేటప్పుడు ఆ క్లాస్ టీచర్లకా లేదా అందరు టీచర్లకా లేదా Admin ఎంచుకున్న టీచర్లకేనా అనుమతి ఇచ్చే ఆప్షన్ ఉండాలి.
+- **చేసిన మార్పులు:**
+  1. **బ్యాకెండ్ స్కీమా & జీరో-లాస్ మైగ్రేషన్ ([schema.prisma](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/prisma/schema.prisma), [exams.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/exams.controller.ts), [exams.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/exams.ts)):**
+     - `ExamTemplate` టేబుల్ + `Exam` (`category`, `templateId`, `teacherAccessMode`, `allowedTeacherIds`) మరియు `Mark` (`enteredByTeacherId`, `enteredByName`) కాలమ్‌లను `ensureExamSchemaSetup()` ఆటో-సెటప్‌తో జోడించాము; పాత మార్కులన్నీ 100% సురక్షితంగా ఉంటూనే పాత పరీక్షలు వాటి స్ట్రీమ్‌లోకి ఆటో-వర్గీకరించబడతాయి.
+     - `/api/exams/templates`, `/api/exams/teachers/options`, మరియు `PATCH /api/exams/:id/category` APIలు నిర్మించాము.
+  2. **టీచర్ మార్క్స్ ఎంట్రీ యాక్సెస్ ([marks.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/marks.controller.ts), [MarksEntryPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/MarksEntryPage.tsx)):**
+     - `ALL_TEACHERS`, `CLASS_SUBJECT_TEACHERS`, మరియు `SELECTED_TEACHERS` నియంత్రణను బ్యాకెండ్ + ఫ్రంట్‌ఎండ్ (`Marks Entry Panel` లో `Class Teachers` vs `All Teachers` ఫిల్టర్‌తో కూడిన Light-Theme యాక్సెస్ మోడల్) లో అమలు చేశాము.
+  3. **5-స్ట్రీమ్ ఫిల్టరింగ్, టెంప్లేట్స్ & ఎగ్జామ్ క్రియేషన్ ([ExamTemplatesModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamTemplatesModal.tsx), [ExamListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx), [CreateExamPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/CreateExamPage.tsx)):**
+     - 5 ఎగ్జామ్ స్ట్రీమ్‌ల గ్లోబల్ ఫిల్టర్ బార్ (`Exams List`, `Admit Card`, `Marks Upload`, `Results`, `Progress Card`, `Status Overview` అన్నింటికీ), ప్రతి ఎగ్జామ్ కార్డుపై `Move Category` డ్రాప్‌డౌన్, Class-Wise `Exam Templates` CRUD & 1-క్లిక్ `Create Exam from Template`, మరియు `CreateExamPage` లో 5-స్ట్రీమ్ & టీచర్ యాక్సెస్ సెట్టింగ్స్ పూర్తి చేశాము.
+
 ## చివరి సంభాషణ - Progress Card Max Marks Mismatch Fix (`sub.max` vs `sub.maxMarks`) (December 07, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796643815103_45c90c74.jpg`):** `BOARD OBJECTIVE EXAMINATION - 2` Progress Card (`BUDDALA JOSHIKA_JEE_ProgressCard.pdf`) లో పరీక్ష అసలు మార్కులు కాకుండా ప్రతీ సబ్జెక్టుకు Max Marks `100` (మొత్తం `500`) అని వస్తోంది, దానిని తనిఖీ చేసి సరిచేయాలని కోరారు.
 - **గుర్తించిన రూట్ కారణం & చేసిన మార్పు ([ProgressCardTemplate.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/ProgressCardTemplate.tsx#L34)):**

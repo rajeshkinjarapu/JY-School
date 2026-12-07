@@ -22,6 +22,12 @@ import { ResultsTab } from './ResultsTab';
 import { JEEProgressCardTab } from './JEEProgressCardTab';
 import { ExamStatusTab } from './ExamStatusTab';
 import { ExamSettingsTab } from './ExamSettingsTab';
+import {
+  ExamTemplatesModal,
+  EXAM_CATEGORIES,
+  resolveExamCategory,
+  type ExamCategoryKey,
+} from './ExamTemplatesModal';
 
 const ExamCard: React.FC<{
   label: string;
@@ -171,7 +177,8 @@ export const ExamListPage: React.FC = () => {
 
   // Directory & Question Papers UI Filters
   const [examSearch, setExamSearch] = useState('');
-  const [examCategoryFilter, setExamCategoryFilter] = useState<'ALL' | 'BOARD' | 'NAVODAYA' | 'JEE' | 'OTHER'>('ALL');
+  const [examCategoryFilter, setExamCategoryFilter] = useState<'ALL' | ExamCategoryKey>('ALL');
+  const [showTemplatesModal, setShowTemplatesModal] = useState(false);
   const [examViewMode, setExamViewMode] = useState<'grid' | 'list'>('grid');
   const [qpSearch, setQpSearch] = useState('');
   const [qpStatusFilter, setQpStatusFilter] = useState<'ALL' | 'PUBLISHED' | 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED'>('ALL');
@@ -1402,6 +1409,67 @@ export const ExamListPage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+        {/* Global 5-Stream Exam Separator Bar (Separates JEE, Board Objective, Navodaya, FA, SA across all tabs) */}
+        {(() => {
+          const scopedCount = examCategoryFilter === 'ALL'
+            ? exams.length
+            : exams.filter((ex) => resolveExamCategory(ex) === examCategoryFilter).length;
+          return (
+            <div className="bg-white rounded-[20px] border border-[#DDD7F3] shadow-[0_4px_18px_-6px_rgba(79,70,229,0.10)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setExamCategoryFilter('ALL')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+                    examCategoryFilter === 'ALL'
+                      ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white border-transparent shadow-xs'
+                      : 'bg-[#F8FAFF] text-slate-700 border-indigo-100 hover:bg-indigo-50'
+                  }`}
+                >
+                  All Streams ({exams.length})
+                </button>
+                {EXAM_CATEGORIES.map((cat) => {
+                  const count = exams.filter((ex) => resolveExamCategory(ex) === cat.key).length;
+                  const active = examCategoryFilter === cat.key;
+                  return (
+                    <button
+                      key={cat.key}
+                      type="button"
+                      onClick={() => setExamCategoryFilter(cat.key)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border flex items-center gap-1.5 ${
+                        active
+                          ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white border-transparent shadow-xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50/70'
+                      }`}
+                    >
+                      <span>{cat.label}</span>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums ${active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isAdmin && (
+                <div className="flex items-center gap-2">
+                  <span className="hidden xl:inline text-[11px] font-bold text-slate-500">
+                    Active Scope: <strong className="text-[#5B21B6]">{scopedCount} Exams</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowTemplatesModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] border border-[#DDD7F3] text-xs font-black transition cursor-pointer"
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    Exam Templates
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {/* Persistent Quick Module Switcher Bar when inside any tab */}
         {activeTab !== '' && (
           <div className="bg-white rounded-[20px] border border-[#DDD7F3] shadow-[0_4px_18px_-6px_rgba(79,70,229,0.1)] p-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
@@ -1760,7 +1828,7 @@ export const ExamListPage: React.FC = () => {
                 onChange={(e) => setSelectedWrittenExamId(e.target.value)}
               >
                 <option value="" className="text-xs font-medium">-- Select Examination to Enter / Upload Marks --</option>
-                {exams.map(e => (
+                {(examCategoryFilter === 'ALL' ? exams : exams.filter(ex => resolveExamCategory(ex) === examCategoryFilter)).map(e => (
                   <option key={e.id} value={e.id} className="text-xs font-medium">{formatExamOptionLabel(e.name)}</option>
                 ))}
               </select>
@@ -1870,22 +1938,22 @@ export const ExamListPage: React.FC = () => {
 
       {/* ══ STATUS OVERVIEW ══ */}
       {activeTab === 'status-overview' && (
-        <ExamStatusTab exams={exams} />
+        <ExamStatusTab exams={examCategoryFilter === 'ALL' ? exams : exams.filter(e => resolveExamCategory(e) === examCategoryFilter)} />
       )}
 
       {/* ══ TAB 4: ADMIT CARD ══ */}
       {activeTab === 'admit-card' && (
-        <AdmitCardTab exams={exams} />
+        <AdmitCardTab exams={examCategoryFilter === 'ALL' ? exams : exams.filter(e => resolveExamCategory(e) === examCategoryFilter)} />
       )}
 
       {/* ══ TAB 5: PROGRESS CARD ══ */}
       {activeTab === 'progress-card' && (
-        <ProgressCardTab exams={exams} />
+        <ProgressCardTab exams={examCategoryFilter === 'ALL' ? exams : exams.filter(e => resolveExamCategory(e) === examCategoryFilter)} />
       )}
 
       {/* ══ TAB 5B: JEE PROGRESS CARD ══ */}
       {activeTab === 'jee-progress-card' && (
-        <JEEProgressCardTab exams={exams} />
+        <JEEProgressCardTab exams={examCategoryFilter === 'ALL' ? exams : exams.filter(e => resolveExamCategory(e) === examCategoryFilter)} />
       )}
 
       {/* ══ TAB 6: SLIP TESTS ══ */}
@@ -2755,7 +2823,9 @@ export const ExamListPage: React.FC = () => {
 
       {/* ══ TAB 11: RESULTS ══ */}
       {activeTab === 'results' && (
-        <ResultsTab exams={exams} />
+        <ResultsTab
+          exams={examCategoryFilter === 'ALL' ? exams : exams.filter(ex => resolveExamCategory(ex) === examCategoryFilter)}
+        />
       )}
 
       {/* ══ TAB 9: ONLINE EXAMS LIST ══ */}
@@ -2805,33 +2875,11 @@ export const ExamListPage: React.FC = () => {
       {/* ══ TAB 7: EXAMINATIONS DIRECTORY (Redesigned Professional ERP List) ══ */}
       {activeTab === 'examination' && (() => {
         const getExamMeta = (ex: any) => {
-          const upper = (ex.name || '').toUpperCase();
-          let catKey: 'BOARD' | 'NAVODAYA' | 'JEE' | 'OTHER' = 'OTHER';
-          let catLabel = 'Assessment';
-          let accentBar = 'from-emerald-500 to-teal-500';
-          let badgeCss = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-
-          if (upper.includes('JEE') || upper.includes('NEET') || upper.includes('IIT')) {
-            catKey = 'JEE';
-            catLabel = 'JEE / Competitive';
-            accentBar = 'from-amber-500 to-orange-500';
-            badgeCss = 'bg-amber-50 text-amber-800 border-amber-200';
-          } else if (upper.includes('NAVODAYA')) {
-            catKey = 'NAVODAYA';
-            catLabel = 'Navodaya Model';
-            accentBar = 'from-cyan-500 to-blue-600';
-            badgeCss = 'bg-cyan-50 text-cyan-800 border-cyan-200';
-          } else if (
-            upper.includes('FA-') || upper.includes('FA ') ||
-            upper.includes('SA-') || upper.includes('SA ') ||
-            upper.includes('FORMATIVE') || upper.includes('SUMMATIVE') ||
-            upper.includes('PRE-FINAL') || upper.includes('BOARD') || upper.includes('FINAL')
-          ) {
-            catKey = 'BOARD';
-            catLabel = 'Board / Term';
-            accentBar = 'from-[#5B21B6] to-[#7C3AED]';
-            badgeCss = 'bg-[#F2EDFF] text-[#5B21B6] border-[#DDD7F3]';
-          }
+          const catKey = resolveExamCategory(ex);
+          const catObj = EXAM_CATEGORIES.find((c) => c.key === catKey) || EXAM_CATEGORIES[4];
+          const catLabel = catObj.label;
+          const accentBar = catObj.accentBar;
+          const badgeCss = catObj.badgeCss;
 
           let subCount = 0;
           try {
@@ -2848,6 +2896,16 @@ export const ExamListPage: React.FC = () => {
 
           const sortedCls = sortClasses(ex.classes || []);
           return { catKey, catLabel, accentBar, badgeCss, subCount, sortedCls };
+        };
+
+        const handleQuickMoveCategory = async (examId: string, newCat: ExamCategoryKey) => {
+          try {
+            await api.patch(`/api/exams/${examId}/category`, { category: newCat });
+            setExams((prev) => prev.map((ex) => (ex.id === examId ? { ...ex, category: newCat } : ex)));
+            toast.success(`Moved exam to ${EXAM_CATEGORIES.find((c) => c.key === newCat)?.label || newCat} (existing marks intact)`);
+          } catch {
+            toast.error('Failed to move exam category');
+          }
         };
 
         const filteredExams = exams.filter((ex) => {
@@ -2877,13 +2935,11 @@ export const ExamListPage: React.FC = () => {
                   />
                 </div>
 
-                {/* Category Chips */}
+                {/* 5 Official Category Chips */}
                 <div className="flex flex-wrap items-center gap-1.5 bg-[#F8FAFF] p-1 rounded-xl border border-indigo-100">
                   {[
                     { id: 'ALL', label: `All (${exams.length})` },
-                    { id: 'BOARD', label: 'Board / FA-SA' },
-                    { id: 'NAVODAYA', label: 'Navodaya' },
-                    { id: 'JEE', label: 'JEE Mains' },
+                    ...EXAM_CATEGORIES.map((c) => ({ id: c.key, label: c.shortLabel })),
                   ].map((chip) => (
                     <button
                       key={chip.id}
@@ -3016,6 +3072,16 @@ export const ExamListPage: React.FC = () => {
 
                         {isAdmin && (
                           <div className="flex items-center gap-1">
+                            <select
+                              value={meta.catKey}
+                              onChange={(ev) => handleQuickMoveCategory(e.id, ev.target.value as ExamCategoryKey)}
+                              className="px-2 py-1 rounded-lg bg-white border border-indigo-100 text-[10px] font-extrabold text-slate-700 cursor-pointer outline-none focus:border-indigo-400"
+                              title="Move exam to another category (existing marks stay safe)"
+                            >
+                              {EXAM_CATEGORIES.map((c) => (
+                                <option key={c.key} value={c.key}>{c.shortLabel}</option>
+                              ))}
+                            </select>
                             <button
                               type="button"
                               onClick={() => openEditModal(e)}
@@ -3301,6 +3367,15 @@ export const ExamListPage: React.FC = () => {
         </div>
       )}
 
+      <ExamTemplatesModal
+        isOpen={showTemplatesModal}
+        initialCategory={examCategoryFilter}
+        onClose={() => setShowTemplatesModal(false)}
+        onUseTemplate={(tpl) => {
+          setShowTemplatesModal(false);
+          navigate('/exams/create', { state: { template: tpl } });
+        }}
+      />
       </div>
     </div>
   );

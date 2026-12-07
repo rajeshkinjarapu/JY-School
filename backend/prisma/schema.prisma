@@ -224,19 +224,45 @@ model Attendance {
   @@index([studentId])
 }
 
+model ExamTemplate {
+  id                   String   @id @default(uuid())
+  name                 String
+  category             String   @default("SA") // "JEE" | "BOARD_OBJECTIVE" | "NAVODAYA" | "FA" | "SA"
+  description          String?
+  applicableClassNames Json     @default("[]")
+  defaultSubjects      Json     @default("[]")
+  maxMarks             Float    @default(100)
+  passingMarks         Float    @default(35)
+  negativeMarks        Float    @default(0)
+  admitCardPreset      Json?
+  resultPreset         Json?
+  teacherAccessMode    String   @default("ALL_TEACHERS") // "CLASS_SUBJECT_TEACHERS" | "SELECTED_TEACHERS" | "ALL_TEACHERS"
+  allowedTeacherIds    Json     @default("[]")
+  isDefault            Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  exams                Exam[]
+}
+
 model Exam {
-  answerKeys    ExamAnswerKey[]
-  id                 String     @id @default(uuid())
+  answerKeys         ExamAnswerKey[]
+  id                 String        @id @default(uuid())
   name               String
-  term               String     // "Term 1", "Term 2", "Final"
+  term               String        // "Term 1", "Term 2", "Final"
+  category           String        @default("SA") // "JEE" | "BOARD_OBJECTIVE" | "NAVODAYA" | "FA" | "SA"
+  templateId         String?
+  template           ExamTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  teacherAccessMode  String        @default("ALL_TEACHERS") // "CLASS_SUBJECT_TEACHERS" | "SELECTED_TEACHERS" | "ALL_TEACHERS"
+  allowedTeacherIds  Json          @default("[]")
   examDate           DateTime
-  maxMarks           Float      @default(100)
-  passingMarks       Float      @default(40)
+  maxMarks           Float         @default(100)
+  passingMarks       Float         @default(40)
   subjects           Json?
-  admitCardPublished Boolean    @default(false)
+  admitCardPublished Boolean       @default(false)
   admitCardSettings  Json?
-  frozenClasses      Json?      @default("[]")
-  createdAt          DateTime   @default(now())
+  frozenClasses      Json?         @default("[]")
+  createdAt          DateTime      @default(now())
 
   marks              Mark[]
   examPlans          ExamPlan[]
@@ -246,18 +272,20 @@ model Exam {
 
 
 model Mark {
-  id            String   @id @default(uuid())
-  studentId     String
-  student       Student  @relation(fields: [studentId], references: [id])
-  examId        String
-  exam          Exam     @relation(fields: [examId], references: [id])
-  subjectId     String
-  subject       Subject  @relation(fields: [subjectId], references: [id])
-  marksObtained Float
-  maxMarks      Float    @default(100)
-  grade         String?
-  remarks       String?
-  createdAt     DateTime @default(now())
+  id                 String   @id @default(uuid())
+  studentId          String
+  student            Student  @relation(fields: [studentId], references: [id])
+  examId             String
+  exam               Exam     @relation(fields: [examId], references: [id])
+  subjectId          String
+  subject            Subject  @relation(fields: [subjectId], references: [id])
+  marksObtained      Float
+  maxMarks           Float    @default(100)
+  grade              String?
+  remarks            String?
+  enteredByTeacherId String?
+  enteredByName      String?
+  createdAt          DateTime @default(now())
 
   @@unique([studentId, examId, subjectId])
   @@index([studentId])
