@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 import '../services/app_permissions_service.dart';
+import '../services/feature_registry.dart';
 import 'login_screen.dart';
 import 'attendance_screen.dart';
 import 'fees_screen.dart';
@@ -1975,8 +1976,93 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  static const Map<String, String> _teacherDefaultZones = {
+    'mark_attendance': 'DASHBOARD',
+    'my_students': 'DASHBOARD',
+    'timetable': 'DASHBOARD',
+    'marks_entry': 'DASHBOARD',
+    'results': 'DASHBOARD',
+    'progress_cards': 'DASHBOARD',
+    'fee_reminder': 'DASHBOARD',
+    'homework': 'DASHBOARD',
+    'leave_apply': 'DASHBOARD',
+    'talent_test': 'DASHBOARD',
+    'online_exam': 'DASHBOARD',
+    'teacher_salary': 'DASHBOARD',
+    'admissions': 'MORE',
+    'question_papers': 'MORE',
+    'answer_keys': 'MORE',
+    'teacher_attendance': 'MORE',
+    'subjects': 'MORE',
+    'address_data': 'MORE',
+    'student_feedback': 'MORE',
+    'gate_pass': 'MORE',
+    'school_events': 'MORE',
+    'transport': 'MORE',
+    'competitive_quiz': 'MORE',
+    'announcements': 'MORE',
+    'messages': 'MORE',
+  };
+
+  static const Map<String, String> _studentDefaultZones = {
+    'my_attendance': 'DASHBOARD',
+    'fee_status': 'DASHBOARD',
+    'exam_results': 'DASHBOARD',
+    'timetable': 'DASHBOARD',
+    'gate_pass': 'MORE',
+    'leave_apply': 'MORE',
+    'messages': 'MORE',
+    'online_exam': 'MORE',
+    'homework': 'MORE',
+    'progress_cards': 'MORE',
+    'competitive_quiz': 'MORE',
+    'announcements': 'MORE',
+    'school_events': 'MORE',
+    'transport': 'MORE',
+  };
+
+  static const Map<String, String> _adminDefaultZones = {
+    'fees_collect': 'DASHBOARD',
+    'exams': 'DASHBOARD',
+    'student_fees': 'DASHBOARD',
+    'progress_cards': 'DASHBOARD',
+    'leave_approvals': 'DASHBOARD',
+    'students': 'MORE',
+    'teachers': 'MORE',
+    'classes': 'MORE',
+    'admissions': 'MORE',
+    'fee_installments': 'MORE',
+    'transactions': 'MORE',
+    'fee_reminder': 'MORE',
+    'results': 'MORE',
+    'question_papers': 'MORE',
+    'answer_keys': 'MORE',
+    'marks_entry': 'MORE',
+    'online_exam': 'MORE',
+    'talent_test': 'MORE',
+    'attendance': 'MORE',
+    'homework': 'MORE',
+    'subjects': 'MORE',
+    'address_data': 'MORE',
+    'student_feedback': 'MORE',
+    'gate_pass': 'MORE',
+    'timetable': 'MORE',
+    'app_installs': 'MORE',
+    'school_events': 'MORE',
+    'transport': 'MORE',
+    'salary': 'MORE',
+  };
+
   Widget _buildMenuGrid(String role) {
+    final perms = AppPermissionsService.instance;
+    final userMap = _user ?? <String, dynamic>{};
+
     if (role == 'STUDENT') {
+      final keys = perms.keysForZone(
+        'DASHBOARD',
+        _studentDefaultZones.keys.toList(),
+        _studentDefaultZones,
+      );
       return GridView.count(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -1984,62 +2070,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
         childAspectRatio: 1.3,
-        children: [
-          if (AppPermissionsService.instance.isEnabled('my_attendance'))
-            _buildNavigationCard(
-              icon: Icons.calendar_month_rounded,
-              color: const Color(0xFF6366F1),
-              title: 'Attendance',
-              subtitle: 'Daily check-in logs',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const AttendanceScreen()),
-                );
-              },
+        children: keys.map((k) {
+          final meta = FeatureRegistry.resolve(k, role, userMap);
+          if (meta == null) return const SizedBox.shrink();
+          return _buildNavigationCard(
+            icon: meta.icon,
+            color: meta.color,
+            title: meta.title,
+            subtitle: meta.subtitle ?? 'Open module',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => meta.pageBuilder(role, userMap)),
             ),
-          if (AppPermissionsService.instance.isEnabled('fee_status'))
-            _buildNavigationCard(
-              icon: Icons.currency_rupee_rounded,
-              color: const Color(0xFF10B981),
-              title: 'Fees',
-              subtitle: 'Dues & invoices',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const FeesScreen()),
-                );
-              },
-            ),
-          if (AppPermissionsService.instance.isEnabled('exam_results'))
-            _buildNavigationCard(
-              icon: Icons.quiz_rounded,
-              color: const Color(0xFFF59E0B),
-              title: 'Exams',
-              subtitle: 'Grades & Admit Cards',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const ExamsScreen()),
-                );
-              },
-            ),
-          if (AppPermissionsService.instance.isEnabled('timetable'))
-            _buildNavigationCard(
-              icon: Icons.schedule_rounded,
-              color: const Color(0xFFEF4444),
-              title: 'Timetable',
-              subtitle: 'Your weekly classes',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const TimetableScreen()),
-                );
-              },
-            ),
-        ],
+          );
+        }).toList(),
       );
     } else if (role == 'TEACHER') {
+      final keys = perms.keysForZone(
+        'DASHBOARD',
+        _teacherDefaultZones.keys.toList(),
+        _teacherDefaultZones,
+      );
       return GridView.count(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -2047,35 +2098,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
         childAspectRatio: 1.0,
-        children: [
-          if (AppPermissionsService.instance.isEnabled('mark_attendance'))
-            _buildImageCard(imagePath: 'app icons/mark attendance.png', title: 'Mark Attendance', borderColor: const Color(0xFF10B981), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherAttendanceScreen()))),
-          if (AppPermissionsService.instance.isEnabled('my_students'))
-            _buildImageCard(imagePath: 'app icons/my studens.png', title: 'My Students', borderColor: const Color(0xFF8B5CF6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentsScreen()))),
-          if (AppPermissionsService.instance.isEnabled('timetable'))
-            _buildImageCard(imagePath: 'app icons/timetable.png', title: 'Timetable', borderColor: const Color(0xFF6366F1), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TimetableScreen()))),
-          if (AppPermissionsService.instance.isEnabled('marks_entry'))
-            _buildImageCard(imagePath: 'app icons/marks entry.png', title: 'Marks Entry', borderColor: const Color(0xFFF97316), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarksUploadScreen()))),
-          if (AppPermissionsService.instance.isEnabled('results'))
-            _buildImageCard(imagePath: 'app icons/results.png', title: 'Results', borderColor: const Color(0xFF10B981), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ResultsScreen()))),
-          if (AppPermissionsService.instance.isEnabled('progress_cards'))
-            _buildImageCard(imagePath: 'app icons/progress card.png', title: 'Progress Cards', borderColor: const Color(0xFFD946EF), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressCardScreen()))),
-          if (AppPermissionsService.instance.isEnabled('fee_reminder'))
-            _buildImageCard(imagePath: 'app icons/fee remainder.png', title: 'Fee Reminder', borderColor: const Color(0xFF14B8A6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeeReminderSearchScreen()))),
-          if (AppPermissionsService.instance.isEnabled('homework'))
-            _buildImageCard(imagePath: 'app icons/home work.png', title: 'Home Work', borderColor: const Color(0xFFEAB308), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherHomeworkScreen()))),
-          if (AppPermissionsService.instance.isEnabled('leave_apply'))
-            _buildImageCard(imagePath: 'app icons/leave apply.png', title: 'Leave Apply', borderColor: const Color(0xFF3B82F6), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaveDashboardScreen()))),
-          if (AppPermissionsService.instance.isEnabled('talent_test'))
-            _buildIconWidgetCard(icon: Icons.emoji_events_rounded, title: 'Talent Test', borderColor: const Color(0xFF4F46E5), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherTalentTestScreen(initialTab: 0)))),
-          if (AppPermissionsService.instance.isEnabled('online_exam'))
-            _buildImageCard(imagePath: 'app icons/online exam.png', title: 'Online Exam', borderColor: const Color(0xFF2563EB), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CompetitiveExamsListScreen(isStaff: true)))),
-          if (AppPermissionsService.instance.isEnabled('teacher_salary'))
-            _buildImageCard(imagePath: 'app icons/my salary.png', title: 'My Salary', borderColor: const Color(0xFF059669), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalaryScreen()))),
-        ],
+        children: keys.map((k) {
+          final meta = FeatureRegistry.resolve(k, role, userMap);
+          if (meta == null) return const SizedBox.shrink();
+          void openPage() => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => meta.pageBuilder(role, userMap)),
+              );
+          if (meta.assetIcon != null && meta.assetIcon!.isNotEmpty) {
+            return _buildImageCard(
+              imagePath: meta.assetIcon!,
+              title: meta.title,
+              borderColor: meta.color,
+              onTap: openPage,
+            );
+          }
+          return _buildIconWidgetCard(
+            icon: meta.icon,
+            title: meta.title,
+            borderColor: meta.color,
+            onTap: openPage,
+          );
+        }).toList(),
       );
     } else {
-      // Admin grid dashboard options
+      final isSuper = role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN';
+      final keys = isSuper
+          ? const ['fees_collect', 'exams', 'student_fees', 'progress_cards', 'leave_approvals']
+          : perms.keysForZone(
+              'DASHBOARD',
+              _adminDefaultZones.keys.toList(),
+              _adminDefaultZones,
+            );
+      const gradients = [
+        [Color(0xFF9E7AFF), Color(0xFFB193FF)],
+        [Color(0xFF2DBDFD), Color(0xFF55CBFF)],
+        [Color(0xFFFF56A5), Color(0xFFFF7DBA)],
+        [Color(0xFF27B484), Color(0xFF45CA9E)],
+        [Color(0xFFFF9E44), Color(0xFFFFC074)],
+      ];
       return GridView.count(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -2083,68 +2144,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
         childAspectRatio: 1.3,
-        children: [
-          if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('fees_collect'))
-            _buildAdminActionCard(
-              title: 'Fees',
-              subtitle: 'COLLECT PAYMENT',
-              bottomText: 'Process new fees',
-              icon: Icons.payment_outlined,
-              gradientStart: const Color(0xFF9E7AFF),
-              gradientEnd: const Color(0xFFB193FF),
-              onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const FinanceScreen()));
-              },
+        children: List.generate(keys.length, (idx) {
+          final meta = FeatureRegistry.resolve(keys[idx], role, userMap);
+          if (meta == null) return const SizedBox.shrink();
+          final pair = gradients[idx % gradients.length];
+          return _buildAdminActionCard(
+            title: meta.title,
+            subtitle: (meta.subtitle ?? 'MODULE').toUpperCase(),
+            bottomText: 'Open ${meta.title}',
+            icon: meta.icon,
+            gradientStart: pair[0],
+            gradientEnd: pair[1],
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => meta.pageBuilder(role, userMap)),
             ),
-          if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('exams'))
-            _buildAdminActionCard(
-              title: 'Exams',
-              subtitle: 'RESULTS',
-              bottomText: 'View exam scores',
-              icon: Icons.description_outlined,
-              gradientStart: const Color(0xFF2DBDFD),
-              gradientEnd: const Color(0xFF55CBFF),
-              onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const ExamsScreen()));
-              },
-            ),
-          if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('student_fees'))
-            _buildAdminActionCard(
-              title: 'Student Fees',
-              subtitle: 'FEE DETAILS',
-              bottomText: 'Student balances & dues',
-              icon: Icons.receipt_long_outlined,
-              gradientStart: const Color(0xFFFF56A5),
-              gradientEnd: const Color(0xFFFF7DBA),
-              onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const StudentFeeSearchScreen()));
-              },
-            ),
-          if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('progress_cards'))
-            _buildAdminActionCard(
-              title: 'Reports',
-              subtitle: 'PROGRESS CARDS',
-              bottomText: 'Generate & View',
-              icon: Icons.workspace_premium_outlined,
-              gradientStart: const Color(0xFF27B484),
-              gradientEnd: const Color(0xFF45CA9E),
-              onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const ProgressCardScreen()));
-              },
-            ),
-          if (role == 'SUPER_ADMIN' || role == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('leave_approvals'))
-            _buildAdminActionCard(
-              title: 'Leave Request',
-              subtitle: 'APPROVALS',
-              bottomText: 'Manage staff/student leaves',
-              icon: Icons.assignment_turned_in_outlined,
-              gradientStart: const Color(0xFFFF9E44),
-              gradientEnd: const Color(0xFFFFC074),
-              onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const LeaveScreen()));
-              },
-            ),
-        ],
+          );
+        }),
       );
     }
   }

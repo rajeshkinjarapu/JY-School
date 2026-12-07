@@ -1951,3 +1951,8 @@
 ## 2026-12-07 — App Controls Expanded to All 6 Apps
 - `backend/src/routes/appPermissions.routes.ts` మరియు `frontend/src/pages/settings/AppPermissionsPage.tsx` ను **Teacher, Student, Admin, Accountant, Transport Manager, Security** అనే 6 యాప్‌ల కోసం విస్తరించాము.
 - `flutter_mobile` లోని `main_layout.dart`, `dashboard_screen.dart`, `modules_screen.dart` లను ఈ 6 రోల్స్ permissions కు కనెక్ట్ చేశాము.
+
+
+## 2026-12-07 — Dynamic Icon Move & Reorder (Dashboard ↔ More ↔ Bottom Nav)
+- **Backend & Web UI:** `appPermissions.routes.ts` మరియు `AppPermissionsPage.tsx` లో ప్రతి ఐకాన్‌ను `DASHBOARD`, `BOTTOM_NAV`, `MORE`, `HIDDEN` జోన్ల మధ్య move చేయడం మరియు Up/Down reorder చేయడం సిద్ధం చేశాము.
+- **Flutter:** `feature_registry.dart` మరియు `app_permissions_service.dart` ద్వారా `dashboard_screen.dart`, `modules_screen.dart`, `main_layout.dart` పూర్తిగా డైనమిక్‌గా రన్ అయ్యేలా అప్‌డేట్ చేశాము.

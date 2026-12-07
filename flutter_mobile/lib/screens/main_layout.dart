@@ -14,6 +14,7 @@ import 'accountant_dashboard_screen.dart';
 import 'teacher_finance_hub_screen.dart';
 import 'teacher_quiz_hub_screen.dart';
 import '../services/app_permissions_service.dart';
+import '../services/feature_registry.dart';
 
 class MainLayout extends StatefulWidget {
   final int initialIndex;
@@ -58,27 +59,201 @@ class _MainLayoutState extends State<MainLayout> {
     });
   }
 
-  List<Widget> get _screens {
+  List<_DynamicNavTab> _buildDynamicTabs() {
     final isTeacher = _userRole == 'TEACHER';
     final isStudent = _userRole == 'STUDENT';
     final isAccountant = _userRole == 'ACCOUNTANT';
-    if (isTeacher) {
-      return const [
-        DashboardScreen(),
-        TeacherFinanceHubScreen(),
-        ExaminationDashboardScreen(),
-        TeacherQuizHubScreen(),
-        ModulesScreen(),
+    final isSuper = _userRole == 'SUPER_ADMIN' || _userRole == 'GROUP_CHAIRMAN';
+
+    if (isSuper) {
+      return [
+        const _DynamicNavTab(key: 'tab_home', label: 'Home', icon: Icons.home_rounded, color: Color(0xFF6366F1), screen: DashboardScreen()),
+        _DynamicNavTab(key: 'tab_exam', label: 'Exam', icon: Icons.assignment_rounded, color: const Color(0xFF10B981), screen: const ExaminationDashboardScreen()),
+        _DynamicNavTab(key: 'tab_finance', label: 'Finance', icon: Icons.account_balance_wallet_rounded, color: const Color(0xFFF59E0B), screen: const FinanceScreen()),
+        const _DynamicNavTab(key: 'tab_transport', label: 'Transport', icon: Icons.directions_bus_rounded, color: Color(0xFFEC4899), screen: TransportScreen()),
+        const _DynamicNavTab(key: 'tab_more', label: 'More', icon: Icons.grid_view_rounded, color: Color(0xFF64748B), screen: ModulesScreen()),
       ];
     }
-    return [
-      isAccountant ? const AccountantDashboardScreen() : const DashboardScreen(),
-      if (!isAccountant)
-        isStudent ? StudentExamsDashboardScreen(user: _userData) : const ExaminationDashboardScreen(),
-      isStudent ? StudentFinanceDashboardScreen(user: _userData) : const FinanceScreen(),
-      if (!isAccountant) const TransportScreen(),
-      const ModulesScreen(),
-    ];
+
+    final Map<String, String> defaultZones = isTeacher
+        ? const {
+            'tab_home': 'BOTTOM_NAV',
+            'tab_finance': 'BOTTOM_NAV',
+            'tab_exam': 'BOTTOM_NAV',
+            'tab_quiz': 'BOTTOM_NAV',
+            'tab_more': 'BOTTOM_NAV',
+            'mark_attendance': 'DASHBOARD',
+            'my_students': 'DASHBOARD',
+            'timetable': 'DASHBOARD',
+            'marks_entry': 'DASHBOARD',
+            'results': 'DASHBOARD',
+            'progress_cards': 'DASHBOARD',
+            'fee_reminder': 'DASHBOARD',
+            'homework': 'DASHBOARD',
+            'leave_apply': 'DASHBOARD',
+            'talent_test': 'DASHBOARD',
+            'online_exam': 'DASHBOARD',
+            'teacher_salary': 'DASHBOARD',
+            'admissions': 'MORE',
+            'question_papers': 'MORE',
+            'answer_keys': 'MORE',
+            'teacher_attendance': 'MORE',
+            'subjects': 'MORE',
+            'address_data': 'MORE',
+            'student_feedback': 'MORE',
+            'gate_pass': 'MORE',
+            'school_events': 'MORE',
+            'transport': 'MORE',
+            'competitive_quiz': 'MORE',
+            'announcements': 'MORE',
+            'messages': 'MORE',
+          }
+        : isStudent
+            ? const {
+                'tab_home': 'BOTTOM_NAV',
+                'tab_exam': 'BOTTOM_NAV',
+                'fee_status': 'DASHBOARD',
+                'tab_transport': 'BOTTOM_NAV',
+                'tab_more': 'BOTTOM_NAV',
+                'my_attendance': 'DASHBOARD',
+                'exam_results': 'DASHBOARD',
+                'timetable': 'DASHBOARD',
+                'gate_pass': 'MORE',
+                'leave_apply': 'MORE',
+                'messages': 'MORE',
+                'online_exam': 'MORE',
+                'homework': 'MORE',
+                'progress_cards': 'MORE',
+                'competitive_quiz': 'MORE',
+                'announcements': 'MORE',
+                'school_events': 'MORE',
+                'transport': 'MORE',
+              }
+            : isAccountant
+                ? const {
+                    'tab_home': 'BOTTOM_NAV',
+                    'tab_finance': 'BOTTOM_NAV',
+                    'tab_more': 'BOTTOM_NAV',
+                    'fees_collect': 'DASHBOARD',
+                    'student_fees': 'DASHBOARD',
+                    'fee_installments': 'DASHBOARD',
+                    'transactions': 'DASHBOARD',
+                    'fee_reminder': 'DASHBOARD',
+                    'salary': 'MORE',
+                  }
+                : _userRole == 'TRANSPORT_MANAGER'
+                    ? const {
+                        'tab_home': 'BOTTOM_NAV',
+                        'tab_transport': 'BOTTOM_NAV',
+                        'tab_more': 'BOTTOM_NAV',
+                        'transport': 'DASHBOARD',
+                        'fee_reminder': 'DASHBOARD',
+                        'leave_approvals': 'DASHBOARD',
+                        'announcements': 'MORE',
+                        'messages': 'MORE',
+                        'leave_apply': 'MORE',
+                      }
+                    : _userRole == 'SECURITY'
+                        ? const {
+                            'tab_home': 'BOTTOM_NAV',
+                            'tab_more': 'BOTTOM_NAV',
+                            'gate_pass': 'DASHBOARD',
+                            'students': 'DASHBOARD',
+                            'announcements': 'MORE',
+                            'leave_apply': 'MORE',
+                          }
+                        : const {
+                            'tab_home': 'BOTTOM_NAV',
+                            'tab_exam': 'BOTTOM_NAV',
+                            'tab_finance': 'BOTTOM_NAV',
+                            'tab_transport': 'BOTTOM_NAV',
+                            'tab_more': 'BOTTOM_NAV',
+                            'fees_collect': 'DASHBOARD',
+                            'exams': 'DASHBOARD',
+                            'student_fees': 'DASHBOARD',
+                            'progress_cards': 'DASHBOARD',
+                            'leave_approvals': 'DASHBOARD',
+                            'students': 'MORE',
+                            'teachers': 'MORE',
+                            'classes': 'MORE',
+                            'admissions': 'MORE',
+                            'fee_installments': 'MORE',
+                            'transactions': 'MORE',
+                            'fee_reminder': 'MORE',
+                            'results': 'MORE',
+                            'question_papers': 'MORE',
+                            'answer_keys': 'MORE',
+                            'marks_entry': 'MORE',
+                            'online_exam': 'MORE',
+                            'talent_test': 'MORE',
+                            'attendance': 'MORE',
+                            'homework': 'MORE',
+                            'subjects': 'MORE',
+                            'address_data': 'MORE',
+                            'student_feedback': 'MORE',
+                            'gate_pass': 'MORE',
+                            'timetable': 'MORE',
+                            'app_installs': 'MORE',
+                            'school_events': 'MORE',
+                            'transport': 'MORE',
+                            'salary': 'MORE',
+                          };
+
+    final navKeys = AppPermissionsService.instance
+        .keysForZone('BOTTOM_NAV', defaultZones.keys.toList(), defaultZones)
+        .take(5)
+        .toList();
+
+    final tabs = <_DynamicNavTab>[];
+    for (final k in navKeys) {
+      if (k == 'tab_home') {
+        tabs.add(_DynamicNavTab(
+          key: k,
+          label: 'Home',
+          icon: Icons.home_rounded,
+          color: const Color(0xFF4F46E5),
+          screen: isAccountant ? const AccountantDashboardScreen() : const DashboardScreen(),
+        ));
+      } else if (k == 'tab_more') {
+        tabs.add(const _DynamicNavTab(
+          key: 'tab_more',
+          label: 'More',
+          icon: Icons.grid_view_rounded,
+          color: Color(0xFF64748B),
+          screen: ModulesScreen(),
+        ));
+      } else {
+        final meta = FeatureRegistry.resolve(k, _userRole, _userData);
+        if (meta != null) {
+          tabs.add(_DynamicNavTab(
+            key: k,
+            label: meta.title,
+            icon: meta.icon,
+            color: meta.color,
+            screen: meta.pageBuilder(_userRole, _userData),
+          ));
+        }
+      }
+    }
+
+    if (tabs.isEmpty) {
+      tabs.add(_DynamicNavTab(
+        key: 'tab_home',
+        label: 'Home',
+        icon: Icons.home_rounded,
+        color: const Color(0xFF4F46E5),
+        screen: isAccountant ? const AccountantDashboardScreen() : const DashboardScreen(),
+      ));
+      tabs.add(const _DynamicNavTab(
+        key: 'tab_more',
+        label: 'More',
+        icon: Icons.grid_view_rounded,
+        color: Color(0xFF64748B),
+        screen: ModulesScreen(),
+      ));
+    }
+
+    return tabs;
   }
 
   @override
@@ -86,15 +261,16 @@ class _MainLayoutState extends State<MainLayout> {
     if (_isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    
-    final bool isTeacher = _userRole == 'TEACHER';
+
+    final tabs = _buildDynamicTabs();
+    final safeIndex = _currentIndex.clamp(0, tabs.length - 1);
     final double s = (MediaQuery.of(context).size.width / 392.0).clamp(0.80, 1.04);
-    
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
+        index: safeIndex,
+        children: tabs.map((t) => t.screen).toList(),
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -113,31 +289,12 @@ class _MainLayoutState extends State<MainLayout> {
             padding: EdgeInsets.symmetric(horizontal: 6 * s, vertical: 6 * s),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: isTeacher
-                  ? [
-                      if (AppPermissionsService.instance.isEnabled('tab_home'))
-                        Expanded(child: _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF4F46E5), const Color(0xFF6366F1), s)),
-                      if (AppPermissionsService.instance.isEnabled('tab_finance'))
-                        Expanded(child: _buildNavItem(1, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B), const Color(0xFFD97706), s)),
-                      if (AppPermissionsService.instance.isEnabled('tab_exam'))
-                        Expanded(child: _buildNavItem(2, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981), const Color(0xFF059669), s)),
-                      if (AppPermissionsService.instance.isEnabled('tab_quiz'))
-                        Expanded(child: _buildNavItem(3, Icons.quiz_rounded, 'Quiz', const Color(0xFF0EA5E9), const Color(0xFF2563EB), s)),
-                      if (AppPermissionsService.instance.isEnabled('tab_more'))
-                        Expanded(child: _buildNavItem(4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B), const Color(0xFF475569), s)),
-                    ]
-                  : [
-                      if (_userRole == 'SUPER_ADMIN' || _userRole == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('tab_home'))
-                        Expanded(child: _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF6366F1), const Color(0xFF4F46E5), s)),
-                      if (_userRole != 'ACCOUNTANT' && (_userRole == 'SUPER_ADMIN' || _userRole == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('tab_exam')))
-                        Expanded(child: _buildNavItem(1, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981), const Color(0xFF059669), s)),
-                      if (_userRole == 'SUPER_ADMIN' || _userRole == 'GROUP_CHAIRMAN' || (_userRole == 'STUDENT' ? AppPermissionsService.instance.isEnabled('fee_status') : AppPermissionsService.instance.isEnabled('tab_finance')))
-                        Expanded(child: _buildNavItem(_userRole == 'ACCOUNTANT' ? 1 : 2, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B), const Color(0xFFD97706), s)),
-                      if (_userRole != 'ACCOUNTANT' && (_userRole == 'SUPER_ADMIN' || _userRole == 'GROUP_CHAIRMAN' || _userRole == 'STUDENT' || AppPermissionsService.instance.isEnabled('tab_transport')))
-                        Expanded(child: _buildNavItem(3, Icons.directions_bus_rounded, 'Transport', const Color(0xFFEC4899), const Color(0xFFDB2777), s)),
-                      if (_userRole == 'SUPER_ADMIN' || _userRole == 'GROUP_CHAIRMAN' || AppPermissionsService.instance.isEnabled('tab_more'))
-                        Expanded(child: _buildNavItem(_userRole == 'ACCOUNTANT' ? 2 : 4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B), const Color(0xFF475569), s)),
-                    ],
+              children: List.generate(tabs.length, (idx) {
+                final t = tabs[idx];
+                return Expanded(
+                  child: _buildNavItem(idx, t.icon, t.label, t.color, t.color, s),
+                );
+              }),
             ),
           ),
         ),
@@ -199,3 +356,18 @@ class _MainLayoutState extends State<MainLayout> {
 }
 
 
+class _DynamicNavTab {
+  final String key;
+  final String label;
+  final IconData icon;
+  final Color color;
+  final Widget screen;
+
+  const _DynamicNavTab({
+    required this.key,
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.screen,
+  });
+}

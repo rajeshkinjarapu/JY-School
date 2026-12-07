@@ -14,6 +14,13 @@ export type AppPermissionRole =
   | 'TRANSPORT_MANAGER'
   | 'SECURITY';
 
+export type PlacementZone = 'DASHBOARD' | 'BOTTOM_NAV' | 'MORE' | 'HIDDEN';
+
+export interface FeaturePlacement {
+  placement: PlacementZone;
+  order: number;
+}
+
 const SUPPORTED_ROLES: AppPermissionRole[] = [
   'TEACHER',
   'STUDENT',
@@ -23,135 +30,164 @@ const SUPPORTED_ROLES: AppPermissionRole[] = [
   'SECURITY',
 ];
 
+const VALID_PLACEMENTS: PlacementZone[] = ['DASHBOARD', 'BOTTOM_NAV', 'MORE', 'HIDDEN'];
+
 export interface FeatureCatalogItem {
   key: string;
   label: string;
   category: string;
   defaultEnabled: boolean;
+  defaultPlacement: PlacementZone;
+  defaultOrder: number;
+}
+
+function item(
+  key: string,
+  label: string,
+  defaultPlacement: PlacementZone,
+  defaultOrder: number,
+  defaultEnabled = true
+): FeatureCatalogItem {
+  const category =
+    defaultPlacement === 'BOTTOM_NAV'
+      ? 'Bottom Navigation'
+      : defaultPlacement === 'MORE'
+        ? 'More & Hubs'
+        : 'Dashboard Grid';
+  return { key, label, category, defaultEnabled, defaultPlacement, defaultOrder };
 }
 
 export const TEACHER_FEATURES: FeatureCatalogItem[] = [
   // Dashboard Grid
-  { key: 'mark_attendance', label: 'Mark Attendance', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'my_students', label: 'My Students', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'timetable', label: 'Time Table', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'marks_entry', label: 'Marks Entry', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'results', label: 'Results', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'progress_cards', label: 'Progress Cards', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'fee_reminder', label: 'Fee Reminder', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'homework', label: 'Home Work', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'leave_apply', label: 'Leave Apply', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'talent_test', label: 'Ramanujan Talent Test', category: 'Dashboard Grid', defaultEnabled: true },
+  item('mark_attendance', 'Mark Attendance', 'DASHBOARD', 1),
+  item('my_students', 'My Students', 'DASHBOARD', 2),
+  item('timetable', 'Time Table', 'DASHBOARD', 3),
+  item('marks_entry', 'Marks Entry', 'DASHBOARD', 4),
+  item('results', 'Results', 'DASHBOARD', 5),
+  item('progress_cards', 'Progress Cards', 'DASHBOARD', 6),
+  item('fee_reminder', 'Fee Reminder', 'DASHBOARD', 7),
+  item('homework', 'Home Work', 'DASHBOARD', 8),
+  item('leave_apply', 'Leave Apply', 'DASHBOARD', 9),
+  item('talent_test', 'Ramanujan Talent Test', 'DASHBOARD', 10),
+  item('online_exam', 'Online Exam', 'DASHBOARD', 11),
+  item('teacher_salary', 'My Salary & Payslips', 'DASHBOARD', 12),
   // Bottom Navigation
-  { key: 'tab_home', label: 'Home Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_finance', label: 'Finance Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_exam', label: 'Exam Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_quiz', label: 'Quiz Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  item('tab_home', 'Home Tab', 'BOTTOM_NAV', 1),
+  item('tab_finance', 'Finance Tab', 'BOTTOM_NAV', 2),
+  item('tab_exam', 'Exam Tab', 'BOTTOM_NAV', 3),
+  item('tab_quiz', 'Quiz Tab', 'BOTTOM_NAV', 4),
+  item('tab_more', 'More Tab', 'BOTTOM_NAV', 5),
   // More & Hubs
-  { key: 'teacher_attendance', label: 'My Attendance', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'teacher_salary', label: 'My Salary & Payslips', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'online_exam', label: 'Online Exam', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'competitive_quiz', label: 'Competitive Quiz', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'announcements', label: 'Announcements', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'messages', label: 'Messages', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'student_feedback', label: 'Student Feedback', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'gate_pass', label: 'Gate Pass', category: 'More & Hubs', defaultEnabled: true },
+  item('admissions', 'Admissions', 'MORE', 1),
+  item('question_papers', 'Question Papers', 'MORE', 2),
+  item('answer_keys', 'Answer Keys', 'MORE', 3),
+  item('teacher_attendance', 'My Attendance', 'MORE', 4),
+  item('subjects', 'Subjects', 'MORE', 5),
+  item('address_data', 'Address Data', 'MORE', 6),
+  item('student_feedback', 'Student Feedback', 'MORE', 7),
+  item('gate_pass', 'Gate Pass', 'MORE', 8),
+  item('school_events', 'School Events', 'MORE', 9),
+  item('transport', 'Transport', 'MORE', 10),
+  item('competitive_quiz', 'Competitive Quiz', 'MORE', 11),
+  item('announcements', 'Announcements', 'MORE', 12),
+  item('messages', 'Messages', 'MORE', 13),
 ];
 
 export const STUDENT_FEATURES: FeatureCatalogItem[] = [
   // Dashboard Grid
-  { key: 'my_attendance', label: 'My Attendance', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'timetable', label: 'Time Table', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'homework', label: 'Home Work', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'exam_results', label: 'Exam Results', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'progress_cards', label: 'Progress Cards', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'fee_status', label: 'Fee Status', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'online_exam', label: 'Online Exam', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'competitive_quiz', label: 'Competitive Quiz', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'announcements', label: 'Announcements', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'messages', label: 'Messages', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'leave_apply', label: 'Leave Apply', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'gate_pass', label: 'Gate Pass', category: 'Dashboard Grid', defaultEnabled: true },
+  item('my_attendance', 'My Attendance', 'DASHBOARD', 1),
+  item('fee_status', 'Fee Status', 'DASHBOARD', 2),
+  item('exam_results', 'Exam Results', 'DASHBOARD', 3),
+  item('timetable', 'Time Table', 'DASHBOARD', 4),
   // Bottom Navigation
-  { key: 'tab_home', label: 'Home Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_exam', label: 'Exam Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_quiz', label: 'Quiz Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  item('tab_home', 'Home Tab', 'BOTTOM_NAV', 1),
+  item('tab_exam', 'Exam Tab', 'BOTTOM_NAV', 2),
+  item('tab_transport', 'Transport Tab', 'BOTTOM_NAV', 4),
+  item('tab_more', 'More Tab', 'BOTTOM_NAV', 5),
+  // More & Hubs
+  item('gate_pass', 'Gate Pass', 'MORE', 1),
+  item('leave_apply', 'Leave Apply', 'MORE', 2),
+  item('messages', 'Messages', 'MORE', 3),
+  item('online_exam', 'Online Exam', 'MORE', 4),
+  item('homework', 'Home Work', 'MORE', 5),
+  item('progress_cards', 'Progress Cards', 'MORE', 6),
+  item('competitive_quiz', 'Competitive Quiz', 'MORE', 7),
+  item('announcements', 'Announcements', 'MORE', 8),
+  item('school_events', 'School Events', 'MORE', 9),
+  item('transport', 'Transport', 'MORE', 10),
 ];
 
 export const ADMIN_FEATURES: FeatureCatalogItem[] = [
   // Dashboard Grid
-  { key: 'fees_collect', label: 'Collect Fee / Finance', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'exams', label: 'Exams & Results', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'student_fees', label: 'Student Fee Balances', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'progress_cards', label: 'Progress Cards', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'leave_approvals', label: 'Leave Approvals', category: 'Dashboard Grid', defaultEnabled: true },
+  item('fees_collect', 'Collect Fee / Finance', 'DASHBOARD', 1),
+  item('exams', 'Exams & Results', 'DASHBOARD', 2),
+  item('student_fees', 'Student Fee Balances', 'DASHBOARD', 3),
+  item('progress_cards', 'Progress Cards', 'DASHBOARD', 4),
+  item('leave_approvals', 'Leave Approvals', 'DASHBOARD', 5),
   // Bottom Navigation
-  { key: 'tab_home', label: 'Home Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_exam', label: 'Exam Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_finance', label: 'Finance Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_transport', label: 'Transport Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  item('tab_home', 'Home Tab', 'BOTTOM_NAV', 1),
+  item('tab_exam', 'Exam Tab', 'BOTTOM_NAV', 2),
+  item('tab_finance', 'Finance Tab', 'BOTTOM_NAV', 3),
+  item('tab_transport', 'Transport Tab', 'BOTTOM_NAV', 4),
+  item('tab_more', 'More Tab', 'BOTTOM_NAV', 5),
   // More & Modules
-  { key: 'students', label: 'Students Directory', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'teachers', label: 'Teachers Directory', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'classes', label: 'Classes & Sections', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'admissions', label: 'Admissions', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'fee_installments', label: 'Installment Reports', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'transactions', label: 'Transactions', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'fee_reminder', label: 'Fee Reminder', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'question_papers', label: 'Question Papers', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'answer_keys', label: 'Answer Keys', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'marks_entry', label: 'Marks Entry', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'online_exam', label: 'Online Exam', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'talent_test', label: 'Ramanujan Talent Test', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'attendance', label: 'Attendance', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'homework', label: 'Home Work', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'subjects', label: 'Subjects', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'address_data', label: 'Address Data', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'student_feedback', label: 'Student Feedback', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'gate_pass', label: 'Gate Pass', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'timetable', label: 'Time Table', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'app_installs', label: 'App Installs Monitor', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'school_events', label: 'School Events', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'transport', label: 'Transport', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'salary', label: 'Salary & Payroll', category: 'More & Hubs', defaultEnabled: true },
+  item('students', 'Students Directory', 'MORE', 1),
+  item('teachers', 'Teachers Directory', 'MORE', 2),
+  item('classes', 'Classes & Sections', 'MORE', 3),
+  item('admissions', 'Admissions', 'MORE', 4),
+  item('fee_installments', 'Installment Reports', 'MORE', 5),
+  item('transactions', 'Transactions', 'MORE', 6),
+  item('fee_reminder', 'Fee Reminder', 'MORE', 7),
+  item('results', 'Results', 'MORE', 8),
+  item('question_papers', 'Question Papers', 'MORE', 9),
+  item('answer_keys', 'Answer Keys', 'MORE', 10),
+  item('marks_entry', 'Marks Entry', 'MORE', 11),
+  item('online_exam', 'Online Exam', 'MORE', 12),
+  item('talent_test', 'Ramanujan Talent Test', 'MORE', 13),
+  item('attendance', 'Attendance', 'MORE', 14),
+  item('homework', 'Home Work', 'MORE', 15),
+  item('subjects', 'Subjects', 'MORE', 16),
+  item('address_data', 'Address Data', 'MORE', 17),
+  item('student_feedback', 'Student Feedback', 'MORE', 18),
+  item('gate_pass', 'Gate Pass', 'MORE', 19),
+  item('timetable', 'Time Table', 'MORE', 20),
+  item('app_installs', 'App Installs Monitor', 'MORE', 21),
+  item('school_events', 'School Events', 'MORE', 22),
+  item('transport', 'Transport', 'MORE', 23),
+  item('salary', 'Salary & Payroll', 'MORE', 24),
 ];
 
 export const ACCOUNTANT_FEATURES: FeatureCatalogItem[] = [
-  { key: 'fees_collect', label: 'Collect Payment', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'student_fees', label: 'Student Fee Search', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'fee_installments', label: 'Installments Report', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'transactions', label: 'Transactions Ledger', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'fee_reminder', label: 'Fee Reminders', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'salary', label: 'Staff Salary', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'tab_home', label: 'Home Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_finance', label: 'Finance Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  item('fees_collect', 'Collect Payment', 'DASHBOARD', 1),
+  item('student_fees', 'Student Fee Search', 'DASHBOARD', 2),
+  item('fee_installments', 'Installments Report', 'DASHBOARD', 3),
+  item('transactions', 'Transactions Ledger', 'DASHBOARD', 4),
+  item('fee_reminder', 'Fee Reminders', 'DASHBOARD', 5),
+  item('salary', 'Staff Salary', 'MORE', 1),
+  item('tab_home', 'Home Tab', 'BOTTOM_NAV', 1),
+  item('tab_finance', 'Finance Tab', 'BOTTOM_NAV', 2),
+  item('tab_more', 'More Tab', 'BOTTOM_NAV', 3),
 ];
 
 export const TRANSPORT_MANAGER_FEATURES: FeatureCatalogItem[] = [
-  { key: 'transport_routes', label: 'Bus Routes & Stops', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'live_tracking', label: 'Live GPS Tracking', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'transport_students', label: 'Transport Students', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'fee_reminder', label: 'Transport Fee Dues', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'announcements', label: 'Announcements', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'messages', label: 'Messages', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'leave_apply', label: 'Leave Apply', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'tab_home', label: 'Home Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_transport', label: 'Transport Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  item('transport', 'Bus Routes & Stops', 'DASHBOARD', 1),
+  item('fee_reminder', 'Transport Fee Dues', 'DASHBOARD', 2),
+  item('leave_approvals', 'Leave Approvals', 'DASHBOARD', 3),
+  item('announcements', 'Announcements', 'MORE', 1),
+  item('messages', 'Messages', 'MORE', 2),
+  item('leave_apply', 'Leave Apply', 'MORE', 3),
+  item('tab_home', 'Home Tab', 'BOTTOM_NAV', 1),
+  item('tab_transport', 'Transport Tab', 'BOTTOM_NAV', 2),
+  item('tab_more', 'More Tab', 'BOTTOM_NAV', 3),
 ];
 
 export const SECURITY_FEATURES: FeatureCatalogItem[] = [
-  { key: 'gate_pass', label: 'Gate Pass Scanner & Approvals', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'visitor_log', label: 'Visitor Entry & Exit', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'student_pickup', label: 'Student Pickup Verify', category: 'Dashboard Grid', defaultEnabled: true },
-  { key: 'announcements', label: 'Announcements', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'leave_apply', label: 'Leave Apply', category: 'More & Hubs', defaultEnabled: true },
-  { key: 'tab_home', label: 'Home Tab', category: 'Bottom Navigation', defaultEnabled: true },
-  { key: 'tab_more', label: 'More Tab', category: 'Bottom Navigation', defaultEnabled: true },
+  item('gate_pass', 'Gate Pass Scanner & Approvals', 'DASHBOARD', 1),
+  item('students', 'Students Lookup', 'DASHBOARD', 2),
+  item('announcements', 'Announcements', 'MORE', 1),
+  item('leave_apply', 'Leave Apply', 'MORE', 2),
+  item('tab_home', 'Home Tab', 'BOTTOM_NAV', 1),
+  item('tab_more', 'More Tab', 'BOTTOM_NAV', 2),
 ];
 
 const ROLE_CATALOG_MAP: Record<AppPermissionRole, FeatureCatalogItem[]> = {
@@ -166,6 +202,8 @@ const ROLE_CATALOG_MAP: Record<AppPermissionRole, FeatureCatalogItem[]> = {
 interface AppPermissionsStore {
   defaults: Record<AppPermissionRole, Record<string, boolean>>;
   overrides: Record<string, Record<string, boolean>>;
+  layoutDefaults: Record<AppPermissionRole, Record<string, FeaturePlacement>>;
+  layoutOverrides: Record<string, Record<string, FeaturePlacement>>;
 }
 
 const DATA_DIR = path.join(__dirname, '../../data');
@@ -173,10 +211,32 @@ const STORE_PATH = path.join(DATA_DIR, 'app-permissions.json');
 
 function buildInitialDefaults(items: FeatureCatalogItem[]): Record<string, boolean> {
   const map: Record<string, boolean> = {};
-  for (const item of items) {
-    map[item.key] = item.defaultEnabled;
+  for (const it of items) {
+    map[it.key] = it.defaultEnabled;
   }
   return map;
+}
+
+function buildInitialLayoutDefaults(items: FeatureCatalogItem[]): Record<string, FeaturePlacement> {
+  const map: Record<string, FeaturePlacement> = {};
+  for (const it of items) {
+    map[it.key] = { placement: it.defaultPlacement, order: it.defaultOrder };
+  }
+  return map;
+}
+
+function sanitizeLayoutMap(raw: any): Record<string, FeaturePlacement> {
+  if (!raw || typeof raw !== 'object') return {};
+  const clean: Record<string, FeaturePlacement> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!v || typeof v !== 'object') continue;
+    const p = String((v as any).placement || '').toUpperCase() as PlacementZone;
+    const o = Number((v as any).order ?? 999);
+    if (VALID_PLACEMENTS.includes(p)) {
+      clean[k] = { placement: p, order: Number.isFinite(o) ? o : 999 };
+    }
+  }
+  return clean;
 }
 
 function readStore(): AppPermissionsStore {
@@ -190,6 +250,15 @@ function readStore(): AppPermissionsStore {
       SECURITY: buildInitialDefaults(SECURITY_FEATURES),
     },
     overrides: {},
+    layoutDefaults: {
+      TEACHER: buildInitialLayoutDefaults(TEACHER_FEATURES),
+      STUDENT: buildInitialLayoutDefaults(STUDENT_FEATURES),
+      ADMIN: buildInitialLayoutDefaults(ADMIN_FEATURES),
+      ACCOUNTANT: buildInitialLayoutDefaults(ACCOUNTANT_FEATURES),
+      TRANSPORT_MANAGER: buildInitialLayoutDefaults(TRANSPORT_MANAGER_FEATURES),
+      SECURITY: buildInitialLayoutDefaults(SECURITY_FEATURES),
+    },
+    layoutOverrides: {},
   };
 
   try {
@@ -199,15 +268,22 @@ function readStore(): AppPermissionsStore {
     const raw = fs.readFileSync(STORE_PATH, 'utf8');
     const parsed = JSON.parse(raw) as Partial<AppPermissionsStore>;
     const mergedDefaults = { ...defaultStore.defaults };
+    const mergedLayoutDefaults = { ...defaultStore.layoutDefaults };
     for (const r of SUPPORTED_ROLES) {
       mergedDefaults[r] = {
         ...defaultStore.defaults[r],
         ...(parsed.defaults?.[r] || {}),
       };
+      mergedLayoutDefaults[r] = {
+        ...defaultStore.layoutDefaults[r],
+        ...sanitizeLayoutMap(parsed.layoutDefaults?.[r]),
+      };
     }
     return {
       defaults: mergedDefaults,
       overrides: parsed.overrides || {},
+      layoutDefaults: mergedLayoutDefaults,
+      layoutOverrides: parsed.layoutOverrides || {},
     };
   } catch {
     return defaultStore;
@@ -223,38 +299,44 @@ function writeStore(store: AppPermissionsStore): void {
 
 router.use(authenticate);
 
-// Current logged-in user's effective app permissions
+// Current logged-in user's effective app permissions + layout placement/order
 router.get('/my', (req: Request, res: Response) => {
   const user = (req as any).user;
   const role = String(user?.role || 'STUDENT').toUpperCase();
   const userId = String(user?.id || '');
   const store = readStore();
 
-  const base = SUPPORTED_ROLES.includes(role as AppPermissionRole)
-    ? store.defaults[role as AppPermissionRole]
-    : {};
+  const isSupported = SUPPORTED_ROLES.includes(role as AppPermissionRole);
+  const base = isSupported ? store.defaults[role as AppPermissionRole] : {};
+  const baseLayout = isSupported ? store.layoutDefaults[role as AppPermissionRole] : {};
 
   const userOverride = userId && store.overrides[userId] ? store.overrides[userId] : {};
+  const userLayoutOverride = userId && store.layoutOverrides[userId] ? store.layoutOverrides[userId] : {};
+
   const features = { ...base, ...userOverride };
+  const layout = { ...baseLayout, ...userLayoutOverride };
 
   res.json({
     role,
     userId,
     features,
+    layout,
   });
 });
 
-// Super Admin / Admin: get full catalog, defaults, and user overrides
+// Super Admin / Admin: get full catalog, defaults, overrides, and layouts
 router.get('/config', authorize(Role.SUPER_ADMIN, Role.ADMIN), (_req: Request, res: Response) => {
   const store = readStore();
   res.json({
     catalog: ROLE_CATALOG_MAP,
     defaults: store.defaults,
     overrides: store.overrides,
+    layoutDefaults: store.layoutDefaults,
+    layoutOverrides: store.layoutOverrides,
   });
 });
 
-// Super Admin / Admin: update role-level defaults
+// Super Admin / Admin: update role-level defaults + layout
 router.put('/defaults/:role', authorize(Role.SUPER_ADMIN, Role.ADMIN), (req: Request, res: Response) => {
   const role = String(req.params.role || '').toUpperCase() as AppPermissionRole;
   if (!SUPPORTED_ROLES.includes(role)) {
@@ -262,21 +344,35 @@ router.put('/defaults/:role', authorize(Role.SUPER_ADMIN, Role.ADMIN), (req: Req
     return;
   }
   const features = req.body?.features;
-  if (!features || typeof features !== 'object') {
-    res.status(400).json({ error: 'features object is required' });
+  const layout = req.body?.layout;
+  if (!features && !layout) {
+    res.status(400).json({ error: 'features or layout object is required' });
     return;
   }
 
   const store = readStore();
-  store.defaults[role] = {
-    ...store.defaults[role],
-    ...features,
-  };
+  if (features && typeof features === 'object') {
+    store.defaults[role] = {
+      ...store.defaults[role],
+      ...features,
+    };
+  }
+  if (layout && typeof layout === 'object') {
+    store.layoutDefaults[role] = {
+      ...store.layoutDefaults[role],
+      ...sanitizeLayoutMap(layout),
+    };
+  }
   writeStore(store);
-  res.json({ success: true, role, defaults: store.defaults[role] });
+  res.json({
+    success: true,
+    role,
+    defaults: store.defaults[role],
+    layoutDefaults: store.layoutDefaults[role],
+  });
 });
 
-// Super Admin / Admin: update per-user overrides
+// Super Admin / Admin: update per-user overrides + layout
 router.put('/user/:userId', authorize(Role.SUPER_ADMIN, Role.ADMIN), (req: Request, res: Response) => {
   const userId = String(req.params.userId || '').trim();
   if (!userId) {
@@ -284,28 +380,48 @@ router.put('/user/:userId', authorize(Role.SUPER_ADMIN, Role.ADMIN), (req: Reque
     return;
   }
   const features = req.body?.features;
-  if (!features || typeof features !== 'object') {
-    res.status(400).json({ error: 'features object is required' });
+  const layout = req.body?.layout;
+  if (!features && !layout) {
+    res.status(400).json({ error: 'features or layout object is required' });
     return;
   }
 
   const store = readStore();
-  store.overrides[userId] = {
-    ...(store.overrides[userId] || {}),
-    ...features,
-  };
+  if (features && typeof features === 'object') {
+    store.overrides[userId] = {
+      ...(store.overrides[userId] || {}),
+      ...features,
+    };
+  }
+  if (layout && typeof layout === 'object') {
+    store.layoutOverrides[userId] = {
+      ...(store.layoutOverrides[userId] || {}),
+      ...sanitizeLayoutMap(layout),
+    };
+  }
   writeStore(store);
-  res.json({ success: true, userId, overrides: store.overrides[userId] });
+  res.json({
+    success: true,
+    userId,
+    overrides: store.overrides[userId] || {},
+    layoutOverrides: store.layoutOverrides[userId] || {},
+  });
 });
 
-// Super Admin / Admin: reset per-user overrides back to role defaults
+// Super Admin / Admin: reset per-user overrides + layout back to role defaults
 router.delete('/user/:userId', authorize(Role.SUPER_ADMIN, Role.ADMIN), (req: Request, res: Response) => {
   const userId = String(req.params.userId || '').trim();
   const store = readStore();
+  let changed = false;
   if (store.overrides[userId]) {
     delete store.overrides[userId];
-    writeStore(store);
+    changed = true;
   }
+  if (store.layoutOverrides[userId]) {
+    delete store.layoutOverrides[userId];
+    changed = true;
+  }
+  if (changed) writeStore(store);
   res.json({ success: true, userId });
 });
 

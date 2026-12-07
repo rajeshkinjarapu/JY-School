@@ -6,7 +6,6 @@ import {
   Search,
   RotateCcw,
   Save,
-  CheckCircle2,
   Smartphone,
   LayoutGrid,
   Navigation,
@@ -15,17 +14,28 @@ import {
   Bus,
   Wallet,
   UserCog,
+  ArrowUp,
+  ArrowDown,
+  EyeOff,
 } from 'lucide-react';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 
 type AppRole = 'TEACHER' | 'STUDENT' | 'ADMIN' | 'ACCOUNTANT' | 'TRANSPORT_MANAGER' | 'SECURITY';
+type PlacementZone = 'DASHBOARD' | 'BOTTOM_NAV' | 'MORE' | 'HIDDEN';
+
+interface FeaturePlacement {
+  placement: PlacementZone;
+  order: number;
+}
 
 interface FeatureCatalogItem {
   key: string;
   label: string;
   category: string;
   defaultEnabled: boolean;
+  defaultPlacement: PlacementZone;
+  defaultOrder: number;
 }
 
 interface UserItem {
@@ -51,6 +61,43 @@ const ROLE_TABS: Array<{
   { role: 'SECURITY', label: 'Security App', plural: 'Security Staff', singular: 'Security Staff', icon: <ShieldAlert className="w-4 h-4" /> },
 ];
 
+const ZONES: Array<{
+  zone: PlacementZone;
+  title: string;
+  subtitle: string;
+  icon: React.ReactNode;
+  badgeCls: string;
+}> = [
+  {
+    zone: 'DASHBOARD',
+    title: 'Dashboard Grid (Home Screen)',
+    subtitle: 'Icons shown directly on the main Home dashboard grid',
+    icon: <LayoutGrid className="w-4 h-4 text-amber-600" />,
+    badgeCls: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
+  {
+    zone: 'BOTTOM_NAV',
+    title: 'Bottom Navigation Bar',
+    subtitle: 'Tabs pinned at the bottom bar (recommended: up to 5 tabs including Home & More)',
+    icon: <Navigation className="w-4 h-4 text-indigo-600" />,
+    badgeCls: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  },
+  {
+    zone: 'MORE',
+    title: 'More & Hubs Menu',
+    subtitle: 'Modules listed inside the More tab',
+    icon: <Layers className="w-4 h-4 text-emerald-600" />,
+    badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  },
+  {
+    zone: 'HIDDEN',
+    title: 'Hidden / Disabled',
+    subtitle: 'Not visible anywhere in the app',
+    icon: <EyeOff className="w-4 h-4 text-slate-500" />,
+    badgeCls: 'bg-slate-100 text-slate-600 border-slate-200',
+  },
+];
+
 const EMPTY_CATALOG: Record<AppRole, FeatureCatalogItem[]> = {
   TEACHER: [],
   STUDENT: [],
@@ -69,10 +116,13 @@ const EMPTY_DEFAULTS: Record<AppRole, Record<string, boolean>> = {
   SECURITY: {},
 };
 
-const categoryIcon = (category: string) => {
-  if (category.toLowerCase().includes('bottom')) return <Navigation className="w-4 h-4 text-indigo-600" />;
-  if (category.toLowerCase().includes('more')) return <Layers className="w-4 h-4 text-emerald-600" />;
-  return <LayoutGrid className="w-4 h-4 text-amber-600" />;
+const EMPTY_LAYOUT_DEFAULTS: Record<AppRole, Record<string, FeaturePlacement>> = {
+  TEACHER: {},
+  STUDENT: {},
+  ADMIN: {},
+  ACCOUNTANT: {},
+  TRANSPORT_MANAGER: {},
+  SECURITY: {},
 };
 
 const AppPermissionsPage: React.FC = () => {
@@ -82,6 +132,8 @@ const AppPermissionsPage: React.FC = () => {
   const [catalog, setCatalog] = useState<Record<AppRole, FeatureCatalogItem[]>>(EMPTY_CATALOG);
   const [defaults, setDefaults] = useState<Record<AppRole, Record<string, boolean>>>(EMPTY_DEFAULTS);
   const [overrides, setOverrides] = useState<Record<string, Record<string, boolean>>>({});
+  const [layoutDefaults, setLayoutDefaults] = useState<Record<AppRole, Record<string, FeaturePlacement>>>(EMPTY_LAYOUT_DEFAULTS);
+  const [layoutOverrides, setLayoutOverrides] = useState<Record<string, Record<string, FeaturePlacement>>>({});
 
   const [roleUsers, setRoleUsers] = useState<Record<AppRole, UserItem[]>>({
     TEACHER: [],
@@ -116,6 +168,8 @@ const AppPermissionsPage: React.FC = () => {
       setCatalog({ ...EMPTY_CATALOG, ...(cfg.catalog || {}) });
       setDefaults({ ...EMPTY_DEFAULTS, ...(cfg.defaults || {}) });
       setOverrides(cfg.overrides || {});
+      setLayoutDefaults({ ...EMPTY_LAYOUT_DEFAULTS, ...(cfg.layoutDefaults || {}) });
+      setLayoutOverrides(cfg.layoutOverrides || {});
 
       const rawTeachers = Array.isArray(teachersRes.data)
         ? teachersRes.data
@@ -196,7 +250,7 @@ const AppPermissionsPage: React.FC = () => {
     [currentUsers, selectedUserId]
   );
 
-  const effectiveMap: Record<string, boolean> = useMemo(() => {
+  const effectiveFeatures: Record<string, boolean> = useMemo(() => {
     const base = defaults[activeRole] || {};
     if (scopeMode === 'ROLE_DEFAULT' || !selectedUserId) {
       return { ...base };
@@ -204,52 +258,103 @@ const AppPermissionsPage: React.FC = () => {
     return { ...base, ...(overrides[selectedUserId] || {}) };
   }, [defaults, overrides, activeRole, scopeMode, selectedUserId]);
 
-  const groupedFeatures = useMemo(() => {
-    const groups: Record<string, FeatureCatalogItem[]> = {};
-    for (const item of currentCatalog) {
-      if (!groups[item.category]) groups[item.category] = [];
-      groups[item.category].push(item);
-    }
-    return groups;
-  }, [currentCatalog]);
+  const effectiveLayout: Record<string, FeaturePlacement> = useMemo(() => {
+    const base = layoutDefaults[activeRole] || {};
+    const merged =
+      scopeMode === 'ROLE_DEFAULT' || !selectedUserId
+        ? { ...base }
+        : { ...base, ...(layoutOverrides[selectedUserId] || {}) };
 
-  const handleToggle = (key: string) => {
-    const nextVal = !(effectiveMap[key] !== false);
+    const result: Record<string, FeaturePlacement> = {};
+    for (const item of currentCatalog) {
+      const enabled = effectiveFeatures[item.key] !== false;
+      const raw = merged[item.key] || {
+        placement: item.defaultPlacement,
+        order: item.defaultOrder,
+      };
+      result[item.key] = {
+        placement: !enabled ? 'HIDDEN' : raw.placement,
+        order: raw.order ?? item.defaultOrder,
+      };
+    }
+    return result;
+  }, [layoutDefaults, layoutOverrides, activeRole, scopeMode, selectedUserId, currentCatalog, effectiveFeatures]);
+
+  const zoneItems = useMemo(() => {
+    const map: Record<PlacementZone, Array<FeatureCatalogItem & FeaturePlacement>> = {
+      DASHBOARD: [],
+      BOTTOM_NAV: [],
+      MORE: [],
+      HIDDEN: [],
+    };
+    for (const item of currentCatalog) {
+      const pl = effectiveLayout[item.key] || {
+        placement: item.defaultPlacement,
+        order: item.defaultOrder,
+      };
+      map[pl.placement].push({ ...item, ...pl });
+    }
+    (Object.keys(map) as PlacementZone[]).forEach((z) => {
+      map[z].sort((a, b) => a.order - b.order);
+    });
+    return map;
+  }, [currentCatalog, effectiveLayout]);
+
+  const commitState = (
+    nextFeatures: Record<string, boolean>,
+    nextLayout: Record<string, FeaturePlacement>
+  ) => {
     if (scopeMode === 'ROLE_DEFAULT') {
-      setDefaults((prev) => ({
-        ...prev,
-        [activeRole]: {
-          ...prev[activeRole],
-          [key]: nextVal,
-        },
-      }));
+      setDefaults((prev) => ({ ...prev, [activeRole]: nextFeatures }));
+      setLayoutDefaults((prev) => ({ ...prev, [activeRole]: nextLayout }));
     } else if (selectedUserId) {
-      setOverrides((prev) => ({
-        ...prev,
-        [selectedUserId]: {
-          ...(prev[selectedUserId] || {}),
-          [key]: nextVal,
-        },
-      }));
+      setOverrides((prev) => ({ ...prev, [selectedUserId]: nextFeatures }));
+      setLayoutOverrides((prev) => ({ ...prev, [selectedUserId]: nextLayout }));
     }
   };
 
+  const handleMovePlacement = (item: FeatureCatalogItem, targetZone: PlacementZone) => {
+    const nextFeatures = { ...effectiveFeatures };
+    const nextLayout = { ...effectiveLayout };
+    const targetList = zoneItems[targetZone].filter((x) => x.key !== item.key);
+    const maxOrder = targetList.reduce((m, x) => Math.max(m, x.order), 0);
+
+    nextFeatures[item.key] = targetZone !== 'HIDDEN';
+    nextLayout[item.key] = {
+      placement: targetZone,
+      order: maxOrder + 1,
+    };
+    commitState(nextFeatures, nextLayout);
+  };
+
+  const handleReorder = (zone: PlacementZone, key: string, direction: -1 | 1) => {
+    const list = [...zoneItems[zone]];
+    const idx = list.findIndex((x) => x.key === key);
+    const swapIdx = idx + direction;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= list.length) return;
+
+    const temp = list[idx];
+    list[idx] = list[swapIdx];
+    list[swapIdx] = temp;
+
+    const nextLayout = { ...effectiveLayout };
+    list.forEach((it, i) => {
+      nextLayout[it.key] = { placement: zone, order: i + 1 };
+    });
+    commitState({ ...effectiveFeatures }, nextLayout);
+  };
+
   const handleSetAll = (value: boolean) => {
-    const updated: Record<string, boolean> = {};
+    const nextFeatures: Record<string, boolean> = {};
+    const nextLayout: Record<string, FeaturePlacement> = {};
     for (const item of currentCatalog) {
-      updated[item.key] = value;
+      nextFeatures[item.key] = value;
+      nextLayout[item.key] = {
+        placement: value ? item.defaultPlacement : 'HIDDEN',
+        order: item.defaultOrder,
+      };
     }
-    if (scopeMode === 'ROLE_DEFAULT') {
-      setDefaults((prev) => ({
-        ...prev,
-        [activeRole]: updated,
-      }));
-    } else if (selectedUserId) {
-      setOverrides((prev) => ({
-        ...prev,
-        [selectedUserId]: updated,
-      }));
-    }
+    commitState(nextFeatures, nextLayout);
   };
 
   const handleSave = async () => {
@@ -258,13 +363,15 @@ const AppPermissionsPage: React.FC = () => {
       if (scopeMode === 'ROLE_DEFAULT') {
         await api.put(`/api/app-permissions/defaults/${activeRole}`, {
           features: defaults[activeRole],
+          layout: layoutDefaults[activeRole],
         });
-        toast.success(`${activeRoleMeta.label} default permissions saved!`);
+        toast.success(`${activeRoleMeta.label} layout & permissions saved!`);
       } else if (selectedUserId) {
         await api.put(`/api/app-permissions/user/${selectedUserId}`, {
-          features: overrides[selectedUserId] || {},
+          features: overrides[selectedUserId] || effectiveFeatures,
+          layout: layoutOverrides[selectedUserId] || effectiveLayout,
         });
-        toast.success(`Custom permissions saved for ${selectedUser?.name || 'user'}!`);
+        toast.success(`Custom layout saved for ${selectedUser?.name || 'user'}!`);
       }
     } catch (err: any) {
       toast.error(err?.response?.data?.error || 'Failed to save permissions');
@@ -279,6 +386,11 @@ const AppPermissionsPage: React.FC = () => {
     try {
       await api.delete(`/api/app-permissions/user/${selectedUserId}`);
       setOverrides((prev) => {
+        const copy = { ...prev };
+        delete copy[selectedUserId];
+        return copy;
+      });
+      setLayoutOverrides((prev) => {
         const copy = { ...prev };
         delete copy[selectedUserId];
         return copy;
@@ -301,24 +413,26 @@ const AppPermissionsPage: React.FC = () => {
               <Smartphone className="w-6 h-6 text-indigo-600" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">Mobile App Feature & Icon Control</h1>
+              <h1 className="text-xl font-bold text-slate-900">Mobile App Layout & Icon Control</h1>
               <p className="text-sm text-slate-500">
-                Manage visible icons, tabs & modules across Teacher, Student, Admin, Accountant, Transport & Security Apps.
+                Move icons between Dashboard, Bottom Navigation, More menu, or Hide them — per role or per user.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {scopeMode === 'INDIVIDUAL' && selectedUserId && overrides[selectedUserId] && (
-              <button
-                onClick={handleResetUser}
-                disabled={saving}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-semibold transition"
-              >
-                <RotateCcw className="w-4 h-4" />
-                Reset to Default
-              </button>
-            )}
+            {scopeMode === 'INDIVIDUAL' &&
+              selectedUserId &&
+              (overrides[selectedUserId] || layoutOverrides[selectedUserId]) && (
+                <button
+                  onClick={handleResetUser}
+                  disabled={saving}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-semibold transition"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Reset to Default
+                </button>
+              )}
             <button
               onClick={handleSave}
               disabled={saving || (scopeMode === 'INDIVIDUAL' && !selectedUserId)}
@@ -344,9 +458,7 @@ const AppPermissionsPage: React.FC = () => {
                     setSearchQuery('');
                   }}
                   className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition ${
-                    active
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-50'
+                    active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   {tab.icon}
@@ -391,14 +503,14 @@ const AppPermissionsPage: React.FC = () => {
                 onClick={() => handleSetAll(true)}
                 className="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition"
               >
-                Enable All
+                Restore Defaults
               </button>
               <button
                 type="button"
                 onClick={() => handleSetAll(false)}
                 className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold transition"
               >
-                Disable All
+                Hide All
               </button>
             </div>
           )}
@@ -407,13 +519,13 @@ const AppPermissionsPage: React.FC = () => {
         {/* Main Content */}
         {loading ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500">
-            Loading app permissions...
+            Loading app layout & permissions...
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left User Selector (Only in INDIVIDUAL mode) */}
             {scopeMode === 'INDIVIDUAL' && (
-              <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col max-h-[680px]">
+              <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col max-h-[760px]">
                 <div className="relative mb-3">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -432,7 +544,10 @@ const AppPermissionsPage: React.FC = () => {
                     </div>
                   ) : (
                     filteredUsers.map((u) => {
-                      const hasCustom = Boolean(overrides[u.id] && Object.keys(overrides[u.id]).length > 0);
+                      const hasCustom = Boolean(
+                        (overrides[u.id] && Object.keys(overrides[u.id]).length > 0) ||
+                          (layoutOverrides[u.id] && Object.keys(layoutOverrides[u.id]).length > 0)
+                      );
                       const isSelected = selectedUserId === u.id;
                       return (
                         <button
@@ -461,65 +576,96 @@ const AppPermissionsPage: React.FC = () => {
               </div>
             )}
 
-            {/* Right Feature Toggles */}
+            {/* Right Placement Zones */}
             <div className={`${scopeMode === 'INDIVIDUAL' ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-5`}>
               {scopeMode === 'INDIVIDUAL' && !selectedUserId ? (
                 <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
                   <Users className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                  <h3 className="text-base font-bold text-slate-800">
-                    Select a {activeRoleMeta.singular}
-                  </h3>
+                  <h3 className="text-base font-bold text-slate-800">Select a {activeRoleMeta.singular}</h3>
                   <p className="text-sm text-slate-500 mt-1">
-                    Choose a user from the left list to customize their app icons and navigation tabs.
+                    Choose a user from the left list to move or hide their app icons and navigation tabs.
                   </p>
                 </div>
               ) : (
-                Object.entries(groupedFeatures).map(([category, items]) => (
-                  <div key={category} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                    <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
-                      {categoryIcon(category)}
-                      <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">{category}</h2>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                      {items.map((item) => {
-                        const enabled = effectiveMap[item.key] !== false;
-                        return (
-                          <div
-                            key={item.key}
-                            onClick={() => handleToggle(item.key)}
-                            className={`cursor-pointer rounded-xl border p-3.5 flex items-center justify-between transition ${
-                              enabled
-                                ? 'bg-indigo-50/40 border-indigo-200 hover:border-indigo-300'
-                                : 'bg-slate-50 border-slate-200 opacity-75 hover:opacity-100'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <CheckCircle2
-                                className={`w-4 h-4 shrink-0 ${enabled ? 'text-indigo-600' : 'text-slate-300'}`}
-                              />
-                              <span className="text-sm font-semibold text-slate-800 truncate">{item.label}</span>
-                            </div>
-
-                            <button
-                              type="button"
-                              aria-label={`Toggle ${item.label}`}
-                              className={`w-11 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
-                                enabled ? 'bg-indigo-600' : 'bg-slate-300'
-                              }`}
-                            >
-                              <div
-                                className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${
-                                  enabled ? 'translate-x-5' : 'translate-x-0'
-                                }`}
-                              />
-                            </button>
+                ZONES.map(({ zone, title, subtitle, icon, badgeCls }) => {
+                  const list = zoneItems[zone];
+                  return (
+                    <div key={zone} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                        <div className="flex items-center gap-2.5">
+                          {icon}
+                          <div>
+                            <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">{title}</h2>
+                            <p className="text-xs text-slate-500">{subtitle}</p>
                           </div>
-                        );
-                      })}
+                        </div>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${badgeCls}`}>
+                          {list.length} {list.length === 1 ? 'item' : 'items'}
+                        </span>
+                      </div>
+
+                      {zone === 'BOTTOM_NAV' && list.length > 5 && (
+                        <div className="mb-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                          Tip: Mobile Bottom Navigation looks best with up to 5 tabs. Extra tabs beyond 5 will be trimmed on mobile.
+                        </div>
+                      )}
+
+                      {list.length === 0 ? (
+                        <div className="py-6 text-center text-xs font-semibold text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                          No icons in this section. Move any icon here using its location dropdown.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {list.map((item, idx) => (
+                            <div
+                              key={item.key}
+                              className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex items-center justify-between gap-2 hover:border-indigo-300 transition"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600 flex items-center justify-center shrink-0">
+                                  {idx + 1}
+                                </span>
+                                <span className="text-sm font-semibold text-slate-800 truncate">{item.label}</span>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleReorder(zone, item.key, -1)}
+                                  title="Move Up"
+                                  className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                                >
+                                  <ArrowUp className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === list.length - 1}
+                                  onClick={() => handleReorder(zone, item.key, 1)}
+                                  title="Move Down"
+                                  className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                                >
+                                  <ArrowDown className="w-3.5 h-3.5" />
+                                </button>
+
+                                <select
+                                  value={zone}
+                                  onChange={(e) => handleMovePlacement(item, e.target.value as PlacementZone)}
+                                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                >
+                                  <option value="DASHBOARD">Dashboard</option>
+                                  <option value="BOTTOM_NAV">Bottom Nav</option>
+                                  <option value="MORE">More Menu</option>
+                                  <option value="HIDDEN">Hidden</option>
+                                </select>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

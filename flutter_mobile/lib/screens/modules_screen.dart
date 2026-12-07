@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/app_permissions_service.dart';
+import '../services/feature_registry.dart';
 import '../widgets/custom_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -183,7 +184,113 @@ class _ModulesScreenState extends State<ModulesScreen> {
       {'title': 'Quiz', 'icon': Icons.quiz_rounded, 'color': const Color(0xFF0EA5E9), 'page': null},
     ];
 
-    final modules = isStudent ? studentModules : adminModules;
+    List<Map<String, dynamic>> modules;
+    if (isSuper) {
+      modules = adminModules;
+    } else {
+      final Map<String, String> defaultZones = isTeacher
+          ? const {
+              'mark_attendance': 'DASHBOARD',
+              'my_students': 'DASHBOARD',
+              'timetable': 'DASHBOARD',
+              'marks_entry': 'DASHBOARD',
+              'results': 'DASHBOARD',
+              'progress_cards': 'DASHBOARD',
+              'fee_reminder': 'DASHBOARD',
+              'homework': 'DASHBOARD',
+              'leave_apply': 'DASHBOARD',
+              'talent_test': 'DASHBOARD',
+              'online_exam': 'DASHBOARD',
+              'teacher_salary': 'DASHBOARD',
+              'admissions': 'MORE',
+              'question_papers': 'MORE',
+              'answer_keys': 'MORE',
+              'teacher_attendance': 'MORE',
+              'subjects': 'MORE',
+              'address_data': 'MORE',
+              'student_feedback': 'MORE',
+              'gate_pass': 'MORE',
+              'school_events': 'MORE',
+              'transport': 'MORE',
+              'competitive_quiz': 'MORE',
+              'announcements': 'MORE',
+              'messages': 'MORE',
+            }
+          : isStudent
+              ? const {
+                  'my_attendance': 'DASHBOARD',
+                  'fee_status': 'DASHBOARD',
+                  'exam_results': 'DASHBOARD',
+                  'timetable': 'DASHBOARD',
+                  'gate_pass': 'MORE',
+                  'leave_apply': 'MORE',
+                  'messages': 'MORE',
+                  'online_exam': 'MORE',
+                  'homework': 'MORE',
+                  'progress_cards': 'MORE',
+                  'competitive_quiz': 'MORE',
+                  'announcements': 'MORE',
+                  'school_events': 'MORE',
+                  'transport': 'MORE',
+                }
+              : const {
+                  'fees_collect': 'DASHBOARD',
+                  'exams': 'DASHBOARD',
+                  'student_fees': 'DASHBOARD',
+                  'progress_cards': 'DASHBOARD',
+                  'leave_approvals': 'DASHBOARD',
+                  'students': 'MORE',
+                  'teachers': 'MORE',
+                  'classes': 'MORE',
+                  'admissions': 'MORE',
+                  'fee_installments': 'MORE',
+                  'transactions': 'MORE',
+                  'fee_reminder': 'MORE',
+                  'results': 'MORE',
+                  'question_papers': 'MORE',
+                  'answer_keys': 'MORE',
+                  'marks_entry': 'MORE',
+                  'online_exam': 'MORE',
+                  'talent_test': 'MORE',
+                  'attendance': 'MORE',
+                  'homework': 'MORE',
+                  'subjects': 'MORE',
+                  'address_data': 'MORE',
+                  'student_feedback': 'MORE',
+                  'gate_pass': 'MORE',
+                  'timetable': 'MORE',
+                  'app_installs': 'MORE',
+                  'school_events': 'MORE',
+                  'transport': 'MORE',
+                  'salary': 'MORE',
+                };
+
+      final moreKeys = AppPermissionsService.instance.keysForZone(
+        'MORE',
+        defaultZones.keys.toList(),
+        defaultZones,
+      );
+
+      modules = moreKeys
+          .map((k) => FeatureRegistry.resolve(k, _userRole, _userMap))
+          .whereType<AppFeatureMeta>()
+          .map((m) => <String, dynamic>{
+                'title': m.title,
+                'icon': m.icon,
+                'assetIcon': m.assetIcon,
+                'color': m.color,
+                'page': m.pageBuilder(_userRole, _userMap),
+              })
+          .toList();
+
+      modules.add({
+        'title': 'Settings',
+        'icon': Icons.settings_rounded,
+        'assetIcon': 'app icons/settings.png',
+        'color': const Color(0xFF475569),
+        'page': const ProfileScreen(),
+      });
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FE),
