@@ -210,6 +210,10 @@ const generateOfficialHallTicketPdf = async (reg, evCfg) => {
         const eventTitle = String(evCfg?.title || 'SRINIVASA RAMANUJAN TALENT TEST').toUpperCase();
         const ticketLabel = toTitleCaseText(evCfg?.passTitle, 'Hall Ticket').toUpperCase();
         const instructionPoints = buildFiveHallTicketInstructions(evCfg?.instructions);
+        const heroSrc = evCfg?.heroImageUrl && evCfg.heroImageUrl !== 'ramanujan-tribute.svg'
+            ? resolveMediaUrl(evCfg.heroImageUrl)
+            : 'https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg';
+        const portraitDataUrl = await fetchImageAsJpegDataUrl(heroSrc);
 
         // 1. Double Executive Frame (277mm x 190mm)
         doc.setDrawColor(67, 56, 202);
@@ -227,10 +231,18 @@ const generateOfficialHallTicketPdf = async (reg, evCfg) => {
         doc.setFillColor(244, 246, 255);
         doc.rect(12.4, 15.0, 272.2, 23.0, 'F');
 
+        if (portraitDataUrl) {
+            doc.setFillColor(255, 255, 255);
+            doc.setDrawColor(217, 119, 6);
+            doc.setLineWidth(0.55);
+            doc.roundedRect(17, 16.3, 17, 20.4, 1.8, 1.8, 'FD');
+            doc.addImage(portraitDataUrl, 'JPEG', 17.6, 16.9, 15.8, 19.2);
+        }
+
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(18.5);
         doc.setTextColor(12, 46, 122);
-        doc.text(eventTitle, 148.5, 25.0, { align: 'center', maxWidth: 260 });
+        doc.text(eventTitle, 148.5, 25.0, { align: 'center', maxWidth: 220 });
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(11.5);

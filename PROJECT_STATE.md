@@ -1983,3 +1983,7 @@
 ## 2026-12-07 — Talent Test Uppercase, Click Here UPI & Strict Deduplication
 - `Website/pages.js` & `Website/cms.js`: అన్ని టెక్స్ట్ ఫీల్డ్‌లు auto-UPPERCASE గా మార్చాము, UPI బటన్‌ను `Click Here to Pay via PhonePe / GPay / UPI` గా అప్‌డేట్ చేశాము.
 - `backend/src/controllers/talentTest.controller.ts`: ఒక మొబైల్ నంబర్ కు 1 రిజిస్ట్రేషన్ మరియు డూప్లికేట్ పేర్లు బ్లాక్ చేశాము.
+
+
+## 2026-12-07 — Hall Ticket PDF Header Ramanujan Portrait
+- `Website/cms.js` మరియు `frontend/src/pages/office-tools/talentTestPdf.ts` లో Hall Ticket PDF Header లో శ్రీనివాస రామానుజన్ ఫోటో జతచేశాము.

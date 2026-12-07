@@ -158,6 +158,37 @@ const formatDobDisplay = (raw?: string | null): string => {
   return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
 };
 
+const fetchPortraitAsJpegDataUrl = async (url: string): Promise<string | null> => {
+  if (!url) return null;
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.crossOrigin = 'anonymous';
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = objUrl;
+    });
+    URL.revokeObjectURL(objUrl);
+    const canvas = document.createElement('canvas');
+    const w = Math.min(360, img.naturalWidth || 300);
+    const h = Math.max(1, Math.round(w * ((img.naturalHeight || 360) / (img.naturalWidth || 300))));
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Generates an executive A4 Landscape Official Hall Ticket PDF
  * (Full-width layout without student photo, crisp typography, 5 instructions, clean verification badge).
@@ -179,6 +210,11 @@ export async function downloadHallTicketsPDF(
   const passTitle = (config.passTitle || 'HALL TICKET').toUpperCase();
   const [ar, ag, ab] = ACCENT_RGB[config.themeAccent || 'royal-indigo'] || ACCENT_RGB['royal-indigo'];
   const instructionPoints = buildFiveInstructions(config.instructions);
+  const heroUrl =
+    config.heroImageUrl && config.heroImageUrl !== 'ramanujan-tribute.svg'
+      ? config.heroImageUrl
+      : 'https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg';
+  const portraitDataUrl = await fetchPortraitAsJpegDataUrl(heroUrl);
 
   for (let i = 0; i < registrations.length; i++) {
     const reg = registrations[i];
@@ -202,10 +238,18 @@ export async function downloadHallTicketsPDF(
     doc.setFillColor(244, 246, 255);
     doc.rect(12.4, 15.0, 272.2, 23.0, 'F');
 
+    if (portraitDataUrl) {
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(217, 119, 6);
+      doc.setLineWidth(0.55);
+      doc.roundedRect(17, 16.3, 17, 20.4, 1.8, 1.8, 'FD');
+      doc.addImage(portraitDataUrl, 'JPEG', 17.6, 16.9, 15.8, 19.2);
+    }
+
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(18.5);
     doc.setTextColor(12, 46, 122);
-    doc.text(examTitle, 148.5, 25.0, { align: 'center', maxWidth: 260 });
+    doc.text(examTitle, 148.5, 25.0, { align: 'center', maxWidth: 220 });
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11.5);
