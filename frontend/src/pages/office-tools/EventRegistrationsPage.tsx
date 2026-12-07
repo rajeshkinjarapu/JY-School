@@ -2,17 +2,20 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowUpDown,
   Check,
   CheckCircle2,
   Download,
   Eye,
   FileSpreadsheet,
   FileText,
+  Layers,
   MapPin,
   MessageCircle,
   Phone,
   Printer,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   Trash2,
@@ -30,6 +33,18 @@ import {
   type TalentTestRegistrationData,
 } from './talentTestPdf';
 import { PaymentProofLightboxModal } from './PaymentProofLightboxModal';
+import {
+  buildActiveFilterSummary,
+  buildRegistrationFacets,
+  exportStructuredRegisterPDF,
+  filterAndSortRegistrations,
+  GROUP_MODE_LABELS,
+  groupRegistrationsByMode,
+  printStructuredRegisterA4,
+  SORT_FIELD_LABELS,
+  type RegistrationGroupMode,
+  type RegistrationSortField,
+} from './talentTestFilterSort';
 
 const AVATAR_TONES = [
   'from-indigo-500 to-violet-600',
@@ -91,7 +106,11 @@ export const EventRegistrationsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [classFilter, setClassFilter] = useState('ALL');
+  const [villageFilter, setVillageFilter] = useState('ALL');
+  const [teacherFilter, setTeacherFilter] = useState('ALL');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState(initialFilter);
+  const [sortBy, setSortBy] = useState<RegistrationSortField>('HALL_TICKET');
+  const [groupBy, setGroupBy] = useState<RegistrationGroupMode>('NONE');
   const [proofModalReg, setProofModalReg] = useState<TalentTestRegistrationData | null>(null);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
 
@@ -131,13 +150,10 @@ export const EventRegistrationsPage: React.FC = () => {
 
   const passLabel = toTitleCase(config.passTitle, 'Hall Ticket');
 
-  const classOptions = useMemo(() => {
-    const set = new Set<string>(config.classOptions || []);
-    registrations.forEach((r) => {
-      if (r.classStudying) set.add(r.classStudying);
-    });
-    return Array.from(set);
-  }, [config.classOptions, registrations]);
+  const facets = useMemo(
+    () => buildRegistrationFacets(registrations, config.classOptions || []),
+    [registrations, config.classOptions]
+  );
 
   const stats = useMemo(() => {
     const total = registrations.length;
@@ -150,25 +166,58 @@ export const EventRegistrationsPage: React.FC = () => {
     return { total, verified, pending, rejected, totalFeesCollected };
   }, [registrations, config.registrationFee]);
 
-  const filteredRegistrations = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
-    return registrations.filter((r) => {
-      if (classFilter !== 'ALL' && r.classStudying !== classFilter) return false;
-      if (paymentStatusFilter !== 'ALL' && r.paymentStatus !== paymentStatusFilter) return false;
-      if (term) {
-        const hit =
-          r.studentName.toLowerCase().includes(term) ||
-          r.fatherName.toLowerCase().includes(term) ||
-          r.hallTicketNo.toLowerCase().includes(term) ||
-          r.phone.toLowerCase().includes(term) ||
-          r.schoolName.toLowerCase().includes(term) ||
-          (r.village || '').toLowerCase().includes(term) ||
-          (r.referenceTeacher || '').toLowerCase().includes(term);
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [registrations, searchTerm, classFilter, paymentStatusFilter]);
+  const filteredRegistrations = useMemo(
+    () =>
+      filterAndSortRegistrations(registrations, {
+        searchTerm,
+        classFilter,
+        villageFilter,
+        teacherFilter,
+        paymentStatusFilter,
+        sortBy,
+      }),
+    [registrations, searchTerm, classFilter, villageFilter, teacherFilter, paymentStatusFilter, sortBy]
+  );
+
+  const groupedBuckets = useMemo(
+    () => groupRegistrationsByMode(filteredRegistrations, groupBy, Number(config.registrationFee || 0)),
+    [filteredRegistrations, groupBy, config.registrationFee]
+  );
+
+  const filterSummaryText = useMemo(
+    () =>
+      buildActiveFilterSummary(
+        {
+          searchTerm,
+          classFilter,
+          villageFilter,
+          teacherFilter,
+          paymentStatusFilter,
+          sortBy,
+        },
+        groupBy
+      ),
+    [searchTerm, classFilter, villageFilter, teacherFilter, paymentStatusFilter, sortBy, groupBy]
+  );
+
+  const hasActiveFilters =
+    searchTerm.trim() !== '' ||
+    classFilter !== 'ALL' ||
+    villageFilter !== 'ALL' ||
+    teacherFilter !== 'ALL' ||
+    paymentStatusFilter !== 'ALL' ||
+    sortBy !== 'HALL_TICKET' ||
+    groupBy !== 'NONE';
+
+  const resetAllFilters = () => {
+    setSearchTerm('');
+    setClassFilter('ALL');
+    setVillageFilter('ALL');
+    setTeacherFilter('ALL');
+    setPaymentStatusFilter('ALL');
+    setSortBy('HALL_TICKET');
+    setGroupBy('NONE');
+  };
 
   const handleVerifyPayment = async (regId: string, status: 'VERIFIED' | 'REJECTED') => {
     try {
@@ -220,7 +269,7 @@ export const EventRegistrationsPage: React.FC = () => {
     const iframe = document.createElement('iframe');
     iframe.id = 'er-print-iframe';
     iframe.style.cssText =
-      'position:fixed;top:0;left:0;width:210mm;height:100vh;border:0;opacity:0;pointer-events:none;z-index:-9999;';
+      'position:fixed;top:0;left:0;width:297mm;height:100vh;border:0;opacity:0;pointer-events:none;z-index:-9999;';
     document.body.appendChild(iframe);
 
     const printDoc = iframe.contentDocument;
@@ -252,7 +301,7 @@ export const EventRegistrationsPage: React.FC = () => {
   ${inlineStylesMarkup}
   <meta id="er-print-style-anchor" />
   <style>
-    @page { size: A4 portrait; margin: 10mm; }
+    @page { size: A4 landscape; margin: 10mm; }
     html, body {
       margin: 0 !important;
       padding: 0 !important;
@@ -415,62 +464,13 @@ export const EventRegistrationsPage: React.FC = () => {
       toast.error('No records to export');
       return;
     }
-    const jspdfModule: any = await import('jspdf');
-    const jsPDF = jspdfModule.jsPDF || jspdfModule.default || jspdfModule;
-    const autoTableModule: any = await import('jspdf-autotable');
-    const autoTable = autoTableModule.default || autoTableModule;
-
-    const doc = new jsPDF('l', 'mm', 'a4');
-    doc.setFontSize(15);
-    doc.setTextColor(12, 46, 122);
-    doc.setFont('helvetica', 'bold');
-    doc.text(config.title || 'EVENT REGISTRATION REGISTER', 148.5, 13, { align: 'center' });
-    doc.setFontSize(10);
-    doc.setTextColor(71, 85, 105);
-    doc.text(
-      `CANDIDATE ATTENDANCE & VERIFICATION REGISTER (${filteredRegistrations.length} Candidates)`,
-      148.5,
-      19,
-      { align: 'center' }
-    );
-
-    autoTable(doc, {
-      head: [
-        [
-          'S.No',
-          `${passLabel} No`,
-          'Candidate Name',
-          'Father Name',
-          'Mobile',
-          'Class',
-          'School Name',
-          'Village',
-          'Fee / Status',
-          'Signature',
-        ],
-      ],
-      body: filteredRegistrations.map((r, i) => [
-        i + 1,
-        r.hallTicketNo,
-        r.studentName,
-        r.fatherName,
-        r.phone,
-        r.classStudying,
-        r.schoolName,
-        r.village || '-',
-        `${Number(r.feeAmount ?? 0) <= 0 ? 'FREE' : `Rs.${r.feeAmount}`} (${
-          r.paymentStatus === 'VERIFIED' ? 'Verified' : 'Pending'
-        })`,
-        '',
-      ]),
-      startY: 25,
-      theme: 'grid',
-      styles: { fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: [79, 70, 229], textColor: [255, 255, 255], fontStyle: 'bold' },
+    await exportStructuredRegisterPDF({
+      registrations: filteredRegistrations,
+      config,
+      passLabel,
+      groupBy,
+      filterSummary: filterSummaryText,
     });
-
-    const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
-    doc.save(`${fileSlug}_Registration_Register.pdf`);
     toast.success('Registration Register PDF downloaded!');
   };
 
@@ -605,39 +605,152 @@ export const EventRegistrationsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Search & Class Filter Strip */}
-            <div className="px-4 py-3 bg-[#FAF9FF] border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
-                <div className="relative flex-1 min-w-[220px] max-w-md">
+            {/* Search, Village, Reference Teacher, Class Filter & Sort Strip */}
+            <div className="px-4 py-3.5 bg-[#FAF9FF] border-b border-slate-200/70 space-y-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="relative flex-1 min-w-[220px]">
                   <Search className="w-3.5 h-3.5 text-indigo-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder={`Search ${passLabel} No, student, father, mobile, village, or school...`}
+                    placeholder={`Search ${passLabel} No, student, father, mobile, village, school, or teacher...`}
                     className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-indigo-400 shadow-2xs"
                   />
                 </div>
+
+                {/* Village / Town Filter */}
+                <div className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
+                  <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                  <select
+                    value={villageFilter}
+                    onChange={(e) => setVillageFilter(e.target.value)}
+                    className="bg-transparent text-xs font-bold text-slate-700 cursor-pointer outline-none max-w-[175px]"
+                    title="Filter by Village / Town"
+                  >
+                    <option value="ALL">All Villages ({facets.villages.length})</option>
+                    {facets.villages.map((v) => (
+                      <option key={v.value} value={v.value}>
+                        {v.label} ({v.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Reference Teacher Filter */}
+                <div className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
+                  <Users className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <select
+                    value={teacherFilter}
+                    onChange={(e) => setTeacherFilter(e.target.value)}
+                    className="bg-transparent text-xs font-bold text-slate-700 cursor-pointer outline-none max-w-[195px]"
+                    title="Filter by Reference Teacher"
+                  >
+                    <option value="ALL">All Ref Teachers ({facets.teachers.length})</option>
+                    {facets.teachers.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label} ({t.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Class Filter */}
                 <select
                   value={classFilter}
                   onChange={(e) => setClassFilter(e.target.value)}
                   className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-none focus:border-indigo-400 shadow-2xs"
                 >
                   <option value="ALL">All Classes ({registrations.length})</option>
-                  {classOptions.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
+                  {facets.classes.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label} ({c.count})
                     </option>
                   ))}
                 </select>
+
+                {/* Sort By Selector */}
+                <div className="inline-flex items-center gap-1.5 bg-indigo-50/70 border border-indigo-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
+                  <ArrowUpDown className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as RegistrationSortField)}
+                    className="bg-transparent text-xs font-extrabold text-indigo-900 cursor-pointer outline-none"
+                    title="Sort candidates"
+                  >
+                    {(Object.keys(SORT_FIELD_LABELS) as RegistrationSortField[]).map((k) => (
+                      <option key={k} value={k}>
+                        Sort: {SORT_FIELD_LABELS[k]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black cursor-pointer transition"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Reset
+                  </button>
+                )}
               </div>
-              <div className="text-xs font-bold text-slate-500">
-                Showing <span className="font-black text-slate-900">{filteredRegistrations.length}</span> of{' '}
-                <span className="font-black text-slate-900">{registrations.length}</span> candidates
+
+              {/* Row 2: Quick Group & Print View Switcher */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-200/60">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-black text-slate-600 uppercase tracking-wider mr-1">
+                    <Layers className="w-3.5 h-3.5 text-indigo-600" />
+                    Group &amp; Print By:
+                  </span>
+                  {(['NONE', 'VILLAGE', 'REFERENCE_TEACHER', 'CLASS'] as RegistrationGroupMode[]).map((mode) => {
+                    const active = groupBy === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => {
+                          setGroupBy(mode);
+                          if (mode === 'VILLAGE' && sortBy !== 'VILLAGE') setSortBy('VILLAGE');
+                          if (mode === 'REFERENCE_TEACHER' && sortBy !== 'REFERENCE_TEACHER') {
+                            setSortBy('REFERENCE_TEACHER');
+                          }
+                          if (mode === 'CLASS' && sortBy !== 'CLASS') setSortBy('CLASS');
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ${
+                          active
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700'
+                        }`}
+                      >
+                        {GROUP_MODE_LABELS[mode]}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+                  {groupBy !== 'NONE' && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-black">
+                      {groupedBuckets.length}{' '}
+                      {groupBy === 'VILLAGE'
+                        ? 'Villages'
+                        : groupBy === 'REFERENCE_TEACHER'
+                          ? 'Teachers'
+                          : 'Classes'}
+                    </span>
+                  )}
+                  <span>
+                    Showing <span className="font-black text-slate-900">{filteredRegistrations.length}</span> of{' '}
+                    <span className="font-black text-slate-900">{registrations.length}</span> candidates
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Candidates Table */}
+            {/* Candidates Table (Flat Sorted or Grouped Village-Wise / Teacher-Wise) */}
             {loading ? (
               <div className="p-16 text-center space-y-2">
                 <RefreshCw className="w-7 h-7 text-indigo-500 animate-spin mx-auto" />
@@ -647,208 +760,322 @@ export const EventRegistrationsPage: React.FC = () => {
               <div className="p-16 text-center space-y-2.5">
                 <Users className="w-10 h-10 text-indigo-300 mx-auto" />
                 <p className="text-sm font-black text-slate-700">No candidates match your filter</p>
-                <p className="text-xs text-slate-500">Try clearing the search box or switching status tabs.</p>
+                <p className="text-xs text-slate-500">Try clearing the search box or resetting Village / Teacher filters.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full student-grid-table text-left border-collapse">
-                  <thead>
-                    <tr className="bg-gradient-to-r from-[#4F46E5] to-[#6366F1] text-white text-[10.5px] font-black uppercase tracking-wider">
-                      <th className="py-3 px-4 text-white">#</th>
-                      <th className="py-3 px-4 text-white">{passLabel} No &amp; Source</th>
-                      <th className="py-3 px-4 text-white">Candidate Identity</th>
-                      <th className="py-3 px-4 text-white">Class, School &amp; Town</th>
-                      <th className="py-3 px-4 text-white">Payment &amp; Verification</th>
-                      <th className="py-3 px-4 text-right text-white">{passLabel} &amp; Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {filteredRegistrations.map((reg, idx) => {
-                      const tone = AVATAR_TONES[idx % AVATAR_TONES.length];
-                      const initials = (reg.studentName || 'S')
-                        .split(/\s+/)
-                        .slice(0, 2)
-                        .map((w) => w[0]?.toUpperCase() || '')
-                        .join('');
-                      const isVerified = reg.paymentStatus === 'VERIFIED';
-                      const isPending = reg.paymentStatus === 'PENDING_VERIFICATION';
-                      const isRejected = reg.paymentStatus === 'REJECTED';
-
-                      return (
-                        <tr key={reg.id} className="hover:bg-indigo-50/40 transition-colors">
-                          <td className="py-3 px-4 font-bold text-slate-400">{idx + 1}</td>
-                          <td className="py-3 px-4">
-                            <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200/80 text-indigo-800 font-black font-mono text-[11px]">
-                              {reg.hallTicketNo}
+              <div className="divide-y divide-slate-200">
+                {groupedBuckets.map((bucket) => (
+                  <div key={bucket.groupKey} className="overflow-x-auto">
+                    {groupBy !== 'NONE' && (
+                      <div className="px-4 py-3 bg-gradient-to-r from-indigo-50 via-slate-50 to-emerald-50/50 border-y border-indigo-100 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                            {groupBy === 'VILLAGE' ? (
+                              <MapPin className="w-4 h-4" />
+                            ) : (
+                              <Users className="w-4 h-4" />
+                            )}
+                          </span>
+                          <div>
+                            <div className="text-[10px] font-black uppercase tracking-wider text-indigo-600">
+                              {groupBy === 'VILLAGE'
+                                ? 'Village / Town Group'
+                                : groupBy === 'REFERENCE_TEACHER'
+                                  ? 'Reference Teacher Group'
+                                  : 'Class Group'}
+                            </div>
+                            <h4 className="text-sm font-black text-slate-900">{bucket.groupLabel}</h4>
+                          </div>
+                          <span className="px-2.5 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-800 text-[11px] font-black">
+                            {bucket.items.length} Candidate{bucket.items.length !== 1 ? 's' : ''}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-extrabold">
+                            Verified: {bucket.verifiedCount}
+                          </span>
+                          {bucket.pendingCount > 0 && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-800 text-[10.5px] font-extrabold">
+                              Pending: {bucket.pendingCount}
                             </span>
-                            <div className="flex items-center gap-1.5 mt-1">
-                              <span
-                                className={`text-[9.5px] font-extrabold px-1.5 py-0.2 rounded ${
-                                  reg.registeredSource === 'OFFICE_DESK'
-                                    ? 'bg-amber-100 text-amber-800'
-                                    : 'bg-sky-100 text-sky-800'
-                                }`}
-                              >
-                                {reg.registeredSource === 'OFFICE_DESK' ? 'Office Desk' : 'Web Form'}
-                              </span>
-                              {reg.createdAt && (
-                                <span className="text-[10px] text-slate-400 font-semibold">
-                                  {new Date(reg.createdAt).toLocaleDateString('en-IN', {
-                                    day: '2-digit',
-                                    month: 'short',
-                                  })}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="py-3 px-4">
-                            <div className="flex items-center gap-3">
-                              {reg.photoUrl ? (
-                                <img
-                                  src={resolveFileUrl(reg.photoUrl)}
-                                  alt={reg.studentName}
-                                  className="w-11 h-11 rounded-2xl object-cover border-2 border-indigo-200 shadow-2xs shrink-0"
-                                />
-                              ) : (
-                                <div
-                                  className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${tone} text-white font-black text-sm flex items-center justify-center shadow-2xs shrink-0`}
-                                >
-                                  {initials || 'S'}
-                                </div>
-                              )}
-                              <div>
-                                <div className="font-black text-slate-900 text-[13px]">{reg.studentName}</div>
-                                <div className="text-[11px] font-semibold text-slate-500">
-                                  Father: <span className="text-slate-700 font-bold">{reg.fatherName}</span>
-                                </div>
-                                <div className="text-[11px] font-bold text-indigo-700 inline-flex items-center gap-1 mt-0.5">
-                                  <Phone className="w-3 h-3" /> {reg.phone}
-                                  {reg.dob && <span className="text-slate-400 ml-1.5">DOB: {reg.dob}</span>}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-3 px-4">
-                            <div className="flex items-center gap-1.5">
-                              <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-extrabold text-[10.5px]">
-                                {reg.classStudying}
-                              </span>
-                              <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 font-bold text-[10px] border border-teal-200/70">
-                                {reg.medium || 'English'}
-                              </span>
-                            </div>
-                            <div className="font-bold text-slate-800 mt-1 max-w-[230px] truncate">{reg.schoolName}</div>
-                            {reg.village && (
-                              <div className="text-[10.5px] font-semibold text-rose-600 inline-flex items-center gap-1 mt-0.5">
-                                <MapPin className="w-3 h-3" /> {reg.village}
-                              </div>
-                            )}
-                            {reg.referenceTeacher && (
-                              <div className="text-[10.5px] font-bold text-indigo-700 mt-0.5">
-                                Ref: {reg.referenceTeacher}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-3 px-4">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-black text-slate-900">
-                                {Number(reg.feeAmount ?? 0) <= 0 ? 'FREE' : `₹${reg.feeAmount}`}
-                              </span>
-                              <span className="text-[10px] font-bold text-slate-400">({reg.paymentMethod || 'UPI'})</span>
-                              {isVerified && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black">
-                                  <CheckCircle2 className="w-3 h-3" /> Verified · Unlocked
-                                </span>
-                              )}
-                              {isPending && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-black">
-                                  Pending Check
-                                </span>
-                              )}
-                              {isRejected && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-black">
-                                  <XCircle className="w-3 h-3" /> Rejected
-                                </span>
-                              )}
-                            </div>
-                            {reg.utrNumber && (
-                              <div className="text-[10px] font-mono font-semibold text-slate-600 bg-slate-50 inline-block px-2 py-0.5 rounded border border-slate-200 mt-1">
-                                UTR: {reg.utrNumber}
-                              </div>
-                            )}
-                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                              {(reg.paymentScreenshotUrl || (reg as any).paymentProofUrl) && (
-                                <button
-                                  type="button"
-                                  onClick={() => setProofModalReg(reg)}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-extrabold border border-indigo-200 cursor-pointer"
-                                >
-                                  <img
-                                    src={resolveFileUrl(
-                                      reg.paymentScreenshotUrl || (reg as any).paymentProofUrl
-                                    )}
-                                    alt="Proof thumb"
-                                    className="w-4 h-4 rounded object-cover border border-indigo-200"
-                                  />
-                                  <Eye className="w-3 h-3" />
-                                  <span>View Proof</span>
-                                </button>
-                              )}
-                              {!isVerified && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleVerifyPayment(reg.id, 'VERIFIED')}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black cursor-pointer"
-                                >
-                                  <Check className="w-3 h-3" /> Verify
-                                </button>
-                              )}
-                              {isPending && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleVerifyPayment(reg.id, 'REJECTED')}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black cursor-pointer"
-                                >
-                                  Reject
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                          <td className="py-3 px-4 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => downloadHallTicketsPDF([reg], config, school)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold cursor-pointer"
-                              >
-                                <Download className="w-3.5 h-3.5" /> PDF
-                              </button>
-                              <a
-                                href={`https://wa.me/91${reg.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
-                                  `Hello ${reg.studentName}, your ${config.title || 'Event'} registration (${reg.hallTicketNo}) is ${isVerified ? 'VERIFIED! You can download your Hall Ticket.' : 'received.'}`
-                                )}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200"
-                                title="Send WhatsApp Message"
-                              >
-                                <MessageCircle className="w-3.5 h-3.5" />
-                              </a>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteRegistration(reg)}
-                                className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 cursor-pointer"
-                                title="Delete Registration"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              printStructuredRegisterA4({
+                                registrations: bucket.items,
+                                config,
+                                school,
+                                passLabel,
+                                groupBy: 'NONE',
+                                headingOverride: `${
+                                  groupBy === 'VILLAGE'
+                                    ? 'Village'
+                                    : groupBy === 'REFERENCE_TEACHER'
+                                      ? 'Ref Teacher'
+                                      : 'Class'
+                                }: ${bucket.groupLabel}`,
+                                filterSummary: `${
+                                  groupBy === 'VILLAGE'
+                                    ? 'Village'
+                                    : groupBy === 'REFERENCE_TEACHER'
+                                      ? 'Reference Teacher'
+                                      : 'Class'
+                                }: ${bucket.groupLabel} | Sorted: ${SORT_FIELD_LABELS[sortBy]}`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black shadow-2xs cursor-pointer transition"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            Print This Group
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await exportStructuredRegisterPDF({
+                                registrations: bucket.items,
+                                config,
+                                passLabel,
+                                groupBy: 'NONE',
+                                customSubtitle: `${
+                                  groupBy === 'VILLAGE'
+                                    ? 'VILLAGE'
+                                    : groupBy === 'REFERENCE_TEACHER'
+                                      ? 'REFERENCE TEACHER'
+                                      : 'CLASS'
+                                }: ${bucket.groupLabel} (${bucket.items.length} Candidates)`,
+                                fileNameSuffix: bucket.groupLabel,
+                              });
+                              toast.success(`Downloaded PDF for ${bucket.groupLabel}`);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-extrabold cursor-pointer transition"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            Group PDF
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const verified = bucket.items.filter(
+                                (r) => r.paymentStatus === 'VERIFIED' || config.isFreeEvent
+                              );
+                              downloadHallTicketsPDF(
+                                verified.length > 0 ? verified : bucket.items,
+                                config,
+                                school,
+                                `${bucket.groupLabel.replace(/[^a-z0-9-_]+/gi, '_')}_HallTickets.pdf`
+                              );
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold cursor-pointer transition"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            {passLabel}s
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <table className="w-full student-grid-table text-left border-collapse">
+                      <thead>
+                        <tr className="bg-gradient-to-r from-[#4F46E5] to-[#6366F1] text-white text-[10.5px] font-black uppercase tracking-wider">
+                          <th className="py-3 px-4 text-white">#</th>
+                          <th className="py-3 px-4 text-white">{passLabel} No &amp; Source</th>
+                          <th className="py-3 px-4 text-white">Candidate Identity</th>
+                          <th className="py-3 px-4 text-white">Class, School &amp; Town</th>
+                          <th className="py-3 px-4 text-white">Payment &amp; Verification</th>
+                          <th className="py-3 px-4 text-right text-white">{passLabel} &amp; Actions</th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-xs">
+                        {bucket.items.map((reg, idx) => {
+                          const tone = AVATAR_TONES[idx % AVATAR_TONES.length];
+                          const initials = (reg.studentName || 'S')
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((w) => w[0]?.toUpperCase() || '')
+                            .join('');
+                          const isVerified = reg.paymentStatus === 'VERIFIED';
+                          const isPending = reg.paymentStatus === 'PENDING_VERIFICATION';
+                          const isRejected = reg.paymentStatus === 'REJECTED';
+
+                          return (
+                            <tr key={reg.id} className="hover:bg-indigo-50/40 transition-colors">
+                              <td className="py-3 px-4 font-bold text-slate-400">{idx + 1}</td>
+                              <td className="py-3 px-4">
+                                <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200/80 text-indigo-800 font-black font-mono text-[11px]">
+                                  {reg.hallTicketNo}
+                                </span>
+                                <div className="flex items-center gap-1.5 mt-1">
+                                  <span
+                                    className={`text-[9.5px] font-extrabold px-1.5 py-0.2 rounded ${
+                                      reg.registeredSource === 'OFFICE_DESK'
+                                        ? 'bg-amber-100 text-amber-800'
+                                        : 'bg-sky-100 text-sky-800'
+                                    }`}
+                                  >
+                                    {reg.registeredSource === 'OFFICE_DESK' ? 'Office Desk' : 'Web Form'}
+                                  </span>
+                                  {reg.createdAt && (
+                                    <span className="text-[10px] text-slate-400 font-semibold">
+                                      {new Date(reg.createdAt).toLocaleDateString('en-IN', {
+                                        day: '2-digit',
+                                        month: 'short',
+                                      })}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-3">
+                                  {reg.photoUrl ? (
+                                    <img
+                                      src={resolveFileUrl(reg.photoUrl)}
+                                      alt={reg.studentName}
+                                      className="w-11 h-11 rounded-2xl object-cover border-2 border-indigo-200 shadow-2xs shrink-0"
+                                    />
+                                  ) : (
+                                    <div
+                                      className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${tone} text-white font-black text-sm flex items-center justify-center shadow-2xs shrink-0`}
+                                    >
+                                      {initials || 'S'}
+                                    </div>
+                                  )}
+                                  <div>
+                                    <div className="font-black text-slate-900 text-[13px]">{reg.studentName}</div>
+                                    <div className="text-[11px] font-semibold text-slate-500">
+                                      Father: <span className="text-slate-700 font-bold">{reg.fatherName}</span>
+                                    </div>
+                                    <div className="text-[11px] font-bold text-indigo-700 inline-flex items-center gap-1 mt-0.5">
+                                      <Phone className="w-3 h-3" /> {reg.phone}
+                                      {reg.dob && <span className="text-slate-400 ml-1.5">DOB: {reg.dob}</span>}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-extrabold text-[10.5px]">
+                                    {reg.classStudying}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 font-bold text-[10px] border border-teal-200/70">
+                                    {reg.medium || 'English'}
+                                  </span>
+                                </div>
+                                <div className="font-bold text-slate-800 mt-1 max-w-[230px] truncate">{reg.schoolName}</div>
+                                {reg.village && (
+                                  <div className="text-[10.5px] font-semibold text-rose-600 inline-flex items-center gap-1 mt-0.5">
+                                    <MapPin className="w-3 h-3" /> {reg.village}
+                                  </div>
+                                )}
+                                {reg.referenceTeacher && (
+                                  <div className="text-[10.5px] font-bold text-indigo-700 mt-0.5">
+                                    Ref: {reg.referenceTeacher}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-black text-slate-900">
+                                    {Number(reg.feeAmount ?? 0) <= 0 ? 'FREE' : `₹${reg.feeAmount}`}
+                                  </span>
+                                  <span className="text-[10px] font-bold text-slate-400">({reg.paymentMethod || 'UPI'})</span>
+                                  {isVerified && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black">
+                                      <CheckCircle2 className="w-3 h-3" /> Verified · Unlocked
+                                    </span>
+                                  )}
+                                  {isPending && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-black">
+                                      Pending Check
+                                    </span>
+                                  )}
+                                  {isRejected && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-black">
+                                      <XCircle className="w-3 h-3" /> Rejected
+                                    </span>
+                                  )}
+                                </div>
+                                {reg.utrNumber && (
+                                  <div className="text-[10px] font-mono font-semibold text-slate-600 bg-slate-50 inline-block px-2 py-0.5 rounded border border-slate-200 mt-1">
+                                    UTR: {reg.utrNumber}
+                                  </div>
+                                )}
+                                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                  {(reg.paymentScreenshotUrl || (reg as any).paymentProofUrl) && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setProofModalReg(reg)}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-extrabold border border-indigo-200 cursor-pointer"
+                                    >
+                                      <img
+                                        src={resolveFileUrl(
+                                          reg.paymentScreenshotUrl || (reg as any).paymentProofUrl
+                                        )}
+                                        alt="Proof thumb"
+                                        className="w-4 h-4 rounded object-cover border border-indigo-200"
+                                      />
+                                      <Eye className="w-3 h-3" />
+                                      <span>View Proof</span>
+                                    </button>
+                                  )}
+                                  {!isVerified && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleVerifyPayment(reg.id, 'VERIFIED')}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black cursor-pointer"
+                                    >
+                                      <Check className="w-3 h-3" /> Verify
+                                    </button>
+                                  )}
+                                  {isPending && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleVerifyPayment(reg.id, 'REJECTED')}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black cursor-pointer"
+                                    >
+                                      Reject
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-right">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => downloadHallTicketsPDF([reg], config, school)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold cursor-pointer"
+                                  >
+                                    <Download className="w-3.5 h-3.5" /> PDF
+                                  </button>
+                                  <a
+                                    href={`https://wa.me/91${reg.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
+                                      `Hello ${reg.studentName}, your ${config.title || 'Event'} registration (${reg.hallTicketNo}) is ${isVerified ? 'VERIFIED! You can download your Hall Ticket.' : 'received.'}`
+                                    )}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200"
+                                    title="Send WhatsApp Message"
+                                  >
+                                    <MessageCircle className="w-3.5 h-3.5" />
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteRegistration(reg)}
+                                    className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 cursor-pointer"
+                                    title="Delete Registration"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -873,19 +1100,44 @@ export const EventRegistrationsPage: React.FC = () => {
       {/* A4 Live Print Preview Modal */}
       {showPrintPreview && (
         <div className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs overflow-y-auto p-3 sm:p-6 print:static print:bg-white print:p-0">
-          <div className="max-w-[210mm] mx-auto space-y-3 print:max-w-none print:space-y-0">
+          <div className="max-w-[277mm] mx-auto space-y-3 print:max-w-none print:space-y-0">
             {/* Print Preview Toolbar */}
-            <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-lg print:hidden">
+            <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg print:hidden">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-indigo-600" />
                 <div>
                   <h3 className="text-sm font-black text-slate-900">A4 Registration Register — Print Preview</h3>
                   <p className="text-[11px] font-semibold text-slate-500">
-                    {filteredRegistrations.length} candidate(s) ready to print
+                    {filteredRegistrations.length} candidate(s) · {GROUP_MODE_LABELS[groupBy]} ·{' '}
+                    {SORT_FIELD_LABELS[sortBy]}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={groupBy}
+                  onChange={(e) => setGroupBy(e.target.value as RegistrationGroupMode)}
+                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-700 cursor-pointer outline-none"
+                  title="Print grouping"
+                >
+                  {(['NONE', 'VILLAGE', 'REFERENCE_TEACHER', 'CLASS'] as RegistrationGroupMode[]).map((m) => (
+                    <option key={m} value={m}>
+                      Group: {GROUP_MODE_LABELS[m]}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as RegistrationSortField)}
+                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-700 cursor-pointer outline-none"
+                  title="Print sort order"
+                >
+                  {(Object.keys(SORT_FIELD_LABELS) as RegistrationSortField[]).map((k) => (
+                    <option key={k} value={k}>
+                      Sort: {SORT_FIELD_LABELS[k]}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   onClick={handlePrintRegisterSheet}
@@ -916,12 +1168,12 @@ export const EventRegistrationsPage: React.FC = () => {
             {/* A4 White Paper Sheet */}
             <div id="er-printable-register-sheet" className="bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 sm:p-8 text-slate-900 print:border-0 print:shadow-none print:rounded-none print:p-4">
               {/* Institutional Header */}
-              <div className="border-b-2 border-indigo-700 pb-4 mb-4 flex items-center justify-between gap-4">
+              <div className="border-b-2 border-indigo-700 pb-4 mb-3 flex items-center justify-between gap-4">
                 <div>
                   <h1 className="text-lg sm:text-xl font-black text-indigo-900 uppercase tracking-tight">
                     {school.schoolName || 'SRI VENKATESWARA JY SCHOOL'}
                   </h1>
-                  <p className="text-xs font-semibold text-slate-600">{school.address || ''}</p>
+                  <p className="text-xs font-semibold text-slate-600">{school.address || school.schoolAddress || ''}</p>
                 </div>
                 <div className="text-right">
                   <span className="inline-block px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10px] font-black uppercase">
@@ -932,6 +1184,12 @@ export const EventRegistrationsPage: React.FC = () => {
                     {config.examDate || ''} {config.examTime ? `· ${config.examTime}` : ''}
                   </div>
                 </div>
+              </div>
+
+              {/* Applied Filter & Sort Banner */}
+              <div className="mb-3 px-3 py-1.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-[11px] font-bold text-indigo-900">
+                <span className="uppercase text-indigo-600 font-black mr-1.5">Active View:</span>
+                {filterSummaryText}
               </div>
 
               {/* Summary Strip */}
@@ -955,48 +1213,98 @@ export const EventRegistrationsPage: React.FC = () => {
                 <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
                   <div className="text-[10px] font-black uppercase text-indigo-700">Fee Collection</div>
                   <div className="text-base font-black text-indigo-900">
-                    ₹{stats.totalFeesCollected.toLocaleString('en-IN')}
+                    ₹
+                    {filteredRegistrations
+                      .filter((r) => r.paymentStatus === 'VERIFIED')
+                      .reduce((acc, r) => acc + Number(r.feeAmount ?? config.registrationFee ?? 0), 0)
+                      .toLocaleString('en-IN')}
                   </div>
                 </div>
               </div>
 
-              {/* Register Table */}
-              <table className="w-full text-left border-collapse text-[11px] custom-report-table">
+              {/* Register Table (Supports Flat & Grouped Section Headers) */}
+              <table className="w-full text-left border-collapse text-[10.5px] custom-report-table">
                 <thead>
-                  <tr className="bg-indigo-700 text-white font-black uppercase text-[10px]">
-                    <th className="!text-white py-2 px-2.5 border border-indigo-600">S.No</th>
-                    <th className="!text-white py-2 px-2.5 border border-indigo-600">{passLabel} No</th>
-                    <th className="!text-white py-2 px-2.5 border border-indigo-600">Candidate Name</th>
-                    <th className="!text-white py-2 px-2.5 border border-indigo-600">Father Name</th>
-                    <th className="!text-white py-2 px-2.5 border border-indigo-600">Mobile</th>
-                    <th className="!text-white py-2 px-2.5 border border-indigo-600">Class</th>
-                    <th className="!text-white py-2 px-2.5 border border-indigo-600">School / Town</th>
-                    <th className="!text-white py-2 px-2.5 border border-indigo-600">Fee &amp; Status</th>
-                    <th className="!text-white py-2 px-2.5 border border-indigo-600 w-24">Signature</th>
+                  <tr className="bg-indigo-700 text-white font-black uppercase text-[9.5px]">
+                    <th className="!text-white py-2 px-2 border border-indigo-600">S.No</th>
+                    <th className="!text-white py-2 px-2 border border-indigo-600">{passLabel} No</th>
+                    <th className="!text-white py-2 px-2 border border-indigo-600">Candidate Name</th>
+                    <th className="!text-white py-2 px-2 border border-indigo-600">Father Name</th>
+                    <th className="!text-white py-2 px-2 border border-indigo-600">Mobile</th>
+                    <th className="!text-white py-2 px-2 border border-indigo-600">Class</th>
+                    <th className="!text-white py-2 px-2 border border-indigo-600">School / Village</th>
+                    <th className="!text-white py-2 px-2 border border-indigo-600">Ref Teacher</th>
+                    <th className="!text-white py-2 px-2 border border-indigo-600">Fee &amp; Status</th>
+                    <th className="!text-white py-2 px-2 border border-indigo-600 w-20">Signature</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredRegistrations.map((r, i) => (
-                    <tr key={r.id} className="odd:bg-white even:bg-slate-50/70">
-                      <td className="py-2 px-2.5 border border-slate-200 font-bold text-slate-600">{i + 1}</td>
-                      <td className="py-2 px-2.5 border border-slate-200 font-mono font-bold text-indigo-900">
-                        {r.hallTicketNo}
-                      </td>
-                      <td className="py-2 px-2.5 border border-slate-200 font-black text-slate-900">{r.studentName}</td>
-                      <td className="py-2 px-2.5 border border-slate-200 font-semibold text-slate-700">{r.fatherName}</td>
-                      <td className="py-2 px-2.5 border border-slate-200 font-semibold text-slate-700">{r.phone}</td>
-                      <td className="py-2 px-2.5 border border-slate-200 font-bold text-slate-800">{r.classStudying}</td>
-                      <td className="py-2 px-2.5 border border-slate-200 text-slate-700">
-                        {r.schoolName}
-                        {r.village ? `, ${r.village}` : ''}
-                      </td>
-                      <td className="py-2 px-2.5 border border-slate-200 font-bold">
-                        {Number(r.feeAmount ?? 0) <= 0 ? 'FREE' : `₹${r.feeAmount}`} (
-                        {r.paymentStatus === 'VERIFIED' ? 'Verified' : r.paymentStatus === 'REJECTED' ? 'Rejected' : 'Pending'})
-                      </td>
-                      <td className="py-2 px-2.5 border border-slate-200"></td>
-                    </tr>
-                  ))}
+                  {(() => {
+                    let rowCounter = 1;
+                    return groupedBuckets.map((bucket) => (
+                      <React.Fragment key={bucket.groupKey}>
+                        {groupBy !== 'NONE' && (
+                          <tr className="bg-indigo-50 border border-indigo-200">
+                            <td
+                              colSpan={10}
+                              className="py-2 px-2.5 border border-indigo-200 font-black text-indigo-900 text-[11px]"
+                            >
+                              {groupBy === 'VILLAGE'
+                                ? 'Village / Town'
+                                : groupBy === 'REFERENCE_TEACHER'
+                                  ? 'Reference Teacher'
+                                  : 'Class'}
+                              : {bucket.groupLabel} &nbsp;·&nbsp; Total: {bucket.items.length} &nbsp;|&nbsp; Verified:{' '}
+                              {bucket.verifiedCount} &nbsp;|&nbsp; Pending: {bucket.pendingCount}
+                            </td>
+                          </tr>
+                        )}
+                        {bucket.items.map((r) => (
+                          <tr key={r.id} className="odd:bg-white even:bg-slate-50/70">
+                            <td className="py-1.5 px-2 border border-slate-200 font-bold text-slate-600">
+                              {rowCounter++}
+                            </td>
+                            <td className="py-1.5 px-2 border border-slate-200 font-mono font-bold text-indigo-900">
+                              {r.hallTicketNo}
+                            </td>
+                            <td className="py-1.5 px-2 border border-slate-200 font-black text-slate-900">
+                              {r.studentName}
+                            </td>
+                            <td className="py-1.5 px-2 border border-slate-200 font-semibold text-slate-700">
+                              {r.fatherName}
+                            </td>
+                            <td className="py-1.5 px-2 border border-slate-200 font-semibold text-slate-700">
+                              {r.phone}
+                            </td>
+                            <td className="py-1.5 px-2 border border-slate-200 font-bold text-slate-800">
+                              {r.classStudying}
+                            </td>
+                            <td className="py-1.5 px-2 border border-slate-200 text-slate-700">
+                              {r.schoolName}
+                              {r.village ? (
+                                <span className="font-bold text-rose-700"> ({r.village})</span>
+                              ) : (
+                                ''
+                              )}
+                            </td>
+                            <td className="py-1.5 px-2 border border-slate-200 font-bold text-indigo-700">
+                              {r.referenceTeacher || '-'}
+                            </td>
+                            <td className="py-1.5 px-2 border border-slate-200 font-bold">
+                              {Number(r.feeAmount ?? 0) <= 0 ? 'FREE' : `₹${r.feeAmount}`} (
+                              {r.paymentStatus === 'VERIFIED'
+                                ? 'Verified'
+                                : r.paymentStatus === 'REJECTED'
+                                  ? 'Rejected'
+                                  : 'Pending'}
+                              )
+                            </td>
+                            <td className="py-1.5 px-2 border border-slate-200"></td>
+                          </tr>
+                        ))}
+                      </React.Fragment>
+                    ));
+                  })()}
                 </tbody>
               </table>
             </div>

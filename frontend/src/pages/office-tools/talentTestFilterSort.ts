@@ -507,7 +507,7 @@ export function printStructuredRegisterA4(options: {
             : 'Class';
       const groupBanner =
         groupBy !== 'NONE'
-          ? `<tr class="group-row"><td colspan="10">${escHtml(groupPrefix)}: <strong>${escHtml(
+          ? `<tr class="group-row"><td colspan="11">${escHtml(groupPrefix)}: <strong>${escHtml(
               bucket.groupLabel
             )}</strong> &nbsp;&bull;&nbsp; Candidates: <strong>${
               bucket.items.length
@@ -639,7 +639,9 @@ export function printStructuredRegisterA4(options: {
   <div class="header">
     <div>
       <h1 class="school-title">${escHtml(school.schoolName || 'SRI VENKATESWARA JY SCHOOL')}</h1>
-      <p class="school-sub">${escHtml(school.schoolAddress || '')}</p>
+      <p class="school-sub">${escHtml(
+        school.schoolAddress || (school as any).address || ''
+      )}</p>
     </div>
     <div style="text-align:right;">
       <span class="badge">${escHtml(headingOverride || 'Candidate Register')}</span>

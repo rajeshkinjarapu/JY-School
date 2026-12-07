@@ -102,6 +102,7 @@ export interface TalentTestRegistrationData {
 export interface SchoolBrandingInfo {
   schoolName?: string;
   schoolAddress?: string;
+  address?: string;
   schoolPhone?: string;
   schoolLogo?: string;
 }
