@@ -1681,39 +1681,34 @@ const QuestionStudioModal: React.FC<{
     };
 
     return (
-      <form onSubmit={handleSave} className="space-y-5 pb-16">
-        {/* Full-Page Studio Header */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 px-5 py-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <form onSubmit={handleSave} className="space-y-3.5 pb-16">
+        {/* Compact Full-Page Studio Header */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition"
+              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition"
             >
               <ArrowLeft size={14} /> Back to Bank
             </button>
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 truncate">
-                {mode === 'EDIT' ? 'Edit Question' : mode === 'DUPLICATE' ? 'Duplicate & Save Question' : 'Create New Question'}
-              </h2>
-              <p className="text-xs font-medium text-slate-500 truncate">
-                Structured Question Composer with live KaTeX math &amp; diagram preview
-              </p>
-            </div>
+            <h2 className="text-sm sm:text-base font-black text-slate-900 truncate">
+              {mode === 'EDIT' ? 'Edit Question' : mode === 'DUPLICATE' ? 'Duplicate & Save Question' : 'Create New Question'}
+            </h2>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition"
+              className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 rounded-xl bg-[#5B3DF5] hover:bg-[#4C2EE0] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 transition"
+              className="px-5 py-1.5 rounded-xl bg-[#5B3DF5] hover:bg-[#4C2EE0] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 transition"
             >
               <Check size={14} />
               <span>{saving ? 'Saving...' : mode === 'EDIT' ? 'Update Question' : 'Save Question'}</span>
@@ -1721,95 +1716,88 @@ const QuestionStudioModal: React.FC<{
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left Editor Column */}
-          <div className="lg:col-span-7 space-y-4">
-            {/* Card 1: Classification & Scoring */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
-              <div className="text-xs font-black uppercase tracking-wider text-slate-500 pb-2.5 border-b border-slate-100">
-                1. Classification &amp; Marking
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Stream</label>
-                  <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition">
-                    {CATEGORY_OPTIONS.filter((c) => c !== 'ALL').map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Class</label>
-                  <select value={className} onChange={(e) => setClassName(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition">
-                    {Array.from(new Set([...classList, ...CLASS_PRESETS])).map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Subject</label>
-                  <select value={subjectName} onChange={(e) => setSubjectName(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition">
-                    {subjectList.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Difficulty</label>
-                  <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition">
-                    <option value="EASY">Easy</option>
-                    <option value="MEDIUM">Medium</option>
-                    <option value="HARD">Hard</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Chapter / Topic</label>
-                  <input
-                    type="text"
-                    value={chapterName}
-                    onChange={(e) => setChapterName(e.target.value)}
-                    placeholder="e.g., Quadratic Equations"
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Question Type</label>
-                  <select value={questionType} onChange={(e) => setQuestionType(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition">
-                    {QUESTION_TYPES.filter((t) => t.key !== 'ALL').map((t) => (
-                      <option key={t.key} value={t.key}>{t.label}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Marks</label>
-                    <input type="number" step={0.5} value={marks} onChange={(e) => setMarks(Number(e.target.value))} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-black text-slate-800 outline-none focus:border-[#5B3DF5]" />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Neg</label>
-                    <input type="number" step={0.25} min={0} value={negativeMarks} onChange={(e) => setNegativeMarks(Number(e.target.value))} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-black text-slate-800 outline-none focus:border-[#5B3DF5]" />
-                  </div>
-                </div>
-              </div>
+        {/* Ultra-Compact Single-Row Classification & Marking Strip */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-2.5 shadow-[0_2px_8px_rgba(15,23,42,0.02)]">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-2 items-end">
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Stream</label>
+              <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5]">
+                {CATEGORY_OPTIONS.filter((c) => c !== 'ALL').map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
             </div>
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Class</label>
+              <select value={className} onChange={(e) => setClassName(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5]">
+                {Array.from(new Set([...classList, ...CLASS_PRESETS])).map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Subject</label>
+              <select value={subjectName} onChange={(e) => setSubjectName(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5]">
+                {subjectList.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Difficulty</label>
+              <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5]">
+                <option value="EASY">Easy</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HARD">Hard</option>
+              </select>
+            </div>
+            <div className="col-span-2">
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Chapter / Topic</label>
+              <input
+                type="text"
+                value={chapterName}
+                onChange={(e) => setChapterName(e.target.value)}
+                placeholder="e.g., Quadratic Equations"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Type</label>
+              <select value={questionType} onChange={(e) => setQuestionType(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5]">
+                {QUESTION_TYPES.filter((t) => t.key !== 'ALL').map((t) => (
+                  <option key={t.key} value={t.key}>{t.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Marks</label>
+              <input type="number" step={0.5} value={marks} onChange={(e) => setMarks(Number(e.target.value))} className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-black text-slate-800 outline-none focus:border-[#5B3DF5]" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Neg</label>
+              <input type="number" step={0.25} min={0} value={negativeMarks} onChange={(e) => setNegativeMarks(Number(e.target.value))} className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-black text-slate-800 outline-none focus:border-[#5B3DF5]" />
+            </div>
+          </div>
+        </div>
 
+        {/* Main Editor-First Workspace */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* Left Editor Column (Spacious) */}
+          <div className="lg:col-span-7 space-y-3.5">
             {mode === 'ADD' && (
-              <div className="bg-[#F6F4FF] rounded-2xl border border-[#DDD4FE] p-4 space-y-2">
+              <div className="bg-[#F6F4FF] rounded-2xl border border-[#DDD4FE] p-3.5 space-y-1.5">
                 <label className="block text-xs font-extrabold text-[#5B3DF5]">
-                  Quick Smart Paste (Paste full question + (A)-(D) + Ans to auto-fill below)
+                  Quick Smart Paste (Paste full question + (A)-(D) + Ans to auto-fill editor below)
                 </label>
                 <textarea
-                  rows={2}
+                  rows={4}
                   value={rawPaste}
                   onChange={(e) => handleQuickRawApply(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-white border border-[#DDD4FE] text-xs font-mono text-slate-800 outline-none focus:border-[#5B3DF5]"
+                  className="w-full p-3 rounded-xl bg-white border border-[#DDD4FE] text-xs sm:text-sm font-mono text-slate-800 outline-none focus:border-[#5B3DF5] resize-y min-h-[100px]"
                   placeholder={"1. Solve $x^2-4=0$\n(A) 2\n(B) -2\n(C) ±2\n(D) 4\nAns: C"}
                 />
               </div>
             )}
 
-            {/* Card 2: Question Text & Diagram */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
+            {/* Big Spacious Question Text Editor */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-black uppercase tracking-wider text-slate-500">
-                  2. Question Content * <span className="normal-case font-semibold text-slate-400">(LaTeX `$ ... $` &amp; Ctrl+V Image supported)</span>
+                <label className="text-xs font-black uppercase tracking-wider text-slate-600">
+                  Question Editor * <span className="normal-case font-semibold text-slate-400">(LaTeX `$ ... $` &amp; Ctrl+V Image supported)</span>
                 </label>
                 <label className="px-3 py-1.5 rounded-xl bg-[#EFEAFE] hover:bg-[#E4DCFD] text-[#5B3DF5] text-xs font-extrabold cursor-pointer flex items-center gap-1.5 transition">
                   <ImageIcon size={13} />
@@ -1826,13 +1814,13 @@ const QuestionStudioModal: React.FC<{
                 </label>
               </div>
               <textarea
-                rows={5}
+                rows={10}
                 required
                 value={questionText}
                 onChange={(e) => setQuestionText(e.target.value)}
                 onPaste={handlePaste}
-                className="w-full p-3.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-sm font-semibold text-slate-900 outline-none focus:border-[#5B3DF5] transition"
-                placeholder="Type or paste question here..."
+                className="w-full p-4 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-sm sm:text-[15px] leading-relaxed font-semibold text-slate-900 outline-none focus:border-[#5B3DF5] transition resize-y min-h-[240px]"
+                placeholder="Type or paste your full question here..."
               />
               {imageUrl && (
                 <div className="inline-flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -1848,12 +1836,12 @@ const QuestionStudioModal: React.FC<{
               )}
             </div>
 
-            {/* Card 3: Options / Integer + Solution */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
+            {/* Options / Numerical Answer + Solution */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
               {questionType === 'INTEGER' || questionType === 'NUMERIC' ? (
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1.5">
-                    3. Correct Numerical Answer * <span className="normal-case font-semibold text-slate-400">(single value or range e.g. 2.4..2.6)</span>
+                  <label className="block text-xs font-black uppercase tracking-wider text-slate-600 mb-1.5">
+                    Correct Numerical Answer * <span className="normal-case font-semibold text-slate-400">(single value or range e.g. 2.4..2.6)</span>
                   </label>
                   <input
                     type="text"
@@ -1864,13 +1852,13 @@ const QuestionStudioModal: React.FC<{
                   />
                 </div>
               ) : (
-                <div className="space-y-2.5">
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-500">
-                    3. {questionType === 'MCQ_MULTI'
-                      ? 'Options (Click circles to toggle MULTIPLE Correct Answers)'
-                      : 'Options (Click circle to mark Correct Answer)'}
+                <div className="space-y-2">
+                  <label className="block text-xs font-black uppercase tracking-wider text-slate-600">
+                    {questionType === 'MCQ_MULTI'
+                      ? 'Options (Click badges to mark MULTIPLE Correct Answers)'
+                      : 'Options (Click badge to mark Correct Answer)'}
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {(questionType === 'TRUE_FALSE' ? ['True', 'False'] : options).map((optVal, i) => {
                       const isAns = questionType === 'MCQ_MULTI'
                         ? multiCorrectIndices.includes(i)
@@ -1913,14 +1901,14 @@ const QuestionStudioModal: React.FC<{
               )}
 
               <div className="pt-2 border-t border-slate-100">
-                <label className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                <label className="block text-xs font-black uppercase tracking-wider text-slate-600 mb-1.5">
                   Solution / Explanation (Optional)
                 </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={explanation}
                   onChange={(e) => setExplanation(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-800 outline-none focus:border-[#5B3DF5] transition"
+                  className="w-full p-3 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-800 outline-none focus:border-[#5B3DF5] transition resize-y"
                   placeholder="Step-by-step explanation or formula..."
                 />
               </div>
@@ -1928,16 +1916,16 @@ const QuestionStudioModal: React.FC<{
           </div>
 
           {/* Right Sticky Live Preview Column */}
-          <div className="lg:col-span-5 lg:sticky lg:top-4 space-y-4">
+          <div className="lg:col-span-5 lg:sticky lg:top-4">
             <div className="bg-white rounded-2xl border border-[#DDD4FE] shadow-[0_4px_20px_rgba(91,61,245,0.06)] overflow-hidden">
-              <div className="bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] px-5 py-3.5 flex items-center justify-between text-white">
+              <div className="bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] px-5 py-3 flex items-center justify-between text-white">
                 <span className="text-xs font-black uppercase tracking-wider">Live KaTeX Preview</span>
                 <span className="text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full">
                   +{marks} / -{negativeMarks}
                 </span>
               </div>
 
-              <div className="p-5 space-y-4">
+              <div className="p-5 space-y-4 min-h-[380px]">
                 <div className="flex flex-wrap gap-1.5 text-[10px] font-extrabold">
                   <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">{subjectName}</span>
                   <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">{className}</span>
@@ -1953,7 +1941,7 @@ const QuestionStudioModal: React.FC<{
                   <img
                     src={imageUrl.startsWith('data:') || imageUrl.startsWith('http') ? imageUrl : getPhotoUrl(imageUrl)}
                     alt="Diagram preview"
-                    className="max-h-48 rounded-xl border border-slate-200 object-contain"
+                    className="max-h-52 rounded-xl border border-slate-200 object-contain"
                   />
                 )}
 
@@ -1985,15 +1973,6 @@ const QuestionStudioModal: React.FC<{
                     <LatexRenderer text={explanation} />
                   </div>
                 )}
-
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                  <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-                    Cancel
-                  </button>
-                  <button type="submit" disabled={saving} className="px-6 py-2.5 rounded-xl bg-[#5B3DF5] hover:bg-[#4C2EE0] text-white text-xs font-black cursor-pointer disabled:opacity-50 shadow-sm">
-                    {saving ? 'Saving...' : mode === 'EDIT' ? 'Update Question' : 'Save to Master Bank'}
-                  </button>
-                </div>
               </div>
             </div>
           </div>

@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Editor-First Question Composer Redesign (Compact Metadata Strip & Large Editor) (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796702537612_0cfe39c4.jpg`):** `Classification & Marking` కి అంత ఎక్కువ స్థలం వృథా చేయకుండా, ప్రశ్న రాయడానికి మరియు పేస్ట్ చేయడానికి చాలా పెద్ద ఎడిటర్ స్పేస్ వచ్చేలా పూర్తి UI మార్చాలని కోరారు.
+- **చేసిన మార్పులు ([MasterQuestionBankWorkspace.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx#L1683-L1890)):**
+  - Stream/Class/Subject/Difficulty/Chapter/Type/Marks/Neg అన్నింటినీ పైన **ఒకే కాంపాక్ట్ సింగిల్-లైన్ స్ట్రిప్** లోకి కుదించాము.
+  - `Quick Smart Paste` (`rows={4}`, `min-h-[100px]`) మరియు `Question Editor` (`rows={10}`, `min-h-[240px]`, `resize-y`) బాక్సులను చాలా విశాలంగా మార్చాము, అలాగే డూప్లికేట్ Save/Cancel బటన్లు తొలగించాము.
+
 ## చివరి సంభాషణ - Website Hall Ticket Print Fix (A4 Landscape Official Card) (December 08, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796701790307_3bd4d6b7.jpg`, `media_1796702139703_838a9d53.jpg`):** వెబ్‌సైట్‌లో `Print` క్లిక్ చేసినప్పుడు సాధారణ HTML కార్డు కాకుండా Image 2 లో ఉన్న అధికారిక A4 Landscape Hall Ticket (Ramanujan portrait, `HALL TICKET NO`, `CANDIDATE PARTICULARS`, `IMPORTANT INSTRUCTIONS`, Signatures) లాగే ప్రింట్ అవ్వాలని కోరారు.
 - **చేసిన మార్పు ([cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js#L438-L515)):** `generateOfficialHallTicketPdf` లో `pdfOpts.printMode` జతచేసి, `Print` బటన్‌ను `printInstantHallTicketPdf()` / `printLookupHallTicketPdf()` కు కనెక్ట్ చేశాము — దీనివల్ల `Print` క్లిక్ చేసినప్పుడు నేరుగా అధికారిక A4 Landscape Hall Ticket ప్రింట్ అవుతుంది.
