@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import {
-  Play, Plus, Clock, FileText, CheckCircle, Edit, ShieldAlert, Award, FileQuestion, Users, RefreshCw, Trash2, BarChart3, Activity, TrendingUp, AlertTriangle, BookOpen, ChevronRight, CheckCircle2, XCircle, MinusCircle, Database, LayoutDashboard, List, UploadCloud, Download, Sparkles, Zap, Shield, HelpCircle, Check, ArrowRight, ArrowLeft, ExternalLink, X, Calendar, Hash, Target, Layers, Settings2, Sliders, Eye, Printer, Upload, Image as ImageIcon, Search, Trophy, UserCheck, Menu, ZoomIn, ZoomOut, FileSpreadsheet, FolderOpen, Radio, FilePlus, KeyRound, FileBarChart2, Atom, FlaskConical, Leaf, Globe, Stethoscope, GraduationCap, School, Ban, FilePenLine, Settings, MoreVertical
+  Play, Plus, Clock, FileText, CheckCircle, Edit, ShieldAlert, Award, FileQuestion, Users, RefreshCw, Trash2, BarChart3, Activity, TrendingUp, AlertTriangle, BookOpen, ChevronRight, CheckCircle2, XCircle, MinusCircle, Database, LayoutDashboard, List, UploadCloud, Download, Sparkles, Zap, Shield, HelpCircle, Check, ArrowRight, ArrowLeft, ArrowUp, ArrowDown, ExternalLink, X, Calendar, Hash, Target, Layers, Settings2, Sliders, Eye, Printer, Upload, Image as ImageIcon, Search, Trophy, UserCheck, Menu, ZoomIn, ZoomOut, FileSpreadsheet, FolderOpen, Radio, FilePlus, KeyRound, FileBarChart2, Atom, FlaskConical, Leaf, Globe, Stethoscope, GraduationCap, School, Ban, FilePenLine, Settings, MoreVertical
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -1139,40 +1139,30 @@ const ManageExamsTab = ({
       return m > 0 ? `${m}m ${s}s` : `${s}s`;
     };
 
+    const classLabel = Array.isArray(ex.targetClassNames) && ex.targetClassNames.length > 0
+      ? ex.targetClassNames.map((c: string) => `Class ${c}`).join(', ')
+      : (ex.class?.name ? `Class ${ex.class.name}` : 'All Classes');
+
     return (
       <div className="space-y-4">
-        {/* Clean Workspace Header Card */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5 min-w-0">
+        {/* Clean Minimal Workspace Header */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 px-5 py-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => onSelectExam && onSelectExam('')}
-                className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shrink-0 transition"
+                className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition"
               >
-                <ArrowLeft size={14} /> All Exams
+                <ArrowLeft size={14} /> Back
               </button>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#EAF3FF] text-[#2563EB] border border-[#D4E6FF] text-[10px] font-black uppercase">
-                    Class: {ex.class?.name || 'All'}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#EFEAFE] text-[#5B3DF5] border border-[#DDD4FE] text-[10px] font-black uppercase">
-                    {ex.duration} Mins • +{mpq} / -{negM}
-                  </span>
-                  <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-black ${
-                    win.status === 'UPCOMING'
-                      ? 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]'
-                      : win.status === 'ENDED'
-                        ? 'bg-slate-100 text-slate-600 border-slate-200'
-                        : 'bg-[#EAFAEE] text-[#15803D] border-[#CBEFD6]'
-                  }`}>
-                    {win.label}
-                  </span>
-                </div>
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 mt-1 truncate">
+                <h2 className="text-base sm:text-lg font-black text-slate-900 truncate">
                   {ex.title}
                 </h2>
+                <p className="text-xs font-semibold text-slate-500 truncate mt-0.5">
+                  {classLabel} &bull; {ex.duration} mins &bull; +{mpq} / -{negM} &bull; {win.label}
+                </p>
               </div>
             </div>
 
@@ -1181,42 +1171,42 @@ const ManageExamsTab = ({
                 <button
                   type="button"
                   onClick={handleTogglePublish}
-                  className={`px-3 py-2 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
                     ex.isPublished !== false
-                      ? 'bg-[#EAFAEE] hover:bg-emerald-100 text-[#16A34A] border-[#CBEFD6]'
-                      : 'bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border-[#FDE2BA]'
+                      ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200'
                   }`}
                 >
-                  <span className={`w-2 h-2 rounded-full ${ex.isPublished !== false ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
+                  <span className={`w-1.5 h-1.5 rounded-full ${ex.isPublished !== false ? 'bg-emerald-600' : 'bg-amber-600'}`} />
                   {ex.isPublished !== false ? 'Published' : 'Draft'}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => navigate(`/competitive-exams/${ex.id}/paper`)}
-                className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
               >
-                <Printer size={14} className="text-[#5B3DF5]" /> Print Paper
+                <Printer size={14} className="text-slate-500" /> Print
               </button>
               {!isTeacher && (
                 <button
                   type="button"
                   onClick={() => navigate(`/take-competitive-exam/${ex.id}`)}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer transition"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#5B3DF5] hover:bg-[#4C2EE0] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition"
                 >
-                  <Play size={14} className="fill-white" /> Preview CBT
+                  <Play size={13} className="fill-white" /> Preview CBT
                 </button>
               )}
             </div>
           </div>
 
-          {/* Clean 4-Tab Bar */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-100">
+          {/* Clean Underline Tab Bar */}
+          <div className="flex flex-wrap items-center gap-1 pt-2 border-t border-slate-100">
             {[
               { id: 'questions', label: `Questions (${qCount})`, icon: FileQuestion, show: true },
-              { id: 'results', label: `Results & Ranks (${subCount})`, icon: BarChart3, show: !isTeacher },
+              { id: 'results', label: `Results (${subCount})`, icon: BarChart3, show: !isTeacher },
               { id: 'monitor', label: 'Live Monitor', icon: Activity, show: !isTeacher },
-              { id: 'settings', label: 'Settings & Schedule', icon: Settings, show: true },
+              { id: 'settings', label: 'Settings', icon: Settings, show: true },
             ].filter(t => t.show).map((tab) => {
               const Icon = tab.icon;
               const active = effectiveTab === tab.id;
@@ -1225,10 +1215,10 @@ const ManageExamsTab = ({
                   key={tab.id}
                   type="button"
                   onClick={() => onChangeWorkspaceTab && onChangeWorkspaceTab(tab.id)}
-                  className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
                     active
-                      ? 'bg-[#5B3DF5] text-white shadow-xs'
-                      : 'bg-slate-50 text-slate-600 hover:bg-[#EFEAFE] hover:text-[#5B3DF5] border border-slate-200/70'
+                      ? 'bg-[#EFEAFE] text-[#5B3DF5]'
+                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
                   }`}
                 >
                   <Icon size={14} />
@@ -1241,62 +1231,90 @@ const ManageExamsTab = ({
 
         {/* TAB 1: QUESTIONS & BUILDER */}
         {effectiveTab === 'questions' && (
-          <div className="space-y-4">
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-black text-slate-900">
-                  Exam Questions ({qCount} Questions &bull; {syncedMarks} Total Question Marks)
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Add questions manually, paste text, import from Saved Papers, or generate with AI.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenQuestionBank(ex.id)}
-                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer transition"
-                >
-                  <Plus size={14} /> Manage / Add Questions
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate(`/competitive-exams/${ex.id}/paste-ai`)}
-                  className="px-3.5 py-2 rounded-xl bg-[#EAFAEE] hover:bg-emerald-100 text-[#15803D] border border-[#CBEFD6] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
-                >
-                  <FileText size={14} /> Paste Text (AI)
-                </button>
-                {onOpenImportPaperModal && (
+          <div className="space-y-3">
+            {qs.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-[#EFEAFE] text-[#5B3DF5] flex items-center justify-center mx-auto">
+                  <FileQuestion size={24} />
+                </div>
+                <div>
+                  <h4 className="text-base font-black text-slate-900">No Questions Added Yet</h4>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Add questions to this exam from Question Bank, Saved Papers, or AI.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => onOpenImportPaperModal(ex)}
-                    className="px-3.5 py-2 rounded-xl bg-[#EAF3FF] hover:bg-sky-100 text-[#2563EB] border border-[#D4E6FF] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                    onClick={() => onOpenQuestionBank(ex.id)}
+                    className="px-4 py-2 rounded-xl bg-[#5B3DF5] hover:bg-[#4C2EE0] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition"
                   >
-                    <FolderOpen size={14} /> Saved Paper
+                    <Plus size={14} /> Add Questions
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onOpenAiModal(ex)}
-                  className="px-3.5 py-2 rounded-xl bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border border-[#FDE2BA] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
-                >
-                  <Sparkles size={14} /> AI Generate
-                </button>
-              </div>
-            </div>
-
-            {qs.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center space-y-3">
-                <div className="w-14 h-14 rounded-2xl bg-[#EFEAFE] text-[#5B3DF5] flex items-center justify-center mx-auto">
-                  <FileQuestion size={26} />
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/competitive-exams/${ex.id}/paste-ai`)}
+                    className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <FileText size={14} className="text-emerald-600" /> Paste Text
+                  </button>
+                  {onOpenImportPaperModal && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenImportPaperModal(ex)}
+                      className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+                    >
+                      <FolderOpen size={14} className="text-sky-600" /> Saved Paper
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onOpenAiModal(ex)}
+                    className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+                  >
+                    <Sparkles size={14} className="text-amber-500" /> AI Generate
+                  </button>
                 </div>
-                <h4 className="text-base font-black text-slate-900">No Questions Added Yet</h4>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Click &quot;Manage / Add Questions&quot; above to add MCQs, Numerical, or Assertion-Reason questions into this exam.
-                </p>
               </div>
             ) : (
               <div className="space-y-3">
+                <div className="bg-white rounded-2xl border border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-slate-700">
+                    {qCount} Questions &bull; {syncedMarks} Marks
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onOpenQuestionBank(ex.id)}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#5B3DF5] hover:bg-[#4C2EE0] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+                    >
+                      <Plus size={14} /> Add Questions
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/competitive-exams/${ex.id}/paste-ai`)}
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+                    >
+                      <FileText size={13} className="text-emerald-600" /> Paste Text
+                    </button>
+                    {onOpenImportPaperModal && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenImportPaperModal(ex)}
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+                      >
+                        <FolderOpen size={13} className="text-sky-600" /> Saved Paper
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onOpenAiModal(ex)}
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+                    >
+                      <Sparkles size={13} className="text-amber-500" /> AI Generate
+                    </button>
+                  </div>
+                </div>
                 {qs.map((q: any, idx: number) => {
                   let opts: string[] = [];
                   try {
@@ -2156,7 +2174,7 @@ const PATTERN_PRESETS: ExamPatternPreset[] = [
     title: 'IIT-JEE Mains Mock Exam',
     subtitle: 'Official NTA Examination Pattern',
     defaultTitle: 'JEE Mains Grand Mock Test (Full Syllabus)',
-    description: 'Physics, Chemistry, Mathematics • 300 Marks • 180 Mins • +4 / -1 Marking',
+    description: 'Mathematics, Physics, Chemistry • 300 Marks • 180 Mins • +4 / -1 Marking',
     duration: 180,
     totalMarks: 300,
     marksPerQuestion: 4,
@@ -2165,9 +2183,9 @@ const PATTERN_PRESETS: ExamPatternPreset[] = [
     color: 'from-indigo-600 to-purple-700',
     tagColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
     sections: [
-      { name: 'Section 1: Physics', count: 25, marks: 100 },
-      { name: 'Section 2: Chemistry', count: 25, marks: 100 },
-      { name: 'Section 3: Mathematics', count: 25, marks: 100 },
+      { name: 'Section 1: Mathematics', count: 25, marks: 100 },
+      { name: 'Section 2: Physics', count: 25, marks: 100 },
+      { name: 'Section 3: Chemistry', count: 25, marks: 100 },
     ],
   },
   {
@@ -2295,7 +2313,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
   const [enableSections, setEnableSections] = useState<boolean>(false);
   const [questionCountTarget, setQuestionCountTarget] = useState<number>(50);
   const [sections, setSections] = useState<ExamBlueprintSection[]>(PATTERN_PRESETS[0].sections);
-  const [selectedClassName, setSelectedClassName] = useState<string>('');
+  const [selectedClassNames, setSelectedClassNames] = useState<string[]>([]);
   const [wizardStep, setWizardStep] = useState<'PATTERNS' | 'SETTINGS'>('PATTERNS');
 
   const [formData, setFormData] = useState({
@@ -2341,10 +2359,12 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     return Array.from(map.values());
   }, [eligibleClasses]);
 
-  // Unique Deduplicated Subjects (scoped to selected class first, never repeating "HINDI" 15 times!)
+  // Unique Deduplicated Subjects (scoped to selected classes first, never repeating "HINDI" 15 times!)
   const uniqueSubjects = useMemo(() => {
-    const selectedGroup = uniqueClassGroups.find((g) => g.name === selectedClassName);
-    const groupClassIds = new Set(selectedGroup ? selectedGroup.sections.map((s: any) => s.id) : []);
+    const selectedGroups = uniqueClassGroups.filter((g) => selectedClassNames.includes(g.name));
+    const groupClassIds = new Set(
+      selectedGroups.flatMap((g) => g.sections.map((s: any) => s.id))
+    );
 
     const classScoped = groupClassIds.size > 0
       ? subjects.filter((s: any) => groupClassIds.has(s.classId))
@@ -2361,7 +2381,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     });
 
     return deduped.sort((a, b) => a.displayName.localeCompare(b.displayName));
-  }, [subjects, uniqueClassGroups, selectedClassName]);
+  }, [subjects, uniqueClassGroups, selectedClassNames]);
 
   useEffect(() => {
     const loadClassesAndSubjects = async () => {
@@ -2380,7 +2400,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
             .sort((a: any, b: any) => getClassNumericRank(b.name) - getClassNumericRank(a.name));
           const defaultCls = eligible.find((c: any) => (c.name || '').includes('10')) || eligible[0] || clsList[0];
           if (defaultCls) {
-            setSelectedClassName((defaultCls.name || '').trim());
+            setSelectedClassNames([(defaultCls.name || '').trim()]);
             setFormData(prev => ({ ...prev, classId: defaultCls.id }));
           }
         }
@@ -2507,6 +2527,18 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     setSections(prev => prev.filter((_, i) => i !== idx));
   };
 
+  const handleMoveSection = (idx: number, dir: -1 | 1) => {
+    setSections(prev => {
+      const target = idx + dir;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const temp = next[idx];
+      next[idx] = next[target];
+      next[target] = temp;
+      return next;
+    });
+  };
+
   const handleUpdateSection = (idx: number, field: keyof ExamBlueprintSection, val: any) => {
     setSections(prev => {
       const next = [...prev];
@@ -2540,12 +2572,15 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
       const resolvedSubjectId = formData.subjectId || (subjects.length > 0 ? subjects[0].id : undefined);
 
       const selectedClsObj = classes.find((c: any) => c.id === resolvedClassId);
+      const resolvedTargets = selectedClassNames.length > 0
+        ? selectedClassNames
+        : (selectedClsObj?.name ? [selectedClsObj.name] : []);
       const payload = {
         title: formData.title,
         pattern: formData.pattern,
         sections: enableSections ? sections : [],
         marksPerQuestion: Number(marksPerQuestion) || 4,
-        targetClassNames: selectedClassName ? [selectedClassName] : (selectedClsObj?.name ? [selectedClsObj.name] : []),
+        targetClassNames: resolvedTargets,
         allowRetake: Boolean(formData.allowRetake),
         shuffleQuestions: Boolean(formData.shuffleQuestions),
         showResultImmediately: Boolean(formData.showResultImmediately),
@@ -2573,10 +2608,32 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     }
   };
 
+  const handleToggleTargetClass = (cname: string) => {
+    setSelectedClassNames(prev => {
+      const exists = prev.includes(cname);
+      let next: string[];
+      if (exists) {
+        if (prev.length <= 1) {
+          toast.error('Select at least one target class');
+          return prev;
+        }
+        next = prev.filter(c => c !== cname);
+      } else {
+        next = [...prev, cname];
+      }
+      const primaryGrp = uniqueClassGroups.find(g => g.name === next[0]);
+      if (primaryGrp) {
+        setFormData(f => ({ ...f, classId: primaryGrp.primaryId }));
+      }
+      return next;
+    });
+  };
+
   const selectedClassSections = useMemo(() => {
-    const grp = uniqueClassGroups.find((g) => g.name === selectedClassName);
-    return grp ? grp.sections : [];
-  }, [uniqueClassGroups, selectedClassName]);
+    return uniqueClassGroups
+      .filter((g) => selectedClassNames.includes(g.name))
+      .flatMap((g) => g.sections);
+  }, [uniqueClassGroups, selectedClassNames]);
 
   return (
     <div className="space-y-5 pb-8">
@@ -2873,31 +2930,62 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
-                        Target Class * <span className="text-[#16A34A] normal-case font-bold">(All sections included)</span>
-                      </label>
-                      <select
-                        value={selectedClassName}
-                        onChange={e => {
-                          const cname = e.target.value;
-                          setSelectedClassName(cname);
-                          const grp = uniqueClassGroups.find(g => g.name === cname);
-                          if (grp) {
-                            setFormData(prev => ({ ...prev, classId: grp.primaryId }));
-                          }
-                        }}
-                        className="w-full px-3.5 py-2.5 bg-[#F8FAFD] focus:bg-white border border-slate-200 rounded-xl text-slate-900 font-bold focus:border-[#5B3DF5] outline-none text-sm cursor-pointer transition"
-                      >
-                        {uniqueClassGroups.length === 0 && <option value="">Loading classes...</option>}
-                        {uniqueClassGroups.map(grp => (
-                          <option key={grp.name} value={grp.name}>
-                            Class {grp.name} {grp.sections.length > 1 ? `(${grp.sections.map((s: any) => s.section).filter(Boolean).join(', ')})` : ''}
-                          </option>
-                        ))}
-                      </select>
-                      {selectedClassSections.length > 1 && (
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                          Target Classes * <span className="text-[#16A34A] normal-case font-bold">({selectedClassNames.length} selected · All sections included)</span>
+                        </label>
+                        {uniqueClassGroups.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (selectedClassNames.length === uniqueClassGroups.length) {
+                                const first = uniqueClassGroups[0];
+                                if (first) {
+                                  setSelectedClassNames([first.name]);
+                                  setFormData(prev => ({ ...prev, classId: first.primaryId }));
+                                }
+                              } else {
+                                setSelectedClassNames(uniqueClassGroups.map(g => g.name));
+                                if (uniqueClassGroups[0]) {
+                                  setFormData(prev => ({ ...prev, classId: uniqueClassGroups[0].primaryId }));
+                                }
+                              }
+                            }}
+                            className="text-[11px] font-extrabold text-[#5B3DF5] hover:underline cursor-pointer"
+                          >
+                            {selectedClassNames.length === uniqueClassGroups.length ? 'Select 1st Only' : 'Select All'}
+                          </button>
+                        )}
+                      </div>
+                      <div className="p-2.5 bg-[#F8FAFD] border border-slate-200 rounded-xl flex flex-wrap gap-1.5 min-h-[46px]">
+                        {uniqueClassGroups.length === 0 ? (
+                          <span className="text-xs font-bold text-slate-400 px-1 py-1">Loading classes...</span>
+                        ) : (
+                          uniqueClassGroups.map(grp => {
+                            const isChecked = selectedClassNames.includes(grp.name);
+                            return (
+                              <button
+                                key={grp.name}
+                                type="button"
+                                onClick={() => handleToggleTargetClass(grp.name)}
+                                className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold border transition cursor-pointer inline-flex items-center gap-1.5 ${
+                                  isChecked
+                                    ? 'bg-[#5B3DF5] text-white border-[#5B3DF5] shadow-2xs'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:border-[#5B3DF5]/50 hover:text-[#5B3DF5]'
+                                }`}
+                              >
+                                <span className={`w-3.5 h-3.5 rounded flex items-center justify-center text-[10px] ${isChecked ? 'bg-white/20 text-white' : 'bg-slate-100 text-transparent'}`}>
+                                  ✓
+                                </span>
+                                <span>Class {grp.name}</span>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                      {selectedClassSections.length > 0 && (
                         <p className="text-[11px] font-bold text-[#16A34A] mt-1">
-                          ✓ Covers all {selectedClassName} sections ({selectedClassSections.map((s: any) => s.section).filter(Boolean).join(', ')})
+                          ✓ Covers {selectedClassNames.map(c => `Class ${c}`).join(', ')} ({selectedClassSections.length} total class sections)
                         </p>
                       )}
                     </div>
@@ -3285,6 +3373,24 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                           <span className="text-[11px] font-bold text-slate-400">M</span>
                           <button
                             type="button"
+                            onClick={() => handleMoveSection(idx, -1)}
+                            disabled={idx === 0}
+                            title="Move Up"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#5B3DF5] hover:bg-[#F3EEFF] transition cursor-pointer disabled:opacity-30"
+                          >
+                            <ArrowUp size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveSection(idx, 1)}
+                            disabled={idx === sections.length - 1}
+                            title="Move Down"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#5B3DF5] hover:bg-[#F3EEFF] transition cursor-pointer disabled:opacity-30"
+                          >
+                            <ArrowDown size={14} />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleRemoveSection(idx)}
                             disabled={sections.length <= 1}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-30"
@@ -3311,7 +3417,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                     {formData.title || 'Untitled Exam'}
                   </h4>
                   <p className="text-[11px] font-semibold text-indigo-100 mt-1">
-                    {currentPreset.title} • {selectedClassName ? `Class ${selectedClassName} • ` : ''}{enableSections ? `${sections.length} ${sections.length === 1 ? 'Section' : 'Sections'}` : 'Single Subject'}
+                    {currentPreset.title} • {selectedClassNames.length > 0 ? `${selectedClassNames.map(c => `Class ${c}`).join(', ')} • ` : ''}{enableSections ? `${sections.length} ${sections.length === 1 ? 'Section' : 'Sections'}` : 'Single Subject'}
                   </p>
                 </div>
 

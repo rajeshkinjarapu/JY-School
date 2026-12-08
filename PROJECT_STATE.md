@@ -1,5 +1,20 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Single-Exam Workspace Minimal Clean UI Redesign (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796700258258_01fbf1e4.jpg`):** `/competitive-exams/exams?examId=...&wtab=questions` పేజీలో అనవసరమైన చెత్త/డూప్లికేట్ కార్డులు & రంగు బ్యాడ్జ్‌లు తొలగించి UI ని చాలా సింపుల్‌గా, క్లీన్‌గా మార్చాలని కోరారు.
+- **చేసిన మార్పులు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L1142-L1320)):**
+  - హెడర్‌లోని అదనపు కలర్ బ్యాడ్జ్‌లను తొలగించి క్లీన్ సింగిల్-లైన్ మెటా సబ్‌టైటిల్ (`Class • Duration • +Marks/-Neg • Status`) మరియు కాంపాక్ట్ యాక్షన్ బటన్లు (`Published/Draft`, `Print`, `Preview CBT`) ఉంచాము.
+  - ట్యాబ్ బార్‌ను క్లీన్ సాఫ్ట్ పిల్ స్టైల్‌లోకి మార్చాము (`Questions`, `Results`, `Live Monitor`, `Settings`).
+  - ప్రశ్నలు లేని సమయంలో పైభాగంలో ఉన్న డూప్లికేట్ టూల్‌బార్ కార్డును తొలగించి, ఎంప్టీ కార్డులోనే క్లీన్ బటన్లు (`+ Add Questions`, `Paste Text`, `Saved Paper`, `AI Generate`) అమర్చాము.
+
+## చివరి సంభాషణ - Online Exam Multi-Class Selection & Section Order (MATHEMATICS, PHYSICS, CHEMISTRY) (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796700028359_ee937943.jpg`, `media_1796700129262_3e084f30.jpg`, `media_1796700168958_4a44452c.jpg`):**
+  1. `/competitive-exams/exams?create=true` లో పరీక్ష క్రియేట్ చేసేటప్పుడు ఒకటి కంటే ఎక్కువ క్లాసులను సెలెక్ట్ చేసుకునే ఆప్షన్ ఉండాలి.
+  2. సెక్షన్ల ఆర్డర్ **`MATHEMATICS, PHYSICS, CHEMISTRY`** వరుసలో ఉండాలి.
+- **చేసిన మార్పులు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx)):**
+  1. **Multi-Class Selection:** `selectedClassNames` మల్టీ-సెలెక్ట్ క్లాస్ చిప్స్ + `Select All` బటన్ అమర్చాము — ఎంచుకున్న అన్ని క్లాసులు `targetClassNames` ద్వారా బ్యాకెండ్‌కు సేవ్ అవుతాయి.
+  2. **Sections Order & Reorder:** `JEE_MAINS` ప్యాటర్న్‌లో సెక్షన్లను **`Section 1: Mathematics`, `Section 2: Physics`, `Section 3: Chemistry`** ఆర్డర్‌కు మార్చి, ఏ సెక్షన్‌నైనా మార్చుకునేలా **`↑` / `↓` Reorder బటన్లు** జతచేశాము.
+
 ## చివరి సంభాషణ - 5-Stream Examination Separation, Class-Wise Exam Templates & Teacher Marks Entry Access Control (December 07, 2026)
 - **యూజర్ అభ్యర్థనలు:**
   1. Examination విభాగాన్ని **JEE Exams**, **Board Objective Exams**, **Navodaya Model Exams**, **Formative Assessment (FA)**, మరియు **Summative Assessment (SA)** అనే 5 ప్రత్యేక స్ట్రీమ్‌లుగా విడదీయాలి.
@@ -1858,175 +1873,4 @@
      - **Roles & User Access (`users`):** Search, Role Filter (`Accountant` సహా), Export Class-wise Passwords PDF, Create/Edit/Deactivate/Delete, మరియు Pagination.
      - **Payment & Bank Setup (`payments` — [PaymentSettingsTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/PaymentSettingsTab.tsx)):** డార్క్-మోడ్ క్లాసులన్నీ తొలగించి లైట్ పేస్టల్ థీమ్‌లోకి మార్చాము.
      - **ERP Module Hub (`modules`):** `Website Admin CMS`, `Staff Roles`, `Academic Promotion`, `Finance`, `Classes`, `Holiday Calendar`, `ID Cards`, `App Monitoring` కు డైరెక్ట్ షార్ట్‌కట్ కార్డులు.
-     - **Danger Zone (`delete` — [DeleteRecordsTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/DeleteRecordsTab.tsx)):** డార్క్-మోడ్ క్లాసులు తొలగించి Light Pastel Rose డిజైన్‌లో శుభ్రంగా అప్‌గ్రేడ్ చేశాము.
-
-## చివరి సంభాషణ - Full Codebase Web & Backend Telugu UI Cleanup (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** పవర్‌షెల్ స్కాన్‌లో `frontend/src`, `backend/src`, మరియు `flutter_mobile/lib` లో కనబడిన మిగిలిన తెలుగు UI టెక్స్ట్ మొత్తాన్ని శుభ్రంగా మార్చాలి.
-- **వెబ్ ఫ్రంటెండ్ & బ్యాకెండ్ లో పూర్తి చేసిన ఫైల్స్:**
-  1. [SendCustomNotificationModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/announcements/SendCustomNotificationModal.tsx): `Target Audience` లేబుల్ మరియు Notification Title placeholder లోని తెలుగు టెక్స్ట్‌ను ఇంగ్లీష్‌లోకి మార్చాము.
-  2. [ClassWiseFeeReportTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/fees/ClassWiseFeeReportTab.tsx): `All Classes` టైటిల్స్, మొబైల్ కార్డ్ & డెస్క్‌టాప్ ఫిల్టర్ డ్రాప్‌డౌన్లలోని తెలుగు పదాలు తొలగించాము.
-  3. [MCQPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx): `Image Sizes & Position Controls` మోడల్ మరియు `Images & Resizing` హెల్ప్ గైడ్‌లోని తెలుగు టెక్స్ట్‌ను ఇంగ్లీష్‌లోకి మార్చాము (`printPaper`, `LiveLatexPreview`, మరియు Paper Save/Load API లను ఎక్కడా తాకలేదు).
-  4. [UniversityDemoPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/university-demo/UniversityDemoPage.tsx): `Client Presentation Guide` టెక్స్ట్‌ను ఇంగ్లీష్‌లోకి మార్చాము.
-  5. [students.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/students.controller.ts): Excel Bulk Import లో Row Shift / Missing Name ఎర్రర్ సందేశాలను ఇంగ్లీష్‌లోకి మార్చాము.
-- **Flutter యాప్ (`flutter_mobile/lib`):** [student_pay_fee_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/screens/student_pay_fee_screen.dart) మరియు [student_profile_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/screens/student_profile_screen.dart) లోని తెలుగు టెక్స్ట్ కోసం యూజర్ Shorebird Patch ప్రీ-అప్రూవల్ అడిగాము.
-
-## చివరి సంభాషణ - Student Promotion Dedicated Dashboard, KPI Cards & Complete UI Redesign (`/students/promotion`) (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** Promotion పేజీ డిజైన్ పూర్తిగా మార్చి కొత్త ప్రొఫెషనల్ లుక్ లోకి తేవాలి, పాత డిజైన్ అస్సలు కనిపించకూడదు, మరియు Promotion పేజీకి KPI కార్డులతో కూడిన ప్రత్యేక Dashboard ఉండాలి.
-- **చేసిన మార్పులు ([StudentPromotionPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentPromotionPage.tsx)):**
-  - **Unified Top Bar (`<PageHeader />`):** అన్ని మాడ్యూల్స్ లాగే `Student Promotion & Year Transition` టైటిల్, సెషన్ బ్రిడ్జ్ బ్యాడ్జ్, `Audit History`, మరియు `Manage Classes` లింక్‌లతో `<PageHeader />` జోడించాము.
-  - **Dedicated Promotion Dashboard (`Promotion Dashboard` ట్యాబ్):**
-    - 5 గ్లాసీ పాస్టెల్ KPI కార్డులు (`Session Students`, `Target Classes Readiness`, `Selected Class Queue`, `Promoted Logs`, `Alumni & TC Exit`) అమర్చాము.
-    - `Academic Rollover Pipeline` బ్యానర్, క్లాస్-వారీ **Class Rollover Matrix** (క్లాస్ టీచర్, స్టూడెంట్ కౌంట్, ఆటో-టార్గెట్ ప్రివ్యూ, `Promote →` బటన్), **Rollover Readiness Checklist**, మరియు **Recent Transitions** లైవ్ ఆడిట్ ఫీడ్ జోడించాము.
-  - **Modern Rollover Workspace & Segmented Action Pills:** Source-to-Target మ్యాపింగ్ బార్, క్లిక్ చేయగల Action ఫిల్టర్ పిల్స్ (`All` / `Promote` / `Detain` / `Alumni` / `Left / TC`), Performance ప్రోగ్రెస్ బార్, మరియు డ్రాప్‌డౌన్ బదులు ప్రతీ వరుసలో **4-Pill Decision Toggle (`Promote` | `Detain` | `Alumni` | `TC`)**, ఇన్‌లైన్ Sticky Bottom Execution Bar నిర్మించాము.
-  - **Dedicated Audit Logs ట్యాబ్:** పూర్తి ప్రమోషన్ హిస్టరీని సెర్చ్, రిఫ్రెష్‌తో ప్రత్యేక ట్యాబ్‌గా అప్‌గ్రేడ్ చేశాము.
-
-## చివరి సంభాషణ - Student Birthday Card Big Portrait & Clean Info Redesign (`/students/birthdays`) (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** బర్త్‌డే కార్డులలో స్టూడెంట్ ఫోటో పెద్దగా రావాలి, దాని కింద పూర్తి పేరు (`Full Name`), `Class`, మరియు `Date of Birth` మాత్రమే కనిపించాలి; `Father Name` మరియు `Mobile Number` అవసరం లేదు.
-- **చేసిన మార్పులు ([StudentBirthdayPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentBirthdayPage.tsx)):**
-  - `Today's Celebrations` కార్డులో చిన్న సైడ్ అవతార్ బదులు పెద్ద సెంటర్డ్ పోర్ట్రెయిట్ (`w-32 h-36 sm:w-36 sm:h-40 rounded-[22px]`) అమర్చాము.
-  - ఫోటో కింద పూర్తి పేరు (truncate లేకుండా పూర్తిగా కనిపించేలా), `Class` పిల్, మరియు `DOB: DD MMM YYYY` పిల్ మాత్రమే ఉంచి `Father / Mother` మరియు `Mobile` బాక్స్‌ను తొలగించాము.
-  - `Upcoming Birthdays` కార్డులను కూడా పెద్ద ఫోటో (`w-28 h-32 rounded-[20px]`), పూర్తి పేరు, `Class`, మరియు `DOB` చూపించేలా అప్‌డేట్ చేశాము.
-
-## చివరి సంభాషణ - Student Profile Page Unified PageHeader & Light Pastel Bento Redesign (`/students/:id`) (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** Student Profile (`/students/:id`) పేజీలో అన్ని పేజీల మాదిరిగా పైన Unified Top Bar (`<PageHeader />`) ఉండాలి, పెద్ద డార్క్ హీరో బ్యానర్‌ను పూర్తిగా తొలగించి కొత్తగా అందమైన Light Pastel UI క్రియేట్ చేయాలి.
-- **చేసిన మార్పులు ([StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx)):**
-  - **Unified PageHeader Integration:** పేజీ పైభాగంలో `<PageHeader title="Student Profile" />` జోడించి అందులోనే `Back to Students`, `Print Profile`, `Edit Profile`, మరియు `Pay Fee` క్విక్ యాక్షన్ బటన్లు అమర్చాము.
-  - **Dark Hero Banner Removal & 2-Column Light Pastel Bento Layout:** పాత డార్క్ నేవీ హీరో బ్యానర్ (`from-[#0F172A] ...`) మరియు పోర్ట్రెయిట్ లోని `bg-slate-900` ను పూర్తిగా తొలగించి, లైట్ బ్యాక్‌గ్రౌండ్ (`#F5F7FB`) పై 2-కాలమ్ Bento లేఅవుట్ (`lg:col-span-4` Sticky Identity Rail + `lg:col-span-8` Tabbed Workspace) డిజైన్ చేశాము.
-  - **Left Sticky Identity & Snapshot Rail:** ఎడమవైపు సాఫ్ట్ పేస్టల్ హెడర్ స్ట్రిప్ (`from-[#EBF3FF] via-[#F4EEFF] to-[#FFF0F6]`) తో స్టూడెంట్ ఫోటో కార్డు, ID/Class/Age/Blood Group పేస్టల్ చిప్స్, `Joined On` & `Session` టైల్స్, తల్లిదండ్రుల కోసం `Call Parent` & `WhatsApp` బటన్లు, **Fee & Account Snapshot** (Paid/Pending + ప్రోగ్రెస్ బార్ + Quick Action బటన్లు), మరియు **Profile Completeness** రేడియల్ ప్రోగ్రెస్ కార్డు అమర్చాము.
-  - **Right Workspace & Telugu Cleanup:** ట్యాబ్స్ అన్నింటినీ ఒకే పేస్టల్ పిల్ స్ట్రిప్‌లో ఉంచి, `Tab 1 (Personal Details)` కార్డులను పూర్తిగా స్పేషియస్‌గా (`space-y-4`) స్టాక్ చేశాము (డూప్లికేట్ Quick Actions తొలగించాము). Gender & Payment Mode మోడల్ డ్రాప్‌డౌన్లలో మిగిలిన తెలుగు టెక్స్ట్ (`బాలుడు`, `బాలిక`, `నగదు`) ను ఇంగ్లీష్‌లోకి మార్చాము. స్కెలిటన్ లోడర్‌ను కూడా కొత్త 2-కాలమ్ లేఅవుట్‌కు సరిపోయేలా అప్‌డేట్ చేశాము.
-
-## చివరి సంభాషణ - UI Telugu Text Cleanup Across Application Pages (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** `Import Students`, `Upload Photos` తో పాటు ప్రాజెక్ట్ UI లో ఎక్కడా తెలుగు టెక్స్ట్ ఉండకూడదు — పూర్తిగా ప్రొఫెషనల్ ఇంగ్లీష్‌లో ఉండాలి.
-- **సరిదిద్దిన ఫైల్స్:**
-  1. [StudentListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentListPage.tsx): `Import Students` మోడల్ (Step 1 వివరణ, Smart Partial Update బాక్స్, Step 2 అప్‌లోడ్ సూచన, Completion సందేశం), `Bulk Upload Student Photos` మోడల్ (ఫోటో అప్‌లోడ్ సూచనలు, Completion సందేశం), మరియు `Print Studio` బటన్ టూల్‌టిప్‌లోని తెలుగు టెక్స్ట్‌ను ప్రొఫెషనల్ ఇంగ్లీష్‌లోకి మార్చాము.
-  2. [StudentListExportModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentListExportModal.tsx): Print Studio బ్యానర్, CTA బటన్, `Saved Print Templates`, `Page Orientation` (`Portrait`/`Landscape`), `Report Heading`, `Row Height`, ప్రీసెట్ డిస్క్రిప్షన్లు మరియు `Adjust Column Sizes` లోని తెలుగు టెక్స్ట్‌ను తొలగించి శుభ్రమైన ఇంగ్లీష్‌లోకి మార్చాము.
-  3. [StudentBirthdayPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentBirthdayPage.tsx): Custom Birthday Poster యాక్టివ్ స్టేటస్ నోటీస్‌లోని తెలుగు టెక్స్ట్‌ను ఇంగ్లీష్‌లోకి మార్చాము.
-  4. [AdmissionRegistrationPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/admissions/AdmissionRegistrationPage.tsx): `Sub-Caste (కులం)` మరియు `Does the applicant have siblings? (తోబుట్టువులు ఉన్నారా?)` లేబుల్స్ నుండి తెలుగు పదాలు తొలగించాము.
-  5. [TeacherFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherFormPage.tsx): `Allow Viewing All Students Details` పర్మిషన్ లేబుల్ & డిస్క్రిప్షన్‌లోని తెలుగు టెక్స్ట్‌ను ప్రొఫెషనల్ ఇంగ్లీష్‌లోకి మార్చాము.
-
-## చివరి సంభాషణ - Git Conflict Cleanup & Update Sync (November 27, 2026)
-
-- `PROJECT_STATE.md` లో ఉన్న `<<<<<<< Updated upstream` / `>>>>>>> Stashed changes` మెర్జ్ కాన్ఫ్లిక్ట్ మార్కర్లను శుభ్రంగా తొలగించాము.
-
-## చివరి సంభాషణ - Complete 2-Column Profile Page & Real Backend Profile Update (`/profile`) (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** ప్రొఫెషనల్ డెవలపర్‌గా ఆలోచించి పూర్తిస్థాయి `/profile` పేజీని క్రియేట్ చేయాలి మరియు అందులో ఏం ఏం ఉండాలో వివరంగా చెప్పాలి.
-- **చేసిన మార్పులు:**
-  - [auth.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/auth.controller.ts): `updateProfile` లో అన్ని రోల్స్ (`Admin / Super Admin / Teacher / Accountant`) కోసం `name` & `phone` అప్‌డేట్ సపోర్ట్ మరియు పూర్తి `student`/`teacher` రిలేషన్స్ రిటర్న్ అయ్యేలా అప్‌డేట్ చేశాము.
-  - [ProfilePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/profile/ProfilePage.tsx): Dashboard లైట్ పేస్టల్ థీమ్‌లో పూర్తి 2-కాలమ్ ప్రొఫైల్ హబ్‌గా రీడిజైన్ చేశాము — టాప్ కలర్‌ఫుల్ హీరో బ్యానర్ (అవతార్ ఫోటో అప్‌లోడ్, యాక్టివ్ స్టేటస్, క్విక్ ఎడిట్), ఎడమవైపు 4 పేస్టల్ అకౌంట్ టైల్స్ + రోల్-ఆధారిత **School Institution Details / Faculty Details / Student Academic Profile** కార్డు (రియల్ DB డేటాతో), కుడివైపు **Account Information & Inline Edit** + **Security & Change Password** (Eye షో/హైడ్ టోగుల్, పాస్‌వర్డ్ స్ట్రెంత్ మీటర్ & మ్యాచ్ చెక్) కార్డులు అమర్చాము.
-
-## చివరి సంభాషణ - Student Register / Edit Page 2-Column Dashboard Pastel Redesign (`/students/new`) (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** Student Register (`/students/new`) పేజీని 2-కాలమ్ లేఅవుట్‌లో, ప్రొఫెషనల్ లుక్‌తో Dashboard లోని లైట్ పేస్టల్ థీమ్‌లో అందంగా డిజైన్ చేయాలి.
-- **చేసిన మార్పులు ([StudentFormPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentFormPage.tsx)):**
-  - సింగిల్-కాలమ్ స్టాక్ బదులుగా బ్యాలెన్స్‌డ్ **2-Column Layout (`lg:col-span-5` + `lg:col-span-7`)** అమర్చాము.
-  - ఎడమ కాలమ్‌లో **Student Identity & Personal Info** (ఇండిగో-పర్పుల్ పేస్టల్ హెడర్ + ఫోటో అప్‌లోడ్ కార్డ్) & **Govt & UDISE+ Identifiers** (ఎమరాల్డ్ పేస్టల్ హెడర్ కార్డ్); కుడి కాలమ్‌లో **Parents & Guardian Details** (రోజ్-పర్పుల్ పేస్టల్ హెడర్) & **Residential Address & Finalize** (యాంబర్-స్కై పేస్టల్ హెడర్ + సబ్మిట్ యాక్షన్ బార్) డిజైన్ చేశాము.
-  - పూర్తిగా లైట్ థీమ్ (`#F4F7FC`), `PageHeader` బ్యాక్ యాక్షన్, మరియు `isSubmitting` లోడింగ్ ఇండికేటర్ జోడించాము.
-
-## చివరి సంభాషణ - Student Birthdays Page Unified Header & Dashboard Pastel Theme Redesign (`/students/birthdays`) (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** Birthdays పేజీ కూడా Dashboard పేజీలోని లైట్ పేస్టల్ థీమ్‌లో ఉండాలి, మరియు టాప్ హెడర్ అన్ని పేజీల లాగానే ఒకే కలర్ & ఒకే సైజులో ఉండాలి.
-- **చేసిన మార్పులు ([StudentBirthdayPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentBirthdayPage.tsx)):**
-  - కస్టమ్ పింక్ రౌండెడ్ బ్యానర్ తొలగించి, అన్ని పేజీలలో వాడే యూనిఫైడ్ `<PageHeader />` (అదే డార్క్ బ్లూ/ఇండిగో గ్రేడియంట్ & అదే హైట్) అమర్చాము (`Assembly List`, `Wish Template`, `Refresh` యాక్షన్లతో).
-  - 5 KPI కార్డులను Dashboard లోని గ్లోసీ పేస్టల్ గ్రేడియంట్ స్టైల్ (`from-[#FFEBF3] to-[#FFD0E4]`, `from-[#FFEFEF] to-[#FFD2D7]`, `from-[#FFF6E5] to-[#FFE4B8]`, `from-[#F2EDFF] to-[#DDD2FF]`, `from-[#E5FAEF] to-[#C2F2D9]`, సర్క్యులర్ గ్రేడియంట్ ఐకాన్లు, వైట్ ఆరో బ్యాడ్జ్‌లతో) రీడిజైన్ చేశాము + కార్డ్ క్లిక్‌తో సంబంధిత ట్యాబ్ ఓపెన్ అయ్యేలా చేశాము.
-  - ట్యాబ్ బార్‌కు Dashboard ఇండిగో-పర్పుల్ గ్రేడియంట్ యాక్టివ్ పిల్స్, Today's Birthday కార్డులకు Dashboard లైట్ పేస్టల్ హెడర్ స్ట్రిప్ + క్లీన్ కార్డులు, మరియు Directory టేబుల్‌కు `student-grid-table` పర్పుల్ హెడర్ ఇచ్చాము.
-
-## చివరి సంభాషణ - Student Print Studio Full-Width (Hidden Sidebar), No-Wrap Preview & Footer Signature Removal (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:**
-  1. Print Studio ఓపెన్ చేసినప్పుడు సైడ్‌బార్ ఆటోమేటిక్‌గా హైడ్ అవ్వాలి.
-  2. Live Preview లో టెక్స్ట్ వ్రాప్ అవ్వకూడదు (`student name` తప్ప).
-  3. దిగువన ఉన్న `Class Teacher Signature`, `School Seal`, మరియు `Headmaster / Principal` ఫుటర్‌ను తొలగించాలి.
-- **చేసిన మార్పులు:**
-  - [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx): `/students/custom-report` & `/students/report` రూట్‌లలో `forceDesktopCollapse` ని `true` చేసి సైడ్‌బార్ ఆటోమేటిక్‌గా హైడ్ అయ్యేలా చేశాము.
-  - [StudentReportPrintPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentReportPrintPage.tsx): టేబుల్ హెడర్‌లపై `whitespace-nowrap`, `table-fixed` + `<colgroup>` తో A4 మార్జిన్ లోపల ఖచ్చితమైన ఫిట్, **Print Preview తరహా Interactive Drag-to-Resize Column Margins** (ఏ కాలమ్ బార్డర్‌నైనా మౌస్/టచ్‌తో జరుపుతూ వెడల్పు పెంచుకునే/తగ్గించుకునే సదుపాయం + `Reset Cols` బటన్, ప్రింట్ & PDF లో అదే వెడల్పులు వర్తించేలా), `name`/`address`/`remarks` మినహా అన్ని సెల్స్‌కు `whitespace-nowrap nowrap-cell` అమలు చేశాము; దిగువ సిగ్నేచర్ & సీల్ ఫుటర్ బ్లాక్‌ను పూర్తిగా తొలగించాము; టాప్-లెఫ్ట్ మెనూ బటన్‌తో అవసరమైతే సైడ్‌బార్ టోగుల్ చేసుకునే సౌకర్యం ఇచ్చాము.
-
-## చివరి సంభాషణ - Student List Page 100% Exact Pastel Reference UI Redesign (`/students`) (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** యూజర్ ఇచ్చిన రిఫరెన్స్ ఇమేజ్ ప్రకారం `Students` (`/students`) పేజీ 100% అదే పేస్టల్-పర్పుల్ UI లో ఉండాలి (`naku 100% exact ide ui kavali`).
-- **చేసిన మార్పులు ([StudentListPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentListPage.tsx)):**
-  - సాఫ్ట్ లావెండర్-పేస్టల్ బ్యాక్‌గ్రౌండ్ (`from-[#F3F4FC] via-[#F7F5FF] to-[#EEF2FC]`), ఎడమవైపు పర్పుల్ `Users` ఐకాన్ + `TOTAL / 533 Students` టైటిల్.
-  - రిఫరెన్స్ కలర్స్‌తో పిల్ యాక్షన్ బటన్లు (`Upload Students`, `Upload Photos`, వైలెట్ గ్రేడియంట్ `Print Studio`, మింట్ `Excel`, రోజ్ `Promote`, ఇండిగో `Add`).
-  - ఎలివేటెడ్ వైట్ `Search students...` & `All Classes v` ఫిల్టర్ బార్ (ఫ్రాస్టెడ్ పేస్టల్ కంటైనర్ & మధ్యలో డివైడర్‌తో).
 ... [truncated for diff preview]
-
-
-## 2026-12-07 — Shorebird Patch Build Error Fix
-- `flutter_mobile/lib/screens/student_feedback_screen.dart` లోని line 1072 వద్ద ఉన్న undefined `_initial(sName)` method error ను సరిచేశాము (`sName.trim().isNotEmpty ? sName.trim()[0].toUpperCase() : '?'`).
-- GitHub Actions లో మళ్ళీ Shorebird Patch run చేయడానికి `git push origin main` commands అందించాము.
-
-
-## 2026-12-07 — Super Admin App Feature & Icon Visibility Control
-- **Backend:** `backend/src/routes/appPermissions.routes.ts` లో `/api/app-permissions` API endpoints (role defaults + per-user overrides) తయారు చేసి `server.ts` లో mount చేశాము.
-- **Frontend (Super Admin):** `frontend/src/pages/settings/AppPermissionsPage.tsx` లో Teacher & Student App Controls UI నిర్మించి, `Sidebar.tsx` మరియు `router/index.tsx` లో `/settings/app-permissions` గా కలిపాము.
-- **Flutter:** `flutter_mobile/lib/services/app_permissions_service.dart` మరియు `main_layout.dart` లో dynamic permission filtering కనెక్ట్ చేశాము.
-
-
-## 2026-12-07 — Backend & Frontend Build Errors Fix
-- `backend/src/controllers/talentTest.controller.ts`: line 655 & 658 వద్ద `req.user` ను `(req as any).user` గా మార్చి TypeScript build error సరిచేశాము.
-- `frontend/src/pages/settings/AppPermissionsPage.tsx`: API import path ను `../../api/axios` గా సరిచేశాము.
-
-
-## 2026-12-07 — App Controls `/api` Prefix & Flutter Grid Filtering
-- `frontend/src/pages/settings/AppPermissionsPage.tsx` మరియు `flutter_mobile/lib/services/app_permissions_service.dart` లో missing `/api` prefix సరిచేశాము.
-- `flutter_mobile/lib/screens/dashboard_screen.dart` మరియు `modules_screen.dart` లోని Teacher & Student Dashboard/More icons ను `AppPermissionsService` కు కనెక్ట్ చేశాము.
-
-
-## 2026-12-07 — Talent Test Form Field Order & Default School Name Fix
-- `Website/pages.js`, `Website/cms.js`, `backend/src/controllers/talentTest.controller.ts`, మరియు `flutter_mobile/lib/screens/teacher_talent_test_screen.dart` లలో:
-  - ఫీల్డ్ ఆర్డర్: `Student Full Name` -> `Gender` -> `Date of Birth` -> `Father / Guardian Name` -> `Mother Name` -> `Parent Mobile / WhatsApp` -> `Class & Medium` గా మార్చాము.
-  - `Current School Name` డిఫాల్ట్ విలువ (`Sri Venkateswara JY School`) తొలగించి empty గా ఉంచాము.
-
-
-## 2026-12-07 — GitHub Actions Maven Central 429 Fix
-- `flutter_mobile/android/settings.gradle.kts` మరియు `flutter_mobile/android/build.gradle.kts` లో Google Maven Central Mirror (`https://maven-central.storage-download.googleapis.com/maven2/`) ను జతచేసి `repo.maven.apache.org` `429 Too Many Requests` ఎర్రర్‌ను నివారించాము.
-
-
-## 2026-12-07 — App Controls Expanded to All 6 Apps
-- `backend/src/routes/appPermissions.routes.ts` మరియు `frontend/src/pages/settings/AppPermissionsPage.tsx` ను **Teacher, Student, Admin, Accountant, Transport Manager, Security** అనే 6 యాప్‌ల కోసం విస్తరించాము.
-- `flutter_mobile` లోని `main_layout.dart`, `dashboard_screen.dart`, `modules_screen.dart` లను ఈ 6 రోల్స్ permissions కు కనెక్ట్ చేశాము.
-
-
-## 2026-12-07 — Dynamic Icon Move & Reorder (Dashboard ↔ More ↔ Bottom Nav)
-- **Backend & Web UI:** `appPermissions.routes.ts` మరియు `AppPermissionsPage.tsx` లో ప్రతి ఐకాన్‌ను `DASHBOARD`, `BOTTOM_NAV`, `MORE`, `HIDDEN` జోన్ల మధ్య move చేయడం మరియు Up/Down reorder చేయడం సిద్ధం చేశాము.
-- **Flutter:** `feature_registry.dart` మరియు `app_permissions_service.dart` ద్వారా `dashboard_screen.dart`, `modules_screen.dart`, `main_layout.dart` పూర్తిగా డైనమిక్‌గా రన్ అయ్యేలా అప్‌డేట్ చేశాము.
-
-
-## 2026-12-07 — Talent Test Mobile Form Cleanup
-- `Website/pages.js` లో `1 Candidate Identity` మరియు `2 School & Personal Details` సెక్షన్ హెడర్లు తొలగించి, మొబైల్ వ్యూ కోసం పెద్ద, క్లీన్ ఇన్‌పుట్‌లతో ఫారమ్ ను రీడిజైన్ చేశాము.
-
-
-## 2026-12-07 — Online Exam Control Card Buttons & Icons Fix
-- `flutter_mobile/lib/screens/competitive_exams_list_screen.dart` లో `Online CBT Control` ను `Online Exam Control` గా మార్చి, బటన్లను **2×2 Grid** లోకి మార్చి `Live Monitor`, `Ranks`, `Item Analysis`, `Preview Exam` ఐకాన్లు సరిగ్గా కనిపించేలా అప్‌డేట్ చేశాము.
-
-
-## 2026-12-07 — Website Admin Rename & Loading Fix
-- `frontend/src/components/Layout/Sidebar.tsx` లో `Website CMS` ను **`Website Admin`** గా మార్చాము.
-- `frontend/src/pages/settings/WebsiteManagerPage.tsx` లో infinite spinner రాకుండా `timeout: 12000` సేఫ్టీ జతచేశాము.
-
-
-## 2026-12-07 — Sidebar Quick Search Box
-- `frontend/src/components/Layout/Sidebar.tsx` లో లోగో కింద `Search menu... (Ctrl+K)` క్విక్ సెర్చ్ బాక్స్, `×` క్లియర్ బటన్, మరియు `Enter` నావిగేషన్ జతచేశాము.
-
-
-## 2026-12-07 — App Controls Live 15s Sync & Teacher Quiz Hub Cleanup
-- `AppPermissionsService` లో 15-second auto-sync + `WidgetsBindingObserver` resume sync + `ValueNotifier` లైవ్ రీ-రెండర్ కనెక్ట్ చేశాము (`main_layout.dart`, `dashboard_screen.dart`, `modules_screen.dart`).
-- `teacher_quiz_hub_screen.dart` నుండి `Srinivasa Ramanujan Talent Test` కార్డును తొలగించి, raw subject Map print బగ్ ను సరిచేశాము.
-
-
-## 2026-12-07 — Talent Test Uppercase, Click Here UPI & Strict Deduplication
-- `Website/pages.js` & `Website/cms.js`: అన్ని టెక్స్ట్ ఫీల్డ్‌లు auto-UPPERCASE గా మార్చాము, UPI బటన్‌ను `Click Here to Pay via PhonePe / GPay / UPI` గా అప్‌డేట్ చేశాము.
-- `backend/src/controllers/talentTest.controller.ts`: ఒక మొబైల్ నంబర్ కు 1 రిజిస్ట్రేషన్ మరియు డూప్లికేట్ పేర్లు బ్లాక్ చేశాము.
-
-
-## 2026-12-07 — Hall Ticket PDF Header Ramanujan Portrait
-- `Website/cms.js` మరియు `frontend/src/pages/office-tools/talentTestPdf.ts` లో Hall Ticket PDF Header లో శ్రీనివాస రామానుజన్ ఫోటో జతచేశాము.
-
-
-## 2026-12-07 — Reference Teacher Manual Text Input
-- `Website/pages.js` మరియు `Website/cms.js` లలో `Reference Teacher Name` ను డేటాబేస్ డ్రాప్‌డౌన్ బదులు manual uppercase text input గా మార్చాము.
