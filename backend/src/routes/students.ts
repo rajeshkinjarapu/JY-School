@@ -12,7 +12,7 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/birthday-posters/today', getTodayBirthdayPosters);
-router.get('/', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER', 'ACCOUNTANT'), getAll);
+router.get('/', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER', 'ACCOUNTANT', 'SECURITY' as any), getAll);
 router.get('/birthdays', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getBirthdays);
 router.get('/my-profile', authorize('STUDENT'), getMyProfile);
 router.get('/export', authorize('SUPER_ADMIN', 'ADMIN'), exportCsv);

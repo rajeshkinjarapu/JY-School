@@ -10,7 +10,7 @@ const router = Router();
 
 router.use(authenticate);
 
-router.get('/', authorize('SUPER_ADMIN', 'ADMIN'), getAll);
+router.get('/', authorize('SUPER_ADMIN', 'ADMIN', 'SECURITY' as any), getAll);
 router.get('/my-profile', authorize('TEACHER'), getMyProfile);
 router.get('/export', authorize('SUPER_ADMIN', 'ADMIN'), exportCsv);
 router.get('/:id', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getById);
