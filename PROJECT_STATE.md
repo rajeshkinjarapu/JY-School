@@ -1,5 +1,9 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Hall Ticket Print Fix (A4 Landscape Official Card) (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796701790307_3bd4d6b7.jpg`, `media_1796702139703_838a9d53.jpg`):** వెబ్‌సైట్‌లో `Print` క్లిక్ చేసినప్పుడు సాధారణ HTML కార్డు కాకుండా Image 2 లో ఉన్న అధికారిక A4 Landscape Hall Ticket (Ramanujan portrait, `HALL TICKET NO`, `CANDIDATE PARTICULARS`, `IMPORTANT INSTRUCTIONS`, Signatures) లాగే ప్రింట్ అవ్వాలని కోరారు.
+- **చేసిన మార్పు ([cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js#L438-L515)):** `generateOfficialHallTicketPdf` లో `pdfOpts.printMode` జతచేసి, `Print` బటన్‌ను `printInstantHallTicketPdf()` / `printLookupHallTicketPdf()` కు కనెక్ట్ చేశాము — దీనివల్ల `Print` క్లిక్ చేసినప్పుడు నేరుగా అధికారిక A4 Landscape Hall Ticket ప్రింట్ అవుతుంది.
+
 ## చివరి సంభాషణ - Dedicated Full-Page Question Composer Studio (December 08, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796701106385_b451a531.jpg`):** `Add Question to Master Bank` ఇరుకైన పాప్-అప్ మోడల్‌లా కాకుండా ప్రత్యేకమైన పేజీగా, చాలా ప్రొఫెషనల్ UI తో ఉండాలని కోరారు.
 - **చేసిన మార్పులు ([MasterQuestionBankWorkspace.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx#L503-L522)):**

@@ -211,7 +211,7 @@ const buildFiveHallTicketInstructions = (raw) => {
     return parsed.slice(0, 5);
 };
 
-const generateOfficialHallTicketPdf = async (reg, evCfg) => {
+const generateOfficialHallTicketPdf = async (reg, evCfg, _sch, pdfOpts = {}) => {
     if (!reg) return;
     if (reg.paymentStatus !== 'VERIFIED' && Number(reg.feeAmount ?? 0) > 0) {
         alert('Your payment verification is pending. Once verified by Admin, your Official Hall Ticket PDF will unlock.');
@@ -435,7 +435,32 @@ const generateOfficialHallTicketPdf = async (reg, evCfg) => {
         doc.text('Invigilator Signature', 148.5, 192.5, { align: 'center' });
         doc.text('Exam Convenor', 241, 192.5, { align: 'center' });
 
-        doc.save(`HallTicket_${reg.hallTicketNo || 'Download'}.pdf`);
+        if (pdfOpts.printMode) {
+            doc.autoPrint();
+            const blobUrl = doc.output('bloburl');
+            const existing = document.getElementById('jy-ht-print-iframe');
+            if (existing) existing.remove();
+            const iframe = document.createElement('iframe');
+            iframe.id = 'jy-ht-print-iframe';
+            iframe.style.position = 'fixed';
+            iframe.style.right = '0';
+            iframe.style.bottom = '0';
+            iframe.style.width = '0';
+            iframe.style.height = '0';
+            iframe.style.border = '0';
+            iframe.src = blobUrl;
+            iframe.onload = () => {
+                try {
+                    iframe.contentWindow?.focus();
+                    iframe.contentWindow?.print();
+                } catch {
+                    window.open(blobUrl, '_blank');
+                }
+            };
+            document.body.appendChild(iframe);
+        } else {
+            doc.save(`HallTicket_${reg.hallTicketNo || 'Download'}.pdf`);
+        }
     } catch (err) {
         console.error('Hall Ticket PDF error:', err);
         window.print();
@@ -452,6 +477,19 @@ window.downloadLookupHallTicketPdf = (idx) => {
     const item = LAST_LOOKUP_TICKETS[idx];
     if (item) {
         generateOfficialHallTicketPdf(item.reg, item.evCfg, item.school);
+    }
+};
+
+window.printInstantHallTicketPdf = () => {
+    if (LAST_CREATED_TICKET) {
+        generateOfficialHallTicketPdf(LAST_CREATED_TICKET.reg, LAST_CREATED_TICKET.evCfg, LAST_CREATED_TICKET.school, { printMode: true });
+    }
+};
+
+window.printLookupHallTicketPdf = (idx) => {
+    const item = LAST_LOOKUP_TICKETS[idx];
+    if (item) {
+        generateOfficialHallTicketPdf(item.reg, item.evCfg, item.school, { printMode: true });
     }
 };
 
@@ -482,6 +520,9 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
         const dlClick = opts.isInstant
             ? 'downloadInstantHallTicketPdf()'
             : `downloadLookupHallTicketPdf(${Number(opts.lookupIdx || 0)})`;
+        const printClick = opts.isInstant
+            ? 'printInstantHallTicketPdf()'
+            : `printLookupHallTicketPdf(${Number(opts.lookupIdx || 0)})`;
         const customSummary = Object.entries(r.customFields || {})
             .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
             .map(([k, v]) => {
@@ -502,7 +543,7 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
                         <button type="button" onclick="${dlClick}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer shadow-xs">
                             <i class="fa-solid fa-file-arrow-down mr-1.5"></i>Download Hall Ticket PDF (A4 Landscape)
                         </button>
-                        <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-brandBlue hover:bg-[#082463] text-white text-[11px] font-black cursor-pointer">
+                        <button type="button" onclick="${printClick}" class="px-3 py-2 rounded-xl bg-brandBlue hover:bg-[#082463] text-white text-[11px] font-black cursor-pointer">
                             <i class="fa-solid fa-print mr-1"></i>Print
                         </button>
                     </div>
