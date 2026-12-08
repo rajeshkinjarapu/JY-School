@@ -1970,4 +1970,12 @@
 
 ## చివరి సంభాషణ - Enterprise Staff Roles & Management Command Center (`/staff-management`) (November 27, 2026)
 
-... [truncated for diff preview]
+## చివరి సంభాషణ - Security Officer App Backend APIs (Visitors & Incidents) (December 09, 2026)
+
+- **యూజర్ అభ్యర్థన:** సెక్యూరిటీ ఆఫీసర్ యాప్ కోసం `/api/visitors` మరియు `/api/incidents` endpoints + Prisma models నిర్మించి, VPS కి deploy చేయాలి.
+- **ఫైల్స్:** `backend/prisma/schema.prisma`, `backend/src/utils/ensureSecurityTables.ts`, `backend/src/controllers/visitor.controller.ts`, `backend/src/controllers/incident.controller.ts`, `backend/src/routes/visitors.ts`, `backend/src/routes/incidents.ts`, `backend/src/server.ts`, `backend/src/utils/rbac.ts`.
+- **Endpoints:** `GET/POST /api/visitors`, `GET/DELETE /api/visitors/:id`, `PATCH /api/visitors/:id/checkout`, `GET /api/visitors/stats`; `GET/POST /api/incidents`, `GET/PATCH/DELETE /api/incidents/:id`, `GET /api/incidents/stats`.
+- **Tables:** `ensureSecurityTables()` lazy `CREATE TABLE IF NOT EXISTS` (పాత DBలలోనూ టేబుల్స్ ఆటో-క్రియేట్).
+- **RBAC:** `/api/visitors` మరియు `/api/incidents` → `gatePass` మాడ్యూల్ (SECURITY role కి Manage యాక్సెస్).
+- **ధృవీకరణ:** `npx tsc --noEmit` → **0 errors**.
+- **డిప్లాయ్ స్థితి:** Git push పూర్తి (`c67339af`; bootstrap fix `06c193b9`). VPS లో backend pull + build + `pm2 restart backend` చేయాల్సి ఉంది.
