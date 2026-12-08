@@ -2435,16 +2435,9 @@ const applyCustomHeaderAndFooter = (settings, navLinks) => {
                 const colsWrap = document.getElementById('footer-columns-container');
                 if (colsWrap && Array.isArray(fc.columns) && fc.columns.length > 0) {
                     const visibleCols = fc.columns.filter((c) => c.visible !== false);
-                    const COL_ACCENTS = {
-                        indigo: { border: 'border-indigo-200', bar: 'bg-indigo-600', chev: 'text-indigo-400' },
-                        sky: { border: 'border-sky-200', bar: 'bg-sky-600', chev: 'text-sky-400' },
-                        emerald: { border: 'border-emerald-200', bar: 'bg-emerald-600', chev: 'text-emerald-500' },
-                        amber: { border: 'border-amber-200', bar: 'bg-amber-500', chev: 'text-amber-500' },
-                        rose: { border: 'border-rose-200', bar: 'bg-rose-500', chev: 'text-rose-500' },
-                    };
-                    colsWrap.className = `lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 ${visibleCols.length >= 4 ? 'md:grid-cols-4' : visibleCols.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-6 sm:gap-5 pt-1`;
+                    const colCount = visibleCols.length >= 4 ? 4 : visibleCols.length === 2 ? 2 : 3;
+                    colsWrap.className = `lg:col-span-${Math.min(5 + (visibleCols.length >= 4 ? 1 : 0), 6)} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-${colCount} gap-7 sm:gap-5 pt-1`;
                     colsWrap.innerHTML = visibleCols.map((col, colIdx) => {
-                        const ac = COL_ACCENTS[col.accentColor] || COL_ACCENTS.indigo;
                         const links = [...(col.links || []).filter((l) => l.visible !== false)];
                         if (colIdx === visibleCols.length - 1 && extraFooterLinks.length > 0) {
                             extraFooterLinks.forEach((ef) => {
@@ -2453,19 +2446,14 @@ const applyCustomHeaderAndFooter = (settings, navLinks) => {
                         }
                         return `
                             <div>
-                                <h4 class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider pb-2 mb-3 border-b-2 ${ac.border} inline-flex items-center gap-2">
-                                    <span class="w-1.5 h-4 rounded-full ${ac.bar}"></span>
+                                <h4 class="sf-head sf-head-rule text-[12px] font-black uppercase tracking-wider pb-2.5 mb-3.5 inline-flex items-center gap-2">
+                                    <span class="sf-head-bar"></span>
                                     <span>${esc(col.title)}</span>
                                 </h4>
-                                <ul class="space-y-2 text-xs font-semibold text-slate-600">
+                                <ul class="space-y-2.5 text-[12.5px] font-semibold">
                                     ${links.map((lk) => {
                                         const attrs = buildWebsiteLinkAttrs(lk.url, lk.subTab, lk.openInNewTab);
-                                        const hlCls = lk.highlight === 'emerald'
-                                            ? 'text-emerald-700 font-black hover:underline'
-                                            : lk.highlight === 'indigo'
-                                                ? 'font-extrabold text-indigo-800 hover:underline'
-                                                : 'hover:text-[#0E368B]';
-                                        return `<li><a ${attrs} class="inline-flex items-center gap-1.5 ${hlCls} transition"><i class="fa-solid fa-chevron-right text-[9px] ${ac.chev}"></i>${esc(lk.label)}</a></li>`;
+                                        return `<li><a ${attrs} class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>${esc(lk.label)}</a></li>`;
                                     }).join('')}
                                 </ul>
                             </div>`;
