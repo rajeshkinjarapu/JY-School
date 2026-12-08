@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Download,
+  Edit3,
   Eye,
   FileSpreadsheet,
   FileText,
@@ -16,6 +17,7 @@ import {
   Printer,
   RefreshCw,
   RotateCcw,
+  Save,
   Search,
   ShieldCheck,
   Trash2,
@@ -113,6 +115,26 @@ export const EventRegistrationsPage: React.FC = () => {
   const [groupBy, setGroupBy] = useState<RegistrationGroupMode>('NONE');
   const [proofModalReg, setProofModalReg] = useState<TalentTestRegistrationData | null>(null);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [editingReg, setEditingReg] = useState<TalentTestRegistrationData | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editForm, setEditForm] = useState({
+    studentName: '',
+    fatherName: '',
+    motherName: '',
+    phone: '',
+    alternatePhone: '',
+    dob: '',
+    gender: 'MALE',
+    classStudying: '',
+    medium: 'English',
+    schoolName: '',
+    village: '',
+    referenceTeacher: '',
+    paymentMethod: 'UPI',
+    paymentStatus: 'PENDING_VERIFICATION',
+    utrNumber: '',
+    remarks: '',
+  });
 
   const loadData = async (eventIdToLoad: string) => {
     setLoading(true);
@@ -244,6 +266,82 @@ export const EventRegistrationsPage: React.FC = () => {
       setProofModalReg(null);
     } catch {
       toast.error('Failed to update verification status');
+    }
+  };
+
+  const openEditModal = (reg: TalentTestRegistrationData) => {
+    setEditingReg(reg);
+    setEditForm({
+      studentName: reg.studentName || '',
+      fatherName: reg.fatherName || '',
+      motherName: reg.motherName || '',
+      phone: reg.phone || '',
+      alternatePhone: reg.alternatePhone || '',
+      dob: reg.dob || '',
+      gender: (reg.gender || 'MALE').toUpperCase(),
+      classStudying: reg.classStudying || '',
+      medium: reg.medium || 'English',
+      schoolName: reg.schoolName || '',
+      village: reg.village || '',
+      referenceTeacher: reg.referenceTeacher || '',
+      paymentMethod: (reg.paymentMethod || 'UPI').toUpperCase(),
+      paymentStatus: (reg.paymentStatus || 'PENDING_VERIFICATION').toUpperCase(),
+      utrNumber: reg.utrNumber || '',
+      remarks: (reg as any).remarks || '',
+    });
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingReg) return;
+
+    const cleanName = editForm.studentName.trim().toUpperCase();
+    const cleanFather = editForm.fatherName.trim().toUpperCase();
+    const cleanPhone = editForm.phone.replace(/\D/g, '');
+
+    if (!cleanName || !cleanFather) {
+      toast.error('Student Name and Father Name are required');
+      return;
+    }
+    if (cleanPhone.length < 10) {
+      toast.error('Please enter a valid 10-digit mobile number');
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const payload = {
+        studentName: cleanName,
+        fatherName: cleanFather,
+        motherName: editForm.motherName.trim().toUpperCase() || null,
+        phone: cleanPhone.slice(-10),
+        alternatePhone: editForm.alternatePhone.trim() || null,
+        dob: editForm.dob.trim() || null,
+        gender: editForm.gender || null,
+        classStudying: editForm.classStudying.trim() || editingReg.classStudying,
+        medium: editForm.medium.trim() || 'English',
+        schoolName: editForm.schoolName.trim().toUpperCase(),
+        village: editForm.village.trim().toUpperCase() || null,
+        referenceTeacher: editForm.referenceTeacher.trim().toUpperCase() || null,
+        paymentMethod: editForm.paymentMethod,
+        paymentStatus: editForm.paymentStatus,
+        status: editForm.paymentStatus === 'VERIFIED' ? 'APPROVED' : 'REGISTERED',
+        utrNumber: editForm.utrNumber.trim().toUpperCase() || null,
+        remarks: editForm.remarks.trim() || null,
+      };
+
+      const res = await api.put(`/api/talent-test/registrations/${editingReg.id}`, payload);
+      const updated = res.data?.data;
+
+      setRegistrations((prev) =>
+        prev.map((r) => (r.id === editingReg.id ? { ...r, ...payload, ...(updated || {}) } : r))
+      );
+      toast.success(`Updated details for ${cleanName} (${editingReg.hallTicketNo})`);
+      setEditingReg(null);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to update candidate details');
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -1092,6 +1190,14 @@ export const EventRegistrationsPage: React.FC = () => {
                                 <div className="inline-flex items-center gap-1.5">
                                   <button
                                     type="button"
+                                    onClick={() => openEditModal(reg)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[11px] font-extrabold cursor-pointer transition"
+                                    title="Edit Candidate Details"
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" /> Edit
+                                  </button>
+                                  <button
+                                    type="button"
                                     onClick={() => downloadHallTicketsPDF([reg], config, school)}
                                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold cursor-pointer"
                                   >
@@ -1145,6 +1251,343 @@ export const EventRegistrationsPage: React.FC = () => {
         onClose={() => setProofModalReg(null)}
         onVerify={(reg, status) => handleVerifyPayment(reg.id, status)}
       />
+
+      {/* Light-Theme Edit Candidate Details Modal */}
+      {editingReg && (
+        <div className="fixed inset-0 z-50 bg-slate-600/30 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto print:hidden">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden my-auto">
+            {/* Modal Header */}
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+                  <Edit3 className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-black text-slate-900">Edit Candidate Details</h3>
+                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-black tracking-wide">
+                      {editingReg.hallTicketNo}
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-slate-500">
+                    Update student profile, reference teacher, or payment verification details
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingReg(null)}
+                className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-500 border border-slate-200 cursor-pointer transition"
+                title="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Form */}
+            <form onSubmit={handleSaveEdit} className="p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+              {/* Section 1: Candidate Identity */}
+              <div className="space-y-3">
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-indigo-600 border-b border-slate-100 pb-1.5">
+                  Candidate Identity
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Student Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.studentName}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, studentName: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                      placeholder="Enter student name"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Father / Guardian Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.fatherName}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, fatherName: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                      placeholder="Enter father name"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Mother Name
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.motherName}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, motherName: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                      placeholder="Enter mother name"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Mobile / WhatsApp Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      maxLength={15}
+                      value={editForm.phone}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, phone: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                      placeholder="10-digit mobile number"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Alternate Mobile
+                    </label>
+                    <input
+                      type="tel"
+                      maxLength={15}
+                      value={editForm.alternatePhone}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, alternatePhone: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                      placeholder="Optional alternate phone"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Date of Birth
+                    </label>
+                    <input
+                      type="date"
+                      value={editForm.dob}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, dob: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Gender</label>
+                    <select
+                      value={editForm.gender}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, gender: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition cursor-pointer"
+                    >
+                      <option value="MALE">MALE</option>
+                      <option value="FEMALE">FEMALE</option>
+                      <option value="OTHER">OTHER</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 2: Academic & School Details */}
+              <div className="space-y-3">
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-emerald-600 border-b border-slate-100 pb-1.5">
+                  Academic, School & Reference
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Studying Class *
+                    </label>
+                    {Array.isArray(config.classOptions) && config.classOptions.length > 0 ? (
+                      <select
+                        value={editForm.classStudying}
+                        onChange={(e) =>
+                          setEditForm((prev) => ({ ...prev, classStudying: e.target.value }))
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition cursor-pointer"
+                      >
+                        {!config.classOptions.includes(editForm.classStudying) &&
+                          editForm.classStudying && (
+                            <option value={editForm.classStudying}>{editForm.classStudying}</option>
+                          )}
+                        {config.classOptions.map((cls) => (
+                          <option key={cls} value={cls}>
+                            {cls}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        required
+                        value={editForm.classStudying}
+                        onChange={(e) =>
+                          setEditForm((prev) => ({ ...prev, classStudying: e.target.value }))
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                        placeholder="e.g. Class 6"
+                      />
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Medium</label>
+                    <select
+                      value={editForm.medium}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, medium: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition cursor-pointer"
+                    >
+                      <option value="English">English</option>
+                      <option value="Telugu">Telugu</option>
+                      <option value="Hindi">Hindi</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Present School Name
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.schoolName}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, schoolName: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                      placeholder="Enter present school name"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Village / Town
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.village}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, village: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                      placeholder="Enter village or town"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Reference Teacher
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.referenceTeacher}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, referenceTeacher: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                      placeholder="Reference teacher name"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 3: Payment & Verification */}
+              <div className="space-y-3">
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-amber-600 border-b border-slate-100 pb-1.5">
+                  Payment & Verification
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Payment Status
+                    </label>
+                    <select
+                      value={editForm.paymentStatus}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, paymentStatus: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition cursor-pointer"
+                    >
+                      <option value="VERIFIED">VERIFIED</option>
+                      <option value="PENDING_VERIFICATION">PENDING_VERIFICATION</option>
+                      <option value="PENDING">PENDING</option>
+                      <option value="REJECTED">REJECTED</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Payment Method
+                    </label>
+                    <select
+                      value={editForm.paymentMethod}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, paymentMethod: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition cursor-pointer"
+                    >
+                      <option value="UPI">UPI</option>
+                      <option value="CASH">CASH</option>
+                      <option value="FREE">FREE</option>
+                      <option value="ONLINE">ONLINE</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      UTR / Receipt No
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.utrNumber}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, utrNumber: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                      placeholder="UTR / Transaction ID"
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Admin Remarks
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.remarks}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, remarks: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                      placeholder="Optional note or correction remark"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Actions */}
+              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setEditingReg(null)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-black shadow-sm cursor-pointer transition"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {savingEdit ? 'Saving Changes...' : 'Save Candidate Details'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* A4 Live Print Preview Modal */}
       {showPrintPreview && (

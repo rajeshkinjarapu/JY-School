@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Talent Test Registered Candidates Edit Option (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796725685446_192c5868.jpg`):** Registered Candidates పేజీ (`/office-tools/ramanujan-talent-test/registrations`) లో క్యాండిడేట్ పర్సన్ డీటెయిల్స్ ఎడిట్ చేసుకునే ఆప్షన్ కావాలని కోరారు.
+- **చేసిన మార్పులు:**
+  1. [talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts#L1605-L1623): `updateAdminRegistration` (`PUT /api/talent-test/registrations/:id`) లో `studentName`, `fatherName`, `motherName`, `schoolName`, `village`, `utrNumber` ఫీల్డ్‌లు అప్‌డేట్ చేసినప్పుడు ఆటోమేటిక్‌గా UPPERCASE లో స్టోర్ అయ్యేలా సవరించాము.
+  2. [EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx): టేబుల్ లోని `HALL TICKET & ACTIONS` కాలమ్‌లో **Edit** బటన్ మరియు పూర్తి లైట్-థీమ్ **Edit Candidate Details Modal** (పేరు, తండ్రి/తల్లి పేరు, మొబైల్, DOB, జెండర్, క్లాస్, మీడియం, స్కూల్, గ్రామం, Reference Teacher, పేమెంట్ స్టేటస్/మెథడ్/UTR, Remarks) జతచేశాము.
+- **పెండింగ్ అంశం:** Flutter Gate Pass మాడ్యూల్ పూర్తి రీడిజైన్ + QR/Random Gate Pass Number + Security Scan అభ్యర్థనకు Shorebird Patch ముందస్తు ఆమోదం (Pre-approval) కోసం వేచి ఉన్నాము.
+
 ## చివరి సంభాషణ - Examination Dashboard 4 Wrong Icons Fix & 4-Column Grid Redesign (December 08, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796725237521_25be14af.jpg`):** Admin/Super Admin యాప్ లోని Examination Dashboard లో `Examination` (Time Table ఐకాన్), `Admit Cards` (Gate Pass ఐకాన్), `Slip Tests` (డూప్లికేట్ Marks Entry ఐకాన్), `Send Marks SMS` (Messaging ఐకాన్) తప్పుగా ఉన్నాయని సరిచేసి, ఐకాన్లు లైన్‌కు **4 ఐకాన్లు** వచ్చేలా అందంగా డిజైన్ చేయమని కోరారు.
 - **చేసిన మార్పులు ([examination_dashboard_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/examination_dashboard_screen.dart#L56-L274)):**

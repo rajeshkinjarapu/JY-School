@@ -1602,9 +1602,23 @@ export const updateAdminRegistration = async (req: AuthRequest, res: Response): 
       'remarks',
     ];
 
+    const uppercaseFields = new Set([
+      'studentName',
+      'fatherName',
+      'motherName',
+      'schoolName',
+      'village',
+      'utrNumber',
+    ]);
+
     for (const key of stringFields) {
       if (req.body[key] !== undefined) {
-        payload[key] = req.body[key] === null ? null : String(req.body[key]).trim();
+        if (req.body[key] === null) {
+          payload[key] = null;
+        } else {
+          const trimmed = String(req.body[key]).trim();
+          payload[key] = uppercaseFields.has(key) ? trimmed.toUpperCase() : trimmed;
+        }
       }
     }
 
