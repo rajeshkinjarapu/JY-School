@@ -154,7 +154,7 @@ export const resolveModuleFromBaseUrl = (baseUrl: string): RbacModuleKey | null 
   }
   if (path.startsWith('/api/salary') || path.startsWith('/api/leave')) return 'hrSalary';
   if (path.startsWith('/api/transport')) return 'transport';
-  if (path.startsWith('/api/gate-pass')) return 'gatePass';
+  if (path.startsWith('/api/gate-pass') || path.startsWith('/api/visitors') || path.startsWith('/api/incidents')) return 'gatePass';
   if (path.startsWith('/api/website') || path.startsWith('/api/settings') || path.startsWith('/api/users')) return 'settings';
   return null;
 };

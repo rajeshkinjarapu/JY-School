@@ -1,4 +1,4 @@
-# Progress Log — Security Officer App (Flutter)
+﻿# Progress Log — Security Officer App (Flutter)
 
 ## లక్ష్యం
 Flutter లో కొత్త **Security Officer app flavor** create చేయడం మరియు దాన్ని Chrome లో local preview చేయడం.
@@ -143,6 +143,24 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 ### 29. Verification ✅
 - `flutter analyze lib` → **0 errors** (info-level lints మాత్రమే).
 - `flutter run -d chrome -t lib/main_security.dart --web-port=5522` → Chrome లో విజయవంతంగా compile & launch (74.1s).
-- డిజైన్ సిస్టమ్ `app_theme.dart` కి 12 కొత్త స్క్రీన్లు కనిస్టెంట్‌గా అనుసంధానించబడ్డాయి.
+- డిజైన్ సిస్టమ్ `app_theme.dart` కి 12 కొత్త స్క్రీన్లు అనుసంధానించబడ్డాయి.
+
+---
+
+## Backend Endpoints — Visitors & Incidents
+
+### 30. Prisma Models ✅
+- `schema.prisma` కి `Visitor` మరియు `Incident` మోడల్స్ జోడించబడ్డాయి.
+- `prisma generate` → విజయవంతం.
+
+### 31. Bootstrap Table Ensure ✅
+- `utils/ensureSecurityTables.ts` — lazy `CREATE TABLE IF NOT EXISTS` (ఇతర మాడ్యూల్స్ లాగానే), పాత DBలలో కూడా టేబుల్స్ ఆటో-క్రియేట్ అవుతాయి.
+
+### 32. API Endpoints ✅
+- `GET/POST /api/visitors`, `GET /api/visitors/:id`, `PATCH /api/visitors/:id/checkout`, `DELETE /api/visitors/:id`, `GET /api/visitors/stats`.
+- `GET/POST /api/incidents`, `GET /api/incidents/:id`, `PATCH /api/incidents/:id`, `DELETE /api/incidents/:id`, `GET /api/incidents/stats`.
+- `controllers/visitor.controller.ts`, `controllers/incident.controller.ts`, `routes/visitors.ts`, `routes/incidents.ts`.
+- `server.ts` లో రూట్స్ రిజిస్టర్; `rbac.ts` లో `/api/visitors`, `/api/incidents` → `gatePass` మాడ్యూల్ (SECURITY Manage యాక్సెస్).
+- Verification: `npx tsc --noEmit` → **0 errors**.
 
 

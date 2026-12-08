@@ -1345,3 +1345,47 @@ model StudentFeedback {
   @@index([createdAt])
 }
 
+// --- Security Officer app: visitor management (Security_Officer_App_Plan.md §4.3) ---
+model Visitor {
+  id           String    @id @default(uuid())
+  name         String
+  phone        String?
+  purpose      String?
+  host         String?
+  gate         String    @default("Main Gate")
+  photoUrl     String?
+  notes        String?
+  status       String    @default("INSIDE") // INSIDE, CHECKED_OUT
+  checkedInAt  DateTime  @default(now())
+  checkedOutAt DateTime?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status])
+  @@index([gate])
+  @@index([checkedInAt])
+}
+
+// --- Security Officer app: field incident reports (§4.4) ---
+model Incident {
+  id             String    @id @default(uuid())
+  title          String
+  category       String    @default("General")
+  severity       String    @default("low") // low, medium, high
+  description    String?
+  location       String?
+  gate           String?
+  photoUrl       String?
+  status         String    @default("OPEN") // OPEN, RESOLVED
+  reportedById   String?
+  reportedByName String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([severity])
+  @@index([status])
+  @@index([createdAt])
+}
+

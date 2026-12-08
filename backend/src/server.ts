@@ -61,6 +61,8 @@ import chairmanRoutes from './routes/chairman.routes';
 import talentTestRoutes from './routes/talentTest.routes';
 import studentFeedbackRoutes from './routes/studentFeedback';
 import appPermissionsRoutes from './routes/appPermissions.routes';
+import visitorRoutes from './routes/visitors';
+import incidentRoutes from './routes/incidents';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -160,6 +162,8 @@ app.use('/api/chairman', chairmanRoutes);
 app.use('/api/talent-test', talentTestRoutes);
 app.use('/api/student-feedback', studentFeedbackRoutes);
 app.use('/api/app-permissions', appPermissionsRoutes);
+app.use('/api/visitors', visitorRoutes);
+app.use('/api/incidents', incidentRoutes);
 app.get('/api/birthdays/today-poster', getTodayBirthdayPosters);
 
 // Health check
