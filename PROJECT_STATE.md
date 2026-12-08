@@ -1978,4 +1978,4 @@
 - **Tables:** `ensureSecurityTables()` lazy `CREATE TABLE IF NOT EXISTS` (పాత DBలలోనూ టేబుల్స్ ఆటో-క్రియేట్).
 - **RBAC:** `/api/visitors` మరియు `/api/incidents` → `gatePass` మాడ్యూల్ (SECURITY role కి Manage యాక్సెస్).
 - **ధృవీకరణ:** `npx tsc --noEmit` → **0 errors**.
-- **డిప్లాయ్ స్థితి:** Git push పూర్తి (`c67339af`; bootstrap fix `06c193b9`). VPS లో backend pull + build + `pm2 restart backend` చేయాల్సి ఉంది.
+- **డిప్లాయ్ స్థితి:** Git push పూర్తి (`c67339af`; bootstrap fix `06c193b9`; student-columns boot fix `b20248cc`). VPS లో backend pull + build + `pm2 restart backend` చేయాల్సి ఉంది.
