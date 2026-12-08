@@ -1,5 +1,17 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Dedicated Full-Page Question Composer Studio (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796701106385_b451a531.jpg`):** `Add Question to Master Bank` ఇరుకైన పాప్-అప్ మోడల్‌లా కాకుండా ప్రత్యేకమైన పేజీగా, చాలా ప్రొఫెషనల్ UI తో ఉండాలని కోరారు.
+- **చేసిన మార్పులు ([MasterQuestionBankWorkspace.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx#L503-L522)):**
+  - `composerState.open` అయినప్పుడు పాప్-అప్ మోడల్‌కు బదులుగా **`← Back to Bank`** + టాప్ **`Save Question`** హెడర్‌తో ప్రత్యేక ఫుల్-పేజీ Question Composer Studio ఓపెన్ అవుతుంది.
+  - 3 క్లీన్ స్ట్రక్చర్డ్ కార్డులు (`1. Classification & Marking`, `2. Question Content & Diagram`, `3. Options & Solution`) మరియు కుడివైపు **Sticky Live KaTeX Preview** కార్డుతో ప్రొఫెషనల్ లైట్-థీమ్ UI నిర్మించాము.
+
+## చివరి సంభాషణ - Master Question Bank Clean & Understandable UI Redesign (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796700831202_eaa385d1.jpg`):** `/competitive-exams/question-bank` పేజీ UI చూసిన వెంటనే అర్థమయ్యేలా, అనవసరపు గందరగోళం లేకుండా చాలా అందంగా & క్లీన్‌గా మార్చాలని కోరారు.
+- **చేసిన మార్పులు ([MasterQuestionBankWorkspace.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx#L505-L660)):**
+  - Target Exam హెడర్‌ను కాంపాక్ట్ సింగిల్-లైన్ బార్‌గా (`← Back`, Title + `X / Y Qs` pill, `Hide Added`, `Auto-Pick`) మార్చాము.
+  - 6 రంగుల బటన్ల గందరగోళాన్ని తొలగించి క్లీన్ వైట్ అవుట్‌లైన్ బటన్లు (`Sync Exams`, `Bulk Excel`, `AI Extract`) + ఒక్క ప్రధాన **`+ Add Question`** యాక్షన్ బటన్ అమర్చాము.
+
 ## చివరి సంభాషణ - Manual Marks Entry Without Auto-Overwrite or Presets (December 08, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796700756080_4e65d05b.png`):** మార్కులు ఎన్ని అనేది తానే మాన్యువల్‌గా ఎంట్రీ చేసుకుంటానని, అక్కడ `+1/+2/+4` ఆప్షన్లు లేదా ఆటో-ఫిల్ అవసరం లేదని కోరారు.
 - **చేసిన మార్పులు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L3185-L3210)):** `Marks / Question *` క్రింద ఉన్న `+1`, `+2`, `+4` ప్రీసెట్ బటన్లను తొలగించి, `Total Marks` ఆటోమేటిక్‌గా ఓవర్‌రైట్ అవ్వకుండా మాన్యువల్ ఎంట్రీకే ప్రాధాన్యత ఇచ్చాము.
@@ -1875,12 +1887,4 @@
 ## చివరి సంభాషణ - Settings & Administration Complete Command Center Redesign (`/settings`) (November 27, 2026)
 
 - **యూజర్ అభ్యర్థన:** Settings పేజీ డిజైన్ అస్సలు బాగోలేదు — ఒక ప్రొఫెషనల్ డెవలపర్‌గా ఆలోచించి ఈ School ERP ప్రాజెక్ట్ Settings లో ఏమేం ఉండాలో అవన్నీ పూర్తిగా, అందంగా డిజైన్ చేయాలి.
-- **సరిదిద్దిన ముఖ్య బగ్ & చేసిన మార్పులు:**
-  1. **Raw JSON Bug Fix ([SettingsPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/SettingsPage.tsx)):** `settings.website` లో బ్యాకెండ్ JSON సేవ్ అవుతున్నందున `Website URL` ఇన్‌పుట్‌లో `{"schoolSubtitle":...}` కనిపించే బగ్‌ను సరిదిద్ది, `realWebsite` మాత్రమే క్లీన్‌గా చూపించాము మరియు `schoolSubtitle`, Exam Settings అన్నీ సేఫ్‌గా సింక్ అయ్యేలా చేశాము.
-  2. **2-Column Light Pastel Settings Hub:** పైన `<PageHeader />` & 4 పాస్టెల్ KPI కార్డులు (`Active Institution`, `Exam Policies`, `Fee Gateway & UPI`, `System Users`) మరియు కింద ఎడమ Sticky Category Sidebar + కుడివైపు 6 పూర్తిస్థాయి సెక్షన్లు నిర్మించాము:
-     - **Branding & Session (`system`):** School Name, Academic Subtitle, డైనమిక్ Session డ్రాప్‌డౌన్ (`/api/settings/academic-years`), Website URL, Phone, Email, Address, మరియు School Logo / Principal / Teacher Signature URLs.
-     - **Exams & Admit Rules (`exams`):** బ్యాకెండ్ `SchoolSettings` లో ఇప్పటికే ఉన్న Grading System, Pass Marks %, Grace Marks, Exam Timing, 6 Result/Admit టోగుల్స్, మరియు Hall Ticket Instructions అన్నీ పూర్తిస్థాయి UI తో యాక్టివేట్ చేశాము.
-     - **Roles & User Access (`users`):** Search, Role Filter (`Accountant` సహా), Export Class-wise Passwords PDF, Create/Edit/Deactivate/Delete, మరియు Pagination.
-     - **Payment & Bank Setup (`payments` — [PaymentSettingsTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/PaymentSettingsTab.tsx)):** డార్క్-మోడ్ క్లాసులన్నీ తొలగించి లైట్ పేస్టల్ థీమ్‌లోకి మార్చాము.
-     - **ERP Module Hub (`modules`):** `Website Admin CMS`, `Staff Roles`, `Academic Promotion`, `Finance`, `Classes`, `Holiday Calendar`, `ID Cards`, `App Monitoring` కు డైరెక్ట్ షార్ట్‌కట్ కార్డులు.
 ... [truncated for diff preview]

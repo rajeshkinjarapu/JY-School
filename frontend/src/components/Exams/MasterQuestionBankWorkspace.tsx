@@ -500,43 +500,53 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     return 0;
   }, [targetExam]);
 
+  if (composerState.open) {
+    return (
+      <QuestionStudioModal
+        mode={composerState.mode}
+        initialQuestion={composerState.question}
+        defaultSubject={selectedSubject !== 'ALL' ? selectedSubject : 'Mathematics'}
+        defaultCategory={selectedCategory !== 'ALL' ? selectedCategory : 'SCHOOL'}
+        defaultClass={selectedClass !== 'ALL' ? selectedClass : '10th'}
+        subjectList={subjectList.allNames}
+        classList={classOptions.filter((c) => c !== 'ALL')}
+        onClose={() => setComposerState({ open: false, mode: 'ADD' })}
+        onSaved={() => {
+          setComposerState({ open: false, mode: 'ADD' });
+          fetchMasterQuestions();
+          onExamsUpdated();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="space-y-4 pb-24">
-      {/* ACTIVE TARGET EXAM CONTEXT BANNER (Shows when picking questions for a specific Online Exam) */}
+      {/* COMPACT TARGET EXAM BAR */}
       {targetExam && (
-        <div className="bg-gradient-to-r from-indigo-50 via-white to-sky-50 rounded-2xl border border-indigo-200 p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-3 min-w-0">
+        <div className="bg-white rounded-2xl border border-indigo-200 px-4 py-3 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigate(`/competitive-exams/exams?examId=${targetExam.id}&wtab=questions`)}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer transition shadow-2xs"
+              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 text-slate-700 hover:text-indigo-700 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer transition"
             >
-              <ArrowLeft size={14} /> Back to Exam
+              <ArrowLeft size={14} /> Back
             </button>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">
-                  Target Exam
-                </span>
+              <div className="flex items-center gap-2">
                 <span className="text-sm font-black text-slate-900 truncate">
                   {targetExam.title}
                 </span>
-              </div>
-              <p className="text-xs font-semibold text-slate-600 mt-1 flex flex-wrap items-center gap-2">
-                <span>
-                  Current:{' '}
-                  <strong className="text-indigo-700">
-                    {targetExamLookup.count}{targetExpectedCount > 0 ? ` / ${targetExpectedCount}` : ''} Questions
-                  </strong>
+                <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-black shrink-0">
+                  {targetExamLookup.count}{targetExpectedCount > 0 ? ` / ${targetExpectedCount}` : ''} Qs
                 </span>
-                {targetExpectedCount > targetExamLookup.count && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
-                    {targetExpectedCount - targetExamLookup.count} More Needed
-                  </span>
-                )}
-                {targetExam.class?.name && (
-                  <span className="text-slate-400">· Class: {targetExam.class.name}</span>
-                )}
+              </div>
+              <p className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">
+                {targetExpectedCount > targetExamLookup.count
+                  ? `${targetExpectedCount - targetExamLookup.count} more questions needed`
+                  : 'All required questions added'}
+                {targetExam.class?.name ? ` • Class ${targetExam.class.name}` : ''}
               </p>
             </div>
           </div>
@@ -546,7 +556,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               <select
                 value={selectedExamId}
                 onChange={(e) => setSelectedExamId(e.target.value)}
-                className="px-3 py-1.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-700 outline-none cursor-pointer max-w-[200px]"
+                className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 outline-none cursor-pointer max-w-[180px]"
                 title="Switch target exam"
               >
                 {exams.map((ex: any) => (
@@ -563,16 +573,16 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               className={`px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition ${
                 hideAlreadyInExam
                   ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                  : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'
               }`}
             >
-              {hideAlreadyInExam ? 'Showing New Only' : 'Hide Already in Exam'}
+              {hideAlreadyInExam ? 'New Only ✓' : 'Hide Added'}
             </button>
 
             <button
               type="button"
               onClick={() => setShowAutoPickModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
+              className="px-3 py-1.5 rounded-xl bg-[#EFEAFE] hover:bg-[#E4DCFD] text-[#5B3DF5] border border-[#DDD4FE] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
             >
               <Zap size={13} /> Auto-Pick
             </button>
@@ -584,32 +594,31 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
                 className="p-1.5 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 cursor-pointer transition"
                 title="Exit Exam Selection Mode"
               >
-                <X size={15} />
+                <X size={14} />
               </button>
             )}
           </div>
         </div>
       )}
 
-      {/* 1. CLEAN SINGLE-LINE SUMMARY & UNIFIED FILTER BAR (Soft Light-Colorful) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3.5">
-        {/* Top Row: Live Summary Pills + Primary Action Buttons (Never wraps Stream awkwardly) */}
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200/80 text-xs font-black flex items-center gap-1.5">
-              <Database size={13} className="text-indigo-600" />
+      {/* 1. CLEAN ACTION & FILTER TOOLBAR */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <Database size={16} className="text-indigo-600" />
+              <span>Question Bank</span>
+            </h3>
+            <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold">
               {questions.length} Questions
             </span>
-            <span className="px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200/80 text-xs font-bold">
-              {subjectList.allNames.filter((s) => (subjectList.counts[s] || 0) > 0).length} Active Subjects
-            </span>
             {questions.length > 0 && (
-              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] font-bold text-slate-600">
-                <span className="inline-flex items-center gap-1 text-emerald-700"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />{difficultyStats.easy} Easy</span>
-                <span className="text-slate-300">·</span>
-                <span className="inline-flex items-center gap-1 text-amber-700"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />{difficultyStats.medium} Med</span>
-                <span className="text-slate-300">·</span>
-                <span className="inline-flex items-center gap-1 text-rose-700"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" />{difficultyStats.hard} Hard</span>
+              <div className="hidden sm:flex items-center gap-2 text-[11px] font-bold text-slate-500">
+                <span className="text-emerald-600">{difficultyStats.easy} Easy</span>
+                <span>•</span>
+                <span className="text-amber-600">{difficultyStats.medium} Med</span>
+                <span>•</span>
+                <span className="text-rose-600">{difficultyStats.hard} Hard</span>
               </div>
             )}
           </div>
@@ -619,8 +628,8 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               type="button"
               onClick={handleSyncFromExams}
               disabled={syncing}
-              className="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-              title="Import any existing Online Exam questions into Master Bank"
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+              title="Pull questions from existing Online Exams"
             >
               <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
               <span>Sync Exams</span>
@@ -628,53 +637,43 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
 
             <button
               type="button"
-              onClick={() => setShowAutoPickModal(true)}
-              disabled={questions.length === 0}
-              className="px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40"
-              title="Randomly pick Easy/Medium/Hard questions by count"
-            >
-              <Zap size={13} />
-              <span>Auto-Pick Paper</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setShowExcelModal(true)}
-              className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
             >
-              <FileSpreadsheet size={14} />
+              <FileSpreadsheet size={13} className="text-emerald-600" />
               <span>Bulk Excel</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() =>
-                handleExportToExcel(
-                  filteredQuestions,
-                  selectedSubject !== 'ALL' ? selectedSubject : 'All'
-                )
-              }
-              disabled={filteredQuestions.length === 0}
-              className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40"
-              title="Export filtered questions to Excel (.xlsx)"
-            >
-              <Download size={14} />
-              <span>Export Excel{filteredQuestions.length > 0 ? ` (${filteredQuestions.length})` : ''}</span>
-            </button>
+            {filteredQuestions.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  handleExportToExcel(
+                    filteredQuestions,
+                    selectedSubject !== 'ALL' ? selectedSubject : 'All'
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                title="Export filtered questions to Excel (.xlsx)"
+              >
+                <Download size={13} className="text-sky-600" />
+                <span>Export ({filteredQuestions.length})</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => navigate('/competitive-exams/ai-studio')}
-              className="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Sparkles size={14} />
+              <Sparkles size={13} className="text-amber-500" />
               <span>AI Extract</span>
             </button>
 
             <button
               type="button"
               onClick={() => setComposerState({ open: true, mode: 'ADD' })}
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="px-4 py-1.5 rounded-xl bg-[#5B3DF5] hover:bg-[#4C2EE0] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
               <Plus size={14} />
               <span>Add Question</span>
@@ -1436,23 +1435,6 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
       )}
 
       {/* MODALS */}
-      {composerState.open && (
-        <QuestionStudioModal
-          mode={composerState.mode}
-          initialQuestion={composerState.question}
-          defaultSubject={selectedSubject !== 'ALL' ? selectedSubject : 'Mathematics'}
-          defaultCategory={selectedCategory !== 'ALL' ? selectedCategory : 'SCHOOL'}
-          defaultClass={selectedClass !== 'ALL' ? selectedClass : '10th'}
-          subjectList={subjectList.allNames}
-          classList={classOptions.filter((c) => c !== 'ALL')}
-          onClose={() => setComposerState({ open: false, mode: 'ADD' })}
-          onSaved={() => {
-            setComposerState({ open: false, mode: 'ADD' });
-            fetchMasterQuestions();
-            onExamsUpdated();
-          }}
-        />
-      )}
 
       {showExcelModal && (
         <MasterExcelBulkModal
@@ -1699,49 +1681,76 @@ const QuestionStudioModal: React.FC<{
     };
 
     return (
-      <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-        <div className="bg-white rounded-3xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
-          {/* Soft Light Modal Header */}
-          <div className="px-5 py-4 bg-gradient-to-r from-white to-indigo-50/80 border-b border-slate-200 flex justify-between items-center">
-            <div className="flex items-center gap-2.5">
-              <span className="p-2 rounded-xl bg-indigo-100 text-indigo-700">
-                <Database className="w-5 h-5" />
-              </span>
-              <h3 className="text-base sm:text-lg font-black text-slate-900">
-                {mode === 'EDIT' ? 'Edit Question' : mode === 'DUPLICATE' ? 'Duplicate & Save New Question' : 'Add Question to Master Bank'}
-              </h3>
-            </div>
-            <button type="button" onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full text-slate-500 cursor-pointer">
-              <X size={20} />
+      <form onSubmit={handleSave} className="space-y-5 pb-16">
+        {/* Full-Page Studio Header */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 px-5 py-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition"
+            >
+              <ArrowLeft size={14} /> Back to Bank
             </button>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-black text-slate-900 truncate">
+                {mode === 'EDIT' ? 'Edit Question' : mode === 'DUPLICATE' ? 'Duplicate & Save Question' : 'Create New Question'}
+              </h2>
+              <p className="text-xs font-medium text-slate-500 truncate">
+                Structured Question Composer with live KaTeX math &amp; diagram preview
+              </p>
+            </div>
           </div>
 
-          <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* Left Editor Column */}
-            <div className="lg:col-span-7 space-y-4">
-              {/* Metadata Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 rounded-xl bg-[#5B3DF5] hover:bg-[#4C2EE0] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 transition"
+            >
+              <Check size={14} />
+              <span>{saving ? 'Saving...' : mode === 'EDIT' ? 'Update Question' : 'Save Question'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left Editor Column */}
+          <div className="lg:col-span-7 space-y-4">
+            {/* Card 1: Classification & Scoring */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
+              <div className="text-xs font-black uppercase tracking-wider text-slate-500 pb-2.5 border-b border-slate-100">
+                1. Classification &amp; Marking
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-500 mb-1">Stream</label>
-                  <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Stream</label>
+                  <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition">
                     {CATEGORY_OPTIONS.filter((c) => c !== 'ALL').map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-500 mb-1">Class</label>
-                  <select value={className} onChange={(e) => setClassName(e.target.value)} className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Class</label>
+                  <select value={className} onChange={(e) => setClassName(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition">
                     {Array.from(new Set([...classList, ...CLASS_PRESETS])).map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-500 mb-1">Subject</label>
-                  <select value={subjectName} onChange={(e) => setSubjectName(e.target.value)} className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Subject</label>
+                  <select value={subjectName} onChange={(e) => setSubjectName(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition">
                     {subjectList.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-500 mb-1">Difficulty</label>
-                  <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Difficulty</label>
+                  <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition">
                     <option value="EASY">Easy</option>
                     <option value="MEDIUM">Medium</option>
                     <option value="HARD">Hard</option>
@@ -1749,119 +1758,125 @@ const QuestionStudioModal: React.FC<{
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-bold text-slate-500 mb-1">Chapter / Topic</label>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Chapter / Topic</label>
                   <input
                     type="text"
                     value={chapterName}
                     onChange={(e) => setChapterName(e.target.value)}
                     placeholder="e.g., Quadratic Equations"
-                    className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-indigo-400"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-500 mb-1">Type</label>
-                  <select value={questionType} onChange={(e) => setQuestionType(e.target.value)} className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Question Type</label>
+                  <select value={questionType} onChange={(e) => setQuestionType(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-[#5B3DF5] transition">
                     {QUESTION_TYPES.filter((t) => t.key !== 'ALL').map((t) => (
                       <option key={t.key} value={t.key}>{t.label}</option>
                     ))}
                   </select>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Marks</label>
-                    <input type="number" step={0.5} value={marks} onChange={(e) => setMarks(Number(e.target.value))} className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-black text-slate-800" />
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Marks</label>
+                    <input type="number" step={0.5} value={marks} onChange={(e) => setMarks(Number(e.target.value))} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-black text-slate-800 outline-none focus:border-[#5B3DF5]" />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Neg</label>
-                    <input type="number" step={0.25} min={0} value={negativeMarks} onChange={(e) => setNegativeMarks(Number(e.target.value))} className="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-black text-slate-800" />
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Neg</label>
+                    <input type="number" step={0.25} min={0} value={negativeMarks} onChange={(e) => setNegativeMarks(Number(e.target.value))} className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs font-black text-slate-800 outline-none focus:border-[#5B3DF5]" />
                   </div>
                 </div>
               </div>
+            </div>
 
-              {mode === 'ADD' && (
-                <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200/80">
-                  <label className="block text-[11px] font-bold text-indigo-800 mb-1">
-                    Quick Smart Paste (Paste full question + (A)-(D) + Ans to auto-fill below)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={rawPaste}
-                    onChange={(e) => handleQuickRawApply(e.target.value)}
-                    className="w-full p-2 rounded-lg bg-white border border-indigo-200 text-xs font-mono text-slate-800 outline-none"
-                    placeholder={"1. Solve $x^2-4=0$\n(A) 2\n(B) -2\n(C) ±2\n(D) 4\nAns: C"}
+            {mode === 'ADD' && (
+              <div className="bg-[#F6F4FF] rounded-2xl border border-[#DDD4FE] p-4 space-y-2">
+                <label className="block text-xs font-extrabold text-[#5B3DF5]">
+                  Quick Smart Paste (Paste full question + (A)-(D) + Ans to auto-fill below)
+                </label>
+                <textarea
+                  rows={2}
+                  value={rawPaste}
+                  onChange={(e) => handleQuickRawApply(e.target.value)}
+                  className="w-full p-3 rounded-xl bg-white border border-[#DDD4FE] text-xs font-mono text-slate-800 outline-none focus:border-[#5B3DF5]"
+                  placeholder={"1. Solve $x^2-4=0$\n(A) 2\n(B) -2\n(C) ±2\n(D) 4\nAns: C"}
+                />
+              </div>
+            )}
+
+            {/* Card 2: Question Text & Diagram */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-black uppercase tracking-wider text-slate-500">
+                  2. Question Content * <span className="normal-case font-semibold text-slate-400">(LaTeX `$ ... $` &amp; Ctrl+V Image supported)</span>
+                </label>
+                <label className="px-3 py-1.5 rounded-xl bg-[#EFEAFE] hover:bg-[#E4DCFD] text-[#5B3DF5] text-xs font-extrabold cursor-pointer flex items-center gap-1.5 transition">
+                  <ImageIcon size={13} />
+                  <span>{uploadingImg ? 'Uploading...' : 'Attach Image'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) uploadDiagramFile(f);
+                    }}
                   />
+                </label>
+              </div>
+              <textarea
+                rows={5}
+                required
+                value={questionText}
+                onChange={(e) => setQuestionText(e.target.value)}
+                onPaste={handlePaste}
+                className="w-full p-3.5 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-sm font-semibold text-slate-900 outline-none focus:border-[#5B3DF5] transition"
+                placeholder="Type or paste question here..."
+              />
+              {imageUrl && (
+                <div className="inline-flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <img
+                    src={imageUrl.startsWith('data:') || imageUrl.startsWith('http') ? imageUrl : getPhotoUrl(imageUrl)}
+                    alt="Diagram"
+                    className="h-20 object-contain rounded-lg"
+                  />
+                  <button type="button" onClick={() => setImageUrl('')} className="px-2.5 py-1 rounded-lg bg-rose-50 text-xs font-bold text-rose-600 hover:bg-rose-100 cursor-pointer">
+                    Remove
+                  </button>
                 </div>
               )}
+            </div>
 
-              {/* Question Text + Image Paste */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-bold text-slate-600">Question Text * (LaTeX `$ ... $` & Ctrl+V Image supported)</label>
-                  <label className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer flex items-center gap-1">
-                    <ImageIcon size={13} />
-                    <span>{uploadingImg ? 'Uploading...' : 'Attach Image'}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) uploadDiagramFile(f);
-                      }}
-                    />
-                  </label>
-                </div>
-                <textarea
-                  rows={4}
-                  required
-                  value={questionText}
-                  onChange={(e) => setQuestionText(e.target.value)}
-                  onPaste={handlePaste}
-                  className="w-full p-3 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 text-sm font-semibold text-slate-900 outline-none focus:border-indigo-400"
-                  placeholder="Type or paste question here..."
-                />
-                {imageUrl && (
-                  <div className="mt-2 inline-flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
-                    <img
-                      src={imageUrl.startsWith('data:') || imageUrl.startsWith('http') ? imageUrl : getPhotoUrl(imageUrl)}
-                      alt="Diagram"
-                      className="h-16 object-contain rounded"
-                    />
-                    <button type="button" onClick={() => setImageUrl('')} className="text-xs font-bold text-rose-600 hover:underline cursor-pointer">
-                      Remove
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Options / Integer */}
+            {/* Card 3: Options / Integer + Solution */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
               {questionType === 'INTEGER' || questionType === 'NUMERIC' ? (
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Correct Numerical Answer * (single value or range e.g. 2.4..2.6)</label>
+                  <label className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                    3. Correct Numerical Answer * <span className="normal-case font-semibold text-slate-400">(single value or range e.g. 2.4..2.6)</span>
+                  </label>
                   <input
                     type="text"
                     value={integerAnswer}
                     onChange={(e) => setIntegerAnswer(e.target.value)}
                     placeholder="e.g., 42 or 3.14 or 2.4..2.6"
-                    className="w-full p-2.5 rounded-xl bg-emerald-50/50 border border-emerald-300 text-sm font-black text-emerald-900 outline-none"
+                    className="w-full p-3 rounded-xl bg-emerald-50/50 border border-emerald-300 text-sm font-black text-emerald-900 outline-none"
                   />
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <label className="block text-[11px] font-bold text-slate-600">
-                    {questionType === 'MCQ_MULTI'
+                <div className="space-y-2.5">
+                  <label className="block text-xs font-black uppercase tracking-wider text-slate-500">
+                    3. {questionType === 'MCQ_MULTI'
                       ? 'Options (Click circles to toggle MULTIPLE Correct Answers)'
                       : 'Options (Click circle to mark Correct Answer)'}
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {(questionType === 'TRUE_FALSE' ? ['True', 'False'] : options).map((optVal, i) => {
                       const isAns = questionType === 'MCQ_MULTI'
                         ? multiCorrectIndices.includes(i)
                         : correctIndex === i;
                       return (
-                        <div key={i} className={`flex items-center gap-2 p-2 rounded-xl border ${isAns ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200'}`}>
+                        <div key={i} className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition ${isAns ? 'bg-emerald-50 border-emerald-400 shadow-2xs' : 'bg-[#F8FAFD] border-slate-200'}`}>
                           <button
                             type="button"
                             onClick={() => {
@@ -1873,7 +1888,7 @@ const QuestionStudioModal: React.FC<{
                                 setCorrectIndex(i);
                               }
                             }}
-                            className={`w-6 h-6 ${questionType === 'MCQ_MULTI' ? 'rounded-md' : 'rounded-full'} text-xs font-black flex items-center justify-center shrink-0 cursor-pointer ${isAns ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-600'
+                            className={`w-7 h-7 ${questionType === 'MCQ_MULTI' ? 'rounded-lg' : 'rounded-full'} text-xs font-black flex items-center justify-center shrink-0 cursor-pointer transition ${isAns ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-600 hover:border-emerald-400'
                               }`}
                           >
                             {String.fromCharCode(65 + i)}
@@ -1888,7 +1903,7 @@ const QuestionStudioModal: React.FC<{
                               setOptions(next);
                             }}
                             placeholder={`Option ${String.fromCharCode(65 + i)}`}
-                            className="flex-1 bg-transparent text-xs font-bold text-slate-800 outline-none"
+                            className="flex-1 bg-transparent text-xs sm:text-sm font-bold text-slate-800 outline-none"
                           />
                         </div>
                       );
@@ -1897,83 +1912,93 @@ const QuestionStudioModal: React.FC<{
                 </div>
               )}
 
-              {/* Explanation */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Solution / Explanation (Optional)</label>
+              <div className="pt-2 border-t border-slate-100">
+                <label className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                  Solution / Explanation (Optional)
+                </label>
                 <textarea
                   rows={2}
                   value={explanation}
                   onChange={(e) => setExplanation(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-400"
+                  className="w-full p-3 rounded-xl bg-[#F8FAFD] focus:bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-800 outline-none focus:border-[#5B3DF5] transition"
                   placeholder="Step-by-step explanation or formula..."
                 />
               </div>
             </div>
+          </div>
 
-            {/* Right Live Preview Column */}
-            <div className="lg:col-span-5 flex flex-col justify-between bg-slate-50/70 rounded-2xl border border-slate-200 p-4 space-y-4">
-              <div className="space-y-3">
-                <div className="text-[11px] font-black uppercase tracking-wider text-indigo-600">Live KaTeX Preview</div>
+          {/* Right Sticky Live Preview Column */}
+          <div className="lg:col-span-5 lg:sticky lg:top-4 space-y-4">
+            <div className="bg-white rounded-2xl border border-[#DDD4FE] shadow-[0_4px_20px_rgba(91,61,245,0.06)] overflow-hidden">
+              <div className="bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] px-5 py-3.5 flex items-center justify-between text-white">
+                <span className="text-xs font-black uppercase tracking-wider">Live KaTeX Preview</span>
+                <span className="text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full">
+                  +{marks} / -{negativeMarks}
+                </span>
+              </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">
-                  <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
-                    <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">{subjectName}</span>
-                    <span className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">{className}</span>
-                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600">{chapterName || 'General'}</span>
+              <div className="p-5 space-y-4">
+                <div className="flex flex-wrap gap-1.5 text-[10px] font-extrabold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">{subjectName}</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">{className}</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">{chapterName || 'General'}</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">{difficulty}</span>
+                </div>
+
+                <div className="text-sm sm:text-[15px] font-bold text-slate-900 whitespace-pre-wrap leading-relaxed">
+                  {questionText ? <LatexRenderer text={questionText} /> : <span className="text-slate-400 font-normal">Your question preview will appear here as you type...</span>}
+                </div>
+
+                {imageUrl && (
+                  <img
+                    src={imageUrl.startsWith('data:') || imageUrl.startsWith('http') ? imageUrl : getPhotoUrl(imageUrl)}
+                    alt="Diagram preview"
+                    className="max-h-48 rounded-xl border border-slate-200 object-contain"
+                  />
+                )}
+
+                {questionType === 'INTEGER' || questionType === 'NUMERIC' ? (
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+                    Answer: {integerAnswer || '-'}
                   </div>
-
-                  <div className="text-sm font-bold text-slate-900 whitespace-pre-wrap">
-                    {questionText ? <LatexRenderer text={questionText} /> : <span className="text-slate-400 font-normal">Question preview appears here...</span>}
+                ) : (
+                  <div className="grid grid-cols-1 gap-2 text-xs sm:text-sm">
+                    {(questionType === 'TRUE_FALSE' ? ['True', 'False'] : options).map((o, i) => {
+                      const isAns = questionType === 'MCQ_MULTI'
+                        ? multiCorrectIndices.includes(i)
+                        : i === correctIndex;
+                      return (
+                        <div key={i} className={`p-2.5 rounded-xl border flex items-center gap-2 ${isAns ? 'bg-emerald-50 border-emerald-400 font-bold text-emerald-900' : 'bg-[#F8FAFD] border-slate-200 text-slate-700'}`}>
+                          <span className={`w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${isAns ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-500'}`}>
+                            {String.fromCharCode(65 + i)}
+                          </span>
+                          <span className="min-w-0 flex-1"><LatexRenderer text={o || '-'} /></span>
+                        </div>
+                      );
+                    })}
                   </div>
+                )}
 
-                  {imageUrl && (
-                    <img
-                      src={imageUrl.startsWith('data:') || imageUrl.startsWith('http') ? imageUrl : getPhotoUrl(imageUrl)}
-                      alt="Diagram preview"
-                      className="max-h-40 rounded-lg border border-slate-200 object-contain"
-                    />
-                  )}
+                {explanation && (
+                  <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-700">
+                    <strong className="text-sky-800">Solution: </strong>
+                    <LatexRenderer text={explanation} />
+                  </div>
+                )}
 
-                  {questionType === 'INTEGER' || questionType === 'NUMERIC' ? (
-                    <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
-                      Answer: {integerAnswer || '-'}
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 gap-1.5 text-xs">
-                      {(questionType === 'TRUE_FALSE' ? ['True', 'False'] : options).map((o, i) => {
-                        const isAns = questionType === 'MCQ_MULTI'
-                          ? multiCorrectIndices.includes(i)
-                          : i === correctIndex;
-                        return (
-                          <div key={i} className={`p-2 rounded-lg border ${isAns ? 'bg-emerald-50 border-emerald-400 font-bold text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-700'}`}>
-                            <strong>({String.fromCharCode(65 + i)})</strong> <LatexRenderer text={o || '-'} />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {explanation && (
-                    <div className="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-slate-700">
-                      <strong className="text-sky-800">Solution: </strong>
-                      <LatexRenderer text={explanation} />
-                    </div>
-                  )}
+                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                  <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={saving} className="px-6 py-2.5 rounded-xl bg-[#5B3DF5] hover:bg-[#4C2EE0] text-white text-xs font-black cursor-pointer disabled:opacity-50 shadow-sm">
+                    {saving ? 'Saving...' : mode === 'EDIT' ? 'Update Question' : 'Save to Master Bank'}
+                  </button>
                 </div>
               </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
-                <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-                  Cancel
-                </button>
-                <button type="submit" disabled={saving} className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer disabled:opacity-50">
-                  {saving ? 'Saving...' : mode === 'EDIT' ? 'Update Question' : 'Save to Master Bank'}
-                </button>
-              </div>
             </div>
-          </form>
+          </div>
         </div>
-      </div>
+      </form>
     );
   };
 
