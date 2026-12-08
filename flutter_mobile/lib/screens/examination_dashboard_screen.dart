@@ -54,76 +54,98 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
     final isTeacher = _userRole == 'TEACHER';
 
     final List<Widget> cards = [
-      if (!isTeacher) _buildDashboardCard(
-        context,
-        assetPath: 'timetable.png',
-        color: const Color(0xFF4F46E5),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ExamsScreen())),
-      ),
-      if (!isTeacher) _buildDashboardCard(
-        context,
-        assetPath: 'gate pass.png',
-        color: const Color(0xFF0EA5E9),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AdmitCardScreen())),
-      ),
+      if (!isTeacher)
+        _buildDashboardCard(
+          context,
+          title: 'Examination',
+          iconData: Icons.edit_calendar_rounded,
+          color: const Color(0xFF4F46E5),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ExamsScreen())),
+        ),
+      if (!isTeacher)
+        _buildDashboardCard(
+          context,
+          title: 'Admit Cards',
+          iconData: Icons.badge_rounded,
+          color: const Color(0xFF0EA5E9),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AdmitCardScreen())),
+        ),
       _buildDashboardCard(
         context,
+        title: 'Question Papers',
         assetPath: 'question papers.png',
+        iconData: Icons.description_rounded,
         color: const Color(0xFFF59E0B),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const QuestionPapersScreen())),
       ),
       _buildDashboardCard(
         context,
+        title: 'Marks Entry',
         assetPath: 'marks entry.png',
+        iconData: Icons.grading_rounded,
         color: const Color(0xFF10B981),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const MarksUploadScreen())),
       ),
       _buildDashboardCard(
         context,
+        title: 'Results',
         assetPath: 'results.png',
+        iconData: Icons.emoji_events_rounded,
         color: const Color(0xFF8B5CF6),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ResultsScreen())),
       ),
       _buildDashboardCard(
         context,
+        title: 'Progress Cards',
         assetPath: 'progress card.png',
+        iconData: Icons.workspace_premium_rounded,
         color: const Color(0xFFF43F5E),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ProgressCardScreen())),
       ),
       _buildDashboardCard(
         context,
+        title: 'Answer Key',
         assetPath: 'answer key.png',
+        iconData: Icons.vpn_key_rounded,
         color: const Color(0xFFF59E0B),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AnswerKeysScreen())),
       ),
-      if (!isTeacher) _buildDashboardCard(
-        context,
-        assetPath: 'marks entry.png',
-        color: const Color(0xFF06B6D4),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const SlipTestScreen())),
-      ),
-      if (!isTeacher) _buildDashboardCard(
-        context,
-        assetPath: 'messaging.png',
-        color: const Color(0xFFEC4899),
-        onTap: () => _showSendSmsBottomSheet(context),
-      ),
+      if (!isTeacher)
+        _buildDashboardCard(
+          context,
+          title: 'Slip Tests',
+          iconData: Icons.fact_check_rounded,
+          color: const Color(0xFF06B6D4),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const SlipTestScreen())),
+        ),
+      if (!isTeacher)
+        _buildDashboardCard(
+          context,
+          title: 'Send Marks SMS',
+          iconData: Icons.sms_rounded,
+          color: const Color(0xFFEC4899),
+          onTap: () => _showSendSmsBottomSheet(context),
+        ),
       _buildDashboardCard(
         context,
+        title: 'Overview',
         assetPath: 'overview.png',
+        iconData: Icons.analytics_rounded,
         color: const Color(0xFFF97316),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ExamStatusScreen())),
       ),
-      if (!isTeacher) _buildDashboardCard(
-        context,
-        assetPath: 'settings.png',
-        color: const Color(0xFF64748B),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ExamSettingsScreen())),
-      ),
+      if (!isTeacher)
+        _buildDashboardCard(
+          context,
+          title: 'Settings',
+          assetPath: 'settings.png',
+          iconData: Icons.settings_rounded,
+          color: const Color(0xFF64748B),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ExamSettingsScreen())),
+        ),
       _buildDashboardCard(
         context,
         title: 'Online Exam',
-        subtitle: 'Live & Analytics',
         assetPath: 'online exam.png',
         iconData: Icons.quiz_rounded,
         color: const Color(0xFF4F46E5),
@@ -134,8 +156,10 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
       ),
     ];
 
+    final bottomPad = MediaQuery.of(context).padding.bottom;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9), // Light modern background
+      backgroundColor: const Color(0xFFF4F7FC),
       drawer: const AppDrawer(currentRoute: 'exams'),
       appBar: AppBar(
         title: Text(
@@ -158,7 +182,6 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
       ),
       body: Stack(
         children: [
-          // Subtle background decorative circles
           Positioned(
             top: -50,
             right: -50,
@@ -173,11 +196,11 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
           ),
           GridView.count(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-            crossAxisCount: 3,
-            crossAxisSpacing: 14,
-            mainAxisSpacing: 14,
-            childAspectRatio: 1.0, 
+            padding: EdgeInsets.fromLTRB(14, 16, 14, 24 + bottomPad),
+            crossAxisCount: 4,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.96,
             children: cards,
           ),
         ],
@@ -188,7 +211,6 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
   Widget _buildDashboardCard(
     BuildContext context, {
     String? title,
-    String? subtitle,
     String? imageUrl,
     String? assetPath,
     IconData? iconData,
@@ -199,80 +221,89 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
         ? ApiService.getAppIconUrl(assetPath)
         : (imageUrl ?? '');
 
+    Widget buildVectorTile() {
+      return Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [color.withOpacity(0.08), Colors.white],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(iconData ?? Icons.quiz_rounded, color: color, size: 22),
+                ),
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4.5),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(15),
+                  bottomRight: Radius.circular(15),
+                ),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  title ?? '',
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.outfit(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: 0.1,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
       splashColor: color.withOpacity(0.1),
       highlightColor: color.withOpacity(0.05),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withOpacity(0.15)),
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.18),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
+              color: color.withOpacity(0.12),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(15),
           child: iconUrl.isNotEmpty
               ? CustomNetworkImage(
                   iconUrl,
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    color: color.withOpacity(0.08),
-                    padding: const EdgeInsets.all(8),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(iconData ?? Icons.quiz_rounded, color: color, size: 32),
-                        if (title != null) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            title,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF1E293B),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                  errorBuilder: (context, error, stackTrace) => buildVectorTile(),
                 )
-              : Container(
-                  color: color.withOpacity(0.08),
-                  padding: const EdgeInsets.all(8),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(iconData ?? Icons.quiz_rounded, color: color, size: 32),
-                      if (title != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          title,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1E293B),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+              : buildVectorTile(),
         ),
       ),
     );
