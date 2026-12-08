@@ -21,6 +21,7 @@ import '../screens/events_screen.dart';
 import '../screens/staff_attendance_dashboard_screen.dart';
 import '../screens/messages_screen.dart';
 import '../screens/gate_pass_screen.dart';
+import '../screens/teacher_gate_pass_screen.dart';
 import '../screens/salary_screen.dart';
 import '../screens/slip_test_screen.dart';
 import '../screens/notifications_screen.dart';
@@ -276,6 +277,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(const TimetableScreen(), 'timetable'),
                     ),
                     _buildDrawerItem(
+                      icon: Icons.qr_code_2_rounded,
+                      title: 'Gate Pass',
+                      routeName: 'gatepass',
+                      isActive: widget.currentRoute == 'gatepass',
+                      onTap: () => _navigateTo(const TeacherGatePassScreen(), 'gatepass'),
+                    ),
+                    _buildDrawerItem(
                       icon: Icons.location_on_outlined,
                       title: 'Gate Pass',
                       routeName: 'gatepass',
@@ -426,6 +434,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(const TimetableScreen(), 'timetable'),
                     ),
                     _buildDrawerItem(
+                      icon: Icons.qr_code_2_rounded,
+                      title: 'Gate Pass',
+                      routeName: 'gatepass',
+                      isActive: widget.currentRoute == 'gatepass',
+                      onTap: () => _navigateTo(const TeacherGatePassScreen(), 'gatepass'),
+                    ),
+                    _buildDrawerItem(
                       icon: Icons.person_off_outlined,
                       title: 'Leave',
                       routeName: 'leave',
@@ -476,6 +491,13 @@ class _AppDrawerState extends State<AppDrawer> {
                       onTap: () => _navigateTo(const TimetableScreen(), 'timetable'),
                     ),
                     _buildDrawerItem(
+                      icon: Icons.qr_code_2_rounded,
+                      title: 'Gate Pass',
+                      routeName: 'gatepass',
+                      isActive: widget.currentRoute == 'gatepass',
+                      onTap: () => _navigateTo(const TeacherGatePassScreen(), 'gatepass'),
+                    ),
+                    _buildDrawerItem(
                       icon: Icons.menu_book_outlined,
                       title: 'Homework',
                       routeName: 'homework',
@@ -502,6 +524,42 @@ class _AppDrawerState extends State<AppDrawer> {
                       routeName: 'messages',
                       isActive: widget.currentRoute == 'messages',
                       onTap: () => _navigateTo(const MessagesScreen(), 'messages'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.qr_code_2_rounded,
+                      title: 'Gate Pass',
+                      routeName: 'gatepass',
+                      isActive: widget.currentRoute == 'gatepass',
+                      onTap: () => _navigateTo(const GatePassScreen(), 'gatepass'),
+                    ),
+                  ] else if (role == 'SECURITY') ...[
+                    _buildDrawerItem(
+                      icon: Icons.qr_code_scanner_rounded,
+                      title: 'Scan Gate Pass',
+                      routeName: 'gatepass_scan',
+                      isActive: widget.currentRoute == 'gatepass_scan',
+                      onTap: () => _navigateTo(const GatePassScreen(initialTab: 4), 'gatepass_scan'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.qr_code_2_rounded,
+                      title: 'Gate Pass Desk',
+                      routeName: 'gatepass',
+                      isActive: widget.currentRoute == 'gatepass',
+                      onTap: () => _navigateTo(const GatePassScreen(), 'gatepass'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.people_outline_rounded,
+                      title: 'Students',
+                      routeName: 'students',
+                      isActive: widget.currentRoute == 'students',
+                      onTap: () => _navigateTo(const StudentsScreen(), 'students'),
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.campaign_outlined,
+                      title: 'Announcements',
+                      routeName: 'announcements',
+                      isActive: widget.currentRoute == 'announcements',
+                      onTap: () => _navigateTo(const AnnouncementsScreen(), 'announcements'),
                     ),
                   ] else if (role == 'ACCOUNTANT') ...[
                     _buildDrawerItem(

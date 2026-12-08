@@ -1,9 +1,61 @@
 import { Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
 import { prisma } from '../utils/prisma';
 import { successResponse, paginatedResponse } from '../utils/response';
 import puppeteer from 'puppeteer';
+
+const generateUniqueSlipNumber = async (): Promise<string> => {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = `GP-${crypto.randomInt(100000, 999999)}`;
+    const existing = await prisma.gatePass.findFirst({
+      where: { slipNumber: code },
+      select: { id: true },
+    });
+    if (!existing) return code;
+  }
+  return `GP-${crypto.randomInt(100000, 999999)}-${crypto.randomBytes(1).toString('hex').toUpperCase()}`;
+};
+
+const extractScanCode = (rawInput: string): string => {
+  const trimmed = String(rawInput || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === 'object') {
+        return String(parsed.slipNumber || parsed.passNo || parsed.id || trimmed).trim();
+      }
+    } catch {
+      // Fallback to raw trimmed string
+    }
+  }
+  return trimmed;
+};
+
+const findGatePassByCode = async (rawCode: string) => {
+  const code = extractScanCode(rawCode);
+  if (!code) return null;
+
+  const upperCode = code.toUpperCase();
+  const normalizedSlip = /^\d{5,8}$/.test(upperCode) ? `GP-${upperCode}` : upperCode;
+
+  return prisma.gatePass.findFirst({
+    where: {
+      OR: [
+        { id: code },
+        { slipNumber: { equals: code, mode: 'insensitive' } },
+        { slipNumber: { equals: normalizedSlip, mode: 'insensitive' } },
+      ],
+    },
+    include: {
+      requester: { select: { id: true, name: true, email: true, role: true, photoUrl: true, phone: true } },
+      student: { include: { user: { select: { id: true, name: true, email: true, phone: true, photoUrl: true } }, class: true } },
+      approvedBy: { select: { id: true, name: true, email: true, role: true, photoUrl: true } },
+    },
+  });
+};
 
 const getGatePassFilters = (req: AuthRequest) => {
   const page = parseInt(req.query.page as string) || 1;
@@ -67,7 +119,7 @@ export const createGatePass = async (req: AuthRequest, res: Response, next: Next
     const finalRequestType = user.role === 'STUDENT' ? 'STUDENT' : (requestType || (studentRecord ? 'STUDENT' : 'TEACHER'));
     const isAdminOrSecurity = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'SECURITY';
     
-    const slipNumber = `GP-${Date.now().toString().slice(-6)}`;
+    const slipNumber = await generateUniqueSlipNumber();
 
     const gatePass = await prisma.gatePass.create({
       data: {
@@ -130,14 +182,24 @@ export const updateGatePass = async (req: AuthRequest, res: Response, next: Next
     const gatePass = await prisma.gatePass.findUnique({ where: { id } });
     if (!gatePass) return next(createError('Gate pass not found', 404));
 
+    const updateData: any = { status };
+    if (status === 'APPROVED') {
+      updateData.approvedById = user.id;
+      updateData.approvedAt = new Date();
+      updateData.rejectionReason = null;
+    } else if (status === 'REJECTED') {
+      updateData.approvedById = user.id;
+      updateData.approvedAt = null;
+      updateData.rejectionReason = rejectionReason || null;
+    } else if (status === 'ACTIVE') {
+      updateData.actualExitTime = gatePass.actualExitTime || new Date().toISOString();
+    } else if (status === 'COMPLETED') {
+      updateData.actualReturnTime = gatePass.actualReturnTime || new Date().toISOString();
+    }
+
     const updated = await prisma.gatePass.update({
       where: { id },
-      data: {
-        status,
-        approvedById: user.id,
-        approvedAt: status === 'APPROVED' ? new Date() : null,
-        rejectionReason: status === 'REJECTED' ? rejectionReason : null,
-      },
+      data: updateData,
       include: {
         requester: { select: { id: true, name: true, email: true, role: true, photoUrl: true } },
         student: { include: { user: { select: { id: true, name: true, email: true, phone: true, photoUrl: true } }, class: true } },
@@ -421,14 +483,70 @@ export const getLiveStats = async (req: AuthRequest, res: Response, next: NextFu
   }
 };
 
+export const lookupGatePass = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const code = String(req.query.code || '').trim();
+    if (!code) return next(createError('Gate pass code or number is required', 400));
+
+    const gatePass = await findGatePassByCode(code);
+    if (!gatePass) return next(createError('No Gate Pass found for this QR code or Pass Number', 404));
+
+    successResponse(res, gatePass, 'Gate pass verified');
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const scanGatePass = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { qrData, action } = req.body; // action: 'OUT' | 'IN'
-    // qrData could be student rollNo or ID
-    const student = await prisma.student.findUnique({ where: { rollNo: qrData } });
-    if (!student) return next(createError('Student not found for this QR', 404));
+    const { qrData, code, action } = req.body; // action: 'OUT' | 'IN' | 'TOGGLE'
+    const rawCode = String(code || qrData || '').trim();
+    if (!rawCode) return next(createError('QR code or Pass Number is required', 400));
+
+    // 1. Primary path: Match an issued Gate Pass by slipNumber, GP-digits, or ID
+    const existingPass = await findGatePassByCode(rawCode);
+    if (existingPass) {
+      let targetStatus = '';
+      const updateData: any = {};
+
+      if (action === 'OUT' || (!action && existingPass.status === 'APPROVED')) {
+        if (existingPass.status !== 'APPROVED') {
+          return next(createError(`Gate Pass ${existingPass.slipNumber} is ${existingPass.status} and cannot exit`, 400));
+        }
+        targetStatus = 'ACTIVE';
+        updateData.status = 'ACTIVE';
+        updateData.actualExitTime = existingPass.actualExitTime || new Date().toISOString();
+      } else if (action === 'IN' || (!action && existingPass.status === 'ACTIVE')) {
+        if (existingPass.status !== 'ACTIVE') {
+          return next(createError(`Gate Pass ${existingPass.slipNumber} is ${existingPass.status} and cannot mark returned`, 400));
+        }
+        targetStatus = 'COMPLETED';
+        updateData.status = 'COMPLETED';
+        updateData.actualReturnTime = existingPass.actualReturnTime || new Date().toISOString();
+      } else {
+        return next(createError(`Gate Pass ${existingPass.slipNumber} is currently ${existingPass.status}`, 400));
+      }
+
+      const updatedPass = await prisma.gatePass.update({
+        where: { id: existingPass.id },
+        data: updateData,
+        include: {
+          requester: { select: { id: true, name: true, email: true, role: true, photoUrl: true, phone: true } },
+          student: { include: { user: { select: { id: true, name: true, email: true, phone: true, photoUrl: true } }, class: true } },
+          approvedBy: { select: { id: true, name: true, email: true, role: true, photoUrl: true } },
+        },
+      });
+
+      successResponse(res, updatedPass, targetStatus === 'ACTIVE' ? 'Marked EXITED campus' : 'Marked RETURNED safely');
+      return;
+    }
+
+    // 2. Fallback path: Match student by rollNo (legacy quick scan)
+    const student = await prisma.student.findUnique({ where: { rollNo: rawCode } });
+    if (!student) return next(createError('Gate Pass or Student not found for this QR code', 404));
 
     if (action === 'OUT') {
+      const slipNumber = await generateUniqueSlipNumber();
       // @ts-ignore
       const gatePass = await prisma.gatePass.create({
         data: {
@@ -438,7 +556,7 @@ export const scanGatePass = async (req: AuthRequest, res: Response, next: NextFu
           reason: 'QR Scanned Exit',
           status: 'ACTIVE',
           actualExitTime: new Date().toISOString(),
-          slipNumber: `GP-${Date.now().toString().slice(-6)}`,
+          slipNumber,
         }
       });
       // @ts-ignore

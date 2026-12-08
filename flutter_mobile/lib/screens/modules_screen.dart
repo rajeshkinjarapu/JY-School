@@ -99,6 +99,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
     
     final isTeacher = _userRole == 'TEACHER';
     final isStudent = _userRole == 'STUDENT';
+    final isSecurity = _userRole == 'SECURITY';
     final isSuper = _userRole == 'SUPER_ADMIN' || _userRole == 'GROUP_CHAIRMAN';
     bool canSee(String key) => isSuper || AppPermissionsService.instance.isEnabled(key);
 
@@ -244,7 +245,14 @@ class _ModulesScreenState extends State<ModulesScreen> {
                   'school_events': 'MORE',
                   'transport': 'MORE',
                 }
-              : const {
+              : isSecurity
+                  ? const {
+                      'gate_pass': 'MORE',
+                      'students': 'MORE',
+                      'announcements': 'MORE',
+                      'leave_apply': 'MORE',
+                    }
+                  : const {
                   'fees_collect': 'DASHBOARD',
                   'exams': 'DASHBOARD',
                   'student_fees': 'DASHBOARD',

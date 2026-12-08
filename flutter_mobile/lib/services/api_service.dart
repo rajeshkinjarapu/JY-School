@@ -752,9 +752,85 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> getGatePasses({String? status}) async {
-    final qs = status != null ? '?status=$status' : '';
-    return _performGet('/api/gate-pass$qs', 'Failed to get gate passes');
+  static Future<Map<String, dynamic>> getGatePasses({String? status, int limit = 250}) async {
+    final params = <String>['limit=$limit'];
+    if (status != null && status.isNotEmpty) {
+      params.add('status=${Uri.encodeQueryComponent(status)}');
+    }
+    return _performGet('/api/gate-pass?${params.join('&')}', 'Failed to get gate passes');
+  }
+
+  static Future<Map<String, dynamic>> lookupGatePassByCode(String rawCode) async {
+    final cleanCode = rawCode.trim();
+    if (cleanCode.isEmpty) {
+      return {'success': false, 'message': 'Please enter a Gate Pass Number or scan QR code'};
+    }
+    try {
+      final token = await getToken();
+      if (token == null) return {'success': false, 'message': 'No session token'};
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/gate-pass/lookup?code=${Uri.encodeQueryComponent(cleanCode)}'),
+        headers: _getHeaders(token: token),
+      ).timeout(const Duration(seconds: 12));
+
+      if (response.statusCode == 200) {
+        final decoded = _safeDecodeBody(response.body);
+        return {
+          'success': true,
+          'data': decoded is Map && decoded.containsKey('data') ? decoded['data'] : decoded,
+        };
+      }
+      if (response.statusCode == 404 && !response.body.contains('Cannot GET')) {
+        final decoded = _safeDecodeBody(response.body);
+        return {
+          'success': false,
+          'message': decoded is Map ? (decoded['message'] ?? 'Gate Pass not found') : 'Gate Pass not found',
+        };
+      }
+    } catch (_) {
+      // Fallback to list lookup below
+    }
+
+    // Fallback: query latest passes list if dedicated lookup route is not deployed yet
+    final listRes = await getGatePasses(limit: 250);
+    if (listRes['success'] == true) {
+      final passes = (listRes['data'] as List<dynamic>? ?? []);
+      String searchCode = cleanCode;
+      if (searchCode.startsWith('{')) {
+        try {
+          final parsed = jsonDecode(searchCode);
+          if (parsed is Map) {
+            searchCode = (parsed['slipNumber'] ?? parsed['passNo'] ?? parsed['id'] ?? searchCode).toString().trim();
+          }
+        } catch (_) {}
+      }
+      final upper = searchCode.toUpperCase();
+      final gpUpper = RegExp(r'^\d{5,8}$').hasMatch(upper) ? 'GP-$upper' : upper;
+
+      for (final p in passes) {
+        if (p is Map) {
+          final idStr = (p['id'] ?? '').toString().trim();
+          final slipStr = (p['slipNumber'] ?? '').toString().trim().toUpperCase();
+          if (idStr == searchCode || slipStr == upper || slipStr == gpUpper) {
+            return {'success': true, 'data': p};
+          }
+        }
+      }
+    }
+    return {'success': false, 'message': 'No Gate Pass found for "$cleanCode"'};
+  }
+
+  static Future<Map<String, dynamic>> scanGatePass(String code, {String? action}) async {
+    return _performPost(
+      '/api/gate-pass/scan',
+      {
+        'code': code.trim(),
+        'qrData': code.trim(),
+        if (action != null && action.isNotEmpty) 'action': action,
+      },
+      'Failed to process gate pass scan',
+    );
   }
 
   static Future<Map<String, dynamic>> updateGatePass(String id, Map<String, dynamic> data) async {
@@ -770,7 +846,11 @@ class ApiService {
 
       final dynamic decoded = jsonDecode(response.body);
       if (response.statusCode == 200) {
-        return {'success': true, 'message': decoded is Map ? (decoded['message'] ?? 'Success') : 'Success'};
+        return {
+          'success': true,
+          'data': decoded is Map && decoded.containsKey('data') ? decoded['data'] : decoded,
+          'message': decoded is Map ? (decoded['message'] ?? 'Success') : 'Success',
+        };
       }
       return {'success': false, 'message': decoded is Map ? (decoded['message'] ?? 'Failed request') : 'Failed request'};
     } catch (e) {
@@ -813,7 +893,11 @@ class ApiService {
 
       final dynamic decoded = jsonDecode(response.body);
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return {'success': true, 'message': decoded is Map ? (decoded['message'] ?? 'Success') : 'Success'};
+        return {
+          'success': true,
+          'data': decoded is Map && decoded.containsKey('data') ? decoded['data'] : decoded,
+          'message': decoded is Map ? (decoded['message'] ?? 'Success') : 'Success',
+        };
       }
       return {'success': false, 'message': decoded is Map ? (decoded['message'] ?? 'Failed request') : 'Failed request'};
     } catch (e) {
