@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Secure Post-Payment Screenshot Upload (JPG/PNG, 5MB Limit, Live Progress & Confirmation) (December 08, 2026)
+- **యూజర్ అభ్యర్థన:** పేమెంట్ పూర్తయిన వెంటనే Screenshot Upload బటన్ కనిపించాలని, కేవలం JPG/PNG మాత్రమే అనుమతించాలని, ఫైల్ సైజు పరిమితి (5 MB), లైవ్ అప్‌లోడ్ ప్రోగ్రెస్ బార్, అప్‌లోడ్ తర్వాత నిర్ధారణ సందేశం, మరియు సర్వర్ వైపు భద్రతా ప్రమాణాలు ఉండాలని కోరారు.
+- **చేసిన మార్పులు:**
+  1. [uploads.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/uploads.ts#L67-L118): `POST /api/uploads/payment-screenshot` (Authenticated, strict `.jpg`/`.png` MIME + extension + magic-byte check, 5 MB limit, UUID naming).
+  2. [api_service.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/services/api_service.dart#L1789-L1855): `Dio` తో రియల్ `onSendProgress` అందించే `uploadPaymentScreenshot()` మెథడ్.
+  3. [teacher_talent_test_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/teacher_talent_test_screen.dart#L266-L329): UPI పేమెంట్ తర్వాత వెంటనే కనిపించే Upload Card, JPG/PNG + 5 MB + magic-byte వాలిడేషన్, `LinearProgressIndicator` (% ప్రోగ్రెస్), మరియు Confirmation Banner & Thumbnail.
+
 ## చివరి సంభాషణ - Flutter Teacher/Admin Talent Test Redesign, Role Visibility & UPI Direct Pay Page (December 08, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796723629890_8ce77813.jpg`):**
   1. టాలెంట్ టెస్ట్ UI ని అధునాతనంగా, క్లీన్ Light Theme తో రీడిజైన్ చేయాలి.

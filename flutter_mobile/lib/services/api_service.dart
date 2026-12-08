@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:dio/dio.dart' as dio;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'offline_sync_service.dart';
@@ -1784,5 +1785,77 @@ class ApiService {
       {'paymentStatus': paymentStatus},
       'Failed to update payment verification status',
     );
+  }
+
+  static Future<Map<String, dynamic>> uploadPaymentScreenshot(
+    List<int> bytes,
+    String filename, {
+    void Function(double progress)? onProgress,
+  }) async {
+    try {
+      String? token = await getToken();
+      if (token == null || token.isEmpty) {
+        return {'success': false, 'message': 'Authentication required. Please log in again.'};
+      }
+
+      final client = dio.Dio(
+        dio.BaseOptions(
+          baseUrl: baseUrl,
+          connectTimeout: const Duration(seconds: 20),
+          receiveTimeout: const Duration(seconds: 30),
+        ),
+      );
+
+      Future<dio.Response<dynamic>> sendWithToken(String authToken) {
+        final formData = dio.FormData.fromMap({
+          'file': dio.MultipartFile.fromBytes(bytes, filename: filename),
+        });
+        return client.post(
+          '/api/uploads/payment-screenshot',
+          data: formData,
+          options: dio.Options(
+            headers: {
+              'Authorization': 'Bearer $authToken',
+              'ngrok-skip-browser-warning': '69420',
+            },
+            validateStatus: (status) => status != null && status < 500,
+          ),
+          onSendProgress: (sent, total) {
+            if (onProgress != null && total > 0) {
+              onProgress((sent / total).clamp(0.0, 1.0));
+            }
+          },
+        );
+      }
+
+      var response = await sendWithToken(token);
+      if (response.statusCode == 401) {
+        final refreshed = await _refreshAccessToken();
+        if (refreshed) {
+          final nextToken = await getToken();
+          if (nextToken != null && nextToken.isNotEmpty) {
+            response = await sendWithToken(nextToken);
+          }
+        }
+      }
+
+      final data = response.data is Map ? Map<String, dynamic>.from(response.data) : <String, dynamic>{};
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final inner = data['data'] is Map ? Map<String, dynamic>.from(data['data']) : data;
+        return {
+          'success': true,
+          'url': inner['url'] ?? data['url'],
+          'fileName': inner['fileName'] ?? filename,
+          'sizeBytes': inner['sizeBytes'] ?? bytes.length,
+          'message': data['message'] ?? 'Payment screenshot uploaded securely!',
+        };
+      }
+      return {
+        'success': false,
+        'message': data['message']?.toString() ?? 'Failed to upload screenshot',
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Network error during upload: $e'};
+    }
   }
 }

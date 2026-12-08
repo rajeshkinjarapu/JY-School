@@ -42,6 +42,11 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
   bool _isLoading = true;
   bool _isSubmitting = false;
   bool _isUploadingScreenshot = false;
+  bool _upiPaymentInitiated = false;
+  double _uploadProgress = 0.0;
+  String _uploadedFileName = '';
+  int _uploadedFileSize = 0;
+  static const int _maxScreenshotBytes = 5 * 1024 * 1024; // 5 MB
 
   List<dynamic> _events = [];
   String _selectedEventId = '1';
@@ -244,6 +249,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
   }
 
   Future<void> _launchDirectUpiPayment() async {
+    setState(() => _upiPaymentInitiated = true);
     final upiUri = _buildUpiPaymentUri();
     try {
       final launched = await launchUrl(
@@ -260,32 +266,75 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
     }
   }
 
+  bool _isValidJpgOrPngBytes(Uint8List bytes, String filename) {
+    final lower = filename.toLowerCase().trim();
+    final hasValidExt = lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png');
+    if (!hasValidExt || bytes.length < 4) return false;
+    final isJpeg = bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
+    final isPng = bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
+    return isJpeg || isPng;
+  }
+
   Future<void> _pickAndUploadScreenshot() async {
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
         source: ImageSource.gallery,
-        maxWidth: 1200,
-        imageQuality: 85,
+        maxWidth: 1600,
+        imageQuality: 88,
       );
       if (picked == null) return;
+
       final bytes = await picked.readAsBytes();
+      if (!_isValidJpgOrPngBytes(bytes, picked.name)) {
+        _showSnack('Only JPG and PNG screenshot formats are allowed.', isError: true);
+        return;
+      }
+      if (bytes.length > _maxScreenshotBytes) {
+        _showSnack('File size exceeds the 5 MB limit. Please select a smaller screenshot.', isError: true);
+        return;
+      }
+
       setState(() {
         _localScreenshotBytes = bytes;
         _isUploadingScreenshot = true;
+        _uploadProgress = 0.05;
+        _uploadedFileName = picked.name;
+        _uploadedFileSize = bytes.length;
       });
-      final upRes = await ApiService.uploadDocument(bytes, picked.name);
+
+      final upRes = await ApiService.uploadPaymentScreenshot(
+        bytes,
+        picked.name,
+        onProgress: (progress) {
+          if (mounted) {
+            setState(() => _uploadProgress = progress.clamp(0.05, 1.0));
+          }
+        },
+      );
       if (!mounted) return;
-      setState(() => _isUploadingScreenshot = false);
+      setState(() {
+        _isUploadingScreenshot = false;
+        _uploadProgress = upRes['success'] == true ? 1.0 : 0.0;
+      });
       if (upRes['success'] == true && (upRes['url'] ?? '').toString().isNotEmpty) {
-        setState(() => _uploadedScreenshotUrl = upRes['url'].toString());
-        _showSnack('Payment screenshot uploaded!');
+        setState(() {
+          _uploadedScreenshotUrl = upRes['url'].toString();
+        });
+        _showSnack('Payment screenshot uploaded securely!');
       } else {
+        setState(() {
+          _localScreenshotBytes = null;
+          _uploadedScreenshotUrl = '';
+        });
         _showSnack(upRes['message']?.toString() ?? 'Screenshot upload failed', isError: true);
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _isUploadingScreenshot = false);
+        setState(() {
+          _isUploadingScreenshot = false;
+          _uploadProgress = 0.0;
+        });
         _showSnack('Could not pick screenshot image', isError: true);
       }
     }
@@ -374,6 +423,10 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
         _utrCtrl.clear();
         _uploadedScreenshotUrl = '';
         _localScreenshotBytes = null;
+        _upiPaymentInitiated = false;
+        _uploadProgress = 0.0;
+        _uploadedFileName = '';
+        _uploadedFileSize = 0;
         if (!_isAdminUser && _loggedInTeacherName.isNotEmpty) {
           _refTeacherCtrl.text = _loggedInTeacherName.toUpperCase();
         } else {
@@ -1311,81 +1364,207 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
                           forceUppercase: true,
                         ),
                         const SizedBox(height: 12),
-                        // Upload Payment Screenshot Card
-                        GestureDetector(
-                          onTap: _isUploadingScreenshot ? null : _pickAndUploadScreenshot,
-                          child: Container(
+                        if (!_upiPaymentInitiated &&
+                            _uploadedScreenshotUrl.isEmpty &&
+                            !_isUploadingScreenshot) ...[
+                          Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF8FAFC),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: _uploadedScreenshotUrl.isNotEmpty
-                                    ? const Color(0xFF10B981)
-                                    : const Color(0xFFCBD5E1),
-                              ),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
                             ),
-                            child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (_localScreenshotBytes != null)
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Image.memory(
-                                      _localScreenshotBytes!,
-                                      width: 44,
-                                      height: 44,
-                                      fit: BoxFit.cover,
-                                    ),
-                                  )
-                                else
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFEEF2FF),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Icon(Icons.upload_file_rounded, color: Color(0xFF4F46E5)),
-                                  ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        _isUploadingScreenshot
-                                            ? 'Uploading Screenshot...'
-                                            : (_uploadedScreenshotUrl.isNotEmpty
-                                                ? 'Payment Screenshot Attached'
-                                                : 'Attach Payment Screenshot (Optional)'),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.info_outline_rounded, color: Color(0xFF4F46E5), size: 18),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Tap "Pay ₹$_eventFee Directly via UPI App" below. After payment, the screenshot upload option will appear here automatically.',
                                         style: GoogleFonts.poppins(
-                                          color: const Color(0xFF0F172A),
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
+                                          color: const Color(0xFF475569),
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
-                                      Text(
-                                        'Tap to select payment proof from gallery',
-                                        style: GoogleFonts.poppins(
-                                          color: const Color(0xFF64748B),
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                                Icon(
-                                  _uploadedScreenshotUrl.isNotEmpty
-                                      ? Icons.check_circle_rounded
-                                      : Icons.chevron_right_rounded,
-                                  color: _uploadedScreenshotUrl.isNotEmpty
-                                      ? const Color(0xFF059669)
-                                      : const Color(0xFF94A3B8),
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () => setState(() => _upiPaymentInitiated = true),
+                                    icon: const Icon(Icons.upload_file_rounded, size: 16),
+                                    label: Text(
+                                      'Already Paid via QR? Upload Screenshot',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
+                        ] else ...[
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: _uploadedScreenshotUrl.isNotEmpty
+                                  ? const Color(0xFFECFDF5)
+                                  : const Color(0xFFF8FAFF),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: _uploadedScreenshotUrl.isNotEmpty
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFFC7D2FE),
+                                width: 1.4,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    if (_localScreenshotBytes != null)
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Image.memory(
+                                          _localScreenshotBytes!,
+                                          width: 50,
+                                          height: 50,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      )
+                                    else
+                                      Container(
+                                        width: 48,
+                                        height: 48,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEEF2FF),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: const Icon(Icons.cloud_upload_rounded, color: Color(0xFF4F46E5), size: 24),
+                                      ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _isUploadingScreenshot
+                                                ? 'Uploading Payment Screenshot...'
+                                                : (_uploadedScreenshotUrl.isNotEmpty
+                                                    ? 'Payment Screenshot Uploaded Successfully!'
+                                                    : 'Upload Payment Screenshot'),
+                                            style: GoogleFonts.outfit(
+                                              color: _uploadedScreenshotUrl.isNotEmpty
+                                                  ? const Color(0xFF065F46)
+                                                  : const Color(0xFF0F172A),
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            _uploadedScreenshotUrl.isNotEmpty && _uploadedFileName.isNotEmpty
+                                                ? '$_uploadedFileName (${(_uploadedFileSize / 1024).toStringAsFixed(0)} KB) • Saved securely'
+                                                : 'JPG or PNG format only • Maximum size 5 MB',
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.poppins(
+                                              color: _uploadedScreenshotUrl.isNotEmpty
+                                                  ? const Color(0xFF047857)
+                                                  : const Color(0xFF64748B),
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (_uploadedScreenshotUrl.isNotEmpty)
+                                      const Icon(Icons.verified_rounded, color: Color(0xFF059669), size: 24),
+                                  ],
+                                ),
+                                if (_isUploadingScreenshot) ...[
+                                  const SizedBox(height: 12),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: LinearProgressIndicator(
+                                      value: _uploadProgress,
+                                      minHeight: 8,
+                                      backgroundColor: const Color(0xFFE2E8F0),
+                                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4F46E5)),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    'Uploading: ${(_uploadProgress * 100).round()}%',
+                                    textAlign: TextAlign.right,
+                                    style: GoogleFonts.poppins(
+                                      color: const Color(0xFF4F46E5),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: ElevatedButton.icon(
+                                        onPressed: _isUploadingScreenshot ? null : _pickAndUploadScreenshot,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: _uploadedScreenshotUrl.isNotEmpty
+                                              ? Colors.white
+                                              : const Color(0xFF4F46E5),
+                                          foregroundColor: _uploadedScreenshotUrl.isNotEmpty
+                                              ? const Color(0xFF4F46E5)
+                                              : Colors.white,
+                                          side: _uploadedScreenshotUrl.isNotEmpty
+                                              ? const BorderSide(color: Color(0xFFC7D2FE))
+                                              : BorderSide.none,
+                                          elevation: 0,
+                                          padding: const EdgeInsets.symmetric(vertical: 11),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        ),
+                                        icon: const Icon(Icons.add_photo_alternate_rounded, size: 18),
+                                        label: Text(
+                                          _uploadedScreenshotUrl.isNotEmpty
+                                              ? 'Change Screenshot'
+                                              : 'Select Screenshot File (JPG / PNG)',
+                                          style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w800),
+                                        ),
+                                      ),
+                                    ),
+                                    if (_uploadedScreenshotUrl.isNotEmpty) ...[
+                                      const SizedBox(width: 8),
+                                      IconButton(
+                                        onPressed: () {
+                                          setState(() {
+                                            _uploadedScreenshotUrl = '';
+                                            _localScreenshotBytes = null;
+                                            _uploadedFileName = '';
+                                            _uploadedFileSize = 0;
+                                            _uploadProgress = 0.0;
+                                          });
+                                        },
+                                        tooltip: 'Remove screenshot',
+                                        icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE11D48)),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ] else ...[
                         const SizedBox(height: 16),
                         Container(
