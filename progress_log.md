@@ -1,34 +1,94 @@
-# లైవ్ ప్రోగ్రెస్ లాగ్ (Progress Log)
+# Progress Log — Security Officer App (Flutter)
 
-## తేదీ: 27 నవంబర్ 2026
+## లక్ష్యం
+Flutter లో కొత్త **Security Officer app flavor** create చేయడం మరియు దాన్ని Chrome లో local preview చేయడం.
 
-### Desktop Dashboard పూర్తి స్క్రీన్ స్థిర లేఅవుట్
+## Modules (user confirmed)
+- Gate Pass (main)
+- Student Lookup
+- Announcements
+- Leave Apply
 
-1. యూజర్ ఇచ్చిన రిఫరెన్స్ ప్రకారం dashboard పేజీకి browser-level vertical scroll రాకుండా అమర్చాము.
-2. Desktop (`1024px+`) లో hero, 10 quick-action cards, recent payments మరియు attendance panel ను available viewport height లో మూడు వరుసల grid గా పెట్టాము.
-3. చిన్న height ఉన్న laptop screens లో spacing/padding ఆటోమేటిక్‌గా తగ్గుతుంది; Recent Payments లో అవసరమైనప్పుడే ఆ card లోపల మాత్రమే scroll అవుతుంది.
-4. Mobile మరియు మిగతా dashboard roles లేఅవుట్‌లో ఎటువంటి మార్పు చేయలేదు.
-5. **సవరణ:** మొదటి లేఅవుట్‌లో తక్కువ browser viewport height వద్ద దిగువ panelలు clip అవుతున్నాయని గుర్తించాము. ఇప్పుడు desktop dashboard ను 920px లోపు viewport ఎత్తుల్లో proportional 92% scale తో పూర్తి content కనపడేలా మార్చాము; Recent Payments లోపలి scroll కూడా తీసివేశాము.
+---
 
-## తేదీ: 27 నవంబర్ 2026
+## Steps
 
-### అటెండెన్స్ శాతం అసమానత పరిష్కారం
+### 1. AppConfig కి Security flavor add చేయడం ✅ (in progress)
+- `AppFlavor` enum కి `security` add చేస్తున్నాను.
+- `_securityConfig` (appName: "JY - Security", appId: `com.jyschool.erp.security`, bright light-theme amber/teal brand) add చేస్తున్నాను.
+- `initialize()` switch లో `security` case, మరియు `isSecurity` getter add చేస్తున్నాను.
 
-1. లైవ్ వెబ్‌సైట్‌లో Dashboard లో 95% మరియు Attendance Dashboard లో 80% కనిపించాయి.
-2. కారణం: Dashboard API శాతాన్ని attendance mark చేసిన విద్యార్థుల సంఖ్యతో లెక్కిస్తోంది; Attendance Dashboard మొత్తం 533 మంది విద్యార్థులతో లెక్కిస్తోంది.
-3. `backend/src/controllers/dashboard.controller.ts` లో Dashboard లెక్కింపును మొత్తం active students ఆధారంగా మార్చాము.
-4. ఇక రెండు పేజీలలో 428 present / 533 total = 80% ఒకే శాతం కనిపిస్తుంది. Attendance mark కాని విద్యార్థులు మొత్తం సంఖ్యలో భాగంగానే ఉంటారు.
+### 2. `lib/main_security.dart` entrypoint ✅
+- `AppConfig.initialize(AppFlavor.security)` తో కొత్త entrypoint.
 
-## తేదీ: 24 నవంబర్ 2026
+### 3. Android product flavor ✅
+- `android/app/build.gradle.kts` లో `security` flavor (appIdSuffix `.security`, name "JY Security").
 
-### అటెండెన్స్ డాష్‌బోర్డ్‌లో Double Heading సమస్య పరిష్కారం
+### 4. Security Home Dashboard ✅
+- `security_dashboard_screen.dart` — premium light-theme dashboard, real gate pass stats (`/api/gate-pass/stats`) మరియు active passes list.
 
-1. **సమస్య విశ్లేషణ:**
-   - **యూజర్ ప్రశ్న:** "double heading enduku vachindi"
-   - **స్క్రీన్‌షాట్ పరిశీలన:** `/attendance` పేజీలో పైన టాప్ వైట్ బార్‌లో `Attendance Dashboard` అని వచ్చింది. దాని క్రింద ఉన్న బ్లూ బ్యానర్‌లో మళ్లీ `Attendance Dashboard` అని రెండుసార్లు ఒకదాని క్రింద ఒకటి డూప్లికేట్ హెడ్డింగ్ వచ్చింది.
-   - **కారణం:** గ్లోబల్ లేఅవుట్ `Header.tsx` టాప్ వైట్ బార్‌లో పేజీ టైటిల్ చూపిస్తుండగా, `AttendanceDashboard.tsx` లోపల ఉన్న పాత బ్లూ కలర్ `<PageHeader>` కూడా మళ్లీ అదే టైటిల్ చూపిస్తోంది.
+### 5. main_layout.dart wiring ✅
+- SECURITY role Home tab ను కొత్త `SecurityDashboardScreen` కి connect చేయడం.
 
-2. **చేసిన పరిష్కారం (Solution Applied):**
-   - `AttendanceDashboard.tsx` నుండి ఆ అనవసర పాత బ్లూ కలర్ `<PageHeader>` కాంపోనెంట్‌ను పూర్తిగా తొలగించాము.
-   - `PageHeader.tsx` ను అప్‌డేట్ చేసి, డూప్లికేట్ టైటిల్ బ్యానర్లు రాకుండా చేసాము.
-   - ఇప్పుడు స్క్రీన్ పైన ఒక్కటే సింపుల్, నీట్ టాప్ హెడర్ (`[☰] [←] Attendance Dashboard` + `[🔔] [📅] [Academic Year]`) ఉంటుంది. దాని క్రింద నేరుగా అటెండెన్స్ కార్డులు అందంగా, పూర్తి స్క్రీన్ స్పేస్‌తో కనిపిస్తాయి.
+### 6. codemagic.yaml workflows ✅
+- security-release మరియు security-patch workflows add.
+
+### 7. Chrome లో local run ✅
+- `flutter run -d chrome -t lib/main_security.dart`
+
+---
+
+## Redesign Update — Bottom Nav · Hero · Dark Blue Header · Notifications
+
+### 8. Bottom Navigation (5 tabs) ✅
+- SECURITY `defaultZones` లో `tab_scan`, `tab_alerts`, `tab_profile` కొత్త keys add చేశాను → **Home · Scan · Alerts · Profile · More**.
+- `feature_registry.dart` లో `tab_scan` (→ `GatePassScreen(initialTab: 4)`), `tab_alerts` (→ `NotificationsScreen`), `tab_profile` (→ `ProfileScreen`) cases add చేశాను.
+
+### 9. Hero Banner ✅
+- "Verify Gate Pass" బటన్ తీసేశాను.
+- Officer details chips (Employee ID · Shift · Duty Post · Phone) + edit (pencil) icon add చేశాను.
+- Pencil/chip tap → **Officer Details bottom sheet** (Name, ID, Shift, Post, Phone) → `SharedPreferences` (`security_officer_details`) లో save.
+
+### 10. Dashboard Body ✅
+- Quick Actions grid పూర్తిగా remove చేశాను.
+- బదులుగా **Recent Gate Passes** list (name, class, slip no, time, status badge: Pending/Approved/Active/Completed/Overdue) + "View All".
+
+### 11. Header ✅
+- AppBar రంగు → **Deep Navy `#132A54`** (white text/icons).
+
+### 12. Notifications ✅
+- AppBar లో bell icon + unread badge → `NotificationsScreen`.
+
+### 13. Verification ✅
+- `dart analyze` → errors లేవు (pre-existing warnings మాత్రమే).
+- Chrome లో app restart చేసి reload చేశాను.
+
+---
+
+## Redesign Update 2 — Teacher-style Hero · Single Home · Students/Staff Directory
+
+### 14. Header ✅
+- Refresh button remove చేశాను; bell + unread badge మాత్రమే.
+
+### 15. Hero Banner (Teacher-style) ✅
+- SECURITY hero ను teacher hero (`_buildProfileCard`) లాగానే rebuild చేశాను: light gradient card, greeting chip, name, `SECURITY • JY School` role chip, rounded-square person image (tap → Profile).
+- "Add ID / Add Shift / Add Post" chips + Officer Details bottom sheet + SharedPreferences logic పూర్తిగా remove.
+
+### 16. Sidebar (Drawer) ✅
+- `ProfileScreen` కి `showDrawer` param add చేశాను (default true); SECURITY కోసం `showDrawer: false` → drawer ఉండదు.
+
+### 17. Single Home Dashboard ✅
+- Recent Gate Passes లో "View All" remove (ఇతర dashboard open అవ్వదు).
+
+### 18. Students | Staff Directory ✅
+- Home లో "Campus Directory" section: Students/Staff segmented tabs (counts తో), ప్రతి tab కి scrollable list.
+- Students row: image, name, `ID: rollNo`, class-section. Staff row: image, name, `ID: employeeId`, designation, organisation. Tap → details ఏమీ లేదు.
+
+### 19. Backend ✅ (code)
+- `GET /students` → SECURITY add ([students.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/students.ts#L15)).
+- `GET /teachers` → SECURITY add ([teachers.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/teachers.ts#L13)).
+
+### 20. Verification ✅
+- `dart analyze` → errors లేవు.
+- Chrome లో app restart చేశాను.
+- ⏳ Backend VPS కి deploy కావాలి (students/teachers list పనిచేయడానికి).

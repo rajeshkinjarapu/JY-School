@@ -11,6 +11,7 @@ import 'student_finance_dashboard_screen.dart';
 import 'transport_screen.dart';
 import 'modules_screen.dart';
 import 'accountant_dashboard_screen.dart';
+import 'security_dashboard_screen.dart';
 import 'teacher_finance_hub_screen.dart';
 import 'teacher_quiz_hub_screen.dart';
 import '../services/app_permissions_service.dart';
@@ -84,6 +85,7 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
     final isTeacher = _userRole == 'TEACHER';
     final isStudent = _userRole == 'STUDENT';
     final isAccountant = _userRole == 'ACCOUNTANT';
+    final isSecurity = _userRole == 'SECURITY';
     final isSuper = _userRole == 'SUPER_ADMIN' || _userRole == 'GROUP_CHAIRMAN';
 
     if (isSuper) {
@@ -177,9 +179,12 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
                     : _userRole == 'SECURITY'
                         ? const {
                             'tab_home': 'BOTTOM_NAV',
+                            'tab_directory': 'BOTTOM_NAV',
+                            'tab_scan': 'BOTTOM_NAV',
                             'tab_more': 'BOTTOM_NAV',
-                            'gate_pass': 'DASHBOARD',
-                            'students': 'DASHBOARD',
+                            'tab_profile': 'BOTTOM_NAV',
+                            'gate_pass': 'MORE',
+                            'students': 'MORE',
                             'announcements': 'MORE',
                             'leave_apply': 'MORE',
                           }
@@ -234,11 +239,25 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
     final moreInList = allNavKeys.contains('tab_more');
 
     // Take up to 4 non-More tabs, then always append More (if it should show).
-    final otherKeys = allNavKeys.where((k) => k != 'tab_more').take(4).toList();
-    final navKeys = [
-      ...otherKeys,
-      if (moreEnabled || moreInList) 'tab_more',
+    // The Security app uses a fixed, curated order (More sits before Profile).
+    const securityOrder = [
+      'tab_home',
+      'tab_directory',
+      'tab_scan',
+      'tab_more',
+      'tab_profile',
     ];
+
+    final List<String> navKeys;
+    if (isSecurity) {
+      navKeys = securityOrder.where(allNavKeys.contains).toList();
+    } else {
+      final otherKeys = allNavKeys.where((k) => k != 'tab_more').take(4).toList();
+      navKeys = [
+        ...otherKeys,
+        if (moreEnabled || moreInList) 'tab_more',
+      ];
+    }
 
     final tabs = <_DynamicNavTab>[];
     for (final k in navKeys) {
@@ -248,7 +267,9 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
           label: 'Home',
           icon: Icons.home_rounded,
           color: const Color(0xFF4F46E5),
-          screen: isAccountant ? const AccountantDashboardScreen() : const DashboardScreen(),
+          screen: isAccountant
+              ? const AccountantDashboardScreen()
+              : (isSecurity ? const SecurityDashboardScreen() : const DashboardScreen()),
         ));
       } else if (k == 'tab_more') {
         tabs.add(const _DynamicNavTab(
@@ -278,7 +299,9 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
         label: 'Home',
         icon: Icons.home_rounded,
         color: const Color(0xFF4F46E5),
-        screen: isAccountant ? const AccountantDashboardScreen() : const DashboardScreen(),
+        screen: isAccountant
+            ? const AccountantDashboardScreen()
+            : (isSecurity ? const SecurityDashboardScreen() : const DashboardScreen()),
       ));
       tabs.add(const _DynamicNavTab(
         key: 'tab_more',

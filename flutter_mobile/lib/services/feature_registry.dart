@@ -42,6 +42,8 @@ import '../screens/examination_dashboard_screen.dart';
 import '../screens/teacher_finance_hub_screen.dart';
 import '../screens/teacher_quiz_hub_screen.dart';
 import '../screens/profile_screen.dart';
+import '../screens/notifications_screen.dart';
+import '../screens/campus_directory_screen.dart';
 
 class AppFeatureMeta {
   final String key;
@@ -406,6 +408,38 @@ class FeatureRegistry {
           icon: Icons.directions_bus_rounded,
           color: const Color(0xFFEC4899),
           pageBuilder: (_, __) => const TransportScreen(),
+        );
+      case 'tab_directory':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Members',
+          icon: Icons.contact_page_rounded,
+          color: const Color(0xFF0F766E),
+          pageBuilder: (_, __) => const CampusDirectoryScreen(),
+        );
+      case 'tab_scan':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Scan',
+          icon: Icons.qr_code_scanner_rounded,
+          color: const Color(0xFFD97706),
+          pageBuilder: (_, __) => const GatePassScreen(initialTab: 4, showInternalNav: false),
+        );
+      case 'tab_alerts':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Alerts',
+          icon: Icons.notifications_rounded,
+          color: const Color(0xFFE11D48),
+          pageBuilder: (_, __) => const NotificationsScreen(),
+        );
+      case 'tab_profile':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Profile',
+          icon: Icons.person_rounded,
+          color: const Color(0xFF4F46E5),
+          pageBuilder: (_, __) => const ProfileScreen(showDrawer: false),
         );
       case 'settings':
         return AppFeatureMeta(

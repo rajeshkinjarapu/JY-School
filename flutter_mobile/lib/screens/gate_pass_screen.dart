@@ -11,7 +11,13 @@ import 'gate_pass_view_screen.dart';
 
 class GatePassScreen extends StatefulWidget {
   final int initialTab;
-  const GatePassScreen({super.key, this.initialTab = 0});
+
+  /// When false the screen is embedded inside the app's main bottom navigation
+  /// (e.g. the Security app "Scan" tab), so its own bottom nav, back arrow and
+  /// side drawer are hidden to avoid a double navigation bar.
+  final bool showInternalNav;
+
+  const GatePassScreen({super.key, this.initialTab = 0, this.showInternalNav = true});
 
   @override
   State<GatePassScreen> createState() => _GatePassScreenState();
@@ -140,15 +146,18 @@ class _GatePassScreenState extends State<GatePassScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FC),
-      drawer: const AppDrawer(currentRoute: 'gatepass'),
+      drawer: widget.showInternalNav ? const AppDrawer(currentRoute: 'gatepass') : null,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
+        automaticallyImplyLeading: false,
+        leading: widget.showInternalNav
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -223,35 +232,9 @@ class _GatePassScreenState extends State<GatePassScreen> {
               ),
             )
           : null,
-      bottomNavigationBar: hasFullAccess
-          ? SafeArea(
-              bottom: true,
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-                ),
-                child: BottomNavigationBar(
-                  currentIndex: _currentIndex,
-                  onTap: _switchTab,
-                  type: BottomNavigationBarType.fixed,
-                  backgroundColor: Colors.white,
-                  elevation: 0,
-                  selectedItemColor: const Color(0xFF4F46E5),
-                  unselectedItemColor: const Color(0xFF94A3B8),
-                  selectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w700),
-                  unselectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w500),
-                  items: const [
-                    BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'Overview'),
-                    BottomNavigationBarItem(icon: Icon(Icons.directions_run_rounded), label: 'Live Out'),
-                    BottomNavigationBarItem(icon: Icon(Icons.fact_check_rounded), label: 'Approvals'),
-                    BottomNavigationBarItem(icon: Icon(Icons.history_rounded), label: 'All Passes'),
-                    BottomNavigationBarItem(icon: Icon(Icons.qr_code_scanner_rounded), label: 'Scan Gate'),
-                  ],
-                ),
-              ),
-            )
-          : (isStudent
+      bottomNavigationBar: !widget.showInternalNav
+          ? null
+          : hasFullAccess
               ? SafeArea(
                   bottom: true,
                   child: Container(
@@ -260,23 +243,51 @@ class _GatePassScreenState extends State<GatePassScreen> {
                       border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
                     ),
                     child: BottomNavigationBar(
-                      currentIndex: _currentIndex == 3 ? 1 : 0,
-                      onTap: (idx) => _switchTab(idx == 1 ? 3 : 0),
+                      currentIndex: _currentIndex,
+                      onTap: _switchTab,
                       type: BottomNavigationBarType.fixed,
                       backgroundColor: Colors.white,
                       elevation: 0,
                       selectedItemColor: const Color(0xFF4F46E5),
                       unselectedItemColor: const Color(0xFF94A3B8),
-                      selectedLabelStyle: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w700),
-                      unselectedLabelStyle: GoogleFonts.poppins(fontSize: 10.5),
+                      selectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w700),
+                      unselectedLabelStyle: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w500),
                       items: const [
                         BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'Overview'),
-                        BottomNavigationBarItem(icon: Icon(Icons.qr_code_2_rounded), label: 'My Passes'),
+                        BottomNavigationBarItem(icon: Icon(Icons.directions_run_rounded), label: 'Live Out'),
+                        BottomNavigationBarItem(icon: Icon(Icons.fact_check_rounded), label: 'Approvals'),
+                        BottomNavigationBarItem(icon: Icon(Icons.history_rounded), label: 'All Passes'),
+                        BottomNavigationBarItem(icon: Icon(Icons.qr_code_scanner_rounded), label: 'Scan Gate'),
                       ],
                     ),
                   ),
                 )
-              : null),
+              : (isStudent
+                  ? SafeArea(
+                      bottom: true,
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                        ),
+                        child: BottomNavigationBar(
+                          currentIndex: _currentIndex == 3 ? 1 : 0,
+                          onTap: (idx) => _switchTab(idx == 1 ? 3 : 0),
+                          type: BottomNavigationBarType.fixed,
+                          backgroundColor: Colors.white,
+                          elevation: 0,
+                          selectedItemColor: const Color(0xFF4F46E5),
+                          unselectedItemColor: const Color(0xFF94A3B8),
+                          selectedLabelStyle: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w700),
+                          unselectedLabelStyle: GoogleFonts.poppins(fontSize: 10.5),
+                          items: const [
+                            BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'Overview'),
+                            BottomNavigationBarItem(icon: Icon(Icons.qr_code_2_rounded), label: 'My Passes'),
+                          ],
+                        ),
+                      ),
+                    )
+                  : null),
     );
   }
 }

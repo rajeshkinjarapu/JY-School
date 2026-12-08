@@ -5,6 +5,7 @@ enum AppFlavor {
   student,
   teacher,
   admin,
+  security,
 }
 
 class AppConfig {
@@ -51,6 +52,9 @@ class AppConfig {
       case AppFlavor.admin:
         current = _adminConfig;
         break;
+      case AppFlavor.security:
+        current = _securityConfig;
+        break;
       case AppFlavor.universal:
       default:
         current = _universalConfig;
@@ -61,6 +65,7 @@ class AppConfig {
   static bool get isStudent => current.flavor == AppFlavor.student;
   static bool get isTeacher => current.flavor == AppFlavor.teacher;
   static bool get isAdmin => current.flavor == AppFlavor.admin;
+  static bool get isSecurity => current.flavor == AppFlavor.security;
   static bool get isUniversal => current.flavor == AppFlavor.universal;
 
   // 🎓 Student & Parent App Configuration
@@ -124,6 +129,27 @@ class AppConfig {
     idFieldLabel: 'Admin Email / Phone',
     idFieldHint: 'Enter administrator credentials',
     roleIcon: Icons.admin_panel_settings_rounded,
+  );
+
+  // 🛡️ Security Officer App Configuration
+  static const AppConfig _securityConfig = AppConfig(
+    flavor: AppFlavor.security,
+    appName: 'JY - Security',
+    appId: 'com.jyschool.erp.security',
+    primaryColor: Color(0xFFD97706), // Amber
+    secondaryColor: Color(0xFF0F766E), // Teal
+    brandGradient: LinearGradient(
+      colors: [Color(0xFFFBBF24), Color(0xFFF59E0B), Color(0xFFEA580C)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    allowedRoles: ['SECURITY'],
+    defaultRole: 'SECURITY',
+    welcomeTitle: 'Security Officer Portal',
+    welcomeSubtitle: 'Verify gate passes, monitor campus movement & manage student exit and entry.',
+    idFieldLabel: 'Employee ID / Phone',
+    idFieldHint: 'Enter your Security ID or phone',
+    roleIcon: Icons.security_rounded,
   );
 
   // 🌐 Universal / Multi-Role Default

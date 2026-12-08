@@ -12,7 +12,10 @@ import 'login_screen.dart';
 import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.showDrawer = true});
+
+  /// When false, the side navigation drawer is not attached (e.g. Security app).
+  final bool showDrawer;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -169,7 +172,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF1F5FB),
-      drawer: const AppDrawer(currentRoute: 'profile'),
+      drawer: widget.showDrawer ? const AppDrawer(currentRoute: 'profile') : null,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(

@@ -53,6 +53,11 @@ android {
             applicationIdSuffix = ".admin"
             resValue("string", "app_name", "JY Admin")
         }
+        create("security") {
+            dimension = "default"
+            applicationIdSuffix = ".security"
+            resValue("string", "app_name", "JY Security")
+        }
     }
 
     buildTypes {
