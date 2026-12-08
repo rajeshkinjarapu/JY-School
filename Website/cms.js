@@ -3252,16 +3252,17 @@ const hydrateExamServiceWidgets = async (data) => {
                     ? resolveMediaUrl(cfg.effectiveQrUrl)
                     : `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiDeepLink)}`;
 
-                // Redirect to QR code (scan & pay) instead of direct UPI app deep-link
+                // Pay button opens UPI apps directly (PhonePe / GPay / Paytm) with pre-filled amount & payee.
+                // The QR code remains displayed on the page for direct scanning (desktop / backup).
                 if (deepLinkBtn) {
-                    deepLinkBtn.href = qrSrc;
-                    deepLinkBtn.target = '_blank';
-                    deepLinkBtn.rel = 'noopener';
+                    deepLinkBtn.href = upiDeepLink;
+                    deepLinkBtn.removeAttribute('target');
+                    deepLinkBtn.removeAttribute('rel');
                 }
                 if (inlineDeepLinkBtn) {
-                    inlineDeepLinkBtn.href = qrSrc;
-                    inlineDeepLinkBtn.target = '_blank';
-                    inlineDeepLinkBtn.rel = 'noopener';
+                    inlineDeepLinkBtn.href = upiDeepLink;
+                    inlineDeepLinkBtn.removeAttribute('target');
+                    inlineDeepLinkBtn.removeAttribute('rel');
                 }
 
                 window.ACTIVE_EVENT_QR_URL = qrSrc;
