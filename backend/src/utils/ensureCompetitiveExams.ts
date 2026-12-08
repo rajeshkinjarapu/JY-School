@@ -6,9 +6,10 @@ import { prisma } from './prisma';
  */
 export async function ensureCompetitiveExams(): Promise<void> {
   try {
-    // Ensure tables exist in PostgreSQL
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "CompetitiveExam" (
+    // Ensure tables exist in PostgreSQL. Each statement runs separately because
+    // PostgreSQL rejects multiple commands in one prepared statement (42601).
+    const ddl = [
+      `CREATE TABLE IF NOT EXISTS "CompetitiveExam" (
         "id" TEXT PRIMARY KEY,
         "title" TEXT NOT NULL,
         "classId" TEXT NOT NULL,
@@ -22,9 +23,8 @@ export async function ensureCompetitiveExams(): Promise<void> {
         "negativeMarks" DOUBLE PRECISION NOT NULL DEFAULT 1,
         "isPublished" BOOLEAN NOT NULL DEFAULT true,
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-      );
-
-      CREATE TABLE IF NOT EXISTS "CompetitiveExamQuestion" (
+      )`,
+      `CREATE TABLE IF NOT EXISTS "CompetitiveExamQuestion" (
         "id" TEXT PRIMARY KEY,
         "competitiveExamId" TEXT NOT NULL,
         "questionText" TEXT NOT NULL,
@@ -35,9 +35,8 @@ export async function ensureCompetitiveExams(): Promise<void> {
         "marks" DOUBLE PRECISION NOT NULL DEFAULT 4,
         "chapterName" TEXT,
         "difficulty" TEXT NOT NULL DEFAULT 'MEDIUM'
-      );
-
-      CREATE TABLE IF NOT EXISTS "CompetitiveExamSubmission" (
+      )`,
+      `CREATE TABLE IF NOT EXISTS "CompetitiveExamSubmission" (
         "id" TEXT PRIMARY KEY,
         "competitiveExamId" TEXT NOT NULL,
         "studentId" TEXT NOT NULL,
@@ -45,9 +44,8 @@ export async function ensureCompetitiveExams(): Promise<void> {
         "totalTimeTaken" INTEGER NOT NULL DEFAULT 0,
         "submittedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT "CompetitiveExamSubmission_competitiveExamId_studentId_key" UNIQUE ("competitiveExamId", "studentId")
-      );
-
-      CREATE TABLE IF NOT EXISTS "CompetitiveExamResponse" (
+      )`,
+      `CREATE TABLE IF NOT EXISTS "CompetitiveExamResponse" (
         "id" TEXT PRIMARY KEY,
         "submissionId" TEXT NOT NULL,
         "questionId" TEXT NOT NULL,
@@ -55,8 +53,11 @@ export async function ensureCompetitiveExams(): Promise<void> {
         "isCorrect" BOOLEAN NOT NULL,
         "timeTakenSeconds" INTEGER NOT NULL DEFAULT 0,
         CONSTRAINT "CompetitiveExamResponse_submissionId_questionId_key" UNIQUE ("submissionId", "questionId")
-      );
-    `).catch(err => console.log('CompetitiveExam table verify notice:', err?.message));
+      )`,
+    ];
+    for (const stmt of ddl) {
+      await prisma.$executeRawUnsafe(stmt).catch(err => console.log('CompetitiveExam table verify notice:', err?.message));
+    }
 
     const existingCount = await prisma.competitiveExam.count();
     if (existingCount > 0) {

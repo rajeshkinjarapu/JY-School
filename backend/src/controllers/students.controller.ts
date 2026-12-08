@@ -91,12 +91,15 @@ export const getAll = async (req: AuthRequest, res: Response, next: NextFunction
     } catch (fetchErr: any) {
       if (fetchErr?.message?.includes('childId') || fetchErr?.message?.includes('apaarId')) {
         try {
-          await prisma.$executeRawUnsafe(`
-            ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "childId" TEXT;
-            ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "apaarId" TEXT;
-            CREATE INDEX IF NOT EXISTS "Student_childId_idx" ON "Student"("childId");
-            CREATE INDEX IF NOT EXISTS "Student_apaarId_idx" ON "Student"("apaarId");
-          `);
+          const studentColDdl = [
+            `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "childId" TEXT`,
+            `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "apaarId" TEXT`,
+            `CREATE INDEX IF NOT EXISTS "Student_childId_idx" ON "Student"("childId")`,
+            `CREATE INDEX IF NOT EXISTS "Student_apaarId_idx" ON "Student"("apaarId")`,
+          ];
+          for (const stmt of studentColDdl) {
+            await prisma.$executeRawUnsafe(stmt);
+          }
           if (!classId) {
             const allStudents = await prisma.student.findMany({
               where,
@@ -600,12 +603,15 @@ export const bulkImport = async (req: AuthRequest, res: Response, next: NextFunc
 
     // Ensure childId and apaarId columns exist in database before executing queries
     try {
-      await prisma.$executeRawUnsafe(`
-        ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "childId" TEXT;
-        ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "apaarId" TEXT;
-        CREATE INDEX IF NOT EXISTS "Student_childId_idx" ON "Student"("childId");
-        CREATE INDEX IF NOT EXISTS "Student_apaarId_idx" ON "Student"("apaarId");
-      `);
+      const studentColDdl = [
+        `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "childId" TEXT`,
+        `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "apaarId" TEXT`,
+        `CREATE INDEX IF NOT EXISTS "Student_childId_idx" ON "Student"("childId")`,
+        `CREATE INDEX IF NOT EXISTS "Student_apaarId_idx" ON "Student"("apaarId")`,
+      ];
+      for (const stmt of studentColDdl) {
+        await prisma.$executeRawUnsafe(stmt);
+      }
     } catch (dbColErr: any) {
       console.warn('DB Column check notice in bulkImport:', dbColErr?.message);
     }
