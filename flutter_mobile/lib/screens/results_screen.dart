@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
+import '../widgets/exam_stream_selector.dart';
 import 'all_students_result_screen.dart';
 import 'single_student_result_screen.dart';
 
@@ -21,6 +22,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
   List<dynamic> _classesList = [];
   List<dynamic> _students = [];
 
+  String? _selectedStreamCategory;
   String? _selectedExamId;
   String? _selectedClassId;
   String? _selectedStudentId;
@@ -158,10 +160,40 @@ class _ResultsScreenState extends State<ResultsScreen> {
       ),
       body: _isLoadingDropdowns 
           ? const Center(child: CircularProgressIndicator(color: Color(0xFF6366F1))) 
-          : SingleChildScrollView(
-              child: Column(
-                children: [
-                  _buildFiltersPanel(),
+          : _selectedStreamCategory == null
+              ? ExamStreamSelectorGrid(
+                  exams: _examsList,
+                  title: 'Select Results Exam Type',
+                  subtitle: 'Choose an exam stream to view student results',
+                  onSelectStream: (cat) {
+                    setState(() {
+                      _selectedStreamCategory = cat;
+                      _selectedExamId = null;
+                      _selectedClassId = null;
+                      _selectedStudentId = null;
+                      _selectedExamData = null;
+                      _students = [];
+                    });
+                  },
+                )
+              : SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      ExamStreamDrillHeader(
+                        category: _selectedStreamCategory!,
+                        examCount: filterExamsByStream(_examsList, _selectedStreamCategory).length,
+                        onBack: () {
+                          setState(() {
+                            _selectedStreamCategory = null;
+                            _selectedExamId = null;
+                            _selectedClassId = null;
+                            _selectedStudentId = null;
+                            _selectedExamData = null;
+                            _students = [];
+                          });
+                        },
+                      ),
+                      _buildFiltersPanel(),
                   
                   if (_selectedExamId != null && _selectedClassId != null && _selectedStudentId != null)
                     Padding(
@@ -245,7 +277,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             _buildDropdown(
               label: 'Select Exam',
               value: _selectedExamId,
-              items: _examsList,
+              items: filterExamsByStream(_examsList, _selectedStreamCategory),
               icon: Icons.assignment_outlined,
               onChanged: (val) {
                 setState(() { _onExamSelected(val); });

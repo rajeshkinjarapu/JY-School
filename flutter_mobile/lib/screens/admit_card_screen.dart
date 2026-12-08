@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/exam_stream_selector.dart';
 
 class AdmitCardScreen extends StatefulWidget {
   const AdmitCardScreen({super.key});
@@ -17,6 +18,7 @@ class _AdmitCardScreenState extends State<AdmitCardScreen> {
   List<dynamic> _classes = [];
   List<dynamic> _students = [];
   
+  String? _selectedStreamCategory;
   String? _selectedExamId;
   String? _selectedClassId;
   Map<String, dynamic>? _selectedExamData;
@@ -135,33 +137,63 @@ class _AdmitCardScreenState extends State<AdmitCardScreen> {
         ),
         elevation: 0,
       ),
-      body: Column(
-        children: [
-          _buildFiltersSection(),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFF6366F1)))
-                : _errorMessage != null
-                    ? Center(child: Text(_errorMessage!, style: const TextStyle(color: Colors.red)))
-                    : _students.isEmpty
-                        ? Center(
-                            child: Text(
-                              _selectedExamId == null || _selectedClassId == null 
-                                ? 'Please select an exam and class.' 
-                                : 'No students found in this class.',
-                              style: GoogleFonts.poppins(color: const Color(0xFF64748B)),
-                            ),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(12),
-                            itemCount: _students.length,
-                            itemBuilder: (context, index) {
-                              return _buildStudentListItem(_students[index]);
-                            },
-                          ),
-          )
-        ],
-      ),
+      body: _isLoading && _exams.isEmpty
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF6366F1)))
+          : _selectedStreamCategory == null
+              ? ExamStreamSelectorGrid(
+                  exams: _exams,
+                  title: 'Select Admit Card Exam Type',
+                  subtitle: 'Choose an exam stream to view and print admit cards',
+                  onSelectStream: (cat) {
+                    setState(() {
+                      _selectedStreamCategory = cat;
+                      _selectedExamId = null;
+                      _selectedClassId = null;
+                      _selectedExamData = null;
+                      _students = [];
+                    });
+                  },
+                )
+              : Column(
+                  children: [
+                    ExamStreamDrillHeader(
+                      category: _selectedStreamCategory!,
+                      examCount: filterExamsByStream(_exams, _selectedStreamCategory).length,
+                      onBack: () {
+                        setState(() {
+                          _selectedStreamCategory = null;
+                          _selectedExamId = null;
+                          _selectedClassId = null;
+                          _selectedExamData = null;
+                          _students = [];
+                        });
+                      },
+                    ),
+                    _buildFiltersSection(),
+                    Expanded(
+                      child: _isLoading
+                          ? const Center(child: CircularProgressIndicator(color: Color(0xFF6366F1)))
+                          : _errorMessage != null
+                              ? Center(child: Text(_errorMessage!, style: const TextStyle(color: Colors.red)))
+                              : _students.isEmpty
+                                  ? Center(
+                                      child: Text(
+                                        _selectedExamId == null || _selectedClassId == null
+                                            ? 'Please select an exam and class.'
+                                            : 'No students found in this class.',
+                                        style: GoogleFonts.poppins(color: const Color(0xFF64748B)),
+                                      ),
+                                    )
+                                  : ListView.builder(
+                                      padding: const EdgeInsets.all(12),
+                                      itemCount: _students.length,
+                                      itemBuilder: (context, index) {
+                                        return _buildStudentListItem(_students[index]);
+                                      },
+                                    ),
+                    )
+                  ],
+                ),
     );
   }
 
@@ -195,7 +227,7 @@ class _AdmitCardScreenState extends State<AdmitCardScreen> {
           _buildCompactDropdown(
             label: 'Select Exam',
             value: _selectedExamId,
-            items: _exams,
+            items: filterExamsByStream(_exams, _selectedStreamCategory),
             onChanged: _onExamSelected,
             icon: Icons.assignment_rounded,
           ),

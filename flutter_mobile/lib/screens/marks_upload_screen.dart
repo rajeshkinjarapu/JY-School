@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/exam_stream_selector.dart';
 import 'single_subject_marks_entry_screen.dart';
 
 class MarksUploadScreen extends StatefulWidget {
@@ -19,6 +20,7 @@ class _MarksUploadScreenState extends State<MarksUploadScreen> {
   List<dynamic> _students = [];
   List<dynamic> _subjects = [];
 
+  String? _selectedStreamCategory;
   String? _selectedExamId;
   String? _selectedClassId;
   String? _selectedSubjectId = 'ALL';
@@ -61,6 +63,13 @@ class _MarksUploadScreenState extends State<MarksUploadScreen> {
           _subjects = subjectsRes['success'] ? subjectsRes['data'] ?? [] : [];
           
           if (widget.initialExamId != null) {
+            final initMatch = _exams.firstWhere(
+              (e) => e['id']?.toString() == widget.initialExamId,
+              orElse: () => null,
+            );
+            if (initMatch != null) {
+              _selectedStreamCategory = resolveExamStreamCategory(initMatch);
+            }
             _onExamSelected(widget.initialExamId);
           } else if (_selectedExamId != null) {
              _onExamSelected(_selectedExamId);
@@ -239,9 +248,37 @@ class _MarksUploadScreenState extends State<MarksUploadScreen> {
           ? const Center(child: CircularProgressIndicator(color: Color(0xFF6366F1)))
           : _errorMessage != null
               ? Center(child: Text(_errorMessage!, style: const TextStyle(color: Colors.red, fontSize: 16)))
-              : Column(
-                  children: [
-                _buildFiltersPanel(),
+              : _selectedStreamCategory == null
+                  ? ExamStreamSelectorGrid(
+                      exams: _exams,
+                      title: 'Select Marks Entry Exam Type',
+                      subtitle: 'Choose an exam stream to enter marks',
+                      onSelectStream: (cat) {
+                        setState(() {
+                          _selectedStreamCategory = cat;
+                          _selectedExamId = null;
+                          _selectedClassId = null;
+                          _selectedExamData = null;
+                          _students = [];
+                        });
+                      },
+                    )
+                  : Column(
+                      children: [
+                        ExamStreamDrillHeader(
+                          category: _selectedStreamCategory!,
+                          examCount: filterExamsByStream(_exams, _selectedStreamCategory).length,
+                          onBack: () {
+                            setState(() {
+                              _selectedStreamCategory = null;
+                              _selectedExamId = null;
+                              _selectedClassId = null;
+                              _selectedExamData = null;
+                              _students = [];
+                            });
+                          },
+                        ),
+                        _buildFiltersPanel(),
                 
                 // Show Proceed Button only when all 3 filters are selected
                 if (_selectedExamId != null && _selectedClassId != null)
@@ -432,7 +469,7 @@ class _MarksUploadScreenState extends State<MarksUploadScreen> {
           _buildDropdown(
             hint: _exams.isEmpty ? 'No Exams Found' : 'Select Exam',
             value: _selectedExamId,
-            items: _exams,
+            items: filterExamsByStream(_exams, _selectedStreamCategory),
             icon: Icons.assignment_rounded,
             onChanged: (val) {
               setState(() { 

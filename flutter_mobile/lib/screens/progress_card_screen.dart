@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
+import '../widgets/exam_stream_selector.dart';
 import 'all_students_progress_cards_screen.dart';
 import 'single_progress_card_screen.dart';
 
@@ -20,6 +21,7 @@ class _ProgressCardScreenState extends State<ProgressCardScreen> {
   List<dynamic> _classesList = [];
   List<dynamic> _students = [];
 
+  String? _selectedStreamCategory;
   String? _selectedExamId;
   String? _selectedClassId;
   String? _selectedStudentId;
@@ -158,12 +160,42 @@ class _ProgressCardScreenState extends State<ProgressCardScreen> {
       ),
       body: _isLoadingDropdowns 
           ? const Center(child: CircularProgressIndicator(color: Color(0xFF2E2A66))) 
-          : SingleChildScrollView(
-              child: SafeArea(
-                bottom: true,
-                child: Column(
-                  children: [
-                    _buildFiltersPanel(),
+          : _selectedStreamCategory == null
+              ? ExamStreamSelectorGrid(
+                  exams: _examsList,
+                  title: 'Select Progress Card Type',
+                  subtitle: 'Choose an exam stream to generate progress cards',
+                  onSelectStream: (cat) {
+                    setState(() {
+                      _selectedStreamCategory = cat;
+                      _selectedExamId = null;
+                      _selectedClassId = null;
+                      _selectedStudentId = null;
+                      _selectedExamData = null;
+                      _students = [];
+                    });
+                  },
+                )
+              : SingleChildScrollView(
+                  child: SafeArea(
+                    bottom: true,
+                    child: Column(
+                      children: [
+                        ExamStreamDrillHeader(
+                          category: _selectedStreamCategory!,
+                          examCount: filterExamsByStream(_examsList, _selectedStreamCategory).length,
+                          onBack: () {
+                            setState(() {
+                              _selectedStreamCategory = null;
+                              _selectedExamId = null;
+                              _selectedClassId = null;
+                              _selectedStudentId = null;
+                              _selectedExamData = null;
+                              _students = [];
+                            });
+                          },
+                        ),
+                        _buildFiltersPanel(),
                     
                     if (_selectedExamId != null && _selectedClassId != null && _selectedStudentId != null)
                       Padding(
@@ -247,7 +279,7 @@ class _ProgressCardScreenState extends State<ProgressCardScreen> {
             _buildDropdown(
               label: 'Select Exam',
               value: _selectedExamId,
-              items: _examsList,
+              items: filterExamsByStream(_examsList, _selectedStreamCategory),
               icon: Icons.assignment_outlined,
               onChanged: (val) {
                 setState(() { _onExamSelected(val); });
