@@ -141,6 +141,13 @@ const toTitleCaseText = (s, fallback = 'Hall Ticket') => {
     return clean.toLowerCase().split(/\s+/).map((w) => w ? w[0].toUpperCase() + w.slice(1) : '').join(' ');
 };
 
+const formatIndianDob = (raw) => {
+    const s = String(raw || '').trim();
+    if (!s) return '-';
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+};
+
 const getActiveEventSlug = () =>
     window.ACTIVE_EVENT_SLUG ||
     document.querySelector('[data-event-slug]')?.getAttribute('data-event-slug') ||
@@ -245,12 +252,14 @@ const generateOfficialHallTicketPdf = async (reg, evCfg, _sch, pdfOpts = {}) => 
         doc.setFillColor(244, 246, 255);
         doc.rect(12.4, 15.0, 272.2, 23.0, 'F');
 
-        if (portraitDataUrl) {
-            doc.setFillColor(255, 255, 255);
-            doc.setDrawColor(217, 119, 6);
-            doc.setLineWidth(0.55);
-            doc.roundedRect(17, 16.3, 17, 20.4, 1.8, 1.8, 'FD');
-            doc.addImage(portraitDataUrl, 'JPEG', 17.6, 16.9, 15.8, 19.2);
+        if (portraitDataUrl?.dataUrl) {
+            try {
+                doc.setFillColor(255, 255, 255);
+                doc.setDrawColor(217, 119, 6);
+                doc.setLineWidth(0.55);
+                doc.roundedRect(17, 16.3, 17, 20.4, 1.8, 1.8, 'FD');
+                doc.addImage(portraitDataUrl.dataUrl, 'JPEG', 17.6, 16.9, 15.8, 19.2);
+            } catch {}
         }
 
         doc.setFont('helvetica', 'bold');
@@ -389,7 +398,7 @@ const generateOfficialHallTicketPdf = async (reg, evCfg, _sch, pdfOpts = {}) => 
         doc.text('Reporting Time:', 202, 110.2);
         doc.setFontSize(11.5);
         doc.setTextColor(12, 46, 122);
-        doc.text(String(evCfg?.reportingTime || '09:30 AM'), 236, 110.2);
+        doc.text(String(evCfg?.reportingTime || '09:00 AM'), 236, 110.2);
 
         doc.setDrawColor(226, 232, 240);
         doc.line(22, 113.5, 275, 113.5);
@@ -435,7 +444,7 @@ const generateOfficialHallTicketPdf = async (reg, evCfg, _sch, pdfOpts = {}) => 
         doc.text('Invigilator Signature', 148.5, 192.5, { align: 'center' });
         doc.text('Exam Convenor', 241, 192.5, { align: 'center' });
 
-        doc.save(`HallTicket_${reg.hallTicketNo || 'Download'}.pdf`);
+        doc.save(`HALLTICKET_${reg.hallTicketNo || 'Download'}.pdf`);
     } catch (err) {
         console.error('Hall Ticket PDF error:', err);
         window.print();
@@ -538,7 +547,7 @@ const printOfficialHallTicketHtml = (reg, evCfg) => {
           <div class="sched-top">
             <div><span style="color:#64748b;font-weight:600;">Exam Date: </span><strong>${esc(evCfg?.examDate || 'To Be Announced')}</strong></div>
             <div><span style="color:#64748b;font-weight:600;">Exam Timing: </span><strong>${esc(evCfg?.examTime || '09:30 AM - 11:00 AM')}</strong></div>
-            <div><span style="color:#64748b;font-weight:600;">Reporting Time: </span><strong>09:00 AM</strong></div>
+            <div><span style="color:#64748b;font-weight:600;">Reporting Time: </span><strong>${esc(evCfg?.reportingTime || '09:00 AM')}</strong></div>
           </div>
           <div><span style="color:#64748b;font-weight:600;">Exam Venue: </span><strong>${esc(evCfg?.venue || 'Campus')}</strong></div>
         </div>

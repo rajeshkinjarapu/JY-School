@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Hall Ticket Download/Print Root Cause Fix (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796703167747_69692fa3.jpg`):** Admin లో జనరేట్ అయిన Hall Ticket వెబ్‌సైట్‌లో జనరేట్ కావడం లేదని లోతుగా చెక్ చేయమన్నారు.
+- **గుర్తించిన 2 రూట్ కారణాలు & చేసిన మార్పులు ([cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js#L138-L148), [index.html](file:///d:/JY%20School/JY-School-main/Website/index.html#L1611-L1612)):**
+  1. **Download PDF Bug:** `fetchImageAsJpegDataUrl` తిరిగి ఇచ్చే `{ dataUrl, width, height }` ఆబ్జెక్ట్‌లో `portraitDataUrl.dataUrl` కాకుండా మొత్తం `portraitDataUrl` ఆబ్జెక్ట్‌నే `doc.addImage()` కి పంపడంతో `jsPDF` క్రాష్ అయ్యి `catch` లో `window.print()` (పాత ప్రింట్) కి వెళ్ళిపోయేది! ఇప్పుడు `portraitDataUrl.dataUrl` + `try/catch` + `HALLTICKET_*.pdf` ఫైల్‌నేమ్‌తో సరిచేశాము.
+  2. **Print Button Bug:** `printOfficialHallTicketHtml` లో `formatIndianDob` లేకపోవడం వల్ల వచ్చే ReferenceError ని టాప్-లెవెల్ `formatIndianDob` జోడించి సరిచేశాము, అలాగే `?v=20261208b` క్యాచ్-బస్టర్ అప్‌డేట్ చేశాము.
+
 ## చివరి సంభాషణ - Quick Smart Paste Large Box Expansion (December 08, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796702823435_93e07901.jpg`):** `Quick Smart Paste` బాక్స్ పెద్దదిగా ఉండాలని కోరారు.
 - **చేసిన మార్పు ([MasterQuestionBankWorkspace.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx#L1786-L1792)):** `Quick Smart Paste` బాక్స్‌ను `rows={8}`, `min-h-[200px]` గా పెద్దదిగా మార్చాము.
