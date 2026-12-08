@@ -606,6 +606,157 @@
         .footer-place { display: inline-flex; align-items: center; gap: 0.35rem; }
         .footer-place i { color: #FACC15; font-size: 0.65rem; }
 
+        /* ===== PREMIUM INSTITUTIONAL FOOTER (Redesign) ===== */
+        #site-footer {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            background:
+                radial-gradient(900px 340px at 6% -32%, rgba(29, 78, 216, 0.12), transparent 60%),
+                radial-gradient(780px 320px at 97% 2%, rgba(250, 204, 21, 0.16), transparent 56%),
+                linear-gradient(180deg, #F7F9FF 0%, #EEF3FF 55%, #E6EEFD 100%);
+        }
+        #site-footer::before {
+            content: '';
+            position: absolute;
+            top: -150px;
+            left: -130px;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(200, 30, 30, 0.09), transparent 68%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .jf-watermark {
+            position: absolute;
+            right: -2.2rem;
+            bottom: -3rem;
+            width: 15rem;
+            opacity: 0.045;
+            pointer-events: none;
+            z-index: 0;
+            filter: grayscale(0.25);
+        }
+        .jf-accent-strip {
+            position: relative;
+            height: 4px;
+            overflow: hidden;
+            background: linear-gradient(90deg, #072268 0%, #0C2E7A 24%, #1D4ED8 52%, #FACC15 78%, #C81E1E 100%);
+        }
+        .jf-accent-strip::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+            transform: translateX(-100%);
+            animation: jfSheen 5.5s ease-in-out infinite;
+        }
+        @keyframes jfSheen {
+            0% { transform: translateX(-100%); }
+            55%, 100% { transform: translateX(100%); }
+        }
+        .jf-brand-card {
+            position: relative;
+            border-radius: 1.5rem;
+            background: linear-gradient(155deg, #FFFFFF 0%, #F5F8FF 100%);
+            border: 1px solid rgba(29, 78, 216, 0.14);
+            box-shadow: 0 20px 44px -24px rgba(12, 46, 122, 0.5), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+            overflow: hidden;
+        }
+        .jf-brand-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #0E368B, #1D4ED8 45%, #FACC15 75%, #C81E1E);
+        }
+        .jf-logo-ring {
+            width: 3.4rem;
+            height: 3.4rem;
+            border-radius: 1.05rem;
+            padding: 0.22rem;
+            background: linear-gradient(145deg, #FDE68A, #FACC15 45%, #C81E1E);
+            box-shadow: 0 10px 22px -8px rgba(200, 30, 30, 0.45);
+            flex-shrink: 0;
+        }
+        .jf-logo-ring img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #ffffff;
+            border-radius: 0.85rem;
+            padding: 0.18rem;
+        }
+        .jf-contact-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.7rem;
+            padding: 0.55rem 0.7rem;
+            border-radius: 0.85rem;
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+        }
+        .jf-contact-row:hover {
+            background: #ffffff;
+            border-color: rgba(29, 78, 216, 0.28);
+            transform: translateY(-1px);
+        }
+        .jf-ico {
+            width: 1.9rem;
+            height: 1.9rem;
+            border-radius: 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.74rem;
+            flex-shrink: 0;
+        }
+        .jf-social {
+            width: 2.2rem;
+            height: 2.2rem;
+            border-radius: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            color: #334155;
+            background: #ffffff;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .jf-social:hover { transform: translateY(-3px); color: #ffffff; }
+        .jf-social.fb:hover { background: #1877F2; border-color: #1877F2; box-shadow: 0 8px 16px -6px rgba(24, 119, 242, 0.6); }
+        .jf-social.ig:hover { background: linear-gradient(135deg, #F58529, #DD2A7B 55%, #8134AF); border-color: transparent; box-shadow: 0 8px 16px -6px rgba(221, 42, 123, 0.55); }
+        .jf-social.yt:hover { background: #FF0033; border-color: #FF0033; box-shadow: 0 8px 16px -6px rgba(255, 0, 51, 0.55); }
+        .jf-wa-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.5rem 0.85rem;
+            border-radius: 0.8rem;
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #ffffff;
+            background: linear-gradient(180deg, #22C55E, #059669);
+            box-shadow: 0 10px 20px -10px rgba(5, 150, 105, 0.75);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .jf-wa-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 24px -10px rgba(5, 150, 105, 0.9); }
+        .jf-loc-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(29, 78, 216, 0.2);
+            box-shadow: 0 6px 14px -10px rgba(12, 46, 122, 0.6);
+        }
+
         /* Official Print Styles */
         @media print {
             body * { visibility: hidden; }
@@ -1414,204 +1565,131 @@
     <main id="page-view" class="hidden pb-8"></main>
 
     <!-- ═══════════════════════════════════════════════════════════════════════
-         PREMIUM DARK NAVY INSTITUTIONAL FOOTER (CMS Customizable)
+         PREMIUM INSTITUTIONAL FOOTER (CMS Customizable)
     ════════════════════════════════════════════════════════════════════════ -->
-    <style>
-        /* ===== Premium Footer — Deep Navy + Gold Accents ===== */
-        #site-footer { position: relative; overflow: hidden; background: linear-gradient(180deg, #0B1B44 0%, #081231 55%, #050C22 100%); }
-        #site-footer .sf-watermark {
-            position: absolute; right: -3rem; bottom: -4.5rem; pointer-events: none; user-select: none;
-            font-size: clamp(6rem, 16vw, 13rem); font-weight: 900; letter-spacing: 0.02em; line-height: 1;
-            color: rgba(255,255,255,0.03); text-transform: uppercase; z-index: 0;
-        }
-        #site-footer .sf-glow { position: absolute; width: 34rem; height: 34rem; border-radius: 9999px; filter: blur(90px); pointer-events: none; z-index: 0; }
-        #site-footer .sf-content { position: relative; z-index: 1; }
-        #site-footer .sf-card {
-            background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09);
-            border-radius: 1.4rem; backdrop-filter: blur(6px); transition: transform .25s ease, border-color .25s ease;
-        }
-        #site-footer .sf-card:hover { transform: translateY(-2px); border-color: rgba(250,204,21,0.35); }
-        #site-footer .sf-kicker { color: #FACC15; letter-spacing: 0.22em; }
-        #site-footer .sf-name { color: #FFFFFF; }
-        #site-footer .sf-blurb { color: #A9B8D8; }
-        #site-footer .sf-icon-box { width: 1.75rem; height: 1.75rem; border-radius: 0.6rem; display: inline-flex; align-items: center; justify-content: center; background: rgba(250,204,21,0.12); color: #FACC15; flex-shrink: 0; }
-        #site-footer .sf-link { color: #B9C6E2; transition: color .2s ease, transform .2s ease; }
-        #site-footer .sf-link:hover { color: #FDE68A; transform: translateX(3px); }
-        #site-footer .sf-head { color: #FFFFFF; }
-        #site-footer .sf-head-bar { width: 0.3rem; height: 1.05rem; border-radius: 9999px; background: linear-gradient(180deg, #FACC15, #F59E0B); }
-        #site-footer .sf-head-rule { border-bottom: 2px solid rgba(255,255,255,0.10); }
-        #site-footer .sf-social {
-            width: 2.1rem; height: 2.1rem; border-radius: 0.75rem; display: inline-flex; align-items: center; justify-content: center;
-            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #CBD6EE; transition: all .2s ease;
-        }
-        #site-footer .sf-social:hover { transform: translateY(-2px); color: #fff; }
-        #site-footer #social-facebook-footer:hover { background: #1877F2; border-color: #1877F2; }
-        #site-footer #social-instagram-footer:hover { background: linear-gradient(135deg,#F58529,#DD2A7B 55%,#8134AF); border-color: transparent; }
-        #site-footer #social-youtube-footer:hover { background: #FF0033; border-color: #FF0033; }
-        #site-footer .sf-divider { border-top: 1px solid rgba(255,255,255,0.09); }
-        #site-footer .sf-bar { color: #93A5C9; }
-        #site-footer .sf-bar a { color: #FDE68A; font-weight: 700; }
-        #site-footer .sf-bar a:hover { color: #FFFFFF; }
-        #site-footer .sf-badge { background: rgba(255,255,255,0.06); border: 1px solid rgba(250,204,21,0.28); color: #FDE68A; }
-        #site-footer .sf-erp {
-            background: linear-gradient(135deg, #FACC15, #F59E0B); color: #0B1B44 !important; font-weight: 900;
-            border-radius: 0.75rem; box-shadow: 0 8px 20px -8px rgba(250,204,21,0.5); transition: transform .2s ease, box-shadow .2s ease;
-        }
-        #site-footer .sf-erp:hover { transform: translateY(-1px); box-shadow: 0 12px 26px -8px rgba(250,204,21,0.65); color: #081231 !important; }
-        #site-footer .sf-newsletter input {
-            background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); color: #E6ECFA;
-            border-radius: 0.75rem; outline: none; transition: border-color .2s ease;
-        }
-        #site-footer .sf-newsletter input::placeholder { color: #7E90B8; }
-        #site-footer .sf-newsletter input:focus { border-color: #FACC15; }
-    </style>
-    <footer id="site-footer" class="relative text-slate-300">
-        <!-- Top Architectural Accent Strip -->
-        <div class="h-1 w-full bg-gradient-to-r from-[#FACC15] via-[#4F46E5] to-[#0EA5E9] relative z-10"></div>
+    <footer id="site-footer" class="relative text-slate-700">
+        <!-- Top Architectural Accent Strip (Animated Sheen) -->
+        <div class="jf-accent-strip w-full"></div>
+        <!-- Faint Brand Watermark -->
+        <img src="./logo_.png" alt="" aria-hidden="true" class="jf-watermark">
 
-        <!-- Ambient Decoration -->
-        <div class="sf-glow -top-40 -left-40 bg-indigo-600/20"></div>
-        <div class="sf-glow top-1/3 right-0 bg-amber-400/10"></div>
-        <div class="sf-watermark">JY</div>
+        <div class="screen-fit relative z-10 pt-10 pb-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 pb-8 border-b border-indigo-200/70">
 
-        <div class="sf-content screen-fit pt-12 pb-6">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-9 sf-divider">
-
-                <!-- Left: School Identity & Contact Card (4 cols) -->
-                <div class="lg:col-span-4 sf-card p-6 flex flex-col justify-between space-y-5">
+                <!-- Left Architectural School Identity & Contact Card (4 cols) -->
+                <div class="lg:col-span-4 jf-brand-card p-5 sm:p-6 flex flex-col justify-between gap-5">
                     <div class="space-y-4">
-                        <div class="flex items-center gap-3.5">
-                            <span class="w-14 h-14 rounded-2xl bg-white/95 ring-2 ring-[#FACC15]/60 shadow-lg flex items-center justify-center shrink-0 overflow-hidden">
-                                <img src="./logo_.png" alt="Logo" class="w-11 h-11 object-contain p-1">
+                        <div class="flex items-center gap-3">
+                            <span class="jf-logo-ring">
+                                <img src="./logo_.png" alt="Logo">
                             </span>
                             <div class="leading-none">
-                                <span id="footer-brand-super" class="sf-kicker block text-[10px] font-extrabold uppercase tracking-[0.22em]">TRUSTED SINCE 2010</span>
-                                <span id="footer-brand-main" class="sf-name block text-xl font-black uppercase tracking-tight mt-1">JY SCHOOL</span>
-                                <span id="footer-brand-sub" class="sf-blurb block text-[10px] font-bold uppercase tracking-[0.18em] mt-1">NARASANNAPETA</span>
+                                <span id="footer-brand-super" class="block text-[10px] font-extrabold text-[#0F2A6B] uppercase tracking-[0.08em]">SRI VENKATESWARA</span>
+                                <span id="footer-brand-main" class="block text-xl font-black text-[#C81E1E] uppercase tracking-tight mt-0.5">JY SCHOOL</span>
+                                <span id="footer-brand-sub" class="block text-[9.5px] font-extrabold text-indigo-700 uppercase tracking-widest mt-0.5">NARASANNAPETA</span>
                             </div>
                         </div>
 
-                        <p id="footer-tagline" class="sf-blurb text-[12.5px] leading-relaxed font-medium">
+                        <p id="footer-tagline" class="text-xs text-slate-600 leading-relaxed font-medium">
                             Est. 2010 &bull; Nursery to Class X &bull; Integrated IIT-JEE, NEET, Navodaya &amp; Olympiad Foundation &bull; Recognized by Govt. of Andhra Pradesh.
                         </p>
 
-                        <div class="space-y-2.5 pt-1 text-[12.5px]">
-                            <div id="footer-address" class="flex items-start gap-2.5 sf-blurb font-semibold leading-snug">
-                                <span class="sf-icon-box mt-0.5"><i class="fa-solid fa-location-dot text-[11px]"></i></span>
-                                <span>Opposite Hero Showroom, SVL Paradise Campus, Narasannapeta, AP</span>
+                        <div class="space-y-2.5 text-xs">
+                            <div id="footer-address" class="jf-contact-row">
+                                <span class="jf-ico bg-rose-50 text-[#C81E1E]">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                </span>
+                                <span class="text-slate-700 font-semibold leading-snug pt-0.5">Opposite Hero Showroom, SVL Paradise Campus, Narasannapeta, AP</span>
                             </div>
-                            <a id="footer-phone" href="tel:+919502924437" class="flex items-center gap-2.5 text-white font-bold hover:text-[#FDE68A] transition">
-                                <span class="sf-icon-box"><i class="fa-solid fa-phone text-[10px]"></i></span>
-                                <span>+91 95029 24437</span>
+                            <a id="footer-phone" href="tel:+919502924437" class="jf-contact-row items-center hover:text-[#0E368B]">
+                                <span class="jf-ico bg-emerald-50 text-emerald-700">
+                                    <i class="fa-solid fa-phone"></i>
+                                </span>
+                                <span class="text-slate-800 font-bold pt-0.5">+91 95029 24437</span>
                             </a>
-                            <a id="footer-email" href="mailto:info@svjyschool.edu.in" class="flex items-center gap-2.5 sf-blurb font-semibold hover:text-[#FDE68A] transition">
-                                <span class="sf-icon-box"><i class="fa-solid fa-envelope text-[10px]"></i></span>
-                                <span>info@svjyschool.edu.in</span>
+                            <a id="footer-email" href="mailto:info@svjyschool.edu.in" class="jf-contact-row items-center hover:text-[#0E368B]">
+                                <span class="jf-ico bg-indigo-50 text-indigo-700">
+                                    <i class="fa-solid fa-envelope"></i>
+                                </span>
+                                <span class="text-slate-700 font-semibold pt-0.5">info@svjyschool.edu.in</span>
                             </a>
-                            <div id="footer-hours" class="flex items-center gap-2.5 text-[11.5px] font-bold text-[#8FA1C7] pt-0.5">
-                                <span class="sf-icon-box"><i class="fa-regular fa-clock text-[10px]"></i></span>
-                                <span>Mon – Sat: 8:30 AM – 4:30 PM</span>
+                            <div id="footer-hours" class="jf-contact-row items-center">
+                                <div class="jf-ico bg-amber-50 text-amber-600">
+                                    <i class="fa-regular fa-clock"></i>
+                                </div>
+                                <span class="text-[11px] font-bold text-slate-500 pt-0.5">Mon – Sat: 8:30 AM – 4:30 PM</span>
                             </div>
                         </div>
                     </div>
 
-                    <div id="footer-socials" class="flex flex-wrap items-center justify-between gap-2.5 pt-4 sf-divider">
+                    <div id="footer-socials" class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
                         <div class="flex items-center gap-2">
-                            <a id="social-facebook-footer" href="#" target="_blank" rel="noopener" aria-label="Facebook" class="sf-social"><i class="fa-brands fa-facebook-f text-xs"></i></a>
-                            <a id="social-instagram-footer" href="#" target="_blank" rel="noopener" aria-label="Instagram" class="sf-social"><i class="fa-brands fa-instagram text-xs"></i></a>
-                            <a id="social-youtube-footer" href="#" target="_blank" rel="noopener" aria-label="YouTube" class="sf-social"><i class="fa-brands fa-youtube text-xs"></i></a>
+                            <a id="social-facebook-footer" href="#" target="_blank" rel="noopener" aria-label="Facebook" class="jf-social fb"><i class="fa-brands fa-facebook-f"></i></a>
+                            <a id="social-instagram-footer" href="#" target="_blank" rel="noopener" aria-label="Instagram" class="jf-social ig"><i class="fa-brands fa-instagram"></i></a>
+                            <a id="social-youtube-footer" href="#" target="_blank" rel="noopener" aria-label="YouTube" class="jf-social yt"><i class="fa-brands fa-youtube"></i></a>
                         </div>
-                        <a id="footer-wa-helpdesk" href="https://wa.me/919502924437?text=Hello%20JY%20School%20Helpdesk!" target="_blank" rel="noopener"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black shadow-lg shadow-emerald-900/40 transition">
-                            <i class="fa-brands fa-whatsapp text-xs"></i>
+                        <a id="footer-wa-helpdesk" href="https://wa.me/919502924437?text=Hello%20JY%20School%20Helpdesk!" target="_blank" rel="noopener" class="jf-wa-btn">
+                            <i class="fa-brands fa-whatsapp text-sm"></i>
                             <span>WhatsApp Helpdesk</span>
                         </a>
                     </div>
                 </div>
 
-                <!-- Center: Quick Navigation Columns (hydrated dynamically from CMS) -->
-                <div id="footer-columns-container" class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-7 sm:gap-5 pt-1">
+                <!-- Right Structured 3 Navigation Columns (8 cols, hydrated dynamically from CMS) -->
+                <div id="footer-columns-container" class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-5 pt-1">
                     <div>
-                        <h4 class="sf-head sf-head-rule text-[12px] font-black uppercase tracking-wider pb-2.5 mb-3.5 inline-flex items-center gap-2">
-                            <span class="sf-head-bar"></span>
+                        <h4 class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider pb-2 mb-3 border-b-2 border-indigo-200 inline-flex items-center gap-2">
+                            <span class="w-1.5 h-4 rounded-full bg-indigo-600"></span>
                             <span>Admissions</span>
                         </h4>
-                        <ul class="space-y-2.5 text-[12.5px] font-semibold">
-                            <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Existing Student Portal</a></li>
-                            <li><a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Admission Procedure</a></li>
-                            <li><a href="#/admission/campus" onclick="navigateTo('/admission/campus'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>School Campus Tour</a></li>
-                            <li><a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Online Application Form</a></li>
-                            <li><a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Fee Structure &amp; FAQs</a></li>
+                        <ul class="space-y-2 text-xs font-semibold text-slate-600">
+                            <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-indigo-400"></i>Existing Student Portal</a></li>
+                            <li><a href="#/admission/procedure" onclick="navigateTo('/admission/procedure'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-indigo-400"></i>Admission Procedure</a></li>
+                            <li><a href="#/admission/campus" onclick="navigateTo('/admission/campus'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-indigo-400"></i>School Campus Tour</a></li>
+                            <li><a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-indigo-400"></i>Online Application Form</a></li>
+                            <li><a href="#/admission/fee-structure" onclick="navigateTo('/admission/fee-structure'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-indigo-400"></i>Fee Structure &amp; FAQs</a></li>
                         </ul>
                     </div>
 
                     <div>
-                        <h4 class="sf-head sf-head-rule text-[12px] font-black uppercase tracking-wider pb-2.5 mb-3.5 inline-flex items-center gap-2">
-                            <span class="sf-head-bar"></span>
-                            <span>Student Life</span>
+                        <h4 class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider pb-2 mb-3 border-b-2 border-sky-200 inline-flex items-center gap-2">
+                            <span class="w-1.5 h-4 rounded-full bg-sky-600"></span>
+                            <span>Student Life &amp; Facilities</span>
                         </h4>
-                        <ul class="space-y-2.5 text-[12.5px] font-semibold">
-                            <li><a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Academics &amp; Calendar</a></li>
-                            <li><a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Sports &amp; Houses</a></li>
-                            <li><a href="#/facilities/smart-classrooms" onclick="navigateTo('/facilities/smart-classrooms'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Smart Classrooms</a></li>
-                            <li><a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Science &amp; Computer Labs</a></li>
-                            <li><a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Transport &amp; Safety</a></li>
+                        <ul class="space-y-2 text-xs font-semibold text-slate-600">
+                            <li><a href="#/student-life/academics" onclick="navigateTo('/student-life/academics'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-sky-400"></i>Academics &amp; Calendar</a></li>
+                            <li><a href="#/student-life/sports" onclick="navigateTo('/student-life/sports'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-sky-400"></i>Sports &amp; Houses</a></li>
+                            <li><a href="#/facilities/smart-classrooms" onclick="navigateTo('/facilities/smart-classrooms'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-sky-400"></i>Smart Classrooms</a></li>
+                            <li><a href="#/facilities/laboratory" onclick="navigateTo('/facilities/laboratory'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-sky-400"></i>Science &amp; Computer Labs</a></li>
+                            <li><a href="#/facilities/transport" onclick="navigateTo('/facilities/transport'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-sky-400"></i>Transport &amp; Safety</a></li>
                         </ul>
                     </div>
 
                     <div>
-                        <h4 class="sf-head sf-head-rule text-[12px] font-black uppercase tracking-wider pb-2.5 mb-3.5 inline-flex items-center gap-2">
-                            <span class="sf-head-bar"></span>
+                        <h4 class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider pb-2 mb-3 border-b-2 border-emerald-200 inline-flex items-center gap-2">
+                            <span class="w-1.5 h-4 rounded-full bg-emerald-600"></span>
                             <span>Portals &amp; Helpdesk</span>
                         </h4>
-                        <ul id="footer-links-list" class="space-y-2.5 text-[12.5px] font-semibold">
-                            <li><a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Pay Fees Online</a></li>
-                            <li><a href="#/srinivasa-ramanujan-talent-test" onclick="navigateTo('/srinivasa-ramanujan-talent-test'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Exam Registration</a></li>
-                            <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Attendance Report</a></li>
-                            <li><a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Faculty &amp; Staffs</a></li>
-                            <li><a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Circulars &amp; Downloads</a></li>
-                            <li><a href="#/contact" onclick="navigateTo('/contact'); return false;" class="sf-link inline-flex items-center gap-2 transition"><i class="fa-solid fa-angle-right text-[9px] text-[#FACC15]/70"></i>Contact Campus</a></li>
+                        <ul id="footer-links-list" class="space-y-2 text-xs font-semibold text-slate-600">
+                            <li><a href="#/pay-fees" onclick="navigateTo('/pay-fees'); return false;" class="inline-flex items-center gap-1.5 text-emerald-700 font-black hover:underline"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-500"></i>Pay Fees Online</a></li>
+                            <li><a href="#/srinivasa-ramanujan-talent-test" onclick="navigateTo('/srinivasa-ramanujan-talent-test'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Exam Registration</a></li>
+                            <li><a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'attendance'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Student Attendance Report</a></li>
+                            <li><a href="#/staffs" onclick="navigateTo('/staffs'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Faculty &amp; Staffs</a></li>
+                            <li><a href="#/downloads" onclick="navigateTo('/downloads'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Circulars &amp; Downloads</a></li>
+                            <li><a href="#/contact" onclick="navigateTo('/contact'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Contact Campus</a></li>
+                            <li><a href="http://66.116.252.191:19999/login" class="inline-flex items-center gap-1.5 font-extrabold text-indigo-800 hover:underline"><i class="fa-solid fa-right-to-bracket text-[10px]"></i>School ERP Login</a></li>
                         </ul>
-                    </div>
-                </div>
-
-                <!-- Right: ERP CTA + Newsletter Column (3 cols) -->
-                <div class="lg:col-span-3 flex flex-col gap-5 pt-1">
-                    <div>
-                        <h4 class="sf-head sf-head-rule text-[12px] font-black uppercase tracking-wider pb-2.5 mb-3.5 inline-flex items-center gap-2">
-                            <span class="sf-head-bar"></span>
-                            <span>Quick Access</span>
-                        </h4>
-                        <a href="http://66.116.252.191:19999/login"
-                           class="sf-erp inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 text-[12.5px]">
-                            <i class="fa-solid fa-right-to-bracket text-[11px]"></i>
-                            <span>School ERP Login</span>
-                        </a>
-                        <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
-                           class="mt-3 inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl border border-white/15 text-white text-[12.5px] font-bold hover:border-[#FACC15]/60 hover:text-[#FDE68A] transition">
-                            <i class="fa-solid fa-user-plus text-[11px] text-[#FACC15]"></i>
-                            <span>Apply for Admission 2026–27</span>
-                        </a>
-                    </div>
-
-                    <div class="sf-card p-4">
-                        <p class="sf-head text-[12px] font-black uppercase tracking-wider mb-1.5"><i class="fa-regular fa-envelope-open text-[#FACC15] mr-1.5"></i>Stay Updated</p>
-                        <p class="sf-blurb text-[11.5px] leading-relaxed mb-3">Get school circulars, event alerts &amp; results straight to your inbox.</p>
-                        <form class="sf-newsletter flex items-center gap-2" onsubmit="event.preventDefault(); const i=this.querySelector('input'); if(i&&i.value.trim()){alert('Thank you! You will receive updates at '+i.value.trim()+'.'); i.value='';}">
-                            <input type="email" required placeholder="you@example.com" class="flex-1 min-w-0 px-3 py-2 text-[12px] font-semibold">
-                            <button type="submit" aria-label="Subscribe" class="shrink-0 w-9 h-9 rounded-xl bg-[#FACC15] text-[#0B1B44] hover:bg-[#FDE68A] transition font-black"><i class="fa-solid fa-paper-plane text-[11px]"></i></button>
-                        </form>
                     </div>
                 </div>
             </div>
 
             <!-- Bottom Legal & Location Bar -->
-            <div class="sf-bar pt-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11.5px] font-semibold">
+            <div class="pt-4 flex flex-col sm:flex-row justify-between items-center gap-2.5 text-xs font-semibold text-slate-600">
                 <span id="footer-copyright">&copy; 2026 SRI VENKATESWARA JY SCHOOL. All Rights Reserved.</span>
-                <div class="flex flex-wrap items-center justify-center gap-4">
-                    <a id="footer-privacy-link" href="#/privacy" onclick="navigateTo('/privacy'); return false;" class="hover:text-white underline underline-offset-2">Privacy Policy</a>
-                    <span id="footer-location-badge" class="sf-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-[11px]">
-                        <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                <div class="flex flex-wrap items-center gap-4">
+                    <a id="footer-privacy-link" href="#/privacy" onclick="navigateTo('/privacy'); return false;" class="hover:text-[#0C2E7A] underline">Privacy Policy</a>
+                    <span id="footer-location-badge" class="jf-loc-badge text-[#0F2A6B] font-bold text-[11px]">
+                        <i class="fa-solid fa-shield-check text-emerald-600"></i>
                         <span>Narasannapeta, Srikakulam Dist., Andhra Pradesh</span>
                     </span>
                 </div>
