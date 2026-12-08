@@ -11,8 +11,9 @@ let hasCheckedTable = false;
 export const ensurePromotionTableExists = async () => {
   if (hasCheckedTable) return;
   try {
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "StudentPromotionHistory" (
+    // PostgreSQL cannot run multiple commands inside one prepared statement, so each DDL runs separately.
+    const statements = [
+      `CREATE TABLE IF NOT EXISTS "StudentPromotionHistory" (
         "id" TEXT PRIMARY KEY,
         "studentId" TEXT NOT NULL,
         "fromClassId" TEXT,
@@ -26,11 +27,14 @@ export const ensurePromotionTableExists = async () => {
         "promotedById" TEXT,
         "promotedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT "StudentPromotionHistory_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE
-      );
-      CREATE INDEX IF NOT EXISTS "StudentPromotionHistory_studentId_idx" ON "StudentPromotionHistory"("studentId");
-      CREATE INDEX IF NOT EXISTS "StudentPromotionHistory_fromAcademicYear_idx" ON "StudentPromotionHistory"("fromAcademicYear");
-      CREATE INDEX IF NOT EXISTS "StudentPromotionHistory_toAcademicYear_idx" ON "StudentPromotionHistory"("toAcademicYear");
-    `);
+      )`,
+      `CREATE INDEX IF NOT EXISTS "StudentPromotionHistory_studentId_idx" ON "StudentPromotionHistory"("studentId")`,
+      `CREATE INDEX IF NOT EXISTS "StudentPromotionHistory_fromAcademicYear_idx" ON "StudentPromotionHistory"("fromAcademicYear")`,
+      `CREATE INDEX IF NOT EXISTS "StudentPromotionHistory_toAcademicYear_idx" ON "StudentPromotionHistory"("toAcademicYear")`,
+    ];
+    for (const stmt of statements) {
+      await prisma.$executeRawUnsafe(stmt);
+    }
     hasCheckedTable = true;
   } catch (err) {
     console.error('Error ensuring StudentPromotionHistory table exists:', err);
