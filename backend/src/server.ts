@@ -189,13 +189,20 @@ if (!process.env.VERCEL) {
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 JY School SMS Backend running on http://0.0.0.0:${PORT}`);
     console.log(`📱 Environment: ${process.env.NODE_ENV}`);
-    // Auto-sync Student columns (childId, apaarId) if missing in DB
-    prisma.$executeRawUnsafe(`
-      ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "childId" TEXT;
-      ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "apaarId" TEXT;
-      CREATE INDEX IF NOT EXISTS "Student_childId_idx" ON "Student"("childId");
-      CREATE INDEX IF NOT EXISTS "Student_apaarId_idx" ON "Student"("apaarId");
-    `).catch(err => console.log('Auto-sync student columns notice:', err?.message));
+    // Auto-sync Student columns (childId, apaarId) if missing in DB.
+    // PostgreSQL cannot run multiple commands inside a single prepared
+    // statement, so every DDL is executed separately.
+    (async () => {
+      const studentColumnDdl = [
+        `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "childId" TEXT`,
+        `ALTER TABLE "Student" ADD COLUMN IF NOT EXISTS "apaarId" TEXT`,
+        `CREATE INDEX IF NOT EXISTS "Student_childId_idx" ON "Student"("childId")`,
+        `CREATE INDEX IF NOT EXISTS "Student_apaarId_idx" ON "Student"("apaarId")`,
+      ];
+      for (const statement of studentColumnDdl) {
+        await prisma.$executeRawUnsafe(statement).catch(err => console.log('Auto-sync student columns notice:', err?.message));
+      }
+    })();
 
     // Ensure MasterQuestion & CompetitiveExamQuestion schema columns exist in DB
     ensureMasterQuestionSchema().catch(err => console.log('Auto-sync MasterQuestion notice:', err?.message));
