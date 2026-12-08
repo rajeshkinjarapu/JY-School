@@ -30,14 +30,12 @@ import '../screens/students_screen.dart';
 import '../screens/teachers_screen.dart';
 import '../screens/classes_screen.dart';
 import '../screens/subjects_screen.dart';
-import '../screens/settings_screen.dart';
 import '../screens/announcements_screen.dart';
 import '../screens/reports_screen.dart';
 import '../screens/hr_salary_screen.dart';
 import '../screens/office_tools_screen.dart';
 import '../screens/question_bank/question_bank_dashboard_screen.dart';
 import '../screens/answer_key_screen.dart';
-import '../screens/settings_screen.dart';
 import '../screens/admin_attendance_dashboard.dart';
 import '../screens/examination_dashboard_screen.dart';
 import '../screens/main_layout.dart';
@@ -368,13 +366,6 @@ class _AppDrawerState extends State<AppDrawer> {
                       routeName: 'transport',
                       isActive: widget.currentRoute == 'transport',
                       onTap: () => _navigateTo(const TransportScreen(), 'transport'),
-                    ),
-                    _buildDrawerItem(
-                      icon: Icons.settings_outlined,
-                      title: 'Settings',
-                      routeName: 'settings',
-                      isActive: widget.currentRoute == 'settings',
-                      onTap: () => _navigateTo(const SettingsScreen(), 'settings'),
                     ),
                   ] else if (role == 'TEACHER') ...[
                     _buildDrawerItem(

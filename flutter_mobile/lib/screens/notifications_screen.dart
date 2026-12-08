@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../config/app_config.dart';
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/custom_network_image.dart';
 import 'finance_screen.dart';
@@ -82,9 +84,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool security = AppConfig.isSecurity;
+    final Color headerColor = security ? AppColors.navy : const Color(0xFF2E2A66);
+    final Color headerDeep = security ? AppColors.navyDeep : const Color(0xFF222854);
+    final Color bgColor = security ? AppColors.bg : const Color(0xFFF4F7FE);
+    final Color accent = security ? AppColors.indigo : const Color(0xFF6366F1);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FE),
-      drawer: AppDrawer(currentRoute: 'notifications'),
+      backgroundColor: bgColor,
+      drawer: security ? null : AppDrawer(currentRoute: 'notifications'),
       appBar: AppBar(
         leading: const BackButton(),
         title: Text(
@@ -93,9 +101,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ),
         iconTheme: const IconThemeData(color: Colors.white),
         flexibleSpace: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF2E2A66), Color(0xFF222854)],
+              colors: [headerColor, headerDeep],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -124,7 +132,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF6366F1)))
+          ? Center(child: CircularProgressIndicator(color: accent))
           : _notifications.isEmpty
               ? Center(
                   child: Column(

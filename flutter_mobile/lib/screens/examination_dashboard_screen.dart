@@ -9,7 +9,6 @@ import 'results_screen.dart';
 import 'progress_card_screen.dart';
 import 'exam_status_screen.dart';
 import 'slip_test_screen.dart';
-import 'settings_screen.dart';
 import 'exam_settings_screen.dart';
 import 'dart:convert';
 import 'answer_keys_screen.dart';

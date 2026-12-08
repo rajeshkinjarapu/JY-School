@@ -4,12 +4,13 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/app_config.dart';
 import '../services/api_service.dart';
 import '../services/cache_manager_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
 import 'change_password_screen.dart';
 import 'login_screen.dart';
-import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.showDrawer = true});
@@ -156,10 +157,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Security flavor uses the Deep Navy brand palette; other flavors keep purple.
+    final bool security = AppConfig.isSecurity;
+    final Color headerTop = security ? AppColors.navyMid : const Color(0xFF312E81);
+    final Color headerMid = security ? AppColors.navy : const Color(0xFF1E1B4B);
+    final Color headerBottom = security ? AppColors.navyDeep : const Color(0xFF0F0D2E);
+    final Color accent = security ? AppColors.indigo : const Color(0xFF6366F1);
+    const Color accentLight = Color(0xFF818CF8);
+
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF0F0D2E),
-        body: Center(child: CircularProgressIndicator(color: Color(0xFF818CF8))),
+      return Scaffold(
+        backgroundColor: headerBottom,
+        body: const Center(child: CircularProgressIndicator(color: Color(0xFF818CF8))),
       );
     }
 
@@ -178,7 +187,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SliverAppBar(
             expandedHeight: 290,
             pinned: true,
-            backgroundColor: const Color(0xFF1E1B4B),
+            backgroundColor: headerMid,
             iconTheme: const IconThemeData(color: Colors.white),
             title: Text('My Profile', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
             flexibleSpace: FlexibleSpaceBar(
@@ -187,9 +196,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 fit: StackFit.expand,
                 children: [
                   Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Color(0xFF312E81), Color(0xFF1E1B4B), Color(0xFF0F0D2E)],
+                        colors: [headerTop, headerMid, headerBottom],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -227,14 +236,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               width: 112, height: 112,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFF818CF8), Color(0xFF6366F1)],
+                                gradient: LinearGradient(
+                                  colors: [accentLight, accent],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFF6366F1).withOpacity(0.5),
+                                    color: accent.withOpacity(0.5),
                                     blurRadius: 24,
                                     spreadRadius: 2,
                                   ),
@@ -260,10 +269,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         ApiService.getImageUrl(avatar.toString()),
                                         fit: BoxFit.cover,
                                         headers: const {'ngrok-skip-browser-warning': '69420'},
-                                        errorBuilder: (c, e, s) => _avatarFallback(name),
+                                        errorBuilder: (c, e, s) => _avatarFallback(name, accent),
                                       );
                                     }
-                                    return _avatarFallback(name);
+                                    return _avatarFallback(name, accent);
                                   })(),
                                 ),
                               ),
@@ -277,7 +286,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF6366F1),
+                                    color: accent,
                                     shape: BoxShape.circle,
                                     border: Border.all(color: Colors.white, width: 2),
                                     boxShadow: [
@@ -306,9 +315,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(colors: [Color(0xFF818CF8), Color(0xFF6366F1)]),
+                            gradient: LinearGradient(colors: [accentLight, accent]),
                             borderRadius: BorderRadius.circular(30),
-                            boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 4))],
+                            boxShadow: [BoxShadow(color: accent.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 4))],
                           ),
                           child: Text(
                             role.replaceAll('_', ' '),
@@ -346,7 +355,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ]),
                     const SizedBox(height: 22),
                   ],
-                  Text('Settings', style: GoogleFonts.outfit(color: const Color(0xFF1E293B), fontSize: 17, fontWeight: FontWeight.bold)),
+                  Text('Preferences', style: GoogleFonts.outfit(color: AppColors.ink, fontSize: 17, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 10),
                   Container(
                     decoration: BoxDecoration(
@@ -404,9 +413,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _avatarFallback(String name) {
+  Widget _avatarFallback(String name, Color color) {
     return Container(
-      color: const Color(0xFF6366F1),
+      color: color,
       child: Center(
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : 'U',

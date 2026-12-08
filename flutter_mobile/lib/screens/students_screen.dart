@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
+import '../config/app_config.dart';
 import '../widgets/app_drawer.dart';
 import 'student_profile_screen.dart';
 import 'add_student_screen.dart';
@@ -197,7 +198,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FE), // Premium soft blue-gray background
-      drawer: const AppDrawer(currentRoute: 'students'),
+      drawer: AppConfig.isSecurity ? null : const AppDrawer(currentRoute: 'students'),
       body: RefreshIndicator(
         color: const Color(0xFF8B5CF6),
         onRefresh: () => _fetchStudents(_selectedClassId, _searchQuery),

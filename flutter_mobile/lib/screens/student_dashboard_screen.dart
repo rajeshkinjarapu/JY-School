@@ -269,7 +269,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
             color: const Color(0xFF334155),
           ),
         ),
-      ],
+        ],
+      ),
     );
   }
 

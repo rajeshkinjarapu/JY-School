@@ -33,7 +33,6 @@ import 'progress_card_screen.dart';
 import 'results_screen.dart';
 import 'answer_keys_screen.dart';
 import 'question_papers_screen.dart';
-import 'settings_screen.dart';
 import 'fee_installment_report_screen.dart';
 import 'announcements_screen.dart';
 import 'admin_payment_settings_screen.dart';
@@ -1516,12 +1515,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: 'App Installs',
                 borderColor: const Color(0xFF673AB7),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminAppInstallsScreen())),
-              ),
-              _buildImageCard(
-                imagePath: 'app icons/settings.png',
-                title: 'Settings',
-                borderColor: const Color(0xFF64748B),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
               ),
             ],
           ),

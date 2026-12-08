@@ -44,6 +44,17 @@ import '../screens/teacher_quiz_hub_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/campus_directory_screen.dart';
+import '../screens/security_visitor_screen.dart';
+import '../screens/security_incident_screen.dart';
+import '../screens/security_emergency_screen.dart';
+import '../screens/security_manual_entry_screen.dart';
+import '../screens/security_offline_queue_screen.dart';
+import '../screens/security_watchlist_screen.dart';
+import '../screens/security_broadcast_screen.dart';
+import '../screens/security_lockdown_screen.dart';
+import '../screens/security_shift_screen.dart';
+import '../screens/security_analytics_screen.dart';
+import '../screens/security_cctv_screen.dart';
 
 class AppFeatureMeta {
   final String key;
@@ -441,14 +452,104 @@ class FeatureRegistry {
           color: const Color(0xFF4F46E5),
           pageBuilder: (_, __) => const ProfileScreen(showDrawer: false),
         );
-      case 'settings':
+      case 'visitor_management':
         return AppFeatureMeta(
           key: key,
-          title: 'Settings',
-          icon: Icons.settings_rounded,
-          assetIcon: 'app icons/settings.png',
-          color: const Color(0xFF475569),
-          pageBuilder: (_, __) => const ProfileScreen(),
+          title: 'Visitors',
+          subtitle: 'Check-in & badges',
+          icon: Icons.how_to_reg_rounded,
+          color: const Color(0xFF0F766E),
+          pageBuilder: (_, __) => const SecurityVisitorScreen(),
+        );
+      case 'incident_report':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Incident Report',
+          subtitle: 'Log & escalate',
+          icon: Icons.report_rounded,
+          color: const Color(0xFFE11D48),
+          pageBuilder: (_, __) => const SecurityIncidentScreen(),
+        );
+      case 'emergency_sos':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Emergency',
+          subtitle: 'SOS & quick call',
+          icon: Icons.sos_rounded,
+          color: const Color(0xFFDC2626),
+          pageBuilder: (_, __) => const SecurityEmergencyScreen(),
+        );
+      case 'manual_entry':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Manual Entry',
+          subtitle: 'Scan fallback',
+          icon: Icons.edit_note_rounded,
+          color: const Color(0xFF0284C7),
+          pageBuilder: (_, __) => const SecurityManualEntryScreen(),
+        );
+      case 'offline_queue':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Offline Queue',
+          subtitle: 'Pending sync',
+          icon: Icons.cloud_off_rounded,
+          color: const Color(0xFF64748B),
+          pageBuilder: (_, __) => const SecurityOfflineQueueScreen(),
+        );
+      case 'watchlist':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Watch-list',
+          subtitle: 'Monitor & block',
+          icon: Icons.visibility_rounded,
+          color: const Color(0xFFD97706),
+          pageBuilder: (_, __) => const SecurityWatchlistScreen(),
+        );
+      case 'broadcast_inbox':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Broadcasts',
+          subtitle: 'Admin announcements',
+          icon: Icons.campaign_rounded,
+          color: const Color(0xFF0284C7),
+          pageBuilder: (_, __) => const SecurityBroadcastScreen(),
+        );
+      case 'lockdown':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Lockdown',
+          subtitle: 'Mustering & control',
+          icon: Icons.lock_rounded,
+          color: const Color(0xFFE11D48),
+          pageBuilder: (_, __) => const SecurityLockdownScreen(),
+        );
+      case 'shift_handover':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Shift & Handover',
+          subtitle: 'Roster & duties',
+          icon: Icons.badge_rounded,
+          color: const Color(0xFF0F766E),
+          pageBuilder: (_, __) => const SecurityShiftScreen(),
+        );
+      case 'analytics':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Analytics',
+          subtitle: 'Trends & insights',
+          icon: Icons.insights_rounded,
+          color: const Color(0xFF4F46E5),
+          pageBuilder: (_, __) => const SecurityAnalyticsScreen(),
+        );
+      case 'cctv':
+        return AppFeatureMeta(
+          key: key,
+          title: 'CCTV & Gates',
+          subtitle: 'Camera status',
+          icon: Icons.videocam_rounded,
+          color: const Color(0xFF334155),
+          pageBuilder: (_, __) => const SecurityCctvScreen(),
         );
       default:
         return null;

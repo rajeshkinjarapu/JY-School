@@ -1,8 +1,61 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../services/api_service.dart';
-import '../widgets/app_drawer.dart';
 
+import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+
+// ------------------------------------------- palette (central design system)
+const Color _bg = AppColors.bg;
+const Color _ink = AppColors.ink;
+const Color _muted = AppColors.muted;
+const Color _navy = AppColors.navy;
+const Color _navyBorder = AppColors.navyDeep;
+const Color _indigo = AppColors.indigo;
+const Color _amber = AppColors.amber;
+const Color _emerald = AppColors.emerald;
+const Color _rose = AppColors.rose;
+
+Color _statusColor(String status) {
+  switch (status) {
+    case 'APPROVED':
+      return _emerald;
+    case 'REJECTED':
+      return _rose;
+    default:
+      return _amber;
+  }
+}
+
+IconData _typeIcon(String type) {
+  switch (type.toUpperCase()) {
+    case 'SICK':
+      return Icons.sick_rounded;
+    case 'CASUAL':
+      return Icons.wb_sunny_rounded;
+    case 'EARNED':
+      return Icons.workspace_premium_rounded;
+    default:
+      return Icons.event_note_rounded;
+  }
+}
+
+String _prettyType(String? raw) {
+  final t = (raw ?? 'Leave').toString().trim();
+  if (t.isEmpty) return 'Leave';
+  if (t.toLowerCase().contains('leave')) {
+    return t[0].toUpperCase() + t.substring(1);
+  }
+  return '${t[0].toUpperCase()}${t.substring(1).toLowerCase()} Leave';
+}
+
+String _fmtDate(dynamic v) {
+  if (v == null) return '';
+  return v.toString().split('T').first;
+}
+
+/// Leave Requests screen for the Security app.
+/// Dashboard & History always show the signed-in officer's own leaves;
+/// the Approvals tab (admin only) lists everyone's pending requests.
 class LeaveScreen extends StatefulWidget {
   const LeaveScreen({super.key});
 
@@ -11,9 +64,11 @@ class LeaveScreen extends StatefulWidget {
 }
 
 class _LeaveScreenState extends State<LeaveScreen> {
-  int _currentIndex = 0;
+  int _tab = 0;
   bool _isLoading = true;
+
   List<dynamic> _allLeaves = [];
+  List<dynamic> _myLeaves = [];
   Map<String, dynamic>? _currentUser;
 
   @override
@@ -22,224 +77,425 @@ class _LeaveScreenState extends State<LeaveScreen> {
     _fetchData();
   }
 
-  Future<void> _fetchData() async {
-    setState(() => _isLoading = true);
-    try {
-      final user = await ApiService.getUserDetails();
-      final res = await ApiService.getAllLeaves();
-      
-      if (mounted) {
-        setState(() {
-          _currentUser = user;
-          _isLoading = false;
-          if (res['success']) {
-            _allLeaves = res['data'] ?? [];
-          } else {
-            // Fallback to getMyLeaves if user is not admin
-            _fetchMyLeaves();
-          }
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        _fetchMyLeaves();
-      }
-    }
-  }
-
-  Future<void> _fetchMyLeaves() async {
-    final res = await ApiService.getMyLeaves();
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-        if (res['success'] && res['data'] != null) {
-          _allLeaves = res['data']['leaves'] ?? [];
-        }
-      });
-    }
-  }
-
   bool get _isAdmin {
     final role = _currentUser?['role'];
     return role == 'ADMIN' || role == 'SUPER_ADMIN';
   }
+
+  int get _pendingCount =>
+      _allLeaves.where((l) => l['status'] == 'PENDING').length;
+
+  Future<void> _fetchData() async {
+    setState(() => _isLoading = true);
+    try {
+      final user = await ApiService.getUserDetails();
+      final isAdmin = user?['role'] == 'ADMIN' || user?['role'] == 'SUPER_ADMIN';
+
+      final results = await Future.wait([
+        if (isAdmin) ApiService.getAllLeaves(),
+        ApiService.getMyLeaves(),
+      ]);
+
+      if (!mounted) return;
+      setState(() {
+        _currentUser = user;
+        if (isAdmin) {
+          final all = results[0];
+          _allLeaves = (all['success'] == true && all['data'] is List)
+              ? (all['data'] as List)
+              : [];
+          _myLeaves = _extractMyLeaves(results[1]);
+        } else {
+          _myLeaves = _extractMyLeaves(results[0]);
+          _allLeaves = _myLeaves;
+        }
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
+  }
+
+  List<dynamic> _extractMyLeaves(dynamic res) {
+    if (res is Map && res['success'] == true && res['data'] != null) {
+      final data = res['data'];
+      if (data is List) return data;
+      if (data is Map && data['leaves'] is List) return data['leaves'] as List;
+    }
+    return [];
+  }
+
+  /// Leaves shown in the History tab — own leaves only for non-admins.
+  List<dynamic> get _historyLeaves => _isAdmin ? _allLeaves : _myLeaves;
 
   void _showApplyLeaveBottomSheet() {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _ApplyLeaveForm(user: _currentUser),
+      builder: (ctx) => _ApplyLeaveSheet(user: _currentUser),
     ).then((value) {
-      if (value == true) {
-        _fetchData();
-      }
+      if (value == true) _fetchData();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final List<Widget> tabs = [
-      _DashboardTab(leaves: _allLeaves, isAdmin: _isAdmin, onRefresh: _fetchData),
-      _LeaveListTab(leaves: _allLeaves, statusFilter: 'PENDING', isAdmin: _isAdmin, onRefresh: _fetchData),
-      _LeaveListTab(leaves: _allLeaves, statusFilter: 'HISTORY', isAdmin: _isAdmin, onRefresh: _fetchData),
-    ];
+    final double s = (MediaQuery.of(context).size.width / 392.0).clamp(0.82, 1.04);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      drawer: AppDrawer(currentRoute: 'leave'),
+      backgroundColor: _bg,
       appBar: AppBar(
-        title: Text(
-          'Leave Requests',
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: const Color(0xFF1E293B),
-        iconTheme: const IconThemeData(color: Colors.white),
+        backgroundColor: _navy,
+        surfaceTintColor: _navy,
         elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Leave Requests',
+              style: GoogleFonts.outfit(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
+            ),
+            Text(
+              'JY School · Leave Management',
+              style: GoogleFonts.poppins(
+                color: const Color(0xFFB6C2DE),
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: _fetchData,
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 21),
+            tooltip: 'Refresh',
+          ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: _navyBorder),
+        ),
       ),
-      body: _isLoading 
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF6366F1)))
-          : tabs[_currentIndex],
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(color: _indigo))
+          : Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(14 * s, 14 * s, 14 * s, 8 * s),
+                  child: _segment(),
+                ),
+                Expanded(child: _buildTabBody()),
+              ],
+            ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showApplyLeaveBottomSheet,
-        backgroundColor: const Color(0xFF10B981),
-        icon: const Icon(Icons.add, color: Colors.white),
+        backgroundColor: _indigo,
+        foregroundColor: Colors.white,
+        elevation: 3,
+        icon: const Icon(Icons.add_rounded, color: Colors.white, size: 22),
         label: Text(
           'Apply Leave',
-          style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 20,
-              offset: const Offset(0, -5),
-            )
-          ],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (i) => setState(() => _currentIndex = i),
-          backgroundColor: Colors.white,
-          selectedItemColor: const Color(0xFF6366F1),
-          unselectedItemColor: const Color(0xFF94A3B8),
-          selectedLabelStyle: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12),
-          unselectedLabelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w500, fontSize: 11),
-          type: BottomNavigationBarType.fixed,
-          elevation: 0,
-          items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'Dashboard'),
-            BottomNavigationBarItem(icon: Icon(Icons.pending_actions_rounded), label: 'Approvals'),
-            BottomNavigationBarItem(icon: Icon(Icons.history_rounded), label: 'History'),
-          ],
+    );
+  }
+
+  Widget _buildTabBody() {
+    switch (_tab) {
+      case 1:
+        return _LeaveListTab(
+          leaves: _allLeaves,
+          statusFilter: 'PENDING',
+          isAdmin: _isAdmin,
+          onRefresh: _fetchData,
+        );
+      case 2:
+        return _LeaveListTab(
+          leaves: _historyLeaves,
+          statusFilter: 'HISTORY',
+          isAdmin: _isAdmin,
+          onRefresh: _fetchData,
+        );
+      default:
+        return _DashboardTab(
+          leaves: _myLeaves,
+          officerName: _currentUser?['name']?.toString(),
+          onRefresh: _fetchData,
+        );
+    }
+  }
+
+  // ------------------------------------------------------- segmented ------
+  Widget _segment() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE9EEF7),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          _segButton('Dashboard', null, 0),
+          _segButton('Approvals', _isAdmin ? _pendingCount : null, 1),
+          _segButton('History', null, 2),
+        ],
+      ),
+    );
+  }
+
+  Widget _segButton(String label, int? badge, int index) {
+    final bool selected = _tab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _tab = index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(11),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.06),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: selected ? _ink : _muted,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (badge != null && badge > 0) ...[
+                const SizedBox(width: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: selected ? _amber.withOpacity(0.16) : const Color(0xFFD3DCEA),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '$badge',
+                    style: GoogleFonts.outfit(
+                      color: selected ? _amber : _muted,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+// ============================================================ DASHBOARD =====
 class _DashboardTab extends StatelessWidget {
   final List<dynamic> leaves;
-  final bool isAdmin;
+  final String? officerName;
   final VoidCallback onRefresh;
 
-  const _DashboardTab({required this.leaves, required this.isAdmin, required this.onRefresh});
+  const _DashboardTab({
+    required this.leaves,
+    required this.onRefresh,
+    this.officerName,
+  });
 
   @override
   Widget build(BuildContext context) {
-    int pending = leaves.where((l) => l['status'] == 'PENDING').length;
-    int approved = leaves.where((l) => l['status'] == 'APPROVED').length;
-    int rejected = leaves.where((l) => l['status'] == 'REJECTED').length;
+    final int pending = leaves.where((l) => l['status'] == 'PENDING').length;
+    final int approved = leaves.where((l) => l['status'] == 'APPROVED').length;
+    final int rejected = leaves.where((l) => l['status'] == 'REJECTED').length;
 
     return RefreshIndicator(
       onRefresh: () async => onRefresh(),
-      color: const Color(0xFF6366F1),
+      color: _navy,
       child: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 96),
         children: [
-          Text(
-            'Leave Overview',
-            style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+          _summaryHero(
+            total: leaves.length,
+            pending: pending,
+            approved: approved,
+            rejected: rejected,
           ),
           const SizedBox(height: 16),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 16,
-            crossAxisSpacing: 16,
-            childAspectRatio: 1.1,
+          _sectionTitle('Leave Overview'),
+          const SizedBox(height: 10),
+          Row(
             children: [
-              _buildStatCard('Pending', pending, const Color(0xFFF59E0B), Icons.pending_actions_rounded),
-              _buildStatCard('Approved', approved, const Color(0xFF10B981), Icons.check_circle_rounded),
-              _buildStatCard('Rejected', rejected, const Color(0xFFEF4444), Icons.cancel_rounded),
-              _buildStatCard('Total', leaves.length, const Color(0xFF6366F1), Icons.receipt_long_rounded),
+              Expanded(
+                child: _statTile('Pending', pending, _amber,
+                    Icons.hourglass_top_rounded, 'Awaiting approval'),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _statTile('Approved', approved, _emerald,
+                    Icons.check_circle_rounded, 'Granted leaves'),
+              ),
             ],
           ),
-          const SizedBox(height: 32),
-          if (leaves.isNotEmpty) ...[
-            Text(
-              'Recent Activity',
-              style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
-            ),
-            const SizedBox(height: 16),
-            ...leaves.take(5).map((l) => _buildRecentActivityItem(l)),
-          ] else ...[
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _statTile('Rejected', rejected, _rose,
+                    Icons.cancel_rounded, 'Declined leaves'),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _statTile('Total', leaves.length, _indigo,
+                    Icons.receipt_long_rounded, 'All my requests'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          _sectionTitle('Recent Activity'),
+          const SizedBox(height: 10),
+          if (leaves.isEmpty)
+            _emptyState()
+          else
+            ...leaves.take(6).map((l) => _activityTile(l)),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String text) {
+    return Text(
+      text,
+      style: GoogleFonts.outfit(
+        fontSize: 16,
+        fontWeight: FontWeight.w800,
+        color: _ink,
+      ),
+    );
+  }
+
+  Widget _summaryHero({
+    required int total,
+    required int pending,
+    required int approved,
+    required int rejected,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF132A54), Color(0xFF2C4A8A)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: _navy.withOpacity(0.22),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(Icons.event_available_rounded,
+                    color: Colors.white, size: 21),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      (officerName == null || officerName!.isEmpty)
+                          ? 'My Leave Summary'
+                          : officerName!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      '$total total request${total == 1 ? '' : 's'}',
+                      style: GoogleFonts.poppins(
+                        color: const Color(0xFFB6C2DE),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              height: 7,
+              child: Row(
                 children: [
-                  const SizedBox(height: 40),
-                  Icon(Icons.beach_access_rounded, size: 80, color: const Color(0xFFCBD5E1)),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No Leave Data Found',
-                    style: GoogleFonts.outfit(color: const Color(0xFF64748B), fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
+                  if (approved > 0)
+                    Expanded(flex: approved, child: Container(color: _emerald)),
+                  if (pending > 0)
+                    Expanded(flex: pending, child: Container(color: _amber)),
+                  if (rejected > 0)
+                    Expanded(flex: rejected, child: Container(color: _rose)),
+                  if (total == 0)
+                    Expanded(child: Container(color: Colors.white.withOpacity(0.2))),
                 ],
               ),
             ),
-          ]
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatCard(String title, int count, Color color, IconData icon) {
-    return Container(
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: color.withOpacity(0.2)),
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [BoxShadow(color: color.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4))],
-            ),
-            child: Icon(icon, color: color, size: 24),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 12),
+          Row(
             children: [
-              Text(
-                count.toString(),
-                style: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.bold, color: color, height: 1.2),
-              ),
-              Text(
-                title,
-                style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: color.withOpacity(0.8)),
-              ),
+              _legend('Approved', approved, _emerald),
+              const SizedBox(width: 16),
+              _legend('Pending', pending, _amber),
+              const SizedBox(width: 16),
+              _legend('Rejected', rejected, _rose),
             ],
           ),
         ],
@@ -247,45 +503,200 @@ class _DashboardTab extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentActivityItem(dynamic leave) {
-    final status = leave['status'] ?? 'PENDING';
-    final type = leave['type'] ?? 'Leave';
-    final name = (leave['requester']?['name']) ?? 'You';
+  Widget _legend(String label, int value, Color color) {
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          '$label $value',
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
 
-    Color sColor = const Color(0xFFF59E0B);
-    if (status == 'APPROVED') sColor = const Color(0xFF10B981);
-    if (status == 'REJECTED') sColor = const Color(0xFFEF4444);
-
+  Widget _statTile(
+    String label,
+    int count,
+    Color color,
+    IconData icon,
+    String hint,
+  ) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))],
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            backgroundColor: sColor.withOpacity(0.15),
-            child: Icon(Icons.person_rounded, color: sColor, size: 20),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, color: color, size: 19),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 15, color: const Color(0xFF1E293B))),
-                Text(type, style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF64748B))),
+                Text(
+                  '$count',
+                  style: GoogleFonts.outfit(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: _ink,
+                    height: 1.0,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
+                Text(
+                  hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF94A3B8),
+                  ),
+                ),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _activityTile(dynamic leave) {
+    final String status = (leave['status'] ?? 'PENDING').toString();
+    final String type = _prettyType(leave['type']?.toString());
+    final Color sc = _statusColor(status);
+    final String start = _fmtDate(leave['startDate']);
+    final String end = _fmtDate(leave['endDate']);
+    final String range = (end.isEmpty || end == start) ? start : '$start → $end';
+    final String reason = (leave['reason'] ?? '').toString();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: sColor.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
-            child: Text(
-              status,
-              style: GoogleFonts.poppins(color: sColor, fontSize: 10, fontWeight: FontWeight.bold),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: sc.withOpacity(0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(_typeIcon(leave['type']?.toString() ?? ''), color: sc, size: 19),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  type,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  range.isEmpty ? 'Date not set' : range,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: _muted,
+                  ),
+                ),
+                if (reason.isNotEmpty) ...[
+                  const SizedBox(height: 1),
+                  Text(
+                    reason,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF94A3B8),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _statusChip(status, sc),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 34),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.beach_access_rounded, size: 40, color: Color(0xFFCBD5E1)),
+          const SizedBox(height: 10),
+          Text(
+            'No leave requests yet',
+            style: GoogleFonts.outfit(
+              color: _ink,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Your applied leaves will appear here.',
+            style: GoogleFonts.outfit(
+              color: _muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -294,19 +705,44 @@ class _DashboardTab extends StatelessWidget {
   }
 }
 
+Widget _statusChip(String status, Color color) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: color.withOpacity(0.10),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      status,
+      style: GoogleFonts.outfit(
+        color: color,
+        fontSize: 9.5,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
+}
+
+// ============================================================ LIST TABS =====
 class _LeaveListTab extends StatefulWidget {
   final List<dynamic> leaves;
   final String statusFilter;
   final bool isAdmin;
   final VoidCallback onRefresh;
 
-  const _LeaveListTab({required this.leaves, required this.statusFilter, required this.isAdmin, required this.onRefresh});
+  const _LeaveListTab({
+    required this.leaves,
+    required this.statusFilter,
+    required this.isAdmin,
+    required this.onRefresh,
+  });
 
   @override
   State<_LeaveListTab> createState() => _LeaveListTabState();
 }
 
-class _LeaveListTabState extends State<_LeaveListTab> with SingleTickerProviderStateMixin {
+class _LeaveListTabState extends State<_LeaveListTab>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
   @override
@@ -323,34 +759,32 @@ class _LeaveListTabState extends State<_LeaveListTab> with SingleTickerProviderS
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.isAdmin) return _buildList(isStudent: null);
+
     return Column(
       children: [
-        if (widget.isAdmin)
-          Container(
-            color: Colors.white,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: const Color(0xFF6366F1),
-              unselectedLabelColor: const Color(0xFF94A3B8),
-              indicatorColor: const Color(0xFF6366F1),
-              indicatorWeight: 3,
-              labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 15),
-              tabs: const [
-                Tab(text: 'Students'),
-                Tab(text: 'Teachers'),
-              ],
-            ),
+        Container(
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
           ),
+          child: TabBar(
+            controller: _tabController,
+            labelColor: _navy,
+            unselectedLabelColor: const Color(0xFF94A3B8),
+            indicatorColor: _navy,
+            indicatorWeight: 3,
+            labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 14),
+            tabs: const [Tab(text: 'Students'), Tab(text: 'Teachers')],
+          ),
+        ),
         Expanded(
-          child: widget.isAdmin
-              ? TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildList(isStudent: true),
-                    _buildList(isStudent: false),
-                  ],
-                )
-              : _buildList(isStudent: null), // For regular users, don't filter by role
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              _buildList(isStudent: true),
+              _buildList(isStudent: false),
+            ],
+          ),
         ),
       ],
     );
@@ -358,217 +792,291 @@ class _LeaveListTabState extends State<_LeaveListTab> with SingleTickerProviderS
 
   Widget _buildList({required bool? isStudent}) {
     final filtered = widget.leaves.where((l) {
-      // Filter by status
-      if (widget.statusFilter == 'PENDING' && l['status'] != 'PENDING') return false;
-      if (widget.statusFilter == 'HISTORY' && l['status'] == 'PENDING') return false;
-      
-      // Filter by role if isAdmin
+      if (widget.statusFilter == 'PENDING' && l['status'] != 'PENDING') {
+        return false;
+      }
+      if (widget.statusFilter == 'HISTORY' && l['status'] == 'PENDING') {
+        return false;
+      }
       if (widget.isAdmin && isStudent != null) {
         final role = l['requester']?['role'] ?? 'STUDENT';
-        final isLStudent = role == 'STUDENT';
-        if (isStudent != isLStudent) return false;
+        if ((role == 'STUDENT') != isStudent) return false;
       }
       return true;
     }).toList();
 
     if (filtered.isEmpty) {
       return Center(
-        child: Text(
-          'No leaves found',
-          style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.inbox_rounded, size: 40, color: Color(0xFFCBD5E1)),
+            const SizedBox(height: 10),
+            Text(
+              widget.statusFilter == 'PENDING'
+                  ? 'No pending requests'
+                  : 'No leave history found',
+              style: GoogleFonts.outfit(
+                color: _muted,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       );
     }
 
     return RefreshIndicator(
       onRefresh: () async => widget.onRefresh(),
-      color: const Color(0xFF6366F1),
+      color: _navy,
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 96),
         itemCount: filtered.length,
-        itemBuilder: (context, index) {
-          final leave = filtered[index];
-          return _buildLeaveCard(leave, context);
-        },
+        itemBuilder: (context, index) => _leaveCard(filtered[index]),
       ),
     );
   }
 
-  Widget _buildLeaveCard(dynamic leave, BuildContext context) {
-    final status = leave['status'] ?? 'PENDING';
-    final type = leave['type'] ?? 'General Leave';
-    final name = (leave['requester']?['name']) ?? 'You';
-    final id = leave['id'];
+  Widget _leaveCard(dynamic leave) {
+    final String status = (leave['status'] ?? 'PENDING').toString();
+    final String type = _prettyType(leave['type']?.toString());
+    final String name = (leave['requester']?['name'])?.toString() ?? 'You';
+    final String? role = leave['requester']?['role']?.toString();
+    final String id = (leave['id'] ?? '').toString();
+    final Color sc = _statusColor(status);
 
-    Color sColor = const Color(0xFFF59E0B);
-    if (status == 'APPROVED') sColor = const Color(0xFF10B981);
-    if (status == 'REJECTED') sColor = const Color(0xFFEF4444);
+    final String start = _fmtDate(leave['startDate']);
+    final String end = _fmtDate(leave['endDate']);
+    final String range = (end.isEmpty || end == start) ? start : '$start → $end';
 
-    final startDate = leave['startDate'] != null ? leave['startDate'].toString().split('T')[0] : '';
-    final endDate = leave['endDate'] != null ? leave['endDate'].toString().split('T')[0] : startDate;
+    int days = 0;
+    final s = DateTime.tryParse(leave['startDate']?.toString() ?? '');
+    final e = DateTime.tryParse(leave['endDate']?.toString() ?? '');
+    if (s != null && e != null && !e.isBefore(s)) {
+      days = e.difference(s).inDays + 1;
+    }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          )
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: sColor.withOpacity(0.15),
-                    radius: 18,
-                    child: Icon(Icons.person_rounded, color: sColor, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16, color: const Color(0xFF1E293B))),
-                      Text(type, style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF64748B))),
-                    ],
-                  ),
-                ],
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: sc.withOpacity(0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(_typeIcon(leave['type']?.toString() ?? ''),
+                    color: sc, size: 19),
               ),
-              Row(
-                children: [
-                  if (widget.isAdmin) ...[
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined, color: Color(0xFF6366F1), size: 20),
-                      onPressed: () => _showEditLeaveDialog(leave),
-                      constraints: const BoxConstraints(),
-                      padding: const EdgeInsets.only(right: 8),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: _ink,
+                      ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Color(0xFFEF4444), size: 20),
-                      onPressed: () => _deleteLeave(id),
-                      constraints: const BoxConstraints(),
-                      padding: const EdgeInsets.only(right: 8),
+                    const SizedBox(height: 1),
+                    Text(
+                      role == null ? type : '${role[0]}${role.substring(1).toLowerCase()} · $type',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: _muted,
+                      ),
                     ),
                   ],
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: sColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      status,
-                      style: GoogleFonts.poppins(color: sColor, fontSize: 11, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
+                ),
               ),
+              _statusChip(status, sc),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(12)),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5FB),
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: Row(
               children: [
-                const Icon(Icons.calendar_month_rounded, color: Color(0xFF94A3B8), size: 18),
+                const Icon(Icons.calendar_month_rounded,
+                    color: Color(0xFF94A3B8), size: 16),
                 const SizedBox(width: 8),
-                Text(
-                  startDate == endDate ? startDate : '$startDate to $endDate',
-                  style: GoogleFonts.poppins(color: const Color(0xFF475569), fontSize: 13, fontWeight: FontWeight.w600),
+                Expanded(
+                  child: Text(
+                    range.isEmpty ? 'Date not set' : range,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF475569),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
+                if (days > 0)
+                  Text(
+                    '$days day${days == 1 ? '' : 's'}',
+                    style: GoogleFonts.outfit(
+                      color: _navy,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Text(
-            'Reason',
-            style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+            'REASON',
+            style: GoogleFonts.outfit(
+              color: const Color(0xFF94A3B8),
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
-            leave['reason'] ?? 'No reason provided',
-            style: GoogleFonts.poppins(color: const Color(0xFF334155), fontSize: 13),
+            (leave['reason'] ?? 'No reason provided').toString(),
+            style: GoogleFonts.outfit(
+              color: const Color(0xFF334155),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              height: 1.4,
+            ),
           ),
-          
-          if (widget.isAdmin && status == 'PENDING') ...[
-            const SizedBox(height: 20),
+          if (widget.isAdmin) ...[
+            const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => _updateStatus(id, 'REJECTED'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFEF2F2),
-                      foregroundColor: const Color(0xFFEF4444),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: Text('Reject', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
-                  ),
+                IconButton(
+                  onPressed: id.isEmpty ? null : () => _showEditLeaveDialog(leave),
+                  icon: const Icon(Icons.edit_outlined, color: _indigo, size: 19),
+                  constraints: const BoxConstraints(),
+                  padding: const EdgeInsets.only(right: 12),
+                  tooltip: 'Edit',
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => _updateStatus(id, 'APPROVED'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: Text('Approve', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
-                  ),
+                IconButton(
+                  onPressed: id.isEmpty ? null : () => _deleteLeave(id),
+                  icon: const Icon(Icons.delete_outline, color: _rose, size: 19),
+                  constraints: const BoxConstraints(),
+                  padding: EdgeInsets.zero,
+                  tooltip: 'Delete',
                 ),
+                const Spacer(),
+                if (status == 'PENDING') ...[
+                  _actionButton(
+                    label: 'Reject',
+                    bg: const Color(0xFFFEF2F2),
+                    fg: _rose,
+                    onTap: () => _updateStatus(id, 'REJECTED'),
+                  ),
+                  const SizedBox(width: 8),
+                  _actionButton(
+                    label: 'Approve',
+                    bg: _emerald,
+                    fg: Colors.white,
+                    onTap: () => _updateStatus(id, 'APPROVED'),
+                  ),
+                ],
               ],
             ),
-          ]
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _actionButton({
+    required String label,
+    required Color bg,
+    required Color fg,
+    required VoidCallback onTap,
+  }) {
+    return ElevatedButton(
+      onPressed: onTap,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: bg,
+        foregroundColor: fg,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 12.5),
       ),
     );
   }
 
   Future<void> _updateStatus(String id, String newStatus) async {
     final res = await ApiService.updateLeaveStatus(id, newStatus);
-    if (mounted) {
-      if (res['success']) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Leave $newStatus successfully'), backgroundColor: newStatus == 'APPROVED' ? const Color(0xFF10B981) : const Color(0xFFEF4444)),
-        );
-        widget.onRefresh();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message'] ?? 'Failed to update leave')),
-        );
-      }
-    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          res['success']
+              ? 'Leave $newStatus successfully'
+              : (res['message'] ?? 'Failed to update leave'),
+        ),
+        backgroundColor: res['success']
+            ? (newStatus == 'APPROVED' ? _emerald : _rose)
+            : _rose,
+      ),
+    );
+    if (res['success']) widget.onRefresh();
   }
+
   Future<void> _deleteLeave(String id) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete Leave', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        content: Text('Are you sure you want to delete this leave request?', style: GoogleFonts.poppins()),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Delete Leave',
+            style: GoogleFonts.outfit(fontWeight: FontWeight.w800)),
+        content: Text('Are you sure you want to delete this leave request?',
+            style: GoogleFonts.outfit(color: _muted)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: GoogleFonts.poppins(color: const Color(0xFF64748B))),
+            child: Text('Cancel',
+                style: GoogleFonts.outfit(
+                    color: _muted, fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
-            child: Text('Delete', style: GoogleFonts.poppins(color: Colors.white)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _rose,
+              elevation: 0,
+              shape:
+                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: Text('Delete',
+                style: GoogleFonts.outfit(
+                    color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -577,46 +1085,59 @@ class _LeaveListTabState extends State<_LeaveListTab> with SingleTickerProviderS
     if (confirm != true) return;
 
     final res = await ApiService.deleteLeave(id);
-    if (mounted) {
-      if (res['success']) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Leave deleted successfully'), backgroundColor: Color(0xFF10B981)),
-        );
-        widget.onRefresh();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message'] ?? 'Failed to delete leave')),
-        );
-      }
-    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res['success']
+            ? 'Leave deleted successfully'
+            : (res['message'] ?? 'Failed to delete leave')),
+        backgroundColor: res['success'] ? _emerald : _rose,
+      ),
+    );
+    if (res['success']) widget.onRefresh();
   }
 
   Future<void> _showEditLeaveDialog(dynamic leave) async {
-    final typeController = TextEditingController(text: leave['type'] ?? 'CASUAL');
-    final reasonController = TextEditingController(text: leave['reason'] ?? '');
+    final typeController =
+        TextEditingController(text: leave['type'] ?? 'CASUAL');
+    final reasonController =
+        TextEditingController(text: leave['reason'] ?? '');
     String status = leave['status'] ?? 'PENDING';
-    
+
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text('Edit Leave', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+        builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Edit Leave',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w800)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: ['SICK', 'CASUAL', 'EARNED', 'General Leave'].contains(typeController.text) ? typeController.text : 'General Leave',
+                  value: ['SICK', 'CASUAL', 'EARNED', 'General Leave']
+                          .contains(typeController.text)
+                      ? typeController.text
+                      : 'General Leave',
                   decoration: const InputDecoration(labelText: 'Leave Type'),
-                  items: ['SICK', 'CASUAL', 'EARNED', 'General Leave'].map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
-                  onChanged: (val) { if (val != null) setState(() => typeController.text = val); },
+                  items: ['SICK', 'CASUAL', 'EARNED', 'General Leave']
+                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setDialogState(() => typeController.text = val);
+                  },
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   value: status,
                   decoration: const InputDecoration(labelText: 'Status'),
-                  items: ['PENDING', 'APPROVED', 'REJECTED'].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
-                  onChanged: (val) { if (val != null) setState(() => status = val); },
+                  items: ['PENDING', 'APPROVED', 'REJECTED']
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setDialogState(() => status = val);
+                  },
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -630,27 +1151,42 @@ class _LeaveListTabState extends State<_LeaveListTab> with SingleTickerProviderS
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text('Cancel',
+                  style: GoogleFonts.outfit(
+                      color: _muted, fontWeight: FontWeight.w600)),
             ),
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _indigo,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
               onPressed: () async {
-                final res = await ApiService.performPut('/api/leave/${leave['id']}', {
-                  'type': typeController.text,
-                  'reason': reasonController.text,
-                  'status': status,
-                }, 'Failed to update leave');
-                
-                if (mounted) {
-                  Navigator.pop(ctx);
-                  if (res['success']) {
-                    ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content: Text('Leave updated successfully')));
-                    widget.onRefresh();
-                  } else {
-                    ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content: Text(res['message'] ?? 'Failed to update')));
-                  }
-                }
+                final res = await ApiService.performPut(
+                  '/api/leave/${leave['id']}',
+                  {
+                    'type': typeController.text,
+                    'reason': reasonController.text,
+                    'status': status,
+                  },
+                  'Failed to update leave',
+                );
+
+                if (!mounted) return;
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  SnackBar(
+                    content: Text(res['success']
+                        ? 'Leave updated successfully'
+                        : (res['message'] ?? 'Failed to update')),
+                  ),
+                );
+                if (res['success']) widget.onRefresh();
               },
-              child: const Text('Save'),
+              child: Text('Save',
+                  style: GoogleFonts.outfit(
+                      color: Colors.white, fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -659,15 +1195,16 @@ class _LeaveListTabState extends State<_LeaveListTab> with SingleTickerProviderS
   }
 }
 
-class _ApplyLeaveForm extends StatefulWidget {
+// ============================================================ APPLY FORM ====
+class _ApplyLeaveSheet extends StatefulWidget {
   final Map<String, dynamic>? user;
-  const _ApplyLeaveForm({super.key, this.user});
+  const _ApplyLeaveSheet({super.key, this.user});
 
   @override
-  State<_ApplyLeaveForm> createState() => _ApplyLeaveFormState();
+  State<_ApplyLeaveSheet> createState() => _ApplyLeaveSheetState();
 }
 
-class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
+class _ApplyLeaveSheetState extends State<_ApplyLeaveSheet> {
   final _reasonController = TextEditingController();
   DateTime? _startDate;
   DateTime? _endDate;
@@ -683,30 +1220,27 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
   @override
   void initState() {
     super.initState();
-    _isAdmin = widget.user != null && 
-               (widget.user!['role'] == 'ADMIN' || widget.user!['role'] == 'SUPER_ADMIN');
-    if (_isAdmin) {
-      _fetchUsers();
-    }
+    _isAdmin = widget.user != null &&
+        (widget.user!['role'] == 'ADMIN' || widget.user!['role'] == 'SUPER_ADMIN');
+    if (_isAdmin) _fetchUsers();
   }
 
   Future<void> _fetchUsers() async {
     setState(() => _isLoadingUsers = true);
-    final res = await ApiService.getUsers(limit: 1000); // Fetch all
-    if (mounted) {
-      setState(() {
-        _isLoadingUsers = false;
-        if (res['success'] && res['data'] != null) {
-          final items = res['data']['users'] ?? res['data'];
-          if (items is List) {
-            _usersList = items.where((u) => u['role'] == 'STUDENT' || u['role'] == 'TEACHER').toList();
-            if (_usersList.isNotEmpty) {
-              _selectedUserId = _usersList.first['id'];
-            }
-          }
+    final res = await ApiService.getUsers(limit: 1000);
+    if (!mounted) return;
+    setState(() {
+      _isLoadingUsers = false;
+      if (res['success'] && res['data'] != null) {
+        final items = res['data']['users'] ?? res['data'];
+        if (items is List) {
+          _usersList = items
+              .where((u) => u['role'] == 'STUDENT' || u['role'] == 'TEACHER')
+              .toList();
+          if (_usersList.isNotEmpty) _selectedUserId = _usersList.first['id'];
         }
-      });
-    }
+      }
+    });
   }
 
   Future<void> _selectDateRange() async {
@@ -714,16 +1248,12 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
       context: context,
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
-      builder: (context, child) {
-        return Theme(
-          data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: Color(0xFF6366F1),
-            ),
-          ),
-          child: child!,
-        );
-      },
+      builder: (context, child) => Theme(
+        data: ThemeData.light().copyWith(
+          colorScheme: const ColorScheme.light(primary: _indigo),
+        ),
+        child: child!,
+      ),
     );
 
     if (range != null) {
@@ -736,15 +1266,15 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
 
   Future<void> _submit() async {
     if (_isAdmin && _selectedUserId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select an applicant')));
+      _snack('Please select an applicant');
       return;
     }
     if (_startDate == null || _endDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a date range')));
+      _snack('Please select a date range');
       return;
     }
     if (_reasonController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a reason')));
+      _snack('Please enter a reason');
       return;
     }
 
@@ -758,18 +1288,60 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
       reason: _reasonController.text.trim(),
     );
 
+    if (!mounted) return;
     setState(() => _isSubmitting = false);
 
-    if (mounted) {
-      if (res['success']) {
-        Navigator.of(context).pop(true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Leave request submitted successfully'), backgroundColor: Color(0xFF10B981)),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res['message'] ?? 'Failed to submit request')));
-      }
+    if (res['success']) {
+      Navigator.of(context).pop(true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Leave request submitted successfully'),
+          backgroundColor: _emerald,
+        ),
+      );
+    } else {
+      _snack(res['message'] ?? 'Failed to submit request');
     }
+  }
+
+  void _snack(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  InputDecoration _fieldDecoration() {
+    return InputDecoration(
+      filled: true,
+      fillColor: const Color(0xFFF1F5FB),
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _indigo, width: 1.4),
+      ),
+    );
+  }
+
+  Widget _label(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6, top: 2),
+      child: Text(
+        text,
+        style: GoogleFonts.outfit(
+          color: const Color(0xFF94A3B8),
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+        ),
+      ),
+    );
   }
 
   @override
@@ -777,13 +1349,13 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
     return Container(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
-        left: 24,
-        right: 24,
-        top: 24,
+        left: 20,
+        right: 20,
+        top: 14,
       ),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -791,99 +1363,174 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Center(
-              child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(10))),
-            ),
-            const SizedBox(height: 24),
-            Text('Request Leave', style: GoogleFonts.outfit(color: const Color(0xFF1E293B), fontSize: 24, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 24),
-            if (_isAdmin) ...[
-              if (_isLoadingUsers)
-                const Center(child: CircularProgressIndicator())
-              else
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      isExpanded: true,
-                      hint: Text('Select Applicant', style: GoogleFonts.poppins(fontSize: 14, color: const Color(0xFF94A3B8))),
-                      value: _selectedUserId,
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B)),
-                      onChanged: (val) { if (val != null) setState(() => _selectedUserId = val); },
-                      items: _usersList.map((user) => DropdownMenuItem<String>(
-                        value: user['id'],
-                        child: Text('${user['name']} (${user['role']})', style: GoogleFonts.poppins(fontSize: 14, color: const Color(0xFF1E293B))),
-                      )).toList(),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 16),
-            ],
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  isExpanded: true,
-                  value: _selectedType,
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B)),
-                  onChanged: (val) { if (val != null) setState(() => _selectedType = val); },
-                  items: _leaveTypes.map((type) => DropdownMenuItem(value: type, child: Text(type, style: GoogleFonts.poppins(fontSize: 14, color: const Color(0xFF1E293B))))).toList(),
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: _indigo.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(Icons.edit_calendar_rounded,
+                      color: _indigo, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Request Leave',
+                        style: GoogleFonts.outfit(
+                          color: _ink,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        'Submit a new leave request',
+                        style: GoogleFonts.poppins(
+                          color: _muted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            if (_isAdmin) ...[
+              _label('APPLICANT'),
+              if (_isLoadingUsers)
+                const Center(child: CircularProgressIndicator())
+              else
+                DropdownButtonFormField<String>(
+                  value: _selectedUserId,
+                  isExpanded: true,
+                  decoration: _fieldDecoration(),
+                  hint: Text('Select applicant',
+                      style: GoogleFonts.outfit(
+                          fontSize: 13, color: const Color(0xFF94A3B8))),
+                  items: _usersList
+                      .map((u) => DropdownMenuItem<String>(
+                            value: u['id'],
+                            child: Text('${u['name']} (${u['role']})',
+                                style: GoogleFonts.outfit(fontSize: 13)),
+                          ))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedUserId = val);
+                  },
+                ),
+              const SizedBox(height: 14),
+            ],
+            _label('LEAVE TYPE'),
+            DropdownButtonFormField<String>(
+              value: _selectedType,
+              isExpanded: true,
+              decoration: _fieldDecoration(),
+              items: _leaveTypes
+                  .map((t) => DropdownMenuItem(
+                        value: t,
+                        child: Text(_prettyType(t),
+                            style: GoogleFonts.outfit(fontSize: 13)),
+                      ))
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedType = val);
+              },
+            ),
+            const SizedBox(height: 14),
+            _label('DATE RANGE'),
             GestureDetector(
               onTap: _selectDateRange,
               child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5FB),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
                 child: Row(
                   children: [
-                    const Icon(Icons.calendar_month_rounded, color: Color(0xFF6366F1)),
-                    const SizedBox(width: 16),
+                    const Icon(Icons.calendar_month_rounded,
+                        color: _indigo, size: 19),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        _startDate == null ? 'Select Date Range' : '${_startDate!.toIso8601String().split('T')[0]} to ${_endDate!.toIso8601String().split('T')[0]}',
-                        style: GoogleFonts.poppins(color: _startDate == null ? const Color(0xFF94A3B8) : const Color(0xFF1E293B), fontSize: 14),
+                        _startDate == null
+                            ? 'Select date range'
+                            : '${_fmtDate(_startDate!.toIso8601String())}  →  ${_fmtDate(_endDate!.toIso8601String())}',
+                        style: GoogleFonts.outfit(
+                          color: _startDate == null
+                              ? const Color(0xFF94A3B8)
+                              : _ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
+                    const Icon(Icons.keyboard_arrow_right_rounded,
+                        color: Color(0xFF94A3B8), size: 20),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            _label('REASON'),
             TextField(
               controller: _reasonController,
               maxLines: 4,
-              style: GoogleFonts.poppins(color: const Color(0xFF1E293B), fontSize: 14),
-              decoration: InputDecoration(
+              style: GoogleFonts.outfit(color: _ink, fontSize: 13),
+              decoration: _fieldDecoration().copyWith(
                 hintText: 'Reason for leave...',
-                hintStyle: GoogleFonts.poppins(color: const Color(0xFF94A3B8)),
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF6366F1))),
+                hintStyle: GoogleFonts.outfit(
+                    color: const Color(0xFF94A3B8), fontSize: 13),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
-              height: 56,
+              height: 52,
               child: ElevatedButton(
                 onPressed: _isSubmitting ? null : _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6366F1),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  backgroundColor: _indigo,
                   elevation: 0,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                 ),
                 child: _isSubmitting
-                    ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                    : Text('Submit Request', style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2),
+                      )
+                    : Text(
+                        'Submit Request',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
           ],
         ),
       ),

@@ -92,3 +92,57 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 - `dart analyze` → errors లేవు.
 - Chrome లో app restart చేశాను.
 - ⏳ Backend VPS కి deploy కావాలి (students/teachers list పనిచేయడానికి).
+
+---
+
+## Phase 2 Update — Security Operations (Visitor · Incident · Emergency)
+
+### 21. కేంద్ర డిజైన్ సిస్టమ్ ✅
+- `lib/theme/app_theme.dart` సృష్టించబడింది — `AppColors`, `AppRadius`, `AppShadow`, `AppText`, `AppDecor` (navy AppBar helper). ప్లాన్ §8 ప్రమాణాలు.
+- Dashboard, Directory, Leave, Notifications, Profile, Gate Pass, Modules screens అన్నీ ఈ సిస్టమ్‌కు అనుసంధానించబడ్డాయి.
+
+### 22. Security Operations Feature Set ✅
+- `lib/services/security_ops_service.dart` — offline-first local store (SharedPreferences): visitors, incidents, SOS log, active gate.
+- `security_visitor_screen.dart` — Visitor Management: check-in form (name/phone/purpose/host/photo/gate), live "Inside" list, one-tap check-out.
+- `security_incident_screen.dart` — Incident Report: severity (Low/Medium/High), category, photo, description; list with severity colour bars.
+- `security_emergency_screen.dart` — SOS panic button (pulse glow + confirm), quick-dial emergency contacts, recent SOS log, multi-gate selector.
+- `feature_registry.dart` — `visitor_management`, `incident_report`, `emergency_sos` keys registered.
+- `modules_screen.dart` — Security "More" ట్యాబ్ ఇప్పుడు navy "Security Tools" header, కొత్త tiles జోడించబడ్డాయి.
+
+### 23. Verification ✅
+- `flutter analyze lib` → **0 errors** (deprecation/lint infos మాత్రమే).
+- `flutter run -d chrome -t lib/main_security.dart` → Chrome లో విజయవంతంగా compile & launch.
+- ⏳ Visitor/Incident డేటా ప్రస్తుతం లోకల్ నిల్వ; backend (`/api/visitors`, `/api/incidents`) భవిష్యత్తు పని.
+
+---
+
+## Phase 2–5 Complete — పూర్తి Security Operations Suite
+
+### 24. విస్తరించిన ఆఫ్‌లైన్ సేవ ✅
+`security_ops_service.dart` — కొత్త మోడల్స్ & స్టోర్లు: `WatchlistEntry`, `BroadcastMessage`, `QueuedAction`, `ShiftRecord`, `HandoverTask`, lockdown స్థితి, CCTV స్థితి.
+
+### 25. Phase 2 — విశ్వసనీయత ✅
+- `security_manual_entry_screen.dart` — Scan విఫలమైతే మాన్యువల్ IN/OUT నమోదు (offline queue కి వెళ్తుంది).
+- `security_offline_queue_screen.dart` — పెండింగ్ యాక్షన్లు, Sync Now / Clear Synced.
+- Overdue Escalation — డాష్‌బోర్డ్‌లో ఎరుపు అలర్ట్ కార్డ్ (overdue > 0 ఉన్నప్పుడు) → Live List కి నావిగేషన్.
+- Multi-gate ఎంపిక Visitor/Emergency/Manual Entry లలో.
+
+### 26. Phase 3 — అతిథి నిర్వహణ ✅
+- Visitor Management ✅ · Digital Badge (`security_badge_screen.dart` — printable badge + Copy Details) ✅
+- Host Notification (check-in తర్వాత "Host notified") ✅ · Watch-list (`security_watchlist_screen.dart` — Watch/Block) ✅
+
+### 27. Phase 4 — భద్రత & అత్యవసరం ✅
+- SOS (`security_emergency_screen.dart`) ✅ · Incident Report ✅
+- Lockdown & Mustering (`security_lockdown_screen.dart`) ✅ · Broadcast Inbox (`security_broadcast_screen.dart`) ✅
+
+### 28. Phase 5 — ఇంటెలిజెన్స్ ✅
+- Trend Analytics (`security_analytics_screen.dart` — fl_chart, 7 రోజుల బార్ చార్ట్ + KPIలు) ✅
+- Shift Roster & Handover (`security_shift_screen.dart` — డ్యూటీ చెక్‌లిస్ట్ + షిఫ్ట్ హిస్టరీ) ✅
+- CCTV & Gates (`security_cctv_screen.dart` — కెమెరా స్థితి; live stream backend భవిష్యత్తు) ✅
+
+### 29. Verification ✅
+- `flutter analyze lib` → **0 errors** (info-level lints మాత్రమే).
+- `flutter run -d chrome -t lib/main_security.dart --web-port=5522` → Chrome లో విజయవంతంగా compile & launch (74.1s).
+- డిజైన్ సిస్టమ్ `app_theme.dart` కి 12 కొత్త స్క్రీన్లు కనిస్టెంట్‌గా అనుసంధానించబడ్డాయి.
+
+

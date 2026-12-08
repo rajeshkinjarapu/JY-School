@@ -4,7 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/custom_network_image.dart';
+import 'gate_pass_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
 
@@ -16,16 +18,17 @@ class SecurityDashboardScreen extends StatefulWidget {
 }
 
 class _SecurityDashboardScreenState extends State<SecurityDashboardScreen> {
-  static const Color _bg = Color(0xFFF1F5FB);
-  static const Color _ink = Color(0xFF0F172A);
-  static const Color _muted = Color(0xFF64748B);
-  static const Color _navy = Color(0xFF132A54);
-  static const Color _navyBorder = Color(0xFF0B1F42);
-  static const Color _amber = Color(0xFFD97706);
-  static const Color _teal = Color(0xFF0F766E);
-  static const Color _emerald = Color(0xFF059669);
-  static const Color _rose = Color(0xFFE11D48);
-  static const Color _indigo = Color(0xFF4F46E5);
+  // Palette sourced from the central design system (theme/app_theme.dart).
+  static const Color _bg = AppColors.bg;
+  static const Color _ink = AppColors.ink;
+  static const Color _muted = AppColors.muted;
+  static const Color _navy = AppColors.navy;
+  static const Color _navyBorder = AppColors.navyDeep;
+  static const Color _amber = AppColors.amber;
+  static const Color _teal = AppColors.teal;
+  static const Color _emerald = AppColors.emerald;
+  static const Color _rose = AppColors.rose;
+  static const Color _indigo = AppColors.indigo;
 
   bool _loading = true;
 
@@ -217,6 +220,10 @@ class _SecurityDashboardScreenState extends State<SecurityDashboardScreen> {
                   _sectionTitle('Live Campus Status'),
                   SizedBox(height: 10 * s),
                   _buildStatGrid(s),
+                  if (_overdue > 0) ...[
+                    SizedBox(height: 18 * s),
+                    _buildEscalation(s),
+                  ],
                   SizedBox(height: 20 * s),
                   _sectionTitle('Recent Gate Passes'),
                   SizedBox(height: 8 * s),
@@ -390,10 +397,14 @@ class _SecurityDashboardScreenState extends State<SecurityDashboardScreen> {
   // --------------------------------------------------------------- STATS -----
   Widget _buildStatGrid(double s) {
     final tiles = [
-      _StatData('Inside Campus', _studentsInside + _staffInside, Icons.groups_rounded, _indigo),
-      _StatData('Outside Now', _studentsOut + _staffOut, Icons.directions_run_rounded, _teal),
-      _StatData('Pending', _pending, Icons.hourglass_top_rounded, _amber),
-      _StatData('Overdue', _overdue, Icons.warning_amber_rounded, _rose),
+      _StatData('Inside Campus', _studentsInside + _staffInside, Icons.groups_rounded, _indigo,
+          'Present in school'),
+      _StatData('Outside Now', _studentsOut + _staffOut, Icons.directions_run_rounded, _teal,
+          'Checked out, not returned'),
+      _StatData('Pending', _pending, Icons.hourglass_top_rounded, _amber,
+          'Gate pass awaiting approval'),
+      _StatData('Overdue', _overdue, Icons.warning_amber_rounded, _rose,
+          'Return time crossed'),
     ];
 
     return GridView.builder(
@@ -404,9 +415,74 @@ class _SecurityDashboardScreenState extends State<SecurityDashboardScreen> {
         crossAxisCount: 2,
         crossAxisSpacing: 10 * s,
         mainAxisSpacing: 10 * s,
-        childAspectRatio: 1.55,
+        childAspectRatio: 1.28,
       ),
       itemBuilder: (context, i) => _statTile(tiles[i], s),
+    );
+  }
+
+  // ------------------------------------------------- OVERDUE ESCALATION -----
+  Widget _buildEscalation(double s) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const GatePassScreen(initialTab: 1),
+          ),
+        ).then((_) => _load());
+      },
+      child: Container(
+        padding: EdgeInsets.all(14 * s),
+        decoration: BoxDecoration(
+          color: AppColors.roseTint,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.roseBorder, width: 1.3),
+          boxShadow: AppShadow.tinted(_rose, opacity: 0.12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: _rose.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(Icons.notification_important_rounded,
+                  color: AppColors.rose, size: 21),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Overdue Escalation',
+                    style: GoogleFonts.outfit(
+                      color: _ink,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$_overdue gate pass${_overdue == 1 ? '' : 'es'} past return time — escalate to admin.',
+                    style: GoogleFonts.poppins(
+                      color: _muted,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded,
+                size: 14, color: AppColors.rose),
+          ],
+        ),
+      ),
     );
   }
 
@@ -459,6 +535,17 @@ class _SecurityDashboardScreenState extends State<SecurityDashboardScreen> {
                   color: _muted,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                d.hint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFF94A3B8),
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -686,5 +773,6 @@ class _StatData {
   final int value;
   final IconData icon;
   final Color color;
-  const _StatData(this.label, this.value, this.icon, this.color);
+  final String hint;
+  const _StatData(this.label, this.value, this.icon, this.color, this.hint);
 }

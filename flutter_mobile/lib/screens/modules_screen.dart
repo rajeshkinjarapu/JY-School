@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/app_permissions_service.dart';
 import '../services/feature_registry.dart';
+import '../theme/app_theme.dart';
 import '../widgets/custom_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
-import 'profile_screen.dart';
 import 'students_screen.dart';
 import 'teachers_screen.dart';
 import 'classes_screen.dart';
@@ -159,7 +159,6 @@ class _ModulesScreenState extends State<ModulesScreen> {
         {'title': 'Transport', 'icon': Icons.directions_bus_rounded, 'assetIcon': 'app icons/overview.png', 'color': const Color(0xFF6366F1), 'page': const TransportScreen()},
       if (isTeacher ? canSee('teacher_salary') : canSee('salary'))
         {'title': 'My Salary', 'icon': Icons.monetization_on_rounded, 'assetIcon': 'app icons/my salary.png', 'color': const Color(0xFF10B981), 'page': const SalaryScreen()},
-      {'title': 'Settings', 'icon': Icons.settings_rounded, 'assetIcon': 'app icons/settings.png', 'color': const Color(0xFF475569), 'page': const ProfileScreen()},
     ];
 
     final List<Map<String, dynamic>> studentModules = [
@@ -248,6 +247,17 @@ class _ModulesScreenState extends State<ModulesScreen> {
               : isSecurity
                   ? const {
                       'gate_pass': 'MORE',
+                      'visitor_management': 'MORE',
+                      'watchlist': 'MORE',
+                      'manual_entry': 'MORE',
+                      'offline_queue': 'MORE',
+                      'incident_report': 'MORE',
+                      'emergency_sos': 'MORE',
+                      'lockdown': 'MORE',
+                      'broadcast_inbox': 'MORE',
+                      'shift_handover': 'MORE',
+                      'analytics': 'MORE',
+                      'cctv': 'MORE',
                       'students': 'MORE',
                       'announcements': 'MORE',
                       'leave_apply': 'MORE',
@@ -301,19 +311,16 @@ class _ModulesScreenState extends State<ModulesScreen> {
                 'page': m.pageBuilder(_userRole, _userMap),
               })
           .toList();
-
-      modules.add({
-        'title': 'Settings',
-        'icon': Icons.settings_rounded,
-        'assetIcon': 'app icons/settings.png',
-        'color': const Color(0xFF475569),
-        'page': const ProfileScreen(),
-      });
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FE),
-      appBar: AppBar(
+      backgroundColor: isSecurity ? AppColors.bg : const Color(0xFFF4F7FE),
+      appBar: isSecurity
+          ? AppDecor.securityAppBar(
+              title: 'Security Tools',
+              subtitle: 'Gate & campus operations',
+            )
+          : AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         title: Text(

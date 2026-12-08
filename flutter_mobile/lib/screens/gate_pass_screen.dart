@@ -4,7 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/app_config.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
 import 'create_gate_pass_screen.dart';
 import 'gate_pass_view_screen.dart';
@@ -144,17 +146,22 @@ class _GatePassScreenState extends State<GatePassScreen> {
             ? 'Student Pass Requests & Digital QR'
             : 'Campus Movement · QR & Gate Pass Control';
 
+    // Security flavor uses the Deep Navy header (no refresh action) per the
+    // Security Officer design standards; other flavors keep the light header.
+    final bool security = AppConfig.isSecurity;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FC),
+      backgroundColor: security ? AppColors.bg : const Color(0xFFF4F7FC),
       drawer: widget.showInternalNav ? const AppDrawer(currentRoute: 'gatepass') : null,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: security ? AppColors.navy : Colors.white,
+        surfaceTintColor: security ? AppColors.navy : Colors.white,
         elevation: 0,
         automaticallyImplyLeading: false,
         leading: widget.showInternalNav
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
+                icon: Icon(Icons.arrow_back_ios_new_rounded,
+                    color: security ? Colors.white : const Color(0xFF0F172A), size: 20),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
@@ -165,14 +172,14 @@ class _GatePassScreenState extends State<GatePassScreen> {
               'Security Gate Pass',
               style: GoogleFonts.outfit(
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                color: security ? Colors.white : const Color(0xFF0F172A),
                 fontSize: 18,
               ),
             ),
             Text(
               subtitleText,
               style: GoogleFonts.poppins(
-                color: const Color(0xFF64748B),
+                color: security ? AppColors.onNavyMuted : const Color(0xFF64748B),
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
               ),
@@ -185,31 +192,37 @@ class _GatePassScreenState extends State<GatePassScreen> {
               padding: const EdgeInsets.only(right: 6),
               child: TextButton.icon(
                 onPressed: () => _switchTab(4),
-                icon: const Icon(Icons.qr_code_scanner_rounded, size: 17, color: Color(0xFF4F46E5)),
+                icon: Icon(Icons.qr_code_scanner_rounded, size: 17,
+                    color: security ? Colors.white : const Color(0xFF4F46E5)),
                 label: Text(
                   'Scan',
                   style: GoogleFonts.outfit(
-                    color: const Color(0xFF4F46E5),
+                    color: security ? Colors.white : const Color(0xFF4F46E5),
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
                 ),
                 style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xFFEEF2FF),
+                  backgroundColor: security
+                      ? Colors.white.withOpacity(0.14)
+                      : const Color(0xFFEEF2FF),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
             ),
-          IconButton(
-            onPressed: _triggerRefresh,
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF475569)),
-            tooltip: 'Refresh',
-          ),
+          if (!security)
+            IconButton(
+              onPressed: _triggerRefresh,
+              icon: const Icon(Icons.refresh_rounded, color: Color(0xFF475569)),
+              tooltip: 'Refresh',
+            ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE2E8F0)),
+          child: Container(
+              height: 1,
+              color: security ? AppColors.navyDeep : const Color(0xFFE2E8F0)),
         ),
       ),
       body: hasAccess
