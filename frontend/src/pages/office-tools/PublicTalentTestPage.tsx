@@ -859,12 +859,10 @@ export const PublicTalentTestPage: React.FC = () => {
                       </button>
                     </div>
                     <a
-                      href={uploadedQrUrl || dynamicQrUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={upiDeepLink}
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs transition-all"
                     >
-                      Pay ₹{feeAmount} via QR Code
+                      Pay ₹{feeAmount} via PhonePe / GPay / UPI
                     </a>
                   </div>
 
