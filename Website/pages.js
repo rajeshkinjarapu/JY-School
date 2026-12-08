@@ -411,8 +411,8 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                     </button>
                                 </div>
 
-                                <a id="er-inline-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black flex items-center justify-center gap-2 transition">
-                                    <i class="fa-solid fa-mobile-screen-button"></i><span>Click Here to Pay via PhonePe / GPay / UPI</span>
+                                <a id="er-inline-upi-deeplink" href="#" target="_blank" rel="noopener" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black flex items-center justify-center gap-2 transition">
+                                    <i class="fa-solid fa-qrcode"></i><span>Click Here to Pay via QR Code</span>
                                 </a>
 
                                 <p class="text-[11px] font-semibold text-slate-600 text-center leading-snug">
@@ -461,8 +461,8 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                     <i class="fa-solid fa-copy mr-1"></i>Copy
                                 </button>
                             </div>
-                            <a id="er-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 transition">
-                                <i class="fa-solid fa-hand-pointer"></i>Click Here to Pay via PhonePe / GPay / UPI
+                            <a id="er-upi-deeplink" href="#" target="_blank" rel="noopener" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 transition">
+                                <i class="fa-solid fa-qrcode"></i>Click Here to Pay via QR Code
                             </a>
                         </div>
 
