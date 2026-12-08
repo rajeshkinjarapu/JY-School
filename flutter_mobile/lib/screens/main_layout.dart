@@ -220,10 +220,25 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
                             'salary': 'MORE',
                           };
 
-    final navKeys = AppPermissionsService.instance
-        .keysForZone('BOTTOM_NAV', defaultZones.keys.toList(), defaultZones)
-        .take(5)
-        .toList();
+    // Get all bottom-nav keys, but ALWAYS keep the "More" tab.
+    // The More tab is a critical navigation container — it must never be
+    // dropped by the `.take(5)` cap or by a stale per-user feature flag.
+    final allNavKeys = AppPermissionsService.instance
+        .keysForZone('BOTTOM_NAV', defaultZones.keys.toList(), defaultZones);
+
+    // Determine if "More" should appear: if it's enabled & placed in BOTTOM_NAV,
+    // or if the role defaults expect it there.
+    final moreFallback = defaultZones['tab_more'] ?? 'MORE';
+    final moreEnabled = AppPermissionsService.instance.isEnabled('tab_more') ||
+        moreFallback == 'BOTTOM_NAV';
+    final moreInList = allNavKeys.contains('tab_more');
+
+    // Take up to 4 non-More tabs, then always append More (if it should show).
+    final otherKeys = allNavKeys.where((k) => k != 'tab_more').take(4).toList();
+    final navKeys = [
+      ...otherKeys,
+      if (moreEnabled || moreInList) 'tab_more',
+    ];
 
     final tabs = <_DynamicNavTab>[];
     for (final k in navKeys) {
