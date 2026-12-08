@@ -746,6 +746,21 @@
             transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
         .jf-wa-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 24px -10px rgba(5, 150, 105, 0.9); }
+        .jf-erp-btn {
+            background: linear-gradient(135deg, #FACC15, #F59E0B);
+            color: #0B1B44 !important;
+            font-weight: 900;
+            border-radius: 0.85rem;
+            box-shadow: 0 10px 22px -10px rgba(245, 158, 11, 0.6);
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+        .jf-erp-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -10px rgba(245, 158, 11, 0.75); color: #081231 !important; }
+        .jf-cta-card {
+            border-radius: 1.1rem;
+            background: linear-gradient(155deg, #FFFFFF 0%, #F5F8FF 100%);
+            border: 1px solid rgba(29, 78, 216, 0.14);
+            box-shadow: 0 16px 36px -22px rgba(12, 46, 122, 0.45);
+        }
         .jf-loc-badge {
             display: inline-flex;
             align-items: center;
@@ -1635,8 +1650,8 @@
                     </div>
                 </div>
 
-                <!-- Right Structured 3 Navigation Columns (8 cols, hydrated dynamically from CMS) -->
-                <div id="footer-columns-container" class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-5 pt-1">
+                <!-- Center: Quick Navigation Columns (hydrated dynamically from CMS) -->
+                <div id="footer-columns-container" class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-5 pt-1">
                     <div>
                         <h4 class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider pb-2 mb-3 border-b-2 border-indigo-200 inline-flex items-center gap-2">
                             <span class="w-1.5 h-4 rounded-full bg-indigo-600"></span>
@@ -1679,6 +1694,37 @@
                             <li><a href="#/contact" onclick="navigateTo('/contact'); return false;" class="inline-flex items-center gap-1.5 hover:text-[#0E368B] transition"><i class="fa-solid fa-chevron-right text-[9px] text-emerald-400"></i>Contact Campus</a></li>
                             <li><a href="http://66.116.252.191:19999/login" class="inline-flex items-center gap-1.5 font-extrabold text-indigo-800 hover:underline"><i class="fa-solid fa-right-to-bracket text-[10px]"></i>School ERP Login</a></li>
                         </ul>
+                    </div>
+                </div>
+
+                <!-- Right: Quick Access CTA + Newsletter Card (3 cols) -->
+                <div class="lg:col-span-3 flex flex-col gap-4 pt-1">
+                    <div>
+                        <h4 class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider pb-2 mb-3 border-b-2 border-amber-200 inline-flex items-center gap-2">
+                            <span class="w-1.5 h-4 rounded-full bg-amber-500"></span>
+                            <span>Quick Access</span>
+                        </h4>
+                        <a href="http://66.116.252.191:19999/login" target="_blank" rel="noopener"
+                           class="jf-erp-btn inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 text-xs">
+                            <i class="fa-solid fa-right-to-bracket text-[11px]"></i>
+                            <span>School ERP Login</span>
+                        </a>
+                        <a href="#/admission/register" onclick="navigateTo('/admission/register'); return false;"
+                           class="mt-2.5 inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl border border-indigo-200 text-[#0E368B] text-xs font-bold hover:border-indigo-400 hover:bg-indigo-50 transition">
+                            <i class="fa-solid fa-user-plus text-[11px] text-amber-500"></i>
+                            <span>Apply for Admission 2026–27</span>
+                        </a>
+                    </div>
+
+                    <div class="jf-cta-card p-4">
+                        <p class="text-xs font-black text-[#0F2A6B] uppercase tracking-wider mb-1.5"><i class="fa-regular fa-envelope-open text-amber-500 mr-1.5"></i>Stay Updated</p>
+                        <p class="text-[11px] text-slate-500 leading-relaxed mb-3 font-medium">Get school circulars, event alerts &amp; results straight to your inbox.</p>
+                        <form class="flex items-center gap-2" onsubmit="event.preventDefault(); const i=this.querySelector('input'); if(i&&i.value.trim()){alert('Thank you! You will receive updates at '+i.value.trim()+'.'); i.value='';}">
+                            <input type="email" required placeholder="you@example.com" class="flex-1 min-w-0 px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-700 outline-none focus:border-amber-400 transition">
+                            <button type="submit" aria-label="Subscribe" class="shrink-0 w-9 h-9 rounded-xl bg-amber-400 hover:bg-amber-500 text-[#0F2A6B] transition font-black flex items-center justify-center">
+                                <i class="fa-solid fa-paper-plane text-[11px]"></i>
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>
