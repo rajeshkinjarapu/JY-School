@@ -6,9 +6,8 @@ import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
   CalendarCheck, AlertCircle, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
-  Shield, FileText, UserCheck, X, ChevronDown, ChevronRight, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search
+  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search
 } from 'lucide-react';
-import { usePWA } from '../../hooks/usePWA';
 import { getPhotoUrl } from '../../utils/photo';
 import {
   getCachedRbacMatrix,
@@ -32,7 +31,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [schoolName, setSchoolName] = useState('JY SCHOOL');
-  const { isInstallable, isInstalled, installApp } = usePWA();
+
   const [forceDesktopCollapse, setForceDesktopCollapse] = useState(false);
   const [rbacMatrix, setRbacMatrix] = useState<RbacMatrixMap>(getCachedRbacMatrix);
   const [menuSearch, setMenuSearch] = useState('');
@@ -345,33 +344,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         }))}
       </nav>
 
-      {/* Bottom Footer: App Install + Profile */}
+      {/* Bottom Footer: Profile */}
       <div className="px-2.5 pb-3 pt-2.5 border-t border-white/12 bg-[#07143A]/45 backdrop-blur-xs space-y-2">
-        {!isInstalled && (
-          <button
-            onClick={() => {
-              const link = document.createElement('a');
-              link.href = '/JYSchool.apk';
-              link.download = 'JYSchool.apk';
-              document.body.appendChild(link);
-              link.click();
-              document.body.removeChild(link);
-            }}
-            className="w-full flex items-center justify-between px-2.5 py-2 bg-gradient-to-r from-[#0EA5E9] to-[#2563EB] hover:brightness-110 text-white rounded-xl border border-white/20 shadow-[0_6px_18px_rgba(14,165,233,0.3)] transition-all cursor-pointer group"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center text-xs shrink-0">
-                🚀
-              </div>
-              <div className="text-left min-w-0">
-                <p className="font-extrabold text-[11px] leading-tight text-white truncate">Install App</p>
-                <p className="text-[9.5px] font-medium text-sky-100 leading-tight truncate">Get School App</p>
-              </div>
-            </div>
-            <ChevronRight className="w-3.5 h-3.5 text-white/85 group-hover:translate-x-0.5 transition-transform shrink-0" />
-          </button>
-        )}
-
         <div className="flex items-center gap-2 p-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm shadow-sm">
           <NavLink
             to="/profile"
