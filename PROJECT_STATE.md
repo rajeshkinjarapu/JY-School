@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Hall Ticket HTML A4 Landscape Print & Cache-Buster Fix (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796702711747_70a013f5.jpg`):** వెబ్‌సైట్‌లో `Print` క్లిక్ చేసినప్పుడు ఇంకా పాత ప్రింట్ డైలాగే వస్తోందని తెలిపారు.
+- **గుర్తించిన రూట్ కారణం & చేసిన మార్పులు:**
+  1. [cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js#L444-L595): Chrome/CocCoc బ్రౌజర్లు hidden iframe లో `blob:` PDF `print()` ని బ్లాక్ చేసి fallback `window.print()` కు వెళ్తాయి. దానికి బదులుగా **`printOfficialHallTicketHtml`** (అచ్చం Image 2 లాంటి A4 Landscape HTML/CSS Hall Ticket + `@page { size: A4 landscape; }`) Iframe Print అమలు చేశాము.
+  2. [index.html](file:///d:/JY%20School/JY-School-main/Website/index.html#L1611-L1612): బ్రౌజర్ క్యాచ్ క్లియర్ అయ్యేలా `?v=20261208` జతచేశాము.
+
 ## చివరి సంభాషణ - Editor-First Question Composer Redesign (Compact Metadata Strip & Large Editor) (December 08, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796702537612_0cfe39c4.jpg`):** `Classification & Marking` కి అంత ఎక్కువ స్థలం వృథా చేయకుండా, ప్రశ్న రాయడానికి మరియు పేస్ట్ చేయడానికి చాలా పెద్ద ఎడిటర్ స్పేస్ వచ్చేలా పూర్తి UI మార్చాలని కోరారు.
 - **చేసిన మార్పులు ([MasterQuestionBankWorkspace.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx#L1683-L1890)):**

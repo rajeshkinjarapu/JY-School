@@ -435,34 +435,157 @@ const generateOfficialHallTicketPdf = async (reg, evCfg, _sch, pdfOpts = {}) => 
         doc.text('Invigilator Signature', 148.5, 192.5, { align: 'center' });
         doc.text('Exam Convenor', 241, 192.5, { align: 'center' });
 
-        if (pdfOpts.printMode) {
-            doc.autoPrint();
-            const blobUrl = doc.output('bloburl');
-            const existing = document.getElementById('jy-ht-print-iframe');
-            if (existing) existing.remove();
-            const iframe = document.createElement('iframe');
-            iframe.id = 'jy-ht-print-iframe';
-            iframe.style.position = 'fixed';
-            iframe.style.right = '0';
-            iframe.style.bottom = '0';
-            iframe.style.width = '0';
-            iframe.style.height = '0';
-            iframe.style.border = '0';
-            iframe.src = blobUrl;
-            iframe.onload = () => {
-                try {
-                    iframe.contentWindow?.focus();
-                    iframe.contentWindow?.print();
-                } catch {
-                    window.open(blobUrl, '_blank');
-                }
-            };
-            document.body.appendChild(iframe);
-        } else {
-            doc.save(`HallTicket_${reg.hallTicketNo || 'Download'}.pdf`);
-        }
+        doc.save(`HallTicket_${reg.hallTicketNo || 'Download'}.pdf`);
     } catch (err) {
         console.error('Hall Ticket PDF error:', err);
+        window.print();
+    }
+};
+
+const printOfficialHallTicketHtml = (reg, evCfg) => {
+    if (!reg) return;
+    if (reg.paymentStatus !== 'VERIFIED' && Number(reg.feeAmount ?? 0) > 0) {
+        alert('Your payment verification is pending. Once verified by Admin, your Official Hall Ticket will unlock.');
+        return;
+    }
+    const eventTitle = String(evCfg?.title || 'SRINIVASA RAMANUJAN TALENT TEST').toUpperCase();
+    const ticketLabel = toTitleCaseText(evCfg?.passTitle, 'Hall Ticket').toUpperCase();
+    const instructionPoints = buildFiveHallTicketInstructions(evCfg?.instructions);
+    const heroSrc = evCfg?.heroImageUrl && evCfg.heroImageUrl !== 'ramanujan-tribute.svg'
+        ? resolveMediaUrl(evCfg.heroImageUrl)
+        : 'https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg';
+    const htNo = String(reg.hallTicketNo || reg.registrationNo || '-').toUpperCase();
+    const formattedDob = formatIndianDob(reg.dob);
+    const classMed = `${reg.classStudying || '-'}${reg.medium ? ` (${reg.medium})` : ''}`;
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Hall Ticket - ${esc(htNo)}</title>
+<style>
+  @page { size: A4 landscape; margin: 8mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background: #fff; color: #0f172a; }
+  .outer-frame { width: 277mm; height: 190mm; margin: 0 auto; border: 3px solid #4338ca; border-radius: 10px; padding: 3px; }
+  .inner-frame { width: 100%; height: 100%; border: 1.5px solid #c7d2fe; border-radius: 7px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; background: #fff; }
+  .top-ribbon { height: 6px; background: #4338ca; width: 100%; }
+  .header-band { background: #f4f6ff; border-bottom: 1px solid #cbd5e1; padding: 10px 18px; display: flex; align-items: center; gap: 16px; }
+  .portrait { width: 52px; height: 62px; border-radius: 6px; border: 2px solid #d97706; object-fit: cover; background: #fff; }
+  .header-text { flex: 1; text-align: center; padding-right: 52px; }
+  .header-title { font-size: 21px; font-weight: 900; color: #1e1b4b; letter-spacing: 0.5px; margin: 0; }
+  .header-sub { font-size: 11px; font-weight: 800; color: #4338ca; letter-spacing: 0.8px; margin-top: 4px; }
+  .body-pad { padding: 10px 18px 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .badge-row { display: flex; gap: 12px; align-items: stretch; }
+  .ht-pill { flex: 0 0 44%; background: #4338ca; color: #fff; border-radius: 7px; padding: 9px 14px; font-size: 13px; font-weight: 900; display: flex; align-items: center; }
+  .verified-pill { flex: 1; background: #ecfdf5; border: 1.5px solid #16a34a; color: #166534; border-radius: 7px; padding: 9px 14px; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .check-dot { width: 18px; height: 18px; border-radius: 50%; background: #16a34a; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; background: #ffffff; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .card-title { font-size: 10.5px; font-weight: 900; color: #4338ca; letter-spacing: 0.5px; }
+  .reg-tag { font-size: 10px; font-weight: 800; color: #475569; }
+  .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 6px 24px; font-size: 12px; }
+  .kv { display: flex; gap: 8px; align-items: baseline; }
+  .k { width: 112px; color: #64748b; font-weight: 600; flex-shrink: 0; }
+  .v { color: #0f172a; font-weight: 800; }
+  .v-big { font-size: 14px; font-weight: 900; color: #0f172a; }
+  .sched-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 14px; font-size: 12px; }
+  .sched-top { display: grid; grid-template-columns: 1fr 1.2fr 0.9fr; gap: 10px; margin-bottom: 6px; }
+  .inst-card { background: #fffdf7; border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 14px; }
+  .inst-title { font-size: 11px; font-weight: 900; color: #4338ca; margin-bottom: 5px; }
+  .inst-list { margin: 0; padding-left: 16px; font-size: 10.5px; color: #1e293b; line-height: 1.48; }
+  .sig-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; padding: 18px 18px 2px; }
+  .sig-box { text-align: center; border-top: 1.5px solid #64748b; padding-top: 5px; font-size: 11px; font-weight: 800; color: #0f172a; }
+</style>
+</head>
+<body>
+  <div class="outer-frame">
+    <div class="inner-frame">
+      <div>
+        <div class="top-ribbon"></div>
+        <div class="header-band">
+          <img class="portrait" src="${esc(heroSrc)}" alt="Portrait" />
+          <div class="header-text">
+            <h1 class="header-title">${esc(eventTitle)}</h1>
+            <div class="header-sub">OFFICIAL ${esc(ticketLabel)} &bull; CANDIDATE ADMIT CARD</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="body-pad">
+        <div class="badge-row">
+          <div class="ht-pill">HALL TICKET NO : ${esc(htNo)}</div>
+          <div class="verified-pill"><span class="check-dot">&#10003;</span> OFFICIALLY VERIFIED &bull; ADMITTED</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">CANDIDATE PARTICULARS</span>
+            <span class="reg-tag">REG NO: ${esc(reg.registrationNo || htNo)}</span>
+          </div>
+          <div class="grid-2">
+            <div class="kv"><span class="k">Candidate Name:</span><span class="v-big">${esc(String(reg.studentName || '-').toUpperCase())}</span></div>
+            <div class="kv"><span class="k">Date of Birth:</span><span class="v">${esc(formattedDob)}</span></div>
+            <div class="kv"><span class="k">Father Name:</span><span class="v">${esc(String(reg.fatherName || '-').toUpperCase())}</span></div>
+            <div class="kv"><span class="k">Class &amp; Medium:</span><span class="v">${esc(classMed)}</span></div>
+            <div class="kv"><span class="k">Mobile Number:</span><span class="v">${esc(reg.phone || '-')}</span></div>
+            <div class="kv"><span class="k">Village / Town:</span><span class="v">${esc(String(reg.village || '-').toUpperCase())}</span></div>
+            <div class="kv"><span class="k">Present School:</span><span class="v">${esc(String(reg.schoolName || '-').toUpperCase())}</span></div>
+          </div>
+        </div>
+
+        <div class="sched-card">
+          <div class="sched-top">
+            <div><span style="color:#64748b;font-weight:600;">Exam Date: </span><strong>${esc(evCfg?.examDate || 'To Be Announced')}</strong></div>
+            <div><span style="color:#64748b;font-weight:600;">Exam Timing: </span><strong>${esc(evCfg?.examTime || '09:30 AM - 11:00 AM')}</strong></div>
+            <div><span style="color:#64748b;font-weight:600;">Reporting Time: </span><strong>09:00 AM</strong></div>
+          </div>
+          <div><span style="color:#64748b;font-weight:600;">Exam Venue: </span><strong>${esc(evCfg?.venue || 'Campus')}</strong></div>
+        </div>
+
+        <div class="inst-card">
+          <div class="inst-title">IMPORTANT INSTRUCTIONS FOR CANDIDATES</div>
+          <ol class="inst-list">
+            ${instructionPoints.map((pt) => `<li>${esc(pt)}</li>`).join('')}
+          </ol>
+        </div>
+
+        <div class="sig-row">
+          <div class="sig-box">Student Signature</div>
+          <div class="sig-box">Invigilator Signature</div>
+          <div class="sig-box">Exam Convenor</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const existing = document.getElementById('jy-ht-print-iframe');
+    if (existing) existing.remove();
+    const iframe = document.createElement('iframe');
+    iframe.id = 'jy-ht-print-iframe';
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const docRef = iframe.contentWindow?.document || iframe.contentDocument;
+    if (docRef) {
+        docRef.open();
+        docRef.write(html);
+        docRef.close();
+        setTimeout(() => {
+            try {
+                iframe.contentWindow?.focus();
+                iframe.contentWindow?.print();
+            } catch {
+                window.print();
+            }
+        }, 350);
+    } else {
         window.print();
     }
 };
@@ -482,14 +605,14 @@ window.downloadLookupHallTicketPdf = (idx) => {
 
 window.printInstantHallTicketPdf = () => {
     if (LAST_CREATED_TICKET) {
-        generateOfficialHallTicketPdf(LAST_CREATED_TICKET.reg, LAST_CREATED_TICKET.evCfg, LAST_CREATED_TICKET.school, { printMode: true });
+        printOfficialHallTicketHtml(LAST_CREATED_TICKET.reg, LAST_CREATED_TICKET.evCfg, LAST_CREATED_TICKET.school);
     }
 };
 
 window.printLookupHallTicketPdf = (idx) => {
     const item = LAST_LOOKUP_TICKETS[idx];
     if (item) {
-        generateOfficialHallTicketPdf(item.reg, item.evCfg, item.school, { printMode: true });
+        printOfficialHallTicketHtml(item.reg, item.evCfg, item.school);
     }
 };
 
