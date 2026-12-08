@@ -1,5 +1,9 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Quick Smart Paste Large Box Expansion (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796702823435_93e07901.jpg`):** `Quick Smart Paste` బాక్స్ పెద్దదిగా ఉండాలని కోరారు.
+- **చేసిన మార్పు ([MasterQuestionBankWorkspace.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx#L1786-L1792)):** `Quick Smart Paste` బాక్స్‌ను `rows={8}`, `min-h-[200px]` గా పెద్దదిగా మార్చాము.
+
 ## చివరి సంభాషణ - Website Hall Ticket HTML A4 Landscape Print & Cache-Buster Fix (December 08, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796702711747_70a013f5.jpg`):** వెబ్‌సైట్‌లో `Print` క్లిక్ చేసినప్పుడు ఇంకా పాత ప్రింట్ డైలాగే వస్తోందని తెలిపారు.
 - **గుర్తించిన రూట్ కారణం & చేసిన మార్పులు:**
@@ -1876,31 +1880,4 @@
 
 ## చివరి సంభాషణ - Enterprise Staff Roles & Management Command Center (`/staff-management`) (November 27, 2026)
 
-- **యూజర్ అభ్యర్థన:** పెద్ద ఎంటర్‌ప్రైజ్ ERP లతో అనలైజ్ చేసి Staff Roles & Management పేజీని KPI కార్డులు, డ్యాష్‌బోర్డ్, మరియు పూర్తి ఫీచర్లతో ప్రొఫెషనల్‌గా నిర్మించాలి.
-- **చేసిన మార్పులు:**
-  1. [users.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/users.controller.ts): `getAll` లో `excludeRole`, Multi-Role & `isActive` ఫిల్టర్లు, మొబైల్ యాప్ స్టేటస్ (`isAppInstalled`, `lastAppLoginAt`), మరియు `teacher` రిలేషన్ జోడించాము; `update()` లో `isActive` టోగుల్ & Teacher Granular Permissions (`canEditStudents`, `canUploadQuestionPapers`, `canViewAllStudents`) సపోర్ట్ జోడించాము.
-  2. [StaffManagement.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/StaffManagement.tsx): 5 పాస్టెల్ KPI కార్డులు (`Total Staff`, `Admin & Finance`, `Faculty Perms`, `Account Status`, `App Adoption`), 3 ట్యాబ్లు (**Executive Dashboard** రోల్ బ్రేక్‌డౌన్ & సెక్యూరిటీ హైజీన్, **Unified Staff Directory** సెర్చ్/రోల్-ఫిల్టర్/పాస్‌వర్డ్ రివీల్ & కాపీ/ఎడిట్/పాస్‌వర్డ్ రీసెట్/Suspend-Activate/డిలీట్ & PDF ఎక్స్‌పోర్ట్, మరియు **RBAC Matrix & Live Teacher Privileges**) పూర్తి Light Pastel థీమ్‌లో నిర్మించాము.
-
-## చివరి సంభాషణ - Website CMS Save Fix (Auto-Heal Schema + Fallback Upsert) (November 27, 2026)
-
-- **యూజర్ సమస్య:** `/settings/website` లో `Save Contact & Social Links` నొక్కినప్పుడు `Failed to update website settings` ఎర్రర్ వచ్చింది.
-- **మూల కారణం & పరిష్కారం ([website.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/website.controller.ts)):**
-  - `WebsiteSettings` టేబుల్‌లో కొత్త కాలమ్స్ (`heroImageUrl`, `admissionsBannerTitle`, `admissionsYear`, `missionText`, `visionText`) లేకపోవడం లేదా VPS లో `prisma db push` / `prisma generate` ఇంకా రన్ కాకపోవడం వల్ల Prisma 500 ఎర్రర్ వచ్చింది.
-  - `ensureWebsiteTablesExist()` ఆటో-హీల్ SQL ఫంక్షన్, ఖచ్చితమైన field whitelist, మరియు Prisma Client అవుట్‌డేట్ అయినా పనిచేసేలా SQL `ON CONFLICT` ఫాల్‌బ్యాక్ జోడించాము.
-  - [WebsiteManagerPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/WebsiteManagerPage.tsx) లో అసలు ఎర్రర్ మెసేజ్ స్పష్టంగా కనిపించేలా అప్‌డేట్ చేశాము.
-
-## చివరి సంభాషణ - Flutter Telugu Cleanup (Shorebird Patch Ready) & Full Website Admin CMS + Live Public Website Sync (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** పెండింగ్‌లో ఉన్న Flutter తెలుగు టెక్స్ట్ క్లీనప్ మరియు పూర్తిస్థాయి Website Admin CMS + Public Website Sync లను కన్ఫర్మ్ చేసి అమలు చేయాలి.
-- **Flutter యాప్ మార్పులు (Shorebird Patch OTA రెడీ — అన్ని Flavors కు సింక్):**
-  1. [student_pay_fee_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/screens/student_pay_fee_screen.dart): పేమెంట్ సబ్మిషన్ సక్సెస్ డైలాగ్ సందేశాన్ని ఇంగ్లీష్‌లోకి మార్చాము.
-  2. [student_profile_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/screens/student_profile_screen.dart): ప్రైవసీ నోటీస్ & ఫోటో పికర్ ఆప్షన్లలోని తెలుగు టెక్స్ట్ మొత్తాన్ని ఇంగ్లీష్‌లోకి మార్చాము.
-- **Website Admin CMS & Live Public Website Sync:**
-  1. [schema.prisma](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/prisma/schema.prisma) & [website.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/website.controller.ts): `WebsiteSettings` లో `heroImageUrl`, `admissionsBannerTitle`, `admissionsYear`, `missionText`, `visionText` ఫీల్డ్స్ జోడించి CRUD సేఫ్టీ అప్‌గ్రేడ్ చేశాము (`npx prisma db push` అవసరం).
-  2. [WebsiteManagerPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/WebsiteManagerPage.tsx): పాత డమ్మీ ఫారమ్ స్థానంలో `<PageHeader />`, 4 పాస్టెల్ KPI కార్డులు, `Overview & Live Preview`, `Hero / Admissions / Vision`, `Stats Counters` (Add/Edit/Delete + Icon/Color Picker), `Programs` (Add/Edit/Delete), `Testimonials` (5-Star Rating CRUD), `News & Events` CRUD, మరియు `Contact & Social Links` తో పూర్తి **Website Admin Command Center** నిర్మించాము.
-  3. [website/index.html](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/index.html) & [website/cms.js](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/website/cms.js): ERP లోని Website Admin నుండి సేవ్ చేసే Hero, Admissions Banner, Mission/Vision, Stats, Programs, Testimonials, News, Contact, మరియు Social Links అన్నీ పబ్లిక్ వెబ్‌సైట్‌లోకి లైవ్‌గా సింక్ అయ్యేలా అప్‌గ్రేడ్ చేశాము.
-
-## చివరి సంభాషణ - Settings & Administration Complete Command Center Redesign (`/settings`) (November 27, 2026)
-
-- **యూజర్ అభ్యర్థన:** Settings పేజీ డిజైన్ అస్సలు బాగోలేదు — ఒక ప్రొఫెషనల్ డెవలపర్‌గా ఆలోచించి ఈ School ERP ప్రాజెక్ట్ Settings లో ఏమేం ఉండాలో అవన్నీ పూర్తిగా, అందంగా డిజైన్ చేయాలి.
 ... [truncated for diff preview]

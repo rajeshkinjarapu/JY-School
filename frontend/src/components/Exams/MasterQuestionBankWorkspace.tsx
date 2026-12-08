@@ -1784,10 +1784,10 @@ const QuestionStudioModal: React.FC<{
                   Quick Smart Paste (Paste full question + (A)-(D) + Ans to auto-fill editor below)
                 </label>
                 <textarea
-                  rows={4}
+                  rows={8}
                   value={rawPaste}
                   onChange={(e) => handleQuickRawApply(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-white border border-[#DDD4FE] text-xs sm:text-sm font-mono text-slate-800 outline-none focus:border-[#5B3DF5] resize-y min-h-[100px]"
+                  className="w-full p-3.5 rounded-xl bg-white border border-[#DDD4FE] text-xs sm:text-sm font-mono text-slate-800 outline-none focus:border-[#5B3DF5] resize-y min-h-[200px]"
                   placeholder={"1. Solve $x^2-4=0$\n(A) 2\n(B) -2\n(C) ±2\n(D) 4\nAns: C"}
                 />
               </div>
