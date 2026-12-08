@@ -2313,7 +2313,8 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
   const [enableSections, setEnableSections] = useState<boolean>(false);
   const [questionCountTarget, setQuestionCountTarget] = useState<number>(50);
   const [sections, setSections] = useState<ExamBlueprintSection[]>(PATTERN_PRESETS[0].sections);
-  const [selectedClassNames, setSelectedClassNames] = useState<string[]>([]);
+  const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
+  const [classDropdownOpen, setClassDropdownOpen] = useState<boolean>(false);
   const [wizardStep, setWizardStep] = useState<'PATTERNS' | 'SETTINGS'>('PATTERNS');
 
   const [formData, setFormData] = useState({
@@ -2359,12 +2360,26 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     return Array.from(map.values());
   }, [eligibleClasses]);
 
-  // Unique Deduplicated Subjects (scoped to selected classes first, never repeating "HINDI" 15 times!)
+  // Sort sections within each class alphabetically (A, B, C...)
+  const sortedEligibleClasses = useMemo(() => {
+    return [...eligibleClasses].sort((a: any, b: any) => {
+      const diff = getClassNumericRank(b.name) - getClassNumericRank(a.name);
+      if (diff !== 0) return diff;
+      const nameCmp = String(a.name || '').localeCompare(String(b.name || ''));
+      if (nameCmp !== 0) return nameCmp;
+      return String(a.section || '').localeCompare(String(b.section || ''));
+    });
+  }, [eligibleClasses]);
+
+  const formatClassSectionLabel = (c: any) => {
+    const cname = (c?.name || '').trim();
+    const sec = (c?.section || '').trim();
+    return sec ? `Class ${cname} - ${sec}` : `Class ${cname}`;
+  };
+
+  // Unique Deduplicated Subjects (scoped to selected class-sections first, never repeating "HINDI" 15 times!)
   const uniqueSubjects = useMemo(() => {
-    const selectedGroups = uniqueClassGroups.filter((g) => selectedClassNames.includes(g.name));
-    const groupClassIds = new Set(
-      selectedGroups.flatMap((g) => g.sections.map((s: any) => s.id))
-    );
+    const groupClassIds = new Set(selectedClassIds);
 
     const classScoped = groupClassIds.size > 0
       ? subjects.filter((s: any) => groupClassIds.has(s.classId))
@@ -2381,7 +2396,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     });
 
     return deduped.sort((a, b) => a.displayName.localeCompare(b.displayName));
-  }, [subjects, uniqueClassGroups, selectedClassNames]);
+  }, [subjects, selectedClassIds]);
 
   useEffect(() => {
     const loadClassesAndSubjects = async () => {
@@ -2400,7 +2415,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
             .sort((a: any, b: any) => getClassNumericRank(b.name) - getClassNumericRank(a.name));
           const defaultCls = eligible.find((c: any) => (c.name || '').includes('10')) || eligible[0] || clsList[0];
           if (defaultCls) {
-            setSelectedClassNames([(defaultCls.name || '').trim()]);
+            setSelectedClassIds([defaultCls.id]);
             setFormData(prev => ({ ...prev, classId: defaultCls.id }));
           }
         }
@@ -2500,16 +2515,11 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
   const handleMarksPerQuestionChange = (val: number) => {
     const safeVal = Math.max(0.5, val);
     setMarksPerQuestion(safeVal);
-    if (enableSections) {
-      setSections(prev => prev.map(s => ({ ...s, marks: Math.round(s.count * safeVal) })));
-    }
-    setFormData(prev => ({ ...prev, totalMarks: Math.round(totalQuestionsCount * safeVal) }));
   };
 
   const handleTargetQuestionsChange = (cnt: number) => {
     const safeCnt = Math.max(1, cnt);
     setQuestionCountTarget(safeCnt);
-    setFormData(prev => ({ ...prev, totalMarks: Math.round(safeCnt * marksPerQuestion) }));
   };
 
   const handleAddSection = () => {
@@ -2572,15 +2582,23 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
       const resolvedSubjectId = formData.subjectId || (subjects.length > 0 ? subjects[0].id : undefined);
 
       const selectedClsObj = classes.find((c: any) => c.id === resolvedClassId);
-      const resolvedTargets = selectedClassNames.length > 0
-        ? selectedClassNames
+      const selectedObjects = sortedEligibleClasses.filter((c: any) => selectedClassIds.includes(c.id));
+      const resolvedTargetNames = Array.from(
+        new Set(selectedObjects.map((c: any) => (c.name || '').trim()).filter(Boolean))
+      );
+      const resolvedTargets = resolvedTargetNames.length > 0
+        ? resolvedTargetNames
         : (selectedClsObj?.name ? [selectedClsObj.name] : []);
+      const resolvedTargetIds = selectedClassIds.length > 0
+        ? selectedClassIds
+        : (resolvedClassId ? [resolvedClassId] : []);
       const payload = {
         title: formData.title,
         pattern: formData.pattern,
         sections: enableSections ? sections : [],
         marksPerQuestion: Number(marksPerQuestion) || 4,
         targetClassNames: resolvedTargets,
+        targetClassIds: resolvedTargetIds,
         allowRetake: Boolean(formData.allowRetake),
         shuffleQuestions: Boolean(formData.shuffleQuestions),
         showResultImmediately: Boolean(formData.showResultImmediately),
@@ -2608,32 +2626,35 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     }
   };
 
-  const handleToggleTargetClass = (cname: string) => {
-    setSelectedClassNames(prev => {
-      const exists = prev.includes(cname);
+  const handleToggleTargetClassId = (clsId: string) => {
+    setSelectedClassIds(prev => {
+      const exists = prev.includes(clsId);
       let next: string[];
       if (exists) {
         if (prev.length <= 1) {
-          toast.error('Select at least one target class');
+          toast.error('Select at least one class / section');
           return prev;
         }
-        next = prev.filter(c => c !== cname);
+        next = prev.filter(id => id !== clsId);
       } else {
-        next = [...prev, cname];
+        next = [...prev, clsId];
       }
-      const primaryGrp = uniqueClassGroups.find(g => g.name === next[0]);
-      if (primaryGrp) {
-        setFormData(f => ({ ...f, classId: primaryGrp.primaryId }));
-      }
+      setFormData(f => ({ ...f, classId: next[0] }));
       return next;
     });
   };
 
   const selectedClassSections = useMemo(() => {
-    return uniqueClassGroups
-      .filter((g) => selectedClassNames.includes(g.name))
-      .flatMap((g) => g.sections);
-  }, [uniqueClassGroups, selectedClassNames]);
+    return sortedEligibleClasses.filter((c: any) => selectedClassIds.includes(c.id));
+  }, [sortedEligibleClasses, selectedClassIds]);
+
+  const selectedClassSummaryLabel = useMemo(() => {
+    if (selectedClassSections.length === 0) return 'Select Classes & Sections';
+    if (selectedClassSections.length <= 2) {
+      return selectedClassSections.map(formatClassSectionLabel).join(', ');
+    }
+    return `${selectedClassSections.length} Sections Selected (${selectedClassSections.slice(0, 2).map(formatClassSectionLabel).join(', ')}...)`;
+  }, [selectedClassSections]);
 
   return (
     <div className="space-y-5 pb-8">
@@ -2929,64 +2950,111 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                          Target Classes * <span className="text-[#16A34A] normal-case font-bold">({selectedClassNames.length} selected · All sections included)</span>
-                        </label>
-                        {uniqueClassGroups.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (selectedClassNames.length === uniqueClassGroups.length) {
-                                const first = uniqueClassGroups[0];
-                                if (first) {
-                                  setSelectedClassNames([first.name]);
-                                  setFormData(prev => ({ ...prev, classId: first.primaryId }));
-                                }
-                              } else {
-                                setSelectedClassNames(uniqueClassGroups.map(g => g.name));
-                                if (uniqueClassGroups[0]) {
-                                  setFormData(prev => ({ ...prev, classId: uniqueClassGroups[0].primaryId }));
-                                }
-                              }
-                            }}
-                            className="text-[11px] font-extrabold text-[#5B3DF5] hover:underline cursor-pointer"
-                          >
-                            {selectedClassNames.length === uniqueClassGroups.length ? 'Select 1st Only' : 'Select All'}
-                          </button>
-                        )}
-                      </div>
-                      <div className="p-2.5 bg-[#F8FAFD] border border-slate-200 rounded-xl flex flex-wrap gap-1.5 min-h-[46px]">
-                        {uniqueClassGroups.length === 0 ? (
-                          <span className="text-xs font-bold text-slate-400 px-1 py-1">Loading classes...</span>
-                        ) : (
-                          uniqueClassGroups.map(grp => {
-                            const isChecked = selectedClassNames.includes(grp.name);
-                            return (
-                              <button
-                                key={grp.name}
-                                type="button"
-                                onClick={() => handleToggleTargetClass(grp.name)}
-                                className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold border transition cursor-pointer inline-flex items-center gap-1.5 ${
-                                  isChecked
-                                    ? 'bg-[#5B3DF5] text-white border-[#5B3DF5] shadow-2xs'
-                                    : 'bg-white text-slate-700 border-slate-200 hover:border-[#5B3DF5]/50 hover:text-[#5B3DF5]'
-                                }`}
-                              >
-                                <span className={`w-3.5 h-3.5 rounded flex items-center justify-center text-[10px] ${isChecked ? 'bg-white/20 text-white' : 'bg-slate-100 text-transparent'}`}>
-                                  ✓
-                                </span>
-                                <span>Class {grp.name}</span>
-                              </button>
-                            );
-                          })
-                        )}
-                      </div>
-                      {selectedClassSections.length > 0 && (
-                        <p className="text-[11px] font-bold text-[#16A34A] mt-1">
-                          ✓ Covers {selectedClassNames.map(c => `Class ${c}`).join(', ')} ({selectedClassSections.length} total class sections)
-                        </p>
+                    <div className="relative">
+                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Target Class &amp; Sections * <span className="text-[#16A34A] normal-case font-bold">({selectedClassIds.length} selected)</span>
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => setClassDropdownOpen(v => !v)}
+                        className="w-full px-3.5 py-2.5 bg-[#F8FAFD] hover:bg-white border border-slate-200 focus:border-[#5B3DF5] rounded-xl text-slate-900 font-bold text-sm flex items-center justify-between gap-2 cursor-pointer transition text-left"
+                      >
+                        <span className="truncate">{selectedClassSummaryLabel}</span>
+                        <span className="flex items-center gap-1.5 shrink-0">
+                          <span className="px-2 py-0.5 rounded-md bg-[#EFEAFE] text-[#5B3DF5] text-[10px] font-black">
+                            {selectedClassIds.length}
+                          </span>
+                          <ChevronRight className={`w-4 h-4 text-slate-500 transition-transform ${classDropdownOpen ? 'rotate-90' : ''}`} />
+                        </span>
+                      </button>
+
+                      {classDropdownOpen && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-20"
+                            onClick={() => setClassDropdownOpen(false)}
+                          />
+                          <div className="absolute left-0 right-0 mt-1.5 z-30 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+                            <div className="px-3 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-extrabold text-slate-500 uppercase">
+                                Select Sections from Database
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (selectedClassIds.length === sortedEligibleClasses.length) {
+                                      const first = sortedEligibleClasses[0];
+                                      if (first) {
+                                        setSelectedClassIds([first.id]);
+                                        setFormData(prev => ({ ...prev, classId: first.id }));
+                                      }
+                                    } else {
+                                      const allIds = sortedEligibleClasses.map((c: any) => c.id);
+                                      setSelectedClassIds(allIds);
+                                      if (allIds[0]) {
+                                        setFormData(prev => ({ ...prev, classId: allIds[0] }));
+                                      }
+                                    }
+                                  }}
+                                  className="text-[11px] font-extrabold text-[#5B3DF5] hover:underline cursor-pointer"
+                                >
+                                  {selectedClassIds.length === sortedEligibleClasses.length ? 'Reset' : 'Select All'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setClassDropdownOpen(false)}
+                                  className="px-2.5 py-1 rounded-lg bg-[#5B3DF5] text-white text-[11px] font-bold cursor-pointer"
+                                >
+                                  Done
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 p-1.5">
+                              {sortedEligibleClasses.length === 0 ? (
+                                <div className="p-3 text-xs font-bold text-slate-400 text-center">Loading classes...</div>
+                              ) : (
+                                sortedEligibleClasses.map((cls: any) => {
+                                  const isChecked = selectedClassIds.includes(cls.id);
+                                  return (
+                                    <button
+                                      key={cls.id}
+                                      type="button"
+                                      onClick={() => handleToggleTargetClassId(cls.id)}
+                                      className={`w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition cursor-pointer ${
+                                        isChecked
+                                          ? 'bg-[#F3EEFF] text-[#5B3DF5]'
+                                          : 'hover:bg-slate-50 text-slate-700'
+                                      }`}
+                                    >
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <span
+                                          className={`w-4 h-4 rounded flex items-center justify-center text-[11px] border shrink-0 ${
+                                            isChecked
+                                              ? 'bg-[#5B3DF5] border-[#5B3DF5] text-white'
+                                              : 'bg-white border-slate-300 text-transparent'
+                                          }`}
+                                        >
+                                          ✓
+                                        </span>
+                                        <span className="text-xs font-extrabold truncate">
+                                          {formatClassSectionLabel(cls)}
+                                        </span>
+                                      </div>
+                                      {cls.section && (
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500 shrink-0">
+                                          Sec {cls.section}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </div>
+                        </>
                       )}
                     </div>
 
@@ -3131,21 +3199,6 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                       onChange={e => handleMarksPerQuestionChange(Number(e.target.value) || 1)}
                       className="w-full px-3.5 py-2.5 bg-[#F8FAFD] focus:bg-white border border-slate-200 rounded-xl text-slate-900 font-black outline-none text-sm focus:border-[#D97706]"
                     />
-                    <div className="flex items-center gap-1.5 mt-2">
-                      {[1, 2, 4].map(m => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => handleMarksPerQuestionChange(m)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${marksPerQuestion === m
-                              ? 'bg-[#D97706] text-white'
-                              : 'bg-[#FFF4E5] text-[#D97706] hover:bg-[#FFE9CC]'
-                            }`}
-                        >
-                          +{m}
-                        </button>
-                      ))}
-                    </div>
                   </div>
 
                   <div className="md:col-span-2">
@@ -3417,7 +3470,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                     {formData.title || 'Untitled Exam'}
                   </h4>
                   <p className="text-[11px] font-semibold text-indigo-100 mt-1">
-                    {currentPreset.title} • {selectedClassNames.length > 0 ? `${selectedClassNames.map(c => `Class ${c}`).join(', ')} • ` : ''}{enableSections ? `${sections.length} ${sections.length === 1 ? 'Section' : 'Sections'}` : 'Single Subject'}
+                    {currentPreset.title} • {selectedClassSections.length > 0 ? `${selectedClassSummaryLabel} • ` : ''}{enableSections ? `${sections.length} ${sections.length === 1 ? 'Section' : 'Sections'}` : 'Single Subject'}
                   </p>
                 </div>
 

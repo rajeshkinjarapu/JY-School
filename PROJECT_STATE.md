@@ -1,5 +1,15 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Manual Marks Entry Without Auto-Overwrite or Presets (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796700756080_4e65d05b.png`):** మార్కులు ఎన్ని అనేది తానే మాన్యువల్‌గా ఎంట్రీ చేసుకుంటానని, అక్కడ `+1/+2/+4` ఆప్షన్లు లేదా ఆటో-ఫిల్ అవసరం లేదని కోరారు.
+- **చేసిన మార్పులు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L3185-L3210)):** `Marks / Question *` క్రింద ఉన్న `+1`, `+2`, `+4` ప్రీసెట్ బటన్లను తొలగించి, `Total Marks` ఆటోమేటిక్‌గా ఓవర్‌రైట్ అవ్వకుండా మాన్యువల్ ఎంట్రీకే ప్రాధాన్యత ఇచ్చాము.
+
+## చివరి సంభాషణ - Target Class & Database Sections Dropdown Checklist (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796700687551_30a2895a.jpg`):** `Target Class` వద్ద ఒక బటన్ క్లిక్ చేస్తే డేటాబేస్‌లో ఉన్న అన్ని క్లాసులు & సెక్షన్ల లిస్ట్ ఓపెన్ అయ్యి, అందులో కావాల్సిన సెక్షన్లు సెలెక్ట్ చేసుకునేలా ఉండాలని కోరారు.
+- **చేసిన మార్పులు:**
+  1. [CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx): క్లీన్ డ్రాప్‌డౌన్ బటన్ క్లిక్ చేస్తే డేటాబేస్ లోని ప్రతి క్లాస్ & సెక్షన్ (`Class 9th - A`, `Class 9th - B`, `Class 10th`...) చెక్‌బాక్స్ లిస్ట్ ఓపెన్ అయ్యేలా (`selectedClassIds` + `Select All`/`Reset`/`Done`) అమర్చాము.
+  2. [competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts): `targetClassIds` కాలమ్ & `isStudentEligibleForExam` లో ఖచ్చితమైన సెక్షన్-వారీ ఎలిజిబిలిటీ చెక్ జతచేశాము.
+
 ## చివరి సంభాషణ - Single-Exam Workspace Minimal Clean UI Redesign (December 08, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796700258258_01fbf1e4.jpg`):** `/competitive-exams/exams?examId=...&wtab=questions` పేజీలో అనవసరమైన చెత్త/డూప్లికేట్ కార్డులు & రంగు బ్యాడ్జ్‌లు తొలగించి UI ని చాలా సింపుల్‌గా, క్లీన్‌గా మార్చాలని కోరారు.
 - **చేసిన మార్పులు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L1142-L1320)):**

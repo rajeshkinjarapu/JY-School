@@ -155,6 +155,7 @@ async function ensureTablesExist() {
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "sectionsJson" TEXT`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "marksPerQuestion" DOUBLE PRECISION DEFAULT 4`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "targetClassNames" TEXT`,
+    `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "targetClassIds" TEXT`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "allowRetake" BOOLEAN DEFAULT true`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "shuffleQuestions" BOOLEAN DEFAULT false`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "showResultImmediately" BOOLEAN DEFAULT true`,
@@ -263,11 +264,11 @@ async function getExamMetaMap(examIds?: string[]): Promise<Record<string, any>> 
   try {
     const rows: any[] = examIds && examIds.length === 1
       ? await prisma.$queryRawUnsafe(
-          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished" FROM "CompetitiveExam" WHERE "id" = $1`,
+          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "targetClassIds", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished" FROM "CompetitiveExam" WHERE "id" = $1`,
           examIds[0]
         )
       : await prisma.$queryRawUnsafe(
-          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished" FROM "CompetitiveExam"`
+          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "targetClassIds", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished" FROM "CompetitiveExam"`
         );
     for (const r of rows || []) {
       let sections: any[] = [];
@@ -278,11 +279,16 @@ async function getExamMetaMap(examIds?: string[]): Promise<Record<string, any>> 
       try {
         if (r.targetClassNames) targetClassNames = JSON.parse(r.targetClassNames);
       } catch {}
+      let targetClassIds: string[] = [];
+      try {
+        if (r.targetClassIds) targetClassIds = JSON.parse(r.targetClassIds);
+      } catch {}
       map[r.id] = {
         pattern: r.pattern || 'CUSTOM',
         sections,
         marksPerQuestion: Number(r.marksPerQuestion) || 4,
         targetClassNames,
+        targetClassIds,
         allowRetake: r.allowRetake !== false,
         shuffleQuestions: Boolean(r.shuffleQuestions),
         showResultImmediately: r.showResultImmediately !== false,
@@ -315,9 +321,13 @@ function deterministicShuffle<T>(items: T[], seedStr: string): T[] {
   return copy;
 }
 
-// Helper: Check whether a student belongs to the exam's class / targetClassNames
+// Helper: Check whether a student belongs to the exam's class / targetClassIds / targetClassNames
 function isStudentEligibleForExam(student: any, exam: any, examMeta: any): boolean {
   if (!student || !exam) return false;
+  const targetIds: string[] = Array.isArray(examMeta?.targetClassIds) ? examMeta.targetClassIds : [];
+  if (targetIds.length > 0) {
+    return targetIds.includes(student.classId);
+  }
   if (exam.classId && student.classId === exam.classId) return true;
   const studentClassName = (student.class?.name || '').trim().toLowerCase();
   const examClassName = (exam.class?.name || '').trim().toLowerCase();
@@ -574,6 +584,7 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
       sections,
       marksPerQuestion,
       targetClassNames,
+      targetClassIds,
       allowRetake,
       shuffleQuestions,
       showResultImmediately,
@@ -667,12 +678,16 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
     const resolvedTargetClasses = Array.isArray(targetClassNames) && targetClassNames.length > 0
       ? targetClassNames
       : (selectedClassObj?.name ? [selectedClassObj.name] : []);
+    const resolvedTargetIds = Array.isArray(targetClassIds) && targetClassIds.length > 0
+      ? targetClassIds
+      : [validClassId];
     await prisma.$executeRawUnsafe(
-      `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "allowRetake" = $5, "shuffleQuestions" = $6, "showResultImmediately" = $7, "answerKeyPublished" = $8 WHERE "id" = $9`,
+      `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = $6, "shuffleQuestions" = $7, "showResultImmediately" = $8, "answerKeyPublished" = $9 WHERE "id" = $10`,
       String(pattern || 'CUSTOM'),
       Array.isArray(sections) ? JSON.stringify(sections) : null,
       Number(marksPerQuestion) || 4,
       JSON.stringify(resolvedTargetClasses),
+      JSON.stringify(resolvedTargetIds),
       allowRetake !== undefined ? Boolean(allowRetake) : true,
       Boolean(shuffleQuestions),
       showResultImmediately !== undefined ? Boolean(showResultImmediately) : true,
