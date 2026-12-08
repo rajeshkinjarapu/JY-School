@@ -3225,8 +3225,6 @@ const hydrateExamServiceWidgets = async (data) => {
             const deepLinkBtn = document.getElementById('er-upi-deeplink');
             const inlineDeepLinkBtn = document.getElementById('er-inline-upi-deeplink');
             const qrWrap = document.getElementById('er-qr-wrap');
-            const inlineQrWrap = document.getElementById('er-inline-qr-wrap');
-            const inlineCopyBtn = document.getElementById('er-inline-copy-upi-btn');
             const ssWrap = document.getElementById('er-screenshot-wrap');
             const utrWrap = document.getElementById('er-utr-wrap');
             const upiCard = document.getElementById('exam-reg-upi-card');
@@ -3246,52 +3244,14 @@ const hydrateExamServiceWidgets = async (data) => {
                 if (upiEl) upiEl.textContent = upiId;
                 if (inlineUpiEl) inlineUpiEl.textContent = upiId;
                 if (copyBtn) copyBtn.setAttribute('onclick', `copyText('${esc(upiId)}', this)`);
-                if (inlineCopyBtn) inlineCopyBtn.setAttribute('onclick', `copyText('${esc(upiId)}', this)`);
-
-                const qrSrc = cfg.effectiveQrUrl
-                    ? resolveMediaUrl(cfg.effectiveQrUrl)
-                    : `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiDeepLink)}`;
-
-                // Clicking the Pay button fires the upi://pay deep link.
-                // This opens the UPI app (PhonePe/GPay/Paytm) directly on the
-                // payment screen with payee & amount pre-filled — functionally
-                // identical to scanning the QR code (both use the same upi://pay string).
-                if (deepLinkBtn) {
-                    deepLinkBtn.href = upiDeepLink;
-                    deepLinkBtn.removeAttribute('target');
-                    deepLinkBtn.removeAttribute('rel');
-                }
-                if (inlineDeepLinkBtn) {
-                    inlineDeepLinkBtn.href = upiDeepLink;
-                    inlineDeepLinkBtn.removeAttribute('target');
-                    inlineDeepLinkBtn.removeAttribute('rel');
-                }
-
-                window.ACTIVE_EVENT_QR_URL = qrSrc;
-                window.downloadEventQrCode = async () => {
-                    const url = window.ACTIVE_EVENT_QR_URL || qrSrc;
-                    if (!url) return;
-                    try {
-                        const res = await fetch(url, { mode: 'cors' });
-                        const blob = await res.blob();
-                        const objUrl = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = objUrl;
-                        a.download = 'JY_School_Payment_QR.png';
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-                        setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
-                    } catch {
-                        window.open(url, '_blank', 'noopener');
-                    }
-                };
+                if (deepLinkBtn) deepLinkBtn.href = upiDeepLink;
+                if (inlineDeepLinkBtn) inlineDeepLinkBtn.href = upiDeepLink;
 
                 if (qrWrap) {
+                    const qrSrc = cfg.effectiveQrUrl
+                        ? resolveMediaUrl(cfg.effectiveQrUrl)
+                        : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiDeepLink)}`;
                     qrWrap.innerHTML = `<img src="${esc(qrSrc)}" alt="UPI QR" class="w-full h-full object-contain rounded-xl">`;
-                }
-                if (inlineQrWrap) {
-                    inlineQrWrap.innerHTML = `<img src="${esc(qrSrc)}" alt="UPI QR" class="w-full h-full object-contain rounded-xl">`;
                 }
             }
         } catch {}

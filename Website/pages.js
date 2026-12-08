@@ -385,39 +385,21 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                             <!-- Dynamic Custom Extra Questions Container -->
                             <div id="er-custom-fields-container" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1"></div>
 
-                            <!-- Inline Mobile-Friendly QR & UPI Quick Pay Box -->
-                            <div id="er-inline-pay-box" class="lg:hidden p-4 rounded-2xl bg-gradient-to-br from-[#ECFDF5] via-[#F0FDF4] to-[#EFF6FF] border border-emerald-200 space-y-3 shadow-2xs">
+                            <!-- Inline Mobile-Friendly UPI Quick Pay Bar -->
+                            <div id="er-inline-pay-box" class="lg:hidden p-4 rounded-2xl bg-gradient-to-r from-[#ECFDF5] via-[#F0FDF4] to-[#EFF6FF] border border-emerald-200 space-y-3 shadow-2xs">
                                 <div class="flex items-center justify-between gap-2">
                                     <div>
                                         <div class="flex items-center gap-1.5">
-                                            <i class="fa-solid fa-qrcode text-emerald-600 text-xs"></i>
-                                            <span class="text-xs font-black uppercase text-emerald-800">Scan &amp; Pay Registration Fee</span>
+                                            <i class="fa-solid fa-indian-rupee-sign text-emerald-600 text-xs"></i>
+                                            <span class="text-xs font-black uppercase text-emerald-800">Registration Fee</span>
                                         </div>
                                         <div class="text-xs font-bold text-slate-700 mt-1">UPI: <strong id="er-inline-upi-id" class="text-brandBlue">jyschool@upi</strong></div>
                                     </div>
                                     <span id="er-inline-fee" class="px-4 py-1.5 rounded-xl bg-white border border-emerald-200 text-xl font-black text-emerald-700 shadow-2xs">&#8377;50</span>
                                 </div>
-
-                                <div id="er-inline-qr-wrap" class="mx-auto w-44 h-44 bg-white border border-emerald-200 rounded-2xl flex items-center justify-center p-2 shadow-xs">
-                                    <span class="text-xs font-semibold text-slate-500">UPI QR Loading...</span>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button id="er-inline-save-qr-btn" type="button" onclick="downloadEventQrCode()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
-                                        <i class="fa-solid fa-download"></i><span>Save QR</span>
-                                    </button>
-                                    <button id="er-inline-copy-upi-btn" type="button" onclick="copyText(document.getElementById('er-inline-upi-id').textContent, this)" class="py-2.5 px-3 rounded-xl bg-brandBlue hover:bg-[#082463] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
-                                        <i class="fa-solid fa-copy"></i><span>Copy UPI ID</span>
-                                    </button>
-                                </div>
-
-                                <a id="er-inline-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-black flex items-center justify-center gap-2 transition">
-                                    <i class="fa-solid fa-mobile-screen-button"></i><span>Click Here to Pay via PhonePe / GPay / UPI</span>
+                                <a id="er-inline-upi-deeplink" href="#" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-black flex items-center justify-center gap-2 shadow-md">
+                                    <i class="fa-solid fa-hand-pointer"></i><span>Click Here to Pay via PhonePe / GPay / UPI</span>
                                 </a>
-
-                                <p class="text-[11px] font-semibold text-slate-600 text-center leading-snug">
-                                    If direct UPI redirect is blocked by PhonePe/GPay, tap <strong>Save QR</strong> above and use <strong>Scan from Gallery</strong> in your UPI app.
-                                </p>
                             </div>
 
                             <!-- UTR & Payment Screenshot -->
@@ -462,7 +444,7 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                 </button>
                             </div>
                             <a id="er-upi-deeplink" href="#" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 transition">
-                                <i class="fa-solid fa-hand-pointer"></i>Click Here to Pay via PhonePe / GPay / UPI
+                                <i class="fa-solid fa-hand-pointer"></i>Click Here to Pay via UPI App
                             </a>
                         </div>
 

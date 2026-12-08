@@ -1,5 +1,17 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Flutter Teacher/Admin Talent Test Redesign, Role Visibility & UPI Direct Pay Page (December 08, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796723629890_8ce77813.jpg`):**
+  1. టాలెంట్ టెస్ట్ UI ని అధునాతనంగా, క్లీన్ Light Theme తో రీడిజైన్ చేయాలి.
+  2. అన్ని సబ్-పేజీలకు స్థిరమైన సమాన హెడర్ & నావిగేషన్ ఉండాలి.
+  3. టీచర్ కు తాను నమోదు చేసిన ఎంట్రీలు మాత్రమే కనిపించాలి; అడ్మిన్ కు మొత్తం ఎంట్రీలు కనిపించాలి.
+  4. రిజిస్ట్రేషన్ పేజీ ఆకర్షణీయంగా & యూజర్ ఫ్రెండ్లీగా ఉండాలి.
+  5. పేమెంట్ కలెక్షన్ పేజీలో **UPI QR Code** తో పాటు దిగువన స్కాన్ లేకుండానే నేరుగా UPI యాప్ ద్వారా పే చేసే **`Pay Directly via UPI App`** బటన్ ఉండాలి.
+- **చేసిన మార్పులు:**
+  1. [talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts#L240-L249): `"createdByUserId"` కాలమ్ & `getAdminRegistrations` లో `TEACHER` స్కోపింగ్ (`ADMIN` కు అన్నీ కనిపిస్తాయి) అమలు చేశాము.
+  2. [api_service.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/services/api_service.dart#L1777-L1787): `verifyTalentTestRegistration()` మెథడ్ జతచేశాము.
+  3. [teacher_talent_test_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/teacher_talent_test_screen.dart): కన్సిస్టెంట్ హెడర్, అప్పర్‌కేస్ రిజిస్ట్రేషన్ ఫారమ్, రోల్-బేస్డ్ లిస్ట్ + Admin `Verify` యాక్షన్, మరియు **UPI QR + Direct UPI Payment బటన్ + Screenshot అప్‌లోడ్** తో కూడిన పూర్తి Payment Collection పేజీ నిర్మించాము (Teacher, Admin, Universal అన్ని ఫ్లేవర్లలో పనిచేస్తుంది — Shorebird Patch Ready!).
+
 ## చివరి సంభాషణ - Website Hall Ticket Download/Print Root Cause Fix (December 08, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796703167747_69692fa3.jpg`):** Admin లో జనరేట్ అయిన Hall Ticket వెబ్‌సైట్‌లో జనరేట్ కావడం లేదని లోతుగా చెక్ చేయమన్నారు.
 - **గుర్తించిన 2 రూట్ కారణాలు & చేసిన మార్పులు ([cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js#L138-L148), [index.html](file:///d:/JY%20School/JY-School-main/Website/index.html#L1611-L1612)):**

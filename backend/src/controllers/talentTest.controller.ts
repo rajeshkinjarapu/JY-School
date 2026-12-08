@@ -241,6 +241,12 @@ export async function ensureTalentTestTables(): Promise<void> {
       `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "referenceTeacher" TEXT;`
     );
     await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "createdByUserId" TEXT;`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_createdByUserId_idx" ON "TalentTestRegistration"("createdByUserId");`
+    );
+    await prisma.$executeRawUnsafe(
       `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_phone_idx" ON "TalentTestRegistration"("phone");`
     );
     await prisma.$executeRawUnsafe(
@@ -1334,11 +1340,29 @@ export const getAdminRegistrations = async (req: AuthRequest, res: Response): Pr
     const rawEvent = await findEventBySlugOrId(eventParam);
     const resolvedEventId = rawEvent?.id || '1';
 
+    const reqUser = (req as any).user;
+    const isTeacherUser = String(reqUser?.role || '').toUpperCase() === 'TEACHER';
+    const teacherUserId = String(reqUser?.id || '').trim();
+    const teacherName = String(reqUser?.name || '').trim();
+
     const [regRows, school, referenceTeachers] = await Promise.all([
-      prisma.$queryRawUnsafe(
-        `SELECT * FROM "TalentTestRegistration" WHERE "eventId" = $1 ORDER BY "createdAt" DESC;`,
-        resolvedEventId
-      ) as Promise<any[]>,
+      (isTeacherUser
+        ? prisma.$queryRawUnsafe(
+            `SELECT * FROM "TalentTestRegistration"
+             WHERE "eventId" = $1
+               AND (
+                 ("createdByUserId" IS NOT NULL AND "createdByUserId" = $2)
+                 OR ($3 <> '' AND LOWER(TRIM("referenceTeacher")) = LOWER(TRIM($3)))
+               )
+             ORDER BY "createdAt" DESC;`,
+            resolvedEventId,
+            teacherUserId,
+            teacherName
+          )
+        : prisma.$queryRawUnsafe(
+            `SELECT * FROM "TalentTestRegistration" WHERE "eventId" = $1 ORDER BY "createdAt" DESC;`,
+            resolvedEventId
+          )) as Promise<any[]>,
       getSchoolBrandingAndUpi(),
       getActiveReferenceTeachers(),
     ]);
@@ -1354,6 +1378,7 @@ export const getAdminRegistrations = async (req: AuthRequest, res: Response): Pr
         event: hydratedEvent,
         school,
         referenceTeachers,
+        viewerScope: isTeacherUser ? 'TEACHER_OWN' : 'ADMIN_ALL',
       },
     });
   } catch (err: any) {
@@ -1484,6 +1509,8 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
         ? JSON.stringify(customFields)
         : null;
 
+    const createdByUserId = reqUser?.id ? String(reqUser.id).trim() : null;
+
     await prisma.$executeRawUnsafe(
       `INSERT INTO "TalentTestRegistration" (
         "id", "eventId", "registrationNo", "hallTicketNo",
@@ -1491,14 +1518,14 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
         "schoolName", "classStudying", "medium", "village", "referenceTeacher", "dob", "gender",
         "photoUrl", "customFieldsJson", "feeAmount", "paymentMethod",
         "utrNumber", "paymentScreenshotUrl", "paymentStatus", "status",
-        "seatOrRoom", "remarks", "registeredSource", "createdAt", "updatedAt"
+        "seatOrRoom", "remarks", "registeredSource", "createdByUserId", "createdAt", "updatedAt"
       ) VALUES (
         $1, $2, $3, $4,
         $5, $6, $7, $8, $9,
         $10, $11, $12, $13, $14, $15, $16,
         $17, $18, $19, $20,
         $21, $22, $23, 'APPROVED',
-        $24, $25, $26, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        $24, $25, $26, $27, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       );`,
       newId,
       config.id,
@@ -1525,7 +1552,8 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
       resolvedFee <= 0 ? 'VERIFIED' : String(paymentStatus || 'VERIFIED').toUpperCase(),
       seatOrRoom ? String(seatOrRoom).trim() : null,
       remarks ? String(remarks).trim() : null,
-      sourceLabel
+      sourceLabel,
+      createdByUserId
     );
 
     const createdRows: any[] = await prisma.$queryRawUnsafe(

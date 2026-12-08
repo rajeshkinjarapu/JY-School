@@ -1774,4 +1774,15 @@ class ApiService {
       'Failed to register candidate',
     );
   }
+
+  static Future<Map<String, dynamic>> verifyTalentTestRegistration(
+    String registrationId, {
+    String paymentStatus = 'VERIFIED',
+  }) async {
+    return _performPut(
+      '/api/talent-test/registrations/$registrationId',
+      {'paymentStatus': paymentStatus},
+      'Failed to update payment verification status',
+    );
+  }
 }

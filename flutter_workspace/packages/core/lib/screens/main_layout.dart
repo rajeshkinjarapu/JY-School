@@ -10,6 +10,8 @@ import 'finance_screen.dart';
 import 'student_finance_dashboard_screen.dart';
 import 'transport_screen.dart';
 import 'modules_screen.dart';
+import 'teacher_finance_hub_screen.dart';
+import 'teacher_quiz_hub_screen.dart';
 
 class MainLayout extends StatefulWidget {
   final int initialIndex;
@@ -47,12 +49,20 @@ class _MainLayoutState extends State<MainLayout> {
   List<Widget> get _screens {
     final isTeacher = _userRole == 'TEACHER';
     final isStudent = _userRole == 'STUDENT';
+    if (isTeacher) {
+      return [
+        const DashboardScreen(),
+        const TeacherFinanceHubScreen(),
+        const ExaminationDashboardScreen(),
+        const TeacherQuizHubScreen(),
+        const ModulesScreen(),
+      ];
+    }
     return [
       const DashboardScreen(),
       isStudent ? StudentExamsDashboardScreen(user: _userData) : const ExaminationDashboardScreen(),
-      if (!isTeacher) 
-        isStudent ? StudentFinanceDashboardScreen(user: _userData) : const FinanceScreen(),
-      if (!isTeacher) const TransportScreen(),
+      isStudent ? StudentFinanceDashboardScreen(user: _userData) : const FinanceScreen(),
+      const TransportScreen(),
       const ModulesScreen(),
     ];
   }
@@ -91,13 +101,21 @@ class _MainLayoutState extends State<MainLayout> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF6366F1)),
-                _buildNavItem(1, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981)),
-                if (!isTeacher) _buildNavItem(2, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B)),
-                if (!isTeacher) _buildNavItem(3, Icons.directions_bus_rounded, 'Transport', const Color(0xFFEC4899)),
-                _buildNavItem(isTeacher ? 2 : 4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B)),
-              ],
+              children: isTeacher
+                  ? [
+                      _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF6366F1)),
+                      _buildNavItem(1, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B)),
+                      _buildNavItem(2, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981)),
+                      _buildNavItem(3, Icons.quiz_rounded, 'Quiz', const Color(0xFF8B5CF6)),
+                      _buildNavItem(4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B)),
+                    ]
+                  : [
+                      _buildNavItem(0, Icons.home_rounded, 'Home', const Color(0xFF6366F1)),
+                      _buildNavItem(1, Icons.assignment_rounded, 'Exam', const Color(0xFF10B981)),
+                      _buildNavItem(2, Icons.account_balance_wallet_rounded, 'Finance', const Color(0xFFF59E0B)),
+                      _buildNavItem(3, Icons.directions_bus_rounded, 'Transport', const Color(0xFFEC4899)),
+                      _buildNavItem(4, Icons.grid_view_rounded, 'More', const Color(0xFF64748B)),
+                    ],
             ),
           ),
         ),
