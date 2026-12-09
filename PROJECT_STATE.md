@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Master Question Bank Server-Side Pagination, Stats API & Speed Optimization (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** Question Bank (`/competitive-exams/question-bank`) లో ప్రశ్నలు పెరిగేకొద్దీ ఓపెన్ అవ్వడం స్లో అవుతోందని, 5,000+ ప్రశ్నలు ఉన్నా సూపర్ ఫాస్ట్‌గా ఓపెన్ అయ్యేలా ఆప్టిమైజ్ చేయాలని కోరారు (`ok start`).
+- **చర్యలు:**
+  - [masterQuestions.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/masterQuestions.controller.ts#L50-L355) & [masterQuestions.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/masterQuestions.routes.ts#L29-L30): DB ఇండెక్సులు, తేలికపాటి `GET /api/master-questions/stats` ఎండ్‌పాయింట్, మరియు `GET /api/master-questions` లో పూర్తి సర్వర్-సైడ్ పేజినేషన్ + `idsOnly`/`ids` + ఫిల్టర్ సపోర్ట్ జోడించాము.
+  - [CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L22-L102): డ్యాష్‌బోర్డ్‌లో డూప్లికేట్ `/api/master-questions` కాల్ తీసివేసి `/stats` వాడాము; `LatexRenderer` ను `React.memo` చేశాము.
+  - [MasterQuestionBankWorkspace.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Exams/MasterQuestionBankWorkspace.tsx): పేజీకి 30 ప్రశ్నలతో Pagination Bar (`20/30/50`), 300ms Search Debounce, `React.memo(MasterQuestionCard)`, `loading="lazy"` మరియు ఆన్-డిమాండ్ `Export`/`Auto-Pick`/`Select All` సపోర్ట్ అమలు చేశాము.
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` మరియు `frontend` రీబిల్డ్ & `pm2 restart all` చేయాలి.
+
 ## చివరి సంభాషణ - CBT Exam Font Upgrade, Strict Section Order & Per-Student Intra-Section Shuffle (December 09, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796804866383_30729f19.jpg`):**
   1. CBT Exam లో ప్రశ్నలు & ఆప్షన్ల ఫాంట్ చాలా అందంగా, క్లీన్‌గా ఉండాలి.

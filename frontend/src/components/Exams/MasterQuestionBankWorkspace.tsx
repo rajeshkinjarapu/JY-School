@@ -125,6 +125,25 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
   const [syncing, setSyncing] = useState<boolean>(false);
   const [hideAlreadyInExam, setHideAlreadyInExam] = useState<boolean>(false);
 
+  // Pagination & Server Stats State (Fast initial load even with 5,000+ questions)
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(30);
+  const [filteredTotalCount, setFilteredTotalCount] = useState<number>(0);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [statsData, setStatsData] = useState<{
+    total: number;
+    filteredTotal: number;
+    subjectTreeCounts: Record<string, number>;
+    chaptersBySubject: Record<string, Record<string, number>>;
+    classOptions: string[];
+    difficultyStats: { easy: number; medium: number; hard: number };
+  } | null>(null);
+  const questionCacheRef = React.useRef<Map<string, any>>(new Map());
+  const listTopRef = React.useRef<HTMLDivElement | null>(null);
+  const [bulkBusy, setBulkBusy] = useState<boolean>(false);
+  const [autoPickPool, setAutoPickPool] = useState<any[] | null>(null);
+  const [sendToExamQuestions, setSendToExamQuestions] = useState<any[] | null>(null);
+
   // Filters
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedClass, setSelectedClass] = useState<string>('ALL');
@@ -133,6 +152,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
   const [selectedType, setSelectedType] = useState<string>('ALL');
   const [difficultyFilter, setDifficultyFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [debouncedSearch, setDebouncedSearch] = useState<string>('');
   const [showSolutions, setShowSolutions] = useState<boolean>(true);
   const [compactView, setCompactView] = useState<boolean>(false);
   const [showSubjectsExplorer, setShowSubjectsExplorer] = useState<boolean>(true);
@@ -157,17 +177,38 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
   const [showAutoPickModal, setShowAutoPickModal] = useState<boolean>(false);
   const [showSendToExamModal, setShowSendToExamModal] = useState<boolean>(false);
 
-  const fetchMasterQuestions = async () => {
-    setLoading(true);
-    try {
-      const [mqRes, subRes, clsRes] = await Promise.all([
-        api.get('/api/master-questions'),
-        api.get('/api/subjects?limit=200').catch(() => null),
-        api.get('/api/classes?limit=200').catch(() => null),
-      ]);
-      const list = mqRes?.data?.data || mqRes?.data || [];
-      setQuestions(Array.isArray(list) ? list : []);
+  // Debounce search query (300ms) so typing never hammers API or KaTeX
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
 
+  const buildFilterQueryParams = (extra?: Record<string, string | number | undefined>) => {
+    const params = new URLSearchParams();
+    if (selectedCategory !== 'ALL') params.set('category', selectedCategory);
+    if (selectedClass !== 'ALL') params.set('className', selectedClass);
+    if (selectedSubject !== 'ALL') params.set('subjectName', selectedSubject);
+    if (selectedChapter !== 'ALL') params.set('chapterName', selectedChapter);
+    if (selectedType !== 'ALL') params.set('questionType', selectedType);
+    if (difficultyFilter !== 'ALL') params.set('difficulty', difficultyFilter);
+    if (debouncedSearch) params.set('search', debouncedSearch);
+    if (selectedExamId && hideAlreadyInExam) params.set('excludeExamId', selectedExamId);
+    if (extra) {
+      Object.entries(extra).forEach(([k, v]) => {
+        if (v !== undefined && v !== '') params.set(k, String(v));
+      });
+    }
+    return params.toString();
+  };
+
+  // Load lightweight Subjects & Classes metadata once
+  useEffect(() => {
+    Promise.all([
+      api.get('/api/subjects?limit=200').catch(() => null),
+      api.get('/api/classes?limit=200').catch(() => null),
+    ]).then(([subRes, clsRes]) => {
       const dbSubNames: string[] = (subRes?.data?.data || [])
         .map((s: any) => normalizeSubjectLabel(s.name))
         .filter(Boolean);
@@ -177,6 +218,37 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
         .map((c: any) => (c.name || '').trim())
         .filter(Boolean);
       setSchoolClasses(Array.from(new Set<string>(dbClsNames)));
+    });
+  }, []);
+
+  const fetchStats = async () => {
+    try {
+      const sp = new URLSearchParams();
+      if (selectedCategory !== 'ALL') sp.set('category', selectedCategory);
+      if (selectedClass !== 'ALL') sp.set('className', selectedClass);
+      const res = await api.get(`/api/master-questions/stats?${sp.toString()}`);
+      if (res?.data?.data) {
+        setStatsData(res.data.data);
+      }
+    } catch {
+      // Non-blocking fallback
+    }
+  };
+
+  const fetchMasterQuestions = async (targetPage: number = page) => {
+    setLoading(true);
+    try {
+      const qs = buildFilterQueryParams({ page: targetPage, limit: pageSize });
+      const mqRes = await api.get(`/api/master-questions?${qs}`);
+      const list = mqRes?.data?.data || [];
+      const pag = mqRes?.data?.pagination;
+      const safeList = Array.isArray(list) ? list : [];
+      safeList.forEach((q: any) => {
+        if (q?.id) questionCacheRef.current.set(q.id, q);
+      });
+      setQuestions(safeList);
+      setFilteredTotalCount(pag?.total ?? safeList.length);
+      setTotalPages(pag?.totalPages ?? 1);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to load Master Question Bank');
     } finally {
@@ -184,9 +256,29 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     }
   };
 
+  // Refresh lightweight stats when Category or Class changes
   useEffect(() => {
-    fetchMasterQuestions();
-  }, []);
+    fetchStats();
+  }, [selectedCategory, selectedClass]);
+
+  // Reset to page 1 when filters change
+  const filterSignature = `${selectedCategory}|${selectedClass}|${selectedSubject}|${selectedChapter}|${selectedType}|${difficultyFilter}|${debouncedSearch}|${hideAlreadyInExam}|${selectedExamId}|${pageSize}`;
+  const prevFilterSigRef = React.useRef<string>(filterSignature);
+
+  useEffect(() => {
+    if (prevFilterSigRef.current !== filterSignature) {
+      prevFilterSigRef.current = filterSignature;
+      if (page !== 1) {
+        setPage(1);
+        return;
+      }
+    }
+    fetchMasterQuestions(page);
+  }, [page, filterSignature]);
+
+  const refreshBank = async () => {
+    await Promise.all([fetchStats(), fetchMasterQuestions(page)]);
+  };
 
   useEffect(() => {
     if (presetSubject) {
@@ -202,7 +294,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     }
   }, [openBulkImportInitially]);
 
-  // Combined subjects list (DB + Questions + Standard)
+  // Combined subjects list (DB + Stats API + Standard) — instant even with 10,000+ questions
   const subjectList = useMemo(() => {
     const counts: Record<string, number> = {};
     const chaptersBySubject: Record<string, Record<string, number>> = {};
@@ -218,32 +310,34 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
       }
     });
 
-    questions.forEach((q: any) => {
-      // Respect Category / Class pre-filters in sidebar counts if desired? Better keep Subject totals matching current Category+Class!
-      const matchesCat = selectedCategory === 'ALL' || (q.category || 'GENERAL').toUpperCase() === selectedCategory;
-      const matchesCls = selectedClass === 'ALL' || (q.className || '').toLowerCase() === selectedClass.toLowerCase();
-      if (!matchesCat || !matchesCls) return;
+    if (statsData?.subjectTreeCounts) {
+      Object.entries(statsData.subjectTreeCounts).forEach(([sub, cnt]) => {
+        counts[sub] = cnt;
+        chaptersBySubject[sub] = statsData.chaptersBySubject?.[sub] || {};
+      });
+    } else {
+      questions.forEach((q: any) => {
+        const sub = normalizeSubjectLabel(q.subjectName || q.subject?.name || q.chapterName);
+        counts[sub] = (counts[sub] || 0) + 1;
+        if (!chaptersBySubject[sub]) chaptersBySubject[sub] = {};
+        const ch = extractChapterLabel(q);
+        chaptersBySubject[sub][ch] = (chaptersBySubject[sub][ch] || 0) + 1;
+      });
+    }
 
-      const sub = normalizeSubjectLabel(q.subjectName || q.subject?.name || q.chapterName);
-      counts[sub] = (counts[sub] || 0) + 1;
-      if (!chaptersBySubject[sub]) chaptersBySubject[sub] = {};
-      const ch = extractChapterLabel(q);
-      chaptersBySubject[sub][ch] = (chaptersBySubject[sub][ch] || 0) + 1;
-    });
-
-    // Put subjects with questions first, then standard school subjects
     const allNames = Object.keys(counts).sort((a, b) => {
       if ((counts[b] || 0) !== (counts[a] || 0)) return (counts[b] || 0) - (counts[a] || 0);
       return a.localeCompare(b);
     });
 
     return { allNames, counts, chaptersBySubject };
-  }, [questions, schoolSubjects, selectedCategory, selectedClass]);
+  }, [statsData, questions, schoolSubjects]);
 
   const classOptions = useMemo(() => {
+    const fromStats = statsData?.classOptions || [];
     const fromQs = questions.map((q) => (q.className || '').trim()).filter(Boolean);
-    return ['ALL', ...Array.from(new Set([...schoolClasses, ...CLASS_PRESETS, ...fromQs]))];
-  }, [questions, schoolClasses]);
+    return ['ALL', ...Array.from(new Set([...schoolClasses, ...CLASS_PRESETS, ...fromStats, ...fromQs]))];
+  }, [statsData, questions, schoolClasses]);
 
   const targetExam = useMemo(
     () => (selectedExamId ? exams.find((e: any) => e.id === selectedExamId) || null : null),
@@ -255,32 +349,13 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     [targetExam]
   );
 
-  const filteredQuestions = useMemo(() => {
-    const qLower = searchQuery.trim().toLowerCase();
-    return questions.filter((q: any) => {
-      if (targetExam && hideAlreadyInExam && targetExamLookup.hasQuestion(q)) {
-        return false;
-      }
-      const catOk = selectedCategory === 'ALL' || (q.category || 'GENERAL').toUpperCase() === selectedCategory;
-      const clsOk = selectedClass === 'ALL' || (q.className || '').toLowerCase() === selectedClass.toLowerCase();
-      const sub = normalizeSubjectLabel(q.subjectName || q.subject?.name || q.chapterName);
-      const subOk = selectedSubject === 'ALL' || sub === selectedSubject;
-      const ch = extractChapterLabel(q);
-      const chOk = selectedChapter === 'ALL' || ch === selectedChapter;
-      const typeOk = selectedType === 'ALL' || (q.questionType || 'MCQ').toUpperCase() === selectedType;
-      const diffOk = difficultyFilter === 'ALL' || (q.difficulty || 'MEDIUM').toUpperCase() === difficultyFilter;
-      const searchOk =
-        !qLower ||
-        (q.questionText || '').toLowerCase().includes(qLower) ||
-        (q.chapterName || '').toLowerCase().includes(qLower) ||
-        (q.subjectName || '').toLowerCase().includes(qLower) ||
-        (q.options || '').toLowerCase().includes(qLower);
-
-      return catOk && clsOk && subOk && chOk && typeOk && diffOk && searchOk;
-    });
-  }, [questions, targetExam, hideAlreadyInExam, targetExamLookup, selectedCategory, selectedClass, selectedSubject, selectedChapter, selectedType, difficultyFilter, searchQuery]);
+  const filteredQuestions = questions;
+  const totalBankCount = statsData?.total ?? filteredTotalCount;
 
   const difficultyStats = useMemo(() => {
+    if (statsData?.difficultyStats) {
+      return statsData.difficultyStats;
+    }
     let easy = 0;
     let medium = 0;
     let hard = 0;
@@ -291,14 +366,44 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
       else medium += 1;
     });
     return { easy, medium, hard };
-  }, [filteredQuestions]);
+  }, [statsData, filteredQuestions]);
+
+  // Resolve full question objects for selected IDs (using local cache first, fetching only missing ones)
+  const resolveQuestionsByIds = async (idsToResolve: string[]): Promise<any[]> => {
+    const missing: string[] = [];
+    const cached: any[] = [];
+    idsToResolve.forEach((id) => {
+      const hit = questionCacheRef.current.get(id);
+      if (hit) cached.push(hit);
+      else missing.push(id);
+    });
+    if (missing.length === 0) return cached;
+
+    if (missing.length <= 150) {
+      const res = await api.get(`/api/master-questions?ids=${encodeURIComponent(missing.join(','))}`);
+      const fetched: any[] = res?.data?.data || [];
+      fetched.forEach((q) => {
+        if (q?.id) questionCacheRef.current.set(q.id, q);
+      });
+      return [...cached, ...fetched];
+    }
+
+    const qs = buildFilterQueryParams();
+    const res = await api.get(`/api/master-questions?${qs}`);
+    const fetchedAll: any[] = res?.data?.data || [];
+    fetchedAll.forEach((q) => {
+      if (q?.id) questionCacheRef.current.set(q.id, q);
+    });
+    const wantedSet = new Set(idsToResolve);
+    return fetchedAll.filter((q) => wantedSet.has(q.id));
+  };
 
   const handleSyncFromExams = async () => {
     setSyncing(true);
     try {
       const res = await api.post('/api/master-questions/sync-from-exams');
       toast.success(res.data?.message || 'Synced exam questions into Master Bank!');
-      await fetchMasterQuestions();
+      await refreshBank();
       onExamsUpdated();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to sync exam questions');
@@ -307,11 +412,19 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     }
   };
 
-  const handleDeleteQuestion = (q: any) => {
+  const handleDeleteQuestion = React.useCallback((q: any) => {
     const snippet = String(q?.questionText || '').replace(/\s+/g, ' ').trim();
     const preview = snippet.length > 90 ? `${snippet.slice(0, 90)}...` : snippet || 'this question';
     setDeleteConfirmState({ mode: 'SINGLE', id: q.id, title: preview });
-  };
+  }, []);
+
+  const handleEditQuestion = React.useCallback((item: any) => {
+    setComposerState({ open: true, mode: 'EDIT', question: item });
+  }, []);
+
+  const handleDuplicateQuestion = React.useCallback((item: any) => {
+    setComposerState({ open: true, mode: 'DUPLICATE', question: item });
+  }, []);
 
   const handleRequestBulkDelete = () => {
     if (selectedIds.length === 0) {
@@ -339,7 +452,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
         setSelectedIds((prev) => prev.filter((x) => !deletedSet.has(x)));
       }
       setDeleteConfirmState(null);
-      await fetchMasterQuestions();
+      await refreshBank();
       onExamsUpdated();
     } catch (error: any) {
       toast.error(error?.response?.data?.message || 'Failed to delete question(s)');
@@ -348,20 +461,76 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     }
   };
 
-  const toggleSelectId = (id: string) => {
+  const toggleSelectId = React.useCallback((id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  };
+  }, []);
 
-  const allFilteredSelected =
+  const allCurrentPageSelected =
     filteredQuestions.length > 0 && filteredQuestions.every((q) => selectedIds.includes(q.id));
 
-  const toggleSelectAllFiltered = () => {
-    if (allFilteredSelected) {
+  const toggleSelectAllFiltered = async () => {
+    if (allCurrentPageSelected || (filteredTotalCount > 0 && selectedIds.length >= filteredTotalCount)) {
       const visibleSet = new Set(filteredQuestions.map((q) => q.id));
-      setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
-    } else {
+      if (selectedIds.length >= filteredTotalCount) {
+        setSelectedIds([]);
+      } else {
+        setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+      }
+      return;
+    }
+
+    if (filteredTotalCount <= filteredQuestions.length) {
       const merged = new Set([...selectedIds, ...filteredQuestions.map((q) => q.id)]);
       setSelectedIds(Array.from(merged));
+      return;
+    }
+
+    setBulkBusy(true);
+    try {
+      const qs = buildFilterQueryParams({ idsOnly: 'true' });
+      const res = await api.get(`/api/master-questions?${qs}`);
+      const allIds: string[] = Array.isArray(res?.data?.data) ? res.data.data : [];
+      setSelectedIds(Array.from(new Set([...selectedIds, ...allIds])));
+      toast.success(`Selected all ${allIds.length} matching questions`);
+    } catch {
+      const merged = new Set([...selectedIds, ...filteredQuestions.map((q) => q.id)]);
+      setSelectedIds(Array.from(merged));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleExportAllFiltered = async () => {
+    if (filteredTotalCount <= filteredQuestions.length) {
+      handleExportToExcel(filteredQuestions, selectedSubject !== 'ALL' ? selectedSubject : 'All');
+      return;
+    }
+    setBulkBusy(true);
+    const loadingId = toast.loading(`Preparing ${filteredTotalCount} questions for Excel export...`);
+    try {
+      const qs = buildFilterQueryParams();
+      const res = await api.get(`/api/master-questions?${qs}`);
+      const list = Array.isArray(res?.data?.data) ? res.data.data : filteredQuestions;
+      toast.dismiss(loadingId);
+      handleExportToExcel(list, selectedSubject !== 'ALL' ? selectedSubject : 'All');
+    } catch {
+      toast.dismiss(loadingId);
+      toast.error('Failed to export filtered questions');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleExportSelectedIds = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    try {
+      const picked = await resolveQuestionsByIds(ids);
+      handleExportToExcel(picked, 'Selected');
+    } catch {
+      toast.error('Failed to resolve selected questions for export');
+    } finally {
+      setBulkBusy(false);
     }
   };
 
@@ -435,8 +604,20 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     toast.success(`Exported ${list.length} question${list.length === 1 ? '' : 's'} to Excel!`);
   };
 
-  const handleSendToPaperGenerator = (idsToSend: string[]) => {
-    const picked = questions.filter((q) => idsToSend.includes(q.id));
+  const handleSendToPaperGenerator = async (idsToSend: string[]) => {
+    if (idsToSend.length === 0) {
+      toast.error('Select at least one question');
+      return;
+    }
+    setBulkBusy(true);
+    let picked: any[] = [];
+    try {
+      picked = await resolveQuestionsByIds(idsToSend);
+    } catch {
+      picked = questions.filter((q) => idsToSend.includes(q.id));
+    } finally {
+      setBulkBusy(false);
+    }
     if (picked.length === 0) {
       toast.error('Select at least one question');
       return;
@@ -513,7 +694,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
         onClose={() => setComposerState({ open: false, mode: 'ADD' })}
         onSaved={() => {
           setComposerState({ open: false, mode: 'ADD' });
-          fetchMasterQuestions();
+          refreshBank();
           onExamsUpdated();
         }}
       />
@@ -581,8 +762,30 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
 
             <button
               type="button"
-              onClick={() => setShowAutoPickModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-[#EFEAFE] hover:bg-[#E4DCFD] text-[#5B3DF5] border border-[#DDD4FE] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+              onClick={async () => {
+                if (filteredTotalCount <= filteredQuestions.length) {
+                  setAutoPickPool(filteredQuestions);
+                  setShowAutoPickModal(true);
+                  return;
+                }
+                setBulkBusy(true);
+                const tId = toast.loading(`Loading ${filteredTotalCount} matching questions for Auto-Pick...`);
+                try {
+                  const qs = buildFilterQueryParams();
+                  const res = await api.get(`/api/master-questions?${qs}`);
+                  const pool = Array.isArray(res?.data?.data) ? res.data.data : filteredQuestions;
+                  setAutoPickPool(pool);
+                  setShowAutoPickModal(true);
+                } catch {
+                  setAutoPickPool(filteredQuestions);
+                  setShowAutoPickModal(true);
+                } finally {
+                  toast.dismiss(tId);
+                  setBulkBusy(false);
+                }
+              }}
+              disabled={bulkBusy}
+              className="px-3 py-1.5 rounded-xl bg-[#EFEAFE] hover:bg-[#E4DCFD] text-[#5B3DF5] border border-[#DDD4FE] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
             >
               <Zap size={13} /> Auto-Pick
             </button>
@@ -610,9 +813,9 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               <span>Question Bank</span>
             </h3>
             <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold">
-              {questions.length} Questions
+              {totalBankCount} Questions
             </span>
-            {questions.length > 0 && (
+            {totalBankCount > 0 && (
               <div className="hidden sm:flex items-center gap-2 text-[11px] font-bold text-slate-500">
                 <span className="text-emerald-600">{difficultyStats.easy} Easy</span>
                 <span>•</span>
@@ -644,20 +847,16 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               <span>Bulk Excel</span>
             </button>
 
-            {filteredQuestions.length > 0 && (
+            {filteredTotalCount > 0 && (
               <button
                 type="button"
-                onClick={() =>
-                  handleExportToExcel(
-                    filteredQuestions,
-                    selectedSubject !== 'ALL' ? selectedSubject : 'All'
-                  )
-                }
-                className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                onClick={handleExportAllFiltered}
+                disabled={bulkBusy}
+                className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                 title="Export filtered questions to Excel (.xlsx)"
               >
                 <Download size={13} className="text-sky-600" />
-                <span>Export ({filteredQuestions.length})</span>
+                <span>Export ({filteredTotalCount})</span>
               </button>
             )}
 
@@ -794,7 +993,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               <Database className="w-3.5 h-3.5 text-indigo-600" /> All Subjects
             </span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${selectedSubject === 'ALL' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
-              {questions.length}
+              {statsData?.filteredTotal ?? totalBankCount}
             </span>
           </button>
 
@@ -903,7 +1102,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
         )}
 
         {/* Right Panel: Question List */}
-        <div className="min-w-0 space-y-3.5">
+        <div ref={listTopRef} className="min-w-0 space-y-3.5">
           {/* Top List Action Bar */}
           <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -923,19 +1122,25 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               <button
                 type="button"
                 onClick={toggleSelectAllFiltered}
-                disabled={filteredQuestions.length === 0}
+                disabled={filteredQuestions.length === 0 || bulkBusy}
                 className="flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-indigo-700 cursor-pointer disabled:opacity-40"
               >
-                {allFilteredSelected ? (
+                {allCurrentPageSelected ? (
                   <CheckSquare className="w-4 h-4 text-indigo-600" />
                 ) : (
                   <Square className="w-4 h-4 text-slate-400" />
                 )}
-                <span>Select All ({filteredQuestions.length})</span>
+                <span>Select All ({filteredTotalCount})</span>
               </button>
               <span className="text-slate-300">|</span>
               <span className="text-xs font-semibold text-slate-500">
-                Showing <strong className="text-slate-800">{filteredQuestions.length}</strong> of {questions.length}
+                Showing{' '}
+                <strong className="text-slate-800">
+                  {filteredTotalCount === 0
+                    ? 0
+                    : `${(page - 1) * pageSize + 1}–${Math.min(filteredTotalCount, (page - 1) * pageSize + filteredQuestions.length)}`}
+                </strong>{' '}
+                of {filteredTotalCount}
               </span>
               {selectedIds.length > 0 && (
                 <>
@@ -1023,15 +1228,15 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
                 <BookOpen className="w-7 h-7" />
               </div>
               <h4 className="text-base font-black text-slate-800">
-                {questions.length === 0 ? 'Master Question Bank is Empty' : 'No Questions Match Current Filters'}
+                {totalBankCount === 0 ? 'Master Question Bank is Empty' : 'No Questions Match Current Filters'}
               </h4>
               <p className="text-xs text-slate-500 max-w-md">
-                {questions.length === 0
+                {totalBankCount === 0
                   ? 'Add questions with + Add Question, extract with AI, upload Excel, or click Sync Exams to pull questions from your existing exams.'
                   : 'Clear filters or select All Subjects on the left to view all questions.'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                {questions.length === 0 ? (
+                {totalBankCount === 0 ? (
                   <>
                     <button
                       type="button"
@@ -1069,233 +1274,107 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               </div>
             </div>
           ) : (
-            <div className={compactView ? 'space-y-2' : 'space-y-3.5'}>
-              {filteredQuestions.map((q: any, idx: number) => {
-                const isSelected = selectedIds.includes(q.id);
-                const alreadyInTarget = Boolean(targetExam && targetExamLookup.hasQuestion(q));
-                const opts = safeParseOptions(q.options);
-                const qSub = normalizeSubjectLabel(q.subjectName || q.subject?.name || q.chapterName);
-                const qCh = extractChapterLabel(q);
-                const qType = (q.questionType || 'MCQ').toUpperCase();
-                const diff = (q.difficulty || 'MEDIUM').toUpperCase();
-                const diffStyle =
-                  diff === 'EASY'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : diff === 'HARD'
-                      ? 'bg-rose-50 text-rose-700 border-rose-200'
-                      : 'bg-amber-50 text-amber-700 border-amber-200';
-                const diffDot =
-                  diff === 'EASY' ? 'bg-emerald-500' : diff === 'HARD' ? 'bg-rose-500' : 'bg-amber-500';
-
-                if (compactView) {
-                  const ansIdx = opts.findIndex((o) => o.trim() === String(q.correctAnswer || '').trim());
-                  const ansBadge = qType === 'INTEGER' ? q.correctAnswer : ansIdx >= 0 ? String.fromCharCode(65 + ansIdx) : q.correctAnswer;
-                  return (
-                    <div
-                      key={q.id || idx}
-                      className={`bg-white rounded-xl px-4 py-3 border border-l-4 transition-all flex items-center justify-between gap-3 shadow-2xs ${isSelected
-                        ? 'border-indigo-300 border-l-indigo-600 bg-indigo-50/20'
-                        : 'border-slate-200/90 border-l-slate-200 hover:border-indigo-200 hover:border-l-indigo-400'
-                        }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <button type="button" onClick={() => toggleSelectId(q.id)} className="shrink-0 cursor-pointer">
-                          {isSelected ? <CheckSquare className="w-4 h-4 text-indigo-600" /> : <Square className="w-4 h-4 text-slate-400" />}
-                        </button>
-                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-black text-[11px] shrink-0">
-                          Q{idx + 1}
-                        </span>
-                        <div className="text-xs font-bold text-slate-800 truncate">
-                          <LatexRenderer text={q.questionText} />
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {alreadyInTarget && (
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black inline-flex items-center gap-1">
-                            <Check size={10} /> In Exam
-                          </span>
-                        )}
-                        <span className="hidden md:inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
-                          {qSub}{qCh && qCh !== 'General' ? ` › ${qCh}` : ''}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black">
-                          Ans: {ansBadge}
-                        </span>
-                        <button type="button" onClick={() => setComposerState({ open: true, mode: 'EDIT', question: q })} className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer" title="Edit">
-                          <Edit size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteQuestion(q)}
-                          className="px-2 py-1 rounded-lg bg-rose-50/80 hover:bg-rose-100 text-rose-600 border border-rose-200/70 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition"
-                          title="Delete Question"
-                        >
-                          <Trash2 size={12} /> Delete
-                        </button>
-                      </div>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div
+            <>
+              <div className={compactView ? 'space-y-2' : 'space-y-3.5'}>
+                {filteredQuestions.map((q: any, idx: number) => (
+                  <MasterQuestionCard
                     key={q.id || idx}
-                    className={`bg-white rounded-2xl p-4 sm:p-5 border border-l-4 transition-all shadow-2xs ${isSelected
-                      ? 'border-indigo-300 border-l-indigo-600 ring-2 ring-indigo-500/10 bg-indigo-50/15'
-                      : 'border-slate-200/90 border-l-indigo-200 hover:border-indigo-200 hover:border-l-indigo-500'
-                      }`}
-                  >
-                    {/* Clean Breadcrumb Card Header */}
-                    <div className="flex items-center justify-between gap-3 mb-3 pb-2.5 border-b border-slate-100">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <button
-                          type="button"
-                          onClick={() => toggleSelectId(q.id)}
-                          className="p-0.5 text-slate-500 hover:text-indigo-600 cursor-pointer"
-                          title="Select question"
-                        >
-                          {isSelected ? (
-                            <CheckSquare className="w-4 h-4 text-indigo-600" />
-                          ) : (
-                            <Square className="w-4 h-4 text-slate-400" />
-                          )}
-                        </button>
+                    q={q}
+                    displayNum={(page - 1) * pageSize + idx + 1}
+                    compactView={compactView}
+                    showSolutions={showSolutions}
+                    isSelected={selectedIds.includes(q.id)}
+                    alreadyInTarget={Boolean(targetExam && targetExamLookup.hasQuestion(q))}
+                    onToggleSelect={toggleSelectId}
+                    onEdit={handleEditQuestion}
+                    onDuplicate={handleDuplicateQuestion}
+                    onDelete={handleDeleteQuestion}
+                  />
+                ))}
+              </div>
 
-                        <span className="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white font-black text-[11px]">
-                          Q{idx + 1}
-                        </span>
-
-                        <span className="px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200/80 text-[11px] font-bold">
-                          {qSub}{qCh && qCh !== 'General' ? ` › ${qCh}` : ''}
-                        </span>
-
-                        {q.className && (
-                          <span className="px-2 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200/80 text-[11px] font-bold">
-                            {q.className}
-                          </span>
-                        )}
-
-                        <span className={`px-2 py-0.5 rounded-lg border text-[10px] font-extrabold uppercase inline-flex items-center gap-1 ${diffStyle}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${diffDot}`} />
-                          {diff}
-                        </span>
-
-                        {qType !== 'MCQ' && (
-                          <span className="px-2 py-0.5 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-200 text-[10px] font-bold">
-                            {qType}
-                          </span>
-                        )}
-
-                        {alreadyInTarget && (
-                          <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black inline-flex items-center gap-1">
-                            <Check size={11} /> In Exam
-                          </span>
-                        )}
-
-                        {typeof q._count?.examQuestions === 'number' && q._count.examQuestions > 0 && (
-                          <span className="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-bold">
-                            Used in {q._count.examQuestions} {q._count.examQuestions === 1 ? 'Exam' : 'Exams'}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setComposerState({ open: true, mode: 'EDIT', question: q })}
-                          className="p-1.5 rounded-lg bg-slate-50 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 border border-slate-200/80 transition cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setComposerState({ open: true, mode: 'DUPLICATE', question: q })}
-                          className="p-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-500 hover:text-blue-600 border border-slate-200/80 transition cursor-pointer"
-                          title="Duplicate"
-                        >
-                          <Copy size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteQuestion(q)}
-                          className="px-2.5 py-1.5 rounded-lg bg-rose-50/90 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
-                          title="Delete Question"
-                        >
-                          <Trash2 size={13} />
-                          <span>Delete</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Question Content */}
-                    <div className="text-sm font-bold text-slate-900 mb-3.5 whitespace-pre-wrap leading-relaxed">
-                      <LatexRenderer text={q.questionText} />
-                    </div>
-
-                    {q.imageUrl && (
-                      <div className="mb-3 p-2 bg-slate-50 border border-slate-200 rounded-xl inline-block">
-                        <img
-                          src={q.imageUrl.startsWith('data:') || q.imageUrl.startsWith('http') ? q.imageUrl : getPhotoUrl(q.imageUrl)}
-                          alt="Question diagram"
-                          className="max-h-44 object-contain rounded"
-                        />
-                      </div>
-                    )}
-
-                    {/* Options / Integer Answer */}
-                    {qType === 'INTEGER' ? (
-                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 inline-flex items-center gap-2">
-                        <span>Answer:</span>
-                        <span className="px-2.5 py-0.5 rounded-lg bg-white border border-emerald-300 font-black">
-                          {q.correctAnswer}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-                        {opts.map((opt: string, oIdx: number) => {
-                          const letter = String.fromCharCode(65 + oIdx);
-                          const isCorrect =
-                            opt.trim() === String(q.correctAnswer || '').trim() ||
-                            letter === String(q.correctAnswer || '').trim().toUpperCase();
-
-                          return (
-                            <div
-                              key={oIdx}
-                              className={`p-2.5 px-3 rounded-xl border flex items-center justify-between gap-2.5 transition ${isCorrect
-                                ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950 font-bold shadow-2xs'
-                                : 'bg-slate-50/60 border-slate-200/80 text-slate-700 font-medium hover:bg-slate-50'
-                                }`}
-                            >
-                              <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                                <span
-                                  className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5 ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-600'
-                                    }`}
-                                >
-                                  {letter}
-                                </span>
-                                <div className="flex-1 leading-snug">
-                                  <LatexRenderer text={opt} />
-                                </div>
-                              </div>
-                              {isCorrect && <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Solution */}
-                    {showSolutions && q.explanation && (
-                      <div className="mt-3 p-3 rounded-xl bg-gradient-to-r from-sky-50/90 to-indigo-50/40 border border-sky-200/80 text-xs text-slate-700 leading-relaxed">
-                        <span className="font-black text-sky-800 mr-1.5">Solution:</span>
-                        <LatexRenderer text={q.explanation} />
-                      </div>
-                    )}
+              {/* Clean Server-Side Pagination Controls */}
+              {(totalPages > 1 || filteredTotalCount > 20) && (
+                <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
+                  <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-600">
+                    <span>
+                      Page <strong className="text-slate-900">{page}</strong> of <strong className="text-slate-900">{totalPages}</strong> ({filteredTotalCount} Questions)
+                    </span>
+                    <select
+                      value={pageSize}
+                      onChange={(e) => setPageSize(Number(e.target.value) || 30)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 outline-none cursor-pointer"
+                      title="Questions per page"
+                    >
+                      <option value={20}>20 / page</option>
+                      <option value={30}>30 / page</option>
+                      <option value={50}>50 / page</option>
+                    </select>
                   </div>
-                );
-              })}
-            </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={page <= 1 || loading}
+                      onClick={() => {
+                        setPage((p) => Math.max(1, p - 1));
+                        listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 text-xs font-bold disabled:opacity-40 cursor-pointer transition"
+                    >
+                      Previous
+                    </button>
+
+                    {(() => {
+                      const pagesToShow: Array<number | '...'> = [];
+                      for (let p = 1; p <= totalPages; p++) {
+                        if (p === 1 || p === totalPages || Math.abs(p - page) <= 1) {
+                          pagesToShow.push(p);
+                        } else if (pagesToShow[pagesToShow.length - 1] !== '...') {
+                          pagesToShow.push('...');
+                        }
+                      }
+                      return pagesToShow.map((item, pIdx) =>
+                        item === '...' ? (
+                          <span key={`dots-${pIdx}`} className="px-2 text-xs font-bold text-slate-400">
+                            ...
+                          </span>
+                        ) : (
+                          <button
+                            key={item}
+                            type="button"
+                            disabled={loading}
+                            onClick={() => {
+                              setPage(item);
+                              listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }}
+                            className={`w-8 h-8 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                              page === item
+                                ? 'bg-[#5B3DF5] text-white shadow-xs'
+                                : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200'
+                            }`}
+                          >
+                            {item}
+                          </button>
+                        )
+                      );
+                    })()}
+
+                    <button
+                      type="button"
+                      disabled={page >= totalPages || loading}
+                      onClick={() => {
+                        setPage((p) => Math.min(totalPages, p + 1));
+                        listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 text-xs font-bold disabled:opacity-40 cursor-pointer transition"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -1328,27 +1407,37 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  handleExportToExcel(
-                    questions.filter((q) => selectedIds.includes(q.id)),
-                    'Selected'
-                  )
-                }
-                className="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                onClick={() => handleExportSelectedIds(selectedIds)}
+                disabled={bulkBusy}
+                className="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
               >
                 <Download size={14} /> Export Excel
               </button>
               <button
                 type="button"
-                onClick={() => setShowSendToExamModal(true)}
-                className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition"
+                onClick={async () => {
+                  setBulkBusy(true);
+                  try {
+                    const resolved = await resolveQuestionsByIds(selectedIds);
+                    setSendToExamQuestions(resolved);
+                    setShowSendToExamModal(true);
+                  } catch {
+                    setSendToExamQuestions(questions);
+                    setShowSendToExamModal(true);
+                  } finally {
+                    setBulkBusy(false);
+                  }
+                }}
+                disabled={bulkBusy}
+                className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
               >
                 <Plus size={14} /> Add to Online Exam
               </button>
               <button
                 type="button"
                 onClick={() => handleSendToPaperGenerator(selectedIds)}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer transition"
+                disabled={bulkBusy}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer transition disabled:opacity-50"
               >
                 <Printer size={14} /> Send to A4 Paper Generator
               </button>
@@ -1441,7 +1530,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
           onClose={() => setShowExcelModal(false)}
           onSaved={() => {
             setShowExcelModal(false);
-            fetchMasterQuestions();
+            refreshBank();
             onExamsUpdated();
           }}
         />
@@ -1449,7 +1538,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
 
       {showAutoPickModal && (
         <AutoPickPaperModal
-          questions={filteredQuestions}
+          questions={autoPickPool || filteredQuestions}
           exams={exams}
           selectedExamId={selectedExamId}
           onClose={() => setShowAutoPickModal(false)}
@@ -1459,7 +1548,7 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
           }}
           onAddedToExam={() => {
             setShowAutoPickModal(false);
-            fetchMasterQuestions();
+            refreshBank();
             onExamsUpdated();
           }}
         />
@@ -1468,14 +1557,14 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
       {showSendToExamModal && (
         <SendSelectedToExamModal
           selectedIds={selectedIds}
-          questions={questions}
+          questions={sendToExamQuestions || questions}
           exams={exams}
           selectedExamId={selectedExamId}
           onClose={() => setShowSendToExamModal(false)}
           onDone={() => {
             setShowSendToExamModal(false);
             setSelectedIds([]);
-            fetchMasterQuestions();
+            refreshBank();
             onExamsUpdated();
           }}
         />
@@ -1483,6 +1572,253 @@ export const MasterQuestionBankWorkspace: React.FC<MasterQuestionBankWorkspacePr
     </div>
   );
 };
+
+interface MasterQuestionCardProps {
+  q: any;
+  displayNum: number;
+  compactView: boolean;
+  showSolutions: boolean;
+  isSelected: boolean;
+  alreadyInTarget: boolean;
+  onToggleSelect: (id: string) => void;
+  onEdit: (q: any) => void;
+  onDuplicate: (q: any) => void;
+  onDelete: (q: any) => void;
+}
+
+const MasterQuestionCard: React.FC<MasterQuestionCardProps> = React.memo(({
+  q,
+  displayNum,
+  compactView,
+  showSolutions,
+  isSelected,
+  alreadyInTarget,
+  onToggleSelect,
+  onEdit,
+  onDuplicate,
+  onDelete,
+}) => {
+  const opts = safeParseOptions(q.options);
+  const qSub = normalizeSubjectLabel(q.subjectName || q.subject?.name || q.chapterName);
+  const qCh = extractChapterLabel(q);
+  const qType = (q.questionType || 'MCQ').toUpperCase();
+  const diff = (q.difficulty || 'MEDIUM').toUpperCase();
+  const diffStyle =
+    diff === 'EASY'
+      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      : diff === 'HARD'
+        ? 'bg-rose-50 text-rose-700 border-rose-200'
+        : 'bg-amber-50 text-amber-700 border-amber-200';
+  const diffDot =
+    diff === 'EASY' ? 'bg-emerald-500' : diff === 'HARD' ? 'bg-rose-500' : 'bg-amber-500';
+
+  if (compactView) {
+    const ansIdx = opts.findIndex((o) => o.trim() === String(q.correctAnswer || '').trim());
+    const ansBadge = qType === 'INTEGER' ? q.correctAnswer : ansIdx >= 0 ? String.fromCharCode(65 + ansIdx) : q.correctAnswer;
+    return (
+      <div
+        className={`bg-white rounded-xl px-4 py-3 border border-l-4 transition-all flex items-center justify-between gap-3 shadow-2xs ${isSelected
+          ? 'border-indigo-300 border-l-indigo-600 bg-indigo-50/20'
+          : 'border-slate-200/90 border-l-slate-200 hover:border-indigo-200 hover:border-l-indigo-400'
+          }`}
+      >
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <button type="button" onClick={() => onToggleSelect(q.id)} className="shrink-0 cursor-pointer">
+            {isSelected ? <CheckSquare className="w-4 h-4 text-indigo-600" /> : <Square className="w-4 h-4 text-slate-400" />}
+          </button>
+          <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-black text-[11px] shrink-0">
+            Q{displayNum}
+          </span>
+          <div className="text-xs font-bold text-slate-800 truncate">
+            <LatexRenderer text={q.questionText} />
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {alreadyInTarget && (
+            <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black inline-flex items-center gap-1">
+              <Check size={10} /> In Exam
+            </span>
+          )}
+          <span className="hidden md:inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
+            {qSub}{qCh && qCh !== 'General' ? ` › ${qCh}` : ''}
+          </span>
+          <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black">
+            Ans: {ansBadge}
+          </span>
+          <button type="button" onClick={() => onEdit(q)} className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer" title="Edit">
+            <Edit size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(q)}
+            className="px-2 py-1 rounded-lg bg-rose-50/80 hover:bg-rose-100 text-rose-600 border border-rose-200/70 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition"
+            title="Delete Question"
+          >
+            <Trash2 size={12} /> Delete
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`bg-white rounded-2xl p-4 sm:p-5 border border-l-4 transition-all shadow-2xs ${isSelected
+        ? 'border-indigo-300 border-l-indigo-600 ring-2 ring-indigo-500/10 bg-indigo-50/15'
+        : 'border-slate-200/90 border-l-indigo-200 hover:border-indigo-200 hover:border-l-indigo-500'
+        }`}
+    >
+      {/* Clean Breadcrumb Card Header */}
+      <div className="flex items-center justify-between gap-3 mb-3 pb-2.5 border-b border-slate-100">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => onToggleSelect(q.id)}
+            className="p-0.5 text-slate-500 hover:text-indigo-600 cursor-pointer"
+            title="Select question"
+          >
+            {isSelected ? (
+              <CheckSquare className="w-4 h-4 text-indigo-600" />
+            ) : (
+              <Square className="w-4 h-4 text-slate-400" />
+            )}
+          </button>
+
+          <span className="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white font-black text-[11px]">
+            Q{displayNum}
+          </span>
+
+          <span className="px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200/80 text-[11px] font-bold">
+            {qSub}{qCh && qCh !== 'General' ? ` › ${qCh}` : ''}
+          </span>
+
+          {q.className && (
+            <span className="px-2 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200/80 text-[11px] font-bold">
+              {q.className}
+            </span>
+          )}
+
+          <span className={`px-2 py-0.5 rounded-lg border text-[10px] font-extrabold uppercase inline-flex items-center gap-1 ${diffStyle}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${diffDot}`} />
+            {diff}
+          </span>
+
+          {qType !== 'MCQ' && (
+            <span className="px-2 py-0.5 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-200 text-[10px] font-bold">
+              {qType}
+            </span>
+          )}
+
+          {alreadyInTarget && (
+            <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black inline-flex items-center gap-1">
+              <Check size={11} /> In Exam
+            </span>
+          )}
+
+          {typeof q._count?.examQuestions === 'number' && q._count.examQuestions > 0 && (
+            <span className="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-bold">
+              Used in {q._count.examQuestions} {q._count.examQuestions === 1 ? 'Exam' : 'Exams'}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onEdit(q)}
+            className="p-1.5 rounded-lg bg-slate-50 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 border border-slate-200/80 transition cursor-pointer"
+            title="Edit"
+          >
+            <Edit size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => onDuplicate(q)}
+            className="p-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-500 hover:text-blue-600 border border-slate-200/80 transition cursor-pointer"
+            title="Duplicate"
+          >
+            <Copy size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(q)}
+            className="px-2.5 py-1.5 rounded-lg bg-rose-50/90 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+            title="Delete Question"
+          >
+            <Trash2 size={13} />
+            <span>Delete</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Question Content */}
+      <div className="text-sm font-semibold text-slate-800 mb-3.5 whitespace-pre-wrap leading-relaxed">
+        <LatexRenderer text={q.questionText} />
+      </div>
+
+      {q.imageUrl && (
+        <div className="mb-3 p-2 bg-slate-50 border border-slate-200 rounded-xl inline-block">
+          <img
+            src={q.imageUrl.startsWith('data:') || q.imageUrl.startsWith('http') ? q.imageUrl : getPhotoUrl(q.imageUrl)}
+            alt="Question diagram"
+            loading="lazy"
+            className="max-h-44 object-contain rounded"
+          />
+        </div>
+      )}
+
+      {/* Options / Integer Answer */}
+      {qType === 'INTEGER' ? (
+        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 inline-flex items-center gap-2">
+          <span>Answer:</span>
+          <span className="px-2.5 py-0.5 rounded-lg bg-white border border-emerald-300 font-black">
+            {q.correctAnswer}
+          </span>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+          {opts.map((opt: string, oIdx: number) => {
+            const letter = String.fromCharCode(65 + oIdx);
+            const isCorrect =
+              opt.trim() === String(q.correctAnswer || '').trim() ||
+              letter === String(q.correctAnswer || '').trim().toUpperCase();
+
+            return (
+              <div
+                key={oIdx}
+                className={`p-2.5 px-3 rounded-xl border flex items-center justify-between gap-2.5 transition ${isCorrect
+                  ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950 font-bold shadow-2xs'
+                  : 'bg-slate-50/60 border-slate-200/80 text-slate-700 font-medium hover:bg-slate-50'
+                  }`}
+              >
+                <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                  <span
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5 ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-600'
+                      }`}
+                  >
+                    {letter}
+                  </span>
+                  <div className="flex-1 leading-snug">
+                    <LatexRenderer text={opt} />
+                  </div>
+                </div>
+                {isCorrect && <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Solution */}
+      {showSolutions && q.explanation && (
+        <div className="mt-3 p-3 rounded-xl bg-gradient-to-r from-sky-50/90 to-indigo-50/40 border border-sky-200/80 text-xs text-slate-700 leading-relaxed">
+          <span className="font-black text-sky-800 mr-1.5">Solution:</span>
+          <LatexRenderer text={q.explanation} />
+        </div>
+      )}
+    </div>
+  );
+});
 
 // ═══════════════════════════════════════════════════════════════
 // 1. ADD / EDIT / DUPLICATE QUESTION STUDIO (SPLIT VIEW + IMAGE PASTE)

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
-import { Clock, AlertTriangle, ShieldAlert, Eye, LogOut, LayoutGrid, X } from 'lucide-react';
+import { Clock, AlertTriangle, ShieldAlert, Eye, LogOut, LayoutGrid, X, ChevronLeft, ChevronRight, RotateCcw, Flag } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import toast from 'react-hot-toast';
 import katex from 'katex';
@@ -134,6 +134,7 @@ const TakeCompetitiveExamPage = () => {
   const [warningMessage, setWarningMessage] = useState('');
   const [activeSectionTab, setActiveSectionTab] = useState<string>('ALL');
   const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
+  const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg'>('md');
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const startTimeRef = useRef<number>(Date.now());
@@ -858,7 +859,6 @@ const TakeCompetitiveExamPage = () => {
               <p className="text-xs sm:text-sm font-bold text-amber-300 truncate max-w-xs sm:max-w-md">
                 {exam.title}
               </p>
-              <span className="text-[11px] text-indigo-200 hidden sm:inline">&bull; {exam.subject?.name || 'General'}</span>
             </div>
           </div>
         </div>
@@ -896,70 +896,35 @@ const TakeCompetitiveExamPage = () => {
         </div>
       </header>
 
-      {/* Section Filter Tabs Bar (Shows when exam has multiple sections/chapters) */}
-      {sectionTabs.length > 1 && (
-        <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto shrink-0">
-          <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 shrink-0 mr-1">Sections:</span>
-          <button
-            type="button"
-            onClick={() => setActiveSectionTab('ALL')}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer shrink-0 ${
-              activeSectionTab === 'ALL'
-                ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-xs'
-                : 'bg-[#F4F7FC] text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            All ({exam.questions.length})
-          </button>
-          {sectionTabs.map((sec) => (
-            <button
-              key={sec.name}
-              type="button"
-              onClick={() => {
-                setActiveSectionTab(sec.name);
-                if (sec.startIdx >= 0) navigateToQuestion(sec.startIdx);
-              }}
-              className={`px-3.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer shrink-0 flex items-center gap-1.5 ${
-                activeSectionTab === sec.name
-                  ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-xs'
-                  : 'bg-[#F4F7FC] text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              <span>{sec.name}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${activeSectionTab === sec.name ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'}`}>
-                {sec.count}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="flex flex-1 overflow-hidden w-full relative">
-        {/* Left Area: Question */}
-        <div className="flex-1 flex flex-col border-r border-slate-200 overflow-hidden bg-white">
-          <div className="bg-slate-50 px-6 py-3 border-b border-slate-200 flex justify-between items-center font-bold text-slate-800 shrink-0 flex-wrap gap-2">
+        {/* Left Area: Clean Distraction-Free Question Workspace */}
+        <div className="flex-1 flex flex-col overflow-hidden bg-white">
+          {/* Clean Question Sub-Header (No topic hint, no negative marks clutter) */}
+          <div className="bg-white px-5 sm:px-7 py-3 border-b border-slate-200/90 flex justify-between items-center shrink-0 flex-wrap gap-2">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="text-base font-black text-slate-900">Question No. {currentQuestionIndex + 1}</span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-sm font-extrabold tracking-tight">
+                Question No. {currentQuestionIndex + 1}
+              </span>
               {(() => {
                 const qt = String(currentQuestion.questionType || 'MCQ').toUpperCase();
                 if (qt === 'MCQ_MULTI') {
                   return (
                     <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 font-extrabold border border-violet-200">
-                      Multi-Correct (Partial Marking)
+                      Multi-Correct
                     </span>
                   );
                 }
                 if (qt === 'NUMERIC' || qt === 'INTEGER') {
                   return (
                     <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 font-extrabold border border-sky-200">
-                      Numerical / Integer Value
+                      Numerical Value
                     </span>
                   );
                 }
                 if (qt === 'ASSERTION_REASON') {
                   return (
                     <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-extrabold border border-amber-200">
-                      Assertion & Reason
+                      Assertion &amp; Reason
                     </span>
                   );
                 }
@@ -972,25 +937,44 @@ const TakeCompetitiveExamPage = () => {
                 }
                 return null;
               })()}
-              {currentQuestion.chapterName && (
-                <span className="text-xs px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
-                  {currentQuestion.chapterName}
-                </span>
-              )}
             </div>
-            <span className="text-xs font-extrabold text-slate-600 bg-white px-3 py-1 rounded-lg border border-slate-200 shadow-xs">
-              Marks: <span className="text-emerald-600">+{currentQuestion.marks || 4}</span>
-              {Number(exam.negativeMarks) > 0 ? (
-                <span> / <span className="text-rose-500">-{exam.negativeMarks}</span></span>
-              ) : (
-                <span className="text-emerald-700 ml-1.5 font-bold text-[11px]">(No Negative)</span>
-              )}
-            </span>
+
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold text-slate-500">
+                Question <strong className="text-slate-800">{currentQuestionIndex + 1}</strong> of{' '}
+                <strong className="text-slate-800">{exam.questions.length}</strong>
+              </span>
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                {(['sm', 'md', 'lg'] as const).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => setFontScale(sz)}
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-extrabold transition cursor-pointer ${
+                      fontScale === sz
+                        ? 'bg-white text-indigo-700 shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                    title={`Font size: ${sz.toUpperCase()}`}
+                  >
+                    {sz === 'sm' ? 'A-' : sz === 'md' ? 'A' : 'A+'}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 sm:p-7 md:p-8 bg-[#FAFBFD]">
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 md:p-7 shadow-[0_2px_12px_rgba(15,23,42,0.03)] mb-6">
-              <div className="text-[17px] sm:text-[19px] md:text-[20px] font-semibold text-slate-800 leading-[1.75] tracking-[-0.005em]">
+            <div className="bg-white rounded-2xl border border-slate-200/85 p-5 sm:p-6 md:p-7 shadow-[0_2px_14px_rgba(15,23,42,0.035)] mb-5">
+              <div
+                className={`font-semibold text-slate-800 leading-[1.78] tracking-[-0.005em] ${
+                  fontScale === 'sm'
+                    ? 'text-[15.5px] sm:text-[17px]'
+                    : fontScale === 'lg'
+                      ? 'text-[19px] sm:text-[22px]'
+                      : 'text-[17px] sm:text-[19px] md:text-[20px]'
+                }`}
+              >
                 <LatexRenderer content={currentQuestion.questionText} />
               </div>
 
@@ -1104,7 +1088,15 @@ const TakeCompetitiveExamPage = () => {
                             />
                           </div>
                           <div className="flex-1 pt-0.5">
-                            <span className={`text-[15.5px] sm:text-[17px] leading-[1.6] tracking-[-0.005em] ${isSelected ? 'font-semibold text-slate-900' : 'font-medium text-slate-800'}`}>
+                            <span
+                              className={`leading-[1.6] tracking-[-0.005em] ${
+                                fontScale === 'sm'
+                                  ? 'text-[14.5px] sm:text-[15.5px]'
+                                  : fontScale === 'lg'
+                                    ? 'text-[17px] sm:text-[19px]'
+                                    : 'text-[15.5px] sm:text-[17px]'
+                              } ${isSelected ? 'font-semibold text-slate-900' : 'font-medium text-slate-800'}`}
+                            >
                               <LatexRenderer content={opt} />
                             </span>
                           </div>
@@ -1144,7 +1136,15 @@ const TakeCompetitiveExamPage = () => {
                           />
                         </div>
                         <div className="flex-1 pt-0.5">
-                          <span className={`text-[15.5px] sm:text-[17px] leading-[1.6] tracking-[-0.005em] ${isSelected ? 'font-semibold text-slate-900' : 'font-medium text-slate-800'}`}>
+                          <span
+                            className={`leading-[1.6] tracking-[-0.005em] ${
+                              fontScale === 'sm'
+                                ? 'text-[14.5px] sm:text-[15.5px]'
+                                : fontScale === 'lg'
+                                  ? 'text-[17px] sm:text-[19px]'
+                                  : 'text-[15.5px] sm:text-[17px]'
+                            } ${isSelected ? 'font-semibold text-slate-900' : 'font-medium text-slate-800'}`}
+                          >
                             <LatexRenderer content={opt} />
                           </span>
                         </div>
@@ -1156,33 +1156,57 @@ const TakeCompetitiveExamPage = () => {
             })()}
           </div>
 
-          {/* Action Buttons */}
-          <div className="bg-gray-50 p-4 border-t border-gray-300 flex justify-between items-center shrink-0">
-            <div className="flex gap-3">
-              <button onClick={handleMarkForReview} className="px-6 py-2 border border-gray-400 text-gray-700 bg-white rounded shadow-sm hover:bg-gray-50 font-medium">
-                Mark for Review & Next
+          {/* Clean Modern Action Footer */}
+          <div className="bg-white px-4 sm:px-7 py-3.5 border-t border-slate-200 flex flex-wrap justify-between items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {currentQuestionIndex > 0 && (
+                <button
+                  type="button"
+                  onClick={() => navigateToQuestion(currentQuestionIndex - 1)}
+                  className="px-4 py-2.5 border border-slate-200 text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-xl font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <ChevronLeft size={15} /> Previous
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleMarkForReview}
+                className="px-4 py-2.5 border border-purple-200 text-purple-700 bg-purple-50/70 hover:bg-purple-100 rounded-xl font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Flag size={14} /> Mark for Review &amp; Next
               </button>
-              <button onClick={handleClearResponse} className="px-6 py-2 border border-gray-400 text-gray-700 bg-white rounded shadow-sm hover:bg-gray-50 font-medium">
-                Clear Response
+              <button
+                type="button"
+                onClick={handleClearResponse}
+                className="px-4 py-2.5 border border-slate-200 text-slate-600 bg-white hover:bg-slate-50 rounded-xl font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <RotateCcw size={14} /> Clear Response
               </button>
             </div>
-            <button onClick={handleSaveAndNext} className="px-8 py-2 bg-indigo-600 text-white rounded shadow-sm hover:bg-indigo-700 font-medium text-lg">
-              Save & Next
+            <button
+              type="button"
+              onClick={handleSaveAndNext}
+              className="px-7 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl font-extrabold text-sm sm:text-base shadow-sm inline-flex items-center gap-2 transition cursor-pointer"
+            >
+              <span>Save &amp; Next</span>
+              <ChevronRight size={17} />
             </button>
           </div>
         </div>
 
-        {/* Right Area: Responsive Question Palette Drawer */}
-        <div className={`${mobilePaletteOpen ? 'fixed inset-y-0 right-0 z-40 flex shadow-2xl' : 'hidden lg:flex'} w-80 flex-col bg-[#F4F7FC] overflow-hidden border-l border-slate-200`}>
-          {/* User Info */}
-          <div className="p-4 border-b border-slate-200 bg-white flex items-center justify-between gap-3">
+        {/* Right Area: Professional Sidebar with Sections Switcher + Question Palette */}
+        <div className={`${mobilePaletteOpen ? 'fixed inset-y-0 right-0 z-40 flex shadow-2xl' : 'hidden lg:flex'} w-80 xl:w-[348px] flex-col bg-white overflow-hidden border-l border-slate-200`}>
+          {/* Compact Candidate Strip */}
+          <div className="px-4 py-3 border-b border-slate-100 bg-white flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 bg-[#EFEAFE] rounded-xl text-[#5B3DF5] flex items-center justify-center font-black text-lg shrink-0">
+              <div className="w-9 h-9 bg-[#EFEAFE] rounded-xl text-[#5B3DF5] flex items-center justify-center font-black text-sm shrink-0 border border-indigo-100">
                 {(user?.name || 'S').charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <p className="font-black text-slate-900 text-sm truncate">{user?.name || 'Candidate'}</p>
-                <p className="text-xs text-slate-500 font-semibold truncate">{exam.subject?.name || 'General'}</p>
+                <p className="font-extrabold text-slate-900 text-sm truncate leading-tight">{user?.name || 'Candidate'}</p>
+                <p className="text-[11px] text-slate-500 font-semibold truncate">
+                  {isStaff ? 'Staff Preview Mode' : 'Candidate Assessment'}
+                </p>
               </div>
             </div>
             <button
@@ -1194,55 +1218,178 @@ const TakeCompetitiveExamPage = () => {
             </button>
           </div>
 
-          {/* Legend */}
-          <div className="p-4 border-b border-slate-200 text-xs font-medium text-gray-700 grid grid-cols-2 gap-y-3 bg-white">
-            <div className="flex items-center gap-2"><div className="w-6 h-6 rounded-t-lg rounded-br-lg bg-green-500 text-white flex items-center justify-center">{stats.answered}</div> Answered</div>
-            <div className="flex items-center gap-2"><div className="w-6 h-6 rounded-t-lg rounded-br-lg bg-red-500 text-white flex items-center justify-center">{stats.not_answered}</div> Not Answered</div>
-            <div className="flex items-center gap-2"><div className="w-6 h-6 rounded bg-gray-200 text-gray-700 flex items-center justify-center">{stats.not_visited}</div> Not Visited</div>
-            <div className="flex items-center gap-2"><div className="w-6 h-6 rounded-full bg-purple-600 text-white flex items-center justify-center">{stats.marked_review}</div> Marked Review</div>
-            <div className="flex items-center gap-2 col-span-2"><div className="w-6 h-6 rounded-full bg-purple-600 border-2 border-green-400 text-white flex items-center justify-center relative">{stats.answered_marked_review}<span className="absolute -bottom-1 -right-1 w-2 h-2 bg-green-400 rounded-full"></span></div> Answered & Marked Review</div>
-          </div>
-
-          {/* Palette Grid */}
-          <div className="flex-1 overflow-y-auto p-4 bg-[#EAF3FF]">
-            <h3 className="font-bold text-slate-800 mb-3 text-xs uppercase tracking-wider">
-              {activeSectionTab === 'ALL' ? (exam.subject?.name || 'All Questions') : activeSectionTab}
-            </h3>
-            <div className="grid grid-cols-5 gap-2.5">
-              {visibleQuestionIndices.map((idx: number) => {
-                const q = exam.questions[idx];
-                const status = questionStatuses[q.id];
-                let bgClass = "bg-gray-200 text-gray-700 rounded";
-                if (status === 'answered') bgClass = "bg-green-500 text-white rounded-t-lg rounded-br-lg";
-                else if (status === 'not_answered') bgClass = "bg-red-500 text-white rounded-t-lg rounded-br-lg";
-                else if (status === 'marked_review') bgClass = "bg-purple-600 text-white rounded-full";
-                else if (status === 'answered_marked_review') bgClass = "bg-purple-600 text-white rounded-full border-2 border-green-400";
-
-                return (
-                  <button
-                    key={q.id}
-                    onClick={() => {
-                      navigateToQuestion(idx);
-                      setMobilePaletteOpen(false);
-                    }}
-                    className={`w-10 h-10 flex items-center justify-center font-bold relative ${bgClass} hover:opacity-80 cursor-pointer ${
-                      currentQuestionIndex === idx ? 'ring-2 ring-[#5B3DF5] ring-offset-1' : ''
-                    }`}
-                  >
-                    {idx + 1}
-                    {status === 'answered_marked_review' && <span className="absolute -bottom-1 -right-1 w-2.5 h-2.5 bg-green-400 rounded-full border border-white"></span>}
-                  </button>
-                );
-              })}
+          {/* Compact Status Counter Legend */}
+          <div className="px-4 py-2.5 border-b border-slate-200/80 text-[11px] font-bold text-slate-700 grid grid-cols-2 gap-x-2 gap-y-2 bg-slate-50/60 shrink-0">
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5 rounded-t-md rounded-br-md bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center shrink-0">{stats.answered}</div>
+              <span className="truncate">Answered</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5 rounded-t-md rounded-br-md bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shrink-0">{stats.not_answered}</div>
+              <span className="truncate">Not Answered</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5 rounded-md bg-slate-200 text-slate-700 text-[10px] font-black flex items-center justify-center shrink-0">{stats.not_visited}</div>
+              <span className="truncate">Not Visited</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5 rounded-full bg-purple-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">{stats.marked_review}</div>
+              <span className="truncate">Marked Review</span>
+            </div>
+            <div className="flex items-center gap-2 col-span-2">
+              <div className="w-5 h-5 rounded-full bg-purple-600 border-2 border-emerald-400 text-white text-[10px] font-black flex items-center justify-center relative shrink-0">
+                {stats.answered_marked_review}
+              </div>
+              <span className="truncate">Answered &amp; Marked for Review</span>
             </div>
           </div>
 
+          {/* Sidebar Sections Switcher (Moved from top to right sidebar) */}
+          {sectionTabs.length > 1 && (
+            <div className="px-4 py-3 border-b border-slate-200/80 bg-white shrink-0 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Sections</span>
+                <span className="text-[10px] font-bold text-slate-500">{sectionTabs.length} Subjects</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveSectionTab('ALL')}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer flex items-center gap-1.5 border ${
+                    activeSectionTab === 'ALL'
+                      ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white border-transparent shadow-2xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <span>All</span>
+                  <span className={`text-[10px] px-1.5 rounded-full ${activeSectionTab === 'ALL' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'}`}>
+                    {exam.questions.length}
+                  </span>
+                </button>
+                {sectionTabs.map((sec) => {
+                  const isActive = activeSectionTab === sec.name;
+                  return (
+                    <button
+                      key={sec.name}
+                      type="button"
+                      onClick={() => {
+                        setActiveSectionTab(sec.name);
+                        if (sec.startIdx >= 0) navigateToQuestion(sec.startIdx);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer flex items-center gap-1.5 border ${
+                        isActive
+                          ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white border-transparent shadow-2xs'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span>{sec.name}</span>
+                      <span className={`text-[10px] px-1.5 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'}`}>
+                        {sec.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Palette Grid (Grouped cleanly by section when viewing All) */}
+          <div className="flex-1 overflow-y-auto p-4 bg-[#F8FAFC] space-y-4">
+            {activeSectionTab === 'ALL' && sectionTabs.length > 1 ? (
+              sectionTabs.map((sec) => {
+                const secEnd = sec.startIdx + sec.count;
+                const secIndices = exam.questions
+                  .map((_: any, i: number) => i)
+                  .filter((i: number) => getQuestionSectionName(exam.questions[i]) === sec.name);
+                return (
+                  <div key={sec.name} className="space-y-2">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-600">
+                        {sec.name}
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-400">
+                        Q{sec.startIdx + 1}–Q{secEnd}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-2">
+                      {secIndices.map((idx: number) => {
+                        const q = exam.questions[idx];
+                        const status = questionStatuses[q.id];
+                        let bgClass = 'bg-slate-200 text-slate-700 rounded-lg border border-slate-300/70';
+                        if (status === 'answered') bgClass = 'bg-emerald-500 text-white rounded-t-lg rounded-br-lg shadow-2xs';
+                        else if (status === 'not_answered') bgClass = 'bg-rose-500 text-white rounded-t-lg rounded-br-lg shadow-2xs';
+                        else if (status === 'marked_review') bgClass = 'bg-purple-600 text-white rounded-full shadow-2xs';
+                        else if (status === 'answered_marked_review') bgClass = 'bg-purple-600 text-white rounded-full border-2 border-emerald-400 shadow-2xs';
+
+                        return (
+                          <button
+                            key={q.id}
+                            type="button"
+                            onClick={() => {
+                              navigateToQuestion(idx);
+                              setMobilePaletteOpen(false);
+                            }}
+                            className={`h-9 w-full flex items-center justify-center text-xs font-extrabold relative ${bgClass} hover:opacity-85 cursor-pointer transition ${
+                              currentQuestionIndex === idx ? 'ring-2 ring-indigo-600 ring-offset-2 scale-105' : ''
+                            }`}
+                          >
+                            {idx + 1}
+                            {status === 'answered_marked_review' && (
+                              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-white" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div>
+                <h3 className="font-black text-slate-600 mb-2.5 text-[11px] uppercase tracking-wider">
+                  {activeSectionTab === 'ALL' ? 'Question Palette' : `${activeSectionTab} Palette`}
+                </h3>
+                <div className="grid grid-cols-5 gap-2">
+                  {visibleQuestionIndices.map((idx: number) => {
+                    const q = exam.questions[idx];
+                    const status = questionStatuses[q.id];
+                    let bgClass = 'bg-slate-200 text-slate-700 rounded-lg border border-slate-300/70';
+                    if (status === 'answered') bgClass = 'bg-emerald-500 text-white rounded-t-lg rounded-br-lg shadow-2xs';
+                    else if (status === 'not_answered') bgClass = 'bg-rose-500 text-white rounded-t-lg rounded-br-lg shadow-2xs';
+                    else if (status === 'marked_review') bgClass = 'bg-purple-600 text-white rounded-full shadow-2xs';
+                    else if (status === 'answered_marked_review') bgClass = 'bg-purple-600 text-white rounded-full border-2 border-emerald-400 shadow-2xs';
+
+                    return (
+                      <button
+                        key={q.id}
+                        type="button"
+                        onClick={() => {
+                          navigateToQuestion(idx);
+                          setMobilePaletteOpen(false);
+                        }}
+                        className={`h-9 w-full flex items-center justify-center text-xs font-extrabold relative ${bgClass} hover:opacity-85 cursor-pointer transition ${
+                          currentQuestionIndex === idx ? 'ring-2 ring-indigo-600 ring-offset-2 scale-105' : ''
+                        }`}
+                      >
+                        {idx + 1}
+                        {status === 'answered_marked_review' && (
+                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-white" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Final Submit */}
-          <div className="p-4 bg-white border-t border-gray-300 shrink-0">
+          <div className="p-4 bg-white border-t border-slate-200 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <button
+              type="button"
               onClick={() => setShowSubmitModal(true)}
               disabled={isSubmitting}
-              className="w-full py-3 bg-green-600 text-white rounded font-bold text-lg hover:bg-green-700 shadow-md flex items-center justify-center gap-2"
+              className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl font-extrabold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
             >
               {isSubmitting ? 'Submitting...' : 'Submit Exam'}
             </button>
@@ -1251,7 +1398,7 @@ const TakeCompetitiveExamPage = () => {
       </div>
 
       {showSubmitModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-slate-200/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl">
             <h2 className="text-2xl font-black text-indigo-900 mb-6 text-center uppercase tracking-wider">Submit Exam?</h2>
 
@@ -1286,7 +1433,7 @@ const TakeCompetitiveExamPage = () => {
 
       {/* Modern In-App Warning Modal (Replaces native browser alert) */}
       {showWarningModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-slate-200/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-4 border border-rose-200 animate-in fade-in zoom-in-95">
             <div className="w-16 h-16 rounded-3xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto shadow-xs">
               <ShieldAlert size={36} />
