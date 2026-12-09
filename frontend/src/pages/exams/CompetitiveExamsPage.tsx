@@ -222,7 +222,52 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
       ]);
       const loadedExams = extractExams(res.data);
       setExams(loadedExams);
-      const statsData = mqStatsRes?.data?.data || null;
+      let statsData = mqStatsRes?.data?.data || null;
+      if (!statsData) {
+        // Fallback for un-rebuilt backend or transient /stats error: derive counts from /api/master-questions
+        try {
+          const fallbackMq = await api.get('/api/master-questions');
+          const rows: any[] = Array.isArray(fallbackMq?.data?.data) ? fallbackMq.data.data : [];
+          if (rows.length > 0) {
+            const dashboardSubjectCounts: Record<string, number> = {
+              Mathematics: 0,
+              Physics: 0,
+              Chemistry: 0,
+              Biology: 0,
+              English: 0,
+              'Social Studies': 0,
+              Other: 0,
+            };
+            const subSet = new Set<string>();
+            const chSet = new Set<string>();
+            rows.forEach((q: any) => {
+              const s = String(q.subjectName || q.subject?.name || q.chapterName || '').toLowerCase();
+              const subKey = s.includes('math')
+                ? 'Mathematics'
+                : s.includes('phys')
+                ? 'Physics'
+                : s.includes('chem')
+                ? 'Chemistry'
+                : s.includes('bio') || s.includes('botan') || s.includes('zool')
+                ? 'Biology'
+                : s.includes('eng')
+                ? 'English'
+                : s.includes('soc') || s.includes('hist') || s.includes('geog') || s.includes('civ')
+                ? 'Social Studies'
+                : 'Other';
+              dashboardSubjectCounts[subKey] = (dashboardSubjectCounts[subKey] || 0) + 1;
+              subSet.add((q.subjectName || q.subject?.name || subKey).toLowerCase());
+              chSet.add((q.topicName || q.chapterName || 'General').toLowerCase());
+            });
+            statsData = {
+              total: fallbackMq?.data?.pagination?.total || rows.length,
+              dashboardSubjectCounts,
+              uniqueSubjectCount: subSet.size,
+              uniqueTopicCount: chSet.size,
+            };
+          }
+        } catch {}
+      }
       setMasterQuestionStats(statsData);
       const stTotal = stRes?.data?.pagination?.total || stRes?.data?.meta?.total || (Array.isArray(stRes?.data?.data) ? stRes.data.data.length : 0);
       if (stTotal > 0) setTotalSchoolStudents(stTotal);

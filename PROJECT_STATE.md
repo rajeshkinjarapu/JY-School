@@ -1,5 +1,20 @@
 # JY School Project State
 
+## చివరి సంభాషణ - MCQ Paper Generator లో Comprehension Passage Box డిజైన్ అప్‌గ్రేడ్ (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796806434479_574ff318.jpg`):** `/question-bank/mcq-generator` లైవ్ ప్రివ్యూలో `Comprehension Passage (Q67–Q69):` ఎలాంటి బాక్స్ లేదా హెడర్ వేర్పాటు లేకుండా సాధారణ టెక్స్ట్‌లా వస్తోందని చూపించారు.
+- **చర్యలు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L1140-L1333)):**
+  - `Comprehension Passage`, `Passage`, `Paragraph`, `Case Study`, `Directions`, `Read the following passage` బ్లాక్‌లు వాటికి ముందూ వెనుకా ఉన్న ప్రశ్నల నుండి విడిగా ఉండేలా `normalizedText` రూల్స్ జతచేశాము.
+  - లైవ్ ప్రివ్యూ & A4 ప్రింట్‌లో స్పష్టంగా కనిపించేలా హెడర్ రూల్, `PASSAGE` బ్యాడ్జ్, 3.5px ఎడమ యాక్సెంట్ బోర్డర్ మరియు లైట్ అకాడమిక్ టింట్ (`#f8fafc`) తో కూడిన ప్రింట్-రెడీ **Comprehension Passage Box** ను నిర్మించాము (`printPaper` ఫంక్షన్‌ను అస్సలు మార్చకుండా).
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` & `frontend` రీబిల్డ్ మరియు `pm2 restart all` చేయాలి.
+
+## చివరి సంభాషణ - Master Question Bank కౌంట్ల విచారణ & సేఫ్ ఫాల్‌బ్యాక్ ఫిక్స్ (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796806165754_1b8cb48d.jpg`):** `/competitive-exams` డ్యాష్‌బోర్డ్‌లో `Subject Wise Question Bank` క్రింద `Total Questions : 75` (`Mathematics 39`, `Physics 36`) మాత్రమే కనిపించడంతో తాను యాడ్ చేసిన 887 ప్రశ్నలు డిలీట్ అయ్యాయా అని అడిగారు.
+- **నిర్ధారణ & ఫిక్స్:**
+  - డేటాబేస్ నుండి `MasterQuestion` ప్రశ్నలు ఏవీ డిలీట్ కాలేదు. ఫ్రంట్‌ఎండ్‌లో కొత్తగా చేర్చిన `/api/master-questions/stats` కాల్ VPS లో backend బిల్డ్ అవ్వకపోవడం వల్ల లేదా రిలేషన్ జాయిన్ వల్ల `null` తిరిగి ఇచ్చినప్పుడు డ్యాష్‌బోర్డ్ కేవలం లైవ్ ఎగ్జామ్‌లోని 75 ప్రశ్నలను మాత్రమే లెక్కించింది.
+  - [masterQuestions.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/masterQuestions.controller.ts#L186-L238) (`getMasterQuestionStats`) లో నెస్టెడ్ Prisma `subject` రిలేషన్ తొలగించి `subjectNameById` మ్యాప్ వాడాము (సున్నా క్రాష్ రిస్క్).
+  - [CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L218-L275) (`fetchExams`) లో `/stats` ఫెయిల్ అయితే `/api/master-questions` నుండి కౌంట్లు పొందే ఆటోమేటిక్ ఫాల్‌బ్యాక్ జోడించాము.
+- **తదుపరి దశ:** Windows PowerShell లో `git push` చేసి VPS లో `backend` & `frontend` రీబిల్డ్ మరియు `pm2 restart all` చేయాలి.
+
 ## చివరి సంభాషణ - Web CBT Strict Lock Mode & Proctor Unlock System (December 09, 2026)
 - **యూజర్ అభ్యర్థన:** విద్యార్థి ఆన్‌లైన్ పరీక్ష రాస్తున్నప్పుడు వేరే ట్యాబ్ ఓపెన్ చేయకుండా / స్విచ్ చేయకుండా పూర్తిగా కట్టడి చేసే ప్రొఫెషనల్ **Web Strict Lock Mode** ను అమలు చేయాలని కోరారు.
 - **చర్యలు:**

@@ -183,16 +183,16 @@ export const getMasterQuestionStats = async (req: Request, res: Response) => {
       baseWhere.className = { equals: String(className).trim(), mode: 'insensitive' };
     }
 
-    const [total, metaRows, allClassesRows] = await Promise.all([
+    const [total, metaRows, allClassesRows, allSubjectsRows] = await Promise.all([
       prisma.masterQuestion.count(),
       prisma.masterQuestion.findMany({
         where: baseWhere,
         select: {
+          subjectId: true,
           subjectName: true,
           chapterName: true,
           topicName: true,
           difficulty: true,
-          subject: { select: { name: true } },
         },
       }),
       prisma.masterQuestion.findMany({
@@ -200,7 +200,15 @@ export const getMasterQuestionStats = async (req: Request, res: Response) => {
         distinct: ['className'],
         select: { className: true },
       }).catch(() => []),
+      prisma.subject.findMany({
+        select: { id: true, name: true },
+      }).catch(() => []),
     ]);
+
+    const subjectNameById = new Map<string, string>();
+    for (const s of allSubjectsRows || []) {
+      if (s?.id && s?.name) subjectNameById.set(s.id, s.name);
+    }
 
     const subjectTreeCounts: Record<string, number> = {};
     const chaptersBySubject: Record<string, Record<string, number>> = {};
@@ -220,7 +228,8 @@ export const getMasterQuestionStats = async (req: Request, res: Response) => {
     let hard = 0;
 
     for (const row of metaRows) {
-      const subLabel = normalizeMasterSubjectLabel(row.subjectName || row.subject?.name || row.chapterName || '');
+      const linkedSubName = row.subjectId ? subjectNameById.get(row.subjectId) || '' : '';
+      const subLabel = normalizeMasterSubjectLabel(row.subjectName || linkedSubName || row.chapterName || '');
       subjectTreeCounts[subLabel] = (subjectTreeCounts[subLabel] || 0) + 1;
       if (!chaptersBySubject[subLabel]) chaptersBySubject[subLabel] = {};
       const chLabel = extractMasterChapterLabel(row);

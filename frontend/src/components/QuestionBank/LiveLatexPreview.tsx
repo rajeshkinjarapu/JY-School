@@ -1137,6 +1137,15 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
     normalizedText = normalizedText.replace(/(\n\s*)\n+(\s*(?:\*\*|__)?(?:Column|Col\.?|List|Group|Part|Set)\s*[-–:]?\s*(?:II|2|B)\b)/gi, '$1$2');
     // Ensure all options (A), (B), (C), (D) or (a), (b), (c), (d) are NEVER detached by double newlines
     normalizedText = normalizedText.replace(/(\n\s*)\n+(\s*\(?[A-Da-d][\)\.]\s+)/gi, '$1$2');
+    // Ensure Comprehension / Passage / Case Study headings start cleanly on a new block and stay attached to their body paragraph
+    normalizedText = normalizedText.replace(
+      /([^\n])\n(\s*(?:\*\*|__)?(?:comprehension(?:\s+passage)?|passage|paragraph|case\s*study|extract|directions?(?:\s*\([^)]+\))?|read\s+the\s+(?:following\s+)?(?:passage|paragraph|extract|case\s*study))\b)/gi,
+      '$1\n\n$2',
+    );
+    normalizedText = normalizedText.replace(
+      /(^|\n)(\s*(?:\*\*|__)?(?:comprehension(?:\s+passage)?|passage|paragraph|case\s*study|extract|directions?(?:\s*\([^)]+\))?|read\s+the\s+(?:following\s+)?(?:passage|paragraph|extract|case\s*study))\b[^\n]*:?\s*)\n\n+(?!\s*(?:\d+|[IVXLCDM]+)\.\s)/gi,
+      '$1$2\n',
+    );
     // Ensure every question start (e.g. "\n2. ", "\n10. ", "\n18. ") is preceded by \n\n unless it is a pipe-table row
     normalizedText = normalizedText.replace(/([^\n])\n+(\s*(?:\d+|[IVXLCDM]+)\.\s+(?![^\n]*\|))/gi, '$1\n\n$2');
     const rawBlocks = normalizedText.split(/(\n\n+)/);
@@ -1260,6 +1269,68 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   </div>
                 );
               }
+
+              // Render Comprehension / Passage / Case Study / Direction callout blocks in a crisp academic box
+              const trimmedBlock = cleanBlockNoOpt.trim();
+              const lines = trimmedBlock.split('\n');
+              const firstLineClean = (lines[0] || '')
+                .replace(/\\textbf\{([^{}]*)\}/g, '$1')
+                .replace(/^\*\*|\*\*$/g, '')
+                .replace(/^__|__$/g, '')
+                .trim();
+              const passageHeaderRegex =
+                /^(?:comprehension(?:\s+passage)?|passage|paragraph|case\s*study|extract|directions?(?:\s*\([^)]+\))?|read\s+the\s+(?:following\s+)?(?:passage|paragraph|extract|case\s*study))\b/i;
+
+              if (passageHeaderRegex.test(firstLineClean)) {
+                let passageTitle = firstLineClean;
+                let passageBody = lines.slice(1).join('\n').trim();
+
+                if (!passageBody && firstLineClean.includes(':')) {
+                  const colonIdx = firstLineClean.indexOf(':');
+                  const beforeColon = firstLineClean.slice(0, colonIdx).trim();
+                  const afterColon = firstLineClean.slice(colonIdx + 1).trim();
+                  if (afterColon.length > 0) {
+                    passageTitle = beforeColon;
+                    passageBody = afterColon;
+                  }
+                } else {
+                  passageTitle = passageTitle.replace(/:$/, '').trim();
+                }
+
+                if (passageBody) {
+                  return (
+                    <div
+                      className={`question-item comprehension-passage-box break-inside-avoid my-2 rounded-md px-3.5 py-2.5 ${getFontSizeClass()}`}
+                      style={{
+                        border: '1px solid #94a3b8',
+                        borderLeft: '3.5px solid #0f172a',
+                        backgroundColor: '#f8fafc',
+                      }}
+                    >
+                      <div
+                        className="flex items-center justify-between gap-2 pb-1 mb-1.5"
+                        style={{ borderBottom: '1px solid #cbd5e1' }}
+                      >
+                        <div
+                          className="font-bold text-slate-900 tracking-tight"
+                          dangerouslySetInnerHTML={{ __html: renderLatex(passageTitle) }}
+                        />
+                        <span className="text-[7.5pt] font-sans font-bold uppercase tracking-widest text-slate-600 bg-white border border-slate-300 px-1.5 py-0.5 rounded shrink-0">
+                          Passage
+                        </span>
+                      </div>
+                      <div
+                        className={`min-w-0 whitespace-pre-wrap leading-[1.52] text-slate-900 ${
+                          isDoubleColumn ? 'text-left' : 'text-justify'
+                        }`}
+                      >
+                        {renderRichQuestionBody(passageBody)}
+                      </div>
+                    </div>
+                  );
+                }
+              }
+
               return (
                 <div className={`question-item break-inside-avoid flex items-baseline min-w-0 whitespace-pre-wrap ${getFontSizeClass()} ${getSpacingClasses()}`}>
                   <div className="flex-1 min-w-0 whitespace-pre-wrap">{renderRichQuestionBody(cleanBlockNoOpt)}</div>
