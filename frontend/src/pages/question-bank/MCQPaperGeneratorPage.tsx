@@ -266,18 +266,22 @@ export const MCQPaperGeneratorPage = () => {
   const [questionSpacing, setQuestionSpacing] = useState<string>(() => localStorage.getItem('mcq_exam_spacing') || 'normal');
   const [showPaperHeader, setShowPaperHeader] = useState<boolean>(() => localStorage.getItem('mcq_exam_show_header') !== 'false');
 
-  // Customizable School Header & Logo (defaults cleanly to current school branding & /logo.png)
+  // Customizable School Header & Logo (per-paper when paperId is set; scratch defaults otherwise)
+  const DEFAULT_SCHOOL_NAME = 'SRI VENKATESWARA JY SCHOOL';
+  const DEFAULT_SCHOOL_SUBTITLE = '(IIT-JEE/NEET Foundation – Olympiads)';
+  const DEFAULT_SCHOOL_ADDRESS = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
+
   const [schoolName, setSchoolName] = useState<string>(() =>
-    localStorage.getItem('mcq_school_name') ?? 'SRI VENKATESWARA JY SCHOOL'
+    !paperId ? (localStorage.getItem('mcq_school_name') ?? DEFAULT_SCHOOL_NAME) : DEFAULT_SCHOOL_NAME
   );
   const [schoolSubtitle, setSchoolSubtitle] = useState<string>(() =>
-    localStorage.getItem('mcq_school_subtitle') ?? '(IIT-JEE/NEET Foundation – Olympiads)'
+    !paperId ? (localStorage.getItem('mcq_school_subtitle') ?? DEFAULT_SCHOOL_SUBTITLE) : DEFAULT_SCHOOL_SUBTITLE
   );
   const [schoolAddress, setSchoolAddress] = useState<string>(() =>
-    localStorage.getItem('mcq_school_address') ?? 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta'
+    !paperId ? (localStorage.getItem('mcq_school_address') ?? DEFAULT_SCHOOL_ADDRESS) : DEFAULT_SCHOOL_ADDRESS
   );
   const [logoBase64, setLogoBase64] = useState<string>(() =>
-    localStorage.getItem('jy_school_logo') || ''
+    !paperId ? (localStorage.getItem('jy_school_logo') || '') : ''
   );
   const schoolLogoInputRef = useRef<HTMLInputElement>(null);
 
@@ -298,8 +302,8 @@ export const MCQPaperGeneratorPage = () => {
       if (!result) return;
       if (file.type === 'image/svg+xml') {
         setLogoBase64(result);
-        localStorage.setItem('jy_school_logo', result);
-        toast.success('School logo updated!');
+        if (!paperId) localStorage.setItem('jy_school_logo', result);
+        toast.success(paperId ? 'Logo set for this paper. Click Save to keep.' : 'School logo updated!');
         return;
       }
       const img = new Image();
@@ -314,17 +318,17 @@ export const MCQPaperGeneratorPage = () => {
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           const compressed = canvas.toDataURL('image/png');
           setLogoBase64(compressed);
-          localStorage.setItem('jy_school_logo', compressed);
+          if (!paperId) localStorage.setItem('jy_school_logo', compressed);
         } else {
           setLogoBase64(result);
-          localStorage.setItem('jy_school_logo', result);
+          if (!paperId) localStorage.setItem('jy_school_logo', result);
         }
-        toast.success('School logo uploaded!');
+        toast.success(paperId ? 'Logo set for this paper. Click Save to keep.' : 'School logo uploaded!');
       };
       img.onerror = () => {
         setLogoBase64(result);
-        localStorage.setItem('jy_school_logo', result);
-        toast.success('School logo uploaded!');
+        if (!paperId) localStorage.setItem('jy_school_logo', result);
+        toast.success(paperId ? 'Logo set for this paper. Click Save to keep.' : 'School logo uploaded!');
       };
       img.src = result;
     };
@@ -334,20 +338,19 @@ export const MCQPaperGeneratorPage = () => {
 
   const handleResetSchoolLogo = () => {
     setLogoBase64('');
-    localStorage.removeItem('jy_school_logo');
-    toast.success('Restored default school logo.');
+    if (!paperId) localStorage.removeItem('jy_school_logo');
+    toast.success(paperId ? 'Restored default logo for this paper.' : 'Restored default school logo.');
   };
 
   const handleResetSchoolHeaderText = () => {
-    const defName = 'SRI VENKATESWARA JY SCHOOL';
-    const defSub = '(IIT-JEE/NEET Foundation – Olympiads)';
-    const defAddr = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
-    setSchoolName(defName);
-    setSchoolSubtitle(defSub);
-    setSchoolAddress(defAddr);
-    localStorage.setItem('mcq_school_name', defName);
-    localStorage.setItem('mcq_school_subtitle', defSub);
-    localStorage.setItem('mcq_school_address', defAddr);
+    setSchoolName(DEFAULT_SCHOOL_NAME);
+    setSchoolSubtitle(DEFAULT_SCHOOL_SUBTITLE);
+    setSchoolAddress(DEFAULT_SCHOOL_ADDRESS);
+    if (!paperId) {
+      localStorage.setItem('mcq_school_name', DEFAULT_SCHOOL_NAME);
+      localStorage.setItem('mcq_school_subtitle', DEFAULT_SCHOOL_SUBTITLE);
+      localStorage.setItem('mcq_school_address', DEFAULT_SCHOOL_ADDRESS);
+    }
     toast.success('Restored default school header details.');
   };
 
@@ -1373,6 +1376,10 @@ export const MCQPaperGeneratorPage = () => {
       setFontSize(localStorage.getItem('mcq_exam_font_size') || 'medium');
       setQuestionSpacing(localStorage.getItem('mcq_exam_spacing') || 'normal');
       setShowPaperHeader(localStorage.getItem('mcq_exam_show_header') !== 'false');
+      setSchoolName(localStorage.getItem('mcq_school_name') ?? DEFAULT_SCHOOL_NAME);
+      setSchoolSubtitle(localStorage.getItem('mcq_school_subtitle') ?? DEFAULT_SCHOOL_SUBTITLE);
+      setSchoolAddress(localStorage.getItem('mcq_school_address') ?? DEFAULT_SCHOOL_ADDRESS);
+      setLogoBase64(localStorage.getItem('jy_school_logo') || '');
       setSubjectContents({
         [firstSubj]: '1. What is 25% of 200?\n(A) 25\n(B) 50\n(C) 75\n(D) 100\n\n2. Solve for x: $2x + 5 = 15$\n(A) 2\n(B) 4\n(C) 5\n(D) 10\n\n3. The perimeter of a rectangle is 40 cm. If its length is 12 cm, what is its breadth?\n(A) 8 cm\n(B) 10 cm\n(C) 12 cm\n(D) 16 cm'
       });
@@ -1433,21 +1440,25 @@ export const MCQPaperGeneratorPage = () => {
         setAnswerKeys(keys);
 
         if (settings) {
-          if (settings.fontSize) setFontSize(settings.fontSize);
-          if (settings.questionSpacing) setQuestionSpacing(settings.questionSpacing);
-          if (settings.showPaperHeader !== undefined) setShowPaperHeader(settings.showPaperHeader);
-          if (settings.maxMarks) setMaxMarks(settings.maxMarks);
-          if (settings.time) setTime(settings.time);
+          setFontSize(settings.fontSize || 'medium');
+          setQuestionSpacing(settings.questionSpacing || 'normal');
+          setShowPaperHeader(settings.showPaperHeader !== undefined ? settings.showPaperHeader : true);
+          setMaxMarks(settings.maxMarks || (p.time && !isNaN(Number(p.time)) ? p.time : '100'));
+          setTime(p.time || settings.time || '3 Hours');
           setHeaderSubject(settings.headerSubject ?? '');
-          if (settings.schoolName !== undefined) setSchoolName(settings.schoolName);
-          if (settings.schoolSubtitle !== undefined) setSchoolSubtitle(settings.schoolSubtitle);
-          if (settings.schoolAddress !== undefined) setSchoolAddress(settings.schoolAddress);
-          if (settings.logoBase64 !== undefined) setLogoBase64(settings.logoBase64);
+          setSchoolName(settings.schoolName !== undefined ? settings.schoolName : DEFAULT_SCHOOL_NAME);
+          setSchoolSubtitle(settings.schoolSubtitle !== undefined ? settings.schoolSubtitle : DEFAULT_SCHOOL_SUBTITLE);
+          setSchoolAddress(settings.schoolAddress !== undefined ? settings.schoolAddress : DEFAULT_SCHOOL_ADDRESS);
+          setLogoBase64(settings.logoBase64 !== undefined ? settings.logoBase64 : '');
         } else {
           setFontSize('medium');
           setQuestionSpacing('normal');
           setShowPaperHeader(true);
           setHeaderSubject('');
+          setSchoolName(DEFAULT_SCHOOL_NAME);
+          setSchoolSubtitle(DEFAULT_SCHOOL_SUBTITLE);
+          setSchoolAddress(DEFAULT_SCHOOL_ADDRESS);
+          setLogoBase64('');
         }
 
         setInlineImages(images);
@@ -1550,7 +1561,9 @@ export const MCQPaperGeneratorPage = () => {
 
     const nextSubjs = selectedSubjects.filter(s => s !== subjToRemove);
     setSelectedSubjects(nextSubjs);
-    localStorage.setItem('mcq_exam_subjects', JSON.stringify(nextSubjs));
+    if (!paperId) {
+      localStorage.setItem('mcq_exam_subjects', JSON.stringify(nextSubjs));
+    }
 
     setSubjectContents(prev => {
       const updated = { ...prev };
@@ -1583,24 +1596,27 @@ export const MCQPaperGeneratorPage = () => {
   };
 
   const handleSaveSettingsPage = async () => {
-    localStorage.setItem('mcq_exam_name', examName);
-    localStorage.setItem('mcq_exam_class', examClass);
-    localStorage.setItem('mcq_exam_header_subject', headerSubject);
-    localStorage.setItem('mcq_exam_subjects', JSON.stringify(selectedSubjects));
-    localStorage.setItem('mcq_exam_date', examDate);
-    localStorage.setItem('mcq_exam_max_marks', maxMarks);
-    localStorage.setItem('mcq_exam_marks', time);
-    localStorage.setItem('mcq_exam_instructions', instructions);
-    localStorage.setItem('mcq_exam_font_size', fontSize);
-    localStorage.setItem('mcq_exam_spacing', questionSpacing);
-    localStorage.setItem('mcq_exam_show_header', showPaperHeader ? 'true' : 'false');
-    localStorage.setItem('mcq_school_name', schoolName);
-    localStorage.setItem('mcq_school_subtitle', schoolSubtitle);
-    localStorage.setItem('mcq_school_address', schoolAddress);
-    if (logoBase64) {
-      localStorage.setItem('jy_school_logo', logoBase64);
-    } else {
-      localStorage.removeItem('jy_school_logo');
+    // Only persist draft preferences to browser localStorage when NOT editing a saved exam paper
+    if (!paperId) {
+      localStorage.setItem('mcq_exam_name', examName);
+      localStorage.setItem('mcq_exam_class', examClass);
+      localStorage.setItem('mcq_exam_header_subject', headerSubject);
+      localStorage.setItem('mcq_exam_subjects', JSON.stringify(selectedSubjects));
+      localStorage.setItem('mcq_exam_date', examDate);
+      localStorage.setItem('mcq_exam_max_marks', maxMarks);
+      localStorage.setItem('mcq_exam_marks', time);
+      localStorage.setItem('mcq_exam_instructions', instructions);
+      localStorage.setItem('mcq_exam_font_size', fontSize);
+      localStorage.setItem('mcq_exam_spacing', questionSpacing);
+      localStorage.setItem('mcq_exam_show_header', showPaperHeader ? 'true' : 'false');
+      localStorage.setItem('mcq_school_name', schoolName);
+      localStorage.setItem('mcq_school_subtitle', schoolSubtitle);
+      localStorage.setItem('mcq_school_address', schoolAddress);
+      if (logoBase64) {
+        localStorage.setItem('jy_school_logo', logoBase64);
+      } else {
+        localStorage.removeItem('jy_school_logo');
+      }
     }
 
     const nextContents: Record<string, string> = {};
@@ -1716,10 +1732,15 @@ export const MCQPaperGeneratorPage = () => {
                 {/* Card 0: School Branding Header & Logo Customization */}
                 <div className="bg-white rounded-2xl border border-indigo-200/70 p-5 shadow-2xs space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                      <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><ImagePlus className="w-4 h-4" /></span>
-                      School Header &amp; Logo Branding
-                    </h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                        <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><ImagePlus className="w-4 h-4" /></span>
+                        School Header &amp; Logo Branding
+                      </h3>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${paperId ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                        {paperId ? 'Applies to This Paper Only' : 'Draft Default'}
+                      </span>
+                    </div>
                     <button
                       type="button"
                       onClick={handleResetSchoolHeaderText}
@@ -2117,7 +2138,9 @@ export const MCQPaperGeneratorPage = () => {
                         checked={showPaperHeader}
                         onChange={(e) => {
                           setShowPaperHeader(e.target.checked);
-                          localStorage.setItem('mcq_exam_show_header', e.target.checked ? 'true' : 'false');
+                          if (!paperId) {
+                            localStorage.setItem('mcq_exam_show_header', e.target.checked ? 'true' : 'false');
+                          }
                         }}
                       />
                       <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>

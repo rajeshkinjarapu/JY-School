@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Per-Paper Settings Isolation (ఆ పేపర్ సెట్టింగ్స్ దానికి మాత్రమే) (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796809196884_c21f8992.jpg`):** ఒక ఎగ్జామ్ పేపర్ (`?id=...`) లో సేవ్ చేసిన Header/School Name/Logo & Paper Settings కేవలం ఆ పేపర్‌కు మాత్రమే ఉండాలి, మిగిలిన ఏ పేపర్ సెట్టింగ్స్ మారకూడదని కోరారు.
+- **చర్యలు ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx#L269-L368)):**
+  - `paperId` ఉన్నప్పుడు `handleSchoolLogoUpload`, `handleResetSchoolLogo`, `handleResetSchoolHeaderText`, `handleRemoveSubject`, `Show Paper Header` టోగుల్ మరియు `handleSaveSettingsPage` లో గ్లోబల్ `localStorage` రైటింగ్‌ను పూర్తిగా నిలిపివేశాము — అవి కేవలం `/api/generated-papers/${paperId}` లో మాత్రమే సేవ్ అవుతాయి.
+  - `loadPaper()` లో ప్రతి పేపర్ ఓపెన్ అయినప్పుడు `schoolName`, `schoolSubtitle`, `schoolAddress`, `logoBase64`, `fontSize`, `questionSpacing`, `showPaperHeader` లను కచ్చితంగా ఆ పేపర్ DB డేటా నుండి (లేకపోతే ఒరిజినల్ స్కూల్ డిఫాల్ట్స్ `SRI VENKATESWARA JY SCHOOL` / `/logo.png` కి) రీసెట్ చేసేలా ఫిక్స్ చేశాము.
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` & `frontend` బిల్డ్ చేసి `pm2 restart all` చేయాలి.
+
 ## చివరి సంభాషణ - Answer Key Dashboard ప్రొఫెషనల్ క్లీనప్ & Print-Only 3-Column Sheet (December 09, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796808354416_63769046.jpg`):** పనికిరాని అదనపు బార్లు/బ్యాడ్జ్‌లు తొలగించి, ప్రింట్‌లో వచ్చే కీ టేబుల్‌ను స్క్రీన్ పై మళ్ళీ చూపకుండా, చాలా క్లీన్‌గా మరియు ప్రొఫెషనల్ KPI కార్డులతో రీడిజైన్ చేయాలని కోరారు.
 - **చర్యలు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L6340-L6755)):**
