@@ -127,6 +127,9 @@ const QuestionBankDashboard = lazy(routeImports['/question-bank']);
 const QuestionPaperGeneratorPage = lazy(() => import('../pages/question-bank/QuestionPaperGeneratorPage'));
 const MCQPaperGeneratorPage = lazy(() => import('../pages/question-bank/MCQPaperGeneratorPage'));
 const AcademicQuestionBankPage = lazy(() => import('../pages/question-bank/AcademicQuestionBankPage').then(m => ({ default: m.default || m.AcademicQuestionBankPage })));
+const AcademicPaperBuilderPage = lazy(() => import('../pages/question-bank/AcademicPaperBuilderPage').then(m => ({ default: m.default || m.AcademicPaperBuilderPage })));
+const AcademicPaperDetailPage = lazy(() => import('../pages/question-bank/AcademicPaperDetailPage').then(m => ({ default: m.default || m.AcademicPaperDetailPage })));
+const AcademicPapersListPage = lazy(() => import('../pages/question-bank/AcademicPapersListPage').then(m => ({ default: m.default || m.AcademicPapersListPage })));
 
 const QuestionPaperGeneratorRedirect = () => {
   const location = useLocation();
@@ -893,6 +896,30 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <AcademicQuestionBankPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/builder',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AcademicPaperBuilderPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/papers',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AcademicPapersListPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/papers/:id',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AcademicPaperDetailPage />
           </ProtectedRoute>
         ),
       },

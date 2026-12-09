@@ -1,0 +1,750 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Plus,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Save,
+  Eye,
+  Search,
+  X,
+  Check,
+  FileText,
+  Layers,
+  ListChecks,
+  Settings2,
+  Wand2,
+} from 'lucide-react';
+import api from '../../api/axios';
+import { PageHeader } from '../../components/UI/PageHeader';
+import { AcademicPaperPreview, type AcademicPreviewSection } from './AcademicPaperPreview';
+import { SECTION_TYPE_META, type SectionTypeId } from './academicPaperPresets';
+import { EXAM_TYPES } from './AcademicQuestionForm';
+
+interface ClassObj { id: string; name: string; section: string; }
+interface Subject { id: string; name: string; }
+interface AcademicQuestion {
+  id: string;
+  type: string;
+  examType: string;
+  difficulty: string;
+  marks: number;
+  chapter: string | null;
+  topic: string | null;
+  questionText: string;
+  imageUrl: string | null;
+  optionsJson: string | null;
+  correctAnswer: string | null;
+  assertion: string | null;
+  reason: string | null;
+  matchRowsJson: string | null;
+  passageText: string | null;
+  solution: string | null;
+  tags: string;
+  subject?: { name: string };
+}
+
+interface BuilderSection {
+  id: string;
+  name: string;
+  type: string;
+  marksPerQuestion: number;
+  totalQuestions: number;
+  attemptCount: number | null;
+  layout: '1-col' | '2-col';
+  numberingMode: 'restart' | 'continue';
+  instructions: string;
+  questions: AcademicQuestion[];
+}
+
+const SECTION_TYPE_OPTIONS: { value: string; label: string }[] = [
+  { value: 'MCQ', label: 'MCQ (1M)' },
+  { value: 'ASSERTION_REASON', label: 'Assertion & Reason (1M)' },
+  { value: 'FILL_BLANKS', label: 'Fill in the Blanks (1M)' },
+  { value: 'VSA_2M', label: 'Very Short Answer (2M)' },
+  { value: 'SA_4M', label: 'Short Answer (4M)' },
+  { value: 'LA_8M', label: 'Long Answer (8M)' },
+  { value: 'MATCH', label: 'Match the Following (4M)' },
+  { value: 'PASSAGE', label: 'Passage / Case Study' },
+  { value: 'DIAGRAM', label: 'Diagram Based' },
+  { value: 'DESCRIPTIVE', label: 'Descriptive' },
+  { value: 'MIXED', label: 'Mixed / Custom' },
+];
+
+const typeLabel = (t: string) => SECTION_TYPE_OPTIONS.find((s) => s.value === t)?.label ?? t;
+
+const sectionDefaults = (type: string) => {
+  const meta = SECTION_TYPE_META[type as SectionTypeId];
+  if (meta) {
+    return {
+      marks: Number(meta.defaultMarks) || 1,
+      count: Number(meta.defaultCount) || 1,
+      layout: meta.defaultLayout,
+      instructions: meta.defaultInstructions,
+    };
+  }
+  const fallbackMarks: Record<string, number> = { PASSAGE: 4, DIAGRAM: 4, DESCRIPTIVE: 2 };
+  return {
+    marks: fallbackMarks[type] ?? 1,
+    count: 5,
+    layout: '1-col' as const,
+    instructions: 'Answer the following questions as directed.',
+  };
+};
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+export const AcademicPaperBuilderPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const editingId = searchParams.get('id') || '';
+
+  const [step, setStep] = useState(1);
+  const [saving, setSaving] = useState(false);
+
+  const [meta, setMeta] = useState({
+    title: '',
+    classId: '',
+    subjectId: '',
+    examType: 'CUSTOM',
+    totalMarks: 80,
+    duration: 180,
+    instructions:
+      'All questions are compulsory unless internal choice is mentioned.\nMarks allotted to each question/section are indicated on the right.\nDraw neat and labelled diagrams wherever necessary.',
+  });
+
+  const [sections, setSections] = useState<BuilderSection[]>([]);
+  const [activeSectionId, setActiveSectionId] = useState('');
+
+  const [classes, setClasses] = useState<ClassObj[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+
+  const [bankQuestions, setBankQuestions] = useState<AcademicQuestion[]>([]);
+  const [bankLoading, setBankLoading] = useState(false);
+  const [bankTotal, setBankTotal] = useState(0);
+  const [pickFilters, setPickFilters] = useState({ type: '', chapter: '', difficulty: '', search: '' });
+
+  const inputCls = 'w-full border-2 border-gray-100 rounded-xl px-3 py-2 bg-gray-50 text-sm font-medium focus:bg-white outline-none focus:border-indigo-300 transition-all';
+  const labelCls = 'block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide';
+
+  const activeSection = sections.find((s) => s.id === activeSectionId) || null;
+
+  const loadClassesSubjects = useCallback(async () => {
+    try {
+      const [cRes, sRes] = await Promise.all([
+        api.get('/api/classes?limit=5000'),
+        api.get('/api/subjects?limit=5000'),
+      ]);
+      const cData = (cRes.data as any)?.data ?? cRes.data ?? [];
+      const sData = (sRes.data as any)?.data ?? sRes.data ?? [];
+      setClasses(Array.isArray(cData) ? cData : []);
+      setSubjects(Array.isArray(sData) ? sData : []);
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
+  const loadPaper = useCallback(async (id: string) => {
+    try {
+      const res: any = await api.get(`/api/academic-question-bank/papers/${id}`);
+      const paper = res.data?.data ?? res.data;
+      if (!paper) return;
+      setMeta({
+        title: paper.title || '',
+        classId: paper.classId || '',
+        subjectId: paper.subjectId || '',
+        examType: paper.examType || 'CUSTOM',
+        totalMarks: paper.totalMarks ?? 80,
+        duration: paper.duration ?? 180,
+        instructions: paper.instructions || '',
+      });
+      const loaded: BuilderSection[] = (paper.sections || []).map((sec: any) => ({
+        id: sec.id || uid(),
+        name: sec.name || 'SECTION',
+        type: sec.type || 'MIXED',
+        marksPerQuestion: Number(sec.marksPerQuestion) || 0,
+        totalQuestions: Number(sec.totalQuestions) || (sec.questions?.length ?? 0),
+        attemptCount: sec.attemptCount ? Number(sec.attemptCount) : null,
+        layout: sec.layout === '2-col' ? '2-col' : '1-col',
+        numberingMode: sec.numberingMode === 'restart' ? 'restart' : 'continue',
+        instructions: sec.instructions || '',
+        questions: sec.questions || [],
+      }));
+      setSections(loaded);
+      setActiveSectionId(loaded[0]?.id || '');
+    } catch (e: any) {
+      alert('Failed to load paper: ' + (e?.response?.data?.message ?? e.message));
+    }
+  }, []);
+
+  const loadBank = useCallback(async () => {
+    if (!meta.classId) {
+      setBankQuestions([]);
+      setBankTotal(0);
+      return;
+    }
+    setBankLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set('classId', meta.classId);
+      if (meta.subjectId) params.set('subjectId', meta.subjectId);
+      if (pickFilters.type) params.set('type', pickFilters.type);
+      if (pickFilters.chapter) params.set('chapter', pickFilters.chapter);
+      if (pickFilters.difficulty) params.set('difficulty', pickFilters.difficulty);
+      if (pickFilters.search) params.set('search', pickFilters.search);
+      params.set('page', '1');
+      params.set('limit', '100');
+
+      const res: any = await api.get(`/api/academic-question-bank/questions?${params.toString()}`);
+      const body = res.data;
+      const list: AcademicQuestion[] = Array.isArray(body) ? body : (body?.data ?? []);
+      setBankQuestions(list);
+      setBankTotal(body?.pagination?.total ?? list.length);
+    } catch (e: any) {
+      alert('Failed to load questions: ' + (e?.response?.data?.message ?? e.message));
+    } finally {
+      setBankLoading(false);
+    }
+  }, [meta.classId, meta.subjectId, pickFilters]);
+
+  useEffect(() => { loadClassesSubjects(); }, [loadClassesSubjects]);
+  useEffect(() => { if (editingId) loadPaper(editingId); }, [editingId, loadPaper]);
+  useEffect(() => { if (step === 3) loadBank(); }, [step, loadBank]);
+
+  const usedQuestionIds = useMemo(() => {
+    const set = new Set<string>();
+    sections.forEach((s) => s.questions.forEach((q) => set.add(q.id)));
+    return set;
+  }, [sections]);
+
+  const sectionMarks = (sec: BuilderSection) => sec.questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0);
+  const actualTotal = sections.reduce((sum, s) => sum + sectionMarks(s), 0);
+
+  // ---- section ops ----
+  const addSection = () => {
+    const d = sectionDefaults('MCQ');
+    const idx = sections.length;
+    const sec: BuilderSection = {
+      id: uid(),
+      name: `SECTION - ${String.fromCharCode(65 + idx)}`,
+      type: 'MCQ',
+      marksPerQuestion: d.marks,
+      totalQuestions: d.count,
+      attemptCount: null,
+      layout: d.layout,
+      numberingMode: 'continue',
+      instructions: d.instructions,
+      questions: [],
+    };
+    setSections((prev) => [...prev, sec]);
+    setActiveSectionId(sec.id);
+  };
+
+  const updateSection = (id: string, patch: Partial<BuilderSection>) => {
+    setSections((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  };
+
+  const changeSectionType = (id: string, type: string) => {
+    const d = sectionDefaults(type);
+    updateSection(id, { type, marksPerQuestion: d.marks, instructions: d.instructions });
+  };
+
+  const removeSection = (id: string) => {
+    setSections((prev) => prev.filter((s) => s.id !== id));
+    if (activeSectionId === id) setActiveSectionId('');
+  };
+
+  const moveSection = (id: string, dir: -1 | 1) => {
+    setSections((prev) => {
+      const idx = prev.findIndex((s) => s.id === id);
+      const next = idx + dir;
+      if (idx < 0 || next < 0 || next >= prev.length) return prev;
+      const copy = [...prev];
+      [copy[idx], copy[next]] = [copy[next], copy[idx]];
+      return copy;
+    });
+  };
+
+  // ---- question picking ----
+  const addQuestionToSection = (sectionId: string, q: AcademicQuestion) => {
+    setSections((prev) =>
+      prev.map((s) => (s.id === sectionId && !s.questions.some((x) => x.id === q.id) ? { ...s, questions: [...s.questions, q] } : s)),
+    );
+  };
+
+  const removeQuestionFromSection = (sectionId: string, qid: string) => {
+    setSections((prev) => prev.map((s) => (s.id === sectionId ? { ...s, questions: s.questions.filter((q) => q.id !== qid) } : s)));
+  };
+
+  const moveQuestion = (sectionId: string, qid: string, dir: -1 | 1) => {
+    setSections((prev) =>
+      prev.map((s) => {
+        if (s.id !== sectionId) return s;
+        const idx = s.questions.findIndex((q) => q.id === qid);
+        const next = idx + dir;
+        if (idx < 0 || next < 0 || next >= s.questions.length) return s;
+        const copy = [...s.questions];
+        [copy[idx], copy[next]] = [copy[next], copy[idx]];
+        return { ...s, questions: copy };
+      }),
+    );
+  };
+
+  const autoFillSection = (sec: BuilderSection) => {
+    const need = Math.max(0, (Number(sec.totalQuestions) || 0) - sec.questions.length);
+    if (need === 0) return;
+    const existing = new Set(sec.questions.map((q) => q.id));
+    const pool = bankQuestions.filter((q) => (sec.type === 'MIXED' || q.type === sec.type) && !existing.has(q.id));
+    const picked = pool.slice(0, need);
+    if (picked.length === 0) {
+      alert('No matching questions available with current filters.');
+      return;
+    }
+    updateSection(sec.id, { questions: [...sec.questions, ...picked] });
+  };
+
+  // ---- save ----
+  const handleSave = async () => {
+    if (!meta.title || !meta.classId) {
+      alert('Title and Class are required');
+      setStep(1);
+      return;
+    }
+    if (sections.length === 0) {
+      alert('Add at least one section');
+      setStep(2);
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        title: meta.title,
+        classId: meta.classId,
+        subjectId: meta.subjectId || null,
+        examType: meta.examType,
+        totalMarks: Number(meta.totalMarks),
+        duration: Number(meta.duration),
+        instructions: meta.instructions,
+        sections: sections.map((s) => ({
+          id: s.id,
+          name: s.name,
+          type: s.type,
+          marksPerQuestion: Number(s.marksPerQuestion),
+          totalQuestions: Number(s.totalQuestions),
+          attemptCount: s.attemptCount || undefined,
+          instructions: s.instructions,
+          layout: s.layout,
+          numberingMode: s.numberingMode,
+          marksMode: 'none',
+          questionIds: s.questions.map((q) => q.id),
+        })),
+      };
+
+      let paperId = editingId;
+      if (editingId) {
+        await api.put(`/api/academic-question-bank/papers/${editingId}`, payload);
+      } else {
+        const res: any = await api.post('/api/academic-question-bank/papers', payload);
+        paperId = (res.data?.data ?? res.data)?.id;
+      }
+      if (paperId) navigate(`/question-bank/academic/papers/${paperId}`);
+      else navigate('/question-bank/academic');
+    } catch (e: any) {
+      alert('Save failed: ' + (e?.response?.data?.message ?? e.message));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const previewSections: AcademicPreviewSection[] = useMemo(
+    () =>
+      sections.map((s) => ({
+        id: s.id,
+        name: s.name,
+        type: s.type,
+        marksPerQuestion: Number(s.marksPerQuestion),
+        attemptCount: s.attemptCount,
+        totalQuestions: Number(s.totalQuestions),
+        layout: s.layout,
+        numberingMode: s.numberingMode,
+        instructions: s.instructions,
+        questions: s.questions,
+      })),
+    [sections],
+  );
+
+  const selectedClassName = classes.find((c) => c.id === meta.classId);
+  const selectedSubjectName = subjects.find((s) => s.id === meta.subjectId)?.name;
+
+  const steps = [
+    { n: 1, label: 'Paper Details', icon: FileText },
+    { n: 2, label: 'Sections', icon: Layers },
+    { n: 3, label: 'Pick Questions', icon: ListChecks },
+    { n: 4, label: 'Preview & Save', icon: Eye },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#F4F7FC] pb-24">
+      <PageHeader
+        title={editingId ? 'Edit Academic Paper' : 'Academic Paper Builder'}
+        icon={<Layers className="w-5 h-5" />}
+        action={
+          <button
+            onClick={() => navigate('/question-bank/academic')}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-bold shadow-md transition-all cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" /> Question Bank
+          </button>
+        }
+      />
+
+      {/* Stepper */}
+      <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 flex items-center gap-2 overflow-x-auto">
+          {steps.map((s, i) => {
+            const Icon = s.icon;
+            const isActive = step === s.n;
+            const isDone = step > s.n;
+            return (
+              <React.Fragment key={s.n}>
+                <button
+                  onClick={() => setStep(s.n)}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    isActive ? 'bg-indigo-600 text-white shadow' : isDone ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className={`w-6 h-6 rounded-lg flex items-center justify-center ${isActive ? 'bg-white/20' : isDone ? 'bg-emerald-100' : 'bg-slate-100'}`}>
+                    {isDone ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
+                  </span>
+                  {s.label}
+                </button>
+                {i < steps.length - 1 && <div className="w-6 h-0.5 bg-slate-200 shrink-0" />}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* STEP 1 — Paper details */}
+        {step === 1 && (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
+            <div className="flex items-center gap-2">
+              <Settings2 className="w-4 h-4 text-indigo-600" />
+              <h3 className="font-bold text-slate-700">Paper Details</h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className={labelCls}>Paper Title *</label>
+                <input className={inputCls} value={meta.title} onChange={(e) => setMeta({ ...meta, title: e.target.value })} placeholder="e.g. Summative Assessment - I" />
+              </div>
+              <div>
+                <label className={labelCls}>Class *</label>
+                <select className={inputCls} value={meta.classId} onChange={(e) => setMeta({ ...meta, classId: e.target.value })}>
+                  <option value="">Select Class</option>
+                  {classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Subject</label>
+                <select className={inputCls} value={meta.subjectId} onChange={(e) => setMeta({ ...meta, subjectId: e.target.value })}>
+                  <option value="">Select Subject</option>
+                  {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Exam Type</label>
+                <select className={inputCls} value={meta.examType} onChange={(e) => setMeta({ ...meta, examType: e.target.value })}>
+                  {EXAM_TYPES.map((e) => <option key={e} value={e}>{e.replace('_', ' ')}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Total Marks</label>
+                <input type="number" min="0" className={inputCls} value={meta.totalMarks} onChange={(e) => setMeta({ ...meta, totalMarks: Number(e.target.value) })} />
+              </div>
+              <div>
+                <label className={labelCls}>Duration (minutes)</label>
+                <input type="number" min="0" className={inputCls} value={meta.duration} onChange={(e) => setMeta({ ...meta, duration: Number(e.target.value) })} />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={labelCls}>Instructions (one per line)</label>
+                <textarea rows={4} className={inputCls} value={meta.instructions} onChange={(e) => setMeta({ ...meta, instructions: e.target.value })} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2 — Sections */}
+        {step === 2 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-slate-700">Sections ({sections.length})</h3>
+              <button onClick={addSection} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold shadow hover:bg-indigo-700 cursor-pointer">
+                <Plus className="w-4 h-4" /> Add Section
+              </button>
+            </div>
+
+            {sections.length === 0 && (
+              <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+                <Layers className="w-12 h-12 mx-auto text-slate-300 mb-3" />
+                <p className="text-slate-500 font-medium">No sections yet</p>
+                <p className="text-slate-400 text-sm mt-1">Add sections like SECTION-A (MCQs), SECTION-B (2 Marks)...</p>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              {sections.map((sec, idx) => (
+                <div key={sec.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+                  <div className="flex flex-wrap items-center gap-3 mb-3">
+                    <input
+                      className="border-2 border-gray-100 rounded-xl px-3 py-1.5 bg-gray-50 text-sm font-bold text-slate-800 focus:bg-white outline-none focus:border-indigo-300 w-48"
+                      value={sec.name}
+                      onChange={(e) => updateSection(sec.id, { name: e.target.value })}
+                    />
+                    <select
+                      className="border-2 border-gray-100 rounded-xl px-3 py-1.5 bg-gray-50 text-sm font-medium focus:bg-white outline-none focus:border-indigo-300"
+                      value={sec.type}
+                      onChange={(e) => changeSectionType(sec.id, e.target.value)}
+                    >
+                      {SECTION_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                    <span className="text-xs font-bold text-slate-500">{sec.questions.length} selected · {sectionMarks(sec)}M</span>
+                    <div className="flex items-center gap-1 ml-auto">
+                      <button onClick={() => moveSection(sec.id, -1)} disabled={idx === 0} className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-30 cursor-pointer" title="Move up"><ChevronUp className="w-4 h-4" /></button>
+                      <button onClick={() => moveSection(sec.id, 1)} disabled={idx === sections.length - 1} className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-30 cursor-pointer" title="Move down"><ChevronDown className="w-4 h-4" /></button>
+                      <button onClick={() => removeSection(sec.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="Delete section"><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className={labelCls}>Marks / Question</label>
+                      <input type="number" min="0" step="0.5" className={inputCls} value={sec.marksPerQuestion} onChange={(e) => updateSection(sec.id, { marksPerQuestion: Number(e.target.value) })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Planned Count</label>
+                      <input type="number" min="0" className={inputCls} value={sec.totalQuestions} onChange={(e) => updateSection(sec.id, { totalQuestions: Number(e.target.value) })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Attempt Any (optional)</label>
+                      <input type="number" min="0" className={inputCls} value={sec.attemptCount ?? ''} onChange={(e) => updateSection(sec.id, { attemptCount: e.target.value ? Number(e.target.value) : null })} placeholder="All" />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Layout</label>
+                      <select className={inputCls} value={sec.layout} onChange={(e) => updateSection(sec.id, { layout: e.target.value as '1-col' | '2-col' })}>
+                        <option value="1-col">1 Column</option>
+                        <option value="2-col">2 Columns</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="mt-3">
+                    <label className={labelCls}>Section Instructions</label>
+                    <input className={inputCls} value={sec.instructions} onChange={(e) => updateSection(sec.id, { instructions: e.target.value })} placeholder="Note: Answer all questions..." />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3 — Pick questions */}
+        {step === 3 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Left: bank */}
+            <div className="space-y-4">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Search className="w-4 h-4 text-indigo-600" />
+                  <h3 className="font-bold text-slate-700 text-sm">Question Bank</h3>
+                  <span className="ml-auto text-xs text-slate-500">{bankTotal} available</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <select className={inputCls} value={pickFilters.type} onChange={(e) => setPickFilters({ ...pickFilters, type: e.target.value })}>
+                    <option value="">All Types</option>
+                    {SECTION_TYPE_OPTIONS.filter((o) => o.value !== 'MIXED').map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                  <input className={inputCls} placeholder="Chapter" value={pickFilters.chapter} onChange={(e) => setPickFilters({ ...pickFilters, chapter: e.target.value })} />
+                  <select className={inputCls} value={pickFilters.difficulty} onChange={(e) => setPickFilters({ ...pickFilters, difficulty: e.target.value })}>
+                    <option value="">All Levels</option>
+                    <option value="EASY">Easy</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HARD">Hard</option>
+                  </select>
+                  <input className={inputCls} placeholder="Search..." value={pickFilters.search} onChange={(e) => setPickFilters({ ...pickFilters, search: e.target.value })} />
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden max-h-[60vh] overflow-y-auto">
+                {bankLoading ? (
+                  <div className="p-10 text-center text-slate-400">Loading questions...</div>
+                ) : bankQuestions.length === 0 ? (
+                  <div className="p-10 text-center text-slate-400 text-sm">
+                    {meta.classId ? 'No questions found. Add questions in the Question Bank first.' : 'Select a class in Step 1 to load questions.'}
+                  </div>
+                ) : (
+                  <div className="divide-y divide-gray-100">
+                    {bankQuestions.map((q) => {
+                      const used = usedQuestionIds.has(q.id);
+                      return (
+                        <div key={q.id} className="p-3 hover:bg-indigo-50/30 flex items-start gap-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{typeLabel(q.type)}</span>
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">{q.marks}M</span>
+                              {q.chapter && <span className="text-[10px] text-slate-500">Ch: {q.chapter}</span>}
+                            </div>
+                            <p className="text-sm text-slate-800 line-clamp-2">{q.questionText}</p>
+                          </div>
+                          <div className="shrink-0 flex flex-col items-end gap-1">
+                            {used ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600"><Check className="w-3.5 h-3.5" /> Added</span>
+                            ) : (
+                              <button
+                                onClick={() => activeSection && addQuestionToSection(activeSection.id, q)}
+                                disabled={!activeSection}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
+                              >
+                                <Plus className="w-3.5 h-3.5" /> Add
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right: selected per section */}
+            <div className="space-y-4">
+              {sections.map((sec) => (
+                <div
+                  key={sec.id}
+                  className={`bg-white rounded-2xl shadow-sm border-2 p-4 ${activeSectionId === sec.id ? 'border-indigo-400' : 'border-gray-100'}`}
+                  onClick={() => setActiveSectionId(sec.id)}
+                >
+                  <div className="flex items-center gap-2 mb-3">
+                    <h4 className="font-bold text-slate-700 text-sm">{sec.name}</h4>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">{typeLabel(sec.type)}</span>
+                    <span className="text-xs text-slate-500">{sec.questions.length}/{sec.totalQuestions} · {sectionMarks(sec)}M</span>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); autoFillSection(sec); }}
+                      className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-50 text-violet-700 border border-violet-200 text-[11px] font-bold hover:bg-violet-100 cursor-pointer"
+                      title="Auto-fill remaining slots from bank using current filters"
+                    >
+                      <Wand2 className="w-3.5 h-3.5" /> Auto-fill
+                    </button>
+                  </div>
+
+                  {sec.questions.length === 0 ? (
+                    <p className="text-xs text-slate-400 py-3 text-center">No questions selected. Click "Add" from the bank.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {sec.questions.map((q, qi) => (
+                        <div key={q.id} className="flex items-start gap-2 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                          <span className="text-xs font-bold text-slate-500 mt-0.5">{qi + 1}.</span>
+                          <p className="flex-1 text-xs text-slate-700 line-clamp-2">{q.questionText}</p>
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <button onClick={(e) => { e.stopPropagation(); moveQuestion(sec.id, q.id, -1); }} disabled={qi === 0} className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-white disabled:opacity-30 cursor-pointer"><ChevronUp className="w-3.5 h-3.5" /></button>
+                            <button onClick={(e) => { e.stopPropagation(); moveQuestion(sec.id, q.id, 1); }} disabled={qi === sec.questions.length - 1} className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-white disabled:opacity-30 cursor-pointer"><ChevronDown className="w-3.5 h-3.5" /></button>
+                            <button onClick={(e) => { e.stopPropagation(); removeQuestionFromSection(sec.id, q.id); }} className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-white cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+              {sections.length === 0 && (
+                <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-400">
+                  Add sections in Step 2 first.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4 — Preview & Save */}
+        {step === 4 && (
+          <div className="space-y-4">
+            <div className={`rounded-2xl p-4 border-2 ${actualTotal === Number(meta.totalMarks) ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-bold text-slate-700 text-sm">Total Marks:</span>
+                <span className={`text-lg font-extrabold ${actualTotal === Number(meta.totalMarks) ? 'text-emerald-700' : 'text-amber-700'}`}>{actualTotal}</span>
+                <span className="text-sm text-slate-500">/ target {meta.totalMarks}</span>
+                {actualTotal !== Number(meta.totalMarks) && (
+                  <span className="text-xs font-bold text-amber-700">⚠ Marks do not match the paper total</span>
+                )}
+                <div className="ml-auto flex items-center gap-3 text-xs text-slate-600">
+                  <span>{sections.length} sections</span>
+                  <span>{sections.reduce((n, s) => n + s.questions.length, 0)} questions</span>
+                </div>
+              </div>
+            </div>
+
+            {sections.every((s) => s.questions.length === 0) ? (
+              <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-400">
+                Add questions to sections (Step 3) to see the preview.
+              </div>
+            ) : (
+              <div className="overflow-x-auto pb-4">
+                <AcademicPaperPreview
+                  title={meta.title || 'Untitled Paper'}
+                  className={selectedClassName ? `${selectedClassName.name} ${selectedClassName.section}` : undefined}
+                  subjectName={selectedSubjectName}
+                  examType={meta.examType}
+                  totalMarks={Number(meta.totalMarks)}
+                  duration={Number(meta.duration)}
+                  instructions={meta.instructions}
+                  sections={previewSections}
+                  showPrintButton
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Footer nav */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg print:hidden">
+        <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+          <button
+            onClick={() => setStep((s) => Math.max(1, s - 1))}
+            disabled={step === 1}
+            className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border-2 border-gray-200 text-slate-600 font-bold text-sm hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" /> Back
+          </button>
+
+          <div className="text-xs font-bold text-slate-500">
+            Step {step} of 4 · Actual marks: <span className="text-indigo-700">{actualTotal}</span>
+          </div>
+
+          {step < 4 ? (
+            <button
+              onClick={() => setStep((s) => Math.min(4, s + 1))}
+              className="inline-flex items-center gap-1 px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow hover:bg-indigo-700 cursor-pointer"
+            >
+              Next <ChevronRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-sm shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer"
+            >
+              <Save className="w-4 h-4" /> {saving ? 'Saving...' : editingId ? 'Update Paper' : 'Save Paper'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AcademicPaperBuilderPage;

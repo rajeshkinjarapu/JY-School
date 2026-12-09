@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Plus, Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X, Layers, FileText } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { AcademicQuestionForm, QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
@@ -155,9 +156,17 @@ export const AcademicQuestionBankPage: React.FC = () => {
         title="Academic Question Bank"
         icon={<BookOpen className="w-5 h-5" />}
         action={
-          <button onClick={() => { setEditing(null); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-bold shadow-md transition-all cursor-pointer">
-            <Plus className="w-4 h-4" /> Add Question
-          </button>
+          <div className="flex items-center gap-2">
+            <Link to="/question-bank/academic/papers" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
+              <FileText className="w-4 h-4" /> Saved Papers
+            </Link>
+            <Link to="/question-bank/academic/builder" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
+              <Layers className="w-4 h-4" /> Paper Builder
+            </Link>
+            <button onClick={() => { setEditing(null); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-bold shadow-md transition-all cursor-pointer">
+              <Plus className="w-4 h-4" /> Add Question
+            </button>
+          </div>
         }
       />
 

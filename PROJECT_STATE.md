@@ -1,5 +1,17 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Academic Question Bank (Phase 1–5) పూర్తి అమలు (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** `Question_Bank_Feature_Plan.md` ప్రకారం Academic Question Bank ఫీచర్ ను Phase-1 నుంచి Phase-5 వరకు అమలు చేయడం.
+- **చర్యలు (పూర్తయినవి):**
+  - **Phase 1 (Backend):** Prisma models `AcademicQuestion`, `AcademicPaper`, `AcademicPaperItem` + controllers (`academicQuestion.controller.ts`, `academicPaper.controller.ts`) + `routes/academicQuestionBank.ts` (`/api/academic-question-bank`) + `server.ts` mount. Commit `4b36e11e`.
+  - **Phase 2 (Bank UI):** `AcademicQuestionBankPage.tsx` (list + filters + stats + preview/edit/delete), `AcademicQuestionForm.tsx` (dynamic form by type), router `/question-bank/academic`, `QuestionBankDashboard.tsx` 4th card. Commit `6af1c6cc`.
+  - **Phase 3 (Paper Builder):** `AcademicPaperBuilderPage.tsx` (4-step wizard — meta → sections → pick questions → preview/save), `AcademicPaperPreview.tsx` (A4 print preview — MCQ/A-R/Match/Passage/`[MARKS]`/`[IMAGE]`), `AcademicPaperDetailPage.tsx`, router `/question-bank/academic/builder` + `/papers/:id`.
+  - **Phase 4 (Preview/Print/Scramble/Publish):** `AcademicPapersListPage.tsx` (saved papers list + publish/delete), publish flow (`PUT /papers/:id/publish`, SA/ADMIN), Set A/B/C/D deterministic scramble toolbar, router `/question-bank/academic/papers`.
+  - **Phase 5 (Hardening):** RBAC (`authorize` ప్రతి write route కు + controller ownership 403), `successResponse`/`errorResponse` consistency, `prisma validate` + backend `tsc`/build (0 errors) + frontend build (0 errors) verify.
+- **పెండింగ్:** VPS deploy — `ssh root@66.116.252.191` → `/root/JY-School` `git pull` → `backend` `prisma generate` + `prisma db push` → backend build → frontend build → `pm2 restart all`. (Flutter update అవసరం లేదు — ఇది web+backend ఫీచర్.)
+- **తెలిసిన గ్యాప్:** `POST /questions/import-docx` (DOCX → Gemini parse) endpoint ఇంకా అమలు కాలేదు.
+
+
 ## చివరి సంభాషణ - Academic Question Bank ఫీచర్ ప్రణాళిక (December 09, 2026)
 - **యూజర్ అభ్యర్థన:** MCQ-మాత్రమే పరిమితమైన కొత్త Question Bank కాకుండా, SA-1, FA-1, State Board పరీక్షలకు 100M/80M/50M పేపర్‌లు, 2M/4M/8M, Passage, Assertion-Reason, Match అన్ని రకాల ప్రశ్నలు సబ్జెక్ట్-వారీగా సేవ్ చేసి స్వతంత్రంగా paper రూపొందించే ఫీచర్.
 - **గేప్ విశ్లేషణ:**

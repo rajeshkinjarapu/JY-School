@@ -204,5 +204,87 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 - `QuestionBankDashboard.tsx` — 4th card "Academic Question Bank" (violet gradient, Library icon) జోడించబడింది.
 - Verification: `npm run build` → **✓ built in 6.35s**, exit code **0**.
 
+---
+
+## Academic Question Bank — Phase 3 (Paper Builder) ✅
+
+**ఫీచర్:** బ్యాంక్ నుండి ప్రశ్నలు ఎంచుకుని, sections + marks distribution తో స్వతంత్రంగా 100M/80M/50M paper రూపొందించే 4-step wizard.
+
+### 38. Frontend Pages ✅
+- `pages/question-bank/AcademicPaperBuilderPage.tsx` — 4-step wizard:
+  - **Step 1 — Paper Details**: title, class, subject, exam type, total marks, duration, instructions.
+  - **Step 2 — Sections**: section editor (name, type, marks/question, planned count, "attempt any", layout 1-col/2-col, instructions); add/delete/move up-down; type ఎంపిక SECTION_TYPE_META defaults నుంచి auto-fill.
+  - **Step 3 — Pick Questions**: bank browser with filters (type/chapter/difficulty/search; class+subject Step-1 నుంచి auto); multi-select → active section కి Add; **Auto-fill by rule** (section type + filters ప్రకారం మిగిలిన slots నింపడం); ప్రతి section లో per-question reorder (up/down) + remove.
+  - **Step 4 — Preview & Save**: live total-marks counter (target తో match కాకపోతే amber warning), A4 preview, Save (POST) / Update (PUT via `?id=`).
+- `pages/question-bank/AcademicPaperPreview.tsx` — reusable A4 print preview; MCQ options, Assertion-Reason (standard A/B/C/D), Match table, Passage, `[MARKS:x]` badges, `[IMAGE:url]` diagrams; `LiveLatexPreview` (paperStyle academic) reuse; Print / Save PDF బటన్.
+- `pages/question-bank/AcademicPaperDetailPage.tsx` — saved paper view; **Set A/B/C/D scramble** toolbar (`GET /papers/:id/scramble?set=X`) + print.
+- `pages/question-bank/AcademicQuestionBankPage.tsx` — header లో "Paper Builder" entry బటన్ జోడించబడింది.
+- `router/index.tsx` — `/question-bank/academic/builder` మరియు `/question-bank/academic/papers/:id` routes (SUPER_ADMIN/ADMIN/TEACHER).
+
+### 39. Verification ✅
+- `npm run build` → **✓ built in 5.71s**, exit code **0**.
+- `npx tsc --noEmit` → కొత్త ఫైళ్లలో **0 errors**.
+- Backend endpoints (papers CRUD + scramble + stats) Phase-1 లోనే ఉన్నవి — Phase 3 కి backend మార్పు అవసరం లేదు.
+- ⏳ VPS deploy pending (Phase-1 backend endpoints కోసం).
+- గమనిక: drag-drop బదులు up/down move బటన్లు వాడబడ్డాయి (extra dependency లేకుండా reliable reorder).
+
+---
+
+## Academic Question Bank — Phase 4 (Preview, Print, Scramble & Saved Papers) ✅
+
+**ఫీచర్:** A4 print preview, Set A/B/C/D scramble, publish flow, మరియు saved papers list integration.
+
+### 40. Saved Papers List ✅
+- `pages/question-bank/AcademicPapersListPage.tsx` — అన్ని saved academic papers list:
+  - Filters: class, exam type, status (Published/Draft) + title search; backend pagination.
+  - ప్రతి row: exam-type badge, marks, duration, published/draft badge, class·subject·questions count·created-by.
+  - Actions: **View/Print**, **Edit** (builder?id=), **Publish/Unpublish** (admin), **Delete** (admin).
+- `router/index.tsx` — `/question-bank/academic/papers` route (SUPER_ADMIN/ADMIN/TEACHER).
+
+### 41. Publish Flow ✅
+- `pages/question-bank/AcademicPaperDetailPage.tsx` — toolbar లో Published/Draft badge + **Publish/Unpublish** బటన్ (`PUT /papers/:id/publish`, SA/ADMIN మాత్రమే — `useAuth` role check).
+
+### 42. Preview · Print · Scramble (Phase-3 లో నిర్మించినవి, ఇప్పుడు పూర్తి loop) ✅
+- A4 print preview (`AcademicPaperPreview` + `LiveLatexPreview`), Print/Save PDF బటన్.
+- Set A/B/C/D deterministic scramble (`GET /papers/:id/scramble?set=X`) — detail page toolbar.
+- `AcademicQuestionBankPage.tsx` — header లో "Saved Papers" entry బటన్ జోడించబడింది.
+
+### 43. Verification ✅
+- `npm run build` → **✓ built in 4.76s**, exit code **0**.
+- `npx tsc --noEmit` → కొత్త ఫైళ్లలో **0 errors**.
+- ⏳ VPS deploy pending (Phase-1 backend endpoints కోసం).
+
+### 44. మొత్తం Academic Question Bank స్థితి
+- Phase 1 (Backend) ✅ · Phase 2 (Bank UI) ✅ · Phase 3 (Paper Builder) ✅ · Phase 4 (Preview/Print/Scramble/Publish/Saved Papers) ✅
+- పెండింగ్: Phase 5 (Hardening & Deploy) — VPS `prisma db push` + build + PM2 restart.
+
+---
+
+## Academic Question Bank — Phase 5 (Hardening & Deploy) ✅
+
+**ఫీచర్:** RBAC enforcement, error-handling/response-format consistency, build validation, మరియు VPS deploy సిద్ధం.
+
+### 45. RBAC Enforcement Check ✅
+- `routes/academicQuestionBank.ts` లో ప్రతి route కు `authenticate` (router-level) + `authorize(...)`:
+  - Questions: POST/bulk/PUT → `SUPER_ADMIN/ADMIN/TEACHER`; DELETE → `SUPER_ADMIN/ADMIN`.
+  - Papers: POST/PUT → `SUPER_ADMIN/ADMIN/TEACHER`; publish/DELETE → `SUPER_ADMIN/ADMIN`.
+- Controller-level ownership checks కూడా ఉన్నవి — TEACHER వేరొకరి question/paper edit చేస్తే `403` ("You can only edit your own papers").
+
+### 46. Error Handling & Response Format ✅
+- అన్ని controller responses `utils/response.ts` లోని `successResponse` / `errorResponse` వాడుతున్నవి (consistent `{ success, message, data, pagination }` shape).
+
+### 47. Build Validation ✅
+- Backend: `npx prisma validate` → **valid**; `npx tsc --noEmit` → **0 errors**; `npm run build` → exit **0**.
+- Frontend: `npm run build` → **✓ built**, exit **0**; `npx tsc --noEmit` → కొత్త ఫైళ్లలో **0 errors**.
+- Route ordering: `/questions/meta`, `/questions/stats` మరియు `/papers/stats` లను `/:id` కంటే ముందే నిర్వచించారు (conflict లేదు).
+
+### 48. VPS Deploy (user run చేయాల్సిన కమాండ్లు) ⏳
+- Local: git add + commit + push (main).
+- VPS: `git pull` → `prisma generate` + `prisma db push` → backend build → frontend build → `pm2 restart all`.
+- గమనిక: `backend/prisma/generated/local-client/` ఆటో-జనరేటెడ్ ఫైళ్ల వల్ల pull conflict రాకుండా ముందుగా `git checkout -- backend/prisma/generated/local-client/` చేయాలి.
+
+### 49. తెలిసిన గ్యాప్ (Phase 5 scope వెలుపల)
+- `POST /questions/import-docx` (DOCX → questions Gemini parse) endpoint ఇంకా అమలు కాలేదు — bulk create (`POST /questions/bulk`) మాత్రం ఉంది.
+
 
 
