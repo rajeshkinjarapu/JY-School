@@ -29,13 +29,6 @@ export const OfficeToolsDashboard = () => {
       shadow: 'shadow-rose-500/30'
     },
     {
-      title: 'PAYSLIP',
-      description: 'Generate staff payslips',
-      icon: FileText,
-      gradient: 'from-amber-500 to-yellow-400',
-      shadow: 'shadow-amber-500/30'
-    },
-    {
       title: 'SRINIVASA RAMANUJAN TALENT TEST',
       description: 'Public registration link, UPI screenshots, Hall Tickets & Merit ranks',
       icon: Award,
@@ -68,8 +61,6 @@ export const OfficeToolsDashboard = () => {
                     navigate('/office-tools/transfer-certificate');
                   } else if (tool.title === 'ACADEMIC PROGRESS CARD') {
                     navigate('/office-tools/academic-progress-card');
-                  } else if (tool.title === 'PAYSLIP') {
-                    navigate('/hr/salary');
                   } else if (tool.title === 'SRINIVASA RAMANUJAN TALENT TEST') {
                     navigate('/office-tools/ramanujan-talent-test');
                   }
