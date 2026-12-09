@@ -4,7 +4,11 @@ import { Briefcase, FileText, Database, Server, ChevronRight, Award } from 'luci
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../components/UI/PageHeader';
 
-type ToolKey = 'STUDY CERTIFICATE' | 'ACADEMIC PROGRESS CARD' | 'TRANSFER CERTIFICATE' | 'SRINIVASA RAMANUJAN TALENT TEST';
+type ToolKey =
+  | 'STUDY CERTIFICATE'
+  | 'ACADEMIC PROGRESS CARD'
+  | 'TRANSFER CERTIFICATE'
+  | 'SRINIVASA RAMANUJAN TALENT TEST';
 
 const routeMap: Record<ToolKey, string> = {
   'STUDY CERTIFICATE': '/office-tools/study-certificate',
@@ -13,34 +17,52 @@ const routeMap: Record<ToolKey, string> = {
   'SRINIVASA RAMANUJAN TALENT TEST': '/office-tools/ramanujan-talent-test',
 };
 
-const tools: { title: ToolKey; description: string; icon: React.ElementType; gradient: string; shadow: string }[] = [
+interface Tool {
+  title: ToolKey;
+  shortTitle: string;
+  description: string;
+  icon: React.ElementType;
+  gradient: string;
+  shadow: string;
+  pattern: string;
+}
+
+const tools: Tool[] = [
   {
     title: 'STUDY CERTIFICATE',
-    description: 'Generate study certificates',
+    shortTitle: 'Study Certificate',
+    description: 'Generate study certificates for students',
     icon: FileText,
-    gradient: 'from-blue-500 to-cyan-400',
-    shadow: 'shadow-blue-500/25',
+    gradient: 'from-sky-500 via-blue-500 to-cyan-400',
+    shadow: 'shadow-blue-500/30',
+    pattern: 'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.35) 0%, transparent 45%)',
   },
   {
     title: 'ACADEMIC PROGRESS CARD',
-    description: 'CCE Progress Card (FA1-FA4, SA1-SA2)',
+    shortTitle: 'Academic Progress Card',
+    description: 'Annual CCE Progress Card (FA1-FA4, SA1-SA2)',
     icon: Database,
-    gradient: 'from-purple-600 to-indigo-600',
-    shadow: 'shadow-purple-500/25',
+    gradient: 'from-violet-600 via-purple-600 to-indigo-500',
+    shadow: 'shadow-purple-500/30',
+    pattern: 'radial-gradient(circle at 80% 15%, rgba(255,255,255,0.3) 0%, transparent 50%)',
   },
   {
     title: 'TRANSFER CERTIFICATE',
-    description: 'A4 Record Sheet & Legal TC',
+    shortTitle: 'Transfer Certificate',
+    description: 'Nur–V: A4 Sheet · VI–X: Legal Transfer Certificate',
     icon: Server,
-    gradient: 'from-rose-500 to-orange-400',
-    shadow: 'shadow-rose-500/25',
+    gradient: 'from-rose-500 via-orange-500 to-amber-400',
+    shadow: 'shadow-orange-500/30',
+    pattern: 'radial-gradient(circle at 30% 80%, rgba(255,255,255,0.3) 0%, transparent 50%)',
   },
   {
     title: 'SRINIVASA RAMANUJAN TALENT TEST',
-    description: 'Registrations, Hall Tickets & Merit',
+    shortTitle: 'Ramanujan Talent Test',
+    description: 'Registrations, Hall Tickets & Merit ranks',
     icon: Award,
-    gradient: 'from-indigo-600 to-violet-500',
-    shadow: 'shadow-indigo-500/25',
+    gradient: 'from-indigo-600 via-blue-600 to-violet-500',
+    shadow: 'shadow-indigo-500/30',
+    pattern: 'radial-gradient(circle at 70% 70%, rgba(255,255,255,0.3) 0%, transparent 50%)',
   },
 ];
 
@@ -52,38 +74,59 @@ export const OfficeToolsDashboard = () => {
       <PageHeader title="Office Tools" icon={<Briefcase className="w-5 h-5" />} />
       <div className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 md:gap-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {tools.map((tool, index) => {
               const Icon = tool.icon;
               return (
                 <button
                   key={tool.title}
                   onClick={() => navigate(routeMap[tool.title])}
-                  className="group relative bg-white border border-slate-200/80 p-4 md:p-5 rounded-2xl shadow-sm hover:shadow-lg hover:border-indigo-200 transition-all duration-300 hover:-translate-y-0.5 cursor-pointer overflow-hidden flex flex-col items-center text-center gap-3 text-left"
-                  style={{ animationDelay: `${index * 50}ms` }}
+                  className="group relative bg-white rounded-2xl shadow-sm hover:shadow-xl border border-slate-100 hover:border-transparent transition-all duration-300 hover:-translate-y-1 cursor-pointer overflow-hidden text-left flex flex-col"
+                  style={{ animationDelay: `${index * 60}ms` }}
                 >
-                  {/* Top accent */}
-                  <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${tool.gradient} opacity-80`} />
-
-                  {/* Icon */}
+                  {/* Gradient banner header (image-like) */}
                   <div
-                    className={`relative z-10 p-2.5 md:p-3 rounded-xl bg-gradient-to-br ${tool.gradient} shadow-md ${tool.shadow} text-white group-hover:scale-110 transition-transform duration-300`}
+                    className={`relative h-24 md:h-28 bg-gradient-to-br ${tool.gradient} overflow-hidden`}
                   >
-                    <Icon className="w-4 h-4 md:w-5 md:h-5" strokeWidth={2} />
+                    {/* Decorative light pattern */}
+                    <div className="absolute inset-0" style={{ background: tool.pattern }} />
+                    {/* Dot grid texture */}
+                    <div
+                      className="absolute inset-0 opacity-20"
+                      style={{
+                        backgroundImage:
+                          'radial-gradient(circle, rgba(255,255,255,0.6) 1px, transparent 1px)',
+                        backgroundSize: '12px 12px',
+                      }}
+                    />
+                    {/* Icon badge */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div
+                        className={`p-3 md:p-3.5 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/40 shadow-lg ${tool.shadow} group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300`}
+                      >
+                        <Icon className="w-7 h-7 md:w-8 md:h-8 text-white" strokeWidth={2} />
+                      </div>
+                    </div>
+                    {/* Chevron */}
+                    <ChevronRight className="absolute top-3 right-3 w-4 h-4 text-white/70 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
                   </div>
 
-                  {/* Text */}
-                  <div className="relative z-10 w-full flex flex-col items-center gap-1">
-                    <h3 className="font-bold text-slate-800 text-[11px] md:text-xs leading-tight tracking-tight">
+                  {/* Body */}
+                  <div className="p-3.5 md:p-4 flex-1 flex flex-col">
+                    {/* Title — never wraps, single line with ellipsis */}
+                    <h3
+                      className="font-bold text-slate-800 text-sm md:text-[13px] leading-tight tracking-tight whitespace-nowrap overflow-hidden text-ellipsis"
+                      title={tool.title}
+                    >
                       {tool.title}
                     </h3>
-                    <p className="text-slate-400 text-[10px] md:text-[11px] font-medium leading-snug line-clamp-2">
+                    {/* Description */}
+                    <p className="mt-1.5 text-slate-500 text-[11px] md:text-xs font-medium leading-snug line-clamp-2">
                       {tool.description}
                     </p>
+                    {/* Footer accent line */}
+                    <div className={`mt-3 h-0.5 w-10 rounded-full bg-gradient-to-r ${tool.gradient} opacity-70`} />
                   </div>
-
-                  {/* Chevron */}
-                  <ChevronRight className="absolute top-3 right-3 w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all" />
                 </button>
               );
             })}
