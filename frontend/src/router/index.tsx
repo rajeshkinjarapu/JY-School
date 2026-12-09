@@ -130,6 +130,7 @@ const AcademicQuestionBankPage = lazy(() => import('../pages/question-bank/Acade
 const AcademicPaperBuilderPage = lazy(() => import('../pages/question-bank/AcademicPaperBuilderPage').then(m => ({ default: m.default || m.AcademicPaperBuilderPage })));
 const AcademicPaperDetailPage = lazy(() => import('../pages/question-bank/AcademicPaperDetailPage').then(m => ({ default: m.default || m.AcademicPaperDetailPage })));
 const AcademicPapersListPage = lazy(() => import('../pages/question-bank/AcademicPapersListPage').then(m => ({ default: m.default || m.AcademicPapersListPage })));
+const AcademicBulkImportPage = lazy(() => import('../pages/question-bank/AcademicBulkImportPage').then(m => ({ default: m.default || m.AcademicBulkImportPage })));
 
 const QuestionPaperGeneratorRedirect = () => {
   const location = useLocation();
@@ -896,6 +897,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <AcademicQuestionBankPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/bulk-import',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AcademicBulkImportPage />
           </ProtectedRoute>
         ),
       },

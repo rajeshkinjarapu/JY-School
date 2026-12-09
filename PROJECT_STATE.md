@@ -11,13 +11,20 @@
 - **పెండింగ్:** VPS deploy — `ssh root@66.116.252.191` → `/root/JY-School` `git pull` → `backend` `prisma generate` + `prisma db push` → backend build → frontend build → `pm2 restart all`. (Flutter update అవసరం లేదు — ఇది web+backend ఫీచర్.)
 - **తెలిసిన గ్యాప్:** `POST /questions/import-docx` (DOCX → Gemini parse) endpoint ఇంకా అమలు కాలేదు.
 
-## చివరి సంభాషణ - Academic Question Bank 500 Error ఫిక్స్ + Bulk Import + AI Generate (December 09, 2026)
-- **సమస్య:** VPS లో `prisma db push` అమలు కాకపోవడం వల్ల `GET /api/academic-question-bank/questions` 500 error ఇస్తోంది (table లేకపోవడం); వినియోగదారు ప్రతి ప్రశ్నను వ్యక్తిగతంగా టైప్ చేయాల్సింది.
+## చివరి సంభాషణ - Bulk Import Full Page Redesign (Dual Layout) (December 10, 2026)
+- **వినియోగదారు అభ్యర్థన:** Modal అస్సలు నచ్చలేదు — పూర్తి స్వతంత్ర page, dual layout, exam type free-text template, సగం-సగం పనులు కాదు.
 - **చర్యలు:**
-  - **500 ఫిక్స్:** [ensureAcademicQuestionBankTables.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/ensureAcademicQuestionBankTables.ts) — `AcademicQuestion`/`AcademicPaper`/`AcademicPaperItem` `CREATE TABLE IF NOT EXISTS` + indexes; [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L212) startup లో call.
-  - **Bulk Import:** [AcademicBulkImportModal.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicBulkImportModal.tsx) — "Paste Text" ట్యాబ్: బహుళ ప్రశ్నలు పేస్ట్ → `parseContentToQuestionItems` (MCQ/A-R/Match/Fill-blanks/OR/Descriptive auto-detect) → review/edit → `POST /questions/bulk`.
-  - **AI Generate:** backend `POST /questions/generate` (`generateQuestionsAI` — Gemini `generateGeminiContentWithFallback`, max 50, structured JSON); frontend modal "AI Generate" ట్యాబ్ (topic/type/count/difficulty).
-  - [AcademicQuestionBankPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankPage.tsx#L168) header లో "Bulk Import" బటన్.
+  - **కొత్త full page:** [AcademicBulkImportPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicBulkImportPage.tsx), route `/question-bank/academic/bulk-import`.
+  - **Dual layout:** ఎడమ panel — Defaults (class/subject/difficulty/chapter/topic) + Exam Type template chips + Paste/AI tabs; కుడి panel — sticky live review list (edit text, change type/marks, delete).
+  - **Exam Type template:** SA_1/FA_1/SA_2/FA_2/UNIT/STATE_BOARD/MODEL/CUSTOM chips. CUSTOM ఎంచుకుంటే free-text input (uppercase auto). Dropdown కాదు.
+  - Top bar: Back button, questions/marks counters, Save button.
+  - AI generate output review list లోకి append అవుతుంది.
+  - `AcademicBulkImportModal.tsx` తొలగించబడింది; [AcademicQuestionBankPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankPage.tsx#L166) "Bulk Import" Link గా మార్చబడింది.
+- **Verification:** frontend `tsc --noEmit` 0 errors; `npm run build` exit 0.
+- **పెండింగ్:** VPS deploy.
+
+
+- **సమస్య (పాత, పరిష్కరించబడింది):** 500 error + one-by-one entry — ఇప్పుడు 500 fix + Bulk Import page (పైన చూడండి).
 - **Verification:** backend `tsc --noEmit` 0 errors; frontend `npm run build` exit 0.
 - **పెండింగ్:** VPS deploy (`git pull` → backend/frontend `npm run build` → `pm2 restart all`). Tables auto-create కాబట్టి `prisma db push` ఐచ్ఛికం.
 

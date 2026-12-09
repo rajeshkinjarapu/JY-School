@@ -312,6 +312,16 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 - `AcademicQuestionBankPage.tsx` header లో **"Bulk Import"** బటన్ (Upload icon) జోడించబడింది.
 - Verification: backend `tsc --noEmit` → **0 errors**; frontend `npm run build` → exit **0**, `tsc --noEmit` → 0 errors.
 
+### 53b. redesign — Full separate Bulk Import Page (Dual Layout) ✅
+- వినియోగదారు modal ను ఇష్టపడలేదు — పూర్తి స్వతంత్ర పేజీ గా మార్చారు.
+- **కొత్త:** [AcademicBulkImportPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicBulkImportPage.tsx) — route `/question-bank/academic/bulk-import`.
+- **Dual layout:** ఎడమ panel (7/12) = Defaults + Exam Type template + Paste/AI input; కుడి panel (5/12) = live review list (sticky, edit/delete/type/marks inline).
+- **Exam Type template:** SA_1, FA_1, SA_2, FA_2, UNIT, STATE_BOARD, MODEL, CUSTOM chips; CUSTOM ఎంచుకుంటే free-text input (uppercase auto). Dropdown కాదు.
+- Top bar: Back button + counters (questions/marks) + Save button.
+- AI generate output కుడి review list లోకి append అవుతుంది (replace కాదు).
+- `AcademicBulkImportModal.tsx` తొలగించబడింది; bank page "Bulk Import" Link గా మార్చబడింది.
+- Verification: frontend `tsc --noEmit` → **0 errors**; `npm run build` → exit **0** (278 entries).
+
 ### 54. Deploy (user run చేయాల్సినది) ⏳
 - Local git push + VPS `git pull` → backend `npm run build` → frontend `npm run build` → `pm2 restart all`.
 - Tables `ensureAcademicQuestionBankTables` వల్ల ఆటో-క్రియేట్ అవుతాయి కాబట్టి `prisma db push` చాలా అవసరం లేదు (అయినా run చేస్తే సరే).
