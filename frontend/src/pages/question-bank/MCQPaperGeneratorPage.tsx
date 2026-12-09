@@ -272,17 +272,24 @@ export const MCQPaperGeneratorPage = () => {
   const DEFAULT_SCHOOL_ADDRESS = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
 
   const [schoolName, setSchoolName] = useState<string>(() =>
-    !paperId ? (localStorage.getItem('mcq_school_name') ?? DEFAULT_SCHOOL_NAME) : DEFAULT_SCHOOL_NAME
+    !paperId ? (localStorage.getItem('mcq_draft_school_name_v2') ?? DEFAULT_SCHOOL_NAME) : DEFAULT_SCHOOL_NAME
   );
   const [schoolSubtitle, setSchoolSubtitle] = useState<string>(() =>
-    !paperId ? (localStorage.getItem('mcq_school_subtitle') ?? DEFAULT_SCHOOL_SUBTITLE) : DEFAULT_SCHOOL_SUBTITLE
+    !paperId ? (localStorage.getItem('mcq_draft_school_subtitle_v2') ?? DEFAULT_SCHOOL_SUBTITLE) : DEFAULT_SCHOOL_SUBTITLE
   );
   const [schoolAddress, setSchoolAddress] = useState<string>(() =>
-    !paperId ? (localStorage.getItem('mcq_school_address') ?? DEFAULT_SCHOOL_ADDRESS) : DEFAULT_SCHOOL_ADDRESS
+    !paperId ? (localStorage.getItem('mcq_draft_school_address_v2') ?? DEFAULT_SCHOOL_ADDRESS) : DEFAULT_SCHOOL_ADDRESS
   );
   const [logoBase64, setLogoBase64] = useState<string>(() =>
     !paperId ? (localStorage.getItem('jy_school_logo') || '') : ''
   );
+
+  // Purge stale pre-isolation global school header keys once so cached edits never leak into other papers
+  useEffect(() => {
+    localStorage.removeItem('mcq_school_name');
+    localStorage.removeItem('mcq_school_subtitle');
+    localStorage.removeItem('mcq_school_address');
+  }, []);
   const schoolLogoInputRef = useRef<HTMLInputElement>(null);
 
   const handleSchoolLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -347,9 +354,9 @@ export const MCQPaperGeneratorPage = () => {
     setSchoolSubtitle(DEFAULT_SCHOOL_SUBTITLE);
     setSchoolAddress(DEFAULT_SCHOOL_ADDRESS);
     if (!paperId) {
-      localStorage.setItem('mcq_school_name', DEFAULT_SCHOOL_NAME);
-      localStorage.setItem('mcq_school_subtitle', DEFAULT_SCHOOL_SUBTITLE);
-      localStorage.setItem('mcq_school_address', DEFAULT_SCHOOL_ADDRESS);
+      localStorage.setItem('mcq_draft_school_name_v2', DEFAULT_SCHOOL_NAME);
+      localStorage.setItem('mcq_draft_school_subtitle_v2', DEFAULT_SCHOOL_SUBTITLE);
+      localStorage.setItem('mcq_draft_school_address_v2', DEFAULT_SCHOOL_ADDRESS);
     }
     toast.success('Restored default school header details.');
   };
@@ -1376,9 +1383,9 @@ export const MCQPaperGeneratorPage = () => {
       setFontSize(localStorage.getItem('mcq_exam_font_size') || 'medium');
       setQuestionSpacing(localStorage.getItem('mcq_exam_spacing') || 'normal');
       setShowPaperHeader(localStorage.getItem('mcq_exam_show_header') !== 'false');
-      setSchoolName(localStorage.getItem('mcq_school_name') ?? DEFAULT_SCHOOL_NAME);
-      setSchoolSubtitle(localStorage.getItem('mcq_school_subtitle') ?? DEFAULT_SCHOOL_SUBTITLE);
-      setSchoolAddress(localStorage.getItem('mcq_school_address') ?? DEFAULT_SCHOOL_ADDRESS);
+      setSchoolName(localStorage.getItem('mcq_draft_school_name_v2') ?? DEFAULT_SCHOOL_NAME);
+      setSchoolSubtitle(localStorage.getItem('mcq_draft_school_subtitle_v2') ?? DEFAULT_SCHOOL_SUBTITLE);
+      setSchoolAddress(localStorage.getItem('mcq_draft_school_address_v2') ?? DEFAULT_SCHOOL_ADDRESS);
       setLogoBase64(localStorage.getItem('jy_school_logo') || '');
       setSubjectContents({
         [firstSubj]: '1. What is 25% of 200?\n(A) 25\n(B) 50\n(C) 75\n(D) 100\n\n2. Solve for x: $2x + 5 = 15$\n(A) 2\n(B) 4\n(C) 5\n(D) 10\n\n3. The perimeter of a rectangle is 40 cm. If its length is 12 cm, what is its breadth?\n(A) 8 cm\n(B) 10 cm\n(C) 12 cm\n(D) 16 cm'
@@ -1609,9 +1616,9 @@ export const MCQPaperGeneratorPage = () => {
       localStorage.setItem('mcq_exam_font_size', fontSize);
       localStorage.setItem('mcq_exam_spacing', questionSpacing);
       localStorage.setItem('mcq_exam_show_header', showPaperHeader ? 'true' : 'false');
-      localStorage.setItem('mcq_school_name', schoolName);
-      localStorage.setItem('mcq_school_subtitle', schoolSubtitle);
-      localStorage.setItem('mcq_school_address', schoolAddress);
+      localStorage.setItem('mcq_draft_school_name_v2', schoolName);
+      localStorage.setItem('mcq_draft_school_subtitle_v2', schoolSubtitle);
+      localStorage.setItem('mcq_draft_school_address_v2', schoolAddress);
       if (logoBase64) {
         localStorage.setItem('jy_school_logo', logoBase64);
       } else {

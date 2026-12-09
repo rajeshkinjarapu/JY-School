@@ -1,10 +1,14 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Saved Papers స్టోరేజ్ స్థానం వివరణ (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** Saved Papers లో సేవ్ చేసిన పేపర్లు ఎక్కడ సేవ్ అవుతాయి అని అడిగారు.
+- **సమాధానం:** [SavedPapersPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/SavedPapersPage.tsx#L85) (`GET/POST/PUT /api/generated-papers`) ద్వారా అన్నీ మీ **VPS లోని లోకల్ PostgreSQL డేటాబేస్ (`jy_school_db`)** లోని **`GeneratedPaper`** (మరియు అనుబంధ ఆన్సర్ కీలు **`AnswerKey`**) టేబుల్‌లో సేవ్ అవుతాయి (ఇదివరకు ధృవీకరించిన ప్రకారం `GeneratedPaper: 10` రికార్డులు అక్కడే ఉన్నాయి).
+
 ## చివరి సంభాషణ - Per-Paper Settings Isolation (ఆ పేపర్ సెట్టింగ్స్ దానికి మాత్రమే) (December 09, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796809196884_c21f8992.jpg`):** ఒక ఎగ్జామ్ పేపర్ (`?id=...`) లో సేవ్ చేసిన Header/School Name/Logo & Paper Settings కేవలం ఆ పేపర్‌కు మాత్రమే ఉండాలి, మిగిలిన ఏ పేపర్ సెట్టింగ్స్ మారకూడదని కోరారు.
 - **చర్యలు ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx#L269-L368)):**
   - `paperId` ఉన్నప్పుడు `handleSchoolLogoUpload`, `handleResetSchoolLogo`, `handleResetSchoolHeaderText`, `handleRemoveSubject`, `Show Paper Header` టోగుల్ మరియు `handleSaveSettingsPage` లో గ్లోబల్ `localStorage` రైటింగ్‌ను పూర్తిగా నిలిపివేశాము — అవి కేవలం `/api/generated-papers/${paperId}` లో మాత్రమే సేవ్ అవుతాయి.
-  - `loadPaper()` లో ప్రతి పేపర్ ఓపెన్ అయినప్పుడు `schoolName`, `schoolSubtitle`, `schoolAddress`, `logoBase64`, `fontSize`, `questionSpacing`, `showPaperHeader` లను కచ్చితంగా ఆ పేపర్ DB డేటా నుండి (లేకపోతే ఒరిజినల్ స్కూల్ డిఫాల్ట్స్ `SRI VENKATESWARA JY SCHOOL` / `/logo.png` కి) రీసెట్ చేసేలా ఫిక్స్ చేశాము.
+  - `loadPaper()` లో ప్రతి పేపర్ ఓపెన్ అయినప్పుడు `schoolName`, `schoolSubtitle`, `schoolAddress`, `logoBase64`, `fontSize`, `questionSpacing`, `showPaperHeader` లను కచ్చితంగా ఆ పేపర్ DB డేటా నుండి (లేకపోతే ఒరిజినల్ స్కూల్ డిఫాల్ట్స్ `SRI VENKATESWARA JY SCHOOL` / `/logo.png` కి) రీసెట్ చేసేలా ఫిక్స్ చేశాము, మరియు బ్రౌజర్‌లో పాత `mcq_school_*` కీలను ఆటోమేటిక్‌గా క్లియర్ చేశాము.
 - **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` & `frontend` బిల్డ్ చేసి `pm2 restart all` చేయాలి.
 
 ## చివరి సంభాషణ - Answer Key Dashboard ప్రొఫెషనల్ క్లీనప్ & Print-Only 3-Column Sheet (December 09, 2026)
