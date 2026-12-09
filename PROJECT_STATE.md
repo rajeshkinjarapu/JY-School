@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - CBT Exam Portal Full Screen Width Layout Fix (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796804342265_8802dd6c.jpg`):** `/take-competitive-exam/:id` (CBT Online Assessment Portal — Exam Instructions మరియు Exam స్క్రీన్) చుట్టూ ఖాళీ స్థలం లేకుండా 100% **Full Screen Width** కు సరిపోయేలా అప్‌డేట్ చేయాలని కోరారు.
+- **చర్యలు ([TakeCompetitiveExamPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/TakeCompetitiveExamPage.tsx#L643-L792)):**
+  - Instructions స్క్రీన్‌లోని `p-3 sm:p-6 md:p-8` మరియు `max-w-7xl mx-auto rounded-3xl min-h-[92vh]` కంటైనర్ పరిమితులను తొలగించి `min-h-screen w-full bg-white flex flex-col` ఫుల్-విడ్త్ Light-Theme లేఅవుట్‌గా రీడిజైన్ చేశాము (`grid-cols-2 lg:grid-cols-4` మెట్రిక్ కార్డులు, `lg:grid-cols-12` టూ-కాలమ్ రూల్స్ + గైడ్‌లైన్స్, మరియు ఫుల్-విడ్త్ స్టికీ బాటమ్ డిక్లరేషన్ బార్).
+  - యాక్టివ్ ఎగ్జామ్ స్క్రీన్‌లో Multi-correct (`L1039`) & Single-choice (`L1081`) MCQ ఆప్షన్ బాక్సుల పై ఉన్న `max-w-4xl` పరిమితిని `w-full` కు మార్చాము.
+- **తదుపరి దశ:** Git పుష్ తర్వాత VPS లో `backend` మరియు `frontend` (`LiveLatexPreview.tsx` Matrix Match ఫిక్స్ + `TakeCompetitiveExamPage.tsx` Full Width ఫిక్స్ + Online Exam బ్యాకెండ్ ఫిక్స్‌లు) బిల్డ్ & `pm2 restart all` చేయాలి.
+
 ## చివరి సంభాషణ - Matrix Match Column-II Extra Option Table Alignment Fix (December 09, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796793930211_1b8774a5.jpg`):** MCQ Paper Generator (`/question-bank/mcq-generator`) లో Matrix Match ప్రశ్నలలో Column-II లో అదనపు ఆప్షన్ (ఉదా: `(t)`) ఉన్నప్పుడు అది టేబుల్‌లో కాకుండా బయట క్రిందకు వస్తోందని చూపించారు.
 - **రూట్ కారణం & ఫిక్స్ ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L604-L609)):**

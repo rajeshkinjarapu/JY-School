@@ -642,11 +642,11 @@ const TakeCompetitiveExamPage = () => {
 
   if (!hasStartedExam) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col font-sans select-none p-3 sm:p-6 md:p-8">
-        <div className="w-full max-w-7xl mx-auto bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200 flex flex-col min-h-[92vh]">
+      <div className="min-h-screen w-full bg-slate-50 flex flex-col font-sans select-none">
+        <div className="w-full flex-1 bg-white flex flex-col min-h-screen">
           {/* Institutional School Branding Header */}
-          <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-blue-700 text-white p-6 sm:p-8 border-b border-indigo-500/20 shrink-0">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+          <div className="w-full bg-gradient-to-r from-indigo-600 via-indigo-700 to-blue-700 text-white px-5 py-5 sm:px-8 sm:py-6 border-b border-indigo-500/20 shrink-0 shadow-sm">
+            <div className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div className="flex items-center gap-4 sm:gap-5">
                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center shrink-0 border border-white/20">
                   <img
@@ -657,12 +657,12 @@ const TakeCompetitiveExamPage = () => {
                   />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px] font-black tracking-widest uppercase bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full shadow-xs">
                       CBT ONLINE ASSESSMENT PORTAL
                     </span>
                     {isStaff && (
-                      <span className="text-[10px] font-bold bg-indigo-500/30 text-indigo-200 px-2.5 py-0.5 rounded-full border border-indigo-400/30">
+                      <span className="text-[10px] font-bold bg-indigo-500/30 text-indigo-100 px-2.5 py-0.5 rounded-full border border-indigo-400/30">
                         Staff Preview Mode
                       </span>
                     )}
@@ -670,79 +670,118 @@ const TakeCompetitiveExamPage = () => {
                   <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-wide text-white mt-1 uppercase">
                     {schoolInfo.schoolName}
                   </h1>
-                  <p className="text-xs sm:text-sm text-indigo-200 font-medium mt-0.5">
+                  <p className="text-xs sm:text-sm text-indigo-100 font-medium mt-0.5">
                     Computer Based Examination System &bull; Secure Digital Assessment
                   </p>
                 </div>
               </div>
 
-              <div className="bg-white/10 backdrop-blur-md px-5 py-3.5 rounded-2xl border border-white/15 text-left md:text-right shrink-0">
-                <p className="text-[10px] font-black uppercase text-indigo-300 tracking-wider">Exam Title</p>
-                <p className="text-lg sm:text-xl font-black text-amber-300 truncate max-w-sm">{exam.title}</p>
-                <p className="text-xs text-white/80 font-bold mt-0.5">Subject: {exam.subject?.name || 'General'}</p>
+              <div className="w-full md:w-auto bg-white/10 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/15 text-left md:text-right shrink-0">
+                <p className="text-[10px] font-black uppercase text-indigo-200 tracking-wider">Exam Title</p>
+                <p className="text-lg sm:text-xl font-black text-amber-300 truncate max-w-full md:max-w-md">{exam.title}</p>
+                <p className="text-xs text-white/90 font-bold mt-0.5">Subject: {exam.subject?.name || 'General'}</p>
               </div>
             </div>
           </div>
-          <div className="p-6 md:p-8 flex-1 overflow-y-auto">
-            <h2 className="text-xl font-bold text-slate-800 mb-6 border-b pb-2">Exam Instructions</h2>
 
-            <div className="grid grid-cols-2 gap-4 mb-8">
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                <p className="text-sm font-bold text-slate-400 uppercase">Duration</p>
-                <p className="text-lg font-bold text-slate-800">{exam.duration} Minutes</p>
+          {/* Full-Width Instructions Workspace */}
+          <div className="w-full px-5 py-6 sm:px-8 sm:py-8 flex-1 overflow-y-auto bg-white">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-6">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-800">Exam Instructions</h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">Please review the test parameters and navigation palette rules carefully before starting.</p>
               </div>
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                <p className="text-sm font-bold text-slate-400 uppercase">Total Marks</p>
-                <p className="text-lg font-bold text-slate-800">{exam.totalMarks}</p>
+            </div>
+
+            {/* 4-Column Metric Strip across Full Width */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+              <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Duration</p>
+                <p className="text-xl sm:text-2xl font-black text-slate-800 mt-1">{exam.duration} Minutes</p>
               </div>
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                <p className="text-sm font-bold text-slate-400 uppercase">Total Questions</p>
-                <p className="text-lg font-bold text-slate-800">{exam.questions?.length || 0}</p>
+              <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Marks</p>
+                <p className="text-xl sm:text-2xl font-black text-slate-800 mt-1">{exam.totalMarks}</p>
               </div>
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                <p className="text-sm font-bold text-slate-400 uppercase">Marking Scheme</p>
-                <p className="text-lg font-bold text-emerald-600">
-                  +{exam.marksPerQuestion || exam.questions?.[0]?.marks || 4} / <span className={Number(exam.negativeMarks ?? 0) > 0 ? 'text-red-500' : 'text-slate-600'}>-{Number(exam.negativeMarks ?? 0)}</span>
+              <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Questions</p>
+                <p className="text-xl sm:text-2xl font-black text-slate-800 mt-1">{exam.questions?.length || 0}</p>
+              </div>
+              <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Marking Scheme</p>
+                <p className="text-xl sm:text-2xl font-black text-emerald-600 mt-1">
+                  +{exam.marksPerQuestion || exam.questions?.[0]?.marks || 4} / <span className={Number(exam.negativeMarks ?? 0) > 0 ? 'text-rose-600' : 'text-slate-600'}>-{Number(exam.negativeMarks ?? 0)}</span>
                 </p>
               </div>
             </div>
 
-            <h3 className="font-bold text-slate-800 mb-4">Navigation Rules & Symbols</h3>
-            <ul className="space-y-4 text-sm text-slate-700">
-              <li className="flex gap-4 items-start">
-                <div className="w-8 h-8 shrink-0 bg-gray-200 rounded text-gray-700 flex items-center justify-center font-bold">1</div>
-                <span>You have not visited the question yet.</span>
-              </li>
-              <li className="flex gap-4 items-start">
-                <div className="w-8 h-8 shrink-0 bg-red-500 text-white rounded-t-lg rounded-br-lg flex items-center justify-center font-bold">2</div>
-                <span>You have visited the question but have not answered it.</span>
-              </li>
-              <li className="flex gap-4 items-start">
-                <div className="w-8 h-8 shrink-0 bg-green-500 text-white rounded-t-lg rounded-br-lg flex items-center justify-center font-bold">3</div>
-                <span>You have answered the question.</span>
-              </li>
-              <li className="flex gap-4 items-start">
-                <div className="w-8 h-8 shrink-0 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold">4</div>
-                <span>You have NOT answered the question, but have marked the question for review.</span>
-              </li>
-              <li className="flex gap-4 items-start">
-                <div className="w-8 h-8 shrink-0 bg-purple-600 text-white rounded-full border-2 border-green-400 flex items-center justify-center font-bold relative"><span className="absolute -bottom-1 -right-1 w-2.5 h-2.5 bg-green-400 rounded-full"></span>5</div>
-                <span>The question(s) "Answered and Marked for Review" will be considered for evaluation.</span>
-              </li>
-            </ul>
+            {/* Two-Column Full-Width Rules Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-7 bg-slate-50/70 border border-slate-200 rounded-2xl p-5 sm:p-6">
+                <h3 className="font-extrabold text-slate-800 text-base sm:text-lg mb-4">Navigation Rules & Symbols</h3>
+                <ul className="space-y-4 text-sm text-slate-700">
+                  <li className="flex gap-4 items-center">
+                    <div className="w-9 h-9 shrink-0 bg-slate-200 rounded-lg text-slate-700 flex items-center justify-center font-bold border border-slate-300">1</div>
+                    <span>You have not visited the question yet.</span>
+                  </li>
+                  <li className="flex gap-4 items-center">
+                    <div className="w-9 h-9 shrink-0 bg-red-500 text-white rounded-t-lg rounded-br-lg flex items-center justify-center font-bold shadow-xs">2</div>
+                    <span>You have visited the question but have not answered it.</span>
+                  </li>
+                  <li className="flex gap-4 items-center">
+                    <div className="w-9 h-9 shrink-0 bg-emerald-500 text-white rounded-t-lg rounded-br-lg flex items-center justify-center font-bold shadow-xs">3</div>
+                    <span>You have answered the question.</span>
+                  </li>
+                  <li className="flex gap-4 items-center">
+                    <div className="w-9 h-9 shrink-0 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold shadow-xs">4</div>
+                    <span>You have NOT answered the question, but have marked the question for review.</span>
+                  </li>
+                  <li className="flex gap-4 items-center">
+                    <div className="w-9 h-9 shrink-0 bg-purple-600 text-white rounded-full border-2 border-emerald-400 flex items-center justify-center font-bold relative shadow-xs"><span className="absolute -bottom-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full"></span>5</div>
+                    <span>The question(s) "Answered and Marked for Review" will be considered for evaluation.</span>
+                  </li>
+                </ul>
+              </div>
 
-            <div className="mt-8 p-4 bg-yellow-50 border border-yellow-200 rounded-xl">
-              <p className="font-bold text-yellow-800">Submission Rules</p>
-              <p className="text-yellow-700 text-sm mt-1">The exam will be auto-submitted when the timer reaches 00:00:00. Do not switch tabs or resize the window during the exam. Doing so may result in automatic submission.</p>
+              <div className="lg:col-span-5 space-y-4">
+                <div className="p-5 sm:p-6 bg-amber-50 border border-amber-200 rounded-2xl">
+                  <p className="font-extrabold text-amber-900 text-base">Submission Rules</p>
+                  <p className="text-amber-800 text-sm mt-2 leading-relaxed">
+                    The exam will be auto-submitted when the timer reaches 00:00:00. Do not switch tabs or resize the window during the exam. Doing so may result in automatic submission.
+                  </p>
+                </div>
+
+                <div className="p-5 sm:p-6 bg-indigo-50 border border-indigo-200 rounded-2xl">
+                  <p className="font-extrabold text-indigo-900 text-base">General Guidelines</p>
+                  <ul className="text-indigo-800 text-sm mt-2 space-y-1.5 list-disc list-inside">
+                    <li>Use the Question Palette to jump directly to any question.</li>
+                    <li>Click <strong>Save & Next</strong> to store your answer and move forward.</li>
+                    <li>Ensure stable internet connectivity throughout the assessment.</li>
+                  </ul>
+                </div>
+              </div>
             </div>
           </div>
-          <div className="p-6 bg-slate-50 border-t border-slate-100 shrink-0">
-            <label className="flex items-center gap-3 cursor-pointer mb-6">
-              <input type="checkbox" checked={instructionsAccepted} onChange={(e) => setInstructionsAccepted(e.target.checked)} className="w-5 h-5 text-indigo-600 rounded" />
-              <span className="font-bold text-slate-700">I have read and understood the instructions. I agree to abide by the rules.</span>
-            </label>
-            <div className="flex justify-end">
-              <button onClick={startExamRun} disabled={!instructionsAccepted} className={`px-10 py-4 rounded-xl font-bold text-lg transition-all shadow-md ${instructionsAccepted ? 'bg-indigo-600 text-white hover:bg-indigo-700 hover:-translate-y-0.5' : 'bg-slate-300 text-slate-500 cursor-not-allowed'}`}>
+
+          {/* Full-Width Sticky Bottom Declaration Bar */}
+          <div className="w-full px-5 py-4 sm:px-8 sm:py-5 bg-slate-50 border-t border-slate-200 shrink-0 sticky bottom-0 z-10">
+            <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <label className="flex items-start sm:items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={instructionsAccepted}
+                  onChange={(e) => setInstructionsAccepted(e.target.checked)}
+                  className="w-5 h-5 mt-0.5 sm:mt-0 text-indigo-600 rounded border-slate-300 shrink-0"
+                />
+                <span className="font-bold text-sm sm:text-base text-slate-700">
+                  I have read and understood the instructions. I agree to abide by the rules.
+                </span>
+              </label>
+              <button
+                onClick={startExamRun}
+                disabled={!instructionsAccepted}
+                className={`w-full sm:w-auto px-10 py-3.5 rounded-xl font-extrabold text-base sm:text-lg transition-all shadow-md shrink-0 ${instructionsAccepted ? 'bg-indigo-600 text-white hover:bg-indigo-700 hover:-translate-y-0.5' : 'bg-slate-300 text-slate-500 cursor-not-allowed'}`}
+              >
                 START EXAM
               </button>
             </div>
@@ -997,7 +1036,7 @@ const TakeCompetitiveExamPage = () => {
               if (isMulti) {
                 const selectedLetters = getSelectedMultiLetters(answers[qId]?.option, opts);
                 return (
-                  <div className="space-y-4 max-w-4xl">
+                  <div className="space-y-4 w-full">
                     <div className="text-xs font-bold text-violet-700 bg-violet-50 border border-violet-200 rounded-xl px-3.5 py-2 inline-flex items-center gap-2">
                       One or more options may be correct. Partial marks awarded when only correct options are chosen.
                     </div>
@@ -1039,7 +1078,7 @@ const TakeCompetitiveExamPage = () => {
               }
 
               return (
-                <div className="space-y-4 max-w-4xl">
+                <div className="space-y-4 w-full">
                   {opts.map((opt: string, idx: number) => {
                     const isSelected = answers[qId]?.option === opt;
                     const optionLabel = String.fromCharCode(65 + idx);
