@@ -1,5 +1,24 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Live VPS Database 100% ధృవీకరణ (`jy_school_db` Local Postgres — Zero Supabase) (December 09, 2026)
+- **ధృవీకరించబడిన నివేదిక (VPS SSH Output నుండి):**
+  - లైవ్ VPS (`/root/JY-School/backend/.env`) లో `DATABASE_URL` మరియు `DIRECT_URL` రెండూ నేరుగా `localhost:5432/jy_school_db` (VPS లోకల్ PostgreSQL) కే కనెక్ట్ అయ్యి ఉన్నాయి — **Supabase ప్రొడక్షన్‌లో అసలు పనిచేయడం లేదు (100% VPS Local Postgres మీదే రన్ అవుతోంది)**.
+  - VPS `jy_school_db` లో ప్రస్తుత లైవ్ రికార్డులు: `Students: 529`, `MasterQuestion: 887`, `CompetitiveExamQuestion: 75`, `GeneratedPaper: 10`.
+  - VPS డిస్క్: `16.3% of 97.27GB` (~81 GB ఖాళీ), RAM: `34%` — కాబట్టి లక్షల ప్రశ్నలు & పేపర్లకూ VPS పూర్తిగా సరిపోతుంది; అదనపు DB మైగ్రేషన్ అవసరం లేదు!
+  - *(గమనిక: కేవలం మీ కంప్యూటర్‌లోని లోకల్ [backend/.env](file:///d:/JY%20School/JY-School-main/backend/.env) ఫైల్‌లో మాత్రమే ఇంకా పాత Supabase URL ఉంది, అది VPS పై ప్రభావం చూపదు).*
+
+## చివరి సంభాషణ - Supabase vs VPS Local DB స్థితి తనిఖీ నివేదిక (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** గతంలో Supabase నుండి VPS కు మైగ్రేషన్ చేశాము కదా, ఇంకా Supabase పనిచేస్తుందా లేదా పూర్తిగా VPS పైనే ఉందా అని పూర్తి రిపోర్ట్ కోరారు.
+- **తనిఖీ నివేదిక:** కోడ్‌లో `prismaLocal` కేవలం `QuestionPaper` కోసం మాత్రమే వాడబడుతోంది, మిగిలినవన్నీ `DATABASE_URL` (`prisma`) వాడతాయి. లోకల్ [backend/.env](file:///d:/JY%20School/JY-School-main/backend/.env#L2-L6) లో `DATABASE_URL` ఇప్పటికీ `supabase.com` కు ఉండి, `.env` Git లో ట్రాక్ కాదు కాబట్టి లైవ్ VPS లోని `/root/JY-School/backend/.env` లో `DATABASE_URL` `localhost` కు మారిందా లేక ఇంకా `supabase.com` ఉందా అని చెక్ చేయడానికి పూర్తి SSH రీడ్-ఓన్లీ తనిఖీ కమాండ్లు ఇచ్చాము.
+
+## చివరి సంభాషణ - Answer Key Dashboard పూర్తి రీడిజైన్ & Executive Pastel KPI Cards (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796807519377_e6c95a4b.jpg`):** Answer Key డ్యాష్‌బోర్డ్‌ను పూర్తిగా మార్చి ప్రొఫెషనల్ & ఆకర్షణీయమైన Pastel KPI కార్డులతో రీడిజైన్ చేయాలని కోరారు.
+- **చర్యలు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L6345-L6935)):**
+  - **2-Tier Studio Header:** ఇరుక్కుపోయిన Exam Selector డ్రాప్‌డౌన్‌ను పూర్తి వెడల్పుకి విస్తరించి, Governance (`Visible/Hidden`, `Re-evaluate Scores`) మరియు Print/Export యాక్షన్లను (`Print Key Only (1-Page A4)`, `Print Q&A + Key/Explanations`, `Export Key (.xlsx)`) చక్కగా విభజించాము.
+  - **4 Pastel KPI Cards:** `Total Questions` (Subject Breakdown pills), `Total Marks` (Marking Scheme), `Solutions Coverage` (Progress Bar), `Student Visibility` (Attempts & A4 Format).
+  - **View Switcher & Filters:** `Combined View`, `3-Col A4 Key Sheet`, `Questions & Editor` ట్యాబ్‌లతో పాటు Keyword Search, Subject Filters & `Missing Solutions Only` ఫిల్టర్ అమర్చాము.
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` & `frontend` రీబిల్డ్ మరియు `pm2 restart all` చేయాలి.
+
 ## చివరి సంభాషణ - Answer Key Dashboard పూర్తి రీడిజైన్ & Executive Pastel KPI Cards (December 09, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796807519377_e6c95a4b.jpg`):** Answer Key డ్యాష్‌బోర్డ్‌ను పూర్తిగా మార్చి ప్రొఫెషనల్ & ఆకర్షణీయమైన Pastel KPI కార్డులతో రీడిజైన్ చేయాలని కోరారు.
 - **చర్యలు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L6345-L6935)):**
