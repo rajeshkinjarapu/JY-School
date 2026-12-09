@@ -39,25 +39,31 @@ class _CompetitiveExamLeaderboardScreenState
     if (!mounted) return;
     if (res['success'] == true) {
       final raw = res['data'];
+      Map<String, dynamic>? examMap = res['exam'] is Map
+          ? Map<String, dynamic>.from(res['exam'] as Map)
+          : null;
+      List<dynamic> list = [];
+
       if (raw is Map<String, dynamic>) {
-        setState(() {
-          _exam = raw['exam'] is Map<String, dynamic>
-              ? Map<String, dynamic>.from(raw['exam'])
-              : null;
-          _entries = raw['leaderboard'] is List ? List<dynamic>.from(raw['leaderboard']) : [];
-          _isLoading = false;
-        });
+        examMap ??= raw['exam'] is Map
+            ? Map<String, dynamic>.from(raw['exam'] as Map)
+            : null;
+        list = raw['leaderboard'] is List
+            ? List<dynamic>.from(raw['leaderboard'])
+            : (raw['data'] is List ? List<dynamic>.from(raw['data']) : []);
       } else if (raw is List) {
-        setState(() {
-          _entries = List<dynamic>.from(raw);
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
-          _entries = [];
-          _isLoading = false;
-        });
+        list = List<dynamic>.from(raw);
       }
+
+      if (examMap == null && list.isNotEmpty && list.first is Map && (list.first as Map)['competitiveExam'] is Map) {
+        examMap = Map<String, dynamic>.from((list.first as Map)['competitiveExam'] as Map);
+      }
+
+      setState(() {
+        _exam = examMap;
+        _entries = list;
+        _isLoading = false;
+      });
     } else {
       setState(() {
         _error = res['message']?.toString() ?? 'Failed to load leaderboard';

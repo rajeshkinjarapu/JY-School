@@ -373,7 +373,7 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> getOnlineExamDetails(String id) async {
-    return _performGet('/api/online-exams/$id/student', 'Failed to fetch exam details');
+    return _performGet('/api/online-exams/$id/take', 'Failed to fetch exam details');
   }
 
   static Future<Map<String, dynamic>> submitOnlineExam(String id, Map<String, dynamic> answers) async {
@@ -390,7 +390,31 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> getStudentCompetitiveExamPaper(String examId) async {
-    return _performGet('/api/competitive-exams/$examId/student', 'Failed to load exam paper');
+    try {
+      final response = await _sendWithAuthRetry((token) => http.get(
+            Uri.parse('$baseUrl/api/competitive-exams/$examId/student'),
+            headers: _getHeaders(token: token),
+          ).timeout(const Duration(seconds: 15)));
+      if (response == null) return {'success': false, 'message': 'No session token'};
+      final dynamic decoded = _safeDecodeBody(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        if (decoded is Map) {
+          return {
+            'success': true,
+            'data': decoded.containsKey('data') ? decoded['data'] : decoded,
+            'alreadySubmitted': decoded['alreadySubmitted'] == true,
+            'submissionId': decoded['submissionId']?.toString(),
+          };
+        }
+        return {'success': true, 'data': decoded};
+      }
+      return {
+        'success': false,
+        'message': decoded is Map ? (decoded['message'] ?? 'Failed to load exam paper') : 'Failed to load exam paper',
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
   }
 
   static Future<Map<String, dynamic>> sendCompetitiveExamHeartbeat(
@@ -429,7 +453,30 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> getCompetitiveExamLeaderboard(String examId) async {
-    return _performGet('/api/competitive-exams/$examId/leaderboard', 'Failed to load leaderboard');
+    try {
+      final response = await _sendWithAuthRetry((token) => http.get(
+            Uri.parse('$baseUrl/api/competitive-exams/$examId/leaderboard'),
+            headers: _getHeaders(token: token),
+          ).timeout(const Duration(seconds: 15)));
+      if (response == null) return {'success': false, 'message': 'No session token'};
+      final dynamic decoded = _safeDecodeBody(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        if (decoded is Map) {
+          return {
+            'success': true,
+            'data': decoded.containsKey('data') ? decoded['data'] : decoded,
+            if (decoded['exam'] is Map) 'exam': decoded['exam'],
+          };
+        }
+        return {'success': true, 'data': decoded};
+      }
+      return {
+        'success': false,
+        'message': decoded is Map ? (decoded['message'] ?? 'Failed to load leaderboard') : 'Failed to load leaderboard',
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
   }
 
   static Future<Map<String, dynamic>> getAdminCompetitiveExams() async {

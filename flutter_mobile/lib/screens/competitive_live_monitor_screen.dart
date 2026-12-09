@@ -126,7 +126,7 @@ class _CompetitiveLiveMonitorScreenState
                     children: [
                       Text('Proctoring Audit Log', style: GoogleFonts.outfit(fontSize: 17, fontWeight: FontWeight.w900, color: const Color(0xFF0F172A))),
                       Text(
-                        '${student['studentName'] ?? 'Student'} • Warnings: $warnings/3',
+                        '${student['name'] ?? student['studentName'] ?? 'Student'} • Warnings: $warnings/3',
                         style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
                       ),
                     ],
@@ -213,16 +213,20 @@ class _CompetitiveLiveMonitorScreenState
   @override
   Widget build(BuildContext context) {
     final exam = (_monitorData?['exam'] as Map<String, dynamic>?) ?? {};
-    final summary = (_monitorData?['summary'] as Map<String, dynamic>?) ?? {};
+    final summary = ((_monitorData?['counts'] ?? _monitorData?['summary']) as Map<String, dynamic>?) ?? {};
     final List<dynamic> allStudents = (_monitorData?['students'] as List<dynamic>?) ?? [];
-    final totalQuestions = (exam['totalQuestions'] as num?)?.toInt() ?? 0;
+    final int totalQuestions = (exam['_count'] is Map
+            ? (exam['_count']['questions'] as num?)?.toInt()
+            : null) ??
+        (exam['totalQuestions'] as num?)?.toInt() ??
+        0;
 
     final filtered = allStudents.where((item) {
       final s = item as Map<String, dynamic>;
       if (_statusFilter != 'ALL' && s['status'] != _statusFilter) return false;
       if (_search.trim().isNotEmpty) {
         final q = _search.trim().toLowerCase();
-        final name = (s['studentName'] ?? '').toString().toLowerCase();
+        final name = (s['name'] ?? s['studentName'] ?? '').toString().toLowerCase();
         final roll = (s['rollNo'] ?? '').toString().toLowerCase();
         if (!name.contains(q) && !roll.contains(q)) return false;
       }
@@ -285,9 +289,9 @@ class _CompetitiveLiveMonitorScreenState
                     children: [
                       _statPill('Total', '${summary['totalStudents'] ?? allStudents.length}', const Color(0xFFEAF3FF), const Color(0xFF2563EB)),
                       const SizedBox(width: 8),
-                      _statPill('Active', '${summary['activeCount'] ?? 0}', const Color(0xFFFFF4E5), const Color(0xFFD97706)),
+                      _statPill('Active', '${summary['currentlyWriting'] ?? summary['activeCount'] ?? 0}', const Color(0xFFFFF4E5), const Color(0xFFD97706)),
                       const SizedBox(width: 8),
-                      _statPill('Submitted', '${summary['submittedCount'] ?? 0}', const Color(0xFFEAFAEE), const Color(0xFF16A34A)),
+                      _statPill('Submitted', '${summary['submitted'] ?? summary['submittedCount'] ?? 0}', const Color(0xFFEAFAEE), const Color(0xFF16A34A)),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -379,7 +383,7 @@ class _CompetitiveLiveMonitorScreenState
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        (s['studentName'] ?? 'Student').toString(),
+                                        (s['name'] ?? s['studentName'] ?? 'Student').toString(),
                                         style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
                                       ),
                                       Text(
@@ -431,7 +435,7 @@ class _CompetitiveLiveMonitorScreenState
                                     ElevatedButton(
                                       onPressed: _forcingStudentId == s['studentId']
                                           ? null
-                                          : () => _forceSubmit(s['studentId'].toString(), (s['studentName'] ?? 'Student').toString()),
+                                          : () => _forceSubmit(s['studentId'].toString(), (s['name'] ?? s['studentName'] ?? 'Student').toString()),
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: const Color(0xFFE11D48),
                                         foregroundColor: Colors.white,

@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Online Examination Module Fixes Completed (Backend + Flutter Shorebird Patch) (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** Online Examination ఆడిట్‌లో గుర్తించిన Backend మరియు Flutter బగ్స్ అన్నీ ఫిక్స్ చేయడానికి (`approve`) ఆమోదం తెలిపారు.
+- **చేసిన పూర్తి మార్పులు:**
+  1. [onlineExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/onlineExams.controller.ts#L228-L239): `resolveStudentId` లో `userObj.id` సపోర్ట్ జతచేసి `/api/online-exams/student` 404 ఎర్రర్ ఫిక్స్ చేశాము.
+  2. [competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts): `getStudentCompetitiveExams` లో `isStudentEligibleForExam` (`targetClassIds`), `updateCompetitiveExam` లో `targetClassIds` అప్‌డేట్, మరియు `deleteCompetitiveExam` లో `CompetitiveExamSession` క్లీనప్ అమలు చేశాము.
+  3. [api_service.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/services/api_service.dart#L375-L460): `getOnlineExamDetails` ను `/take` కు మార్చాము; `getStudentCompetitiveExamPaper` & `getCompetitiveExamLeaderboard` లో `alreadySubmitted`, `submissionId`, `exam` ప్రిజర్వ్ చేశాము.
+  4. [competitive_live_monitor_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/competitive_live_monitor_screen.dart), [competitive_cbt_exam_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/competitive_cbt_exam_screen.dart) & [competitive_exam_leaderboard_screen.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/screens/competitive_exam_leaderboard_screen.dart): Live Monitor `counts`/`name`/`questions`, CBT `savedSession` resume + `alreadySubmitted` redirect + `previewScore`, మరియు Leaderboard `totalMarks` అన్నీ సరిచేశాము (Shorebird Patch Ready).
+
 ## చివరి సంభాషణ - Security Dashboard Refactor: Teacher-style Hero, Single Home, Students/Staff Directory (December 08, 2026)
 - **యూజర్ అభ్యర్థన:** header refresh button remove; hero banner లో "Add ID/Add Shift/Add Post" remove చేసి teacher app hero లాగా చేయాలి; person image; sidebar (Profile drawer) remove; "View All" remove (okkate Home dashboard); Students/Staff 2 tabs list (minimal fields); More లో మిగతావి.
 - **ఆమోదిత నిర్ణయాలు:** Students/Staff tabs = Home dashboard లోనే; Backend కి SECURITY access add చేయడం = అవును; Recent Gate Passes = ఉంచాలి.

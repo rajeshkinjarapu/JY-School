@@ -225,13 +225,14 @@ export const getExamResults = async (req: Request, res: Response) => {
     }
 };
 
-// Helper: Resolve Student.id from JWT payload (supports both studentId claim & userId lookup)
+// Helper: Resolve Student.id from JWT payload (supports studentId, userId, or auth middleware id)
 async function resolveStudentId(req: Request): Promise<string | null> {
     const userObj = (req as any).user || {};
     if (userObj.studentId) return userObj.studentId;
-    if (!userObj.userId) return null;
+    const uid = userObj.userId || userObj.id;
+    if (!uid) return null;
     const st = await prisma.student.findUnique({
-        where: { userId: userObj.userId },
+        where: { userId: uid },
         select: { id: true }
     });
     return st?.id || null;

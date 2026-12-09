@@ -152,6 +152,20 @@ class _CompetitiveCbtExamScreenState extends State<CompetitiveCbtExamScreen>
     });
     final res = await ApiService.getStudentCompetitiveExamPaper(widget.examId);
     if (!mounted) return;
+
+    if (res['success'] == true && res['alreadySubmitted'] == true) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CompetitiveExamResultScreen(
+            examId: widget.examId,
+            submissionId: res['submissionId']?.toString(),
+          ),
+        ),
+      );
+      return;
+    }
+
     if (res['success'] == true && res['data'] is Map) {
       final data = Map<String, dynamic>.from(res['data'] as Map);
       final rawQs = (data['questions'] as List<dynamic>?) ?? [];
@@ -189,17 +203,19 @@ class _CompetitiveCbtExamScreenState extends State<CompetitiveCbtExamScreen>
       int initIdx = 0;
       bool resumedSession = false;
 
-      // Check resumable session
-      if (data['session'] is Map) {
-        final sess = Map<String, dynamic>.from(data['session'] as Map);
-        if (sess['status'] == 'ACTIVE') {
+      // Check resumable session (backend returns 'savedSession' when session is ACTIVE)
+      final dynamic rawSession = data['savedSession'] ?? data['session'];
+      if (rawSession is Map) {
+        final sess = Map<String, dynamic>.from(rawSession);
+        final sessStatus = sess['status']?.toString();
+        if (sessStatus == null || sessStatus == 'ACTIVE') {
           resumedSession = true;
-          if (sess['remainingSeconds'] is num) {
+          if (sess['remainingSeconds'] is num && (sess['remainingSeconds'] as num) > 0) {
             initTime = (sess['remainingSeconds'] as num).toInt().clamp(1, initTime);
           }
           initWarn = (sess['warnings'] as num?)?.toInt() ?? 0;
           initIdx = ((sess['currentQuestionIndex'] as num?)?.toInt() ?? 0).clamp(0, parsedQs.length - 1);
-          final ansRaw = sess['answersJson'] ?? sess['answers'];
+          final ansRaw = sess['answers'] ?? sess['answersJson'];
           Map<String, dynamic>? savedAns;
           if (ansRaw is String && ansRaw.isNotEmpty) {
             try {
@@ -346,9 +362,14 @@ class _CompetitiveCbtExamScreenState extends State<CompetitiveCbtExamScreen>
       final data = res['data'];
       final subId = (data is Map) ? data['id']?.toString() : null;
       if (widget.isStaffPreview) {
+        final dynamic previewScore = data is Map
+            ? (data['previewScore'] ??
+                (data['previewResult'] is Map ? data['previewResult']['marksObtained'] : null) ??
+                data['marksObtained'])
+            : null;
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Staff Preview Completed! Score: ${data is Map ? data['marksObtained'] : '-'}')),
+          SnackBar(content: Text('Staff Preview Completed! Score: ${previewScore ?? '-'}')),
         );
         return;
       }

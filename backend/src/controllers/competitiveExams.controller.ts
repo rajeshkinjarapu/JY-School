@@ -1207,15 +1207,9 @@ export const getStudentCompetitiveExams = async (req: Request, res: Response) =>
     ).catch((): any[] => []);
     const sessionSet = new Set((activeSessions || []).map((s: any) => s.competitiveExamId));
 
-    const studentClassName = (student.class?.name || '').trim().toLowerCase();
-
-    const matchingExams = allPublished.filter((e: any) => {
-      if (e.classId === student.classId) return true;
-      const examClassName = (e.class?.name || '').trim().toLowerCase();
-      if (studentClassName && examClassName && studentClassName === examClassName) return true;
-      const targets: string[] = metaMap[e.id]?.targetClassNames || [];
-      return targets.some((t) => String(t).trim().toLowerCase() === studentClassName);
-    });
+    const matchingExams = allPublished.filter((e: any) =>
+      isStudentEligibleForExam(student, e, metaMap[e.id] || {})
+    );
 
     const mapped = matchingExams.map((e: any) => ({
       ...e,
@@ -2188,6 +2182,10 @@ export const getStudentResult = async (req: Request, res: Response) => {
 export const deleteCompetitiveExam = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
+    await prisma.$executeRawUnsafe(
+      `DELETE FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1`,
+      id
+    ).catch(() => {});
     await prisma.competitiveExam.delete({ where: { id } });
     res.json({ success: true, message: "Exam deleted successfully" });
   } catch (error) {
@@ -2201,7 +2199,7 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
     const { id } = req.params;
     const {
       title, duration, startTime, endTime, totalMarks, passMarks, negativeMarks, isPublished,
-      pattern, sections, marksPerQuestion, targetClassNames, allowRetake, shuffleQuestions, showResultImmediately, answerKeyPublished
+      pattern, sections, marksPerQuestion, targetClassNames, targetClassIds, allowRetake, shuffleQuestions, showResultImmediately, answerKeyPublished
     } = req.body;
     
     const dataToUpdate: any = {};
@@ -2221,16 +2219,17 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
 
     if (
       pattern !== undefined || sections !== undefined || marksPerQuestion !== undefined ||
-      targetClassNames !== undefined || allowRetake !== undefined ||
+      targetClassNames !== undefined || targetClassIds !== undefined || allowRetake !== undefined ||
       shuffleQuestions !== undefined || showResultImmediately !== undefined || answerKeyPublished !== undefined
     ) {
       const existingMeta = (await getExamMetaMap([id]))[id] || {};
       await prisma.$executeRawUnsafe(
-        `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "allowRetake" = $5, "shuffleQuestions" = $6, "showResultImmediately" = $7, "answerKeyPublished" = $8 WHERE "id" = $9`,
+        `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = $6, "shuffleQuestions" = $7, "showResultImmediately" = $8, "answerKeyPublished" = $9 WHERE "id" = $10`,
         String(pattern ?? existingMeta.pattern ?? 'CUSTOM'),
         sections !== undefined ? JSON.stringify(sections) : JSON.stringify(existingMeta.sections || []),
         Number(marksPerQuestion ?? existingMeta.marksPerQuestion ?? 4),
         targetClassNames !== undefined ? JSON.stringify(targetClassNames) : JSON.stringify(existingMeta.targetClassNames || []),
+        targetClassIds !== undefined ? JSON.stringify(targetClassIds) : JSON.stringify(existingMeta.targetClassIds || []),
         allowRetake !== undefined ? Boolean(allowRetake) : (existingMeta.allowRetake !== false),
         shuffleQuestions !== undefined ? Boolean(shuffleQuestions) : Boolean(existingMeta.shuffleQuestions),
         showResultImmediately !== undefined ? Boolean(showResultImmediately) : (existingMeta.showResultImmediately !== false),
