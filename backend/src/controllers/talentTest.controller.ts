@@ -274,9 +274,16 @@ export async function ensureTalentTestTables(): Promise<void> {
       `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_event_phone_idx" ON "TalentTestRegistration"("eventId", "phone");`
     );
 
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TalentTestConfig" ALTER COLUMN "updatedAt" SET DEFAULT CURRENT_TIMESTAMP;`
+    ).catch(() => {});
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TalentTestRegistration" ALTER COLUMN "updatedAt" SET DEFAULT CURRENT_TIMESTAMP;`
+    ).catch(() => {});
+
     // 4. Seed legacy config row if missing
     await prisma.$executeRawUnsafe(`
-      INSERT INTO "TalentTestConfig" ("id") VALUES ('1') ON CONFLICT ("id") DO NOTHING;
+      INSERT INTO "TalentTestConfig" ("id", "updatedAt") VALUES ('1', CURRENT_TIMESTAMP) ON CONFLICT ("id") DO NOTHING;
     `);
 
     // 5. Auto-migrate existing id='1' config into TalentTestEvent on first run

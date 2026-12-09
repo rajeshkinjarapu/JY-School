@@ -1,5 +1,15 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Demo Backend `TalentTestConfig` 23502 బూట్ ఫిక్స్ (December 09, 2026)
+- **గుర్తించిన సమస్య (`pm2 logs demo_backend`):** `GET /api/health 200` (`{"status":"ok"}`) సరిగ్గానే వస్తున్నప్పటికీ, `jy_school_demo_db` వంటి ఫ్రెష్ Prisma DB పై `TalentTestConfig.updatedAt` (`@updatedAt`, SQL default లేకపోవడం) కారణంగా `ensureTalentTestTables()` లో `23502 NOT NULL` నోటీసు వచ్చింది.
+- **పరిష్కారం ([talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts#L277-L287)):** `"TalentTestConfig"` & `"TalentTestRegistration"` ల `updatedAt` కాలమ్‌కు `SET DEFAULT CURRENT_TIMESTAMP` మరియు `INSERT` లో `CURRENT_TIMESTAMP` జోడించాము.
+
+## చివరి సంభాషణ - Live & Demo Backend విజయవంతంగా Online (December 09, 2026)
+- **VPS స్థితి (PM2 Verify):**
+  - `backend` (`id: 0`, online — Live `19998`), `frontend` (`id: 5`, online — Live `19999`, `vite build` 3.96s లో ZERO errors తో పూర్తయింది), మరియు **`demo_backend` (`id: 6`, online — Demo `19996`)** అన్నీ VPS పై సజావుగా రన్ అవుతున్నాయి.
+  - లైవ్ స్కూల్ లో కొత్తగా **`Enroll School Students`** 1-Click బల్క్ ఎన్‌రోల్‌మెంట్ + Sibling సేఫ్టీ లైవ్ అయింది.
+- **తదుపరి చివరి అడుగు:** Vercel Dashboard (`https://vercel.com/new`) లో `Root Directory: frontend`, `VITE_DEMO_MODE=true`, `Production Branch: demo` తో డిప్లాయ్ చేస్తే సేల్స్ డెమో HTTPS లింక్ సిద్ధమవుతుంది.
+
 ## చివరి సంభాషణ - VPS Demo DB క్రియేషన్ & SSH పేస్ట్ సరిదిద్దడం (December 09, 2026)
 - **టెర్మినల్ స్థితి:** VPS పై `jy_school_demo_db` డేటాబేస్ విజయవంతంగా క్రియేట్ అయింది (`CREATE DATABASE`). అయితే ఒకేసారి ఎక్కువ పొడవైన లైన్లు SSH లో పేస్ట్ చేయడం వల్ల తరువాతి `git clone` / `npm build` లైన్లు కట్ అయ్యాయి.
 - **తదుపరి చర్య:** ముందుగా Windows PowerShell లో `main` & `demo` బ్రాంచ్‌లు GitHub కు పుష్ చేసి, ఆపై VPS కోసం రెండు చిన్న క్లీన్ కమాండ్ బ్లాక్స్ (పేస్ట్ కట్ అవ్వకుండా) అందించాము.
