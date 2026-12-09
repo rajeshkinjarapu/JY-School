@@ -126,6 +126,7 @@ const FeeReminderPage = lazy(() => import('../pages/fees/FeeReminderPage'));
 const QuestionBankDashboard = lazy(routeImports['/question-bank']);
 const QuestionPaperGeneratorPage = lazy(() => import('../pages/question-bank/QuestionPaperGeneratorPage'));
 const MCQPaperGeneratorPage = lazy(() => import('../pages/question-bank/MCQPaperGeneratorPage'));
+const AcademicQuestionBankPage = lazy(() => import('../pages/question-bank/AcademicQuestionBankPage').then(m => ({ default: m.default || m.AcademicQuestionBankPage })));
 
 const QuestionPaperGeneratorRedirect = () => {
   const location = useLocation();
@@ -884,6 +885,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
             <SavedPapersPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AcademicQuestionBankPage />
           </ProtectedRoute>
         ),
       },

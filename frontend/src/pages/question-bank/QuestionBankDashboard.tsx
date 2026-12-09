@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Database,
   FileText,
+  Library,
   List,
   Sparkles,
 } from 'lucide-react';
@@ -43,6 +44,16 @@ export const QuestionBankDashboard = () => {
       cardBg: 'from-[#D1FAE5] via-[#ECFDF5] to-white border-[#A7F3D0]',
       iconBg: 'from-[#10B981] to-[#059669]',
       badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    },
+    {
+      title: 'Academic Question Bank',
+      description: 'Subject-wise multi-type question bank — MCQ, 2M/4M/8M, Assertion-Reason, Match, Passage & more. Build reusable question libraries.',
+      badge: 'Multi-Type',
+      icon: Library,
+      route: '/question-bank/academic',
+      cardBg: 'from-[#EDE9FE] via-[#F5F3FF] to-white border-[#DDD6FE]',
+      iconBg: 'from-[#7C3AED] to-[#6D28D9]',
+      badgeCls: 'bg-violet-50 text-violet-700 border-violet-200',
     },
   ];
 

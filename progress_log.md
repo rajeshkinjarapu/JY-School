@@ -187,8 +187,22 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 
 ### 36. Verification ✅
 - `npx tsc --noEmit` → **0 errors**.
-- ⏳ VPS deploy pending (`prisma db push` + build + PM2 restart).
-- ⏳ Phase-2: Frontend Question Bank UI + Paper Builder.
+- `npm run build` → exit code **0**.
+- Git: commit `4b36e11e` pushed to `main`.
+- ⏳ VPS deploy pending (`git stash` + `git pull` + `prisma db push` + build + PM2 restart).
+
+---
+
+## Academic Question Bank — Phase 2 (Frontend Question Bank UI) 🔄
+
+**ఫీచర్:** Question Bank list page + dynamic question add/edit form + router + dashboard card. Paper Builder Phase-3 లో.
+
+### 37. Frontend Pages ✅
+- `pages/question-bank/AcademicQuestionForm.tsx` — dynamic form by question type (MCQ options, Assertion/Reason, Match rows, Passage, Diagram, Descriptive); LaTeX questionText, image URL, solution, tags.
+- `pages/question-bank/AcademicQuestionBankPage.tsx` — stats cards, filters (class/subject/type/exam-type/difficulty/chapter/search), pagination, question list with type/exam/difficulty/marks badges, preview modal, edit, delete.
+- `router/index.tsx` — `/question-bank/academic` route (SUPER_ADMIN/ADMIN/TEACHER).
+- `QuestionBankDashboard.tsx` — 4th card "Academic Question Bank" (violet gradient, Library icon) జోడించబడింది.
+- Verification: `npm run build` → **✓ built in 6.35s**, exit code **0**.
 
 
 
