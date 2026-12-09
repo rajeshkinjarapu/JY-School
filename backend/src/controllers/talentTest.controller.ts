@@ -244,6 +244,15 @@ export async function ensureTalentTestTables(): Promise<void> {
       `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "createdByUserId" TEXT;`
     );
     await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TalentTestRegistration" ADD COLUMN IF NOT EXISTS "studentId" TEXT;`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_studentId_idx" ON "TalentTestRegistration"("studentId");`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_event_student_idx" ON "TalentTestRegistration"("eventId", "studentId");`
+    );
+    await prisma.$executeRawUnsafe(
       `CREATE INDEX IF NOT EXISTS "TalentTestRegistration_createdByUserId_idx" ON "TalentTestRegistration"("createdByUserId");`
     );
     await prisma.$executeRawUnsafe(
@@ -513,6 +522,31 @@ async function getEventRegistrationCount(eventId: string): Promise<number> {
     eventId
   );
   return Number(rows?.[0]?.cnt ?? 0);
+}
+
+function normalizeClassLabelForEvent(
+  rawClassName?: string | null,
+  eventClassOptions: string[] = DEFAULT_CLASS_OPTIONS
+): string {
+  const raw = String(rawClassName || '').trim();
+  if (!raw) return eventClassOptions[0] || 'General';
+  const directMatch = eventClassOptions.find((opt) => opt.toLowerCase() === raw.toLowerCase());
+  if (directMatch) return directMatch;
+  const num = raw.match(/(\d+)/)?.[1];
+  if (num) {
+    const matched = eventClassOptions.find((opt) => opt.match(/(\d+)/)?.[1] === num);
+    if (matched) return matched;
+    return `Class ${num}`;
+  }
+  return raw;
+}
+
+function normalizeDigitsPhone(val?: string | null): string {
+  return String(val || '').replace(/\D+/g, '').slice(-10);
+}
+
+function normalizeLowerTrim(val?: string | null): string {
+  return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1570,6 +1604,371 @@ export const createAdminRegistration = async (req: AuthRequest, res: Response): 
   } catch (err: any) {
     console.error('createAdminRegistration error:', err);
     res.status(500).json({ success: false, message: err?.message || 'Failed to add student registration' });
+  }
+};
+
+// 5B. ADMIN / TEACHER: List Internal School Students with Event Enrollment Status
+export const getEligibleSchoolStudents = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureTalentTestTables();
+    const targetEventParam =
+      (req.params.eventId as string) ||
+      (req.query.eventId as string) ||
+      (req.query.slug as string) ||
+      '1';
+
+    const rawEvent = await findEventBySlugOrId(targetEventParam);
+    const resolvedEventId = rawEvent?.id || '1';
+    const school = await getSchoolBrandingAndUpi();
+    const config = hydrateEvent(rawEvent, school);
+    const eventClassOpts = config?.classOptions || DEFAULT_CLASS_OPTIONS;
+
+    const [students, existingRegs, referenceTeachers] = await Promise.all([
+      prisma.student.findMany({
+        where: { user: { isActive: true } },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+              photoUrl: true,
+            },
+          },
+          class: {
+            include: {
+              classTeacher: {
+                include: {
+                  user: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
+        orderBy: [{ rollNo: 'asc' }],
+      }),
+      prisma.$queryRawUnsafe(
+        `SELECT "studentId", "studentName", "phone", "classStudying", "hallTicketNo", "paymentStatus"
+         FROM "TalentTestRegistration"
+         WHERE "eventId" = $1;`,
+        resolvedEventId
+      ) as Promise<any[]>,
+      getActiveReferenceTeachers(),
+    ]);
+
+    const regByStudentId = new Map<string, any>();
+    const regByNamePhone = new Map<string, any>();
+    const regByNameClass = new Map<string, any>();
+    for (const r of existingRegs || []) {
+      if (r.studentId) regByStudentId.set(String(r.studentId), r);
+      const nKey = normalizeLowerTrim(r.studentName);
+      const pKey = normalizeDigitsPhone(r.phone);
+      const cKey = normalizeLowerTrim(r.classStudying);
+      if (nKey && pKey) regByNamePhone.set(`${nKey}__${pKey}`, r);
+      if (nKey && cKey) regByNameClass.set(`${nKey}__${cKey}`, r);
+    }
+
+    const mappedStudents = (students || [])
+      .map((s: any) => {
+        const studentName = String(s.user?.name || '').trim();
+        const phone = String(
+          s.fatherPhone || s.motherPhone || s.guardianPhone || s.user?.phone || ''
+        ).trim();
+        const rawClassName = String(s.class?.name || '').trim();
+        const section = String(s.class?.section || '').trim();
+        const classDisplay = rawClassName
+          ? `${rawClassName}${section ? ` - ${section}` : ''}`
+          : 'Unassigned';
+        const eventClassLabel = normalizeClassLabelForEvent(rawClassName, eventClassOpts);
+
+        const nKey = normalizeLowerTrim(studentName);
+        const pKey = normalizeDigitsPhone(phone);
+        const cKey = normalizeLowerTrim(eventClassLabel);
+        const existingMatch =
+          regByStudentId.get(s.id) ||
+          (nKey && pKey ? regByNamePhone.get(`${nKey}__${pKey}`) : undefined) ||
+          (nKey && cKey ? regByNameClass.get(`${nKey}__${cKey}`) : undefined);
+
+        return {
+          id: s.id,
+          rollNo: s.rollNo || '',
+          name: studentName,
+          fatherName: String(s.fatherName || '').trim(),
+          motherName: String(s.motherName || '').trim(),
+          phone,
+          rawClassName,
+          section,
+          classDisplay,
+          eventClassLabel,
+          dob: s.dob ? new Date(s.dob).toISOString().slice(0, 10) : '',
+          gender: s.gender || 'MALE',
+          address: String(s.address || '').trim(),
+          photoUrl: s.user?.photoUrl || null,
+          classTeacherName: String(s.class?.classTeacher?.user?.name || '').trim(),
+          alreadyRegistered: Boolean(existingMatch),
+          existingHallTicketNo: existingMatch?.hallTicketNo || null,
+          existingPaymentStatus: existingMatch?.paymentStatus || null,
+        };
+      })
+      .sort((a, b) => {
+        const numA = parseInt(a.rawClassName.match(/(\d+)/)?.[1] || '999', 10);
+        const numB = parseInt(b.rawClassName.match(/(\d+)/)?.[1] || '999', 10);
+        if (numA !== numB) return numA - numB;
+        if (a.classDisplay !== b.classDisplay) return a.classDisplay.localeCompare(b.classDisplay);
+        return a.name.localeCompare(b.name);
+      });
+
+    res.json({
+      success: true,
+      data: {
+        eventId: resolvedEventId,
+        students: mappedStudents,
+        referenceTeachers,
+      },
+    });
+  } catch (err: any) {
+    console.error('getEligibleSchoolStudents error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load school students' });
+  }
+};
+
+// 5C. ADMIN / TEACHER: Bulk 1-Click Enroll Internal School Students (Sibling Phone Safe!)
+export const enrollSchoolStudents = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureTalentTestTables();
+    const targetEventParam =
+      (req.params.eventId as string) ||
+      (req.body.eventId as string) ||
+      (req.query.eventId as string) ||
+      '1';
+
+    const rawEvent = await findEventBySlugOrId(targetEventParam);
+    if (!rawEvent) {
+      res.status(404).json({ success: false, message: 'Target event not found' });
+      return;
+    }
+
+    const school = await getSchoolBrandingAndUpi();
+    const config = hydrateEvent(rawEvent, school)!;
+    const {
+      studentIds,
+      paymentMode = 'CASH',
+      referenceTeacher,
+      medium = 'English',
+      remarks,
+    } = req.body as {
+      studentIds: string[];
+      paymentMode?: 'CASH' | 'UPI' | 'FREE' | 'PENDING';
+      referenceTeacher?: string;
+      medium?: string;
+      remarks?: string;
+    };
+
+    if (!Array.isArray(studentIds) || studentIds.length === 0) {
+      res.status(400).json({ success: false, message: 'Please select at least one student to enroll.' });
+      return;
+    }
+
+    const uniqueRequestedIds = Array.from(new Set(studentIds.map((id) => String(id).trim()).filter(Boolean)));
+    const students = await prisma.student.findMany({
+      where: { id: { in: uniqueRequestedIds } },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+            photoUrl: true,
+          },
+        },
+        class: {
+          include: {
+            classTeacher: {
+              include: {
+                user: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+      orderBy: [{ rollNo: 'asc' }],
+    });
+
+    if (students.length === 0) {
+      res.status(404).json({ success: false, message: 'No matching active students found.' });
+      return;
+    }
+
+    const existingRegs: any[] = await prisma.$queryRawUnsafe(
+      `SELECT "studentId", "studentName", "phone", "classStudying" FROM "TalentTestRegistration" WHERE "eventId" = $1;`,
+      config.id
+    );
+    const existingStudentIds = new Set<string>(
+      existingRegs.map((r) => String(r.studentId || '')).filter(Boolean)
+    );
+    const existingNamePhoneSet = new Set<string>(
+      existingRegs
+        .map((r) => {
+          const n = normalizeLowerTrim(r.studentName);
+          const p = normalizeDigitsPhone(r.phone);
+          return n && p ? `${n}__${p}` : '';
+        })
+        .filter(Boolean)
+    );
+    const existingNameClassSet = new Set<string>(
+      existingRegs
+        .map((r) => {
+          const n = normalizeLowerTrim(r.studentName);
+          const c = normalizeLowerTrim(r.classStudying);
+          return n && c ? `${n}__${c}` : '';
+        })
+        .filter(Boolean)
+    );
+
+    const reqUser = (req as any).user;
+    const isTeacherUser = String(reqUser?.role || '').toUpperCase() === 'TEACHER';
+    const createdByUserId = reqUser?.id ? String(reqUser.id).trim() : null;
+    const schoolDisplayName = (
+      config.formConfig?.defaultSchoolName ||
+      school.schoolName ||
+      'SRI VENKATESWARA JY SCHOOL'
+    ).toUpperCase();
+
+    const normalizedPayMode = String(paymentMode || 'CASH').toUpperCase();
+    const isFreeSelected = config.isFreeEvent || normalizedPayMode === 'FREE';
+    const isPendingSelected = !isFreeSelected && normalizedPayMode === 'PENDING';
+    const resolvedFee = isFreeSelected ? 0 : Number(config.registrationFee ?? 50);
+    const resolvedMethod = isFreeSelected ? 'FREE' : normalizedPayMode === 'UPI' ? 'UPI' : 'CASH';
+    const resolvedPaymentStatus = isFreeSelected
+      ? 'VERIFIED'
+      : isPendingSelected
+        ? 'PENDING_VERIFICATION'
+        : 'VERIFIED';
+    const resolvedStatus = resolvedPaymentStatus === 'VERIFIED' ? 'APPROVED' : 'REGISTERED';
+
+    const createdRegistrations: any[] = [];
+    let skippedCount = 0;
+
+    for (const s of students as any[]) {
+      const cleanName = String(s.user?.name || '').trim();
+      if (!cleanName) {
+        skippedCount++;
+        continue;
+      }
+
+      const classLabel = normalizeClassLabelForEvent(
+        s.class?.name || '',
+        config.classOptions || DEFAULT_CLASS_OPTIONS
+      );
+      const rawPhone = String(
+        s.fatherPhone || s.motherPhone || s.guardianPhone || s.user?.phone || ''
+      ).trim();
+      const namePhoneKey = `${normalizeLowerTrim(cleanName)}__${normalizeDigitsPhone(rawPhone)}`;
+      const nameClassKey = `${normalizeLowerTrim(cleanName)}__${normalizeLowerTrim(classLabel)}`;
+
+      // Sibling-safe duplicate check: skips only if same studentId, or same name+phone, or same name+class exists
+      if (
+        existingStudentIds.has(s.id) ||
+        (normalizeDigitsPhone(rawPhone) && existingNamePhoneSet.has(namePhoneKey)) ||
+        existingNameClassSet.has(nameClassKey)
+      ) {
+        skippedCount++;
+        continue;
+      }
+
+      const uniqueNo = await generateUniqueRegistrationNumber(
+        config.id,
+        config.hallTicketPrefix || 'SRMT-',
+        classLabel
+      );
+
+      const cleanFather = String(s.fatherName || 'PARENT / GUARDIAN').trim().toUpperCase();
+      const cleanMother = s.motherName ? String(s.motherName).trim().toUpperCase() : null;
+      const cleanPhone = rawPhone || '0000000000';
+      const cleanVillage = String(s.address || 'SCHOOL CAMPUS').trim().toUpperCase();
+      const resolvedRefTeacher = String(
+        referenceTeacher ||
+          s.class?.classTeacher?.user?.name ||
+          (isTeacherUser ? reqUser?.name : '') ||
+          ''
+      )
+        .trim()
+        .toUpperCase();
+      const dobStr = s.dob ? new Date(s.dob).toISOString().slice(0, 10) : null;
+      const genderStr = s.gender ? String(s.gender).trim().toUpperCase() : 'MALE';
+      const photoUrlStr = s.user?.photoUrl ? String(s.user.photoUrl).trim() : null;
+      const newId = randomUUID();
+
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO "TalentTestRegistration" (
+          "id", "eventId", "studentId", "registrationNo", "hallTicketNo",
+          "studentName", "fatherName", "motherName", "phone", "alternatePhone",
+          "schoolName", "classStudying", "medium", "village", "referenceTeacher", "dob", "gender",
+          "photoUrl", "feeAmount", "paymentMethod",
+          "paymentStatus", "status",
+          "remarks", "registeredSource", "createdByUserId", "createdAt", "updatedAt"
+        ) VALUES (
+          $1, $2, $3, $4, $5,
+          $6, $7, $8, $9, $10,
+          $11, $12, $13, $14, $15, $16, $17,
+          $18, $19, $20,
+          $21, $22,
+          $23, 'INTERNAL_SCHOOL', $24, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        );`,
+        newId,
+        config.id,
+        s.id,
+        uniqueNo,
+        uniqueNo,
+        cleanName.toUpperCase(),
+        cleanFather,
+        cleanMother,
+        cleanPhone,
+        s.motherPhone ? String(s.motherPhone).trim() : null,
+        schoolDisplayName,
+        classLabel,
+        String(medium || 'English').trim(),
+        cleanVillage,
+        resolvedRefTeacher || null,
+        dobStr,
+        genderStr,
+        photoUrlStr,
+        isNaN(resolvedFee) ? 0 : resolvedFee,
+        resolvedMethod,
+        resolvedPaymentStatus,
+        resolvedStatus,
+        remarks ? String(remarks).trim() : `Enrolled from School Roster (Roll: ${s.rollNo || '-'})`,
+        createdByUserId
+      );
+
+      existingStudentIds.add(s.id);
+      if (normalizeDigitsPhone(rawPhone)) existingNamePhoneSet.add(namePhoneKey);
+      existingNameClassSet.add(nameClassKey);
+
+      const insertedRows: any[] = await prisma.$queryRawUnsafe(
+        `SELECT * FROM "TalentTestRegistration" WHERE "id" = $1 LIMIT 1;`,
+        newId
+      );
+      if (insertedRows[0]) createdRegistrations.push(hydrateRegistration(insertedRows[0]));
+    }
+
+    res.status(201).json({
+      success: true,
+      message: `${createdRegistrations.length} school student(s) enrolled!${
+        skippedCount > 0 ? ` (${skippedCount} already registered skipped)` : ''
+      }`,
+      data: {
+        enrolledCount: createdRegistrations.length,
+        skippedCount,
+        registrations: createdRegistrations,
+      },
+    });
+  } catch (err: any) {
+    console.error('enrollSchoolStudents error:', err);
+    res.status(500).json({
+      success: false,
+      message: err?.message || 'Failed to enroll selected school students',
+    });
   }
 };
 

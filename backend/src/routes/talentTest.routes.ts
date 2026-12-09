@@ -11,7 +11,9 @@ import {
   updateAdminEvent,
   deleteAdminEvent,
   getAdminRegistrations,
+  getEligibleSchoolStudents,
   createAdminRegistration,
+  enrollSchoolStudents,
   updateAdminRegistration,
   verifyAdminRegistration,
   saveBulkMarksAndRanks,
@@ -45,7 +47,9 @@ router.post('/events/:eventId/publish-website-link', authorize('SUPER_ADMIN', 'A
 
 // Per-Event Registrations & Bulk Operations
 router.get('/events/:eventId/registrations', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAdminRegistrations);
+router.get('/events/:eventId/eligible-school-students', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getEligibleSchoolStudents);
 router.post('/events/:eventId/registrations', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), createAdminRegistration);
+router.post('/events/:eventId/enroll-school-students', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), enrollSchoolStudents);
 router.post('/events/:eventId/bulk-marks', authorize('SUPER_ADMIN', 'ADMIN'), saveBulkMarksAndRanks);
 
 // Legacy & Flat Registration Routes (Scoped cleanly by eventId/slug query or body)

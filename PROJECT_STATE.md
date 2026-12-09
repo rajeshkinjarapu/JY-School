@@ -1,5 +1,16 @@
 # JY School Project State
 
+## చివరి సంభాషణ - "Enroll School Students" (1-Click బల్క్ ఎన్‌రోల్‌మెంట్) & Vercel Demo సెటప్ అమలు (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** సిఫార్సు చేసిన `demo` బ్రాంచ్ + Vercel Demo పద్ధతికి ఆమోదం తెలిపారు ("ok nuv ela ante ala"), దానితో పాటు `main` & `demo` రెండింటిలోనూ పనిచేసేలా **మన స్కూల్ విద్యార్థుల కోసం 1-Click `Enroll School Students`** ఫీచర్ పూర్తిచేసి బిల్డ్/డిప్లాయ్ కమాండ్లు సిద్ధం చేశాము.
+- **చర్యలు:**
+  - **[talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts#L1610-L1960) & [talentTest.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/talentTest.routes.ts#L47-L50):**
+    - `TalentTestRegistration` లో `"studentId"` కాలమ్ & ఇండెక్స్ జోడించాము.
+    - `GET /api/talent-test/events/:eventId/eligible-school-students` ద్వారా స్కూల్ యాక్టివ్ విద్యార్థులు + ఇప్పటికే రిజిస్టర్ స్టేటస్ వస్తుంది.
+    - `POST /api/talent-test/events/:eventId/enroll-school-students` ద్వారా సెలెక్ట్ చేసిన స్కూల్ విద్యార్థులను Zero-Typing తో `INTERNAL_SCHOOL` గా నమోదు చేసి Hall Ticket నంబర్లు జారీ చేస్తాము; `(studentId)` / `(name+phone)` / `(name+class)` ఆధారంగా **Sibling (తోబుట్టువుల ఒకే తండ్రి ఫోన్) సమస్య** రాకుండా ఫిక్స్ చేశాము.
+  - **[SchoolStudentEnrollModal.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/SchoolStudentEnrollModal.tsx), [RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx#L1035-L1051), [EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx#L717-L725):**
+    - Light-Theme బల్క్ ఎన్‌రోల్‌మెంట్ మోడల్ (`Event Classes Only` ఫిల్టర్, `Select All Available`, `Cash / Free / Pending` ఆప్షన్లు, మరియు వెంటనే **Download All Hall Tickets PDF**) జోడించాము.
+- **డిప్లాయ్ కమాండ్లు:** `main` పుష్ + `demo` బ్రాంచ్ (`frontend/vercel.json` -> `19996`) క్రియేషన్ + లైవ్ VPS (`19998/19999`) & డెమో VPS (`demo_backend` `19996` + `jy_school_demo_db`) + Vercel Dashboard సెట్టింగ్స్ అందించాము.
+
 ## చివరి సంభాషణ - Vercel Demo కోసం ఉత్తమ విధానం సిఫార్సు (December 09, 2026)
 - **యూజర్ ప్రశ్న:** Vercel లో డెమో ఇవ్వడానికి ఏ విధానం బెటర్ అని సలహా కోరారు.
 - **సిఫార్సు (`#1 Best Practice`):**

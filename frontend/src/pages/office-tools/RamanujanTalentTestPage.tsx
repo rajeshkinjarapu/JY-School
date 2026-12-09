@@ -18,6 +18,7 @@ import {
   FileSpreadsheet,
   FileText,
   Globe,
+  GraduationCap,
   Hourglass,
   Layers,
   MapPin,
@@ -51,6 +52,7 @@ import {
   type TalentTestRegistrationData,
 } from './talentTestPdf';
 import { PaymentProofLightboxModal } from './PaymentProofLightboxModal';
+import { SchoolStudentEnrollModal } from './SchoolStudentEnrollModal';
 import {
   buildActiveFilterSummary,
   buildRegistrationFacets,
@@ -188,6 +190,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
   const [previewStudentPhoto, setPreviewStudentPhoto] = useState<TalentTestRegistrationData | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
   const [showWalkInModal, setShowWalkInModal] = useState(false);
+  const [showEnrollSchoolModal, setShowEnrollSchoolModal] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [publishingLink, setPublishingLink] = useState(false);
 
@@ -1029,13 +1032,23 @@ export const RamanujanTalentTestPage: React.FC = () => {
                     ? 'Fee: Free'
                     : `Fee: ₹${config.registrationFee}`}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('SETTINGS')}
-                  className="px-6 py-2.5 rounded-xl bg-[#0B63CE] hover:bg-[#0952AD] text-white text-xs sm:text-sm font-black shadow-xs transition cursor-pointer whitespace-nowrap"
-                >
-                  View / Manage
-                </button>
+                <div className="flex flex-wrap items-center sm:justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowEnrollSchoolModal(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-xs transition cursor-pointer whitespace-nowrap"
+                  >
+                    <GraduationCap className="w-4 h-4" />
+                    Enroll School Students
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('SETTINGS')}
+                    className="px-5 py-2.5 rounded-xl bg-[#0B63CE] hover:bg-[#0952AD] text-white text-xs sm:text-sm font-black shadow-xs transition cursor-pointer whitespace-nowrap"
+                  >
+                    View / Manage
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1383,6 +1396,14 @@ export const RamanujanTalentTestPage: React.FC = () => {
               {/* Action Buttons for Registrations */}
               {activeTab === 'REGISTRATIONS' && (
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowEnrollSchoolModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition cursor-pointer"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    Enroll School Students
+                  </button>
                   <button
                     type="button"
                     onClick={() => setShowWalkInModal(true)}
@@ -2550,6 +2571,18 @@ export const RamanujanTalentTestPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <SchoolStudentEnrollModal
+        open={showEnrollSchoolModal}
+        onClose={() => setShowEnrollSchoolModal(false)}
+        eventId={selectedEventId}
+        config={config}
+        school={school}
+        passLabel={passLabel}
+        onEnrolledSuccess={() => {
+          fetchEventData(selectedEventId);
+        }}
+      />
     </div>
   );
 };

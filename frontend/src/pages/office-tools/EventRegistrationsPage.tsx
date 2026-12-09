@@ -10,6 +10,7 @@ import {
   Eye,
   FileSpreadsheet,
   FileText,
+  GraduationCap,
   Layers,
   MapPin,
   MessageCircle,
@@ -35,6 +36,7 @@ import {
   type TalentTestRegistrationData,
 } from './talentTestPdf';
 import { PaymentProofLightboxModal } from './PaymentProofLightboxModal';
+import { SchoolStudentEnrollModal } from './SchoolStudentEnrollModal';
 import {
   buildActiveFilterSummary,
   buildRegistrationFacets,
@@ -115,6 +117,7 @@ export const EventRegistrationsPage: React.FC = () => {
   const [groupBy, setGroupBy] = useState<RegistrationGroupMode>('NONE');
   const [proofModalReg, setProofModalReg] = useState<TalentTestRegistrationData | null>(null);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [showEnrollSchoolModal, setShowEnrollSchoolModal] = useState(false);
   const [editingReg, setEditingReg] = useState<TalentTestRegistrationData | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -711,6 +714,14 @@ export const EventRegistrationsPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowEnrollSchoolModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition cursor-pointer"
+                >
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  Enroll School Students
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowPrintPreview(true)}
@@ -1803,6 +1814,18 @@ export const EventRegistrationsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <SchoolStudentEnrollModal
+        open={showEnrollSchoolModal}
+        onClose={() => setShowEnrollSchoolModal(false)}
+        eventId={selectedEventId}
+        config={config}
+        school={school}
+        passLabel={passLabel}
+        onEnrolledSuccess={() => {
+          loadData(selectedEventId);
+        }}
+      />
     </div>
   );
 };
