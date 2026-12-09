@@ -1,5 +1,17 @@
 # JY School Project State
 
+## చివరి సంభాషణ - 1-Page A4 3-Column Answer Key & Separate Explanations Print Option (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796807047791_e31d46cd.jpg`):** Answer Key ఒక్కటే **ఒకే ఒక A4 పేజీలో 3 కాలమ్‌లలో (Maths, Phy, Che — ఒక్కో కాలమ్‌కు 25 వరుసలు)** ఫిట్ అయ్యేలా కావాలని, అలాగే Explanations కావాలా వద్దా అని ఎంచుకునే ఆప్షన్ & దానికి వేరే ప్రింట్ బటన్ కావాలని కోరారు.
+- **చర్యలు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L5938-L6675)):**
+  - `/api/competitive-exams/:id` ద్వారా సబ్జెక్ట్ వరుస ప్రశ్నలు & సొల్యూషన్లు లోడ్ అయ్యేలా చేశాము.
+  - **Single-Page 3-Column Answer Key (`#answer-key-compact-sheet`):** 3 సబ్జెక్టులు (Maths | Physics | Chemistry) ఉంటే 3 విడి సబ్జెక్ట్ కాలమ్‌లుగా, లేదా 75 ప్రశ్నలను 3×25 వరుసలుగా అమర్చి ఖచ్చితంగా **1 A4 పేజీలో** ప్రింట్ అయ్యేలా కాంపాక్ట్ A4 CSS & లేఅవుట్ నిర్మించాము.
+  - **Include Explanations టోగుల్ & 2 వేర్వేరు ప్రింట్ బటన్లు:** **`Print Key Only (1-Page A4)`** మరియు **`Include Explanations / Solutions`** ఆప్షన్‌తో అనుసంధానమైన **`Print Q&A + Key` / `Print Q&A + Explanations`** బటన్లను అమలు చేశాము.
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` & `frontend` రీబిల్డ్ మరియు `pm2 restart all` చేయాలి.
+
+## చివరి సంభాషణ - Question Bank స్టోరేజ్ ఆర్కిటెక్చర్ & VPS సామర్థ్య వివరణ (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** Question Bank ప్రశ్నలు ఎక్కడ సేవ్ అవుతాయి, ఎంత మెమరీ/స్టోరేజ్ తీసుకుంటాయి, మరియు మన VPS సరిపోతుందా అని పూర్తి వివరాలు కోరారు.
+- **విశ్లేషణ సారాంశం:** `MasterQuestion`, `CompetitiveExamQuestion`, `GeneratedPaper` టేబుళ్లు ప్రైమరీ Supabase PostgreSQL (`DATABASE_URL`) లోను, `QuestionPaper` PDF లు VPS లోకల్ Postgres (`jy_school_local` / `LOCAL_DATABASE_URL`) లోను, మరియు డయాగ్రమ్ చిత్రాలు `/api/questions/upload` ద్వారా VPS డిస్క్ (`/uploads/`) లోను సేవ్ అవుతాయి. 1,000 టెక్స్ట్/LaTeX ప్రశ్నలకు కేవలం ~2–4 MB మాత్రమే పడుతుంది; Server Pagination (పేజీకి 30) వల్ల 10,000+ ప్రశ్నలకూ VPS (~81 GB ఖాళీ డిస్క్, ~33–41% RAM) పూర్తిగా సరిపోతుంది.
+
 ## చివరి సంభాషణ - MCQ Paper Generator లో Comprehension Passage Box డిజైన్ అప్‌గ్రేడ్ (December 09, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796806434479_574ff318.jpg`):** `/question-bank/mcq-generator` లైవ్ ప్రివ్యూలో `Comprehension Passage (Q67–Q69):` ఎలాంటి బాక్స్ లేదా హెడర్ వేర్పాటు లేకుండా సాధారణ టెక్స్ట్‌లా వస్తోందని చూపించారు.
 - **చర్యలు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L1140-L1333)):**

@@ -5824,9 +5824,11 @@ const ActiveStudentsTab = ({ exams, navigate }: any) => {
 
 const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; navigate: any; onRefresh?: () => void }) => {
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
+  const [detailedExam, setDetailedExam] = useState<any>(null);
+  const [showExplanations, setShowExplanations] = useState<boolean>(false);
   const [togglingKey, setTogglingKey] = useState(false);
   const [reEvaluating, setReEvaluating] = useState(false);
-  const [printingKey, setPrintingKey] = useState(false);
+  const [printingMode, setPrintingMode] = useState<'KEY_ONLY' | 'FULL_QA' | null>(null);
   const [schoolProfile, setSchoolProfile] = useState<{ schoolName: string; logoUrl: string }>({
     schoolName: 'JY SCHOOL',
     logoUrl: '/logo.png?v=1',
@@ -5842,6 +5844,26 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
       setSelectedExamId(exams[0].id);
     }
   }, [exams, selectedExamId]);
+
+  const fetchDetailedExam = async (examId: string) => {
+    if (!examId) return;
+    try {
+      const res = await api.get(`/api/competitive-exams/${examId}`);
+      const d = res.data?.data || res.data;
+      if (d && Array.isArray(d.questions)) {
+        setDetailedExam(d);
+      }
+    } catch {
+      // Non-blocking fallback to summary exam questions
+    }
+  };
+
+  useEffect(() => {
+    const targetId = selectedExamId || exams[0]?.id;
+    if (targetId) {
+      fetchDetailedExam(targetId);
+    }
+  }, [selectedExamId, exams]);
 
   useEffect(() => {
     api.get('/api/settings/school-profile')
@@ -5859,10 +5881,18 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
       });
   }, []);
 
-  const activeExam = useMemo(
+  const summaryExam = useMemo(
     () => exams.find((e: any) => e.id === selectedExamId) || exams[0] || null,
     [exams, selectedExamId]
   );
+
+  const activeExam = useMemo(() => {
+    if (!summaryExam) return null;
+    if (detailedExam && detailedExam.id === summaryExam.id) {
+      return { ...summaryExam, ...detailedExam };
+    }
+    return summaryExam;
+  }, [summaryExam, detailedExam]);
 
   const isKeyPublished = activeExam ? activeExam.answerKeyPublished !== false : true;
 
@@ -5921,6 +5951,7 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
       });
       toast.success('Answer key updated! Click "Re-evaluate Submissions" to recalculate student scores.');
       setEditingKeyQ(null);
+      if (activeExam?.id) fetchDetailedExam(activeExam.id);
       if (onRefresh) onRefresh();
     } catch {
       toast.error('Failed to save answer key change');
@@ -5931,29 +5962,110 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
 
   const questions: any[] = activeExam?.questions || [];
 
+  const normalizeKeySubjectLabel = (q: any): string => {
+    const raw = String(
+      q?.masterSubjectName || q?.subjectName || q?.subject?.name || q?.chapterName || activeExam?.subject?.name || 'General'
+    ).trim();
+    const head = raw.includes(':') ? raw.split(':')[0].trim() : raw;
+    const lower = head.toLowerCase();
+    if (lower.includes('math')) return 'Mathematics';
+    if (lower.includes('phys')) return 'Physics';
+    if (lower.includes('chem')) return 'Chemistry';
+    if (lower.includes('bio') || lower.includes('botan') || lower.includes('zool')) return 'Biology';
+    if (lower.includes('eng')) return 'English';
+    if (lower.includes('soc') || lower.includes('hist') || lower.includes('geog') || lower.includes('civ')) return 'Social Studies';
+    return head || 'General';
+  };
+
   const resolveAnswerLetter = (q: any) => {
     let opts: string[] = [];
     try {
       opts = typeof q.options === 'string' ? JSON.parse(q.options) : (q.options || []);
     } catch { }
     const rawAns = String(q.correctAnswer || '').trim();
+    const qType = String(q.questionType || 'MCQ').toUpperCase();
+    if (qType === 'INTEGER' || qType === 'NUMERIC') return rawAns || '0';
+    if (qType === 'MCQ_MULTI' && /^[A-D](?:\s*,\s*[A-D])+$/i.test(rawAns)) {
+      return rawAns.replace(/\s+/g, '').toUpperCase();
+    }
     const ansIdx = opts.findIndex((o) => String(o).trim() === rawAns);
     if (ansIdx >= 0) return String.fromCharCode(65 + ansIdx);
     return rawAns || 'A';
   };
 
-  const handlePrintAnswerKey = async () => {
+  const numberedQuestions = useMemo(
+    () =>
+      questions.map((q: any, idx: number) => ({
+        ...q,
+        qNo: idx + 1,
+        ansKeyDisplay: resolveAnswerLetter(q),
+        subjectLabel: normalizeKeySubjectLabel(q),
+      })),
+    [questions, activeExam]
+  );
+
+  // Build 3 balanced vertical columns (~25 rows per column for 75 Qs; subject-grouped when 3 subjects fit neatly)
+  const keyColumns = useMemo(() => {
+    if (numberedQuestions.length === 0) return [];
+
+    const subjectOrder: string[] = [];
+    const bySubject: Record<string, any[]> = {};
+    numberedQuestions.forEach((item) => {
+      if (!bySubject[item.subjectLabel]) {
+        bySubject[item.subjectLabel] = [];
+        subjectOrder.push(item.subjectLabel);
+      }
+      bySubject[item.subjectLabel].push(item);
+    });
+
+    const maxSubCount = Math.max(...subjectOrder.map((s) => bySubject[s].length), 0);
+    if (subjectOrder.length === 3 && maxSubCount <= 32) {
+      return subjectOrder.map((subj) => {
+        const items = bySubject[subj];
+        return {
+          title: subj,
+          rangeLabel: `Q${items[0].qNo}–Q${items[items.length - 1].qNo} (${items.length})`,
+          items,
+          showInlineSubjects: false,
+        };
+      });
+    }
+
+    const colCount = 3;
+    const perCol = Math.max(1, Math.ceil(numberedQuestions.length / colCount));
+    const cols: Array<{ title: string; rangeLabel: string; items: any[]; showInlineSubjects: boolean }> = [];
+    for (let c = 0; c < colCount; c++) {
+      const slice = numberedQuestions.slice(c * perCol, (c + 1) * perCol);
+      if (slice.length === 0) continue;
+      const sliceSubjects = Array.from(new Set(slice.map((x) => x.subjectLabel)));
+      cols.push({
+        title: sliceSubjects.length === 1 ? sliceSubjects[0] : sliceSubjects.join(' / '),
+        rangeLabel: `Q${slice[0].qNo}–Q${slice[slice.length - 1].qNo}`,
+        items: slice,
+        showInlineSubjects: sliceSubjects.length > 1,
+      });
+    }
+    return cols;
+  }, [numberedQuestions]);
+
+  const explanationsAvailableCount = useMemo(
+    () => numberedQuestions.filter((q) => Boolean(q.explanation && String(q.explanation).trim())).length,
+    [numberedQuestions]
+  );
+
+  const handlePrintAnswerKey = async (mode: 'KEY_ONLY' | 'FULL_QA') => {
     if (!activeExam || questions.length === 0) {
       toast.error('No questions in selected exam');
       return;
     }
-    const sourceEl = document.getElementById('answer-key-printable-sheet');
+    const targetId = mode === 'KEY_ONLY' ? 'answer-key-compact-sheet' : 'answer-key-full-sheet';
+    const sourceEl = document.getElementById(targetId);
     if (!sourceEl) {
       toast.error('Answer key preview not ready for printing');
       return;
     }
 
-    setPrintingKey(true);
+    setPrintingMode(mode);
     const iframe = document.createElement('iframe');
     iframe.style.cssText =
       'position:fixed;top:0;left:-10000px;width:210mm;height:100vh;border:0;opacity:1;pointer-events:none;z-index:-9999;';
@@ -5969,11 +6081,18 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
         document.querySelectorAll('link[rel="stylesheet"]')
       ) as HTMLLinkElement[];
 
+      const isCompact = mode === 'KEY_ONLY';
+      const titleSuffix = isCompact
+        ? 'Official Answer Key (Single-Page A4)'
+        : showExplanations
+        ? 'Answer Key & Detailed Solutions'
+        : 'Questions & Official Answer Key';
+
       doc.open();
-      doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${activeExam.title || 'Answer Key'} - Official Answer Key</title>${inlineStyles}
+      doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${activeExam.title || 'Answer Key'} - ${titleSuffix}</title>${inlineStyles}
 <meta id="ak-print-style-anchor" />
 <style>
-  @page { size: A4 portrait; margin: 12mm; }
+  @page { size: A4 portrait; margin: ${isCompact ? '8mm 10mm' : '11mm 12mm'}; }
   html, body {
     margin: 0 !important;
     padding: 0 !important;
@@ -5986,30 +6105,56 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
     print-color-adjust: exact !important;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   }
-  #answer-key-printable-sheet {
+  #${targetId} {
     display: block !important;
     width: 100% !important;
     background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
     visibility: visible !important;
     opacity: 1 !important;
   }
   .ak-print-only {
     display: block !important;
   }
-  .ak-matrix-grid {
+  .ak-3col-grid {
     display: grid !important;
-    grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
-    gap: 6px !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    align-items: start !important;
+  }
+  .ak-col-card {
+    border: 1.5px solid #334155 !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    background: #ffffff !important;
+  }
+  .ak-compact-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 10.5px !important;
+  }
+  .ak-compact-table th {
+    padding: 3px 6px !important;
+    font-size: 9.5px !important;
+    background: #f1f5f9 !important;
+    color: #1e293b !important;
+    border-bottom: 1px solid #94a3b8 !important;
+  }
+  .ak-compact-table td {
+    padding: 2.5px 6px !important;
+    line-height: 1.25 !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+  .ak-compact-table tr:nth-child(even) td {
+    background: #f8fafc !important;
   }
   .ak-no-print,
   button {
     display: none !important;
-  }
-  .ak-matrix-card {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-    box-shadow: none !important;
-    border: 1px solid #cbd5e1 !important;
   }
   .ak-question-row {
     break-inside: avoid !important;
@@ -6021,9 +6166,9 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
     .ak-print-only {
       display: block !important;
     }
-    .ak-matrix-grid {
+    .ak-3col-grid {
       display: grid !important;
-      grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     }
   }
   .katex, .katex * {
@@ -6131,7 +6276,7 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
       console.error('Answer key print error:', err);
       toast.error('Failed to prepare printable Answer Key sheet');
     } finally {
-      setPrintingKey(false);
+      setPrintingMode(null);
       setTimeout(() => {
         iframe.remove();
       }, 2500);
@@ -6139,21 +6284,20 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
   };
 
   const handleExportAnswerKeyExcel = () => {
-    if (!activeExam || questions.length === 0) {
+    if (!activeExam || numberedQuestions.length === 0) {
       toast.error('No questions in selected exam');
       return;
     }
-    const rows = questions.map((q: any, idx: number) => {
-      const ansLetter = resolveAnswerLetter(q);
-      return {
-        'Q.No': idx + 1,
-        'Subject / Chapter': q.chapterName || 'General',
-        'Question': q.questionText || '',
-        'Correct Option': ansLetter,
-        'Correct Answer Text': q.correctAnswer || '',
-        'Marks': q.marks || activeExam.marksPerQuestion || 4,
-      };
-    });
+    const rows = numberedQuestions.map((q: any) => ({
+      'Q.No': q.qNo,
+      'Subject': q.subjectLabel,
+      'Chapter / Topic': q.chapterName || 'General',
+      'Question': q.questionText || '',
+      'Correct Option / Key': q.ansKeyDisplay,
+      'Correct Answer Text': q.correctAnswer || '',
+      ...(showExplanations ? { 'Explanation / Solution': q.explanation || '' } : {}),
+      'Marks': q.marks || activeExam.marksPerQuestion || 4,
+    }));
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Answer_Key');
@@ -6229,11 +6373,26 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
           </button>
           <button
             type="button"
-            onClick={handlePrintAnswerKey}
-            disabled={questions.length === 0 || printingKey}
-            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            onClick={() => handlePrintAnswerKey('KEY_ONLY')}
+            disabled={questions.length === 0 || printingMode !== null}
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+            title="Print compact 3-column single-page A4 Answer Key only"
           >
-            <Printer size={14} /> {printingKey ? 'Preparing Print...' : 'Print Key Sheet'}
+            <Printer size={14} /> {printingMode === 'KEY_ONLY' ? 'Preparing...' : 'Print Key Only (1-Page A4)'}
+          </button>
+          <button
+            type="button"
+            onClick={() => handlePrintAnswerKey('FULL_QA')}
+            disabled={questions.length === 0 || printingMode !== null}
+            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            title="Print full questions & keys (with or without explanations based on toggle below)"
+          >
+            <Printer size={14} />{' '}
+            {printingMode === 'FULL_QA'
+              ? 'Preparing...'
+              : showExplanations
+              ? 'Print Q&A + Explanations'
+              : 'Print Q&A + Key'}
           </button>
           <button
             type="button"
@@ -6246,7 +6405,35 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
         </div>
       </div>
 
-      {/* Compact Quick OMR Key Grid + Question Breakdown */}
+      {/* Answer Key Content & Explanations Option Bar */}
+      {activeExam && questions.length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-200/80 px-4 py-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
+            <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-black">
+              3-Column Single-Page A4 Ready
+            </span>
+            <span>
+              {keyColumns.length} columns • ~{keyColumns[0]?.items?.length || 0} rows/column ({numberedQuestions.length} Questions)
+            </span>
+          </div>
+          <label className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 cursor-pointer select-none transition">
+            <input
+              type="checkbox"
+              checked={showExplanations}
+              onChange={(e) => setShowExplanations(e.target.checked)}
+              className="w-4 h-4 text-[#5B3DF5] rounded border-slate-300"
+            />
+            <span className="text-xs font-extrabold text-slate-800">
+              Include Explanations / Solutions
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-500">
+              {explanationsAvailableCount}/{numberedQuestions.length}
+            </span>
+          </label>
+        </div>
+      )}
+
+      {/* Compact Quick 3-Column A4 Key Sheet + Full Question Breakdown */}
       {!activeExam || questions.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center space-y-3">
           <div className="w-14 h-14 rounded-2xl bg-[#FFF4E5] text-[#D97706] flex items-center justify-center mx-auto">
@@ -6267,80 +6454,189 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
           )}
         </div>
       ) : (
-        <div id="answer-key-printable-sheet" className="space-y-4">
-          {/* Print-Only Institutional A4 Header */}
-          <div className="ak-print-only hidden bg-white border-b-2 border-indigo-700 pb-4 mb-4">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <img
-                  src={schoolProfile.logoUrl || '/logo.png?v=1'}
-                  alt="School Logo"
-                  className="w-12 h-12 rounded-xl object-contain border border-slate-200 p-1 bg-white"
-                  onError={(e) => { (e.currentTarget as any).style.display = 'none'; }}
-                />
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-indigo-700">
-                    Official Online Exam Answer Key &amp; Solutions
+        <div className="space-y-5">
+          {/* 1. DEDICATED SINGLE-PAGE A4 3-COLUMN ANSWER KEY SHEET */}
+          <div
+            id="answer-key-compact-sheet"
+            className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3"
+          >
+            {/* Print-Only Institutional Compact A4 Header */}
+            <div className="ak-print-only hidden border-b-2 border-slate-900 pb-2.5 mb-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src={schoolProfile.logoUrl || '/logo.png?v=1'}
+                    alt="School Logo"
+                    className="w-10 h-10 rounded-lg object-contain border border-slate-200 p-0.5 bg-white"
+                    onError={(e) => { (e.currentTarget as any).style.display = 'none'; }}
+                  />
+                  <div>
+                    <p className="text-[9px] font-black uppercase tracking-widest text-indigo-700 leading-none">
+                      Official Answer Key
+                    </p>
+                    <h1 className="text-base font-black uppercase text-slate-900 leading-tight mt-0.5">
+                      {schoolProfile.schoolName}
+                    </h1>
+                    <p className="text-[11px] font-bold text-slate-700">{activeExam.title}</p>
+                  </div>
+                </div>
+                <div className="text-right text-[10px] font-bold text-slate-700 space-y-0.5 leading-tight">
+                  <p>
+                    Pattern: {activeExam.pattern || 'CUSTOM'} &bull; Questions: {numberedQuestions.length}
                   </p>
-                  <h1 className="text-lg font-black uppercase text-slate-900 leading-tight">
-                    {schoolProfile.schoolName}
-                  </h1>
-                  <p className="text-xs font-bold text-slate-700 mt-0.5">{activeExam.title}</p>
+                  <p>
+                    Total Marks: {activeExam.totalMarks || 0} &bull; Scheme: +{activeExam.marksPerQuestion || 4} / -{Number(activeExam.negativeMarks ?? 0)}
+                  </p>
+                  <p>
+                    Date: {activeExam.startTime ? new Date(activeExam.startTime).toLocaleDateString() : new Date().toLocaleDateString()}
+                  </p>
                 </div>
               </div>
-              <div className="text-right text-[11px] font-bold text-slate-700 space-y-0.5">
-                <p>Subject: {activeExam.subject?.name || 'General'}</p>
-                <p>
-                  Questions: {questions.length} &bull; Total Marks: {activeExam.totalMarks || 0}
-                </p>
-                <p>
-                  Scheme: +{activeExam.marksPerQuestion || 4} / -{Number(activeExam.negativeMarks ?? 0)}
-                </p>
-              </div>
             </div>
-          </div>
 
-          {/* Quick Grid */}
-          <div className="ak-matrix-card bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
-            <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-3">
-              Quick Answer Key Matrix ({questions.length} Questions)
-            </h4>
-            <div className="ak-matrix-grid grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-2">
-              {questions.map((q: any, idx: number) => {
-                const ansLetter = resolveAnswerLetter(q);
+            <div className="ak-no-print flex flex-wrap items-center justify-between gap-2 pb-1">
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-600 flex items-center gap-2">
+                <KeyRound size={14} className="text-[#5B3DF5]" />
+                Single-Page 3-Column Answer Key ({numberedQuestions.length} Questions)
+              </h4>
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                Fits 3 Columns &times; ~25 Rows on 1 A4 Page
+              </span>
+            </div>
+
+            <div className="ak-3col-grid grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
+              {keyColumns.map((col, colIdx) => {
+                let lastInlineSub = '';
                 return (
-                  <div key={q.id || idx} className="p-2 rounded-xl bg-[#EAFAEE] border border-[#CBEFD6] text-center">
-                    <div className="text-[10px] font-bold text-slate-500">Q{idx + 1}</div>
-                    <div className="text-xs font-black text-[#16A34A] truncate" title={String(q.correctAnswer)}>
-                      {ansLetter}
+                  <div
+                    key={colIdx}
+                    className="ak-col-card rounded-xl border border-slate-300 bg-white overflow-hidden"
+                  >
+                    <div className="px-3 py-1.5 bg-indigo-50 border-b border-slate-300 flex items-center justify-between gap-1.5">
+                      <span className="text-[11px] font-black uppercase tracking-wide text-indigo-950 truncate">
+                        {col.title}
+                      </span>
+                      <span className="text-[10px] font-bold text-indigo-700 whitespace-nowrap shrink-0">
+                        {col.rangeLabel}
+                      </span>
                     </div>
+                    <table className="ak-compact-table w-full border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-slate-100 border-b border-slate-300 text-slate-600">
+                          <th className="py-1 px-2.5 text-left font-black w-14">Q.No</th>
+                          <th className="py-1 px-2.5 text-center font-black">Answer Key</th>
+                          <th className="py-1 px-2.5 text-right font-black w-14">Marks</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {col.items.map((item: any) => {
+                          const showDivider = col.showInlineSubjects && item.subjectLabel !== lastInlineSub;
+                          lastInlineSub = item.subjectLabel;
+                          return (
+                            <React.Fragment key={item.id || item.qNo}>
+                              {showDivider && (
+                                <tr className="bg-indigo-50/70 border-y border-indigo-200">
+                                  <td
+                                    colSpan={3}
+                                    className="py-0.5 px-2 text-[9.5px] font-black uppercase tracking-wider text-indigo-800 text-center"
+                                  >
+                                    {item.subjectLabel}
+                                  </td>
+                                </tr>
+                              )}
+                              <tr className="border-b border-slate-100 odd:bg-white even:bg-slate-50/60">
+                                <td className="py-1 px-2.5 font-extrabold text-slate-800 tabular-nums">
+                                  Q{item.qNo}
+                                </td>
+                                <td className="py-1 px-2.5 text-center font-black text-emerald-700">
+                                  <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 leading-none">
+                                    <LatexRenderer text={item.ansKeyDisplay} />
+                                  </span>
+                                </td>
+                                <td className="py-1 px-2.5 text-right font-bold text-slate-500 tabular-nums">
+                                  +{item.marks || activeExam.marksPerQuestion || 4}
+                                </td>
+                              </tr>
+                            </React.Fragment>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 );
               })}
             </div>
+
+            {/* Print-Only Compact Signature Strip */}
+            <div className="ak-print-only hidden pt-2 mt-2 border-t border-slate-300">
+              <div className="flex items-center justify-between text-[10px] font-bold text-slate-600">
+                <span>{schoolProfile.schoolName} &bull; Official CBT Examination Answer Key</span>
+                <span>Controller of Examinations / Principal Sign</span>
+              </div>
+            </div>
           </div>
 
-          {/* Full Questions + Keys */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
-            {questions.map((q: any, idx: number) => {
-              const ansLetter = resolveAnswerLetter(q);
-              const showLetterTag = ansLetter && ansLetter !== String(q.correctAnswer || '').trim();
+          {/* 2. DEDICATED FULL QUESTIONS + ANSWERS (+ OPTIONAL EXPLANATIONS) SHEET */}
+          <div
+            id="answer-key-full-sheet"
+            className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3"
+          >
+            {/* Print-Only Institutional Full Q&A Header */}
+            <div className="ak-print-only hidden border-b-2 border-indigo-700 pb-3 mb-3">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <img
+                    src={schoolProfile.logoUrl || '/logo.png?v=1'}
+                    alt="School Logo"
+                    className="w-11 h-11 rounded-xl object-contain border border-slate-200 p-1 bg-white"
+                    onError={(e) => { (e.currentTarget as any).style.display = 'none'; }}
+                  />
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-indigo-700">
+                      {showExplanations ? 'Official Questions, Answer Key & Explanations' : 'Official Questions & Answer Key'}
+                    </p>
+                    <h1 className="text-lg font-black uppercase text-slate-900 leading-tight">
+                      {schoolProfile.schoolName}
+                    </h1>
+                    <p className="text-xs font-bold text-slate-700 mt-0.5">{activeExam.title}</p>
+                  </div>
+                </div>
+                <div className="text-right text-[11px] font-bold text-slate-700 space-y-0.5">
+                  <p>Questions: {numberedQuestions.length} &bull; Total Marks: {activeExam.totalMarks || 0}</p>
+                  <p>Scheme: +{activeExam.marksPerQuestion || 4} / -{Number(activeExam.negativeMarks ?? 0)}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="ak-no-print flex items-center justify-between gap-2 pb-1">
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-600">
+                Detailed Questions &amp; Answer Keys {showExplanations ? '(with Solutions)' : '(Solutions Hidden)'}
+              </h4>
+            </div>
+
+            {numberedQuestions.map((q: any) => {
+              const showLetterTag = q.ansKeyDisplay && q.ansKeyDisplay !== String(q.correctAnswer || '').trim();
               return (
-                <div key={q.id || idx} className="ak-question-row p-4 rounded-xl bg-[#F8FAFD] border border-slate-200/70 flex flex-col gap-2">
+                <div key={q.id || q.qNo} className="ak-question-row p-4 rounded-xl bg-[#F8FAFD] border border-slate-200/70 flex flex-col gap-2">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0 flex-1">
                       <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] border border-indigo-400 text-white font-black text-xs shrink-0">
-                        Q{idx + 1}
+                        Q{q.qNo}
                       </span>
-                      <div className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
-                        <LatexRenderer text={q.questionText} />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <span className="inline-block px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-extrabold uppercase tracking-wider">
+                          {q.subjectLabel}
+                        </span>
+                        <div className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+                          <LatexRenderer text={q.questionText} />
+                        </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <div className="px-3.5 py-2 rounded-xl bg-[#EAFAEE] border border-[#CBEFD6] text-xs font-black text-[#15803D] flex items-center gap-1.5">
                         {showLetterTag && (
                           <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">
-                            {ansLetter}
+                            {q.ansKeyDisplay}
                           </span>
                         )}
                         <span>
@@ -6357,9 +6653,9 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
                       </button>
                     </div>
                   </div>
-                  {q.explanation && (
-                    <div className="pl-11 text-xs text-slate-600 font-medium leading-relaxed">
-                      <span className="font-extrabold text-indigo-700">Solution: </span>
+                  {showExplanations && q.explanation && (
+                    <div className="pl-11 text-xs text-slate-700 bg-white/90 border border-indigo-100 rounded-lg p-2.5 font-medium leading-relaxed">
+                      <span className="font-extrabold text-indigo-700">Explanation / Solution: </span>
                       <LatexRenderer text={q.explanation} />
                     </div>
                   )}
@@ -6372,7 +6668,7 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
 
       {/* Inline Answer Key & Marks Editor Modal */}
       {editingKeyQ && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-slate-200/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-slate-200 max-w-lg w-full shadow-2xl overflow-hidden">
             <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <div>
