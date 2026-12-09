@@ -1,5 +1,20 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Answer Key Dashboard పూర్తి రీడిజైన్ & Executive Pastel KPI Cards (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796807519377_e6c95a4b.jpg`):** Answer Key డ్యాష్‌బోర్డ్‌ను పూర్తిగా మార్చి ప్రొఫెషనల్ & ఆకర్షణీయమైన Pastel KPI కార్డులతో రీడిజైన్ చేయాలని కోరారు.
+- **చర్యలు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L6345-L6935)):**
+  - **2-Tier Studio Header:** ఇరుక్కుపోయిన Exam Selector డ్రాప్‌డౌన్‌ను పూర్తి వెడల్పుకి విస్తరించి, Governance (`Visible/Hidden`, `Re-evaluate Scores`) మరియు Print/Export యాక్షన్లను (`Print Key Only (1-Page A4)`, `Print Q&A + Key/Explanations`, `Export Key (.xlsx)`) చక్కగా విభజించాము.
+  - **4 Pastel KPI Cards:** `Total Questions` (Subject Breakdown pills), `Total Marks` (Marking Scheme), `Solutions Coverage` (Progress Bar), `Student Visibility` (Attempts & A4 Format).
+  - **View Switcher & Filters:** `Combined View`, `3-Col A4 Key Sheet`, `Questions & Editor` ట్యాబ్‌లతో పాటు Keyword Search, Subject Filters & `Missing Solutions Only` ఫిల్టర్ అమర్చాము.
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` & `frontend` రీబిల్డ్ మరియు `pm2 restart all` చేయాలి.
+
+## చివరి సంభాషణ - Supabase లేకుండా Question Bank / Exams / Papers ను VPS Local DB లోకి మార్చే ప్రణాళిక (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** Supabase పై ఆధారపడకుండా `MasterQuestion`, `CompetitiveExamQuestion`, మరియు `GeneratedPaper` అన్నీ VPS లోనే సేవ్ అయ్యేలా పూర్తి ప్లాన్ కోరారు.
+- **ప్రతిపాదిత ఆప్షన్లు:**
+  - **Option A (Targeted Offload to `jy_school_local`):** `schema_local.prisma` ([prisma.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/prisma.ts) `prismaLocal`) లోకి `MasterQuestion`, `CompetitiveExam*`, `GeneratedPaper`, `AnswerKey` టేబుళ్లు మార్చి, ప్రస్తుతం Supabase లో ఉన్న 887+ ప్రశ్నలు & పేపర్లను ID లు మారకుండా మైగ్రేషన్ స్క్రిప్ట్ ద్వారా కాపీ చేయడం.
+  - **Option B (100% Zero-Supabase Full Migration):** `pg_dump` / `pg_restore` ద్వారా మొత్తం Supabase DB ని VPS Local Postgres లోకి మార్చి `.env` లో `DATABASE_URL` ను `localhost` కు మార్చడం.
+- **తదుపరి దశ:** యూజర్ Option A లేదా Option B ఎంచుకుని `Approve` చెప్పిన తర్వాత అమలు చేయడం.
+
 ## చివరి సంభాషణ - 1-Page A4 3-Column Answer Key & Separate Explanations Print Option (December 09, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796807047791_e31d46cd.jpg`):** Answer Key ఒక్కటే **ఒకే ఒక A4 పేజీలో 3 కాలమ్‌లలో (Maths, Phy, Che — ఒక్కో కాలమ్‌కు 25 వరుసలు)** ఫిట్ అయ్యేలా కావాలని, అలాగే Explanations కావాలా వద్దా అని ఎంచుకునే ఆప్షన్ & దానికి వేరే ప్రింట్ బటన్ కావాలని కోరారు.
 - **చర్యలు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L5938-L6675)):**
