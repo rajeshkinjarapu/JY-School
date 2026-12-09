@@ -6,6 +6,9 @@ const getApiUrl = () => {
   }
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
+    if (window.location.port === '19997') {
+      return `http://${host}:19996`;
+    }
     if (host.includes('vercel.app') || host.includes('duckdns.org')) {
       return '';
     }

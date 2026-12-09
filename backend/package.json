@@ -10,6 +10,7 @@
     "prisma:generate": "prisma generate && prisma generate --schema prisma/schema_local.prisma",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "ts-node prisma/seed.ts",
+    "seed:demo": "ts-node prisma/seed_demo.ts",
     "test": "jest",
     "generate:icons": "node scripts/generate_app_icons.js",
     "postinstall": "prisma generate && prisma generate --schema prisma/schema_local.prisma"

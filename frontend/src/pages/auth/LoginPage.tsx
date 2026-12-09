@@ -60,6 +60,10 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const isDemoPortal =
+    import.meta.env.VITE_DEMO_MODE === 'true' ||
+    (typeof window !== 'undefined' && window.location.port === '19997');
+
   useEffect(() => {
     if (isAuthenticated) {
       if (user?.role === 'GROUP_CHAIRMAN') {
@@ -73,10 +77,17 @@ export const LoginPage: React.FC = () => {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
   });
+
+  const handleQuickDemoLogin = async (demoEmail: string) => {
+    setValue('email', demoEmail);
+    setValue('password', 'Demo@123');
+    await onSubmit({ email: demoEmail, password: 'Demo@123' });
+  };
 
   const onSubmit = async (values: LoginFormValues) => {
     setIsSubmitting(true);
@@ -413,6 +424,39 @@ export const LoginPage: React.FC = () => {
                   )}
                 </button>
               </form>
+
+              {/* One-Click Sales Demo Accounts (Visible ONLY on Demo Sandbox Portal) */}
+              {isDemoPortal && (
+                <div className="mt-5 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                      Live Demo Sandbox (One-Click Login)
+                    </span>
+                    <span className="text-[10px] font-bold text-indigo-600 bg-white px-2 py-0.5 rounded-full border border-indigo-200">
+                      Pass: Demo@123
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { label: 'Admin Demo', email: 'admin@demo.school', cls: 'bg-white hover:bg-indigo-600 hover:text-white text-indigo-800 border-indigo-200' },
+                      { label: 'Teacher Demo', email: 'teacher@demo.school', cls: 'bg-white hover:bg-emerald-600 hover:text-white text-emerald-800 border-emerald-200' },
+                      { label: 'Student Demo', email: 'student@demo.school', cls: 'bg-white hover:bg-sky-600 hover:text-white text-sky-800 border-sky-200' },
+                      { label: 'Security Demo', email: 'security@demo.school', cls: 'bg-white hover:bg-amber-600 hover:text-white text-amber-800 border-amber-200' },
+                    ].map((acc) => (
+                      <button
+                        key={acc.email}
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => handleQuickDemoLogin(acc.email)}
+                        className={`px-3 py-2 rounded-xl border text-xs font-extrabold transition cursor-pointer disabled:opacity-50 ${acc.cls}`}
+                      >
+                        {acc.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Divider */}
               <div className="relative my-5">

@@ -1,5 +1,40 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Vercel Demo కోసం ఉత్తమ విధానం సిఫార్సు (December 09, 2026)
+- **యూజర్ ప్రశ్న:** Vercel లో డెమో ఇవ్వడానికి ఏ విధానం బెటర్ అని సలహా కోరారు.
+- **సిఫార్సు (`#1 Best Practice`):**
+  - ప్రత్యేక ఫోల్డర్‌లో 100+ ఫైల్స్ డూప్లికేట్ చేయకుండా, **`demo` Git బ్రాంచ్ + Vercel (`VITE_DEMO_MODE=true`, [frontend/vercel.json](file:///d:/JY%20School/JY-School-main/frontend/vercel.json#L1-L16) లో `:19996`) + VPS `demo_backend` (`19996` / `jy_school_demo_db`)** వాడటమే అత్యుత్తమం.
+  - దీనివల్ల HTTPS `vercel.app` సెక్యూర్ లింక్ రావడమే కాకుండా, ఎప్పటికప్పుడు `main` నుండి `demo` బ్రాంచ్‌లోకి కొత్త ఫీచర్లను ఒక్క merge తో తెచ్చుకోవచ్చు, మరియు రాత్రి 2 AM ఆటో-రీసెట్‌తో డమ్మీ డేటా ఎప్పుడూ ఫ్రెష్‌గా ఉంటుంది.
+
+## చివరి సంభాషణ - Vercel లింక్ ద్వారా Demo Instance హోస్టింగ్ సలహా (December 09, 2026)
+- **యూజర్ ప్రశ్న:** డమ్మీ లాగిన్లు అన్నీ ప్రత్యేక ఫోల్డర్‌లో పెట్టి Vercel లింక్ ద్వారా ఇతరులకు డెమో ఇవ్వవచ్చా అని అడిగారు.
+- **వివరణ & ఆర్కిటెక్చర్ సలహా:**
+  - అవును — HTTPS (`https://...vercel.app`) లింక్‌తో డెమో ఇవ్వవచ్చు, పైగా "Not Secure" వార్నింగ్ ఉండదు.
+  - అయితే React Frontend మాత్రమే Vercel పై నడుస్తుంది; Login, Database, PDF, CBT Exam అన్నీ `/api/...` Backend పై ఆధారపడతాయి కాబట్టి VPS లో `demo_backend` (`19996` + `jy_school_demo_db`) తప్పనిసరిగా ఉండాలి.
+  - ప్రస్తుత [frontend/vercel.json](file:///d:/JY%20School/JY-School-main/frontend/vercel.json#L1-L16) లో `/api/(.*)` -> `:19998` కు వెళ్తోంది. అదే విధంగా ప్రత్యేక `demo` బ్రాంచ్ లేదా ప్రత్యేక `demo_vercel` కాన్ఫిగ్‌లో `/api/(.*)` -> `http://66.116.252.191:19996/api/$1` అని పెట్టి Vercel లో `VITE_DEMO_MODE=true` తో రెండో ప్రాజెక్ట్ డిప్లాయ్ చేస్తే, కోడ్ డూప్లికేషన్ లేకుండా క్లీన్ HTTPS Vercel Demo Link సిద్ధమవుతుంది.
+
+## చివరి సంభాషణ - Commercial Sales Demo Sandbox (Option 2: పోర్ట్స్ 19996 / 19997) నిర్మాణం (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** ఇతర స్కూళ్లకు ERP సాఫ్ట్‌వేర్ సేల్ చేయడానికి/డెమో ఇవ్వడానికి పద్ధతి 2 (**Separate Full Working Demo Instance — డమ్మీ డేటాతో**) పూర్తి చేయాలని కోరారు.
+- **చర్యలు:**
+  - **[seed_demo.ts](file:///d:/JY%20School/JY-School-main/backend/prisma/seed_demo.ts#L1-L645):** `DATABASE_URL` లో `demo` లేకపోతే ఆటోమేటిక్‌గా ఆగిపోయే Safety Guard తో `"Horizon International Academy (Demo)"` శాంపిల్ డేటా (6 రోల్ లాగిన్లు, 16 విద్యార్థులు, 4 టీచర్లు, ఫీజులు, హాజరు, SA-1 మార్కులు, 12 KaTeX ప్రశ్నలు, Live CBT ఎగ్జామ్, Saved Paper, బస్సు రూట్, గేట్ పాస్, హోంవర్క్) సీడ్ స్క్రిప్ట్ & [package.json](file:///d:/JY%20School/JY-School-main/backend/package.json#L6-L16) లో `npm run seed:demo` సిద్ధం చేశాము.
+  - **[axios.ts](file:///d:/JY%20School/JY-School-main/frontend/src/api/axios.ts#L3-L20):** పోర్ట్ `19997` పై Demo Frontend రన్ అయినప్పుడు ఆటోమేటిక్‌గా పోర్ట్ `19996` Demo Backend కి కనెక్ట్ అయ్యేలా రౌటింగ్ జోడించాము (లైవ్ `19998/19999` 100% వేరుగా ఉంటుంది).
+  - **[LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx#L63-L90):** పోర్ట్ `19997` లేదా `VITE_DEMO_MODE=true` ఉన్నప్పుడు మాత్రమే కనిపించే **Live Demo Sandbox (One-Click Login)** కార్డ్ (`Admin`, `Teacher`, `Student`, `Security` — పాస్‌వర్డ్ `Demo@123`) Light Theme లో యాడ్ చేశాము.
+- **VPS తదుపరి చర్య:** Windows లో `git push` చేసి, VPS పై `/root/JY-School-Demo` క్లోన్ + `jy_school_demo_db` క్రియేట్ + పోర్ట్స్ `19996` (`demo_backend`), `19997` (`demo_frontend`) PM2 తో ప్రారంభించడానికి పూర్తి SSH కమాండ్లు యూజర్‌కు అందించాము.
+
+## చివరి సంభాషణ - Shareable Demo Login & Sandbox ఆర్కిటెక్చర్ సలహా (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** ప్రస్తుత ప్రాజెక్ట్ మొత్తాన్ని ఇతరులకు చూపించడానికి ఒక ప్రత్యేక Demo Login క్రియేట్ చేసి షేర్ చేయడం ఎలా చేయవచ్చో అడిగారు.
+- **వివరణ సారాంశం:** లైవ్ `jy_school_db` పై నేరుగా పూర్తి `ADMIN` యాక్సెస్ ఇస్తే రియల్ డేటా డెలిట్/మార్పులు లేదా విద్యార్థుల ఫోన్ నంబర్లు బయటకు వెళ్ళే ప్రమాదం ఉంది. కాబట్టి 2 సురక్షిత పద్ధతులు సూచించాము:
+  1. **Option 1 (Read-Only Demo Guard in [auth.ts](file:///d:/JY%20School/JY-School-main/backend/src/middlewares/auth.ts)):** ఒకే సర్వర్‌పై `demo@...` లాగిన్ క్రియేట్ చేసి `GET` (అన్ని పేజీలు/ప్రివ్యూలు చూడటానికి) అనుమతించి, `POST/PUT/DELETE` లను సేఫ్‌గా బ్లాక్ చేయడం.
+  2. **Option 2 (Separate Demo Instance `jy_school_demo_db` + `demo_backend`/`demo_frontend` on Same VPS — Best for Selling):** అదే VPS పై శాంపిల్ డేటాతో విడి DB & పోర్ట్ (`19996/19997`) రన్ చేసి `Admin / Teacher / Student` పూర్తి డెమో ఇవ్వడం + రాత్రి ఆటో-రీసెట్.
+
+## చివరి సంభాషణ - Intermediate (Junior College) Website క్లోన్ & ఆర్కిటెక్చర్ ప్లాన్ (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** ప్రస్తుత స్కూల్ వెబ్‌సైట్ (`Website/`) లాగానే మరో కొత్త **Intermediate (Junior College)** వెబ్‌సైట్ చేయడానికి పూర్తి ప్లాన్ కోరారు.
+- **ప్రణాళిక సారాంశం:** `Website/` నిర్మాణాన్ని (`index.html`, `pages.js`, `cms.js`, `vercel.json`) ఆధారంగా చేసుకుని `Website_Intermediate/` నిర్మించి Vercel లో విడి Root Directory ప్రాజెక్ట్‌గా హోస్ట్ చేయాలి; Intermediate స్ట్రీమ్స్ (`MPC`, `BiPC`, `CEC`, `MEC` + JEE/NEET/EAPCET Coaching, BIE Rankers, Hostel/Labs, Inter Admission Form) జోడించి, Backend ను (A) ప్రస్తుత Admin `WebsiteManagerPage` లోనే `site=inter` ట్యాబ్ ద్వారా గానీ లేదా (B) ప్రత్యేక Junior College Backend పోర్ట్ ద్వారా గానీ కనెక్ట్ చేసే ఆప్షన్లు ఇచ్చాము.
+
+## చివరి సంభాషణ - పెద్ద University (School, Inter, Degree, PG, B.Ed) ఆర్కిటెక్చర్ సలహా (December 09, 2026)
+- **యూజర్ ప్రశ్న:** School, College, Degree, PG, B.Ed వంటి అన్నీ ఉన్న పెద్ద యూనివర్సిటీని మన ప్రాజెక్ట్ లాగా నడపాలంటే ఒకే సిస్టమ్ లో అవుతుందా లేక వేర్వేరు Database / Backend / Frontend ఉండాలా అని అడిగారు.
+- **వివరణ సారాంశం:** వేర్వేరు Codebases అవసరం లేదు. ఒకే Codebase పై (1) **Multi-Campus / Wing Unified ERP (`campusId` + Chairman Dashboard + Semester/SGPA)** లేదా (2) **Multi-Instance (ప్రతి కాలేజీకి విడి DB + Subdomain, ఇప్పటికే VPS లో `backend` & `royal_backend` ఉన్నట్లు)** ద్వారా నడపవచ్చు. 5,000 మంది వరకు సింగిల్ VPS; 20,000+ మంది ఒకేసారి CBT ఎగ్జామ్స్ రాస్తే Redis + 8–16GB RAM + Object Storage సిఫార్సు చేశాము.
+
 ## చివరి సంభాషణ - Saved Papers స్టోరేజ్ స్థానం వివరణ (December 09, 2026)
 - **యూజర్ అభ్యర్థన:** Saved Papers లో సేవ్ చేసిన పేపర్లు ఎక్కడ సేవ్ అవుతాయి అని అడిగారు.
 - **సమాధానం:** [SavedPapersPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/SavedPapersPage.tsx#L85) (`GET/POST/PUT /api/generated-papers`) ద్వారా అన్నీ మీ **VPS లోని లోకల్ PostgreSQL డేటాబేస్ (`jy_school_db`)** లోని **`GeneratedPaper`** (మరియు అనుబంధ ఆన్సర్ కీలు **`AnswerKey`**) టేబుల్‌లో సేవ్ అవుతాయి (ఇదివరకు ధృవీకరించిన ప్రకారం `GeneratedPaper: 10` రికార్డులు అక్కడే ఉన్నాయి).
