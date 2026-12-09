@@ -5826,10 +5826,8 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [detailedExam, setDetailedExam] = useState<any>(null);
   const [showExplanations, setShowExplanations] = useState<boolean>(false);
-  const [activeKeyView, setActiveKeyView] = useState<'ALL' | 'KEY_ONLY' | 'QA_LIST'>('ALL');
   const [keySearchQuery, setKeySearchQuery] = useState<string>('');
   const [keySubjectFilter, setKeySubjectFilter] = useState<string>('ALL');
-  const [onlyMissingSolutions, setOnlyMissingSolutions] = useState<boolean>(false);
   const [togglingKey, setTogglingKey] = useState(false);
   const [reEvaluating, setReEvaluating] = useState(false);
   const [printingMode, setPrintingMode] = useState<'KEY_ONLY' | 'FULL_QA' | null>(null);
@@ -6076,14 +6074,13 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
     const qLower = keySearchQuery.trim().toLowerCase();
     return numberedQuestions.filter((q) => {
       if (keySubjectFilter !== 'ALL' && q.subjectLabel !== keySubjectFilter) return false;
-      if (onlyMissingSolutions && q.explanation && String(q.explanation).trim()) return false;
       if (qLower) {
         const hay = `${q.qNo} ${q.subjectLabel} ${q.questionText || ''} ${q.correctAnswer || ''} ${q.chapterName || ''}`.toLowerCase();
         if (!hay.includes(qLower)) return false;
       }
       return true;
     });
-  }, [numberedQuestions, keySubjectFilter, onlyMissingSolutions, keySearchQuery]);
+  }, [numberedQuestions, keySubjectFilter, keySearchQuery]);
 
   const solutionsCoveragePct = numberedQuestions.length > 0
     ? Math.round((explanationsAvailableCount / numberedQuestions.length) * 100)
@@ -6344,46 +6341,28 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
 
   return (
     <div className="space-y-5">
-      {/* 1. EXECUTIVE STUDIO CONTROL CARD (2-Tier Clean Hierarchy — Zero Squished Dropdowns) */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-4">
-        {/* Top Row: Full-Width Exam Picker + Governance Actions */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div className="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100 text-[#D97706] border border-[#FDE2BA] flex items-center justify-center shrink-0 shadow-2xs">
-              <KeyRound size={22} />
+      {/* 1. CLEAN SINGLE-CARD HEADER TOOLBAR */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-amber-50 text-[#D97706] border border-amber-200/80 flex items-center justify-center shrink-0">
+              <KeyRound size={20} />
             </div>
-            <div className="flex-1 min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Selected Online Examination
-                </span>
-                {activeExam?.pattern && (
-                  <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black uppercase">
-                    {activeExam.pattern}
-                  </span>
-                )}
-                {activeExam?.class?.name && (
-                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold">
-                    {activeExam.class.name}
-                  </span>
-                )}
-              </div>
-              <select
-                value={activeExam?.id || ''}
-                onChange={(e) => setSelectedExamId(e.target.value)}
-                className="w-full lg:max-w-xl px-4 py-2.5 rounded-xl bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 focus:border-[#5B3DF5] text-sm font-black text-slate-900 outline-none cursor-pointer transition shadow-2xs"
-              >
-                {exams.length === 0 ? (
-                  <option value="">No Online Exams Available</option>
-                ) : (
-                  exams.map((ex: any) => (
-                    <option key={ex.id} value={ex.id}>
-                      {ex.title} ({ex._count?.questions || ex.questions?.length || 0} Questions)
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
+            <select
+              value={activeExam?.id || ''}
+              onChange={(e) => setSelectedExamId(e.target.value)}
+              className="w-full lg:max-w-lg px-4 py-2.5 rounded-xl bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 focus:border-[#5B3DF5] text-sm font-extrabold text-slate-900 outline-none cursor-pointer transition"
+            >
+              {exams.length === 0 ? (
+                <option value="">No Online Exams Available</option>
+              ) : (
+                exams.map((ex: any) => (
+                  <option key={ex.id} value={ex.id}>
+                    {ex.title} ({ex._count?.questions || ex.questions?.length || 0} Questions)
+                  </option>
+                ))
+              )}
+            </select>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -6393,297 +6372,127 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
                   type="button"
                   onClick={handleToggleAnswerKeyPublish}
                   disabled={togglingKey}
-                  className={`px-3.5 py-2.5 rounded-xl border text-xs font-extrabold flex items-center gap-2 cursor-pointer transition disabled:opacity-60 ${
+                  className={`px-3 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-60 ${
                     isKeyPublished
                       ? 'bg-[#EAFAEE] hover:bg-emerald-100 text-[#15803D] border-[#CBEFD6]'
                       : 'bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border-[#FDE2BA]'
                   }`}
-                  title="Toggle whether students can see official Answer Key & Explanations on their scorecard"
                 >
                   <span className={`w-2 h-2 rounded-full ${isKeyPublished ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
-                  <span>{isKeyPublished ? 'Key Visible to Students' : 'Key Hidden from Students'}</span>
+                  <span>{isKeyPublished ? 'Published' : 'Hidden'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleReEvaluateSubmissions}
                   disabled={reEvaluating || questions.length === 0}
-                  className="px-3.5 py-2.5 rounded-xl bg-[#EFEAFE] hover:bg-[#E2D9FD] text-[#5B3DF5] border border-[#DDD4FE] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-60"
-                  title="Recalculate all submitted student scores using updated answer keys"
+                  className="px-3 py-2 rounded-xl bg-[#F3EEFF] hover:bg-[#E7DDFE] text-[#5B3DF5] border border-[#DDD4FE] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-60"
                 >
                   <RefreshCw size={13} className={reEvaluating ? 'animate-spin' : ''} />
-                  <span>{reEvaluating ? 'Re-evaluating...' : 'Re-evaluate Scores'}</span>
+                  <span>{reEvaluating ? 'Re-evaluating...' : 'Re-evaluate'}</span>
                 </button>
               </>
             )}
-            <button
-              type="button"
-              onClick={() => navigate('/question-bank/saved-papers')}
-              className="px-3.5 py-2.5 rounded-xl bg-[#EAF3FF] hover:bg-[#DCEAFE] text-[#2563EB] border border-[#D4E6FF] text-xs font-extrabold cursor-pointer transition"
-            >
-              Saved Papers →
-            </button>
-          </div>
-        </div>
 
-        {/* Bottom Row: Explanations Option + Dedicated Print & Excel Actions */}
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#F8FAFD] hover:bg-indigo-50/50 border border-slate-200 cursor-pointer select-none transition">
-            <input
-              type="checkbox"
-              checked={showExplanations}
-              onChange={(e) => setShowExplanations(e.target.checked)}
-              className="w-4 h-4 text-[#5B3DF5] rounded border-slate-300"
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-black text-slate-800">
-                Include Explanations / Solutions
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-extrabold text-indigo-700">
-                {explanationsAvailableCount} / {numberedQuestions.length} Ready
-              </span>
-              <span className="text-[11px] font-semibold text-slate-400 hidden sm:inline">
-                (Applies to Q&amp;A view, Q&amp;A Print &amp; Excel)
-              </span>
-            </div>
-          </label>
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 cursor-pointer select-none transition">
+              <input
+                type="checkbox"
+                checked={showExplanations}
+                onChange={(e) => setShowExplanations(e.target.checked)}
+                className="w-3.5 h-3.5 text-[#5B3DF5] rounded border-slate-300"
+              />
+              <span className="text-xs font-bold text-slate-700">Explanations</span>
+            </label>
 
-          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => handlePrintAnswerKey('KEY_ONLY')}
               disabled={questions.length === 0 || printingMode !== null}
-              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-2 shadow-sm cursor-pointer transition disabled:opacity-50"
-              title="Print compact 3-column single-page A4 Answer Key only"
+              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer transition disabled:opacity-50"
             >
-              <Printer size={14} /> {printingMode === 'KEY_ONLY' ? 'Preparing Print...' : 'Print Key Only (1-Page A4)'}
+              <Printer size={14} /> {printingMode === 'KEY_ONLY' ? 'Printing...' : 'Print Key (1-Page A4)'}
             </button>
+
             <button
               type="button"
               onClick={() => handlePrintAnswerKey('FULL_QA')}
               disabled={questions.length === 0 || printingMode !== null}
-              className="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-extrabold flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
-              title="Print full questions & keys (toggle Explanations checkbox to include/exclude solutions)"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
             >
               <Printer size={14} />{' '}
-              {printingMode === 'FULL_QA'
-                ? 'Preparing Print...'
-                : showExplanations
-                ? 'Print Q&A + Explanations'
-                : 'Print Q&A + Key'}
+              {printingMode === 'FULL_QA' ? 'Printing...' : showExplanations ? 'Print Q&A + Solutions' : 'Print Q&A'}
             </button>
+
             <button
               type="button"
               onClick={handleExportAnswerKeyExcel}
               disabled={questions.length === 0}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-2 shadow-sm cursor-pointer transition disabled:opacity-50"
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer transition disabled:opacity-50"
             >
-              <Download size={14} /> Export Key (.xlsx)
+              <Download size={14} /> Export .xlsx
             </button>
           </div>
         </div>
       </div>
 
-      {/* 2. BEAUTIFUL PASTEL EXECUTIVE KPI CARDS */}
+      {/* 2. CLEAN, ELEGANT EXECUTIVE KPI CARDS */}
       {activeExam && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* KPI 1: Question Distribution */}
-          <div className="rounded-2xl p-4 bg-gradient-to-br from-[#F4F0FF] to-[#EAE2FF] border border-[#DDD1FE] shadow-[0_2px_10px_rgba(91,61,245,0.06)] flex flex-col justify-between gap-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-indigo-700/80">
-                  Total Questions
-                </p>
-                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums leading-tight mt-1">
-                  {numberedQuestions.length}
-                </h3>
-              </div>
-              <div className="w-11 h-11 rounded-2xl bg-white/90 text-[#5B3DF5] border border-[#DDD1FE] flex items-center justify-center shadow-2xs shrink-0">
-                <FileQuestion size={21} />
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {keySubjectBreakdown.slice(0, 3).map((sub) => (
-                <span
-                  key={sub.name}
-                  className="px-2 py-0.5 rounded-lg bg-white/85 border border-indigo-200/70 text-[10px] font-extrabold text-indigo-900"
-                >
-                  {sub.name}: {sub.count}
-                </span>
-              ))}
-              {keySubjectBreakdown.length > 3 && (
-                <span className="text-[10px] font-bold text-indigo-700">
-                  +{keySubjectBreakdown.length - 3} more
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* KPI 2: Marking Scheme & Total Marks */}
-          <div className="rounded-2xl p-4 bg-gradient-to-br from-[#ECFCF2] to-[#DCF7E6] border border-[#C2EED3] shadow-[0_2px_10px_rgba(22,163,74,0.06)] flex flex-col justify-between gap-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700/80">
-                  Total Marks
-                </p>
-                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums leading-tight mt-1">
-                  {activeExam.totalMarks || 0}
-                </h3>
-              </div>
-              <div className="w-11 h-11 rounded-2xl bg-white/90 text-emerald-600 border border-[#C2EED3] flex items-center justify-center shadow-2xs shrink-0">
-                <Award size={21} />
-              </div>
-            </div>
-            <div className="flex items-center justify-between text-[11px] font-extrabold text-emerald-900 bg-white/75 border border-emerald-200/80 rounded-xl px-2.5 py-1">
-              <span>Correct: +{activeExam.marksPerQuestion || 4}</span>
-              <span className="text-rose-700">Wrong: -{Number(activeExam.negativeMarks ?? 0)}</span>
-            </div>
-          </div>
-
-          {/* KPI 3: Explanations Coverage */}
-          <div className="rounded-2xl p-4 bg-gradient-to-br from-[#EDF5FF] to-[#DFECFE] border border-[#C9DFFE] shadow-[0_2px_10px_rgba(37,99,235,0.06)] flex flex-col justify-between gap-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-blue-700/80">
-                  Solutions Coverage
-                </p>
-                <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums leading-tight mt-1">
-                  {solutionsCoveragePct}%
-                </h3>
-              </div>
-              <div className="w-11 h-11 rounded-2xl bg-white/90 text-blue-600 border border-[#C9DFFE] flex items-center justify-center shadow-2xs shrink-0">
-                <Sparkles size={21} />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <div className="w-full h-2 bg-white/80 rounded-full overflow-hidden border border-blue-200/70">
-                <div
-                  className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all"
-                  style={{ width: `${solutionsCoveragePct}%` }}
-                />
-              </div>
-              <p className="text-[10px] font-bold text-blue-900">
-                {explanationsAvailableCount} of {numberedQuestions.length} questions have explanations
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-3 hover:border-indigo-200 transition">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Questions</p>
+              <p className="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums mt-0.5">{numberedQuestions.length}</p>
+              <p className="text-xs font-semibold text-slate-500 mt-1 truncate">
+                {keySubjectBreakdown.map((s) => `${s.name} (${s.count})`).join(' · ') || 'No subjects'}
               </p>
             </div>
+            <div className="w-12 h-12 rounded-2xl bg-[#F3EEFF] text-[#5B3DF5] flex items-center justify-center shrink-0">
+              <FileQuestion size={22} />
+            </div>
           </div>
 
-          {/* KPI 4: Student Key Visibility & Attempts */}
-          <div
-            className={`rounded-2xl p-4 border shadow-[0_2px_10px_rgba(15,23,42,0.05)] flex flex-col justify-between gap-3 ${
-              isKeyPublished
-                ? 'bg-gradient-to-br from-[#F0FDFA] to-[#E1FAF4] border-[#BDEEE2]'
-                : 'bg-gradient-to-br from-[#FFF8EB] to-[#FFEFD2] border-[#FDE2BA]'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p
-                  className={`text-[11px] font-black uppercase tracking-wider ${
-                    isKeyPublished ? 'text-teal-700/80' : 'text-amber-700/80'
-                  }`}
-                >
-                  Student Visibility
-                </p>
-                <h3 className="text-2xl font-black text-slate-900 leading-tight mt-1">
-                  {isKeyPublished ? 'Published' : 'Hidden'}
-                </h3>
-              </div>
-              <div
-                className={`w-11 h-11 rounded-2xl bg-white/90 border flex items-center justify-center shadow-2xs shrink-0 ${
-                  isKeyPublished ? 'text-teal-600 border-[#BDEEE2]' : 'text-amber-600 border-[#FDE2BA]'
-                }`}
-              >
-                <Eye size={21} />
-              </div>
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-3 hover:border-emerald-200 transition">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Marks</p>
+              <p className="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums mt-0.5">{activeExam.totalMarks || 0}</p>
+              <p className="text-xs font-semibold text-emerald-700 mt-1">
+                +{activeExam.marksPerQuestion || 4} Correct · -{Number(activeExam.negativeMarks ?? 0)} Negative
+              </p>
             </div>
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 bg-white/80 rounded-xl px-2.5 py-1 border border-slate-200/70">
-              <span>A4 Format: {keyColumns.length} &times; ~{keyColumns[0]?.items?.length || 0}</span>
-              <span className="font-black text-slate-900">{submissionsRecordedCount} Attempts</span>
+            <div className="w-12 h-12 rounded-2xl bg-[#EAFAEE] text-[#16A34A] flex items-center justify-center shrink-0">
+              <Award size={22} />
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-3 hover:border-blue-200 transition">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Solutions</p>
+              <p className="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums mt-0.5">
+                {explanationsAvailableCount}
+                <span className="text-sm font-bold text-slate-400">/{numberedQuestions.length}</span>
+              </p>
+              <p className="text-xs font-semibold text-blue-600 mt-1">{solutionsCoveragePct}% Detailed Solutions</p>
+            </div>
+            <div className="w-12 h-12 rounded-2xl bg-[#EAF3FF] text-[#2563EB] flex items-center justify-center shrink-0">
+              <Sparkles size={22} />
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-3 hover:border-amber-200 transition">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Key Status</p>
+              <p className={`text-2xl font-black mt-0.5 ${isKeyPublished ? 'text-[#16A34A]' : 'text-[#D97706]'}`}>
+                {isKeyPublished ? 'Published' : 'Hidden'}
+              </p>
+              <p className="text-xs font-semibold text-slate-500 mt-1">{submissionsRecordedCount} Student Attempts</p>
+            </div>
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${isKeyPublished ? 'bg-[#EAFAEE] text-[#16A34A]' : 'bg-[#FFF4E5] text-[#D97706]'}`}>
+              <Eye size={22} />
             </div>
           </div>
         </div>
       )}
 
-      {/* 3. VIEW MODE TABS + QUICK SEARCH / FILTER BAR */}
-      {activeExam && questions.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-fit">
-            {[
-              { id: 'ALL', label: 'Combined View' },
-              { id: 'KEY_ONLY', label: '3-Col A4 Key Sheet' },
-              { id: 'QA_LIST', label: `Questions & Editor (${numberedQuestions.length})` },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveKeyView(tab.id as any)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-                  activeKeyView === tab.id
-                    ? 'bg-white text-[#5B3DF5] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {activeKeyView !== 'KEY_ONLY' && (
-            <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
-              <div className="relative min-w-[200px] sm:max-w-xs flex-1">
-                <Search size={14} className="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={keySearchQuery}
-                  onChange={(e) => setKeySearchQuery(e.target.value)}
-                  placeholder="Search Q.No, keyword, answer..."
-                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-[#5B3DF5] text-xs font-semibold text-slate-800 outline-none"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setKeySubjectFilter('ALL')}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition ${
-                    keySubjectFilter === 'ALL'
-                      ? 'bg-[#5B3DF5] text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  All
-                </button>
-                {keySubjectBreakdown.map((sub) => (
-                  <button
-                    key={sub.name}
-                    type="button"
-                    onClick={() => setKeySubjectFilter(sub.name)}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer transition ${
-                      keySubjectFilter === sub.name
-                        ? 'bg-[#5B3DF5] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {sub.name} ({sub.count})
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setOnlyMissingSolutions((v) => !v)}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold border cursor-pointer transition ${
-                  onlyMissingSolutions
-                    ? 'bg-amber-50 border-amber-300 text-amber-800'
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {onlyMissingSolutions ? 'Showing Missing Solutions' : 'Missing Solutions Only'}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Compact Quick 3-Column A4 Key Sheet + Full Question Breakdown */}
+      {/* 3. ANSWER KEY CONTENT WORKSPACE */}
       {!activeExam || questions.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center space-y-3">
           <div className="w-14 h-14 rounded-2xl bg-[#FFF4E5] text-[#D97706] flex items-center justify-center mx-auto">
@@ -6704,136 +6513,118 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
           )}
         </div>
       ) : (
-        <div className="space-y-5">
-          {/* 1. DEDICATED SINGLE-PAGE A4 3-COLUMN ANSWER KEY SHEET */}
-          <div className={activeKeyView === 'QA_LIST' ? 'hidden' : 'block'}>
+        <div className="space-y-4">
+          {/* HIDDEN PRINT-ONLY SINGLE-PAGE A4 3-COLUMN ANSWER KEY SHEET (Not shown on screen) */}
+          <div className="hidden" aria-hidden="true">
             <div
               id="answer-key-compact-sheet"
-              className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3"
+              className="bg-white space-y-3"
             >
-            {/* Print-Only Institutional Compact A4 Header */}
-            <div className="ak-print-only hidden border-b-2 border-slate-900 pb-2.5 mb-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <img
-                    src={schoolProfile.logoUrl || '/logo.png?v=1'}
-                    alt="School Logo"
-                    className="w-10 h-10 rounded-lg object-contain border border-slate-200 p-0.5 bg-white"
-                    onError={(e) => { (e.currentTarget as any).style.display = 'none'; }}
-                  />
-                  <div>
-                    <p className="text-[9px] font-black uppercase tracking-widest text-indigo-700 leading-none">
-                      Official Answer Key
+              {/* Institutional Compact A4 Header */}
+              <div className="border-b-2 border-slate-900 pb-2.5 mb-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src={schoolProfile.logoUrl || '/logo.png?v=1'}
+                      alt="School Logo"
+                      className="w-10 h-10 rounded-lg object-contain border border-slate-200 p-0.5 bg-white"
+                      onError={(e) => { (e.currentTarget as any).style.display = 'none'; }}
+                    />
+                    <div>
+                      <p className="text-[9px] font-black uppercase tracking-widest text-indigo-700 leading-none">
+                        Official Answer Key
+                      </p>
+                      <h1 className="text-base font-black uppercase text-slate-900 leading-tight mt-0.5">
+                        {schoolProfile.schoolName}
+                      </h1>
+                      <p className="text-[11px] font-bold text-slate-700">{activeExam.title}</p>
+                    </div>
+                  </div>
+                  <div className="text-right text-[10px] font-bold text-slate-700 space-y-0.5 leading-tight">
+                    <p>
+                      Pattern: {activeExam.pattern || 'CUSTOM'} &bull; Questions: {numberedQuestions.length}
                     </p>
-                    <h1 className="text-base font-black uppercase text-slate-900 leading-tight mt-0.5">
-                      {schoolProfile.schoolName}
-                    </h1>
-                    <p className="text-[11px] font-bold text-slate-700">{activeExam.title}</p>
+                    <p>
+                      Total Marks: {activeExam.totalMarks || 0} &bull; Scheme: +{activeExam.marksPerQuestion || 4} / -{Number(activeExam.negativeMarks ?? 0)}
+                    </p>
+                    <p>
+                      Date: {activeExam.startTime ? new Date(activeExam.startTime).toLocaleDateString() : new Date().toLocaleDateString()}
+                    </p>
                   </div>
                 </div>
-                <div className="text-right text-[10px] font-bold text-slate-700 space-y-0.5 leading-tight">
-                  <p>
-                    Pattern: {activeExam.pattern || 'CUSTOM'} &bull; Questions: {numberedQuestions.length}
-                  </p>
-                  <p>
-                    Total Marks: {activeExam.totalMarks || 0} &bull; Scheme: +{activeExam.marksPerQuestion || 4} / -{Number(activeExam.negativeMarks ?? 0)}
-                  </p>
-                  <p>
-                    Date: {activeExam.startTime ? new Date(activeExam.startTime).toLocaleDateString() : new Date().toLocaleDateString()}
-                  </p>
-                </div>
               </div>
-            </div>
 
-            <div className="ak-no-print flex flex-wrap items-center justify-between gap-2 pb-1">
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-600 flex items-center gap-2">
-                <KeyRound size={14} className="text-[#5B3DF5]" />
-                Single-Page 3-Column Answer Key ({numberedQuestions.length} Questions)
-              </h4>
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                Fits 3 Columns &times; ~25 Rows on 1 A4 Page
-              </span>
-            </div>
-
-            <div className="ak-3col-grid grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
-              {keyColumns.map((col, colIdx) => {
-                let lastInlineSub = '';
-                return (
-                  <div
-                    key={colIdx}
-                    className="ak-col-card rounded-xl border border-slate-300 bg-white overflow-hidden"
-                  >
-                    <div className="px-3 py-1.5 bg-indigo-50 border-b border-slate-300 flex items-center justify-between gap-1.5">
-                      <span className="text-[11px] font-black uppercase tracking-wide text-indigo-950 truncate">
-                        {col.title}
-                      </span>
-                      <span className="text-[10px] font-bold text-indigo-700 whitespace-nowrap shrink-0">
-                        {col.rangeLabel}
-                      </span>
-                    </div>
-                    <table className="ak-compact-table w-full border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-slate-100 border-b border-slate-300 text-slate-600">
-                          <th className="py-1 px-2.5 text-left font-black w-14">Q.No</th>
-                          <th className="py-1 px-2.5 text-center font-black">Answer Key</th>
-                          <th className="py-1 px-2.5 text-right font-black w-14">Marks</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {col.items.map((item: any) => {
-                          const showDivider = col.showInlineSubjects && item.subjectLabel !== lastInlineSub;
-                          lastInlineSub = item.subjectLabel;
-                          return (
-                            <React.Fragment key={item.id || item.qNo}>
-                              {showDivider && (
-                                <tr className="bg-indigo-50/70 border-y border-indigo-200">
-                                  <td
-                                    colSpan={3}
-                                    className="py-0.5 px-2 text-[9.5px] font-black uppercase tracking-wider text-indigo-800 text-center"
-                                  >
-                                    {item.subjectLabel}
+              <div className="ak-3col-grid grid grid-cols-3 gap-3 items-start">
+                {keyColumns.map((col, colIdx) => {
+                  let lastInlineSub = '';
+                  return (
+                    <div
+                      key={colIdx}
+                      className="ak-col-card rounded-lg border border-slate-400 bg-white overflow-hidden"
+                    >
+                      <div className="px-2.5 py-1 bg-indigo-50 border-b border-slate-400 flex items-center justify-between gap-1.5">
+                        <span className="text-[10.5px] font-black uppercase tracking-wide text-indigo-950 truncate">
+                          {col.title}
+                        </span>
+                        <span className="text-[9.5px] font-bold text-indigo-700 whitespace-nowrap shrink-0">
+                          {col.rangeLabel}
+                        </span>
+                      </div>
+                      <table className="ak-compact-table w-full border-collapse text-xs">
+                        <thead>
+                          <tr className="bg-slate-100 border-b border-slate-300 text-slate-700">
+                            <th className="py-1 px-2.5 text-left font-black w-1/2">Q.No</th>
+                            <th className="py-1 px-2.5 text-center font-black w-1/2">Key</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {col.items.map((item: any) => {
+                            const showDivider = col.showInlineSubjects && item.subjectLabel !== lastInlineSub;
+                            lastInlineSub = item.subjectLabel;
+                            return (
+                              <React.Fragment key={item.id || item.qNo}>
+                                {showDivider && (
+                                  <tr className="bg-indigo-50/70 border-y border-indigo-200">
+                                    <td
+                                      colSpan={2}
+                                      className="py-0.5 px-2 text-[9px] font-black uppercase tracking-wider text-indigo-800 text-center"
+                                    >
+                                      {item.subjectLabel}
+                                    </td>
+                                  </tr>
+                                )}
+                                <tr className="border-b border-slate-200 odd:bg-white even:bg-slate-50/70">
+                                  <td className="py-1 px-2.5 font-extrabold text-slate-800 tabular-nums">
+                                    Q{item.qNo}
+                                  </td>
+                                  <td className="py-1 px-2.5 text-center font-black text-emerald-800">
+                                    <LatexRenderer text={item.ansKeyDisplay} />
                                   </td>
                                 </tr>
-                              )}
-                              <tr className="border-b border-slate-100 odd:bg-white even:bg-slate-50/60">
-                                <td className="py-1 px-2.5 font-extrabold text-slate-800 tabular-nums">
-                                  Q{item.qNo}
-                                </td>
-                                <td className="py-1 px-2.5 text-center font-black text-emerald-700">
-                                  <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 leading-none">
-                                    <LatexRenderer text={item.ansKeyDisplay} />
-                                  </span>
-                                </td>
-                                <td className="py-1 px-2.5 text-right font-bold text-slate-500 tabular-nums">
-                                  +{item.marks || activeExam.marksPerQuestion || 4}
-                                </td>
-                              </tr>
-                            </React.Fragment>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Print-Only Compact Signature Strip */}
-            <div className="ak-print-only hidden pt-2 mt-2 border-t border-slate-300">
-              <div className="flex items-center justify-between text-[10px] font-bold text-slate-600">
-                <span>{schoolProfile.schoolName} &bull; Official CBT Examination Answer Key</span>
-                <span>Controller of Examinations / Principal Sign</span>
+                              </React.Fragment>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+
+              <div className="pt-2 mt-2 border-t border-slate-300">
+                <div className="flex items-center justify-between text-[10px] font-bold text-slate-600">
+                  <span>{schoolProfile.schoolName} &bull; Official Examination Answer Key</span>
+                  <span>Controller of Examinations / Principal Sign</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* 2. DEDICATED FULL QUESTIONS + ANSWERS (+ OPTIONAL EXPLANATIONS) SHEET */}
-          <div className={activeKeyView === 'KEY_ONLY' ? 'hidden' : 'block'}>
-            <div
-              id="answer-key-full-sheet"
-              className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3"
-            >
+          {/* CLEAN QUESTIONS & ANSWER KEYS WORKSPACE */}
+          <div
+            id="answer-key-full-sheet"
+            className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4"
+          >
             {/* Print-Only Institutional Full Q&A Header */}
             <div className="ak-print-only hidden border-b-2 border-indigo-700 pb-3 mb-3">
               <div className="flex items-center justify-between gap-4">
@@ -6861,70 +6652,98 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
               </div>
             </div>
 
-            <div className="ak-no-print flex items-center justify-between gap-2 pb-1">
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-600">
-                Detailed Questions &amp; Answer Keys {showExplanations ? '(with Solutions)' : '(Solutions Hidden)'}
-              </h4>
-              <span className="text-[11px] font-bold text-slate-500">
-                Showing {filteredKeyQuestions.length} of {numberedQuestions.length}
-              </span>
+            <div className="ak-no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setKeySubjectFilter('ALL')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition ${
+                    keySubjectFilter === 'ALL'
+                      ? 'bg-[#5B3DF5] text-white shadow-2xs'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  All ({numberedQuestions.length})
+                </button>
+                {keySubjectBreakdown.map((sub) => (
+                  <button
+                    key={sub.name}
+                    type="button"
+                    onClick={() => setKeySubjectFilter(sub.name)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition ${
+                      keySubjectFilter === sub.name
+                        ? 'bg-[#5B3DF5] text-white shadow-2xs'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {sub.name} ({sub.count})
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative w-full sm:w-64">
+                <Search size={14} className="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={keySearchQuery}
+                  onChange={(e) => setKeySearchQuery(e.target.value)}
+                  placeholder="Search question or key..."
+                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-[#5B3DF5] text-xs font-semibold text-slate-800 outline-none"
+                />
+              </div>
             </div>
 
             {filteredKeyQuestions.length === 0 ? (
               <div className="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs font-bold text-slate-500">
-                No questions match the current search or filter criteria.
+                No questions match your search or selected subject.
               </div>
             ) : (
-              filteredKeyQuestions.map((q: any) => {
-                const showLetterTag = q.ansKeyDisplay && q.ansKeyDisplay !== String(q.correctAnswer || '').trim();
-                return (
-                  <div key={q.id || q.qNo} className="ak-question-row p-4 rounded-xl bg-[#F8FAFD] border border-slate-200/70 flex flex-col gap-2">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-start gap-3 min-w-0 flex-1">
-                        <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] border border-indigo-400 text-white font-black text-xs shrink-0">
-                          Q{q.qNo}
-                        </span>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <span className="inline-block px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-extrabold uppercase tracking-wider">
-                            {q.subjectLabel}
+              <div className="space-y-2.5">
+                {filteredKeyQuestions.map((q: any) => {
+                  const showLetterTag = q.ansKeyDisplay && q.ansKeyDisplay !== String(q.correctAnswer || '').trim();
+                  return (
+                    <div key={q.id || q.qNo} className="ak-question-row p-4 rounded-xl bg-[#F8FAFD] border border-slate-200/70 flex flex-col gap-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#5B3DF5] text-white font-black text-xs shrink-0 tabular-nums">
+                            Q{q.qNo}
                           </span>
-                          <div className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+                          <div className="text-xs sm:text-sm font-bold text-slate-900 leading-snug min-w-0 flex-1">
                             <LatexRenderer text={q.questionText} />
                           </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className="px-3.5 py-2 rounded-xl bg-[#EAFAEE] border border-[#CBEFD6] text-xs font-black text-[#15803D] flex items-center gap-1.5">
-                          {showLetterTag && (
-                            <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">
-                              {q.ansKeyDisplay}
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="px-3.5 py-1.5 rounded-xl bg-[#EAFAEE] border border-[#CBEFD6] text-xs font-black text-[#15803D] flex items-center gap-1.5">
+                            {showLetterTag && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">
+                                {q.ansKeyDisplay}
+                              </span>
+                            )}
+                            <span>
+                              Ans: <LatexRenderer text={q.correctAnswer} />
                             </span>
-                          )}
-                          <span>
-                            Ans: <LatexRenderer text={q.correctAnswer} />
-                          </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openEditKeyModal(q)}
+                            className="ak-no-print px-3 py-1.5 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-700 hover:text-[#5B3DF5] text-xs font-bold flex items-center gap-1 cursor-pointer transition"
+                            title="Edit answer key or explanation"
+                          >
+                            <Edit size={13} /> Edit
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => openEditKeyModal(q)}
-                          className="ak-no-print px-3 py-2 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-700 hover:text-[#5B3DF5] text-xs font-bold flex items-center gap-1 cursor-pointer transition"
-                          title="Edit answer key, marks or explanation"
-                        >
-                          <Edit size={13} /> Edit Key
-                        </button>
                       </div>
+                      {showExplanations && q.explanation && (
+                        <div className="pl-11 text-xs text-slate-700 bg-white border border-indigo-100 rounded-lg p-2.5 font-medium leading-relaxed">
+                          <span className="font-extrabold text-indigo-700">Solution: </span>
+                          <LatexRenderer text={q.explanation} />
+                        </div>
+                      )}
                     </div>
-                    {showExplanations && q.explanation && (
-                      <div className="pl-11 text-xs text-slate-700 bg-white/90 border border-indigo-100 rounded-lg p-2.5 font-medium leading-relaxed">
-                        <span className="font-extrabold text-indigo-700">Explanation / Solution: </span>
-                        <LatexRenderer text={q.explanation} />
-                      </div>
-                    )}
-                  </div>
-                );
-              })
+                  );
+                })}
+              </div>
             )}
-            </div>
           </div>
         </div>
       )}

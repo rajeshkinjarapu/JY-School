@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Answer Key Dashboard ప్రొఫెషనల్ క్లీనప్ & Print-Only 3-Column Sheet (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796808354416_63769046.jpg`):** పనికిరాని అదనపు బార్లు/బ్యాడ్జ్‌లు తొలగించి, ప్రింట్‌లో వచ్చే కీ టేబుల్‌ను స్క్రీన్ పై మళ్ళీ చూపకుండా, చాలా క్లీన్‌గా మరియు ప్రొఫెషనల్ KPI కార్డులతో రీడిజైన్ చేయాలని కోరారు.
+- **చర్యలు ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L6340-L6755)):**
+  - అదనపు టూల్‌బార్లు, `Combined View` ట్యాబ్‌లు, `75/75 Ready` హెల్పర్లు మరియు `Saved Papers →` క్లట్టర్ అన్నీ తొలగించి ఒక్క శుభ్రమైన టూల్‌బార్ మాత్రమే ఉంచాము.
+  - క్రిస్ప్ వైట్-బ్యాక్‌గ్రౌండ్ & పాస్టెల్ ఐకాన్ బ్యాడ్జ్‌లతో **4 ప్రొఫెషనల్ KPI కార్డులు** (`Questions`, `Total Marks`, `Solutions`, `Key Status`) నిర్మించాము.
+  - **1-Page A4 3-Column Key (`#answer-key-compact-sheet`)** ను స్క్రీన్ నుండి హైడ్ చేసి (`hidden`), కేవలం **`Print Key (1-Page A4)`** క్లిక్ చేసినప్పుడు మాత్రమే `Q.No | Key` తో 1 పేజీ A4 లో ప్రింట్ అయ్యేలా సెట్ చేశాము. స్క్రీన్ పై శుభ్రమైన Subject Filter + Search + Q&A జాబితా కనిపిస్తుంది.
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` & `frontend` బిల్డ్ చేసి `pm2 restart all` చేయాలి.
+
 ## చివరి సంభాషణ - MCQ Paper Settings లో School Header & Logo Upload / Reset సౌకర్యం (December 09, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796808016625_4f284ced.jpg`):** Paper Settings (`/question-bank/mcq-generator?view=settings`) లో స్కూల్ హెడర్ పేరు/చిరునామా/సబ్‌టైటిల్ మార్చుకునే అవకాశం కావాలని, ప్రస్తుత లోగో అలాగే ఉంటూ అవసరమైతే కొత్త లోగో అప్‌లోడ్/మార్చుకునే ఆప్షన్ కావాలని కోరారు.
 - **చర్యలు ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx), [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
