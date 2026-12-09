@@ -1,5 +1,11 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Matrix Match Column-II Extra Option Table Alignment Fix (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796793930211_1b8774a5.jpg`):** MCQ Paper Generator (`/question-bank/mcq-generator`) లో Matrix Match ప్రశ్నలలో Column-II లో అదనపు ఆప్షన్ (ఉదా: `(t)`) ఉన్నప్పుడు అది టేబుల్‌లో కాకుండా బయట క్రిందకు వస్తోందని చూపించారు.
+- **రూట్ కారణం & ఫిక్స్ ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L604-L609)):**
+  - `splitPipeCellsOutsideMath` లో `start = 1` చెక్‌కు `end - start >= 3` కండిషన్ లేకపోవడం వల్ల `" | (t) ..."` వరుసను సింగిల్ కాలమ్‌గా తప్పుగా భావించి `null` రిటర్న్ చేసి టేబుల్ బయటకు తోసేది.
+  - ఇప్పుడు `end - start >= 3` గార్డ్ జతచేయడంతో Column-II లో అదనపు `(t)` ఆప్షన్‌తో సహా అన్ని వరుసలు టేబుల్ లోపలే పర్ఫెక్ట్‌గా అలైన్ అవుతాయి (`printPaper` పై ఎలాంటి ప్రభావం లేకుండా సురక్షితంగా ఉంచాము).
+
 ## చివరి సంభాషణ - Online Examination Module Fixes Completed (Backend + Flutter Shorebird Patch) (December 09, 2026)
 - **యూజర్ అభ్యర్థన:** Online Examination ఆడిట్‌లో గుర్తించిన Backend మరియు Flutter బగ్స్ అన్నీ ఫిక్స్ చేయడానికి (`approve`) ఆమోదం తెలిపారు.
 - **చేసిన పూర్తి మార్పులు:**

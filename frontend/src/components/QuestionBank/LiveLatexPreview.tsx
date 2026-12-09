@@ -603,7 +603,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
     let start = 0;
     let end = rawCells.length;
-    if (line.trimStart().startsWith('|') && rawCells[0].trim() === '') start = 1;
+    if (end - start >= 3 && line.trimStart().startsWith('|') && rawCells[0].trim() === '') start = 1;
     if (end - start >= 3 && rawCells[end - 1].trim() === '') end -= 1;
     const cells = rawCells.slice(start, end).map((c) => c.trim());
     if (cells.length < 2) return null;
