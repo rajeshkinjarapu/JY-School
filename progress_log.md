@@ -286,5 +286,35 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 ### 49. తెలిసిన గ్యాప్ (Phase 5 scope వెలుపల)
 - `POST /questions/import-docx` (DOCX → questions Gemini parse) endpoint ఇంకా అమలు కాలేదు — bulk create (`POST /questions/bulk`) మాత్రం ఉంది.
 
+---
+
+## Academic Question Bank — బగ్ ఫిక్స్ + Bulk Import + AI Generate ✅
+
+**సమస్య:** VPS లో `prisma db push` అమలు కాకపోవడం వల్ల `AcademicQuestion` table లేకపోతే `GET /questions` 500 "Internal server error fetching questions" ఇస్తోంది; ప్రతి ప్రశ్నను వ్యక్తిగతంగా టైప్ చేయాల్సిన పరిస్థితి.
+
+### 50. 500 Error ఫిక్స్ — Auto Table Bootstrap ✅
+- `utils/ensureAcademicQuestionBankTables.ts` — `AcademicQuestion`, `AcademicPaper`, `AcademicPaperItem` tables కు `CREATE TABLE IF NOT EXISTS` + indexes.
+- `server.ts` లో startup లో `ensureAcademicQuestionBankTables()` జోడించబడింది → `prisma db push` లేకుండానే tables ఆటో-క్రియేట్ అవుతాయి (ఇతర మాడ్యూల్స్ లాగే).
+
+### 51. Bulk Import (Paste Text) ✅
+- `pages/question-bank/AcademicBulkImportModal.tsx` — "Paste Text" ట్యాబ్:
+  - బహుళ ప్రశ్నలను ఒకేసారి పేస్ట్ చేయగల టెక్స్ట్ ఏరియా (ప్రతి ప్రశ్న మధ్య ఖాళీ లైన్).
+  - `questionBlockCodec.parseContentToQuestionItems` ద్వారా MCQ, Assertion-Reason, Match (pipe table), Fill-blanks, OR-choice, Descriptive అన్నీ ఆటో-డిటెక్ట్.
+  - Marks `[MARKS:x]` ట్యాగ్ నుంచి, `classId`/`subjectId`/`examType`/`difficulty`/`chapter`/`topic` defaults ప్రయోజనం.
+  - Parse తర్వాత review list — ప్రతి ప్రశ్నను edit/delete చేయగల; Save → `POST /questions/bulk`.
+
+### 52. AI Generate (Gemini) ✅
+- Backend: `POST /questions/generate` (controller `generateQuestionsAI`) — topic/chapter/type/count/difficulty ఇచ్చితే Gemini (`generateGeminiContentWithFallback`) ద్వారా structured JSON questions generate చేసి normalized AcademicQuestion shape తో తిరిగిస్తుంది (max 50).
+- Frontend: Bulk Import modal లో "AI Generate" ట్యాబ్ — topic, type, count, difficulty సెట్ చేసి Generate → review list లోకి వస్తుంది → Save.
+- Gemini API key లేకపోతే offline fallback (`generateCurriculumQuestionsFallback`) auto.
+
+### 53. UI Wiring ✅
+- `AcademicQuestionBankPage.tsx` header లో **"Bulk Import"** బటన్ (Upload icon) జోడించబడింది.
+- Verification: backend `tsc --noEmit` → **0 errors**; frontend `npm run build` → exit **0**, `tsc --noEmit` → 0 errors.
+
+### 54. Deploy (user run చేయాల్సినది) ⏳
+- Local git push + VPS `git pull` → backend `npm run build` → frontend `npm run build` → `pm2 restart all`.
+- Tables `ensureAcademicQuestionBankTables` వల్ల ఆటో-క్రియేట్ అవుతాయి కాబట్టి `prisma db push` చాలా అవసరం లేదు (అయినా run చేస్తే సరే).
+
 
 

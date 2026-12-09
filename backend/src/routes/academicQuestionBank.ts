@@ -9,6 +9,7 @@ import {
   getQuestionMeta,
   getQuestionStats,
   bulkCreateQuestions,
+  generateQuestionsAI,
 } from '../controllers/academic-question-bank/academicQuestion.controller';
 import {
   getPapers,
@@ -35,6 +36,7 @@ router.get('/questions/stats', getQuestionStats);
 router.get('/questions/:id', getQuestionById);
 router.post('/questions', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), createQuestion);
 router.post('/questions/bulk', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), bulkCreateQuestions);
+router.post('/questions/generate', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), generateQuestionsAI);
 router.put('/questions/:id', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), updateQuestion);
 router.delete('/questions/:id', authorize('SUPER_ADMIN', 'ADMIN'), deleteQuestion);
 

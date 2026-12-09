@@ -185,6 +185,7 @@ import { autoCleanDuplicateSubjectsAndMarks } from './utils/cleanupDuplicateSubj
 import { ensureChairmanUser } from './utils/ensureChairmanUser';
 import { ensureMasterQuestionSchema } from './controllers/masterQuestions.controller';
 import { ensureTalentTestTables } from './controllers/talentTest.controller';
+import { ensureAcademicQuestionBankTables } from './utils/ensureAcademicQuestionBankTables';
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
 if (!process.env.VERCEL) {
@@ -209,6 +210,7 @@ if (!process.env.VERCEL) {
     // Ensure MasterQuestion & CompetitiveExamQuestion schema columns exist in DB
     ensureMasterQuestionSchema().catch(err => console.log('Auto-sync MasterQuestion notice:', err?.message));
     ensureTalentTestTables().catch(err => console.log('Auto-sync TalentTest notice:', err?.message));
+    ensureAcademicQuestionBankTables().catch(err => console.log('Auto-sync Academic Question Bank notice:', err?.message));
 
     // Ensure dedicated Group Chairman user account exists
     ensureChairmanUser().catch(err => {

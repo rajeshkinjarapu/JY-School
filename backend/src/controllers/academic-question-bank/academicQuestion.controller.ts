@@ -6,6 +6,7 @@ import {
   paginatedResponse,
   successResponse,
 } from '../../utils/response';
+import { generateGeminiContentWithFallback } from '../../utils/gemini';
 
 export const VALID_QUESTION_TYPES: string[] = [
   'MCQ',
@@ -338,5 +339,142 @@ export const bulkCreateQuestions = async (req: AuthRequest, res: Response) => {
   } catch (error: any) {
     console.error('Bulk create academic questions error:', error);
     return errorResponse(res, error.message || 'Server error during bulk create', 500);
+  }
+};
+
+// AI-generated academic questions using Gemini
+export const generateQuestionsAI = async (req: AuthRequest, res: Response) => {
+  try {
+    const {
+      topic,
+      subject,
+      chapter,
+      class: className,
+      type = 'MCQ',
+      count = 10,
+      difficulty = 'MEDIUM',
+      marks,
+      examType = 'CUSTOM',
+      customApiKey,
+    } = req.body;
+
+    if (!topic && !chapter) {
+      return errorResponse(res, 'topic or chapter is required', 400);
+    }
+
+    const countNum = Math.min(50, Math.max(1, Number(count) || 10));
+    const marksNum = marks ? Number(marks) : DEFAULT_MARKS_BY_TYPE[type] ?? 1;
+
+    const subjectPart = subject ? `Subject: ${subject}.` : '';
+    const classPart = className ? `Class/Standard: ${className}.` : '';
+    const chapterPart = chapter ? `Chapter: ${chapter}.` : '';
+    const topicPart = topic ? `Topic: ${topic}.` : '';
+
+    const typeInstruction =
+      type === 'MCQ'
+        ? `Each MCQ MUST have exactly 4 options and a correct answer.`
+        : type === 'ASSERTION_REASON'
+        ? `Each Assertion-Reason question has an Assertion (A) and a Reason (R). Use the standard 4 options: (A) Both true, R explains A; (B) Both true, R does not explain A; (C) A true R false; (D) A false R true.`
+        : type === 'MATCH'
+        ? `Each Match-the-Following question provides a list of left items and a list of right items.`
+        : type === 'FILL_BLANKS'
+        ? `Each Fill-in-the-Blanks question uses underscores (___) for the blank(s).`
+        : type === 'PASSAGE'
+        ? `Each Passage question includes a passage/case-study text and 2-4 sub-questions (i), (ii)...`
+        : `Generate ${type} questions with concise, exam-style wording.`;
+
+    const systemInstruction = `You are an expert academic question setter for school examinations (State Board / CBSE / competitive foundations).
+Generate exactly ${countNum} high-quality ${type} questions on the given topic.
+${typeInstruction}
+${classPart} ${subjectPart} ${chapterPart} ${topicPart}
+Difficulty: ${difficulty}. Marks per question: ${marksNum}.
+If math or formulas appear, wrap them in LaTeX with single dollar signs (e.g. $x^2$, $\\frac{a}{b}$).
+Return ONLY a raw JSON array. Never include markdown fences or prose.
+Each object MUST strictly follow this schema (include every field; use null for optional fields you cannot fill):
+{
+  "type": "${type}",
+  "questionText": "string",
+  "marks": ${marksNum},
+  "difficulty": "${difficulty}",
+  "chapter": ${chapter ? `"${chapter.replace(/"/g, '\\"')}"` : 'null'},
+  "topic": ${topic ? `"${topic.replace(/"/g, '\\"')}"` : 'null'},
+  "options": ["optA", "optB", "optC", "optD"],
+  "correctAnswer": "exact option text or letter",
+  "assertion": null,
+  "reason": null,
+  "matchRows": [{ "left": "l1", "right": "r1" }],
+  "passageText": null,
+  "solution": "short answer key / explanation"
+}
+For non-MCQ types, set "options" to [].`;
+
+    const response = await generateGeminiContentWithFallback(
+      customApiKey || undefined,
+      {
+        contents: [
+          {
+            text: `Generate ${countNum} ${type} questions.${subjectPart} ${chapterPart} ${topicPart} Exam type: ${examType}.`,
+          },
+        ],
+        config: {
+          systemInstruction,
+          responseMimeType: 'application/json',
+        },
+      },
+    );
+
+    const text = response?.text || '';
+    let parsed: any[] = [];
+    try {
+      const json = JSON.parse(text);
+      parsed = Array.isArray(json) ? json : (json.questions || []);
+    } catch {
+      const arrMatch = text.match(/\[[\s\S]*\]/);
+      if (arrMatch) {
+        try {
+          parsed = JSON.parse(arrMatch[0]);
+        } catch {
+          parsed = [];
+        }
+      }
+    }
+
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return errorResponse(res, 'AI returned no parseable questions. Try again.', 502);
+    }
+
+    // Normalize AI output into AcademicQuestion-compatible shape
+    const normalized = parsed.slice(0, countNum).map((q: any) => {
+      const qType = VALID_QUESTION_TYPES.includes(q.type) ? q.type : type;
+      const marks = Number(q.marks) || marksNum;
+      return {
+        type: qType,
+        marks,
+        difficulty: VALID_DIFFICULTIES.includes(q.difficulty) ? q.difficulty : difficulty,
+        examType,
+        chapter: q.chapter || chapter || null,
+        topic: q.topic || topic || null,
+        questionText: String(q.questionText || '').trim(),
+        optionsJson:
+          Array.isArray(q.options) && q.options.length > 0
+            ? JSON.stringify(q.options)
+            : null,
+        correctAnswer: q.correctAnswer ? String(q.correctAnswer) : null,
+        assertion: q.assertion ? String(q.assertion) : null,
+        reason: q.reason ? String(q.reason) : null,
+        matchRowsJson:
+          Array.isArray(q.matchRows) && q.matchRows.length > 0
+            ? JSON.stringify(q.matchRows)
+            : null,
+        passageText: q.passageText ? String(q.passageText) : null,
+        solution: q.solution ? String(q.solution) : null,
+        tags: `ai-generated,${qType.toLowerCase()}`,
+      };
+    }).filter((q: any) => q.questionText.length > 0);
+
+    return successResponse(res, { questions: normalized }, `AI generated ${normalized.length} questions successfully`);
+  } catch (error: any) {
+    console.error('AI generate academic questions error:', error);
+    return errorResponse(res, error.message || 'AI generation failed. Check Gemini API key.', 500);
   }
 };
