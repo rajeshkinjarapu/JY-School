@@ -1,5 +1,9 @@
 # JY School Project State
 
+## చివరి సంభాషణ - `demo` బ్రాంచ్ Diverged Push ఫిక్స్ & శుభ్రమైన Sync (December 09, 2026)
+- **కారణం:** GitHub లో ఉన్న పాత `origin/demo` కమిట్‌తో స్థానిక `demo` బ్రాంచ్ diverge అవ్వడం వల్ల `non-fast-forward` తిరస్కరణ వచ్చింది.
+- **పరిష్కారం:** `origin/main` ఆధారంగా ఫ్రెష్ `demo` బ్రాంచ్ (`frontend/vercel.json` -> `:19996`) చేసి `git push --force-with-lease -u origin demo` ద్వారా క్లీన్‌గా పుష్ చేయడం + VPS `/root/JY-School-Demo` లో `git reset --hard origin/demo` తో సింక్ చేయడం.
+
 ## చివరి సంభాషణ - Demo Backend `TalentTestConfig` 23502 బూట్ ఫిక్స్ (December 09, 2026)
 - **గుర్తించిన సమస్య (`pm2 logs demo_backend`):** `GET /api/health 200` (`{"status":"ok"}`) సరిగ్గానే వస్తున్నప్పటికీ, `jy_school_demo_db` వంటి ఫ్రెష్ Prisma DB పై `TalentTestConfig.updatedAt` (`@updatedAt`, SQL default లేకపోవడం) కారణంగా `ensureTalentTestTables()` లో `23502 NOT NULL` నోటీసు వచ్చింది.
 - **పరిష్కారం ([talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts#L277-L287)):** `"TalentTestConfig"` & `"TalentTestRegistration"` ల `updatedAt` కాలమ్‌కు `SET DEFAULT CURRENT_TIMESTAMP` మరియు `INSERT` లో `CURRENT_TIMESTAMP` జోడించాము.
