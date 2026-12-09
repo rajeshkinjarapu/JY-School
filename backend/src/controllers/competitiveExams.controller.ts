@@ -321,6 +321,172 @@ function deterministicShuffle<T>(items: T[], seedStr: string): T[] {
   return copy;
 }
 
+// Helper: Normalize a subject/section label into a canonical key for matching
+function extractSubjectKey(rawText: string = ''): string {
+  const clean = String(rawText || '')
+    .replace(/^(?:section|part)\s*[a-z0-9]+\s*[:\-]\s*/i, '')
+    .replace(/\([^)]*\)/g, '')
+    .trim();
+  const base = (clean.includes(':') ? clean.split(':')[0] : clean).trim().toLowerCase();
+  if (!base) return 'general';
+  if (/\b(math|maths|mathematics|arith|arithmetic|algebra|geometry|calculus|trigonometry)\b/i.test(base)) return 'mathematics';
+  if (/\b(phys|physics|mechanics|optics|electrostatics|kinematics|thermodynamics)\b/i.test(base)) return 'physics';
+  if (/\b(chem|chemistry|organic|inorganic|hydrocarbon|redox|atomic)\b/i.test(base)) return 'chemistry';
+  if (/\b(botan|botany)\b/i.test(base)) return 'botany';
+  if (/\b(zool|zoology)\b/i.test(base)) return 'zoology';
+  if (/\b(bio|biology)\b/i.test(base)) return 'biology';
+  if (/\b(mat|mental|reasoning|ability)\b/i.test(base)) return 'mental_ability';
+  if (/\b(eng|english|language|comprehension)\b/i.test(base)) return 'english';
+  if (/\b(telugu)\b/i.test(base)) return 'telugu';
+  if (/\b(hindi)\b/i.test(base)) return 'hindi';
+  if (/\b(soc|social|history|geography|civics|economics)\b/i.test(base)) return 'social';
+  if (/\b(scien|science|evs)\b/i.test(base)) return 'science';
+  return base;
+}
+
+function getDisplaySectionLabel(rawName: string = ''): string {
+  const trimmed = String(rawName || '').trim();
+  if (!trimmed) return 'General';
+  const withoutPrefix = trimmed.replace(/^(?:section|part)\s*\d+\s*[:\-]\s*/i, '').trim();
+  return withoutPrefix || trimmed;
+}
+
+async function enrichQuestionsWithMasterSubject(questions: any[]): Promise<any[]> {
+  const masterIds = Array.from(
+    new Set((questions || []).map((q: any) => q?.masterQuestionId).filter(Boolean))
+  ) as string[];
+  if (masterIds.length === 0) return questions;
+
+  const masterSubjectMap = new Map<string, string>();
+  const mqs = await prisma.masterQuestion.findMany({
+    where: { id: { in: masterIds } },
+    select: { id: true, subjectName: true },
+  }).catch(() => []);
+  mqs.forEach((m: any) => {
+    if (m.subjectName) masterSubjectMap.set(m.id, m.subjectName);
+  });
+
+  return questions.map((q: any) => ({
+    ...q,
+    subjectName: q.subjectName || (q.masterQuestionId ? masterSubjectMap.get(q.masterQuestionId) || undefined : undefined),
+  }));
+}
+
+// Group questions strictly by configured Exam Settings sections (e.g. Maths 1-25, Physics 26-50, Chemistry 51-75)
+// and deterministically shuffle questions WITHIN each section per student so sections never mix.
+function orderAndGroupExamQuestions(
+  questions: any[],
+  sections: any[],
+  options: { examId: string; studentSeed?: string; shuffleWithinSections: boolean }
+): any[] {
+  if (!Array.isArray(questions) || questions.length === 0) return [];
+
+  const configuredSections = Array.isArray(sections) ? sections.filter((s: any) => s && s.name) : [];
+  const sectionMetaList = configuredSections.map((sec: any, idx: number) => {
+    const label = getDisplaySectionLabel(sec.name);
+    const subjKey = extractSubjectKey(sec.name);
+    return { idx, rawName: String(sec.name), label, subjKey };
+  });
+
+  const genericWords = new Set(['general', 'objective', 'conceptual', 'problem', 'application']);
+  const hasSubjectNamedSections = sectionMetaList.some(
+    (s) => s.subjKey && !genericWords.has(s.subjKey) && !/^(section|part)\s*[a-z0-9]+$/i.test(s.label)
+  );
+
+  const buckets = new Map<string, { label: string; items: any[] }>();
+  const orderedKeys: string[] = [];
+
+  if (sectionMetaList.length > 0 && hasSubjectNamedSections) {
+    sectionMetaList.forEach((sec) => {
+      const key = `SEC_${sec.idx}_${sec.subjKey}`;
+      orderedKeys.push(key);
+      buckets.set(key, { label: sec.label, items: [] });
+    });
+
+    questions.forEach((q: any) => {
+      const chRaw = String(q.chapterName || '').trim();
+      const subjHint = String(q.subjectName || '').trim();
+      const sourceText = subjHint && chRaw ? `${subjHint}: ${chRaw}` : (subjHint || chRaw);
+      const sourceLower = sourceText.toLowerCase();
+      const qSubjKey = extractSubjectKey(subjHint || chRaw);
+
+      let matchedSec = sectionMetaList.find((sec) => sec.subjKey === qSubjKey);
+      if (!matchedSec) {
+        matchedSec = sectionMetaList.find(
+          (sec) => sourceLower && (sourceLower.includes(sec.subjKey) || sec.label.toLowerCase().includes(qSubjKey))
+        );
+      }
+
+      if (matchedSec) {
+        const key = `SEC_${matchedSec.idx}_${matchedSec.subjKey}`;
+        buckets.get(key)!.items.push({ ...q, sectionName: matchedSec.label });
+      } else {
+        const fallbackLabel = chRaw.includes(':') ? chRaw.split(':')[0].trim() : (subjHint || chRaw || 'General');
+        const fallbackKey = `EXTRA_${extractSubjectKey(fallbackLabel)}`;
+        if (!buckets.has(fallbackKey)) {
+          orderedKeys.push(fallbackKey);
+          buckets.set(fallbackKey, { label: fallbackLabel, items: [] });
+        }
+        buckets.get(fallbackKey)!.items.push({ ...q, sectionName: fallbackLabel });
+      }
+    });
+  } else {
+    const preferredOrder = [
+      'mathematics',
+      'physics',
+      'chemistry',
+      'botany',
+      'zoology',
+      'biology',
+      'science',
+      'english',
+      'telugu',
+      'hindi',
+      'social',
+      'mental_ability',
+      'general',
+    ];
+    const tempMap = new Map<string, { label: string; items: any[] }>();
+
+    questions.forEach((q: any) => {
+      const chRaw = String(q.chapterName || '').trim();
+      const subjHint = String(q.subjectName || '').trim();
+      const label = subjHint || (chRaw.includes(':') ? chRaw.split(':')[0].trim() : (chRaw || 'General'));
+      const key = `SUBJ_${extractSubjectKey(label)}`;
+      if (!tempMap.has(key)) tempMap.set(key, { label, items: [] });
+      tempMap.get(key)!.items.push({ ...q, sectionName: label });
+    });
+
+    const sortedEntries = Array.from(tempMap.entries()).sort((a, b) => {
+      const ak = a[0].replace(/^SUBJ_/, '');
+      const bk = b[0].replace(/^SUBJ_/, '');
+      const ai = preferredOrder.indexOf(ak);
+      const bi = preferredOrder.indexOf(bk);
+      if (ai !== -1 && bi !== -1) return ai - bi;
+      if (ai !== -1) return -1;
+      if (bi !== -1) return 1;
+      return a[1].label.localeCompare(b[1].label);
+    });
+
+    sortedEntries.forEach(([k, val]) => {
+      orderedKeys.push(k);
+      buckets.set(k, val);
+    });
+  }
+
+  const finalQuestions: any[] = [];
+  for (const key of orderedKeys) {
+    const bucket = buckets.get(key);
+    if (!bucket || bucket.items.length === 0) continue;
+    let sectionItems = bucket.items;
+    if (options.shuffleWithinSections && options.studentSeed && sectionItems.length > 1) {
+      sectionItems = deterministicShuffle(sectionItems, `${options.examId}:${options.studentSeed}:${key}`);
+    }
+    finalQuestions.push(...sectionItems);
+  }
+  return finalQuestions;
+}
+
 // Helper: Check whether a student belongs to the exam's class / targetClassIds / targetClassNames
 function isStudentEligibleForExam(student: any, exam: any, examMeta: any): boolean {
   if (!student || !exam) return false;
@@ -1246,6 +1412,7 @@ export const getCompetitiveExamDetails = async (req: Request, res: Response) => 
       getQuestionExplanationMap(id),
     ]);
 
+    const meta = metaMap[id] || {};
     const parsedQuestions = exam.questions.map(q => {
       let parsedOptions: string[] = [];
       try {
@@ -1260,9 +1427,15 @@ export const getCompetitiveExamDetails = async (req: Request, res: Response) => 
       };
     });
 
+    const enrichedQuestions = await enrichQuestionsWithMasterSubject(parsedQuestions);
+    const orderedQuestions = orderAndGroupExamQuestions(enrichedQuestions, meta.sections || [], {
+      examId: exam.id,
+      shuffleWithinSections: false,
+    });
+
     res.json({
       success: true,
-      data: { ...exam, ...(metaMap[id] || {}), questions: parsedQuestions }
+      data: { ...exam, ...meta, questions: orderedQuestions }
     });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to fetch exam details' });
@@ -1402,7 +1575,7 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
       }
     }
 
-    let safeQuestions = exam.questions.map((q) => {
+    let safeQuestions = exam.questions.map((q: any) => {
       let parsedOptions: string[] = [];
       try {
         parsedOptions = typeof q.options === 'string' ? JSON.parse(q.options) : (q.options || []);
@@ -1412,6 +1585,7 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
       return {
         id: q.id,
         competitiveExamId: q.competitiveExamId,
+        masterQuestionId: q.masterQuestionId,
         questionText: q.questionText,
         questionType: q.questionType,
         imageUrl: q.imageUrl,
@@ -1423,9 +1597,14 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
       };
     });
 
-    if (!isStaff && meta.shuffleQuestions && safeQuestions.length > 1) {
-      safeQuestions = deterministicShuffle(safeQuestions, `${exam.id}:${studentIdForSeed}`);
-    }
+    safeQuestions = await enrichQuestionsWithMasterSubject(safeQuestions);
+    // Enforce Exam Settings section ordering (e.g. Maths 1-25, Physics 26-50, Chemistry 51-75)
+    // and deterministically shuffle questions WITHIN each section uniquely per student.
+    safeQuestions = orderAndGroupExamQuestions(safeQuestions, meta.sections || [], {
+      examId: exam.id,
+      studentSeed: studentIdForSeed,
+      shuffleWithinSections: !isStaff,
+    });
 
     res.json({
       success: true,

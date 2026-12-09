@@ -42,6 +42,10 @@ export const ensureMasterQuestionSchema = async (): Promise<void> => {
         `ALTER TABLE "MasterQuestion" ADD COLUMN IF NOT EXISTS "explanation" TEXT`,
         `ALTER TABLE "MasterQuestion" ADD COLUMN IF NOT EXISTS "negativeMarks" DOUBLE PRECISION NOT NULL DEFAULT 1`,
         `ALTER TABLE "CompetitiveExamQuestion" ADD COLUMN IF NOT EXISTS "masterQuestionId" TEXT`,
+        `CREATE INDEX IF NOT EXISTS "MasterQuestion_createdAt_idx" ON "MasterQuestion" ("createdAt" DESC)`,
+        `CREATE INDEX IF NOT EXISTS "MasterQuestion_category_idx" ON "MasterQuestion" ("category")`,
+        `CREATE INDEX IF NOT EXISTS "MasterQuestion_difficulty_idx" ON "MasterQuestion" ("difficulty")`,
+        `CREATE INDEX IF NOT EXISTS "MasterQuestion_subjectName_idx" ON "MasterQuestion" ("subjectName")`,
       ];
       for (const stmt of statements) {
         await prisma.$executeRawUnsafe(stmt).catch((err) => {
@@ -53,57 +57,302 @@ export const ensureMasterQuestionSchema = async (): Promise<void> => {
   return schemaSyncedPromise;
 };
 
+function normalizeMasterSubjectLabel(raw: string = ''): string {
+  const s = (raw || '').trim();
+  if (!s) return 'General';
+  const lower = s.toLowerCase();
+  if (lower.includes('math')) return 'Mathematics';
+  if (lower.includes('phys')) return 'Physics';
+  if (lower.includes('chem')) return 'Chemistry';
+  if (lower.includes('bio') || lower.includes('botan') || lower.includes('zool')) return 'Biology';
+  if (lower.includes('telugu')) return 'Telugu';
+  if (lower.includes('hindi')) return 'Hindi';
+  if (lower.includes('eng')) return 'English';
+  if (lower.includes('soc') || lower.includes('hist') || lower.includes('geog') || lower.includes('civ')) return 'Social';
+  if (lower.includes('scien') || lower.includes('evs')) return 'Science';
+  if (lower.includes('mental') || lower.includes('reason') || lower.includes('arith') || lower.includes('mat')) return 'Mental Ability';
+  if (lower === 'general') return 'General';
+  return s.split(':')[0].trim() || 'General';
+}
+
+function extractMasterChapterLabel(q: any): string {
+  const raw = (q.topicName || q.chapterName || 'General').trim();
+  if (!raw) return 'General';
+  if (raw.includes(':')) {
+    const after = raw.split(':').slice(1).join(':').trim();
+    return after || raw;
+  }
+  return raw;
+}
+
+function getSubjectSearchTerms(subjectName: string): string[] {
+  const norm = normalizeMasterSubjectLabel(subjectName);
+  const aliasMap: Record<string, string[]> = {
+    Mathematics: ['math'],
+    Physics: ['phys'],
+    Chemistry: ['chem'],
+    Biology: ['bio', 'botan', 'zool'],
+    Telugu: ['telugu'],
+    Hindi: ['hindi'],
+    English: ['eng'],
+    Social: ['soc', 'hist', 'geog', 'civ'],
+    Science: ['scien', 'evs'],
+    'Mental Ability': ['mental', 'reason', 'arith', 'mat'],
+  };
+  return aliasMap[norm] || [String(subjectName).trim()];
+}
+
+async function buildMasterQuestionWhere(query: any): Promise<any> {
+  const { category, subjectId, subjectName, className, chapterName, difficulty, questionType, search, ids, excludeExamId } = query || {};
+  const andConditions: any[] = [];
+
+  if (ids && String(ids).trim()) {
+    const idList = String(ids).split(',').map((s) => s.trim()).filter(Boolean);
+    if (idList.length > 0) andConditions.push({ id: { in: idList } });
+  }
+  if (category && category !== 'ALL') {
+    andConditions.push({ category: { equals: String(category), mode: 'insensitive' } });
+  }
+  if (subjectId && subjectId !== 'ALL') {
+    andConditions.push({ subjectId: String(subjectId) });
+  }
+  if (subjectName && subjectName !== 'ALL') {
+    const terms = getSubjectSearchTerms(String(subjectName));
+    andConditions.push({
+      OR: terms.flatMap((t) => [
+        { subjectName: { contains: t, mode: 'insensitive' } },
+        { chapterName: { contains: t, mode: 'insensitive' } },
+        { subject: { name: { contains: t, mode: 'insensitive' } } },
+      ]),
+    });
+  }
+  if (className && className !== 'ALL') {
+    andConditions.push({ className: { equals: String(className).trim(), mode: 'insensitive' } });
+  }
+  if (chapterName && chapterName !== 'ALL') {
+    const ch = String(chapterName).trim();
+    andConditions.push({
+      OR: [
+        { topicName: { contains: ch, mode: 'insensitive' } },
+        { chapterName: { contains: ch, mode: 'insensitive' } },
+      ],
+    });
+  }
+  if (difficulty && difficulty !== 'ALL') {
+    andConditions.push({ difficulty: { equals: String(difficulty), mode: 'insensitive' } });
+  }
+  if (questionType && questionType !== 'ALL') {
+    andConditions.push({ questionType: { equals: String(questionType), mode: 'insensitive' } });
+  }
+  if (search && String(search).trim()) {
+    const q = String(search).trim();
+    andConditions.push({
+      OR: [
+        { questionText: { contains: q, mode: 'insensitive' } },
+        { chapterName: { contains: q, mode: 'insensitive' } },
+        { topicName: { contains: q, mode: 'insensitive' } },
+        { subjectName: { contains: q, mode: 'insensitive' } },
+        { options: { contains: q, mode: 'insensitive' } },
+      ],
+    });
+  }
+  if (excludeExamId && String(excludeExamId).trim()) {
+    const examQs = await prisma.competitiveExamQuestion.findMany({
+      where: { competitiveExamId: String(excludeExamId).trim() },
+      select: { masterQuestionId: true, questionText: true },
+    }).catch(() => []);
+    const excludedIds = Array.from(new Set(examQs.map((e: any) => e.masterQuestionId).filter(Boolean))) as string[];
+    const excludedTexts = Array.from(new Set(examQs.map((e: any) => e.questionText).filter(Boolean))) as string[];
+    if (excludedIds.length > 0) andConditions.push({ id: { notIn: excludedIds } });
+    if (excludedTexts.length > 0) andConditions.push({ questionText: { notIn: excludedTexts } });
+  }
+
+  return andConditions.length > 0 ? { AND: andConditions } : {};
+}
+
+export const getMasterQuestionStats = async (req: Request, res: Response) => {
+  try {
+    await ensureMasterQuestionSchema();
+    const { category, className } = req.query;
+
+    const baseWhere: any = {};
+    if (category && category !== 'ALL') {
+      baseWhere.category = { equals: String(category), mode: 'insensitive' };
+    }
+    if (className && className !== 'ALL') {
+      baseWhere.className = { equals: String(className).trim(), mode: 'insensitive' };
+    }
+
+    const [total, metaRows, allClassesRows] = await Promise.all([
+      prisma.masterQuestion.count(),
+      prisma.masterQuestion.findMany({
+        where: baseWhere,
+        select: {
+          subjectName: true,
+          chapterName: true,
+          topicName: true,
+          difficulty: true,
+          subject: { select: { name: true } },
+        },
+      }),
+      prisma.masterQuestion.findMany({
+        where: { className: { not: null } },
+        distinct: ['className'],
+        select: { className: true },
+      }).catch(() => []),
+    ]);
+
+    const subjectTreeCounts: Record<string, number> = {};
+    const chaptersBySubject: Record<string, Record<string, number>> = {};
+    const dashboardSubjectCounts: Record<string, number> = {
+      Mathematics: 0,
+      Physics: 0,
+      Chemistry: 0,
+      Biology: 0,
+      English: 0,
+      'Social Studies': 0,
+      Other: 0,
+    };
+    const uniqueSubSet = new Set<string>();
+    const uniqueTopicSet = new Set<string>();
+    let easy = 0;
+    let medium = 0;
+    let hard = 0;
+
+    for (const row of metaRows) {
+      const subLabel = normalizeMasterSubjectLabel(row.subjectName || row.subject?.name || row.chapterName || '');
+      subjectTreeCounts[subLabel] = (subjectTreeCounts[subLabel] || 0) + 1;
+      if (!chaptersBySubject[subLabel]) chaptersBySubject[subLabel] = {};
+      const chLabel = extractMasterChapterLabel(row);
+      chaptersBySubject[subLabel][chLabel] = (chaptersBySubject[subLabel][chLabel] || 0) + 1;
+
+      if (subLabel === 'Mathematics') dashboardSubjectCounts.Mathematics += 1;
+      else if (subLabel === 'Physics') dashboardSubjectCounts.Physics += 1;
+      else if (subLabel === 'Chemistry') dashboardSubjectCounts.Chemistry += 1;
+      else if (subLabel === 'Biology') dashboardSubjectCounts.Biology += 1;
+      else if (subLabel === 'English') dashboardSubjectCounts.English += 1;
+      else if (subLabel === 'Social') dashboardSubjectCounts['Social Studies'] += 1;
+      else dashboardSubjectCounts.Other += 1;
+
+      uniqueSubSet.add(subLabel.toLowerCase());
+      uniqueTopicSet.add(chLabel.toLowerCase());
+
+      const d = String(row.difficulty || 'MEDIUM').toUpperCase();
+      if (d === 'EASY') easy += 1;
+      else if (d === 'HARD') hard += 1;
+      else medium += 1;
+    }
+
+    const classOptions = Array.from(
+      new Set((allClassesRows || []).map((r: any) => String(r.className || '').trim()).filter(Boolean))
+    );
+
+    res.json({
+      success: true,
+      data: {
+        total,
+        filteredTotal: metaRows.length,
+        subjectTreeCounts,
+        chaptersBySubject,
+        dashboardSubjectCounts,
+        classOptions,
+        difficultyStats: { easy, medium, hard },
+        uniqueSubjectCount: uniqueSubSet.size,
+        uniqueTopicCount: uniqueTopicSet.size,
+      },
+    });
+  } catch (error: any) {
+    console.error('getMasterQuestionStats error:', error);
+    res.status(500).json({ success: false, message: error?.message || 'Failed to load question bank stats' });
+  }
+};
+
 export const getMasterQuestions = async (req: Request, res: Response) => {
   try {
     await ensureMasterQuestionSchema();
-    const { category, subjectId, subjectName, className, chapterName, difficulty, search } = req.query;
-    const filter: any = {};
-    if (category && category !== 'ALL') filter.category = String(category);
-    if (subjectId && subjectId !== 'ALL') filter.subjectId = String(subjectId);
-    if (subjectName && subjectName !== 'ALL') {
-      filter.OR = [
-        { subjectName: { contains: String(subjectName), mode: 'insensitive' } },
-        { chapterName: { contains: String(subjectName), mode: 'insensitive' } },
-        { subject: { name: { contains: String(subjectName), mode: 'insensitive' } } },
-      ];
-    }
-    if (className && className !== 'ALL') filter.className = String(className);
-    if (chapterName && chapterName !== 'ALL') {
-      filter.chapterName = { contains: String(chapterName), mode: 'insensitive' };
-    }
-    if (difficulty && difficulty !== 'ALL') filter.difficulty = String(difficulty);
-    if (search && String(search).trim()) {
-      const q = String(search).trim();
-      filter.AND = [
-        {
-          OR: [
-            { questionText: { contains: q, mode: 'insensitive' } },
-            { chapterName: { contains: q, mode: 'insensitive' } },
-            { subjectName: { contains: q, mode: 'insensitive' } },
-          ],
-        },
-      ];
+    const filter = await buildMasterQuestionWhere(req.query);
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+    const idsOnly = String(req.query.idsOnly || '') === 'true';
+
+    if (idsOnly) {
+      const idRows = await prisma.masterQuestion.findMany({
+        where: filter,
+        select: { id: true },
+        orderBy: { createdAt: 'desc' },
+      });
+      return res.json({ success: true, data: idRows.map((r) => r.id), total: idRows.length });
     }
 
-    let questions;
+    const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit || '30'), 10) || 30));
+    const skip = (page - 1) * limit;
+
+    let questions: any[];
+    let totalCount = 0;
+
     try {
-      questions = await prisma.masterQuestion.findMany({
-        where: filter,
-        include: {
-          subject: true,
-          _count: { select: { examQuestions: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      });
+      if (hasPagination) {
+        const [cnt, rows] = await Promise.all([
+          prisma.masterQuestion.count({ where: filter }),
+          prisma.masterQuestion.findMany({
+            where: filter,
+            include: {
+              subject: true,
+              _count: { select: { examQuestions: true } },
+            },
+            orderBy: { createdAt: 'desc' },
+            skip,
+            take: limit,
+          }),
+        ]);
+        totalCount = cnt;
+        questions = rows;
+      } else {
+        questions = await prisma.masterQuestion.findMany({
+          where: filter,
+          include: {
+            subject: true,
+            _count: { select: { examQuestions: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+        totalCount = questions.length;
+      }
     } catch (innerErr: any) {
       console.warn('getMasterQuestions primary query fallback:', innerErr?.message);
-      questions = await prisma.masterQuestion.findMany({
-        where: filter,
-        include: { subject: true },
-        orderBy: { createdAt: 'desc' },
-      });
+      if (hasPagination) {
+        const [cnt, rows] = await Promise.all([
+          prisma.masterQuestion.count({ where: filter }),
+          prisma.masterQuestion.findMany({
+            where: filter,
+            include: { subject: true },
+            orderBy: { createdAt: 'desc' },
+            skip,
+            take: limit,
+          }),
+        ]);
+        totalCount = cnt;
+        questions = rows;
+      } else {
+        questions = await prisma.masterQuestion.findMany({
+          where: filter,
+          include: { subject: true },
+          orderBy: { createdAt: 'desc' },
+        });
+        totalCount = questions.length;
+      }
     }
-    res.json({ success: true, data: questions });
+
+    res.json({
+      success: true,
+      data: questions,
+      pagination: {
+        total: totalCount,
+        page: hasPagination ? page : 1,
+        limit: hasPagination ? limit : totalCount,
+        totalPages: hasPagination ? Math.max(1, Math.ceil(totalCount / limit)) : 1,
+      },
+    });
   } catch (error: any) {
     console.error('getMasterQuestions error:', error);
     res.status(500).json({ success: false, message: error?.message || 'Failed to fetch master questions' });

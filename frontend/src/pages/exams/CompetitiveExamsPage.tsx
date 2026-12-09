@@ -19,7 +19,7 @@ import { MasterQuestionBankWorkspace } from '../../components/Exams/MasterQuesti
 // ═══════════════════════════════════════════════════════════════
 // KATEX LATEX MATH FORMULA RENDERER
 // ═══════════════════════════════════════════════════════════════
-export const LatexRenderer: React.FC<{ text?: string; content?: string; className?: string }> = ({ text, content, className = '' }) => {
+export const LatexRenderer: React.FC<{ text?: string; content?: string; className?: string }> = React.memo(({ text, content, className = '' }) => {
   const raw = text ?? content ?? '';
   if (!raw) return null;
   const trimmed = raw.trim();
@@ -98,7 +98,7 @@ export const LatexRenderer: React.FC<{ text?: string; content?: string; classNam
   }
 
   return <span className={className}>{parts.length > 0 ? parts : raw}</span>;
-};
+});
 
 export const CompetitiveExamsPage: React.FC = () => {
   const { user } = useAuth();
@@ -191,7 +191,12 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
   const [editingExam, setEditingExam] = useState<any | null>(null);
   const [previewExamPaper, setPreviewExamPaper] = useState<any | null>(null);
   const [importPaperTargetExam, setImportPaperTargetExam] = useState<any | null>(null);
-  const [masterQuestionsList, setMasterQuestionsList] = useState<any[]>([]);
+  const [masterQuestionStats, setMasterQuestionStats] = useState<{
+    total: number;
+    dashboardSubjectCounts?: Record<string, number>;
+    uniqueSubjectCount?: number;
+    uniqueTopicCount?: number;
+  } | null>(null);
   const [totalSchoolStudents, setTotalSchoolStudents] = useState<number>(0);
 
   const qbPresetSubject = searchParams.get('subject') || 'ALL';
@@ -210,15 +215,15 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
   const fetchExams = async () => {
     setLoading(true);
     try {
-      const [res, mqRes, stRes] = await Promise.all([
+      const [res, mqStatsRes, stRes] = await Promise.all([
         api.get('/api/competitive-exams/admin'),
-        api.get('/api/master-questions').catch(() => ({ data: { data: [] } })),
+        api.get('/api/master-questions/stats').catch(() => ({ data: { data: null } })),
         api.get('/api/students?limit=1').catch(() => null),
       ]);
       const loadedExams = extractExams(res.data);
       setExams(loadedExams);
-      const mqList = mqRes?.data?.data || mqRes?.data || [];
-      setMasterQuestionsList(Array.isArray(mqList) ? mqList : []);
+      const statsData = mqStatsRes?.data?.data || null;
+      setMasterQuestionStats(statsData);
       const stTotal = stRes?.data?.pagination?.total || stRes?.data?.meta?.total || (Array.isArray(stRes?.data?.data) ? stRes.data.data.length : 0);
       if (stTotal > 0) setTotalSchoolStudents(stTotal);
       if (loadedExams.length > 0 && !selectedExamIdForQB) {
@@ -243,7 +248,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
   }, []);
 
   const examQuestionsCount = exams.reduce((acc, e) => acc + (e._count?.questions || e.questions?.length || 0), 0);
-  const totalQuestions = Math.max(masterQuestionsList.length, examQuestionsCount);
+  const totalQuestions = Math.max(masterQuestionStats?.total || 0, examQuestionsCount);
   const totalSubmissions = exams.reduce((acc, e) => acc + (e._count?.submissions || e.submissions?.length || 0), 0);
 
   const nowTs = Date.now();
@@ -307,12 +312,6 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
 
     const subjectSet = new Set<string>();
     const topicSet = new Set<string>();
-    masterQuestionsList.forEach((q: any) => {
-      const sub = (q.subjectName || q.subject?.name || '').toString().trim().toLowerCase();
-      if (sub) subjectSet.add(sub);
-      const top = (q.topic || q.topicName || q.chapterName || '').toString().trim().toLowerCase();
-      if (top) topicSet.add(top);
-    });
     exams.forEach((ex: any) => {
       (ex.questions || []).forEach((q: any) => {
         const sub = (q.subjectName || q.subject || q.subject?.name || '').toString().trim().toLowerCase();
@@ -321,6 +320,9 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
         if (top) topicSet.add(top);
       });
     });
+
+    const uniqueSubjectCount = Math.max(subjectSet.size, masterQuestionStats?.uniqueSubjectCount || 0);
+    const uniqueTopicCount = Math.max(topicSet.size, masterQuestionStats?.uniqueTopicCount || 0);
 
     const studentBase = totalSchoolStudents || activeStudents.length;
     const participationPct =
@@ -367,8 +369,8 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
     return {
       publishedExamsCount,
       draftExamsCount,
-      uniqueSubjectCount: subjectSet.size,
-      uniqueTopicCount: topicSet.size,
+      uniqueSubjectCount,
+      uniqueTopicCount,
       studentBase,
       participationPct,
       overallPassRatePct,
@@ -377,7 +379,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
       topScorerName,
       nextUpcomingLabel,
     };
-  }, [exams, masterQuestionsList, totalSchoolStudents, activeStudents, upcomingExams]);
+  }, [exams, masterQuestionStats, totalSchoolStudents, activeStudents, upcomingExams]);
 
   const handleDeleteExam = async (id: string, title: string) => {
     if (!window.confirm(`Are you sure you want to delete "${title}"?`)) return;
@@ -397,6 +399,9 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
 
   // Real subject question counts for the 6 Subject Wise Question Bank cards + Other bucket
   const subjectQuestionCounts = useMemo(() => {
+    if (masterQuestionStats?.dashboardSubjectCounts && (masterQuestionStats.total || 0) > 0) {
+      return masterQuestionStats.dashboardSubjectCounts;
+    }
     const counts: Record<string, number> = {
       Mathematics: 0,
       Physics: 0,
@@ -406,9 +411,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
       'Social Studies': 0,
       Other: 0,
     };
-    const pool = masterQuestionsList.length > 0
-      ? masterQuestionsList
-      : exams.flatMap((ex: any) => ex.questions || []);
+    const pool = exams.flatMap((ex: any) => ex.questions || []);
 
     pool.forEach((q: any) => {
       const s = String(q.subjectName || q.subject?.name || q.chapterName || '').toLowerCase();
@@ -421,7 +424,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
       else counts.Other += 1;
     });
     return counts;
-  }, [masterQuestionsList, exams]);
+  }, [masterQuestionStats, exams]);
 
   const pageMeta: Record<string, { title: string; subtitle: string; badge: string }> = {
     DASHBOARD: {
@@ -944,7 +947,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
             )}
 
             {activeTab === 'REPORTS' && (
-              <OnlineExamReportsTab exams={exams} masterQuestionsList={masterQuestionsList} navigate={navigate} />
+              <OnlineExamReportsTab exams={exams} masterQuestionCount={masterQuestionStats?.total || 0} navigate={navigate} />
             )}
           </div>
         )}
@@ -2330,7 +2333,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     classId: '',
     subjectId: '',
     allowRetake: true,
-    shuffleQuestions: false,
+    shuffleQuestions: true,
     showResultImmediately: true,
   });
 
@@ -5764,6 +5767,11 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [togglingKey, setTogglingKey] = useState(false);
   const [reEvaluating, setReEvaluating] = useState(false);
+  const [printingKey, setPrintingKey] = useState(false);
+  const [schoolProfile, setSchoolProfile] = useState<{ schoolName: string; logoUrl: string }>({
+    schoolName: 'JY SCHOOL',
+    logoUrl: '/logo.png?v=1',
+  });
   const [editingKeyQ, setEditingKeyQ] = useState<any>(null);
   const [editCorrectAnswer, setEditCorrectAnswer] = useState('');
   const [editMarks, setEditMarks] = useState<number>(4);
@@ -5775,6 +5783,22 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
       setSelectedExamId(exams[0].id);
     }
   }, [exams, selectedExamId]);
+
+  useEffect(() => {
+    api.get('/api/settings/school-profile')
+      .then((res) => {
+        const sData = res.data?.data || res.data;
+        if (sData) {
+          setSchoolProfile({
+            schoolName: sData.schoolName || sData.name || 'JY SCHOOL',
+            logoUrl: sData.logoUrl || '/logo.png?v=1',
+          });
+        }
+      })
+      .catch(() => {
+        // Fallback to default school profile
+      });
+  }, []);
 
   const activeExam = useMemo(
     () => exams.find((e: any) => e.id === selectedExamId) || exams[0] || null,
@@ -5848,18 +5872,220 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
 
   const questions: any[] = activeExam?.questions || [];
 
+  const resolveAnswerLetter = (q: any) => {
+    let opts: string[] = [];
+    try {
+      opts = typeof q.options === 'string' ? JSON.parse(q.options) : (q.options || []);
+    } catch { }
+    const rawAns = String(q.correctAnswer || '').trim();
+    const ansIdx = opts.findIndex((o) => String(o).trim() === rawAns);
+    if (ansIdx >= 0) return String.fromCharCode(65 + ansIdx);
+    return rawAns || 'A';
+  };
+
+  const handlePrintAnswerKey = async () => {
+    if (!activeExam || questions.length === 0) {
+      toast.error('No questions in selected exam');
+      return;
+    }
+    const sourceEl = document.getElementById('answer-key-printable-sheet');
+    if (!sourceEl) {
+      toast.error('Answer key preview not ready for printing');
+      return;
+    }
+
+    setPrintingKey(true);
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText =
+      'position:fixed;top:0;left:-10000px;width:210mm;height:100vh;border:0;opacity:1;pointer-events:none;z-index:-9999;';
+    document.body.appendChild(iframe);
+
+    try {
+      const doc = iframe.contentDocument!;
+      const win = iframe.contentWindow!;
+      const inlineStyles = Array.from(document.querySelectorAll('style'))
+        .map((n) => n.outerHTML)
+        .join('\n');
+      const stylesheetLinks = Array.from(
+        document.querySelectorAll('link[rel="stylesheet"]')
+      ) as HTMLLinkElement[];
+
+      doc.open();
+      doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${activeExam.title || 'Answer Key'} - Official Answer Key</title>${inlineStyles}
+<meta id="ak-print-style-anchor" />
+<style>
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+  #answer-key-printable-sheet {
+    display: block !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  .ak-print-only {
+    display: block !important;
+  }
+  .ak-matrix-grid {
+    display: grid !important;
+    grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .ak-no-print,
+  button {
+    display: none !important;
+  }
+  .ak-matrix-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  .ak-question-row {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  @media print {
+    .ak-print-only {
+      display: block !important;
+    }
+    .ak-matrix-grid {
+      display: grid !important;
+      grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+    }
+  }
+  .katex, .katex * {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  .katex .hide-tail { overflow: hidden !important; }
+  .katex svg { overflow: hidden !important; }
+  .katex-display { overflow: visible !important; }
+</style></head><body>${sourceEl.outerHTML}</body></html>`);
+      doc.close();
+
+      const waitWithTimeout = (promise: Promise<unknown>, ms: number) =>
+        Promise.race([promise, new Promise<void>((resolve) => setTimeout(resolve, ms))]);
+
+      const anchorEl = doc.getElementById('ak-print-style-anchor');
+      const fallbackInjections: Array<() => void> = [];
+      const linkPromises = stylesheetLinks.map(
+        (srcLink) =>
+          new Promise<void>((resolve) => {
+            const href = srcLink.href || srcLink.getAttribute('href');
+            if (!href) {
+              resolve();
+              return;
+            }
+            const clonedLink = doc.createElement('link');
+            clonedLink.rel = 'stylesheet';
+            if (srcLink.crossOrigin) clonedLink.crossOrigin = srcLink.crossOrigin;
+            if (srcLink.media) clonedLink.media = srcLink.media;
+
+            let settled = false;
+            const finish = () => {
+              if (!settled) {
+                settled = true;
+                resolve();
+              }
+            };
+            const injectFallback = () => {
+              if (!clonedLink.sheet) {
+                try {
+                  if (srcLink.sheet?.cssRules) {
+                    const style = doc.createElement('style');
+                    style.textContent = Array.from(srcLink.sheet.cssRules)
+                      .map((r) => r.cssText)
+                      .join('\n');
+                    if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(style, anchorEl);
+                    else doc.head.appendChild(style);
+                  }
+                } catch {
+                  // Cross-origin stylesheet fallback skipped
+                }
+              }
+            };
+            fallbackInjections.push(injectFallback);
+
+            clonedLink.onload = finish;
+            clonedLink.onerror = () => {
+              injectFallback();
+              finish();
+            };
+            clonedLink.href = href;
+
+            if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(clonedLink, anchorEl);
+            else doc.head.appendChild(clonedLink);
+
+            if (clonedLink.sheet) finish();
+          })
+      );
+
+      await waitWithTimeout(Promise.all(linkPromises), 6000);
+      fallbackInjections.forEach((fn) => fn());
+
+      const imgPromises = Array.from(doc.querySelectorAll('img')).map(
+        (img) =>
+          new Promise<void>((resolve) => {
+            if (img.complete) {
+              if (typeof img.decode === 'function') img.decode().then(resolve).catch(resolve);
+              else resolve();
+              return;
+            }
+            img.addEventListener('load', () => resolve(), { once: true });
+            img.addEventListener('error', () => resolve(), { once: true });
+          })
+      );
+      await waitWithTimeout(Promise.all(imgPromises), 4000);
+
+      if (doc.fonts) {
+        try {
+          await waitWithTimeout(doc.fonts.ready, 3000);
+        } catch {
+          // fonts ready fallback
+        }
+      }
+
+      await waitWithTimeout(
+        new Promise<void>((resolve) => {
+          win.requestAnimationFrame(() => win.requestAnimationFrame(() => resolve()));
+        }),
+        250
+      );
+
+      win.focus();
+      win.print();
+    } catch (err) {
+      console.error('Answer key print error:', err);
+      toast.error('Failed to prepare printable Answer Key sheet');
+    } finally {
+      setPrintingKey(false);
+      setTimeout(() => {
+        iframe.remove();
+      }, 2500);
+    }
+  };
+
   const handleExportAnswerKeyExcel = () => {
     if (!activeExam || questions.length === 0) {
       toast.error('No questions in selected exam');
       return;
     }
     const rows = questions.map((q: any, idx: number) => {
-      let opts: string[] = [];
-      try {
-        opts = typeof q.options === 'string' ? JSON.parse(q.options) : (q.options || []);
-      } catch { }
-      const ansIdx = opts.findIndex((o) => String(o).trim() === String(q.correctAnswer || '').trim());
-      const ansLetter = ansIdx >= 0 ? String.fromCharCode(65 + ansIdx) : String(q.correctAnswer || 'A');
+      const ansLetter = resolveAnswerLetter(q);
       return {
         'Q.No': idx + 1,
         'Subject / Chapter': q.chapterName || 'General',
@@ -5944,11 +6170,11 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
-            disabled={questions.length === 0}
+            onClick={handlePrintAnswerKey}
+            disabled={questions.length === 0 || printingKey}
             className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
-            <Printer size={14} /> Print Key Sheet
+            <Printer size={14} /> {printingKey ? 'Preparing Print...' : 'Print Key Sheet'}
           </button>
           <button
             type="button"
@@ -5982,20 +6208,47 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
           )}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div id="answer-key-printable-sheet" className="space-y-4">
+          {/* Print-Only Institutional A4 Header */}
+          <div className="ak-print-only hidden bg-white border-b-2 border-indigo-700 pb-4 mb-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <img
+                  src={schoolProfile.logoUrl || '/logo.png?v=1'}
+                  alt="School Logo"
+                  className="w-12 h-12 rounded-xl object-contain border border-slate-200 p-1 bg-white"
+                  onError={(e) => { (e.currentTarget as any).style.display = 'none'; }}
+                />
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-indigo-700">
+                    Official Online Exam Answer Key &amp; Solutions
+                  </p>
+                  <h1 className="text-lg font-black uppercase text-slate-900 leading-tight">
+                    {schoolProfile.schoolName}
+                  </h1>
+                  <p className="text-xs font-bold text-slate-700 mt-0.5">{activeExam.title}</p>
+                </div>
+              </div>
+              <div className="text-right text-[11px] font-bold text-slate-700 space-y-0.5">
+                <p>Subject: {activeExam.subject?.name || 'General'}</p>
+                <p>
+                  Questions: {questions.length} &bull; Total Marks: {activeExam.totalMarks || 0}
+                </p>
+                <p>
+                  Scheme: +{activeExam.marksPerQuestion || 4} / -{Number(activeExam.negativeMarks ?? 0)}
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Quick Grid */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+          <div className="ak-matrix-card bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-3">
               Quick Answer Key Matrix ({questions.length} Questions)
             </h4>
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-2">
+            <div className="ak-matrix-grid grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-2">
               {questions.map((q: any, idx: number) => {
-                let opts: string[] = [];
-                try {
-                  opts = typeof q.options === 'string' ? JSON.parse(q.options) : (q.options || []);
-                } catch { }
-                const ansIdx = opts.findIndex((o) => String(o).trim() === String(q.correctAnswer || '').trim());
-                const ansLetter = ansIdx >= 0 ? String.fromCharCode(65 + ansIdx) : String(q.correctAnswer || 'A');
+                const ansLetter = resolveAnswerLetter(q);
                 return (
                   <div key={q.id || idx} className="p-2 rounded-xl bg-[#EAFAEE] border border-[#CBEFD6] text-center">
                     <div className="text-[10px] font-bold text-slate-500">Q{idx + 1}</div>
@@ -6010,31 +6263,50 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
 
           {/* Full Questions + Keys */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
-            {questions.map((q: any, idx: number) => (
-              <div key={q.id || idx} className="p-4 rounded-xl bg-[#F8FAFD] border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white font-black text-xs shrink-0">
-                    Q{idx + 1}
-                  </span>
-                  <div className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
-                    <LatexRenderer text={q.questionText} />
+            {questions.map((q: any, idx: number) => {
+              const ansLetter = resolveAnswerLetter(q);
+              const showLetterTag = ansLetter && ansLetter !== String(q.correctAnswer || '').trim();
+              return (
+                <div key={q.id || idx} className="ak-question-row p-4 rounded-xl bg-[#F8FAFD] border border-slate-200/70 flex flex-col gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] border border-indigo-400 text-white font-black text-xs shrink-0">
+                        Q{idx + 1}
+                      </span>
+                      <div className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+                        <LatexRenderer text={q.questionText} />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="px-3.5 py-2 rounded-xl bg-[#EAFAEE] border border-[#CBEFD6] text-xs font-black text-[#15803D] flex items-center gap-1.5">
+                        {showLetterTag && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">
+                            {ansLetter}
+                          </span>
+                        )}
+                        <span>
+                          Ans: <LatexRenderer text={q.correctAnswer} />
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openEditKeyModal(q)}
+                        className="ak-no-print px-3 py-2 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-700 hover:text-[#5B3DF5] text-xs font-bold flex items-center gap-1 cursor-pointer transition"
+                        title="Edit answer key, marks or explanation"
+                      >
+                        <Edit size={13} /> Edit Key
+                      </button>
+                    </div>
                   </div>
+                  {q.explanation && (
+                    <div className="pl-11 text-xs text-slate-600 font-medium leading-relaxed">
+                      <span className="font-extrabold text-indigo-700">Solution: </span>
+                      <LatexRenderer text={q.explanation} />
+                    </div>
+                  )}
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="px-3.5 py-2 rounded-xl bg-[#EAFAEE] border border-[#CBEFD6] text-xs font-black text-[#15803D]">
-                    Ans: <LatexRenderer text={q.correctAnswer} />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openEditKeyModal(q)}
-                    className="px-3 py-2 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-700 hover:text-[#5B3DF5] text-xs font-bold flex items-center gap-1 cursor-pointer transition"
-                    title="Edit answer key, marks or explanation"
-                  >
-                    <Edit size={13} /> Edit Key
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -7020,9 +7292,9 @@ const ExcelBulkImportModal: React.FC<{ onClose: () => void; onSaved: () => void 
 // ONLINE EXAM REPORTS & ANALYTICS TAB
 // ═══════════════════════════════════════════════════════════════
 
-const OnlineExamReportsTab: React.FC<{ exams: any[]; masterQuestionsList: any[]; navigate: any }> = ({
+const OnlineExamReportsTab: React.FC<{ exams: any[]; masterQuestionCount: number; navigate: any }> = ({
   exams,
-  masterQuestionsList,
+  masterQuestionCount,
   navigate,
 }) => {
   const [itemAnalysisExam, setItemAnalysisExam] = useState<any>(null);
@@ -7132,7 +7404,7 @@ const OnlineExamReportsTab: React.FC<{ exams: any[]; masterQuestionsList: any[];
               <Layers className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">{masterQuestionsList.length}</div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">{masterQuestionCount}</div>
               <div className="text-[11px] font-semibold text-slate-600">Question Bank Coverage</div>
             </div>
           </div>

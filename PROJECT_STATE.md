@@ -1,5 +1,23 @@
 # JY School Project State
 
+## చివరి సంభాషణ - CBT Exam Font Upgrade, Strict Section Order & Per-Student Intra-Section Shuffle (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796804866383_30729f19.jpg`):**
+  1. CBT Exam లో ప్రశ్నలు & ఆప్షన్ల ఫాంట్ చాలా అందంగా, క్లీన్‌గా ఉండాలి.
+  2. Maths (`1-25`), Physics (`26-50`), Chemistry (`51-75`) ప్రశ్నలు కలసిపోకుండా Exam Settings లో ఉన్న సెక్షన్ల వరుసలోనే రావాలి.
+  3. ప్రతి సెక్షన్ లోపల ఉన్న ప్రశ్నల వరుస ఒక్కో విద్యార్థికి ఒక్కోలాగా మారి రావాలి.
+- **చర్యలు:**
+  - [competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts#L324-L485): `extractSubjectKey`, `enrichQuestionsWithMasterSubject`, మరియు `orderAndGroupExamQuestions` హెల్పర్లను జతచేసి `getStudentExamPaper` & `getCompetitiveExamDetails` లో అమలు చేశాము. సెక్షన్లు Exam Settings ప్రకారం వేర్వేరుగా వరుసలో ఉండి (`1-25`, `26-50`, `51-75`), ప్రతి విద్యార్థికి ఆయా సెక్షన్ లోపల ప్రశ్నలు మాత్రమే `deterministicShuffle` అవుతాయి.
+  - [TakeCompetitiveExamPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/TakeCompetitiveExamPage.tsx#L820-L1010): క్వశ్చన్ & ఆప్షన్ ఫాంట్‌లను ఆకర్షణీయమైన `Plus Jakarta Sans` + బ్యాలెన్స్‌డ్ KaTeX స్టైలింగ్ & ఎలివేటెడ్ లైట్-థీమ్ రీడింగ్ కార్డుతో అప్‌గ్రేడ్ చేశాము; సెక్షన్ ట్యాబ్ కౌంట్లు & ఆటో-సింక్ ప్యాలెట్ సరిచేశాము.
+  - [CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L2333): కొత్త పరీక్షలకు `shuffleQuestions: true` డిఫాల్ట్ చేశాము.
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` మరియు `frontend` రీబిల్డ్ & `pm2 restart all` చేయాలి.
+
+## చివరి సంభాషణ - Online Exam Answer Key Blank Print Fix (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796804618671_6b99a04d.jpg`):** `/competitive-exams/answer-keys` పేజీలో `Print Key Sheet` క్లిక్ చేసినప్పుడు ప్రింట్ ప్రివ్యూ పేజీలు ఖాళీగా (Blank White Pages) వస్తున్నాయని తెలిపారు.
+- **రూట్ కారణం & ఫిక్స్ ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx#L5883-L6295)):**
+  - గతంలో `window.print()` నేరుగా `DashboardLayout`, `PullToRefresh` మరియు `index.css` `@media print` రూల్స్‌తో ఘర్షణ పడటం వల్ల ప్రింట్ ఖాళీగా వచ్చేది.
+  - ఇప్పుడు `OnlineAnswerKeysTab` లో ప్రత్యేకమైన **Hidden Iframe A4 Print (`handlePrintAnswerKey`)** నిర్మించాము — ఇది `/api/settings/school-profile` నుండి స్కూల్ పేరు & లోగోతో కూడిన Official Answer Key హెడర్, 10-కాలమ్ Quick Answer Key Matrix, KaTeX ఫార్ములాలతో కూడిన Q&A + Solutions (`break-inside: avoid`) లను క్లీన్ A4 పోర్ట్రెయిట్‌లో ప్రింట్ చేస్తుంది (`Edit Key` బటన్లు ప్రింట్‌లో హైడ్ అవుతాయి).
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` మరియు `frontend` రీబిల్డ్ & `pm2 restart all` చేయాలి.
+
 ## చివరి సంభాషణ - CBT Exam Portal Full Screen Width Layout Fix (December 09, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796804342265_8802dd6c.jpg`):** `/take-competitive-exam/:id` (CBT Online Assessment Portal — Exam Instructions మరియు Exam స్క్రీన్) చుట్టూ ఖాళీ స్థలం లేకుండా 100% **Full Screen Width** కు సరిపోయేలా అప్‌డేట్ చేయాలని కోరారు.
 - **చర్యలు ([TakeCompetitiveExamPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/TakeCompetitiveExamPage.tsx#L643-L792)):**

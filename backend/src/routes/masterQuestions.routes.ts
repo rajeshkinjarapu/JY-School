@@ -3,6 +3,7 @@ import multer from 'multer';
 import path from 'path';
 import {
   getMasterQuestions,
+  getMasterQuestionStats,
   addMasterQuestion,
   bulkAddMasterQuestions,
   parseMasterTextAI,
@@ -25,6 +26,7 @@ const upload = multer({
 router.use(authenticate);
 router.use(authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'));
 
+router.get('/stats', getMasterQuestionStats);
 router.get('/', getMasterQuestions);
 router.post('/', addMasterQuestion);
 router.post('/bulk', bulkAddMasterQuestions);

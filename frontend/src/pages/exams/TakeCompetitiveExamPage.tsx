@@ -513,6 +513,14 @@ const TakeCompetitiveExamPage = () => {
     });
   };
 
+  const getQuestionSectionName = (q: any): string => {
+    const sec = String(q?.sectionName || '').trim();
+    if (sec) return sec;
+    const ch = String(q?.chapterName || '').trim();
+    if (ch) return ch.includes(':') ? ch.split(':')[0].trim() : ch;
+    return 'General';
+  };
+
   const handleSaveAndNext = () => {
     const qId = exam.questions[currentQuestionIndex].id;
     const hasAnswered = !!answers[qId]?.option;
@@ -523,8 +531,13 @@ const TakeCompetitiveExamPage = () => {
     }));
 
     if (currentQuestionIndex < exam.questions.length - 1) {
-      setCurrentQuestionIndex(prev => prev + 1);
-      const nextQId = exam.questions[currentQuestionIndex + 1].id;
+      const nextIndex = currentQuestionIndex + 1;
+      setCurrentQuestionIndex(nextIndex);
+      const nextQ = exam.questions[nextIndex];
+      const nextQId = nextQ.id;
+      if (activeSectionTab !== 'ALL') {
+        setActiveSectionTab(getQuestionSectionName(nextQ));
+      }
       setQuestionStatuses(prev => ({
         ...prev,
         [nextQId]: prev[nextQId] === 'not_visited' ? 'not_answered' : prev[nextQId]
@@ -553,7 +566,12 @@ const TakeCompetitiveExamPage = () => {
     }));
 
     if (currentQuestionIndex < exam.questions.length - 1) {
-      setCurrentQuestionIndex(prev => prev + 1);
+      const nextIndex = currentQuestionIndex + 1;
+      setCurrentQuestionIndex(nextIndex);
+      const nextQ = exam.questions[nextIndex];
+      if (activeSectionTab !== 'ALL') {
+        setActiveSectionTab(getQuestionSectionName(nextQ));
+      }
     }
   };
 
@@ -570,7 +588,11 @@ const TakeCompetitiveExamPage = () => {
 
     setCurrentQuestionIndex(index);
 
-    const targetQId = exam.questions[index].id;
+    const targetQ = exam.questions[index];
+    const targetQId = targetQ.id;
+    if (activeSectionTab !== 'ALL') {
+      setActiveSectionTab(getQuestionSectionName(targetQ));
+    }
     if (questionStatuses[targetQId] === 'not_visited') {
       setQuestionStatuses(prev => ({
         ...prev,
@@ -586,24 +608,28 @@ const TakeCompetitiveExamPage = () => {
     return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // Group questions into Section tabs if multiple subjects/chapters exist
+  // Group questions into ordered Section tabs preserving backend Exam Settings section order
   const sectionTabs = useMemo(() => {
     const qs: any[] = exam?.questions || [];
-    const secs = new Set<string>();
-    qs.forEach((q: any) => {
-      const ch = String(q.chapterName || '').trim();
-      if (ch) secs.add(ch.includes(':') ? ch.split(':')[0].trim() : ch);
+    const list: Array<{ name: string; count: number; startIdx: number }> = [];
+    const idxByName = new Map<string, number>();
+    qs.forEach((q: any, idx: number) => {
+      const secName = getQuestionSectionName(q);
+      if (!idxByName.has(secName)) {
+        idxByName.set(secName, list.length);
+        list.push({ name: secName, count: 1, startIdx: idx });
+      } else {
+        list[idxByName.get(secName)!].count += 1;
+      }
     });
-    return Array.from(secs);
+    return list;
   }, [exam?.questions]);
 
   const visibleQuestionIndices = useMemo(() => {
     const qs: any[] = exam?.questions || [];
     if (activeSectionTab === 'ALL') return qs.map((_, idx) => idx);
     return qs.reduce((acc: number[], q: any, idx: number) => {
-      const ch = String(q.chapterName || '').trim();
-      const sec = ch.includes(':') ? ch.split(':')[0].trim() : ch;
-      if (sec === activeSectionTab) acc.push(idx);
+      if (getQuestionSectionName(q) === activeSectionTab) acc.push(idx);
       return acc;
     }, []);
   }, [exam?.questions, activeSectionTab]);
@@ -792,7 +818,20 @@ const TakeCompetitiveExamPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white flex flex-col font-sans select-none" style={{ height: '100vh', overflow: 'hidden' }}>
+    <div className="cbt-exam-surface min-h-screen bg-white flex flex-col font-sans select-none" style={{ height: '100vh', overflow: 'hidden' }}>
+      <style>{`
+        .cbt-exam-surface {
+          font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+          -webkit-font-smoothing: antialiased;
+        }
+        .cbt-exam-surface .katex {
+          font-size: 1.05em;
+          line-height: 1.5;
+        }
+        .cbt-exam-surface .katex .mord.text {
+          font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        }
+      `}</style>
       {/* Institutional School Branding Header */}
       <header className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-blue-700 text-white px-4 py-2.5 sm:px-6 sm:py-3 flex justify-between items-center shadow-lg shrink-0 border-b border-indigo-500/20 w-full">
         <div className="flex items-center gap-3 sm:gap-4">
@@ -872,29 +911,26 @@ const TakeCompetitiveExamPage = () => {
           >
             All ({exam.questions.length})
           </button>
-          {sectionTabs.map((sec) => {
-            const firstIdxInSec = exam.questions.findIndex((q: any) => {
-              const ch = String(q.chapterName || '').trim();
-              return (ch.includes(':') ? ch.split(':')[0].trim() : ch) === sec;
-            });
-            return (
-              <button
-                key={sec}
-                type="button"
-                onClick={() => {
-                  setActiveSectionTab(sec);
-                  if (firstIdxInSec >= 0) navigateToQuestion(firstIdxInSec);
-                }}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer shrink-0 ${
-                  activeSectionTab === sec
-                    ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-xs'
-                    : 'bg-[#F4F7FC] text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {sec}
-              </button>
-            );
-          })}
+          {sectionTabs.map((sec) => (
+            <button
+              key={sec.name}
+              type="button"
+              onClick={() => {
+                setActiveSectionTab(sec.name);
+                if (sec.startIdx >= 0) navigateToQuestion(sec.startIdx);
+              }}
+              className={`px-3.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                activeSectionTab === sec.name
+                  ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-xs'
+                  : 'bg-[#F4F7FC] text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              <span>{sec.name}</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${activeSectionTab === sec.name ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'}`}>
+                {sec.count}
+              </span>
+            </button>
+          ))}
         </div>
       )}
 
@@ -952,16 +988,18 @@ const TakeCompetitiveExamPage = () => {
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6 md:p-8">
-            <div className="text-xl md:text-2xl font-bold text-slate-900 mb-6 leading-relaxed">
-              <LatexRenderer content={currentQuestion.questionText} />
-            </div>
-
-            {currentQuestion.imageUrl && (
-              <div className="mb-8 p-3 bg-white border border-slate-200 rounded-2xl shadow-sm inline-block">
-                <img src={currentQuestion.imageUrl} alt="Question Graphic" className="max-w-full max-h-80 object-contain rounded-xl" />
+          <div className="flex-1 overflow-y-auto p-5 sm:p-7 md:p-8 bg-[#FAFBFD]">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 md:p-7 shadow-[0_2px_12px_rgba(15,23,42,0.03)] mb-6">
+              <div className="text-[17px] sm:text-[19px] md:text-[20px] font-semibold text-slate-800 leading-[1.75] tracking-[-0.005em]">
+                <LatexRenderer content={currentQuestion.questionText} />
               </div>
-            )}
+
+              {currentQuestion.imageUrl && (
+                <div className="mt-5 p-3 bg-slate-50 border border-slate-200 rounded-2xl inline-block">
+                  <img src={currentQuestion.imageUrl} alt="Question Graphic" className="max-w-full max-h-80 object-contain rounded-xl" />
+                </div>
+              )}
+            </div>
 
             {(() => {
               const qt = String(currentQuestion.questionType || 'MCQ').toUpperCase();
@@ -1066,7 +1104,7 @@ const TakeCompetitiveExamPage = () => {
                             />
                           </div>
                           <div className="flex-1 pt-0.5">
-                            <span className="text-slate-900 text-lg md:text-xl font-bold leading-relaxed">
+                            <span className={`text-[15.5px] sm:text-[17px] leading-[1.6] tracking-[-0.005em] ${isSelected ? 'font-semibold text-slate-900' : 'font-medium text-slate-800'}`}>
                               <LatexRenderer content={opt} />
                             </span>
                           </div>
@@ -1106,7 +1144,7 @@ const TakeCompetitiveExamPage = () => {
                           />
                         </div>
                         <div className="flex-1 pt-0.5">
-                          <span className="text-slate-900 text-lg md:text-xl font-bold leading-relaxed">
+                          <span className={`text-[15.5px] sm:text-[17px] leading-[1.6] tracking-[-0.005em] ${isSelected ? 'font-semibold text-slate-900' : 'font-medium text-slate-800'}`}>
                             <LatexRenderer content={opt} />
                           </span>
                         </div>
