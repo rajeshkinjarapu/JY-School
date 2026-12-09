@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
-import { Activity, Users, Clock, CheckCircle2, AlertTriangle, RefreshCw, ChevronLeft, Search, ShieldAlert, Award, Radio, Send, X } from 'lucide-react';
+import { Activity, Users, Clock, CheckCircle2, AlertTriangle, RefreshCw, ChevronLeft, Search, ShieldAlert, Award, Radio, Send, X, Lock, LockOpen } from 'lucide-react';
 
 const LiveExamMonitorPage = () => {
   const { id } = useParams();
@@ -11,8 +11,9 @@ const LiveExamMonitorPage = () => {
   const [monitorData, setMonitorData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Submitted' | 'Not Started'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Locked' | 'Submitted' | 'Not Started'>('ALL');
   const [forcingId, setForcingId] = useState<string | null>(null);
+  const [unlockingId, setUnlockingId] = useState<string | null>(null);
   const [proctorModalStudent, setProctorModalStudent] = useState<any>(null);
 
   const fetchExamData = async (silent = false) => {
@@ -50,6 +51,19 @@ const LiveExamMonitorPage = () => {
     }
   };
 
+  const handleUnlockSession = async (studentId: string, studentName: string) => {
+    setUnlockingId(studentId);
+    try {
+      await api.post(`/api/competitive-exams/${id}/unlock/${studentId}`);
+      toast.success(`Unlocked exam session for ${studentName}`);
+      fetchExamData(true);
+    } catch {
+      toast.error('Failed to unlock session');
+    } finally {
+      setUnlockingId(null);
+    }
+  };
+
   const formatTimeAgo = (dt: string | null) => {
     if (!dt) return '--';
     const secs = Math.max(0, Math.floor((Date.now() - new Date(dt).getTime()) / 1000));
@@ -64,6 +78,7 @@ const LiveExamMonitorPage = () => {
     totalStudents: 0,
     started: 0,
     currentlyWriting: 0,
+    locked: 0,
     submitted: 0,
     notStarted: 0,
   };
@@ -113,7 +128,7 @@ const LiveExamMonitorPage = () => {
       <div className="p-4 md:p-6 max-w-7xl w-full mx-auto space-y-5 flex-1">
         {/* Pastel Live Status KPI Ribbon */}
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
@@ -139,6 +154,20 @@ const LiveExamMonitorPage = () => {
               <div>
                 <div className="text-xl font-black text-slate-900 leading-tight tabular-nums">{counts.currentlyWriting}</div>
                 <div className="text-[11px] font-bold text-[#E11D48]">Writing Now</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter('Locked')}
+              className="rounded-xl px-4 py-3 bg-rose-50 border border-rose-200 flex items-center gap-3 text-left cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-xl font-black text-slate-900 leading-tight tabular-nums">{counts.locked || 0}</div>
+                <div className="text-[11px] font-bold text-rose-600">Locked</div>
               </div>
             </button>
 
@@ -170,7 +199,7 @@ const LiveExamMonitorPage = () => {
               </div>
             </button>
 
-            <div className="rounded-xl px-4 py-3 bg-[#EAF3FF] border border-[#D4E6FF] flex items-center gap-3 col-span-2 md:col-span-1">
+            <div className="rounded-xl px-4 py-3 bg-[#EAF3FF] border border-[#D4E6FF] flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-[#D7E8FF] text-[#2563EB] flex items-center justify-center shrink-0">
                 <Activity className="w-5 h-5" />
               </div>
@@ -194,18 +223,20 @@ const LiveExamMonitorPage = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {(['ALL', 'Active', 'Submitted', 'Not Started'] as const).map((st) => (
+              {(['ALL', 'Active', 'Locked', 'Submitted', 'Not Started'] as const).map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => setStatusFilter(st)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                     statusFilter === st
-                      ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-xs'
+                      ? st === 'Locked'
+                        ? 'bg-rose-600 text-white shadow-xs'
+                        : 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-xs'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  {st === 'ALL' ? `All (${students.length})` : st}
+                  {st === 'ALL' ? `All (${students.length})` : st === 'Locked' ? `Locked (${counts.locked || 0})` : st}
                 </button>
               ))}
             </div>
@@ -240,21 +271,28 @@ const LiveExamMonitorPage = () => {
                 {filteredStudents.map((s) => {
                   const statusClass = s.status === 'Active'
                     ? 'bg-[#EAF3FF] text-[#2563EB] border border-[#D4E6FF]'
+                    : s.status === 'Locked'
+                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
                     : s.status === 'Submitted'
                     ? 'bg-[#EAFAEE] text-[#16A34A] border border-[#CBEFD6]'
                     : 'bg-slate-100 text-slate-500 border border-slate-200';
-                  const barClass = s.status === 'Active' ? 'bg-[#2563EB]' : s.status === 'Submitted' ? 'bg-[#16A34A]' : 'bg-slate-300';
+                  const barClass = s.status === 'Active' ? 'bg-[#2563EB]' : s.status === 'Locked' ? 'bg-rose-500' : s.status === 'Submitted' ? 'bg-[#16A34A]' : 'bg-slate-300';
 
                   return (
-                    <tr key={s.studentId} className="hover:bg-[#F8FAFD] transition">
+                    <tr key={s.studentId} className={`transition ${s.status === 'Locked' ? 'bg-rose-50/40 hover:bg-rose-50/70' : 'hover:bg-[#F8FAFD]'}`}>
                       <td className="p-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-[#F3EEFF] text-[#5B3DF5] font-black flex items-center justify-center shrink-0">
+                          <div className={`w-9 h-9 rounded-xl font-black flex items-center justify-center shrink-0 ${s.status === 'Locked' ? 'bg-rose-100 text-rose-600' : 'bg-[#F3EEFF] text-[#5B3DF5]'}`}>
                             {(s.name || 'S').charAt(0).toUpperCase()}
                           </div>
                           <div>
                             <div className="font-black text-slate-900">{s.name}</div>
                             <div className="text-[11px] text-slate-400 font-semibold">Roll: {s.rollNo}</div>
+                            {s.status === 'Locked' && s.lockReason && (
+                              <div className="text-[10px] font-bold text-rose-600 mt-0.5 max-w-[220px] truncate" title={s.lockReason}>
+                                {s.lockReason}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -262,6 +300,7 @@ const LiveExamMonitorPage = () => {
                       <td className="p-4">
                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 ${statusClass}`}>
                           {s.status === 'Active' ? <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] animate-pulse" /> :
+                           s.status === 'Locked' ? <Lock size={12} /> :
                            s.status === 'Submitted' ? <CheckCircle2 size={12} /> :
                            <Clock size={12} />}
                           {s.status}
@@ -283,7 +322,7 @@ const LiveExamMonitorPage = () => {
                             className="px-2.5 py-1 rounded-lg bg-[#FEECEF] hover:bg-[#FBD0D8] text-[#E11D48] border border-[#FBD0D8] font-black inline-flex items-center gap-1.5 transition cursor-pointer"
                             title="View proctoring audit timeline"
                           >
-                            <ShieldAlert size={12} /> {s.warnings}/3
+                            <ShieldAlert size={12} /> {s.warnings}
                             {Array.isArray(s.proctorLogs) && s.proctorLogs.length > 0 && (
                               <span className="text-[10px] font-bold bg-white/80 px-1.5 py-0.2 rounded text-rose-700">
                                 {s.proctorLogs.length} log{s.proctorLogs.length > 1 ? 's' : ''}
@@ -303,6 +342,24 @@ const LiveExamMonitorPage = () => {
                           >
                             <Award size={13} /> Scorecard ({s.marksObtained})
                           </button>
+                        ) : s.status === 'Locked' ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              disabled={unlockingId === s.studentId}
+                              onClick={() => handleUnlockSession(s.studentId, s.name)}
+                              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold inline-flex items-center gap-1 cursor-pointer transition shadow-xs disabled:opacity-50"
+                            >
+                              <LockOpen size={12} /> {unlockingId === s.studentId ? 'Unlocking...' : 'Unlock'}
+                            </button>
+                            <button
+                              disabled={forcingId === s.studentId}
+                              onClick={() => handleForceSubmit(s.studentId, s.name)}
+                              className="px-2.5 py-1.5 rounded-xl bg-[#FEECEF] hover:bg-[#FAD8DF] text-[#E11D48] border border-[#FBD0D8] font-bold inline-flex items-center gap-1 cursor-pointer transition disabled:opacity-50"
+                              title="Force submit student exam"
+                            >
+                              <Send size={12} />
+                            </button>
+                          </div>
                         ) : s.status === 'Active' ? (
                           <button
                             disabled={forcingId === s.studentId}
@@ -333,7 +390,7 @@ const LiveExamMonitorPage = () => {
 
       {/* Proctoring Audit Log Modal */}
       {proctorModalStudent && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-slate-200/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-slate-200 max-w-lg w-full shadow-2xl overflow-hidden">
             <div className="px-6 py-4 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -343,7 +400,7 @@ const LiveExamMonitorPage = () => {
                 <div>
                   <h3 className="text-base font-black text-slate-900">Proctoring Audit Log</h3>
                   <p className="text-xs font-semibold text-slate-500">
-                    {proctorModalStudent.studentName} • Warnings: {proctorModalStudent.warnings}/3
+                    {proctorModalStudent.name || proctorModalStudent.studentName} • Violations: {proctorModalStudent.warnings}
                   </p>
                 </div>
               </div>
@@ -368,18 +425,24 @@ const LiveExamMonitorPage = () => {
                     FULLSCREEN_EXIT: 'Exited Fullscreen Mode',
                     WINDOW_BLUR: 'Window Focus Lost',
                     COPY_ATTEMPT: 'Copy Attempt Blocked',
+                    MULTI_TAB_DETECTED: 'Multiple Exam Tabs Opened',
+                    SPLIT_SCREEN: 'Split-Screen Window Resize',
+                    DEVTOOLS_BLOCKED: 'Developer Tools / Source Shortcut Blocked',
+                    PROCTOR_UNLOCKED: 'Unlocked by Proctor',
                   };
-                  const label = typeLabelMap[String(ev.type || '').toUpperCase()] || String(ev.type || 'Violation');
+                  const evKey = String(ev.type || '').toUpperCase();
+                  const isUnlockEvent = evKey === 'PROCTOR_UNLOCKED';
+                  const label = typeLabelMap[evKey] || String(ev.type || 'Violation');
                   return (
-                    <div key={idx} className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#FFF7F8] border border-[#FBD0D8]">
+                    <div key={idx} className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border ${isUnlockEvent ? 'bg-emerald-50 border-emerald-200' : 'bg-[#FFF7F8] border-[#FBD0D8]'}`}>
                       <div className="flex items-center gap-3">
-                        <span className="w-7 h-7 rounded-lg bg-[#FEECEF] text-[#E11D48] text-xs font-black flex items-center justify-center">
+                        <span className={`w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center ${isUnlockEvent ? 'bg-emerald-100 text-emerald-700' : 'bg-[#FEECEF] text-[#E11D48]'}`}>
                           #{idx + 1}
                         </span>
                         <div>
                           <p className="text-xs font-black text-slate-900">{label}</p>
                           <p className="text-[11px] font-semibold text-slate-500">
-                            On Question {(Number(ev.questionIndex) || 0) + 1}
+                            {isUnlockEvent ? 'Proctor approved resume' : `On Question ${(Number(ev.questionIndex) || 0) + 1}`}
                           </p>
                         </div>
                       </div>
@@ -393,13 +456,26 @@ const LiveExamMonitorPage = () => {
             </div>
 
             <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-              {proctorModalStudent.status === 'Active' && (
+              {proctorModalStudent.status === 'Locked' && (
                 <button
                   type="button"
                   onClick={() => {
                     const target = proctorModalStudent;
                     setProctorModalStudent(null);
-                    handleForceSubmit(target.studentId, target.studentName);
+                    handleUnlockSession(target.studentId, target.name || target.studentName);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <LockOpen size={13} /> Unlock Student
+                </button>
+              )}
+              {(proctorModalStudent.status === 'Active' || proctorModalStudent.status === 'Locked') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = proctorModalStudent;
+                    setProctorModalStudent(null);
+                    handleForceSubmit(target.studentId, target.name || target.studentName);
                   }}
                   className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer"
                 >

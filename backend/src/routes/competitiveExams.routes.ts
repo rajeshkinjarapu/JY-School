@@ -14,6 +14,7 @@ import {
   saveExamHeartbeat,
   getExamLiveMonitor,
   forceSubmitSession,
+  unlockExamSession,
   submitCompetitiveExam,
   reEvaluateExamSubmissions,
   getExamItemAnalysis,
@@ -44,6 +45,7 @@ router.get("/admin", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'),
 router.delete("/purge-dummy/all", authenticate, authorize('SUPER_ADMIN', 'ADMIN'), clearDummyExams);
 router.get("/:id/live-monitor", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getExamLiveMonitor);
 router.post("/:id/force-submit/:studentId", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), forceSubmitSession);
+router.post("/:id/unlock/:studentId", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), unlockExamSession);
 router.post("/:id/re-evaluate", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), reEvaluateExamSubmissions);
 router.get("/:id/item-analysis", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getExamItemAnalysis);
 router.get("/:id", authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getCompetitiveExamDetails);

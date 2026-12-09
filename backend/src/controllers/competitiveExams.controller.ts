@@ -160,6 +160,7 @@ async function ensureTablesExist() {
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "shuffleQuestions" BOOLEAN DEFAULT false`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "showResultImmediately" BOOLEAN DEFAULT true`,
     `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "answerKeyPublished" BOOLEAN DEFAULT true`,
+    `ALTER TABLE "CompetitiveExam" ADD COLUMN IF NOT EXISTS "strictLockMode" BOOLEAN DEFAULT false`,
     `CREATE TABLE IF NOT EXISTS "CompetitiveExamQuestion" (
       "id" TEXT PRIMARY KEY,
       "competitiveExamId" TEXT NOT NULL,
@@ -208,6 +209,7 @@ async function ensureTablesExist() {
       CONSTRAINT "CompetitiveExamSession_exam_student_key" UNIQUE ("competitiveExamId", "studentId")
     )`,
     `ALTER TABLE "CompetitiveExamSession" ADD COLUMN IF NOT EXISTS "proctorLogsJson" TEXT`,
+    `ALTER TABLE "CompetitiveExamSession" ADD COLUMN IF NOT EXISTS "lockReason" TEXT`,
   ];
   for (const stmt of statements) {
     await prisma.$executeRawUnsafe(stmt).catch(() => {});
@@ -264,11 +266,11 @@ async function getExamMetaMap(examIds?: string[]): Promise<Record<string, any>> 
   try {
     const rows: any[] = examIds && examIds.length === 1
       ? await prisma.$queryRawUnsafe(
-          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "targetClassIds", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished" FROM "CompetitiveExam" WHERE "id" = $1`,
+          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "targetClassIds", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished", "strictLockMode" FROM "CompetitiveExam" WHERE "id" = $1`,
           examIds[0]
         )
       : await prisma.$queryRawUnsafe(
-          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "targetClassIds", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished" FROM "CompetitiveExam"`
+          `SELECT "id", "pattern", "sectionsJson", "marksPerQuestion", "targetClassNames", "targetClassIds", "allowRetake", "shuffleQuestions", "showResultImmediately", "answerKeyPublished", "strictLockMode" FROM "CompetitiveExam"`
         );
     for (const r of rows || []) {
       let sections: any[] = [];
@@ -293,6 +295,7 @@ async function getExamMetaMap(examIds?: string[]): Promise<Record<string, any>> 
         shuffleQuestions: Boolean(r.shuffleQuestions),
         showResultImmediately: r.showResultImmediately !== false,
         answerKeyPublished: r.answerKeyPublished !== false,
+        strictLockMode: Boolean(r.strictLockMode),
       };
     }
   } catch {}
@@ -754,7 +757,8 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
       allowRetake,
       shuffleQuestions,
       showResultImmediately,
-      answerKeyPublished
+      answerKeyPublished,
+      strictLockMode
     } = req.body;
     
     // 1. Resolve valid class safely (ensuring it exists in database)
@@ -848,7 +852,7 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
       ? targetClassIds
       : [validClassId];
     await prisma.$executeRawUnsafe(
-      `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = $6, "shuffleQuestions" = $7, "showResultImmediately" = $8, "answerKeyPublished" = $9 WHERE "id" = $10`,
+      `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = $6, "shuffleQuestions" = $7, "showResultImmediately" = $8, "answerKeyPublished" = $9, "strictLockMode" = $10 WHERE "id" = $11`,
       String(pattern || 'CUSTOM'),
       Array.isArray(sections) ? JSON.stringify(sections) : null,
       Number(marksPerQuestion) || 4,
@@ -858,6 +862,7 @@ export const createCompetitiveExam = async (req: Request, res: Response) => {
       Boolean(shuffleQuestions),
       showResultImmediately !== undefined ? Boolean(showResultImmediately) : true,
       answerKeyPublished !== undefined ? Boolean(answerKeyPublished) : true,
+      Boolean(strictLockMode),
       exam.id
     ).catch(() => {});
 
@@ -1515,7 +1520,7 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
 
       if (sessRows && sessRows.length > 0) {
         const sess = sessRows[0];
-        if (sess.status === 'ACTIVE') {
+        if (sess.status === 'ACTIVE' || sess.status === 'LOCKED') {
           const durationSecs = (Number(exam.duration) || 180) * 60;
           const elapsedSecs = Math.max(0, Math.floor((Date.now() - new Date(sess.startedAt).getTime()) / 1000));
           const serverRemaining = Math.max(0, durationSecs - elapsedSecs);
@@ -1546,6 +1551,8 @@ export const getStudentExamPaper = async (req: Request, res: Response) => {
             remainingSeconds: serverRemaining,
             warnings: Number(sess.warnings) || 0,
             currentQuestionIndex: Number(sess.currentQuestionIndex) || 0,
+            status: sess.status,
+            lockReason: sess.lockReason || null,
           };
         } else if (!existingSub && sess.status === 'FORCE_SUBMITTED') {
           const durationSecs = (Number(exam.duration) || 180) * 60;
@@ -1626,7 +1633,7 @@ export const saveExamHeartbeat = async (req: Request, res: Response) => {
   try {
     await ensureTablesExist();
     const { id } = req.params;
-    const { answers, remainingSeconds, warnings, currentQuestionIndex, proctorEvents } = req.body;
+    const { answers, remainingSeconds, warnings, currentQuestionIndex, proctorEvents, lockSession, lockReason } = req.body;
     const user = (req as any).user;
     const userRole = (user?.role || '').toUpperCase();
     if (['SUPER_ADMIN', 'ADMIN', 'TEACHER'].includes(userRole)) {
@@ -1643,7 +1650,7 @@ export const saveExamHeartbeat = async (req: Request, res: Response) => {
     if (!exam) return res.status(404).json({ success: false, message: 'Exam not found' });
 
     const existing = await prisma.$queryRawUnsafe<any[]>(
-      `SELECT "status", "startedAt", "proctorLogsJson" FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
+      `SELECT "status", "startedAt", "proctorLogsJson", "lockReason" FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
       id,
       student.id
     ).catch((): any[] => []);
@@ -1698,12 +1705,23 @@ export const saveExamHeartbeat = async (req: Request, res: Response) => {
       return res.json({ success: true, status: 'TIME_UP', remainingSeconds: 0, submissionId: autoSub?.id });
     }
 
+    const metaMap = await getExamMetaMap([id]);
+    const strictEnabled = Boolean(metaMap[id]?.strictLockMode);
+    const alreadyLocked = Boolean(existing && existing.length > 0 && existing[0].status === 'LOCKED');
+    const shouldLock = alreadyLocked || (strictEnabled && Boolean(lockSession));
+    const nextStatus = shouldLock ? 'LOCKED' : 'ACTIVE';
+    const nextLockReason = alreadyLocked
+      ? (existing[0].lockReason || String(lockReason || 'TAB_SWITCH'))
+      : shouldLock
+        ? String(lockReason || 'TAB_SWITCH')
+        : null;
+
     const sessionId = `${id}_${student.id}`;
     await prisma.$executeRawUnsafe(
-      `INSERT INTO "CompetitiveExamSession" ("id", "competitiveExamId", "studentId", "answersJson", "remainingSeconds", "warnings", "currentQuestionIndex", "proctorLogsJson", "status", "startedAt", "lastHeartbeat")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `INSERT INTO "CompetitiveExamSession" ("id", "competitiveExamId", "studentId", "answersJson", "remainingSeconds", "warnings", "currentQuestionIndex", "proctorLogsJson", "status", "lockReason", "startedAt", "lastHeartbeat")
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
        ON CONFLICT ("competitiveExamId", "studentId")
-       DO UPDATE SET "answersJson" = $4, "remainingSeconds" = $5, "warnings" = $6, "currentQuestionIndex" = $7, "proctorLogsJson" = $8, "status" = 'ACTIVE', "lastHeartbeat" = CURRENT_TIMESTAMP`,
+       DO UPDATE SET "answersJson" = $4, "remainingSeconds" = $5, "warnings" = $6, "currentQuestionIndex" = $7, "proctorLogsJson" = $8, "status" = $9, "lockReason" = $10, "lastHeartbeat" = CURRENT_TIMESTAMP`,
       sessionId,
       id,
       student.id,
@@ -1711,10 +1729,17 @@ export const saveExamHeartbeat = async (req: Request, res: Response) => {
       serverRemaining,
       Math.max(0, Number(warnings) || 0),
       Math.max(0, Number(currentQuestionIndex) || 0),
-      JSON.stringify(mergedLogs)
+      JSON.stringify(mergedLogs),
+      nextStatus,
+      nextLockReason
     );
 
-    res.json({ success: true, status: 'ACTIVE', remainingSeconds: serverRemaining });
+    res.json({
+      success: true,
+      status: nextStatus,
+      lockReason: nextLockReason,
+      remainingSeconds: serverRemaining,
+    });
   } catch (error) {
     res.status(200).json({ success: true, status: 'OK' });
   }
@@ -1800,14 +1825,15 @@ export const getExamLiveMonitor = async (req: Request, res: Response) => {
         };
       }
 
-      if (sess && sess.status === 'ACTIVE') {
+      if (sess && (sess.status === 'ACTIVE' || sess.status === 'LOCKED')) {
         const progress = totalQuestions > 0 ? Math.min(100, Math.round((answeredCount / totalQuestions) * 100)) : 0;
         return {
           studentId: st.id,
           name: st.user?.name || 'Student',
           rollNo: st.rollNo || '-',
           className: st.class ? `${st.class.name}${st.class.section ? ` - ${st.class.section}` : ''}` : '-',
-          status: 'Active',
+          status: sess.status === 'LOCKED' ? 'Locked' : 'Active',
+          lockReason: sess.lockReason || null,
           progress,
           answeredCount,
           warnings: Number(sess.warnings || 0),
@@ -1832,6 +1858,7 @@ export const getExamLiveMonitor = async (req: Request, res: Response) => {
 
     const submittedCount = rows.filter((r) => r.status === 'Submitted').length;
     const activeCount = rows.filter((r) => r.status === 'Active').length;
+    const lockedCount = rows.filter((r) => r.status === 'Locked').length;
     const notStartedCount = rows.filter((r) => r.status === 'Not Started').length;
 
     res.json({
@@ -1840,8 +1867,9 @@ export const getExamLiveMonitor = async (req: Request, res: Response) => {
         exam: { ...exam, ...meta },
         counts: {
           totalStudents: eligibleStudents.length,
-          started: activeCount + submittedCount,
-          currentlyWriting: activeCount,
+          started: activeCount + lockedCount + submittedCount,
+          currentlyWriting: activeCount + lockedCount,
+          locked: lockedCount,
           submitted: submittedCount,
           notStarted: notStartedCount,
         },
@@ -1898,6 +1926,49 @@ export const forceSubmitSession = async (req: Request, res: Response) => {
     res.json({ success: true, message: 'Exam force-submitted and auto-graded for student.' });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error?.message || 'Failed to force submit session' });
+  }
+};
+
+// UNLOCK A LOCKED STUDENT SESSION BY ADMIN/TEACHER SO THEY CAN RESUME WRITING
+export const unlockExamSession = async (req: Request, res: Response) => {
+  try {
+    await ensureTablesExist();
+    const { id, studentId } = req.params;
+
+    const sessRows = await prisma.$queryRawUnsafe<any[]>(
+      `SELECT "proctorLogsJson" FROM "CompetitiveExamSession" WHERE "competitiveExamId" = $1 AND "studentId" = $2 LIMIT 1`,
+      id,
+      studentId
+    ).catch((): any[] => []);
+
+    if (!sessRows || sessRows.length === 0) {
+      return res.status(404).json({ success: false, message: 'No exam session found for this student.' });
+    }
+
+    let logs: any[] = [];
+    if (sessRows[0].proctorLogsJson) {
+      try {
+        const parsed = JSON.parse(sessRows[0].proctorLogsJson);
+        if (Array.isArray(parsed)) logs = parsed;
+      } catch {}
+    }
+    logs.push({
+      type: 'PROCTOR_UNLOCKED',
+      at: new Date().toISOString(),
+      detail: 'Session unlocked by exam proctor',
+    });
+    if (logs.length > 100) logs = logs.slice(-100);
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "CompetitiveExamSession" SET "status" = 'ACTIVE', "lockReason" = NULL, "proctorLogsJson" = $1, "lastHeartbeat" = CURRENT_TIMESTAMP WHERE "competitiveExamId" = $2 AND "studentId" = $3`,
+      JSON.stringify(logs),
+      id,
+      studentId
+    );
+
+    res.json({ success: true, message: 'Student session unlocked. They can resume the exam immediately.' });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error?.message || 'Failed to unlock session' });
   }
 };
 
@@ -2378,7 +2449,7 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
     const { id } = req.params;
     const {
       title, duration, startTime, endTime, totalMarks, passMarks, negativeMarks, isPublished,
-      pattern, sections, marksPerQuestion, targetClassNames, targetClassIds, allowRetake, shuffleQuestions, showResultImmediately, answerKeyPublished
+      pattern, sections, marksPerQuestion, targetClassNames, targetClassIds, allowRetake, shuffleQuestions, showResultImmediately, answerKeyPublished, strictLockMode
     } = req.body;
     
     const dataToUpdate: any = {};
@@ -2399,11 +2470,12 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
     if (
       pattern !== undefined || sections !== undefined || marksPerQuestion !== undefined ||
       targetClassNames !== undefined || targetClassIds !== undefined || allowRetake !== undefined ||
-      shuffleQuestions !== undefined || showResultImmediately !== undefined || answerKeyPublished !== undefined
+      shuffleQuestions !== undefined || showResultImmediately !== undefined || answerKeyPublished !== undefined ||
+      strictLockMode !== undefined
     ) {
       const existingMeta = (await getExamMetaMap([id]))[id] || {};
       await prisma.$executeRawUnsafe(
-        `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = $6, "shuffleQuestions" = $7, "showResultImmediately" = $8, "answerKeyPublished" = $9 WHERE "id" = $10`,
+        `UPDATE "CompetitiveExam" SET "pattern" = $1, "sectionsJson" = $2, "marksPerQuestion" = $3, "targetClassNames" = $4, "targetClassIds" = $5, "allowRetake" = $6, "shuffleQuestions" = $7, "showResultImmediately" = $8, "answerKeyPublished" = $9, "strictLockMode" = $10 WHERE "id" = $11`,
         String(pattern ?? existingMeta.pattern ?? 'CUSTOM'),
         sections !== undefined ? JSON.stringify(sections) : JSON.stringify(existingMeta.sections || []),
         Number(marksPerQuestion ?? existingMeta.marksPerQuestion ?? 4),
@@ -2413,6 +2485,7 @@ export const updateCompetitiveExam = async (req: Request, res: Response) => {
         shuffleQuestions !== undefined ? Boolean(shuffleQuestions) : Boolean(existingMeta.shuffleQuestions),
         showResultImmediately !== undefined ? Boolean(showResultImmediately) : (existingMeta.showResultImmediately !== false),
         answerKeyPublished !== undefined ? Boolean(answerKeyPublished) : (existingMeta.answerKeyPublished !== false),
+        strictLockMode !== undefined ? Boolean(strictLockMode) : Boolean(existingMeta.strictLockMode),
         id
       ).catch(() => {});
     }

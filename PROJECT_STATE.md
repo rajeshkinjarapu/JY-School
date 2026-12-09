@@ -1,5 +1,14 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Web CBT Strict Lock Mode & Proctor Unlock System (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** విద్యార్థి ఆన్‌లైన్ పరీక్ష రాస్తున్నప్పుడు వేరే ట్యాబ్ ఓపెన్ చేయకుండా / స్విచ్ చేయకుండా పూర్తిగా కట్టడి చేసే ప్రొఫెషనల్ **Web Strict Lock Mode** ను అమలు చేయాలని కోరారు.
+- **చర్యలు:**
+  - **Backend ([competitiveExams.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/competitiveExams.controller.ts), [competitiveExams.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/competitiveExams.routes.ts)):** `strictLockMode` మరియు `lockReason` కాలమ్‌లు, `LOCKED` సెషన్ స్టేటస్ (రీఫ్రెష్ చేసినా కొనసాగేలా), Live Monitor లో `Locked` కౌంట్/వివరాలు, మరియు కొత్త `POST /api/competitive-exams/:id/unlock/:studentId` (`unlockExamSession`) ఎండ్‌పాయింట్ జతచేశాము.
+  - **Exam Settings ([CompetitiveExamsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CompetitiveExamsPage.tsx)):** Exam Create (`strictLockMode: true` డిఫాల్ట్) మరియు Edit Settings మోడల్స్‌లో Strict Lock Mode ఆన్/ఆఫ్ టోగుల్ అమర్చాము.
+  - **CBT Exam Portal ([TakeCompetitiveExamPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/TakeCompetitiveExamPage.tsx)):** ఆటోమేటిక్ Fullscreen, `BroadcastChannel` ద్వారా Multi-Tab డిటెక్షన్, Split-Screen డిటెక్షన్, Right-Click & DevTools (`F12`, `Ctrl+Shift+I/J/C`, `Ctrl+U`, Copy/Paste/New Tab షార్ట్‌కట్‌లు) బ్లాకింగ్, మరియు ఏ ఉల్లంఘన జరిగినా వెంటనే Light-Theme **Exam Session Locked** ఫ్రీజ్ ఓవర్‌లే (4సె ఆటో అన్‌లాక్ చెక్ + `Check Unlock Status` + Emergency Submit) నిర్మించాము.
+  - **Live Exam Monitor ([LiveExamMonitorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/LiveExamMonitorPage.tsx)):** `Locked` KPI కార్డ్ & ఫిల్టర్, ఉల్లంఘన కారణాలతో కూడిన `Locked` బ్యాడ్జ్, Proctor Audit Log అప్‌డేట్, మరియు ఒక్క క్లిక్ తో విద్యార్థిని అనుమతించే **`Unlock`** బటన్ జోడించాము.
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` మరియు `frontend` బిల్డ్ చేసి `pm2 restart all` చేయాలి.
+
 ## చివరి సంభాషణ - CBT Exam Distraction-Free UI & Sidebar Sections Redesign (December 09, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796805635011_0bbfb39f.jpg`):**
   1. `Question No.` పక్కన Topic/Chapter పేరు, అలాగే `Marks / Negative Marks` బ్యాడ్జ్ కనిపించకూడదు.

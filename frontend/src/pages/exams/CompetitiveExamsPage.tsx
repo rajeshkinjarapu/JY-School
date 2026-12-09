@@ -2335,6 +2335,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
     allowRetake: true,
     shuffleQuestions: true,
     showResultImmediately: true,
+    strictLockMode: true,
   });
 
   // Clean eligible classes (exclude Nursery/LKG/UKG/PP1/PP2, sort 10th -> 9th -> 8th -> ... -> 1st)
@@ -2605,6 +2606,7 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
         allowRetake: Boolean(formData.allowRetake),
         shuffleQuestions: Boolean(formData.shuffleQuestions),
         showResultImmediately: Boolean(formData.showResultImmediately),
+        strictLockMode: Boolean(formData.strictLockMode),
         duration: Number(formData.duration) || 120,
         totalMarks: Number(formData.totalMarks) || 100,
         passMarks: Number(formData.passMarks) || 35,
@@ -3536,6 +3538,18 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                         checked={formData.showResultImmediately}
                         onChange={e => setFormData({ ...formData, showResultImmediately: e.target.checked })}
                         className="w-4 h-4 text-[#5B3DF5] rounded"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-2 cursor-pointer font-bold text-rose-700 pt-1 border-t border-slate-200/70">
+                      <span className="flex items-center gap-1.5">
+                        <Shield className="w-3.5 h-3.5 text-rose-600" />
+                        Strict Lock Mode (Instant Tab-Switch Freeze)
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={formData.strictLockMode}
+                        onChange={e => setFormData({ ...formData, strictLockMode: e.target.checked })}
+                        className="w-4 h-4 text-rose-600 rounded"
                       />
                     </label>
                   </div>
@@ -7619,6 +7633,7 @@ const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClo
   const [shuffleQuestions, setShuffleQuestions] = useState(Boolean(exam?.shuffleQuestions));
   const [showResultImmediately, setShowResultImmediately] = useState(exam?.showResultImmediately !== false);
   const [answerKeyPublished, setAnswerKeyPublished] = useState(exam?.answerKeyPublished !== false);
+  const [strictLockMode, setStrictLockMode] = useState(Boolean(exam?.strictLockMode));
   const [saving, setSaving] = useState(false);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -7643,6 +7658,7 @@ const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClo
         shuffleQuestions,
         showResultImmediately,
         answerKeyPublished,
+        strictLockMode,
       });
       toast.success('Exam settings updated successfully!');
       onSaved();
@@ -7654,7 +7670,7 @@ const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClo
   };
 
   return (
-    <div className="fixed inset-0 z-[200] bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-3 md:p-4">
+    <div className="fixed inset-0 z-[200] bg-slate-200/75 backdrop-blur-xs flex items-center justify-center p-3 md:p-4">
       <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
         <div className="px-6 py-4 bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white flex justify-between items-center shrink-0">
           <div>
@@ -7767,6 +7783,7 @@ const EditCompetitiveExamModal = ({ exam, onClose, onSaved }: { exam: any; onClo
               { label: 'Shuffle Question Order', val: shuffleQuestions, set: setShuffleQuestions },
               { label: 'Show Scorecard Immediately', val: showResultImmediately, set: setShowResultImmediately },
               { label: 'Publish Official Answer Key', val: answerKeyPublished, set: setAnswerKeyPublished },
+              { label: 'Strict Lock Mode (Freeze on Tab Switch)', val: strictLockMode, set: setStrictLockMode },
             ].map((toggle) => (
               <label
                 key={toggle.label}

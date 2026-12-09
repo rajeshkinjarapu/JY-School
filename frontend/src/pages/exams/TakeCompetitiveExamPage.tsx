@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
-import { Clock, AlertTriangle, ShieldAlert, Eye, LogOut, LayoutGrid, X, ChevronLeft, ChevronRight, RotateCcw, Flag } from 'lucide-react';
+import { Clock, AlertTriangle, ShieldAlert, Eye, LogOut, LayoutGrid, X, ChevronLeft, ChevronRight, RotateCcw, Flag, Lock, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import toast from 'react-hot-toast';
 import katex from 'katex';
@@ -132,6 +132,9 @@ const TakeCompetitiveExamPage = () => {
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [warningMessage, setWarningMessage] = useState('');
+  const [isSessionLocked, setIsSessionLocked] = useState(false);
+  const [lockReasonText, setLockReasonText] = useState('');
+  const [checkingUnlock, setCheckingUnlock] = useState(false);
   const [activeSectionTab, setActiveSectionTab] = useState<string>('ALL');
   const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
   const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg'>('md');
@@ -144,6 +147,18 @@ const TakeCompetitiveExamPage = () => {
   const pendingProctorEventsRef = useRef<Array<{ at: string; type: string; questionIndex: number }>>([]);
   const lastWarningAtRef = useRef<number>(0);
   const hadFullscreenRef = useRef<boolean>(false);
+  const examRef = useRef<any>(null);
+  const strictLockedRef = useRef<boolean>(false);
+  const hasStartedRef = useRef<boolean>(false);
+  const isSubmittingRef = useRef<boolean>(false);
+  const baselineWindowRef = useRef<{ w: number; h: number }>({ w: typeof window !== 'undefined' ? window.innerWidth : 1280, h: typeof window !== 'undefined' ? window.innerHeight : 720 });
+  const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
+  const tabInstanceIdRef = useRef<string>(Math.random().toString(36).slice(2, 10));
+
+  examRef.current = exam;
+  strictLockedRef.current = isSessionLocked;
+  hasStartedRef.current = hasStartedExam;
+  isSubmittingRef.current = isSubmitting;
 
   useEffect(() => {
     latestStateRef.current = { answers, timeLeft, warnings, currentQuestionIndex };
@@ -179,8 +194,12 @@ const TakeCompetitiveExamPage = () => {
     };
   }, [id]);
 
-  const flushHeartbeat = async (overrideAnswers?: Record<string, { option: string; timeSpent: number }>, overrideIndex?: number) => {
-    if (!hasStartedExam || isStaff || isSubmitting) return;
+  const flushHeartbeat = async (
+    overrideAnswers?: Record<string, { option: string; timeSpent: number }>,
+    overrideIndex?: number,
+    extraLock?: { lockSession?: boolean; lockReason?: string }
+  ) => {
+    if (!hasStartedRef.current || isStaff || isSubmittingRef.current) return null;
     const eventsToSend = [...pendingProctorEventsRef.current];
     try {
       const snap = latestStateRef.current;
@@ -190,45 +209,76 @@ const TakeCompetitiveExamPage = () => {
         warnings: snap.warnings,
         currentQuestionIndex: overrideIndex ?? snap.currentQuestionIndex,
         proctorEvents: eventsToSend,
+        ...(extraLock?.lockSession ? { lockSession: true, lockReason: extraLock.lockReason } : {}),
       });
       if (eventsToSend.length > 0) {
         pendingProctorEventsRef.current = pendingProctorEventsRef.current.slice(eventsToSend.length);
       }
       if (res.data?.status === 'FORCE_SUBMITTED' || res.data?.status === 'TIME_UP') {
+        setIsSessionLocked(false);
+        strictLockedRef.current = false;
         toast.error(res.data?.status === 'TIME_UP' ? 'Exam time has ended. Submitting your responses.' : 'Exam has been force-submitted by the proctor.');
         autoSubmit();
+      } else if (res.data?.status === 'LOCKED') {
+        if (!strictLockedRef.current) {
+          strictLockedRef.current = true;
+          setIsSessionLocked(true);
+        }
+        if (res.data?.lockReason) {
+          setLockReasonText(res.data.lockReason);
+        }
+      } else if (res.data?.status === 'ACTIVE' && strictLockedRef.current) {
+        strictLockedRef.current = false;
+        setIsSessionLocked(false);
+        setLockReasonText('');
+        setShowWarningModal(false);
+        toast.success('Proctor unlocked your exam! Resuming session.');
+        if (examRef.current?.strictLockMode) {
+          enterFullScreen();
+        }
       } else if (typeof res.data?.remainingSeconds === 'number' && Math.abs(res.data.remainingSeconds - snap.timeLeft) > 5) {
         setTimeLeft(res.data.remainingSeconds);
       }
-    } catch {}
+      return res.data;
+    } catch {
+      return null;
+    }
   };
 
   useEffect(() => {
     if (hasStartedExam && !isStaff) {
       setupAntiCheat();
-      // Periodic 10s heartbeat to save progress & sync server timer / force-submit signal
-      heartbeatRef.current = setInterval(() => {
-        flushHeartbeat();
-      }, 10000);
       const onBeforeUnload = () => {
         flushHeartbeat();
       };
       window.addEventListener('beforeunload', onBeforeUnload);
       return () => {
         removeAntiCheat();
-        if (heartbeatRef.current) clearInterval(heartbeatRef.current);
         window.removeEventListener('beforeunload', onBeforeUnload);
       };
     }
     return () => {
       removeAntiCheat();
-      if (heartbeatRef.current) clearInterval(heartbeatRef.current);
     };
   }, [hasStartedExam, isStaff]);
 
-  // Accurate per-question timer bound cleanly to currentQuestionIndex & exam (no stale closure)
+  // Adaptive heartbeat: 4s when locked (fast unlock detection), 10s when active
   useEffect(() => {
-    if (!hasStartedExam || isSubmitting || !exam?.questions?.[currentQuestionIndex]) return;
+    if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+    if (hasStartedExam && !isStaff) {
+      const intervalMs = isSessionLocked ? 4000 : 10000;
+      heartbeatRef.current = setInterval(() => {
+        flushHeartbeat();
+      }, intervalMs);
+    }
+    return () => {
+      if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+    };
+  }, [hasStartedExam, isStaff, isSessionLocked]);
+
+  // Accurate per-question timer bound cleanly to currentQuestionIndex & exam (pauses while session is locked)
+  useEffect(() => {
+    if (!hasStartedExam || isSubmitting || isSessionLocked || !exam?.questions?.[currentQuestionIndex]) return;
     const activeQId = exam.questions[currentQuestionIndex].id;
     const qTimer = setInterval(() => {
       setAnswers(prev => {
@@ -240,7 +290,7 @@ const TakeCompetitiveExamPage = () => {
       });
     }, 1000);
     return () => clearInterval(qTimer);
-  }, [hasStartedExam, isSubmitting, currentQuestionIndex, exam]);
+  }, [hasStartedExam, isSubmitting, isSessionLocked, currentQuestionIndex, exam]);
 
   const fetchExam = async () => {
     try {
@@ -273,8 +323,16 @@ const TakeCompetitiveExamPage = () => {
         });
         setInstructionsAccepted(true);
         setHasStartedExam(true);
+        hasStartedRef.current = true;
         startTimers();
-        toast.success('Resumed your saved exam session!');
+        if (savedSession.status === 'LOCKED' && !isStaff) {
+          strictLockedRef.current = true;
+          setIsSessionLocked(true);
+          setLockReasonText(savedSession.lockReason || 'Exam session is locked due to a Strict Proctor violation.');
+          toast.error('Your exam session is locked. Ask your proctor to unlock it.');
+        } else {
+          toast.success('Resumed your saved exam session!');
+        }
       } else {
         setTimeLeft((examData.duration || 180) * 60);
         if (qs.length > 0) {
@@ -290,8 +348,16 @@ const TakeCompetitiveExamPage = () => {
     }
   };
 
-  const startExamRun = () => {
+  const startExamRun = async () => {
     if (!instructionsAccepted) return;
+    if (!isStaff && examRef.current?.strictLockMode) {
+      baselineWindowRef.current = {
+        w: Math.max(window.innerWidth, window.screen?.availWidth || window.innerWidth),
+        h: Math.max(window.innerHeight, window.screen?.availHeight || window.innerHeight),
+      };
+      await enterFullScreen();
+    }
+    hasStartedRef.current = true;
     setHasStartedExam(true);
     startTimers();
   };
@@ -315,18 +381,50 @@ const TakeCompetitiveExamPage = () => {
     document.addEventListener('visibilitychange', handleVisibilityChange);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     document.addEventListener('copy', handleCopyAttempt);
+    document.addEventListener('contextmenu', handleContextMenu);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleWindowResize);
     window.addEventListener('blur', handleWindowBlur);
+
+    if (typeof BroadcastChannel !== 'undefined' && !broadcastChannelRef.current) {
+      try {
+        const ch = new BroadcastChannel(`jy_exam_strict_guard_${id}`);
+        broadcastChannelRef.current = ch;
+        ch.onmessage = (ev) => {
+          const data = ev.data;
+          if (!data || data.tabId === tabInstanceIdRef.current) return;
+          if (data.type === 'EXAM_TAB_OPENED') {
+            ch.postMessage({ type: 'EXAM_TAB_EXISTS', tabId: tabInstanceIdRef.current });
+            if (examRef.current?.strictLockMode && !strictLockedRef.current) {
+              triggerWarning('Another exam browser tab was opened simultaneously', 'MULTI_TAB_DETECTED');
+            }
+          } else if (data.type === 'EXAM_TAB_EXISTS') {
+            if (examRef.current?.strictLockMode && !strictLockedRef.current) {
+              triggerWarning('Multiple simultaneous exam tabs detected', 'MULTI_TAB_DETECTED');
+            }
+          }
+        };
+        ch.postMessage({ type: 'EXAM_TAB_OPENED', tabId: tabInstanceIdRef.current });
+      } catch {}
+    }
   };
 
   const removeAntiCheat = () => {
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     document.removeEventListener('fullscreenchange', handleFullscreenChange);
     document.removeEventListener('copy', handleCopyAttempt);
+    document.removeEventListener('contextmenu', handleContextMenu);
+    window.removeEventListener('keydown', handleKeyDown);
+    window.removeEventListener('resize', handleWindowResize);
     window.removeEventListener('blur', handleWindowBlur);
+    if (broadcastChannelRef.current) {
+      try { broadcastChannelRef.current.close(); } catch {}
+      broadcastChannelRef.current = null;
+    }
   };
 
   const handleVisibilityChange = () => {
-    if (isStaff || !hasStartedExam || isSubmitting) return;
+    if (isStaff || !hasStartedRef.current || isSubmittingRef.current) return;
     if (document.visibilityState === 'hidden') {
       triggerWarning('Tab switch or window minimizing detected', 'TAB_SWITCH');
     }
@@ -337,20 +435,58 @@ const TakeCompetitiveExamPage = () => {
       hadFullscreenRef.current = true;
       return;
     }
-    if (hadFullscreenRef.current && !isStaff && hasStartedExam && !isSubmitting) {
+    if (hadFullscreenRef.current && !isStaff && hasStartedRef.current && !isSubmittingRef.current) {
       triggerWarning('Fullscreen mode exited during exam', 'FULLSCREEN_EXIT');
     }
   };
 
   const handleWindowBlur = () => {
-    if (isStaff || !hasStartedExam || isSubmitting) return;
+    if (isStaff || !hasStartedRef.current || isSubmittingRef.current) return;
     if (!document.hidden) {
       triggerWarning('Focus shifted outside the exam window', 'WINDOW_BLUR');
     }
   };
 
+  const handleWindowResize = () => {
+    if (isStaff || !hasStartedRef.current || isSubmittingRef.current || strictLockedRef.current) return;
+    if (!examRef.current?.strictLockMode) return;
+    const availW = window.screen?.availWidth || baselineWindowRef.current.w;
+    if (availW >= 900 && window.innerWidth < availW * 0.62) {
+      triggerWarning('Split-screen or side-by-side window resizing detected', 'SPLIT_SCREEN');
+    }
+  };
+
+  const handleContextMenu = (e: MouseEvent) => {
+    if (isStaff || !hasStartedRef.current || isSubmittingRef.current) return;
+    e.preventDefault();
+    toast.error('Right-click is disabled during the exam.');
+  };
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (isStaff || !hasStartedRef.current || isSubmittingRef.current) return;
+    const keyUpper = e.key?.toUpperCase() || '';
+    const isDevToolsShortcut =
+      e.key === 'F12' ||
+      ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'J', 'C', 'K'].includes(keyUpper)) ||
+      ((e.ctrlKey || e.metaKey) && ['U'].includes(keyUpper));
+    const isBlockedClipboardOrNav =
+      (e.ctrlKey || e.metaKey) && ['P', 'C', 'X', 'V', 'S', 'T', 'N'].includes(keyUpper);
+
+    if (isDevToolsShortcut) {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerWarning('Developer tools or inspect shortcut blocked', 'DEVTOOLS_BLOCKED');
+      return;
+    }
+    if (isBlockedClipboardOrNav) {
+      e.preventDefault();
+      e.stopPropagation();
+      toast.error('Keyboard shortcuts are disabled during the exam.');
+    }
+  };
+
   const handleCopyAttempt = (e: ClipboardEvent) => {
-    if (isStaff || !hasStartedExam || isSubmitting) return;
+    if (isStaff || !hasStartedRef.current || isSubmittingRef.current) return;
     e.preventDefault();
     pendingProctorEventsRef.current.push({
       at: new Date().toISOString(),
@@ -361,8 +497,20 @@ const TakeCompetitiveExamPage = () => {
     flushHeartbeat();
   };
 
+  const handleManualUnlockCheck = async () => {
+    setCheckingUnlock(true);
+    try {
+      const data = await flushHeartbeat();
+      if (data?.status === 'LOCKED') {
+        toast.error('Still locked. Ask your proctor or teacher to click Unlock in Live Monitor.');
+      }
+    } finally {
+      setCheckingUnlock(false);
+    }
+  };
+
   const triggerWarning = (reasonText = 'Tab switch or window minimizing detected', eventType = 'TAB_SWITCH') => {
-    if (isSubmitting || isStaff) return;
+    if (isSubmittingRef.current || isStaff || strictLockedRef.current) return;
     const now = Date.now();
     // Deduplicate simultaneous blur + visibilitychange triggers within 1.5s
     if (now - lastWarningAtRef.current < 1500) return;
@@ -373,6 +521,17 @@ const TakeCompetitiveExamPage = () => {
       type: eventType,
       questionIndex: latestStateRef.current.currentQuestionIndex,
     });
+
+    if (examRef.current?.strictLockMode) {
+      strictLockedRef.current = true;
+      setIsSessionLocked(true);
+      setLockReasonText(reasonText);
+      const nextWarn = (latestStateRef.current.warnings || 0) + 1;
+      latestStateRef.current.warnings = nextWarn;
+      setWarnings(nextWarn);
+      flushHeartbeat(undefined, undefined, { lockSession: true, lockReason: reasonText });
+      return;
+    }
 
     setWarnings(w => {
       const newWarnings = w + 1;
@@ -800,10 +959,22 @@ const TakeCompetitiveExamPage = () => {
               </div>
 
               <div className="lg:col-span-5 space-y-4">
+                {exam.strictLockMode && !isStaff && (
+                  <div className="p-5 sm:p-6 bg-rose-50 border border-rose-200 rounded-2xl">
+                    <div className="flex items-center gap-2 text-rose-900 font-extrabold text-base">
+                      <Lock size={17} className="text-rose-600 shrink-0" />
+                      <span>Strict Lock Mode Enabled</span>
+                    </div>
+                    <p className="text-rose-800 text-sm mt-2 leading-relaxed">
+                      Fullscreen lock is strictly enforced. Switching browser tabs, opening multiple exam tabs, exiting fullscreen, or splitting the window will <strong>immediately lock your exam</strong> until a proctor unlocks your session.
+                    </p>
+                  </div>
+                )}
+
                 <div className="p-5 sm:p-6 bg-amber-50 border border-amber-200 rounded-2xl">
                   <p className="font-extrabold text-amber-900 text-base">Submission Rules</p>
                   <p className="text-amber-800 text-sm mt-2 leading-relaxed">
-                    The exam will be auto-submitted when the timer reaches 00:00:00. Do not switch tabs or resize the window during the exam. Doing so may result in automatic submission.
+                    The exam will be auto-submitted when the timer reaches 00:00:00. Do not switch tabs or resize the window during the exam.
                   </p>
                 </div>
 
@@ -904,9 +1075,14 @@ const TakeCompetitiveExamPage = () => {
               <LogOut size={13} /> Exit Preview
             </button>
           )}
+          {exam.strictLockMode && !isStaff && (
+            <div className="hidden sm:inline-flex items-center gap-1.5 text-emerald-100 font-bold bg-emerald-500/25 border border-emerald-300/35 px-3 py-1 rounded-xl text-xs">
+              <Lock size={13} /> Strict Lock On
+            </div>
+          )}
           {warnings > 0 && !isStaff && (
             <div className="flex items-center gap-2 text-rose-100 font-bold bg-rose-600/80 border border-rose-300/40 px-3 py-1 rounded-xl text-xs">
-              <ShieldAlert size={16} /> Warnings: {warnings}/3
+              <ShieldAlert size={16} /> Violations: {warnings}
             </div>
           )}
           <div className="flex items-center gap-2 bg-white/15 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/25 shadow-xs">
@@ -1429,6 +1605,54 @@ const TakeCompetitiveExamPage = () => {
                 Auto-submitting exam now...
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Strict Lock Mode Fullscreen Freeze Overlay */}
+      {isSessionLocked && !isStaff && (
+        <div className="fixed inset-0 bg-slate-50/95 backdrop-blur-md z-[60] flex items-center justify-center p-4 sm:p-6">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border-2 border-rose-200 text-center space-y-5">
+            <div className="w-20 h-20 rounded-3xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto shadow-xs">
+              <Lock size={40} />
+            </div>
+
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-extrabold uppercase tracking-wider">
+                <ShieldAlert size={13} /> Strict Proctoring Lockdown
+              </span>
+              <h2 className="text-2xl font-black text-slate-900">Exam Session Locked</h2>
+              <p className="text-sm text-slate-600 font-medium leading-relaxed">
+                {lockReasonText || 'Your exam screen has been frozen because you left the exam window or triggered a security rule.'}
+              </p>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left space-y-2">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">How to Resume</p>
+              <p className="text-sm text-slate-700 leading-relaxed">
+                Your saved answers are safe. Please inform your invigilator or teacher to click <strong>Unlock</strong> for your name in the <strong>Live Exam Monitor</strong>. This screen will unlock automatically once approved.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <button
+                type="button"
+                onClick={handleManualUnlockCheck}
+                disabled={checkingUnlock}
+                className="flex-1 py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <RefreshCw size={16} className={checkingUnlock ? 'animate-spin' : ''} />
+                {checkingUnlock ? 'Checking...' : 'Check Unlock Status'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSubmit(true)}
+                disabled={isSubmitting}
+                className="py-3.5 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border border-slate-200 transition cursor-pointer"
+              >
+                Submit Exam Now
+              </button>
+            </div>
           </div>
         </div>
       )}
