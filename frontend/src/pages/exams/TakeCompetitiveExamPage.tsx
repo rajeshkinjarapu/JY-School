@@ -635,6 +635,35 @@ const TakeCompetitiveExamPage = () => {
     }, []);
   }, [exam?.questions, activeSectionTab]);
 
+  const renderPaletteButton = (idx: number) => {
+    const q = exam.questions[idx];
+    const status = questionStatuses[q.id];
+    let bgClass = 'bg-slate-200 text-slate-700 rounded-lg border border-slate-300/70';
+    if (status === 'answered') bgClass = 'bg-emerald-500 text-white rounded-t-lg rounded-br-lg shadow-2xs';
+    else if (status === 'not_answered') bgClass = 'bg-rose-500 text-white rounded-t-lg rounded-br-lg shadow-2xs';
+    else if (status === 'marked_review') bgClass = 'bg-purple-600 text-white rounded-full shadow-2xs';
+    else if (status === 'answered_marked_review') bgClass = 'bg-purple-600 text-white rounded-full border-2 border-emerald-400 shadow-2xs';
+
+    return (
+      <button
+        key={q.id}
+        type="button"
+        onClick={() => {
+          navigateToQuestion(idx);
+          setMobilePaletteOpen(false);
+        }}
+        className={`h-9 w-full flex items-center justify-center text-xs font-extrabold relative ${bgClass} hover:opacity-85 cursor-pointer transition ${
+          currentQuestionIndex === idx ? 'ring-2 ring-indigo-600 ring-offset-2 scale-105' : ''
+        }`}
+      >
+        {idx + 1}
+        {status === 'answered_marked_review' && (
+          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-white" />
+        )}
+      </button>
+    );
+  };
+
   if (loading || !exam) {
     return <div className="min-h-screen bg-[#F4F7FC] flex items-center justify-center font-bold text-slate-700">Loading Exam Environment...</div>;
   }
@@ -1312,34 +1341,7 @@ const TakeCompetitiveExamPage = () => {
                       </span>
                     </div>
                     <div className="grid grid-cols-5 gap-2">
-                      {secIndices.map((idx: number) => {
-                        const q = exam.questions[idx];
-                        const status = questionStatuses[q.id];
-                        let bgClass = 'bg-slate-200 text-slate-700 rounded-lg border border-slate-300/70';
-                        if (status === 'answered') bgClass = 'bg-emerald-500 text-white rounded-t-lg rounded-br-lg shadow-2xs';
-                        else if (status === 'not_answered') bgClass = 'bg-rose-500 text-white rounded-t-lg rounded-br-lg shadow-2xs';
-                        else if (status === 'marked_review') bgClass = 'bg-purple-600 text-white rounded-full shadow-2xs';
-                        else if (status === 'answered_marked_review') bgClass = 'bg-purple-600 text-white rounded-full border-2 border-emerald-400 shadow-2xs';
-
-                        return (
-                          <button
-                            key={q.id}
-                            type="button"
-                            onClick={() => {
-                              navigateToQuestion(idx);
-                              setMobilePaletteOpen(false);
-                            }}
-                            className={`h-9 w-full flex items-center justify-center text-xs font-extrabold relative ${bgClass} hover:opacity-85 cursor-pointer transition ${
-                              currentQuestionIndex === idx ? 'ring-2 ring-indigo-600 ring-offset-2 scale-105' : ''
-                            }`}
-                          >
-                            {idx + 1}
-                            {status === 'answered_marked_review' && (
-                              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-white" />
-                            )}
-                          </button>
-                        );
-                      })}
+                      {secIndices.map((idx: number) => renderPaletteButton(idx))}
                     </div>
                   </div>
                 );
@@ -1350,34 +1352,7 @@ const TakeCompetitiveExamPage = () => {
                   {activeSectionTab === 'ALL' ? 'Question Palette' : `${activeSectionTab} Palette`}
                 </h3>
                 <div className="grid grid-cols-5 gap-2">
-                  {visibleQuestionIndices.map((idx: number) => {
-                    const q = exam.questions[idx];
-                    const status = questionStatuses[q.id];
-                    let bgClass = 'bg-slate-200 text-slate-700 rounded-lg border border-slate-300/70';
-                    if (status === 'answered') bgClass = 'bg-emerald-500 text-white rounded-t-lg rounded-br-lg shadow-2xs';
-                    else if (status === 'not_answered') bgClass = 'bg-rose-500 text-white rounded-t-lg rounded-br-lg shadow-2xs';
-                    else if (status === 'marked_review') bgClass = 'bg-purple-600 text-white rounded-full shadow-2xs';
-                    else if (status === 'answered_marked_review') bgClass = 'bg-purple-600 text-white rounded-full border-2 border-emerald-400 shadow-2xs';
-
-                    return (
-                      <button
-                        key={q.id}
-                        type="button"
-                        onClick={() => {
-                          navigateToQuestion(idx);
-                          setMobilePaletteOpen(false);
-                        }}
-                        className={`h-9 w-full flex items-center justify-center text-xs font-extrabold relative ${bgClass} hover:opacity-85 cursor-pointer transition ${
-                          currentQuestionIndex === idx ? 'ring-2 ring-indigo-600 ring-offset-2 scale-105' : ''
-                        }`}
-                      >
-                        {idx + 1}
-                        {status === 'answered_marked_review' && (
-                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-white" />
-                        )}
-                      </button>
-                    );
-                  })}
+                  {visibleQuestionIndices.map((idx: number) => renderPaletteButton(idx))}
                 </div>
               </div>
             )}

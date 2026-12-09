@@ -1,5 +1,14 @@
 # JY School Project State
 
+## చివరి సంభాషణ - CBT Exam Distraction-Free UI & Sidebar Sections Redesign (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796805635011_0bbfb39f.jpg`):**
+  1. `Question No.` పక్కన Topic/Chapter పేరు, అలాగే `Marks / Negative Marks` బ్యాడ్జ్ కనిపించకూడదు.
+  2. పైన ఉన్న `SECTIONS` బార్ తొలగించి కుడివైపు సైడ్‌బార్‌లో ప్రొఫెషనల్‌గా ఇవ్వాలి.
+- **చర్యలు ([TakeCompetitiveExamPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/TakeCompetitiveExamPage.tsx#L895-L1435)):**
+  - టాప్ హెడర్ క్రింది Sections బార్‌ను తొలగించి కుడి సైడ్‌బార్‌లో Section Switcher + Grouped Question Palettes (`Mathematics Q1–Q39`, `Physics Q40–Q75`) అమర్చాము.
+  - `Question No.` హెడర్ నుండి Topic & Marks/Negative Marks బ్యాడ్జ్‌లను తొలగించి క్లీన్ `Question X of N` + `A- / A / A+` ఫాంట్ సైజ్ టోగుల్, అలాగే బాటమ్‌లో `Previous`, `Mark for Review & Next`, `Clear Response`, `Save & Next →` బటన్లతో ఆధునిక Light-Theme CBT UI నిర్మించాము.
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` & `frontend` బిల్డ్ మరియు `pm2 restart all` చేయాలి.
+
 ## చివరి సంభాషణ - Master Question Bank Server-Side Pagination, Stats API & Speed Optimization (December 09, 2026)
 - **యూజర్ అభ్యర్థన:** Question Bank (`/competitive-exams/question-bank`) లో ప్రశ్నలు పెరిగేకొద్దీ ఓపెన్ అవ్వడం స్లో అవుతోందని, 5,000+ ప్రశ్నలు ఉన్నా సూపర్ ఫాస్ట్‌గా ఓపెన్ అయ్యేలా ఆప్టిమైజ్ చేయాలని కోరారు (`ok start`).
 - **చర్యలు:**
