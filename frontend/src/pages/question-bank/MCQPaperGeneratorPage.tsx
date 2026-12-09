@@ -266,10 +266,90 @@ export const MCQPaperGeneratorPage = () => {
   const [questionSpacing, setQuestionSpacing] = useState<string>(() => localStorage.getItem('mcq_exam_spacing') || 'normal');
   const [showPaperHeader, setShowPaperHeader] = useState<boolean>(() => localStorage.getItem('mcq_exam_show_header') !== 'false');
 
-  // Logo is hardcoded from local storage or empty, no upload option in settings
-  const [logoBase64] = useState<string>(() => {
-    return localStorage.getItem('jy_school_logo') || '';
-  });
+  // Customizable School Header & Logo (defaults cleanly to current school branding & /logo.png)
+  const [schoolName, setSchoolName] = useState<string>(() =>
+    localStorage.getItem('mcq_school_name') ?? 'SRI VENKATESWARA JY SCHOOL'
+  );
+  const [schoolSubtitle, setSchoolSubtitle] = useState<string>(() =>
+    localStorage.getItem('mcq_school_subtitle') ?? '(IIT-JEE/NEET Foundation – Olympiads)'
+  );
+  const [schoolAddress, setSchoolAddress] = useState<string>(() =>
+    localStorage.getItem('mcq_school_address') ?? 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta'
+  );
+  const [logoBase64, setLogoBase64] = useState<string>(() =>
+    localStorage.getItem('jy_school_logo') || ''
+  );
+  const schoolLogoInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSchoolLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload a valid image file (PNG, JPG, WebP, or SVG).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Logo image must be under 5MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) return;
+      if (file.type === 'image/svg+xml') {
+        setLogoBase64(result);
+        localStorage.setItem('jy_school_logo', result);
+        toast.success('School logo updated!');
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 260;
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/png');
+          setLogoBase64(compressed);
+          localStorage.setItem('jy_school_logo', compressed);
+        } else {
+          setLogoBase64(result);
+          localStorage.setItem('jy_school_logo', result);
+        }
+        toast.success('School logo uploaded!');
+      };
+      img.onerror = () => {
+        setLogoBase64(result);
+        localStorage.setItem('jy_school_logo', result);
+        toast.success('School logo uploaded!');
+      };
+      img.src = result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleResetSchoolLogo = () => {
+    setLogoBase64('');
+    localStorage.removeItem('jy_school_logo');
+    toast.success('Restored default school logo.');
+  };
+
+  const handleResetSchoolHeaderText = () => {
+    const defName = 'SRI VENKATESWARA JY SCHOOL';
+    const defSub = '(IIT-JEE/NEET Foundation – Olympiads)';
+    const defAddr = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
+    setSchoolName(defName);
+    setSchoolSubtitle(defSub);
+    setSchoolAddress(defAddr);
+    localStorage.setItem('mcq_school_name', defName);
+    localStorage.setItem('mcq_school_subtitle', defSub);
+    localStorage.setItem('mcq_school_address', defAddr);
+    toast.success('Restored default school header details.');
+  };
 
   // AI Modal State
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
@@ -918,7 +998,11 @@ export const MCQPaperGeneratorPage = () => {
         showPaperHeader,
         maxMarks,
         time,
-        headerSubject
+        headerSubject,
+        schoolName,
+        schoolSubtitle,
+        schoolAddress,
+        logoBase64,
       }
     };
     return "<!--MCQ_DATA_V2-->\n" + JSON.stringify(data);
@@ -1355,6 +1439,10 @@ export const MCQPaperGeneratorPage = () => {
           if (settings.maxMarks) setMaxMarks(settings.maxMarks);
           if (settings.time) setTime(settings.time);
           setHeaderSubject(settings.headerSubject ?? '');
+          if (settings.schoolName !== undefined) setSchoolName(settings.schoolName);
+          if (settings.schoolSubtitle !== undefined) setSchoolSubtitle(settings.schoolSubtitle);
+          if (settings.schoolAddress !== undefined) setSchoolAddress(settings.schoolAddress);
+          if (settings.logoBase64 !== undefined) setLogoBase64(settings.logoBase64);
         } else {
           setFontSize('medium');
           setQuestionSpacing('normal');
@@ -1506,6 +1594,14 @@ export const MCQPaperGeneratorPage = () => {
     localStorage.setItem('mcq_exam_font_size', fontSize);
     localStorage.setItem('mcq_exam_spacing', questionSpacing);
     localStorage.setItem('mcq_exam_show_header', showPaperHeader ? 'true' : 'false');
+    localStorage.setItem('mcq_school_name', schoolName);
+    localStorage.setItem('mcq_school_subtitle', schoolSubtitle);
+    localStorage.setItem('mcq_school_address', schoolAddress);
+    if (logoBase64) {
+      localStorage.setItem('jy_school_logo', logoBase64);
+    } else {
+      localStorage.removeItem('jy_school_logo');
+    }
 
     const nextContents: Record<string, string> = {};
     if (selectedSubjects.length > 0) {
@@ -1550,6 +1646,10 @@ export const MCQPaperGeneratorPage = () => {
               maxMarks,
               time,
               headerSubject,
+              schoolName,
+              schoolSubtitle,
+              schoolAddress,
+              logoBase64,
             },
           });
 
@@ -1613,6 +1713,106 @@ export const MCQPaperGeneratorPage = () => {
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
               {/* Left 8 Columns */}
               <div className="xl:col-span-8 space-y-5">
+                {/* Card 0: School Branding Header & Logo Customization */}
+                <div className="bg-white rounded-2xl border border-indigo-200/70 p-5 shadow-2xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><ImagePlus className="w-4 h-4" /></span>
+                      School Header &amp; Logo Branding
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={handleResetSchoolHeaderText}
+                      className="text-[11px] font-bold text-slate-500 hover:text-indigo-700 cursor-pointer"
+                    >
+                      Reset Default Text
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    {/* Logo Upload Box */}
+                    <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 flex flex-col items-center text-center gap-2.5">
+                      <div className="w-20 h-20 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center overflow-hidden shadow-2xs">
+                        <img
+                          src={logoBase64 || '/logo.png'}
+                          alt="School Header Logo"
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${logoBase64 ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
+                        {logoBase64 ? 'Custom Uploaded Logo' : 'Default School Logo Active'}
+                      </span>
+                      <input
+                        ref={schoolLogoInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleSchoolLogoUpload}
+                        className="hidden"
+                      />
+                      <div className="flex flex-wrap items-center justify-center gap-1.5 w-full">
+                        <button
+                          type="button"
+                          onClick={() => schoolLogoInputRef.current?.click()}
+                          className="flex-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition shadow-2xs"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{logoBase64 ? 'Change Logo' : 'Upload New Logo'}</span>
+                        </button>
+                        {logoBase64 && (
+                          <button
+                            type="button"
+                            onClick={handleResetSchoolLogo}
+                            className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 text-[11px] font-bold cursor-pointer transition"
+                            title="Revert back to default school logo"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Editable School Details */}
+                    <div className="lg:col-span-8 space-y-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">
+                          School / Institution Name
+                        </label>
+                        <input
+                          type="text"
+                          value={schoolName}
+                          onChange={(e) => setSchoolName(e.target.value)}
+                          placeholder="e.g., SRI VENKATESWARA JY SCHOOL"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-bold text-slate-900 focus:border-indigo-400 outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">
+                          Subtitle / Wing Line (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={schoolSubtitle}
+                          onChange={(e) => setSchoolSubtitle(e.target.value)}
+                          placeholder="e.g., (IIT-JEE/NEET Foundation – Olympiads)"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-400 outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">
+                          Campus Address / Tagline (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={schoolAddress}
+                          onChange={(e) => setSchoolAddress(e.target.value)}
+                          placeholder="e.g., Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-400 outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Card 1: Exam & Paper Header Details */}
                 <div className="bg-white rounded-2xl border border-blue-200/70 p-5 shadow-2xs space-y-4">
                   <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-2.5 border-b border-slate-100">
@@ -1813,9 +2013,25 @@ export const MCQPaperGeneratorPage = () => {
 
                   {showPaperHeader ? (
                     <div className="bg-white border border-slate-300 rounded-xl p-3 text-black space-y-1.5">
-                      <div className="text-center border-b border-black pb-1.5">
-                        <div className="text-xs font-black uppercase">SRI VENKATESWARA JY SCHOOL</div>
-                        <div className="text-[11px] font-bold uppercase mt-0.5">{examName || 'EXAMINATION'}</div>
+                      <div className="flex items-center gap-2.5 border-b border-black pb-1.5">
+                        <img
+                          src={logoBase64 || '/logo.png'}
+                          alt="Logo Preview"
+                          className="w-9 h-9 object-contain shrink-0"
+                        />
+                        <div className="flex-1 text-center min-w-0">
+                          <div className="text-[11px] font-black uppercase truncate">
+                            {schoolName || 'SRI VENKATESWARA JY SCHOOL'}
+                          </div>
+                          {schoolSubtitle && (
+                            <div className="text-[9.5px] font-semibold truncate">{schoolSubtitle}</div>
+                          )}
+                          {schoolAddress && (
+                            <div className="text-[9px] text-slate-700 truncate">{schoolAddress}</div>
+                          )}
+                          <div className="text-[10.5px] font-bold uppercase mt-0.5">{examName || 'EXAMINATION'}</div>
+                        </div>
+                        <div className="w-9 shrink-0" />
                       </div>
                       <div className="text-[11px] font-semibold space-y-0.5">
                         <div className="flex justify-between items-center gap-2 flex-wrap">
@@ -2581,6 +2797,9 @@ export const MCQPaperGeneratorPage = () => {
                             : ['General']
                     }
                     logoBase64={logoBase64}
+                    schoolName={schoolName}
+                    schoolSubtitle={schoolSubtitle}
+                    schoolAddress={schoolAddress}
                     maxMarks={maxMarks}
                     time={time}
                     instructions={instructions.split('\n').filter(i => i.trim() !== '')}

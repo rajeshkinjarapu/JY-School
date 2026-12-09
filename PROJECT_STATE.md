@@ -1,5 +1,12 @@
 # JY School Project State
 
+## చివరి సంభాషణ - MCQ Paper Settings లో School Header & Logo Upload / Reset సౌకర్యం (December 09, 2026)
+- **యూజర్ అభ్యర్థన (`media_1796808016625_4f284ced.jpg`):** Paper Settings (`/question-bank/mcq-generator?view=settings`) లో స్కూల్ హెడర్ పేరు/చిరునామా/సబ్‌టైటిల్ మార్చుకునే అవకాశం కావాలని, ప్రస్తుత లోగో అలాగే ఉంటూ అవసరమైతే కొత్త లోగో అప్‌లోడ్/మార్చుకునే ఆప్షన్ కావాలని కోరారు.
+- **చర్యలు ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx), [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
+  - `LiveLatexPreview` లో హార్డ్‌కోడ్ చేసిన స్కూల్ పేరు, సబ్‌టైటిల్, అడ్రస్‌లను డైనమిక్ ప్రాప్స్‌గా మార్చాము (`printPaper` మరియు గణిత ప్రివ్యూలను ఏమాత్రం మార్చకుండా).
+  - Paper Settings లో కొత్త **School Header & Logo Branding** కార్డ్ (`Upload New Logo`, `Reset` టు `/logo.png`, ఎడిట్ చేయగల `School Name`, `Subtitle`, `Campus Address`, మరియు లైవ్ `Header Preview`) జతచేసి, `localStorage` + Saved Paper JSON (`settings`) లో సేవ్/లోడ్ అయ్యేలా చేశాము.
+- **తదుపరి దశ:** Git పుష్ చేసి VPS లో `backend` & `frontend` బిల్డ్ చేసి `pm2 restart all` చేయాలి.
+
 ## చివరి సంభాషణ - Live VPS Database 100% ధృవీకరణ (`jy_school_db` Local Postgres — Zero Supabase) (December 09, 2026)
 - **ధృవీకరించబడిన నివేదిక (VPS SSH Output నుండి):**
   - లైవ్ VPS (`/root/JY-School/backend/.env`) లో `DATABASE_URL` మరియు `DIRECT_URL` రెండూ నేరుగా `localhost:5432/jy_school_db` (VPS లోకల్ PostgreSQL) కే కనెక్ట్ అయ్యి ఉన్నాయి — **Supabase ప్రొడక్షన్‌లో అసలు పనిచేయడం లేదు (100% VPS Local Postgres మీదే రన్ అవుతోంది)**.

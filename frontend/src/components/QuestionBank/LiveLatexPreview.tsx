@@ -2201,9 +2201,15 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 />
               </div>
               <div className="text-center">
-                <h1 className="text-[1.55rem] font-bold uppercase tracking-wider mb-0.5 whitespace-nowrap">SRI VENKATESWARA JY SCHOOL</h1>
-                <h2 className="text-sm font-semibold mb-0.5">(IIT-JEE/NEET Foundation – Olympiads)</h2>
-                <p className="text-xs">Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta</p>
+                <h1 className="text-[1.55rem] font-bold uppercase tracking-wider mb-0.5 whitespace-nowrap">
+                  {schoolName || 'SRI VENKATESWARA JY SCHOOL'}
+                </h1>
+                {schoolSubtitle && (
+                  <h2 className="text-sm font-semibold mb-0.5">{schoolSubtitle}</h2>
+                )}
+                {schoolAddress && (
+                  <p className="text-xs">{schoolAddress}</p>
+                )}
               </div>
               <div />
             </div>
