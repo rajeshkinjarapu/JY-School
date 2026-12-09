@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Academic Question Bank ఫీచర్ ప్రణాళిక (December 09, 2026)
+- **యూజర్ అభ్యర్థన:** MCQ-మాత్రమే పరిమితమైన కొత్త Question Bank కాకుండా, SA-1, FA-1, State Board పరీక్షలకు 100M/80M/50M పేపర్‌లు, 2M/4M/8M, Passage, Assertion-Reason, Match అన్ని రకాల ప్రశ్నలు సబ్జెక్ట్-వారీగా సేవ్ చేసి స్వతంత్రంగా paper రూపొందించే ఫీచర్.
+- **గేప్ విశ్లేషణ:**
+  - ప్రస్తుత `Question` Prisma model Physics/Chemistry/Maths + JEE types (`MCQ_SINGLE`/`MCQ_MULTI`/`NUMERICAL`) కు పరిమితం.
+  - `QuestionPaperGeneratorPage` అన్ని question types ను raw-text sections గా సపోర్ట్ చేస్తుంది, కానీ వ్యక్తిగత ప్రశ్నలు సేవ్/సెర్చ్/రీయూజ్ చేయగల ట్రూ Question Bank లేదు.
+- **ప్రణాళిక:** `Question_Bank_Feature_Plan.md` ను సృష్టించాము — కొత్త Prisma models (`AcademicQuestion`, `AcademicPaper`, `AcademicPaperItem`), API routes (`/api/academic-question-bank`), frontend pages (Bank list, dynamic form, Paper builder wizard), A4 print preview + scramble, RBAC, 5 phases.
+- **నిర్ణయం:** ఆమోదం వచ్చాక Phase-1 (Prisma models) నుంచి అమలు ప్రారంభిస్తాము. ఇది web+backend ఫీచర్ కాబట్టి Flutter update లేదు; VPS `prisma db push` + PM2 restart అవసరం.
+
 ## చివరి సంభాషణ - `demo` బ్రాంచ్ Diverged Push ఫిక్స్ & శుభ్రమైన Sync (December 09, 2026)
 - **కారణం:** GitHub లో ఉన్న పాత `origin/demo` కమిట్‌తో స్థానిక `demo` బ్రాంచ్ diverge అవ్వడం వల్ల `non-fast-forward` తిరస్కరణ వచ్చింది.
 - **పరిష్కారం:** `origin/main` ఆధారంగా ఫ్రెష్ `demo` బ్రాంచ్ (`frontend/vercel.json` -> `:19996`) చేసి `git push --force-with-lease -u origin demo` ద్వారా క్లీన్‌గా పుష్ చేయడం + VPS `/root/JY-School-Demo` లో `git reset --hard origin/demo` తో సింక్ చేయడం.

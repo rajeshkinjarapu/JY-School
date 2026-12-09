@@ -63,6 +63,7 @@ import studentFeedbackRoutes from './routes/studentFeedback';
 import appPermissionsRoutes from './routes/appPermissions.routes';
 import visitorRoutes from './routes/visitors';
 import incidentRoutes from './routes/incidents';
+import academicQuestionBankRoutes from './routes/academicQuestionBank';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -164,6 +165,7 @@ app.use('/api/student-feedback', studentFeedbackRoutes);
 app.use('/api/app-permissions', appPermissionsRoutes);
 app.use('/api/visitors', visitorRoutes);
 app.use('/api/incidents', incidentRoutes);
+app.use('/api/academic-question-bank', academicQuestionBankRoutes);
 app.get('/api/birthdays/today-poster', getTodayBirthdayPosters);
 
 // Health check

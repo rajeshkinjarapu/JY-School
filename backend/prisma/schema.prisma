@@ -52,6 +52,8 @@ model User {
   approvedGatePasses GatePass[] @relation("ApprovedGatePasses")
   leaveRequests    LeaveRequest[] @relation("LeaveRequests")
   approvedLeaves   LeaveRequest[] @relation("ApprovedLeaves")
+  academicQuestions AcademicQuestion[]
+  academicPapers    AcademicPaper[]
   pushSubscriptions PushSubscription[]
   notifications    Notification[]
   transportStaff   TransportStaff?
@@ -165,6 +167,8 @@ model Class {
   timetableHistory TimetableHistory[]
   competitiveExams CompetitiveExam[]
   studentFeedbacks StudentFeedback[]
+  academicQuestions AcademicQuestion[]
+  academicPapers    AcademicPaper[]
 
   @@unique([name, section, academicYear])
 }
@@ -187,6 +191,8 @@ model Subject {
   homeworks            Homework[]
   substitutions        Substitute[]
   masterQuestions      MasterQuestion[]
+  academicQuestions    AcademicQuestion[]
+  academicPapers       AcademicPaper[]
 
   @@unique([code, classId])
   @@index([classId])
@@ -1387,5 +1393,94 @@ model Incident {
   @@index([severity])
   @@index([status])
   @@index([createdAt])
+}
+
+// ============================================================
+// ACADEMIC QUESTION BANK (Multi-type, Subject-wise, Exam-tagged)
+// ============================================================
+
+model AcademicQuestion {
+  id            String   @id @default(uuid())
+  classId       String
+  class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subjectId     String
+  subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  examType      String   @default("CUSTOM")   // SA_1 | FA_1 | SA_2 | FA_2 | UNIT | STATE_BOARD | MODEL | CUSTOM
+  chapter       String?
+  topic         String?
+  difficulty    String   @default("MEDIUM")   // EASY | MEDIUM | HARD
+
+  type          String   // MCQ | VSA_2M | SA_4M | LA_8M | ASSERTION_REASON | MATCH | FILL_BLANKS | PASSAGE | DIAGRAM | DESCRIPTIVE
+  marks         Float    @default(1)
+
+  questionText  String   @db.Text             // LaTeX enabled
+  imageUrl      String?
+
+  // Type-specific payloads (JSON strings)
+  optionsJson   String?  @db.Text             // MCQ: ["optA","optB","optC","optD"]
+  correctAnswer String?  @db.Text             // MCQ: "A"|"B"|"C"|"D"; others: model answer
+  assertion     String?  @db.Text             // ASSERTION_REASON
+  reason        String?  @db.Text
+  matchRowsJson String?  @db.Text             // MATCH: [{left,right}, ...]
+  passageText   String?  @db.Text             // PASSAGE: the passage / case-study
+
+  solution      String?  @db.Text             // answer key / explanation
+  tags          String   @default("")         // comma-separated
+
+  createdById   String?
+  createdBy     User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  paperItems    AcademicPaperItem[]
+
+  @@index([classId, subjectId])
+  @@index([type])
+  @@index([examType])
+  @@index([difficulty])
+  @@index([chapter])
+}
+
+model AcademicPaper {
+  id            String   @id @default(uuid())
+  title         String
+  classId       String
+  class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subjectId     String?
+  subject       Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  examType      String   @default("CUSTOM")
+  totalMarks    Float    @default(80)
+  duration      Int      @default(180)        // minutes
+  instructions  String?  @db.Text
+  sectionsJson  String   @db.Text             // [{id,name,type,marksPerQuestion,totalQuestions,attemptCount,instructions,layout,numberingMode,questionIds:[...]}]
+  isPublished   Boolean  @default(false)
+  createdById   String?
+  createdBy     User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  items         AcademicPaperItem[]
+
+  @@index([classId])
+  @@index([examType])
+  @@index([isPublished])
+}
+
+model AcademicPaperItem {
+  id              String           @id @default(uuid())
+  paperId         String
+  paper           AcademicPaper    @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  questionId      String?
+  question        AcademicQuestion? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  sectionId       String           // which section of the paper
+  orderNo         Int              @default(0)
+  marksOverride   Float?           // if different from question.marks
+  customText      String?  @db.Text // allow one-off text edits inside paper
+  createdAt       DateTime         @default(now())
+
+  @@index([paperId, sectionId])
+  @@index([questionId])
 }
 

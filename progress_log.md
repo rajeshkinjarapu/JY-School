@@ -163,4 +163,32 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 - `server.ts` లో రూట్స్ రిజిస్టర్; `rbac.ts` లో `/api/visitors`, `/api/incidents` → `gatePass` మాడ్యూల్ (SECURITY Manage యాక్సెస్).
 - Verification: `npx tsc --noEmit` → **0 errors**.
 
+---
+
+## Academic Question Bank — Phase 1 (Backend Foundation) ⏳
+
+**ఫీచర్:** SA-1, FA-1, State Board పరీక్షలకు 100M/80M/50M పేపర్‌లు, MCQ, 2M, 4M, 8M, Passage, Assertion-Reason, Match అన్ని రకాల ప్రశ్నలు సబ్జెక్ట్-వారీగా సేవ్ చేసి స్వతంత్రంగా paper రూపొందించే ఫీచర్.
+
+### 33. Prisma Models ✅
+- `schema.prisma` కి కొత్త models జోడించబడ్డాయి:
+  - `AcademicQuestion` — `classId`, `subjectId`, `examType` (SA_1/FA_1/STATE_BOARD...), `type` (MCQ/VSA_2M/SA_4M/LA_8M/ASSERTION_REASON/MATCH/FILL_BLANKS/PASSAGE/DIAGRAM/DESCRIPTIVE), `marks`, `questionText`, `optionsJson`, `correctAnswer`, `assertion`, `reason`, `matchRowsJson`, `passageText`, `solution`, `tags`, `createdById`.
+  - `AcademicPaper` — `title`, `classId`, `subjectId`, `examType`, `totalMarks`, `duration`, `instructions`, `sectionsJson`, `isPublished`, `createdById`.
+  - `AcademicPaperItem` — `paperId`, `questionId`, `sectionId`, `orderNo`, `marksOverride`, `customText`.
+- `Class`, `Subject`, `User` models లో relations జోడించబడ్డాయి.
+- `prisma validate` → valid. `prisma generate` → విజయవంతం.
+
+### 34. Controllers ✅
+- `controllers/academic-question-bank/academicQuestion.controller.ts` — `getQuestions` (filters + pagination + search), `getQuestionById`, `createQuestion`, `updateQuestion` (owner/admin RBAC), `deleteQuestion` (admin only), `getQuestionMeta` (distinct chapters/topics/types), `getQuestionStats` (by subject/type/exam-type/difficulty), `bulkCreateQuestions`.
+- `controllers/academic-question-bank/academicPaper.controller.ts` — `getPapers`, `getPaperById` (populated questions per section), `createPaper` (with sectionsJson + AcademicPaperItem records), `updatePaper`, `deletePaper`, `publishPaper`, `getScrambledPaperSet` (seeded LCG shuffle — Set A/B/C/D deterministic, MCQ options remapped with correctAnswer), `getPaperStats`.
+
+### 35. Routes & Mount ✅
+- `routes/academicQuestionBank.ts` — `/api/academic-question-bank` mount; questions & papers endpoints with `authenticate` + `authorize` RBAC.
+- `server.ts` లో import + `app.use('/api/academic-question-bank', academicQuestionBankRoutes)` జోడించబడింది.
+
+### 36. Verification ✅
+- `npx tsc --noEmit` → **0 errors**.
+- ⏳ VPS deploy pending (`prisma db push` + build + PM2 restart).
+- ⏳ Phase-2: Frontend Question Bank UI + Paper Builder.
+
+
 
