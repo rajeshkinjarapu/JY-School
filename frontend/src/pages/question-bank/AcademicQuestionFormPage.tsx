@@ -7,7 +7,6 @@ import {
   ClipboardList,
   ListChecks,
   Lightbulb,
-  Tags as TagsIcon,
   Eye,
   Plus,
   Trash2,
@@ -612,19 +611,6 @@ export const AcademicQuestionFormPage: React.FC = () => {
                       <textarea rows={2} className={inputCls} value={form.correctAnswer} onChange={(e) => setField('correctAnswer', e.target.value)} />
                     </div>
                   )}
-                </Section>
-
-                {/* Step 4 - Organization */}
-                <Section icon={<TagsIcon className="w-4 h-4" />} title="Organization" step={4}>
-                  <div>
-                    <label className={labelCls}>Tags (comma-separated)</label>
-                    <input
-                      className={inputCls}
-                      value={form.tags}
-                      onChange={(e) => setField('tags', e.target.value)}
-                      placeholder="algebra, quadratic, exercise-3.2"
-                    />
-                  </div>
                 </Section>
 
                 <div className="flex items-center justify-end gap-3 pb-2">
