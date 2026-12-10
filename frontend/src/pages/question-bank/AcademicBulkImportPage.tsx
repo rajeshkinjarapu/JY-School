@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardList, Upload, Settings2 } from 'lucide-react';
+import { Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardList, Upload, Settings2, Download } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -112,6 +112,112 @@ const sheetRowsToText = (rows: unknown[][]): string =>
     .filter(Boolean)
     .join('\n\n');
 
+// Ready-made samples so teachers can see the exact layout the importer expects.
+const SAMPLE_SHEET_ROWS: (string | number)[][] = [
+  ['Question', 'Marks', 'Option A', 'Option B', 'Option C', 'Option D'],
+  ['What is the capital of India?', 1, 'Mumbai', 'New Delhi', 'Kolkata', 'Chennai'],
+  ['Which gas do plants absorb during photosynthesis?', 1, 'Oxygen', 'Carbon dioxide', 'Nitrogen', 'Hydrogen'],
+  ['Explain the water cycle with a diagram.', 5],
+];
+
+const SAMPLE_PARAGRAPHS: string[][] = [
+  ['1. What is the capital of India? [MARKS:1]', '(A) Mumbai', '(B) New Delhi', '(C) Kolkata', '(D) Chennai'],
+  ['2. Define photosynthesis. [MARKS:2]'],
+  ['3. The process of ____ is used by plants to make food. [MARKS:1]'],
+  [
+    '4. Assertion (A): Water is a compound.',
+    'Reason (R): It is made of hydrogen and oxygen.',
+    '(A) Both A and R are true and R is the correct explanation of A.',
+    '(B) Both A and R are true but R is not the correct explanation of A.',
+    '(C) A is true but R is false.',
+    '(D) A is false but R is true.',
+  ],
+  ["5. Explain Newton's laws of motion. [MARKS:8]", '[OR]', 'Explain the laws of thermodynamics. [MARKS:8]'],
+];
+
+const saveBlob = (blob: Blob, filename: string) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
+const downloadSampleExcel = async () => {
+  const XLSX: any = await import('xlsx');
+  const sheet = XLSX.utils.aoa_to_sheet(SAMPLE_SHEET_ROWS);
+  sheet['!cols'] = [{ wch: 55 }, { wch: 8 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, sheet, 'Questions');
+  const out = XLSX.write(book, { bookType: 'xlsx', type: 'array' });
+  saveBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'question-import-sample.xlsx');
+};
+
+const escapeXml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Word import runs through mammoth's HTML output: <br> is a line inside a question and
+// </p> ends the question, which is exactly the layout the shared parser expects.
+const htmlToText = (html: string): string =>
+  html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<tr[^>]*>/gi, '')
+    .replace(/<\/(td|th)>\s*<\/(tr)>/gi, '')
+    .replace(/<\/(td|th)>/gi, ' | ')
+    .replace(/<\/(p|h[1-6]|li)>/gi, '\n\n')
+    .replace(/<\/(tr|table|ul|ol)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/ \|\s*(?=\n)/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+// A .docx is just a zip of XML parts — this writes the smallest one Word and the importer both accept.
+const downloadSampleWord = async () => {
+  const jszip: any = await import('jszip');
+  const JSZip = jszip.default ?? jszip;
+  const zip = new JSZip();
+  const body = SAMPLE_PARAGRAPHS.map(
+    (lines) =>
+      '<w:p>'
+      + lines
+        .map((line, i) => `${i > 0 ? '<w:r><w:br/></w:r>' : ''}<w:r><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r>`)
+        .join('')
+      + '</w:p>'
+  ).join('');
+  zip.file(
+    '[Content_Types].xml',
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      + '<Default Extension="xml" ContentType="application/xml"/>'
+      + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+      + '</Types>'
+  );
+  zip.folder('_rels')!.file(
+    '.rels',
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+      + '</Relationships>'
+  );
+  zip.folder('word')!.file(
+    'document.xml',
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
+      + body
+      + '<w:sectPr/></w:body></w:document>'
+  );
+  const blob = await zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  });
+  saveBlob(blob, 'question-import-sample.docx');
+};
+
 const inputCls = 'w-full border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50/70 text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all';
 const labelCls = 'block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5';
 
@@ -191,8 +297,8 @@ const AcademicBulkImportPage: React.FC = () => {
       let text = '';
       if (ext === 'docx') {
         const mammoth: any = await import('mammoth');
-        const { value } = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-        text = value || '';
+        const { value } = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+        text = htmlToText(value || '');
       } else {
         const XLSX: any = await import('xlsx');
         const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
@@ -566,7 +672,22 @@ Reason (R): It is made of H and O.
 
                     <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-[11px] text-slate-600 leading-relaxed space-y-1.5">
                       <p><span className="font-bold text-slate-700">Excel / CSV:</span> each row is one question — column A is the question, a numeric cell becomes marks, and the remaining cells become options (A, B, C, D).</p>
-                      <p><span className="font-bold text-slate-700">Word (.docx):</span> questions separated by a blank line — same rules as Paste Text (<code className="font-bold">[MARKS:x]</code>, (A)-(D), [OR], pipe tables).</p>
+                      <p><span className="font-bold text-slate-700">Word (.docx):</span> one question per paragraph — press <b>Shift+Enter</b> for lines inside a question (options, Reason, [OR]) and <b>Enter</b> between questions. Same markers as Paste Text (<code className="font-bold">[MARKS:x]</code>, (A)-(D), [OR]).</p>
+                      <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-200 mt-2.5">
+                        <span className="font-bold text-slate-700">Not sure about the format? Download a sample:</span>
+                        <button
+                          onClick={downloadSampleExcel}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white text-emerald-700 font-bold hover:bg-emerald-50 transition-all cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Excel sample
+                        </button>
+                        <button
+                          onClick={downloadSampleWord}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-200 bg-white text-blue-700 font-bold hover:bg-blue-50 transition-all cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Word sample
+                        </button>
+                      </div>
                     </div>
 
                     {fileText && (
