@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X,
-  ListChecks, FileText, Award, Clock, Loader2,
+  ListChecks, FileText, Clock, Loader2,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -226,12 +226,12 @@ export const AcademicQuestionBankPage: React.FC = () => {
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const inputCls = 'w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50/70 text-sm font-medium text-slate-700 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all';
+  const filterLabelCls = 'block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1';
 
   const statCards = [
     { label: 'Total Questions', value: stats.total, icon: <BookOpen className="w-4 h-4" />, tone: 'bg-indigo-50 text-indigo-600', num: 'text-indigo-700' },
     { label: 'MCQ', value: stats.byType?.MCQ ?? 0, icon: <ListChecks className="w-4 h-4" />, tone: 'bg-sky-50 text-sky-600', num: 'text-sky-700' },
     { label: 'Short / Long Answer', value: (stats.byType?.SA_4M ?? 0) + (stats.byType?.LA_8M ?? 0) + (stats.byType?.VSA_2M ?? 0), icon: <FileText className="w-4 h-4" />, tone: 'bg-amber-50 text-amber-600', num: 'text-amber-600' },
-    { label: 'State Board', value: stats.byExam?.STATE_BOARD ?? 0, icon: <Award className="w-4 h-4" />, tone: 'bg-emerald-50 text-emerald-600', num: 'text-emerald-700' },
     { label: 'Pending Review', value: stats.byStatus?.PENDING ?? 0, icon: <Clock className="w-4 h-4" />, tone: 'bg-rose-50 text-rose-600', num: 'text-rose-600' },
   ];
 
@@ -246,7 +246,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
       <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3">
 
         {/* Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
           {statCards.map((s) => (
             <div key={s.label} className="bg-white rounded-xl px-3.5 py-2.5 shadow-sm border border-slate-200 flex items-center gap-3">
               <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${s.tone}`}>{s.icon}</span>
@@ -258,51 +258,81 @@ export const AcademicQuestionBankPage: React.FC = () => {
           ))}
         </div>
 
-        {/* Filters */}
-        <div className="bg-white rounded-xl px-3.5 py-3 shadow-sm border border-slate-200 shrink-0">
-          <div className="flex items-center gap-2 mb-2.5">
-            <Filter className="w-4 h-4 text-indigo-600" />
-            <h3 className="font-bold text-slate-700 text-sm">Filters</h3>
-            <button onClick={resetFilters} className="ml-auto text-xs font-bold text-slate-500 hover:text-rose-600 cursor-pointer">Reset</button>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-            <select className={inputCls} value={classId} onChange={(e) => { setClassId(e.target.value); setPage(1); }}>
-              <option value="">All Classes</option>
-              {classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section}</option>)}
-            </select>
-            <select className={inputCls} value={subjectId} onChange={(e) => { setSubjectId(e.target.value); setPage(1); }}>
-              <option value="">All Subjects</option>
-              {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-            <select className={inputCls} value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
-              <option value="">All Types</option>
-              {QUESTION_TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
-            <select className={inputCls} value={examType} onChange={(e) => { setExamType(e.target.value); setPage(1); }}>
-              <option value="">All Exam Types</option>
-              {EXAM_TYPES.map((e) => <option key={e} value={e}>{e.replace('_', ' ')}</option>)}
-            </select>
-            <select className={inputCls} value={difficulty} onChange={(e) => { setDifficulty(e.target.value); setPage(1); }}>
-              <option value="">All Difficulties</option>
-              {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
-            </select>
-            <select className={inputCls} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-              <option value="">All Statuses</option>
-              <option value="APPROVED">Approved</option>
-              <option value="PENDING">Pending</option>
-              <option value="REJECTED">Rejected</option>
-            </select>
-            <input className={inputCls} placeholder="Chapter..." value={chapter} onChange={(e) => { setChapter(e.target.value); setPage(1); }} />
-            <input className={inputCls} placeholder="Academic Year..." value={academicYear} onChange={(e) => { setAcademicYear(e.target.value); setPage(1); }} />
-            <div className="relative col-span-2 sm:col-span-1 lg:col-span-2">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input className={`${inputCls} pl-9`} placeholder="Search questions..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-            </div>
-          </div>
-        </div>
+        {/* Two-column layout — filters (left) + questions (right) */}
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-3 overflow-y-auto lg:overflow-hidden">
 
-        {/* Questions list */}
-        <div className="flex-1 min-h-0 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+          {/* Left — Filter panel */}
+          <aside className="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+            <div className="flex items-center gap-2 px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/70 shrink-0">
+              <Filter className="w-4 h-4 text-indigo-600" />
+              <h3 className="font-bold text-slate-700 text-sm">Filters</h3>
+              <button onClick={resetFilters} className="ml-auto text-xs font-bold text-slate-500 hover:text-rose-600 cursor-pointer">Reset</button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
+              <div>
+                <label className={filterLabelCls}>Search</label>
+                <div className="relative">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input className={`${inputCls} pl-9`} placeholder="Search questions..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+                </div>
+              </div>
+              <div>
+                <label className={filterLabelCls}>Class</label>
+                <select className={inputCls} value={classId} onChange={(e) => { setClassId(e.target.value); setPage(1); }}>
+                  <option value="">All Classes</option>
+                  {classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={filterLabelCls}>Subject</label>
+                <select className={inputCls} value={subjectId} onChange={(e) => { setSubjectId(e.target.value); setPage(1); }}>
+                  <option value="">All Subjects</option>
+                  {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={filterLabelCls}>Question Type</label>
+                <select className={inputCls} value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
+                  <option value="">All Types</option>
+                  {QUESTION_TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={filterLabelCls}>Exam Type</label>
+                <select className={inputCls} value={examType} onChange={(e) => { setExamType(e.target.value); setPage(1); }}>
+                  <option value="">All Exam Types</option>
+                  {EXAM_TYPES.map((e) => <option key={e} value={e}>{e.replace('_', ' ')}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={filterLabelCls}>Difficulty</label>
+                <select className={inputCls} value={difficulty} onChange={(e) => { setDifficulty(e.target.value); setPage(1); }}>
+                  <option value="">All Difficulties</option>
+                  {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={filterLabelCls}>Status</label>
+                <select className={inputCls} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+                  <option value="">All Statuses</option>
+                  <option value="APPROVED">Approved</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="REJECTED">Rejected</option>
+                </select>
+              </div>
+              <div>
+                <label className={filterLabelCls}>Chapter</label>
+                <input className={inputCls} placeholder="e.g. Respiration" value={chapter} onChange={(e) => { setChapter(e.target.value); setPage(1); }} />
+              </div>
+              <div>
+                <label className={filterLabelCls}>Academic Year</label>
+                <input className={inputCls} placeholder="e.g. 2026-2027" value={academicYear} onChange={(e) => { setAcademicYear(e.target.value); setPage(1); }} />
+              </div>
+            </div>
+          </aside>
+
+          {/* Right — Questions list */}
+          <section className="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden min-h-0">
           <div className="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/70 flex items-center flex-wrap gap-2 shrink-0">
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input type="checkbox" className="w-4 h-4 accent-indigo-600 cursor-pointer" checked={allSelected} onChange={toggleAll} disabled={questions.length === 0} />
@@ -440,6 +470,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
               </button>
             </div>
           )}
+          </section>
         </div>
       </div>
 
