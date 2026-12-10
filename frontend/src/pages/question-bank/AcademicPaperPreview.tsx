@@ -39,6 +39,10 @@ export interface AcademicPaperPreviewProps {
   duration: number; // minutes
   instructions?: string;
   paperCode?: string;
+  schoolName?: string;
+  schoolSubtitle?: string;
+  schoolAddress?: string;
+  logoUrl?: string;
   sections: AcademicPreviewSection[];
   showPrintButton?: boolean;
 }
@@ -109,9 +113,18 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
   duration,
   instructions,
   paperCode,
+  schoolName,
+  schoolSubtitle,
+  schoolAddress,
+  logoUrl,
   sections,
   showPrintButton = true,
 }) => {
+  let storedBranding: any = {};
+  try {
+    const raw = localStorage.getItem('jy_academic_paper_branding');
+    if (raw) storedBranding = JSON.parse(raw);
+  } catch {}
   const previewSections: PaperSection[] = useMemo(() => {
     return sections.map((sec) => {
       let counter = 1;
@@ -170,6 +183,10 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
           showSectionHeadings
           showSectionMarks
           paperCode={paperCode}
+          schoolName={schoolName || storedBranding.schoolName || undefined}
+          schoolSubtitle={schoolSubtitle || storedBranding.schoolSubtitle || undefined}
+          schoolAddress={schoolAddress || storedBranding.schoolAddress || undefined}
+          logoBase64={logoUrl || storedBranding.logoUrl || undefined}
           parseMode="smart"
         />
       </div>

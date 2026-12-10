@@ -17,6 +17,9 @@ import {
   ListChecks,
   Settings2,
   Wand2,
+  Upload,
+  RefreshCw,
+  Building2,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -105,15 +108,26 @@ export const AcademicPaperBuilderPage: React.FC = () => {
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
 
-  const [meta, setMeta] = useState({
-    title: '',
-    classId: '',
-    subjectId: '',
-    examType: 'CUSTOM',
-    totalMarks: 80,
-    duration: 180,
-    instructions:
-      'All questions are compulsory unless internal choice is mentioned.\nMarks allotted to each question/section are indicated on the right.\nDraw neat and labelled diagrams wherever necessary.',
+  const [meta, setMeta] = useState(() => {
+    let savedBrand: any = {};
+    try {
+      const raw = localStorage.getItem('jy_academic_paper_branding');
+      if (raw) savedBrand = JSON.parse(raw);
+    } catch {}
+    return {
+      title: '',
+      classId: '',
+      subjectId: '',
+      examType: 'CUSTOM',
+      totalMarks: 80,
+      duration: 180,
+      instructions:
+        'All questions are compulsory unless internal choice is mentioned.\nMarks allotted to each question/section are indicated on the right.\nDraw neat and labelled diagrams wherever necessary.',
+      schoolName: savedBrand.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+      schoolSubtitle: savedBrand.schoolSubtitle || '(IIT-JEE / NEET Foundation – Olympiads)',
+      schoolAddress: savedBrand.schoolAddress || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
+      logoUrl: savedBrand.logoUrl || '',
+    };
   });
 
   const [sections, setSections] = useState<BuilderSection[]>([]);
@@ -152,7 +166,8 @@ export const AcademicPaperBuilderPage: React.FC = () => {
       const res: any = await api.get(`/api/academic-question-bank/papers/${id}`);
       const paper = res.data?.data ?? res.data;
       if (!paper) return;
-      setMeta({
+      setMeta((prev) => ({
+        ...prev,
         title: paper.title || '',
         classId: paper.classId || '',
         subjectId: paper.subjectId || '',
@@ -160,7 +175,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
         totalMarks: paper.totalMarks ?? 80,
         duration: paper.duration ?? 180,
         instructions: paper.instructions || '',
-      });
+      }));
       const loaded: BuilderSection[] = (paper.sections || []).map((sec: any) => ({
         id: sec.id || uid(),
         name: sec.name || 'SECTION',
@@ -320,6 +335,15 @@ export const AcademicPaperBuilderPage: React.FC = () => {
     }
     setSaving(true);
     try {
+      localStorage.setItem(
+        'jy_academic_paper_branding',
+        JSON.stringify({
+          schoolName: meta.schoolName,
+          schoolSubtitle: meta.schoolSubtitle,
+          schoolAddress: meta.schoolAddress,
+          logoUrl: meta.logoUrl,
+        })
+      );
       const payload = {
         title: meta.title,
         classId: meta.classId,
@@ -472,6 +496,143 @@ export const AcademicPaperBuilderPage: React.FC = () => {
               <div className="sm:col-span-2">
                 <label className={labelCls}>Instructions (one per line)</label>
                 <textarea rows={4} className={inputCls} value={meta.instructions} onChange={(e) => setMeta({ ...meta, instructions: e.target.value })} />
+              </div>
+            </div>
+
+            {/* School Heading & Logo Branding Card */}
+            <div className="pt-5 border-t border-gray-100 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-indigo-600" />
+                  <h4 className="font-bold text-slate-700 text-sm">School Heading Details &amp; Logo</h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res: any = await api.get('/api/settings');
+                      const g = res.data?.data || res.data || {};
+                      setMeta((prev) => ({
+                        ...prev,
+                        schoolName: g.schoolName || prev.schoolName,
+                        schoolSubtitle: g.schoolSubtitle || prev.schoolSubtitle,
+                        schoolAddress: g.schoolAddress || g.address || prev.schoolAddress,
+                        logoUrl: g.logoUrl || prev.logoUrl,
+                      }));
+                    } catch {}
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Sync from School Settings
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className={labelCls}>School Name</label>
+                  <input
+                    className={inputCls}
+                    value={meta.schoolName}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setMeta((prev) => {
+                        const next = { ...prev, schoolName: val };
+                        localStorage.setItem('jy_academic_paper_branding', JSON.stringify({ schoolName: next.schoolName, schoolSubtitle: next.schoolSubtitle, schoolAddress: next.schoolAddress, logoUrl: next.logoUrl }));
+                        return next;
+                      });
+                    }}
+                    placeholder="SRI VENKATESWARA JY SCHOOL"
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Subheading / Tagline</label>
+                  <input
+                    className={inputCls}
+                    value={meta.schoolSubtitle}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setMeta((prev) => {
+                        const next = { ...prev, schoolSubtitle: val };
+                        localStorage.setItem('jy_academic_paper_branding', JSON.stringify({ schoolName: next.schoolName, schoolSubtitle: next.schoolSubtitle, schoolAddress: next.schoolAddress, logoUrl: next.logoUrl }));
+                        return next;
+                      });
+                    }}
+                    placeholder="(IIT-JEE / NEET Foundation – Olympiads)"
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Campus Address</label>
+                  <input
+                    className={inputCls}
+                    value={meta.schoolAddress}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setMeta((prev) => {
+                        const next = { ...prev, schoolAddress: val };
+                        localStorage.setItem('jy_academic_paper_branding', JSON.stringify({ schoolName: next.schoolName, schoolSubtitle: next.schoolSubtitle, schoolAddress: next.schoolAddress, logoUrl: next.logoUrl }));
+                        return next;
+                      });
+                    }}
+                    placeholder="School Address"
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>School Logo (Upload or URL)</label>
+                  <div className="flex items-center gap-2.5">
+                    {meta.logoUrl && (
+                      <img src={meta.logoUrl} alt="Logo" className="w-10 h-10 rounded-xl border border-gray-200 object-contain bg-white p-0.5 shrink-0" />
+                    )}
+                    <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer shrink-0">
+                      <Upload className="w-3.5 h-3.5" /> Upload Logo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            const dataUrl = String(reader.result || '');
+                            setMeta((prev) => {
+                              const next = { ...prev, logoUrl: dataUrl };
+                              localStorage.setItem('jy_academic_paper_branding', JSON.stringify({ schoolName: next.schoolName, schoolSubtitle: next.schoolSubtitle, schoolAddress: next.schoolAddress, logoUrl: next.logoUrl }));
+                              return next;
+                            });
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                    <input
+                      className={inputCls}
+                      value={meta.logoUrl.startsWith('data:') ? '(Uploaded Image)' : meta.logoUrl}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMeta((prev) => {
+                          const next = { ...prev, logoUrl: val };
+                          localStorage.setItem('jy_academic_paper_branding', JSON.stringify({ schoolName: next.schoolName, schoolSubtitle: next.schoolSubtitle, schoolAddress: next.schoolAddress, logoUrl: next.logoUrl }));
+                          return next;
+                        });
+                      }}
+                      placeholder="https://... or upload logo"
+                    />
+                    {meta.logoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setMeta((prev) => {
+                          const next = { ...prev, logoUrl: '' };
+                          localStorage.setItem('jy_academic_paper_branding', JSON.stringify({ schoolName: next.schoolName, schoolSubtitle: next.schoolSubtitle, schoolAddress: next.schoolAddress, logoUrl: '' }));
+                          return next;
+                        })}
+                        className="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer shrink-0"
+                        title="Clear Logo"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -701,6 +862,10 @@ export const AcademicPaperBuilderPage: React.FC = () => {
                   totalMarks={Number(meta.totalMarks)}
                   duration={Number(meta.duration)}
                   instructions={meta.instructions}
+                  schoolName={meta.schoolName}
+                  schoolSubtitle={meta.schoolSubtitle}
+                  schoolAddress={meta.schoolAddress}
+                  logoUrl={meta.logoUrl}
                   sections={previewSections}
                   showPrintButton
                 />
