@@ -41,13 +41,49 @@
       ]
     },
     {
-      "name": "yaml_edit",
-      "version": "2.2.4",
+      "name": "pub_updater",
+      "version": "0.5.0",
       "dependencies": [
-        "collection",
+        "http",
+        "json_annotation",
+        "process",
+        "pub_semver"
+      ]
+    },
+    {
+      "name": "prompts",
+      "version": "2.0.0",
+      "dependencies": [
+        "charcode",
+        "io"
+      ]
+    },
+    {
+      "name": "ansi_styles",
+      "version": "0.3.2+1",
+      "dependencies": []
+    },
+    {
+      "name": "graphs",
+      "version": "2.3.2",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
+      "name": "file",
+      "version": "7.0.1",
+      "dependencies": [
         "meta",
-        "source_span",
-        "yaml"
+        "path"
+      ]
+    },
+    {
+      "name": "cli_util",
+      "version": "0.4.2",
+      "dependencies": [
+        "meta",
+        "path"
       ]
     },
     {
@@ -60,49 +96,6 @@
       ]
     },
     {
-      "name": "string_scanner",
-      "version": "1.4.1",
-      "dependencies": [
-        "source_span"
-      ]
-    },
-    {
-      "name": "pubspec_parse",
-      "version": "1.6.0",
-      "dependencies": [
-        "checked_yaml",
-        "collection",
-        "json_annotation",
-        "pub_semver",
-        "yaml"
-      ]
-    },
-    {
-      "name": "pub_updater",
-      "version": "0.5.0",
-      "dependencies": [
-        "http",
-        "json_annotation",
-        "process",
-        "pub_semver"
-      ]
-    },
-    {
-      "name": "pub_semver",
-      "version": "2.2.1",
-      "dependencies": [
-        "collection"
-      ]
-    },
-    {
-      "name": "prompts",
-      "version": "2.0.0",
-      "dependencies": [
-        "charcode",
-        "io"
-      ]
-    },
-    {
       "name": "pool",
       "version": "1.5.3",
       "dependencies": [
@@ -111,41 +104,9 @@
       ]
     },
     {
-      "name": "platform",
-      "version": "3.1.6",
-      "dependencies": []
-    },
-    {
       "name": "path",
       "version": "1.9.1",
       "dependencies": []
-    },
-    {
-      "name": "mustache_template",
-      "version": "2.0.5",
-      "dependencies": []
-    },
-    {
-      "name": "meta",
-      "version": "1.19.0",
-      "dependencies": []
-    },
-    {
-      "name": "http",
-      "version": "1.6.0",
-      "dependencies": [
-        "async",
-        "http_parser",
-        "meta",
-        "web"
-      ]
-    },
-    {
-      "name": "graphs",
-      "version": "2.3.2",
-      "dependencies": [
-        "collection"
-      ]
     },
     {
       "name": "glob",
@@ -159,14 +120,6 @@
       ]
     },
     {
-      "name": "file",
-      "version": "7.0.1",
-      "dependencies": [
-        "meta",
-        "path"
-      ]
-    },
-    {
       "name": "conventional_commit",
       "version": "0.6.1+1",
       "dependencies": []
@@ -177,19 +130,35 @@
       "dependencies": []
     },
     {
-      "name": "cli_util",
-      "version": "0.4.2",
+      "name": "string_scanner",
+      "version": "1.4.1",
       "dependencies": [
-        "meta",
-        "path"
+        "source_span"
       ]
     },
     {
-      "name": "cli_launcher",
-      "version": "0.3.3+2",
+      "name": "pubspec_parse",
+      "version": "1.7.0",
       "dependencies": [
-        "path",
+        "checked_yaml",
+        "collection",
+        "json_annotation",
+        "pub_semver",
         "yaml"
+      ]
+    },
+    {
+      "name": "pub_semver",
+      "version": "2.2.1",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
+      "name": "platform",
+      "version": "3.2.0",
+      "dependencies": [
+        "meta"
       ]
     },
     {
@@ -206,25 +175,16 @@
       "dependencies": []
     },
     {
-      "name": "ansi_styles",
-      "version": "0.3.2+1",
-      "dependencies": []
-    },
-    {
-      "name": "source_span",
-      "version": "1.10.2",
-      "dependencies": [
-        "collection",
-        "path",
-        "term_glyph"
-      ]
-    },
-    {
       "name": "json_annotation",
       "version": "4.12.0",
       "dependencies": [
         "meta"
       ]
+    },
+    {
+      "name": "charcode",
+      "version": "1.4.0",
+      "dependencies": []
     },
     {
       "name": "checked_yaml",
@@ -236,12 +196,27 @@
       ]
     },
     {
+      "name": "meta",
+      "version": "1.19.0",
+      "dependencies": []
+    },
+    {
       "name": "process",
       "version": "5.0.6",
       "dependencies": [
         "file",
         "path",
         "platform"
+      ]
+    },
+    {
+      "name": "yaml_edit",
+      "version": "2.2.4",
+      "dependencies": [
+        "collection",
+        "meta",
+        "source_span",
+        "yaml"
       ]
     },
     {
@@ -254,11 +229,6 @@
       ]
     },
     {
-      "name": "charcode",
-      "version": "1.4.0",
-      "dependencies": []
-    },
-    {
       "name": "stack_trace",
       "version": "1.12.2",
       "dependencies": [
@@ -266,8 +236,23 @@
       ]
     },
     {
+      "name": "mustache_template",
+      "version": "2.0.6",
+      "dependencies": []
+    },
+    {
+      "name": "http",
+      "version": "1.6.0",
+      "dependencies": [
+        "async",
+        "http_parser",
+        "meta",
+        "web"
+      ]
+    },
+    {
       "name": "web",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "dependencies": []
     },
     {
@@ -281,15 +266,32 @@
       ]
     },
     {
+      "name": "typed_data",
+      "version": "1.4.0",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
+      "name": "source_span",
+      "version": "1.10.2",
+      "dependencies": [
+        "collection",
+        "path",
+        "term_glyph"
+      ]
+    },
+    {
       "name": "term_glyph",
       "version": "1.2.2",
       "dependencies": []
     },
     {
-      "name": "typed_data",
-      "version": "1.4.0",
+      "name": "cli_launcher",
+      "version": "0.3.5",
       "dependencies": [
-        "collection"
+        "path",
+        "yaml"
       ]
     }
   ],
