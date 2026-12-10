@@ -365,7 +365,27 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 - JSX స్ట్రక్చర్ బ్యాలెన్స్ చెక్: registers bar → container → root `div` క్లోజ్‌లు సరిగ్గా ఉన్నాయి; `export default` చెక్ చేయబడింది.
 - ⏳ frontend `npm run build` verify + VPS deploy pending.
 
+---
 
+## Gate Pass — Simple Single-Copy Design (విద్యార్థి ఫోటోతో) ✅
 
+**ఫీచర్:** Gate Pass ప్రింట్‌ను చాలా సింపుల్‌గా, ఒకే కాపీగా, విద్యార్థి ఫోటోకు ప్రధాన ప్రాధాన్యం ఇచ్చి పునఃరూపకల్పన చేయడం (యూజర్ ఎంపిక: "Single copy matrame", "Chala simple — avasram lenivi anni teesey").
+
+### 62. డ్యూయల్ కాపీ → సింగిల్ కాపీ ✅
+- [GatePassPrint.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/gate-pass/GatePassPrint.tsx): A4 landscape **dual-copy** (Holder Copy + Security Gate Copy) + "✂ CUT HERE ✂" divider పూర్తిగా తొలగించాము.
+- ఇప్పుడు **A4 portrait (margin 12mm) single-copy** స్లిప్ మాత్రమే ప్రింట్ అవుతుంది.
+
+### 63. అనవసర భాగాల తొలగింపు ✅
+- Watermark, colored gradients, top accent bar, status pill (APPROVED/ACTIVE...), role pill, notice/guidelines bar, "Main Gate Security Checkpoint Log", card footer, QR box — అన్నీ తొలగించాము.
+- `getStatusStyle()`, `Scissors`/`ShieldCheck` lucide imports, `ResolvedPassMeta` లోని వాడని ఫీల్డ్లు (statusLabel, statusKey, holderCopyTitle, leftSigLabel area, qrCodeUrl) తొలగించాము.
+- `leftSigLabel` సింపుల్‌గా "Class Teacher" (స్టూడెంట్) / "Dept. Head / In-Charge" (స్టాఫ్) గా మార్చాము.
+
+### 64. కొత్త సింపుల్ లేఅవుట్ ✅
+- Header (logo + స్కూల్ పేరు/subtitle/address + Slip No) → Meta strip (Date · Issued · Type) → **Identity block (పెద్ద ఫోటో 94×114px + పేరు + Roll/Class/Father/Contact grid)** → Movement Details (Destination · Out Time · Return Time + Reason) → 2 Signatures (Class Teacher / Principal).
+- React ప్రివ్యూ (`GatePassPrint`) కూడా అదే సింపుల్ సింగిల్-కార్డ్ డిజైన్‌కు మార్చాము (white bg, ఒకే slate accent, no gradients).
+
+### 65. Verification ✅
+- Public API (`GatePassPrint`, `printGatePassSlip`, `GatePassPrintData`, `SchoolSettingsData`) మార్చలేదు → [GatePassPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/gate-pass/GatePassPage.tsx) లోని 4 కాల్-సైట్లు భంగం కావు (grep verify).
+- ⏳ frontend `npm run build` verify + VPS deploy pending.
 
 

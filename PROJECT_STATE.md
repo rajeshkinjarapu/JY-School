@@ -1,5 +1,16 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Gate Pass: Simple Single-Copy Design (విద్యార్థి ఫోటోతో) (December 10, 2026)
+- **యూజర్ అభ్యర్థన:** గేట్ పాస్ చాలా సింపుల్ డిజైన్ ఉండాలి; విద్యార్థి ఫోటోతో పర్ఫెక్ట్‌గా డిజైన్ చేయాలి (స్క్రీన్‌షాట్‌లో డ్యూయల్-కాపీ ప్రింట్ ప్రివ్యూ).
+- **నిర్ధారణ (యూజర్ ఎంపిక):** "Single copy matrame" + "Chala simple — avasram lenivi anni teesey".
+- **చేసిన మార్పులు ([GatePassPrint.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/gate-pass/GatePassPrint.tsx)):**
+  1. A4 landscape **dual-copy** (Holder Copy + Security Gate Copy) + "✂ CUT HERE ✂" divider తొలగించి, ఇప్పుడు **A4 portrait (12mm margin) single-copy** స్లిప్ మాత్రమే ప్రింట్ అవుతుంది.
+  2. Watermark, colored gradients, top accent bar, status pill, role pill, notice/guidelines bar, "Main Gate Security Checkpoint Log", card footer, QR box — అన్నీ తొలగించాము.
+  3. `getStatusStyle()`, `Scissors`/`ShieldCheck` imports, `ResolvedPassMeta` లోని వాడని ఫీల్డ్లు (statusLabel/statusKey/holderCopyTitle/qrCodeUrl) తొలగించాము.
+  4. కొత్త సింపుల్ లేఅవుట్: Header (logo + పేరు/subtitle/address + Slip No) → Meta (Date · Issued · Type) → **Identity (పెద్ద ఫోటో 94×114px + పేరు + Roll/Class/Father/Contact grid)** → Movement Details (Destination · Out Time · Return Time + Reason) → 2 Signatures (Class Teacher / Principal). React ప్రివ్యూ (`GatePassPrint`) కూడా అదే సింగిల్-కార్డ్ డిజైన్‌కు మార్చాము.
+- **Verification:** Public API (`GatePassPrint`, `printGatePassSlip`, `GatePassPrintData`, `SchoolSettingsData`) మార్చలేదు → [GatePassPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/gate-pass/GatePassPage.tsx) లోని 4 కాల్-సైట్లు భంగం కావు (grep verify).
+- **పెండింగ్:** frontend `npm run build` verify + VPS deploy.
+
 ## చివరి సంభాషణ - Transport Dashboard Simple & Clean (Buses & Routes Summary Table తొలగింపు) (December 10, 2026)
 - **యూజర్ అభ్యర్థన:** `/transport` డాష్‌బోర్డ్ సింపుల్ & క్లీన్‌గా ఉండాలి — అనవసరమైన భాగాలు తొలగించాలి (స్క్రీన్‌షాట్‌లో క్రాస్ చేసిన "Buses & Routes Summary" టేబుల్).
 - **నిర్ధారణ (యూజర్ ఎంపిక):** "Buses & Routes Summary" టేబుల్ మాత్రమే తీసేయాలి; పైనున్న "Daily Transport Registers" బార్ (Daily Trips / Diesel-Fuel / Repairs & Service క్విక్ లింకులు) అలాగే ఉంచాలి.
