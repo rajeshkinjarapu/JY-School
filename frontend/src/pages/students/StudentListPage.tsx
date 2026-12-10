@@ -107,6 +107,14 @@ export const StudentListPage: React.FC = () => {
 
   const [exportDialog, setExportDialog] = useState<{ open: boolean; type: 'pdf' | 'excel' }>({ open: false, type: 'pdf' });
 
+  // Unassigned (no class) recovery tool — lets admins re-link students whose class was removed.
+  const UNASSIGNED_VALUE = '__unassigned__';
+  const isUnassigned = classId === UNASSIGNED_VALUE;
+  const canAssign = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [assignClassId, setAssignClassId] = useState('');
+  const [assigning, setAssigning] = useState(false);
+
   // Bulk import states
   const [showImportModal, setShowImportModal] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -138,9 +146,14 @@ export const StudentListPage: React.FC = () => {
     if (students.length === 0) setLoading(true);
     
     try {
-      const response: any = await api.get("/api/students", {
-        params: { search, classId, academicYear: selectedYear, limit: LIMIT, page },
-      });
+      const params: any = { search, limit: LIMIT, page };
+      if (classId === UNASSIGNED_VALUE) {
+        params.unassigned = true;
+      } else {
+        params.classId = classId;
+        params.academicYear = selectedYear;
+      }
+      const response: any = await api.get("/api/students", { params });
       const data = response.data.data || response.data || [];
       const sortedData = sortStudentsClassWiseAndAlphabetical(data);
       const totalCount = response.data.pagination?.total || response.data.meta?.total || sortedData.length;
@@ -171,6 +184,37 @@ export const StudentListPage: React.FC = () => {
     const timer = setTimeout(fetchStudents, search || classId ? 400 : 0);
     return () => clearTimeout(timer);
   }, [fetchStudents]);
+
+  // Reset row selection whenever the view changes.
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [classId, search, page, selectedYear]);
+
+  const toggleOne = (id: string) =>
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggleAll = () =>
+    setSelectedIds((prev) => (prev.length === students.length ? [] : students.map((s) => s.id)));
+
+  const handleBulkAssign = async () => {
+    if (!assignClassId) { toast.error("Select a class to assign"); return; }
+    if (selectedIds.length === 0) { toast.error("Select at least one student"); return; }
+    setAssigning(true);
+    const t = toast.loading("Assigning students...");
+    try {
+      const res: any = await api.patch("/api/students/bulk-assign-class", {
+        studentIds: selectedIds,
+        classId: assignClassId,
+      });
+      toast.success(res.data?.message || "Students assigned", { id: t });
+      setSelectedIds([]);
+      setAssignClassId("");
+      fetchStudents();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || e.message || "Failed to assign", { id: t });
+    } finally {
+      setAssigning(false);
+    }
+  };
 
   const handleDelete = async (id: string) => {
     if (!window.confirm("Delete this student?")) return;
@@ -407,6 +451,7 @@ export const StudentListPage: React.FC = () => {
               className="pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-[#E7E4F6] rounded-xl text-[#1E1B4B] font-bold shadow-[0_2px_8px_rgba(79,70,229,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 appearance-none cursor-pointer"
             >
               <option value="">All Classes</option>
+              <option value={UNASSIGNED_VALUE}>Unassigned (No Class)</option>
               {classes.map((cls) => (
                 <option key={cls.id} value={cls.id}>
                   {cls.name} {cls.section}
@@ -424,6 +469,40 @@ export const StudentListPage: React.FC = () => {
             <Printer className="w-4 h-4" />
           </Link>
         </div>
+
+        {/* Unassigned recovery toolbar */}
+        {isUnassigned && canAssign && (
+          <div className="bg-amber-50/80 border border-amber-200 rounded-[18px] p-2.5 flex flex-wrap items-center gap-2.5 shadow-[0_4px_14px_rgba(217,119,6,0.08)]">
+            <div className="flex items-center gap-2 text-amber-800">
+              <AlertCircle className="w-4 h-4" />
+              <span className="text-xs font-bold">
+                {selectedIds.length > 0
+                  ? `${selectedIds.length} of ${students.length} selected`
+                  : `${total} student(s) without a class`}
+              </span>
+            </div>
+            <div className="flex-1" />
+            <select
+              value={assignClassId}
+              onChange={(e) => setAssignClassId(e.target.value)}
+              className="px-3 py-2 text-xs bg-white border border-amber-300 rounded-xl text-[#1E1B4B] font-bold focus:outline-none focus:ring-2 focus:ring-amber-400/40 cursor-pointer"
+            >
+              <option value="">Select class to assign…</option>
+              {classes.map((cls) => (
+                <option key={cls.id} value={cls.id}>
+                  {cls.name} {cls.section}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={handleBulkAssign}
+              disabled={assigning || selectedIds.length === 0 || !assignClassId}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition-all disabled:opacity-40 cursor-pointer"
+            >
+              {assigning ? 'Assigning…' : 'Assign Selected'}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ── Student List (Full Grid Table Form with Locked Sticky Purple Header) ── */}
@@ -432,6 +511,17 @@ export const StudentListPage: React.FC = () => {
           <table className="min-w-[800px] w-full text-sm text-left border-separate border-spacing-0 student-grid-table">
             <thead className="sticky top-0 z-20 bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
               <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white font-extrabold uppercase tracking-wider text-[11px]">
+                {isUnassigned && canAssign && (
+                  <th className="px-3 py-3.5 text-center w-10 border-r border-white/20 border-b border-[#5B21B6] !text-white first:rounded-tl-[19px]">
+                    <input
+                      type="checkbox"
+                      className="w-3.5 h-3.5 accent-white cursor-pointer align-middle"
+                      checked={students.length > 0 && selectedIds.length === students.length}
+                      onChange={toggleAll}
+                      title="Select all"
+                    />
+                  </th>
+                )}
                 <th className="px-3 py-3.5 text-center w-14 border-r border-white/20 border-b border-[#5B21B6] !text-white first:rounded-tl-[19px]">#</th>
                 <th className="px-4 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Student</th>
                 <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Roll No / ID</th>
@@ -443,7 +533,7 @@ export const StudentListPage: React.FC = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center">
+                  <td colSpan={isUnassigned && canAssign ? 7 : 6} className="py-12 text-center">
                     <div className="animate-pulse flex flex-col items-center gap-2">
                       <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
                       <p className="text-gray-400 text-xs font-bold uppercase tracking-wider">Loading Students...</p>
@@ -452,7 +542,7 @@ export const StudentListPage: React.FC = () => {
                 </tr>
               ) : students.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-16 text-center text-gray-400">
+                  <td colSpan={isUnassigned && canAssign ? 7 : 6} className="py-16 text-center text-gray-400">
                     <div className="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mx-auto mb-3">
                       <Search className="w-7 h-7 text-indigo-300" />
                     </div>
@@ -465,6 +555,16 @@ export const StudentListPage: React.FC = () => {
                   const rowBorderBottom = idx === students.length - 1 ? '' : 'border-b border-[#EAE7F6]';
                   return (
                     <tr key={student.id} className="even:bg-[#FAF9FF] hover:bg-[#F3EFFE]/60 transition-colors bg-white">
+                      {isUnassigned && canAssign && (
+                        <td className={`px-3 py-2.5 text-center border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                          <input
+                            type="checkbox"
+                            className="w-3.5 h-3.5 accent-[#6D28D9] cursor-pointer align-middle"
+                            checked={selectedIds.includes(student.id)}
+                            onChange={() => toggleOne(student.id)}
+                          />
+                        </td>
+                      )}
                       <td className={`px-3 py-2.5 text-center text-xs font-bold text-[#1E1B4B] border-r border-[#EAE7F6] ${rowBorderBottom}`}>
                         {(page - 1) * LIMIT + idx + 1}
                       </td>

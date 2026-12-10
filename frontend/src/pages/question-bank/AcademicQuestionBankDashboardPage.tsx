@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Layers,
@@ -6,6 +6,7 @@ import {
   FileText,
   Hourglass,
   Zap,
+  Plus,
   PlusCircle,
   FilePlus2,
   Upload,
@@ -219,22 +220,6 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
     }
   };
 
-  const removeClass = async (group: { name: string; ids: string[] }) => {
-    const extra = group.ids.length > 1 ? ` (all ${group.ids.length} sections)` : '';
-    if (!confirm(`Delete class "${group.name}"${extra}?\n\nIts subjects and questions will also be removed.`)) return;
-    setBusy(true);
-    try {
-      for (const cid of group.ids) {
-        await api.delete(`/api/classes/${cid}`);
-      }
-      await refreshAll();
-    } catch (e: any) {
-      alert('Failed to delete class: ' + (e?.response?.data?.message ?? e.message));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const addSubject = async () => {
     const name = newSubjectName.trim();
     if (!name) return;
@@ -252,25 +237,6 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
       await refreshAll();
     } catch (e: any) {
       alert('Failed to add subject: ' + (e?.response?.data?.message ?? e.message));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const removeSubject = async (s: SubjectObj) => {
-    if (!confirm(`Delete subject "${s.name}"?\n\nIts questions will also be removed.`)) return;
-    const key = (s.name || '').trim().toUpperCase();
-    const targets = subjects.filter(
-      (x) => selectedGroupIds.includes(x.classId) && (x.name || '').trim().toUpperCase() === key,
-    );
-    setBusy(true);
-    try {
-      for (const t of targets.length ? targets : [s]) {
-        await api.delete(`/api/subjects/${t.id}`);
-      }
-      await refreshAll();
-    } catch (e: any) {
-      alert('Failed to delete subject: ' + (e?.response?.data?.message ?? e.message));
     } finally {
       setBusy(false);
     }
@@ -422,31 +388,16 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                     {classGroups.map((g) => {
                       const active = g.name === selectedClassName;
                       return (
-                        <span
+                        <button
                           key={g.name}
-                          className={`inline-flex items-center gap-1 rounded-lg border pl-2.5 ${isAdmin ? 'pr-1' : 'pr-2.5'} py-1 text-xs font-bold ${
+                          onClick={() => setSelectedClassName(g.name)}
+                          title="Show subjects"
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer ${
                             active ? 'bg-blue-900 text-white border-blue-900' : 'bg-slate-50 text-slate-700 border-slate-200'
                           }`}
                         >
-                          <button
-                            onClick={() => setSelectedClassName(g.name)}
-                            className="cursor-pointer"
-                            title="Show subjects"
-                          >
-                            {g.name}
-                          </button>
-                          {isAdmin && (
-                            <button
-                              onClick={() => removeClass(g)}
-                              title="Delete class"
-                              className={`p-0.5 rounded cursor-pointer ${
-                                active ? 'hover:bg-white/20 text-white/80' : 'hover:bg-rose-50 text-slate-400 hover:text-rose-600'
-                              }`}
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          )}
-                        </span>
+                          {g.name}
+                        </button>
                       );
                     })}
                   </div>
@@ -492,15 +443,6 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                           <span className="text-[10px] font-bold text-slate-400 shrink-0">
                             {questionCount[(s.name || '').trim().toUpperCase()]} Q
                           </span>
-                        )}
-                        {isAdmin && (
-                          <button
-                            onClick={() => removeSubject(s)}
-                            title="Delete subject"
-                            className="p-0.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
                         )}
                       </div>
                     ))}

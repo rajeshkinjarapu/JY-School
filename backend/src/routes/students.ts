@@ -4,6 +4,7 @@ import { upload } from '../utils/upload';
 import {
   getAll, getById, create, update, deleteStudent,
   bulkImport, exportCsv, getMyProfile, bulkUploadPhotos, getTemplate, changeClass, changeName,
+  bulkAssignClass,
   getStudentsCredentialsForExport, getBirthdays, uploadBirthdayPoster, deleteBirthdayPoster, getTodayBirthdayPosters
 } from '../controllers/students.controller';
 
@@ -24,6 +25,7 @@ router.delete('/:id/birthday-poster', authorize('SUPER_ADMIN', 'ADMIN'), deleteB
 router.post('/', authorize('SUPER_ADMIN', 'ADMIN'), create);
 router.post('/bulk-import', authorize('SUPER_ADMIN', 'ADMIN'), upload.single('file'), bulkImport);
 router.post('/bulk-photos', authorize('SUPER_ADMIN', 'ADMIN'), upload.single('file'), bulkUploadPhotos);
+router.patch('/bulk-assign-class', authorize('SUPER_ADMIN', 'ADMIN'), bulkAssignClass);
 router.put('/:id', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), update);
 router.patch('/:id/class', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), changeClass);
 router.patch('/:id/name', authorize('SUPER_ADMIN', 'ADMIN'), changeName);

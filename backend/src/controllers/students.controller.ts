@@ -24,10 +24,11 @@ export const getAll = async (req: AuthRequest, res: Response, next: NextFunction
     const classId = (req.query.classId as string) || '';
     const gender = (req.query.gender as string) || '';
     const academicYear = (req.query.academicYear as string) || '';
+    const unassigned = (req.query.unassigned as string) === 'true';
     const skip = (page - 1) * limit;
 
     const useCache = limit <= 100;
-    const cacheKey = `students:list:${page}:${limit}:${search}:${classId}:${gender}:${academicYear}:class_alpha_v5`;
+    const cacheKey = `students:list:${page}:${limit}:${search}:${classId}:${gender}:${academicYear}:${unassigned}:class_alpha_v5`;
 
     if (useCache) {
       const cached = await cache.get<any>(cacheKey);
@@ -37,7 +38,11 @@ export const getAll = async (req: AuthRequest, res: Response, next: NextFunction
     }
 
     const where: any = {};
-    if (academicYear) {
+    if (unassigned) {
+      // Students whose class was removed (classId = null). These are hidden from
+      // the normal academic-year listing, so expose them explicitly for re-assignment.
+      where.classId = null;
+    } else if (academicYear) {
       if (classId) {
         where.classId = classId;
         where.class = { academicYear };
@@ -533,6 +538,35 @@ export const changeClass = async (req: AuthRequest, res: Response, next: NextFun
   cache.delPattern('student:*');
   cache.delPattern('students:list:*');
   successResponse(res, updated, 'Student section/class updated');
+};
+
+export const bulkAssignClass = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  const { studentIds, classId } = req.body as { studentIds?: string[]; classId?: string };
+
+  if (!Array.isArray(studentIds) || studentIds.length === 0) {
+    return next(createError('studentIds is required', 400));
+  }
+  if (!classId) {
+    return next(createError('classId is required', 400));
+  }
+
+  const targetClass = await prisma.class.findUnique({ where: { id: classId } });
+  if (!targetClass) return next(createError('Target class not found', 404));
+
+  const result = await prisma.student.updateMany({
+    where: { id: { in: studentIds } },
+    data: { classId },
+  });
+
+  cache.delPattern('students:list:*');
+  cache.delPattern('student:*');
+  cache.delPattern('class:students:*');
+  clearDashboardCache();
+  successResponse(
+    res,
+    { count: result.count },
+    `${result.count} student(s) assigned to ${targetClass.name} ${targetClass.section}`.trim(),
+  );
 };
 
 export const deleteStudent = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {

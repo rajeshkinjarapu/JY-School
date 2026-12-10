@@ -273,7 +273,7 @@ const AcademicBulkImportPage: React.FC = () => {
   const applyParsedText = (text: string) => {
     const items = parseContentToQuestionItems(text, 'DESCRIPTIVE', '1');
     const mapped = items
-      .map((it) => parseQuestionItem(it, { examType: resolvedExamType, difficulty, chapter: chapter || null }))
+      .map((it) => parseQuestionItem(it, { difficulty, chapter: chapter || null }))
       .filter((q) => q.questionText.trim().length > 0);
     setParsed(mapped);
     return mapped.length;
@@ -338,7 +338,6 @@ const AcademicBulkImportPage: React.FC = () => {
         count: aiCount,
         difficulty,
         marks: DEFAULT_MARKS[aiType],
-        examType: resolvedExamType,
       });
       const data = res.data?.data ?? res.data;
       const questions: any[] = data?.questions || [];
@@ -347,7 +346,6 @@ const AcademicBulkImportPage: React.FC = () => {
         type: q.type || aiType,
         marks: Number(q.marks) || DEFAULT_MARKS[q.type || aiType] || 2,
         difficulty: q.difficulty || difficulty,
-        examType: q.examType || resolvedExamType,
         chapter: q.chapter || chapter || null,
         topic: q.topic || aiTopic || null,
         questionText: q.questionText || '',
@@ -420,7 +418,6 @@ const AcademicBulkImportPage: React.FC = () => {
           ...q,
           classId: cid,
           subjectId: subjectIdByClass[cid],
-          examType: resolvedExamType,
           chapter: q.chapter || chapter || null,
           topic: q.topic || null,
         }))
@@ -493,7 +490,6 @@ const AcademicBulkImportPage: React.FC = () => {
       <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{classNameSel}</span>
       <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">{subjectName}</span>
       {chapter && <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-600">{chapter}</span>}
-      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">{resolvedExamType.replace('_', ' ')}</span>
       <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-600">{difficulty}</span>
       <button onClick={() => setStep(1)} className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer">
         <Pencil className="w-3.5 h-3.5" /> Change
@@ -625,9 +621,9 @@ const AcademicBulkImportPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Exam settings */}
+                {/* Question settings */}
                 <div className="pt-4 border-t border-slate-100">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Exam Settings</p>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Question Settings</p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
                       <label className={labelCls}>Difficulty</label>
@@ -637,25 +633,6 @@ const AcademicBulkImportPage: React.FC = () => {
                         ))}
                       </select>
                     </div>
-                    <div>
-                      <label className={labelCls}>Exam Type</label>
-                      <select className={inputCls} value={examType} onChange={(e) => setExamType(e.target.value)}>
-                        {EXAM_TEMPLATES.map((t) => (
-                          <option key={t} value={t}>{t.replace('_', ' ')}</option>
-                        ))}
-                      </select>
-                    </div>
-                    {examType === 'CUSTOM' && (
-                      <div>
-                        <label className={labelCls}>Custom Exam Type</label>
-                        <input
-                          className={inputCls}
-                          value={examTypeCustom}
-                          onChange={(e) => setExamTypeCustom(e.target.value)}
-                          placeholder="e.g. QUARTERLY, HALF_YEARLY"
-                        />
-                      </div>
-                    )}
                   </div>
                 </div>
               </div>
