@@ -1425,7 +1425,7 @@ model AcademicQuestion {
   matchRowsJson String?  @db.Text             // MATCH: [{left,right}, ...]
   passageText   String?  @db.Text             // PASSAGE: the passage / case-study
 
-  solution      String?  @db.Text             // answer key / explanation
+  solution      String?  @db.Text             // answer key / final answer
   tags          String   @default("")         // comma-separated
 
   academicYear  String?                        // e.g. "2026-2027"

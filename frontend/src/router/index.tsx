@@ -135,6 +135,7 @@ const AcademicQuestionBankDashboardPage = lazy(() => import('../pages/question-b
 const AcademicReviewPage = lazy(() => import('../pages/question-bank/AcademicReviewPage').then(m => ({ default: m.default || m.AcademicReviewPage })));
 const AcademicSettingsPage = lazy(() => import('../pages/question-bank/AcademicSettingsPage').then(m => ({ default: m.default || m.AcademicSettingsPage })));
 const AcademicReportsPage = lazy(() => import('../pages/question-bank/AcademicReportsPage').then(m => ({ default: m.default || m.AcademicReportsPage })));
+const AcademicQuestionFormPage = lazy(() => import('../pages/question-bank/AcademicQuestionFormPage').then(m => ({ default: m.default || m.AcademicQuestionFormPage })));
 
 const QuestionPaperGeneratorRedirect = () => {
   const location = useLocation();
@@ -909,6 +910,22 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <AcademicQuestionBankDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/add',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AcademicQuestionFormPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/edit/:id',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AcademicQuestionFormPage />
           </ProtectedRoute>
         ),
       },

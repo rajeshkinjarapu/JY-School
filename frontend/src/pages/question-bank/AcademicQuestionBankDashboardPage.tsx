@@ -138,7 +138,7 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
     {
       label: 'Add New Question',
       Icon: PlusCircle,
-      to: '/question-bank/academic?add=1',
+      to: '/question-bank/academic/add',
       primary: true,
     },
     { label: 'Create Question Paper', Icon: FilePlus2, to: '/question-bank/academic/builder', primary: false },

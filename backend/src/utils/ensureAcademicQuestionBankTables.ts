@@ -49,6 +49,7 @@ const ACADEMIC_DDL: string[] = [
   `ALTER TABLE "AcademicQuestion" ADD COLUMN IF NOT EXISTS "reviewRemarks" TEXT`,
   `ALTER TABLE "AcademicQuestion" ADD COLUMN IF NOT EXISTS "reviewedById" TEXT`,
   `ALTER TABLE "AcademicQuestion" ADD COLUMN IF NOT EXISTS "reviewedAt" TIMESTAMP(3)`,
+  `ALTER TABLE "AcademicQuestion" ADD COLUMN IF NOT EXISTS "solution" TEXT`,
   `CREATE INDEX IF NOT EXISTS "AcademicQuestion_classId_subjectId_idx" ON "AcademicQuestion"("classId", "subjectId")`,
   `CREATE INDEX IF NOT EXISTS "AcademicQuestion_type_idx" ON "AcademicQuestion"("type")`,
   `CREATE INDEX IF NOT EXISTS "AcademicQuestion_examType_idx" ON "AcademicQuestion"("examType")`,

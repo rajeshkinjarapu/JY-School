@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X, Layers, FileText, Upload, LayoutDashboard, ShieldCheck, BarChart3 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
-import { AcademicQuestionForm, QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
+import { QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
 import { MathText } from '../../components/MathText';
 
 interface ClassObj { id: string; name: string; section: string; }
@@ -71,16 +71,12 @@ export const AcademicQuestionBankPage: React.FC = () => {
   const [status, setStatus] = useState('');
   const [academicYear, setAcademicYear] = useState('');
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<AcademicQuestion | null>(null);
   const [preview, setPreview] = useState<AcademicQuestion | null>(null);
 
   const [searchParams] = useSearchParams();
   useEffect(() => {
-    const addParam = searchParams.get('add');
     const subjParam = searchParams.get('subjectId');
     if (subjParam) setSubjectId(subjParam);
-    if (addParam === '1') setFormOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -147,30 +143,6 @@ export const AcademicQuestionBankPage: React.FC = () => {
   useEffect(() => { fetchClassesSubjects(); fetchStats(); }, [fetchClassesSubjects, fetchStats]);
   useEffect(() => { fetchQuestions(); }, [fetchQuestions]);
 
-  const handleSave = async (payload: any) => {
-    try {
-      if (editing) {
-        await api.put(`/api/academic-question-bank/questions/${editing.id}`, payload);
-      } else {
-        await api.post('/api/academic-question-bank/questions', payload);
-      }
-      setFormOpen(false);
-      setEditing(null);
-      fetchQuestions();
-      fetchStats();
-    } catch (e: any) {
-      const status = e?.response?.status;
-      const msg = e?.response?.data?.message ?? e.message;
-      if (status === 409 && !payload.force) {
-        if (confirm(`${msg}\n\nAdd this question anyway?`)) {
-          await handleSave({ ...payload, force: true });
-        }
-        return;
-      }
-      alert('Failed to save: ' + msg);
-    }
-  };
-
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this question?')) return;
     try {
@@ -214,9 +186,9 @@ export const AcademicQuestionBankPage: React.FC = () => {
             <Link to="/question-bank/academic/bulk-import" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
               <Upload className="w-4 h-4" /> Bulk Import
             </Link>
-            <button onClick={() => { setEditing(null); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-bold shadow-md transition-all cursor-pointer">
+            <Link to="/question-bank/academic/add" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-bold shadow-md transition-all cursor-pointer">
               <Plus className="w-4 h-4" /> Add Question
-            </button>
+            </Link>
           </div>
         }
       />
@@ -326,9 +298,9 @@ export const AcademicQuestionBankPage: React.FC = () => {
                       <p className="text-sm text-slate-800 font-medium line-clamp-2"><MathText text={q.questionText} /></p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <button onClick={() => { setEditing(q); setFormOpen(true); }} className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer" title="Edit">
+                      <Link to={`/question-bank/academic/edit/${q.id}`} className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer" title="Edit">
                         <Pencil className="w-4 h-4" />
-                      </button>
+                      </Link>
                       <button onClick={() => handleDelete(q.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="Delete">
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -353,15 +325,6 @@ export const AcademicQuestionBankPage: React.FC = () => {
           )}
         </div>
       </div>
-
-      <AcademicQuestionForm
-        open={formOpen}
-        onClose={() => { setFormOpen(false); setEditing(null); }}
-        onSubmit={handleSave}
-        initial={editing}
-        classes={classes}
-        subjects={subjects}
-      />
 
       {/* Preview Modal */}
       {preview && (
@@ -417,12 +380,6 @@ export const AcademicQuestionBankPage: React.FC = () => {
                 <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200 text-sm">
                   <span className="font-bold text-emerald-700">Answer: </span>
                   <span className="text-slate-700">{preview.correctAnswer}</span>
-                </div>
-              )}
-              {preview.solution && (
-                <div className="bg-blue-50 rounded-xl p-3 border border-blue-200 text-sm">
-                  <span className="font-bold text-blue-700">Solution: </span>
-                  <span className="text-slate-700 whitespace-pre-wrap">{preview.solution}</span>
                 </div>
               )}
               {preview.imageUrl && <img src={preview.imageUrl} alt="question" className="rounded-xl border max-h-64" />}
