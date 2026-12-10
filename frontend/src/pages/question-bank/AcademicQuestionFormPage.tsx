@@ -41,7 +41,6 @@ const emptyForm = (type = 'MCQ') => ({
   difficulty: 'MEDIUM',
   marks: 1,
   chapter: '',
-  topic: '',
   questionText: '',
   imageUrl: '',
   options: ['', '', '', ''],
@@ -179,7 +178,6 @@ export const AcademicQuestionFormPage: React.FC = () => {
         type: LEGACY_TYPE_MAP[q.type] ?? (q.type || 'MCQ'),
         academicYear: q.academicYear ?? '',
         chapter: q.chapter ?? '',
-        topic: q.topic ?? '',
         imageUrl: q.imageUrl ?? '',
         tags: q.tags ?? '',
         options: q.optionsJson ? JSON.parse(q.optionsJson) : ['', '', '', ''],
@@ -232,7 +230,6 @@ export const AcademicQuestionFormPage: React.FC = () => {
       difficulty: form.difficulty,
       marks: Number(form.marks),
       chapter: form.chapter || null,
-      topic: form.topic || null,
       questionText: form.questionText,
       imageUrl: form.imageUrl || null,
       tags: form.tags || '',
@@ -428,14 +425,10 @@ export const AcademicQuestionFormPage: React.FC = () => {
 
                 {/* Step 2 - Question content */}
                 <Section icon={<ListChecks className="w-4 h-4" />} title="Question Content" step={2}>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className={labelCls}>Chapter</label>
                       <input className={inputCls} value={form.chapter} onChange={(e) => setField('chapter', e.target.value)} />
-                    </div>
-                    <div>
-                      <label className={labelCls}>Topic</label>
-                      <input className={inputCls} value={form.topic} onChange={(e) => setField('topic', e.target.value)} />
                     </div>
                     <div>
                       <label className={labelCls}>Image / Diagram URL</label>
