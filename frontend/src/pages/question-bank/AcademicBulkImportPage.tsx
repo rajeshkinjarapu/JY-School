@@ -1,13 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardList, Sheet, Download, ChevronDown, Check } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardList, Upload, Settings2 } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
+import { PageHeader } from '../../components/UI/PageHeader';
 import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
-import { QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
+import { QUESTION_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
 import { parseContentToQuestionItems, type QuestionItem } from './questionBlockCodec';
-import { MathText } from '../../components/MathText';
 
 interface ClassObj { id: string; name: string; section: string; }
 interface Subject { id: string; name: string; classId?: string; }
@@ -85,8 +84,8 @@ const parseQuestionItem = (item: QuestionItem, defaults: { examType: string; dif
 
 const typeLabel = (t: string) => QUESTION_TYPES.find((q) => q.value === t)?.label ?? t;
 
-const inputCls = 'w-full border-2 border-gray-100 rounded-xl px-3 py-2 bg-gray-50 text-sm font-medium focus:bg-white outline-none focus:border-indigo-300 transition-all';
-const labelCls = 'block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide';
+const inputCls = 'w-full border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50/70 text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all';
+const labelCls = 'block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5';
 
 const AcademicBulkImportPage: React.FC = () => {
   const navigate = useNavigate();
@@ -251,155 +250,191 @@ const AcademicBulkImportPage: React.FC = () => {
   };
 
   const totalMarks = useMemo(() => parsed.reduce((s, q) => s + (Number(q.marks) || 0), 0), [parsed]);
+  const subjectOptions = useMemo(
+    () => Array.from(new Set(subjects.map((s) => (s.name || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+    [subjects]
+  );
 
   return (
-    <div className="min-h-full bg-slate-50 flex flex-col">
-      {/* Top bar */}
-      <div className="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm">
-        <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <button onClick={() => navigate('/question-bank/academic')} className="p-2 rounded-xl hover:bg-slate-100 cursor-pointer shrink-0">
-              <ArrowLeft className="w-5 h-5 text-slate-600" />
-            </button>
-            <div className="min-w-0">
-              <h1 className="text-lg font-extrabold text-slate-800 truncate">Bulk Import Questions</h1>
-              <p className="text-xs text-slate-500">Paste multiple questions or generate with AI — review before saving</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden sm:flex items-center gap-3 px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-100">
+    <div className="h-full bg-slate-50 flex flex-col overflow-hidden">
+      <PageHeader
+        title="Bulk Import Questions"
+        icon={<Upload className="w-5 h-5" />}
+        action={
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="hidden sm:flex items-center gap-4 px-4 py-1.5 rounded-xl bg-white/10 border border-white/20 backdrop-blur-sm">
               <div className="text-center">
-                <div className="text-lg font-extrabold text-indigo-700 leading-none">{parsed.length}</div>
-                <div className="text-[10px] font-bold text-indigo-500 uppercase">Questions</div>
+                <div className="text-base font-black text-white leading-none">{parsed.length}</div>
+                <div className="text-[9px] font-bold text-white/70 uppercase tracking-wider">Questions</div>
               </div>
-              <div className="w-px h-8 bg-indigo-200" />
+              <div className="w-px h-7 bg-white/20" />
               <div className="text-center">
-                <div className="text-lg font-extrabold text-indigo-700 leading-none">{totalMarks}</div>
-                <div className="text-[10px] font-bold text-indigo-500 uppercase">Marks</div>
+                <div className="text-base font-black text-white leading-none">{totalMarks}</div>
+                <div className="text-[9px] font-bold text-white/70 uppercase tracking-wider">Marks</div>
               </div>
             </div>
             <button
               onClick={handleSave}
               disabled={saving || parsed.length === 0}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-indigo-800 hover:bg-indigo-50 text-sm font-bold shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              {saving ? 'Saving...' : `Save ${parsed.length} Questions`}
+              {saving ? 'Saving...' : 'Save All'}
             </button>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       <QuestionBankNav />
 
-      <div className="flex-1 w-full max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* LEFT PANEL — Config + Input */}
-          <div className="lg:col-span-7 space-y-5">
-            {/* Defaults */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-              <div className="flex items-center gap-2 mb-4">
-                <ClipboardList className="w-4 h-4 text-indigo-600" />
-                <h2 className="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Defaults (applied to all questions)</h2>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                <div className="col-span-1">
-                  <label className={labelCls}>Class *</label>
-                  <select className={inputCls} value={classId} onChange={(e) => setClassId(e.target.value)}>
-                    <option value="">Select</option>
-                    {classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section}</option>)}
-                  </select>
+      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-4">
+        <div className="lg:h-full lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* LEFT PANEL — Configuration + Source */}
+          <div className="lg:col-span-7 lg:h-full lg:min-h-0 lg:overflow-y-auto space-y-4 lg:pr-1">
+            {/* Setup details */}
+            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
+              <header className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
+                <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                  <Settings2 className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-black text-slate-800">Setup Details</h2>
+                  <p className="text-[11px] text-slate-400">Applied to every question you import</p>
                 </div>
-                <div className="col-span-1">
-                  <label className={labelCls}>Subject *</label>
-                  <input
-                    className={inputCls}
-                    value={subjectName}
-                    onChange={(e) => setSubjectName(e.target.value)}
-                    placeholder="e.g. BIOLOGY"
-                  />
-                  <p className="text-[10px] text-slate-400 mt-1">
-                    {isAdmin
-                      ? 'Type any subject — a new one is created for the selected class if needed.'
-                      : 'Type an existing subject for the selected class.'}
-                  </p>
+              </header>
+              <div className="p-4 sm:p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className={labelCls}>Class <span className="text-rose-500">*</span></label>
+                    <select className={inputCls} value={classId} onChange={(e) => setClassId(e.target.value)}>
+                      <option value="">Select class</option>
+                      {classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelCls}>Subject <span className="text-rose-500">*</span></label>
+                    <input
+                      className={inputCls}
+                      list="bulk-subject-suggestions"
+                      value={subjectName}
+                      onChange={(e) => setSubjectName(e.target.value)}
+                      placeholder="Type or pick a subject"
+                    />
+                    <datalist id="bulk-subject-suggestions">
+                      {subjectOptions.map((s) => <option key={s} value={s} />)}
+                    </datalist>
+                    <p className="text-[10px] text-slate-400 mt-1">
+                      {isAdmin
+                        ? 'A new subject is created automatically if it does not exist.'
+                        : 'Use an existing subject for the selected class.'}
+                    </p>
+                  </div>
+                  <div>
+                    <label className={labelCls}>Chapter</label>
+                    <input className={inputCls} value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. Chapter 5" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Topic</label>
+                    <input className={inputCls} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Photosynthesis" />
+                  </div>
                 </div>
-                <div className="col-span-1">
+                <div>
                   <label className={labelCls}>Difficulty</label>
-                  <select className={inputCls} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-                    {DIFFICULTIES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-                  </select>
-                </div>
-                <div className="col-span-1">
-                  <label className={labelCls}>Chapter</label>
-                  <input className={inputCls} value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. Chapter 5" />
-                </div>
-                <div className="col-span-1">
-                  <label className={labelCls}>Topic</label>
-                  <input className={inputCls} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Photosynthesis" />
+                  <div className="flex rounded-xl bg-slate-100 p-1 max-w-sm">
+                    {DIFFICULTIES.map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setDifficulty(d)}
+                        className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all cursor-pointer ${
+                          difficulty === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                        }`}
+                      >
+                        {d.toLowerCase()}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
+            </section>
 
             {/* Exam Type — Template + free text */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <FileText className="w-4 h-4 text-indigo-600" />
-                <h2 className="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Exam Type</h2>
-              </div>
-              <div className="flex flex-wrap gap-2 mb-3">
-                {EXAM_TEMPLATES.map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => { setExamType(t); }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border-2 cursor-pointer transition-all ${
-                      examType === t
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow'
-                        : 'bg-white text-slate-600 border-gray-200 hover:border-indigo-300'
-                    }`}
-                  >
-                    {t.replace('_', ' ')}
-                  </button>
-                ))}
-              </div>
-              {examType === 'CUSTOM' ? (
-                <div>
-                  <label className={labelCls}>Custom Exam Type (free text)</label>
-                  <input
-                    className={inputCls}
-                    value={examTypeCustom}
-                    onChange={(e) => setExamTypeCustom(e.target.value)}
-                    placeholder="e.g. QUARTERLY, HALF_YEARLY, PRE-FINAL"
-                  />
+            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
+              <header className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
+                <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                  <FileText className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-black text-slate-800">Exam Type</h2>
+                  <p className="text-[11px] text-slate-400">Pick a template, or choose Custom</p>
                 </div>
-              ) : (
-                <p className="text-xs text-slate-500">Current: <span className="font-bold text-indigo-600">{resolvedExamType}</span> — pick a template above or choose CUSTOM to type your own.</p>
-              )}
-            </div>
-
-            {/* Tabs: Paste / AI */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-              <div className="flex border-b border-gray-100">
-                <button
-                  onClick={() => setTab('paste')}
-                  className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer ${tab === 'paste' ? 'text-indigo-600 border-b-2 border-indigo-600 bg-indigo-50/40' : 'text-slate-500 hover:bg-slate-50'}`}
-                >
-                  <FileText className="w-4 h-4" /> Paste Text
-                </button>
-                <button
-                  onClick={() => setTab('ai')}
-                  className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer ${tab === 'ai' ? 'text-violet-600 border-b-2 border-violet-600 bg-violet-50/40' : 'text-slate-500 hover:bg-slate-50'}`}
-                >
-                  <Sparkles className="w-4 h-4" /> AI Generate
-                </button>
+              </header>
+              <div className="p-4 sm:p-5 space-y-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {EXAM_TEMPLATES.map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => { setExamType(t); }}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        examType === t
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/60'
+                      }`}
+                    >
+                      {t.replace('_', ' ')}
+                    </button>
+                  ))}
+                </div>
+                {examType === 'CUSTOM' ? (
+                  <div>
+                    <label className={labelCls}>Custom Exam Type</label>
+                    <input
+                      className={inputCls}
+                      value={examTypeCustom}
+                      onChange={(e) => setExamTypeCustom(e.target.value)}
+                      placeholder="e.g. QUARTERLY, HALF_YEARLY, PRE-FINAL"
+                    />
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500">
+                    Selected: <span className="font-bold text-indigo-600">{resolvedExamType.replace('_', ' ')}</span>
+                  </p>
+                )}
               </div>
+            </section>
 
-              <div className="p-5">
+            {/* Source — Paste text or AI generate */}
+            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
+              <header className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
+                <span className="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-black text-slate-800">Add Questions</h2>
+                  <p className="text-[11px] text-slate-400">Paste text or generate with AI</p>
+                </div>
+              </header>
+              <div className="p-3 sm:p-4">
+                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 mb-4">
+                  <button
+                    onClick={() => setTab('paste')}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'paste' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    <FileText className="w-4 h-4" /> Paste Text
+                  </button>
+                  <button
+                    onClick={() => setTab('ai')}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'ai' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    <Sparkles className="w-4 h-4" /> AI Generate
+                  </button>
+                </div>
+
                 {tab === 'paste' && (
                   <div className="space-y-3">
                     <textarea
-                      rows={14}
-                      className={inputCls + ' font-mono text-[13px] leading-relaxed'}
+                      rows={11}
+                      className={inputCls + ' font-mono text-[13px] leading-relaxed resize-y'}
                       value={rawText}
                       onChange={(e) => setRawText(e.target.value)}
                       placeholder={`1. What is the capital of India? [MARKS:1]
@@ -417,10 +452,12 @@ Reason (R): It is made of H and O.
 (C) A true R false
 (D) A false R true`}
                     />
-                    <div className="flex items-center justify-between">
-                      <p className="text-[11px] text-slate-500 max-w-[70%]">Supports MCQ, Assertion-Reason, Match (pipe table), Fill-blanks, OR-choice, Descriptive. Marks via [MARKS:x].</p>
-                      <button onClick={handleParse} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 cursor-pointer shadow-md">
-                        <FileText className="w-4 h-4" /> Parse & Review
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <p className="text-[11px] text-slate-500 sm:max-w-[65%]">
+                        Supports MCQ, Assertion-Reason, Match (pipe table), Fill-blanks, OR-choice and Descriptive. Marks via <code className="font-bold">[MARKS:x]</code>.
+                      </p>
+                      <button onClick={handleParse} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer shrink-0">
+                        <FileText className="w-4 h-4" /> Parse &amp; Review
                       </button>
                     </div>
                   </div>
@@ -430,8 +467,8 @@ Reason (R): It is made of H and O.
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className={labelCls}>Topic / Prompt *</label>
-                        <textarea rows={4} className={inputCls} value={aiTopic} onChange={(e) => setAiTopic(e.target.value)} placeholder="e.g. Newton's laws of motion, force and acceleration" />
+                        <label className={labelCls}>Topic / Prompt <span className="text-rose-500">*</span></label>
+                        <textarea rows={4} className={inputCls + ' resize-none'} value={aiTopic} onChange={(e) => setAiTopic(e.target.value)} placeholder="e.g. Newton's laws of motion, force and acceleration" />
                       </div>
                       <div className="space-y-3">
                         <div>
@@ -450,90 +487,101 @@ Reason (R): It is made of H and O.
                       {aiGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
                       {aiGenerating ? 'Generating...' : 'Generate Questions with AI'}
                     </button>
-                    <p className="text-[11px] text-slate-500">Uses Gemini API. Output is appended to the review list — edit or remove any question.</p>
+                    <p className="text-[11px] text-slate-500">Generated questions are appended to the review queue — edit or remove any before saving.</p>
                   </div>
                 )}
               </div>
-            </div>
+            </section>
           </div>
 
-          {/* RIGHT PANEL — Live review list */}
-          <div className="lg:col-span-5">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden lg:sticky lg:top-[88px]">
-              <div className="px-5 py-4 bg-gradient-to-r from-indigo-50 to-violet-50 border-b border-indigo-100 flex items-center justify-between">
-                <div>
-                  <h2 className="text-sm font-extrabold text-slate-800">Review Questions</h2>
-                  <p className="text-[11px] text-slate-500">Edit or remove before saving. Added questions stay here until save.</p>
+          {/* RIGHT PANEL — Review queue */}
+          <div className="lg:col-span-5 lg:h-full lg:min-h-0">
+            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm h-full flex flex-col overflow-hidden">
+              <header className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                    <ClipboardList className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-black text-slate-800">Review Queue</h2>
+                    <p className="text-[11px] text-slate-500 truncate">Edit or remove before saving</p>
+                  </div>
                 </div>
                 {parsed.length > 0 && (
-                  <button onClick={() => setParsed([])} className="text-xs font-bold text-slate-500 hover:text-rose-600 cursor-pointer">Clear All</button>
+                  <button onClick={() => setParsed([])} className="text-xs font-bold text-slate-500 hover:text-rose-600 cursor-pointer shrink-0">Clear All</button>
                 )}
-              </div>
-              <div className="max-h-[calc(100vh-220px)] overflow-y-auto">
+              </header>
+
+              <div className="flex-1 min-h-0 overflow-y-auto">
                 {parsed.length === 0 ? (
-                  <div className="p-10 text-center">
-                    <ClipboardList className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                    <p className="text-sm text-slate-400 font-medium">No questions yet.</p>
-                    <p className="text-xs text-slate-400 mt-1">Paste text and click <b>Parse & Review</b> or use <b>AI Generate</b>.</p>
+                  <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center p-8">
+                    <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-3">
+                      <ClipboardList className="w-7 h-7 text-slate-300" />
+                    </div>
+                    <p className="text-sm font-bold text-slate-500">No questions yet</p>
+                    <p className="text-xs text-slate-400 mt-1 max-w-[240px]">Paste text and click <b>Parse &amp; Review</b>, or use <b>AI Generate</b>.</p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-gray-100">
+                  <ul className="divide-y divide-slate-100">
                     {parsed.map((q, idx) => (
-                      <div key={q.id} className="p-4 hover:bg-slate-50/60 flex items-start gap-3">
-                        <span className="text-xs font-bold text-slate-400 mt-1 w-6 shrink-0">{idx + 1}.</span>
-                        <div className="flex-1 min-w-0 space-y-2">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{typeLabel(q.type)}</span>
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">{q.marks}M</span>
-                            {q.difficulty && <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">{q.difficulty}</span>}
-                            {q.tags?.includes('ai') && <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200">AI</span>}
-                          </div>
-                          <textarea
-                            rows={2}
-                            className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:outline-none focus:border-indigo-300 resize-none"
-                            value={q.questionText}
-                            onChange={(e) => updateParsed(q.id, { questionText: e.target.value })}
-                          />
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="number"
-                              min={1}
-                              value={q.marks}
-                              onChange={(e) => updateParsed(q.id, { marks: Math.max(1, Number(e.target.value) || 1) })}
-                              className="w-16 border border-gray-200 rounded-lg px-2 py-1 text-xs font-bold bg-white focus:outline-none focus:border-indigo-300"
-                              title="Marks"
+                      <li key={q.id} className="p-3.5 hover:bg-slate-50/70 transition-colors">
+                        <div className="flex items-start gap-3">
+                          <span className="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">{idx + 1}</span>
+                          <div className="flex-1 min-w-0 space-y-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{typeLabel(q.type)}</span>
+                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">{q.marks}M</span>
+                              {q.difficulty && <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600">{q.difficulty}</span>}
+                              {q.tags?.includes('ai') && <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200">AI</span>}
+                            </div>
+                            <textarea
+                              rows={2}
+                              className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 resize-none transition-all"
+                              value={q.questionText}
+                              onChange={(e) => updateParsed(q.id, { questionText: e.target.value })}
                             />
-                            <select
-                              value={q.type}
-                              onChange={(e) => updateParsed(q.id, { type: e.target.value })}
-                              className="border border-gray-200 rounded-lg px-2 py-1 text-xs font-medium bg-white focus:outline-none focus:border-indigo-300"
-                            >
-                              {QUESTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                            </select>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="number"
+                                min={1}
+                                value={q.marks}
+                                onChange={(e) => updateParsed(q.id, { marks: Math.max(1, Number(e.target.value) || 1) })}
+                                className="w-16 border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold bg-white text-center focus:outline-none focus:border-indigo-400 transition-all"
+                                title="Marks"
+                              />
+                              <select
+                                value={q.type}
+                                onChange={(e) => updateParsed(q.id, { type: e.target.value })}
+                                className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium bg-white focus:outline-none focus:border-indigo-400 transition-all"
+                              >
+                                {QUESTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                              </select>
+                            </div>
                           </div>
+                          <button onClick={() => removeParsed(q.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0 cursor-pointer transition-colors" title="Remove">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         </div>
-                        <button onClick={() => removeParsed(q.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0 cursor-pointer">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
               </div>
+
               {parsed.length > 0 && (
-                <div className="px-5 py-3 border-t bg-slate-50 flex items-center justify-between">
-                  <span className="text-xs text-slate-600 font-medium">{parsed.length} questions · {totalMarks} marks</span>
+                <footer className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between shrink-0">
+                  <span className="text-xs text-slate-600 font-semibold">{parsed.length} questions · {totalMarks} marks</span>
                   <button
                     onClick={handleSave}
                     disabled={saving}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold shadow hover:shadow-md disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold shadow-sm hover:shadow-md disabled:opacity-50 cursor-pointer transition-all"
                   >
                     {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                     {saving ? 'Saving...' : 'Save All'}
                   </button>
-                </div>
+                </footer>
               )}
-            </div>
+            </section>
           </div>
         </div>
       </div>
