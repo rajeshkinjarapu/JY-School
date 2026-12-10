@@ -411,7 +411,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] pb-24">
+    <div className="min-h-full bg-[#F4F7FC] flex flex-col">
       <PageHeader
         title={editingId ? 'Edit Academic Paper' : 'Academic Paper Builder'}
         icon={<Layers className="w-5 h-5" />}
@@ -875,8 +875,8 @@ export const AcademicPaperBuilderPage: React.FC = () => {
         )}
       </div>
 
-      {/* Footer nav */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg print:hidden">
+      {/* Footer nav (sticky to bottom of scroll viewport, never overlaps mid-page) */}
+      <div className="sticky bottom-0 z-30 mt-auto bg-white/95 backdrop-blur-md border-t border-indigo-100 shadow-[0_-6px_20px_-6px_rgba(79,70,229,0.12)] print:hidden">
         <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
           <button
             onClick={() => setStep((s) => Math.max(1, s - 1))}
