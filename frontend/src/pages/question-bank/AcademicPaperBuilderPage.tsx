@@ -81,6 +81,8 @@ const SECTION_TYPE_OPTIONS: { value: string; label: string }[] = [
 
 const ADD_CUSTOM_TYPE = '__ADD_CUSTOM_TYPE__';
 const CUSTOM_TYPES_KEY = 'jy_academic_custom_section_types';
+const ADD_CHAPTER = '__ADD_CHAPTER__';
+const CUSTOM_CHAPTERS_KEY = 'jy_academic_custom_chapters';
 
 const sectionDefaults = (type: string) => {
   const meta = SECTION_TYPE_META[type as SectionTypeId];
@@ -160,6 +162,45 @@ export const AcademicPaperBuilderPage: React.FC = () => {
     (t: string) => typeOptions.find((s) => s.value === t)?.label ?? t,
     [typeOptions],
   );
+
+  // Chapters: existing ones come from the bank; the user can also add their own (persisted locally per class+subject).
+  const [bankChapters, setBankChapters] = useState<string[]>([]);
+  const [customChapters, setCustomChapters] = useState<Record<string, string[]>>(() => {
+    try {
+      const raw = localStorage.getItem(CUSTOM_CHAPTERS_KEY);
+      const obj = raw ? JSON.parse(raw) : {};
+      return obj && typeof obj === 'object' ? obj : {};
+    } catch {
+      return {};
+    }
+  });
+  const chapterKey = `${meta.classId}|${meta.subjectId}`;
+
+  const chapterOptions = useMemo(() => {
+    const set = new Set<string>();
+    bankChapters.forEach((c) => c && set.add(c));
+    (customChapters[chapterKey] || []).forEach((c) => c && set.add(c));
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [bankChapters, customChapters, chapterKey]);
+
+  const handleChapterSelect = (value: string) => {
+    if (value !== ADD_CHAPTER) {
+      setPickFilters((p) => ({ ...p, chapter: value }));
+      return;
+    }
+    const entered = (window.prompt('Enter a new chapter name (e.g. "Chapter 5 - Light")') || '').trim();
+    if (!entered) return;
+    setCustomChapters((prev) => {
+      const cur = prev[chapterKey] || [];
+      if (cur.includes(entered)) return prev;
+      const next = { ...prev, [chapterKey]: [...cur, entered] };
+      try {
+        localStorage.setItem(CUSTOM_CHAPTERS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    setPickFilters((p) => ({ ...p, chapter: entered }));
+  };
 
   const inputCls = 'w-full border-2 border-gray-100 rounded-xl px-3 py-2 bg-gray-50 text-sm font-medium focus:bg-white outline-none focus:border-indigo-300 transition-all';
   const labelCls = 'block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide';
@@ -248,6 +289,29 @@ export const AcademicPaperBuilderPage: React.FC = () => {
   useEffect(() => { loadClassesSubjects(); }, [loadClassesSubjects]);
   useEffect(() => { if (editingId) loadPaper(editingId); }, [editingId, loadPaper]);
   useEffect(() => { if (step === 3) loadBank(); }, [step, loadBank]);
+
+  // Load distinct chapters for the selected class + subject (used by the Chapter dropdown).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!meta.classId) {
+        setBankChapters([]);
+        return;
+      }
+      try {
+        const params = new URLSearchParams();
+        params.set('classId', meta.classId);
+        if (meta.subjectId) params.set('subjectId', meta.subjectId);
+        const res: any = await api.get(`/api/academic-question-bank/questions/meta?${params.toString()}`);
+        const payload = res.data?.data ?? res.data ?? {};
+        const list = Array.isArray(payload.chapters) ? payload.chapters.filter(Boolean) : [];
+        if (!cancelled) setBankChapters(list);
+      } catch {
+        if (!cancelled) setBankChapters([]);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [meta.classId, meta.subjectId]);
 
   const usedQuestionIds = useMemo(() => {
     const set = new Set<string>();
@@ -763,7 +827,11 @@ export const AcademicPaperBuilderPage: React.FC = () => {
                     <option value="">All Types</option>
                     {typeOptions.filter((o) => o.value !== 'MIXED').map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
-                  <input className={inputCls} placeholder="Chapter" value={pickFilters.chapter} onChange={(e) => setPickFilters({ ...pickFilters, chapter: e.target.value })} />
+                  <select className={inputCls} value={pickFilters.chapter} onChange={(e) => handleChapterSelect(e.target.value)}>
+                    <option value="">All Chapters</option>
+                    {chapterOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+                    <option value={ADD_CHAPTER}>+ Add new chapter…</option>
+                  </select>
                   <select className={inputCls} value={pickFilters.difficulty} onChange={(e) => setPickFilters({ ...pickFilters, difficulty: e.target.value })}>
                     <option value="">All Levels</option>
                     <option value="EASY">Easy</option>
