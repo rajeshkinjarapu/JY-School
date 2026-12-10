@@ -167,12 +167,60 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
 
   const examClassLabel = [className, subjectName].filter(Boolean).join(' · ');
 
+  const handlePrintPaper = () => {
+    const el = document.getElementById('academic-paper-print-area');
+    if (!el) {
+      window.print();
+      return;
+    }
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) return;
+
+    const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
+      .map((s) => s.outerHTML)
+      .join('\n');
+
+    doc.open();
+    doc.write(`<!doctype html>
+<html>
+  <head>
+    <title>${title || 'Academic Question Paper'}</title>
+    ${styles}
+    <style>
+      @page { size: A4 portrait; margin: 10mm 0; }
+      html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; width: 210mm !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      #academic-paper-print-area, .shadow-lg { box-shadow: none !important; margin: 0 auto !important; }
+    </style>
+  </head>
+  <body>${el.innerHTML}</body>
+</html>`);
+    doc.close();
+
+    setTimeout(() => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+      setTimeout(() => {
+        if (document.body.contains(iframe)) document.body.removeChild(iframe);
+      }, 1500);
+    }, 450);
+  };
+
   return (
     <div className="w-full">
       {showPrintButton && (
         <div className="flex items-center justify-end mb-3 print:hidden">
           <button
-            onClick={() => window.print()}
+            type="button"
+            onClick={handlePrintPaper}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white font-bold text-sm shadow-md hover:shadow-lg cursor-pointer"
           >
             <Printer className="w-4 h-4" /> Print / Save PDF
