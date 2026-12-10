@@ -1630,27 +1630,80 @@ export const getEligibleSchoolStudents = async (req: AuthRequest, res: Response)
     const config = hydrateEvent(rawEvent, school);
     const eventClassOpts = config?.classOptions || DEFAULT_CLASS_OPTIONS;
 
-    const [students, existingRegs, referenceTeachers] = await Promise.all([
+    // ── Server-driven pagination / search / filter params ────────────────────
+    const page = Math.max(1, parseInt(String(req.query.page ?? '1'), 10) || 1);
+    const limit = Math.min(200, Math.max(10, parseInt(String(req.query.limit ?? '60'), 10) || 60));
+    const q = String(req.query.q ?? '').trim();
+    const classFilter = String(req.query.class ?? 'ALL').trim();
+    const eligibleOnly = String(req.query.eligibleOnly ?? 'true') !== 'false';
+
+    // Eligible class numbers derived from event class options (e.g. Class 3..10)
+    const eligibleNums = new Set<string>();
+    (eventClassOpts || []).forEach((opt) => {
+      const m = String(opt).match(/(\d+)/);
+      if (m) eligibleNums.add(m[1]);
+    });
+
+    // Lightweight class index (tiny table) → id-based filtering without touching students
+    const allClasses = await prisma.class.findMany({
+      select: { id: true, name: true, section: true },
+    });
+    const classDisplayById = new Map<string, string>();
+    const classIdsByDisplay = new Map<string, string[]>();
+    const eligibleClassIds: string[] = [];
+    for (const c of allClasses) {
+      const display = c.name ? `${c.name}${c.section ? ` - ${c.section}` : ''}` : 'Unassigned';
+      classDisplayById.set(c.id, display);
+      const arr = classIdsByDisplay.get(display) || [];
+      arr.push(c.id);
+      classIdsByDisplay.set(display, arr);
+      const num = String(c.name || '').match(/(\d+)/)?.[1];
+      if (num && eligibleNums.has(num)) eligibleClassIds.push(c.id);
+    }
+
+    // Compose prisma where clause from the active filters
+    const where: any = { user: { isActive: true } };
+    let classIdFilter: string[] | null | undefined;
+    if (eligibleOnly && eligibleClassIds.length > 0) classIdFilter = [...eligibleClassIds];
+    if (classFilter !== 'ALL') {
+      if (classFilter === 'Unassigned') {
+        classIdFilter = null;
+      } else {
+        const ids = classIdsByDisplay.get(classFilter) || [];
+        classIdFilter = classIdFilter ? classIdFilter.filter((id) => ids.includes(id)) : [...ids];
+      }
+    }
+    if (classIdFilter === null) where.classId = null;
+    else if (classIdFilter !== undefined) where.classId = { in: classIdFilter };
+    if (q) {
+      const like = { contains: q, mode: 'insensitive' as const };
+      where.OR = [
+        { user: { name: like } },
+        { rollNo: like },
+        { fatherName: like },
+        { fatherPhone: like },
+        { motherPhone: like },
+        { guardianPhone: like },
+        { user: { phone: like } },
+      ];
+    }
+
+    const [students, existingRegs, referenceTeachers, groupedByClass] = await Promise.all([
       prisma.student.findMany({
-        where: { user: { isActive: true } },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              phone: true,
-              photoUrl: true,
-            },
-          },
-          class: {
-            include: {
-              classTeacher: {
-                include: {
-                  user: { select: { name: true } },
-                },
-              },
-            },
-          },
+        where,
+        select: {
+          id: true,
+          rollNo: true,
+          fatherName: true,
+          motherName: true,
+          fatherPhone: true,
+          motherPhone: true,
+          guardianPhone: true,
+          dob: true,
+          gender: true,
+          address: true,
+          user: { select: { name: true, phone: true, photoUrl: true } },
+          class: { select: { name: true, section: true } },
         },
         orderBy: [{ rollNo: 'asc' }],
       }),
@@ -1661,6 +1714,15 @@ export const getEligibleSchoolStudents = async (req: AuthRequest, res: Response)
         resolvedEventId
       ) as Promise<any[]>,
       getActiveReferenceTeachers(),
+      db.student.groupBy({
+        by: ['classId'],
+        where: (() => {
+          const gw: any = { user: { isActive: true } };
+          if (eligibleOnly && eligibleClassIds.length > 0) gw.classId = { in: eligibleClassIds };
+          return gw;
+        })(),
+        _count: { _all: true },
+      }) as Promise<any[]>,
     ]);
 
     const regByStudentId = new Map<string, any>();
@@ -1716,20 +1778,50 @@ export const getEligibleSchoolStudents = async (req: AuthRequest, res: Response)
           existingHallTicketNo: existingMatch?.hallTicketNo || null,
           existingPaymentStatus: existingMatch?.paymentStatus || null,
         };
-      })
+      });
+
+    // Numeric class → section → name ordering (Class 3 before Class 10)
+    mappedStudents.sort((a, b) => {
+      const numA = parseInt(a.rawClassName.match(/(\d+)/)?.[1] || '999', 10);
+      const numB = parseInt(b.rawClassName.match(/(\d+)/)?.[1] || '999', 10);
+      if (numA !== numB) return numA - numB;
+      if (a.classDisplay !== b.classDisplay) return a.classDisplay.localeCompare(b.classDisplay);
+      return a.name.localeCompare(b.name);
+    });
+
+    const total = mappedStudents.length;
+    const enrolledTotal = mappedStudents.filter((s) => s.alreadyRegistered).length;
+    const availableTotal = total - enrolledTotal;
+
+    const skip = (page - 1) * limit;
+    const pageStudents = mappedStudents.slice(skip, skip + limit);
+    const hasMore = skip + limit < total;
+
+    const classSummary = (groupedByClass || [])
+      .map((g: any) => ({
+        label: g.classId ? classDisplayById.get(String(g.classId)) || 'Unassigned' : 'Unassigned',
+        total: Number(g._count?._all ?? 0),
+      }))
+      .filter((c) => c.total > 0)
       .sort((a, b) => {
-        const numA = parseInt(a.rawClassName.match(/(\d+)/)?.[1] || '999', 10);
-        const numB = parseInt(b.rawClassName.match(/(\d+)/)?.[1] || '999', 10);
+        const numA = parseInt(a.label.match(/(\d+)/)?.[1] || '999', 10);
+        const numB = parseInt(b.label.match(/(\d+)/)?.[1] || '999', 10);
         if (numA !== numB) return numA - numB;
-        if (a.classDisplay !== b.classDisplay) return a.classDisplay.localeCompare(b.classDisplay);
-        return a.name.localeCompare(b.name);
+        return a.label.localeCompare(b.label);
       });
 
     res.json({
       success: true,
       data: {
         eventId: resolvedEventId,
-        students: mappedStudents,
+        students: pageStudents,
+        total,
+        enrolledTotal,
+        availableTotal,
+        page,
+        limit,
+        hasMore,
+        classSummary,
         referenceTeachers,
       },
     });
