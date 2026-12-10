@@ -148,7 +148,7 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="h-full bg-slate-50 flex flex-col overflow-hidden">
       <PageHeader
         title="Academic Question Bank"
         icon={<Layers className="w-5 h-5" />}
@@ -162,46 +162,46 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
         }
       />
 
-      <div className="p-4 sm:p-6 space-y-5 max-w-[1400px] mx-auto">
+      <div className="flex-1 min-h-0 w-full max-w-[1400px] mx-auto p-3 flex flex-col gap-2.5">
         {/* Summary cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           {statCards.map((c) => (
             <div
               key={c.label}
-              className={`rounded-2xl border ${c.cardCls} p-4 sm:p-5 flex items-center gap-4 shadow-sm`}
+              className={`rounded-xl border ${c.cardCls} px-3 py-2 flex items-center gap-2.5 shadow-sm`}
             >
-              <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center shrink-0 ${c.iconCls}`}>
-                <c.Icon className="w-6 h-6 sm:w-7 sm:h-7" />
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${c.iconCls}`}>
+                <c.Icon className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-2xl sm:text-3xl font-black text-slate-800 leading-none">
+                <div className="text-lg sm:text-xl font-black text-slate-800 leading-none">
                   {formatNumber(c.value)}
                 </div>
-                <div className="text-xs sm:text-sm font-semibold text-slate-500 mt-1 truncate">{c.label}</div>
+                <div className="text-[11px] font-semibold text-slate-500 mt-0.5 truncate">{c.label}</div>
               </div>
             </div>
           ))}
         </div>
 
         {/* Quick Actions */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <Zap className="w-5 h-5 text-amber-500 fill-amber-500" />
-            <h2 className="text-base sm:text-lg font-black text-slate-800">Quick Actions</h2>
+        <div className="shrink-0 bg-white rounded-xl border border-slate-200 shadow-sm px-3 py-2.5">
+          <div className="flex items-center gap-2 mb-2">
+            <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
+            <h2 className="text-sm font-black text-slate-800">Quick Actions</h2>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2">
             {quickActions.map((a) => (
               <Link
                 key={a.label}
                 to={a.to}
                 className={
                   a.primary
-                    ? 'flex flex-col items-center justify-center gap-2 px-3 py-5 rounded-xl bg-gradient-to-b from-blue-900 to-indigo-900 text-white shadow-md hover:shadow-lg hover:from-blue-800 transition-all border border-blue-900'
-                    : 'flex flex-col items-center justify-center gap-2 px-3 py-5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:border-blue-300 hover:shadow-md transition-all'
+                    ? 'flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg bg-gradient-to-b from-blue-900 to-indigo-900 text-white shadow-md hover:shadow-lg hover:from-blue-800 transition-all border border-blue-900'
+                    : 'flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-blue-300 hover:shadow-md transition-all'
                 }
               >
-                <a.Icon className={`w-7 h-7 ${a.primary ? 'text-white' : 'text-blue-800'}`} />
-                <span className={`text-xs sm:text-sm font-bold text-center ${a.primary ? 'text-white' : 'text-slate-800'}`}>
+                <a.Icon className={`w-5 h-5 ${a.primary ? 'text-white' : 'text-blue-800'}`} />
+                <span className={`text-[11px] font-bold text-center leading-tight ${a.primary ? 'text-white' : 'text-slate-800'}`}>
                   {a.label}
                 </span>
               </Link>
@@ -210,53 +210,53 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
         </div>
 
         {/* Bottom row */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-3 gap-2.5">
           {/* Subject wise summary */}
-          <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="flex items-center gap-2 px-4 sm:px-5 py-4 border-b border-slate-100">
-              <BookOpen className="w-5 h-5 text-blue-800" />
-              <h2 className="text-base font-black text-slate-800">Subject Wise Question Summary</h2>
+          <div className="xl:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
+            <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100 shrink-0">
+              <BookOpen className="w-4 h-4 text-blue-800" />
+              <h2 className="text-sm font-black text-slate-800">Subject Wise Question Summary</h2>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
-                    <th className="text-left font-bold px-4 sm:px-5 py-3 w-12">#</th>
-                    <th className="text-left font-bold px-4 sm:px-5 py-3">Subject</th>
-                    <th className="text-right font-bold px-4 sm:px-5 py-3">Questions</th>
-                    <th className="text-right font-bold px-4 sm:px-5 py-3">Chapters</th>
-                    <th className="text-center font-bold px-4 sm:px-5 py-3 w-24">Actions</th>
+            <div className="flex-1 min-h-0 overflow-auto">
+              <table className="w-full text-xs">
+                <thead className="sticky top-0 z-10">
+                  <tr className="bg-slate-50 text-slate-500 text-[10px] uppercase tracking-wide">
+                    <th className="text-left font-bold px-3 py-1.5 w-10">#</th>
+                    <th className="text-left font-bold px-3 py-1.5">Subject</th>
+                    <th className="text-right font-bold px-3 py-1.5">Questions</th>
+                    <th className="text-right font-bold px-3 py-1.5">Chapters</th>
+                    <th className="text-center font-bold px-3 py-1.5 w-16">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={5} className="text-center py-10 text-slate-400 font-medium">
+                      <td colSpan={5} className="text-center py-8 text-slate-400 font-medium">
                         Loading...
                       </td>
                     </tr>
                   ) : subjectWise.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="text-center py-10 text-slate-400 font-medium">
+                      <td colSpan={5} className="text-center py-8 text-slate-400 font-medium">
                         No questions added yet.
                       </td>
                     </tr>
                   ) : (
                     subjectWise.map((s, i) => (
                       <tr key={s.subjectId} className="border-t border-slate-100 hover:bg-slate-50/70 transition-colors">
-                        <td className="px-4 sm:px-5 py-3 text-slate-400 font-semibold">{i + 1}</td>
-                        <td className="px-4 sm:px-5 py-3 font-bold text-slate-700">{s.subjectName}</td>
-                        <td className="px-4 sm:px-5 py-3 text-right font-semibold text-slate-600">
+                        <td className="px-3 py-1.5 text-slate-400 font-semibold">{i + 1}</td>
+                        <td className="px-3 py-1.5 font-bold text-slate-700">{s.subjectName}</td>
+                        <td className="px-3 py-1.5 text-right font-semibold text-slate-600">
                           {formatNumber(s.questions)}
                         </td>
-                        <td className="px-4 sm:px-5 py-3 text-right font-semibold text-slate-600">{s.chapters}</td>
-                        <td className="px-4 sm:px-5 py-3 text-center">
+                        <td className="px-3 py-1.5 text-right font-semibold text-slate-600">{s.chapters}</td>
+                        <td className="px-3 py-1.5 text-center">
                           <button
                             onClick={() => navigate(`/question-bank/academic?subjectId=${s.subjectId}`)}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-blue-700 hover:bg-blue-50 transition-colors"
+                            className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-blue-700 hover:bg-blue-50 transition-colors"
                             title="View questions"
                           >
-                            <Eye className="w-4 h-4" />
+                            <Eye className="w-3.5 h-3.5" />
                           </button>
                         </td>
                       </tr>
@@ -265,46 +265,46 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
-            <div className="px-4 sm:px-5 py-3 border-t border-slate-100">
+            <div className="px-3 py-1.5 border-t border-slate-100 shrink-0">
               <Link
                 to="/question-bank/academic"
-                className="inline-flex items-center gap-1 text-sm font-bold text-blue-800 hover:text-blue-600 transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-bold text-blue-800 hover:text-blue-600 transition-colors"
               >
-                View All Subjects <ArrowRight className="w-4 h-4" />
+                View All Subjects <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
 
           {/* Recent activity */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-100">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
+            <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 shrink-0">
               <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-blue-800" />
-                <h2 className="text-base font-black text-slate-800">Recent Activity</h2>
+                <Clock className="w-4 h-4 text-blue-800" />
+                <h2 className="text-sm font-black text-slate-800">Recent Activity</h2>
               </div>
               <Link
                 to="/question-bank/academic/papers"
-                className="inline-flex items-center gap-1 text-xs font-bold text-blue-800 hover:text-blue-600"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-800 hover:text-blue-600"
               >
-                View All <ArrowRight className="w-3.5 h-3.5" />
+                View All <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
-            <div className="flex-1 divide-y divide-slate-100">
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
               {loading ? (
-                <div className="text-center py-10 text-slate-400 font-medium text-sm">Loading...</div>
+                <div className="text-center py-8 text-slate-400 font-medium text-xs">Loading...</div>
               ) : activity.length === 0 ? (
-                <div className="text-center py-10 text-slate-400 font-medium text-sm">No recent activity.</div>
+                <div className="text-center py-8 text-slate-400 font-medium text-xs">No recent activity.</div>
               ) : (
                 activity.map((row, i) => {
                   const { Icon, cls } = activityIcon(row);
                   return (
-                    <div key={i} className="flex items-start gap-3 px-4 sm:px-5 py-3">
-                      <div className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 ${cls}`}>
-                        <Icon className="w-4 h-4" />
+                    <div key={i} className="flex items-start gap-2.5 px-3 py-1.5">
+                      <div className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 ${cls}`}>
+                        <Icon className="w-3.5 h-3.5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-slate-700 leading-snug truncate">{row.message}</p>
-                        <p className="text-[11px] text-slate-400 font-medium mt-0.5">{formatTime(row.timestamp)}</p>
+                        <p className="text-xs font-semibold text-slate-700 leading-snug truncate">{row.message}</p>
+                        <p className="text-[10px] text-slate-400 font-medium">{formatTime(row.timestamp)}</p>
                       </div>
                     </div>
                   );
@@ -315,16 +315,16 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
         </div>
 
         {isAdmin && summary.pendingQuestions > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Hourglass className="w-5 h-5 text-amber-600" />
-              <p className="text-sm font-bold text-amber-800">
+          <div className="shrink-0 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Hourglass className="w-4 h-4 text-amber-600" />
+              <p className="text-xs font-bold text-amber-800">
                 {formatNumber(summary.pendingQuestions)} question(s) awaiting your review.
               </p>
             </div>
             <Link
               to="/question-bank/academic/review"
-              className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition-colors"
             >
               Review Now
             </Link>
