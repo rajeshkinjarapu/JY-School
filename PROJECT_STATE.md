@@ -1,5 +1,13 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Website Registration Form Mobile View: Pay Button తొలగింపు + UPI QR చూపించడం (December 10, 2026)
+- **యూజర్ అభ్యర్థన:** వెబ్‌సైట్ రిజిస్ట్రేషన్ ఫారమ్ మొబైల్ వ్యూలో "Click Here to Pay" బటన్ తీసేయాలి; బదులుగా UPI QR కోడ్ మొబైల్ వ్యూలో కనిపించాలి.
+- **చేసిన మార్పులు:**
+  1. [pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js#L388-L406): మొబైల్ `#er-inline-pay-box` లోని "Click Here to Pay via PhonePe / GPay / UPI" బటన్ తొలగించి, దాని స్థానంలో `#er-inline-qr-wrap` QR కంటైనర్ + "Scan this QR..." సూచన జతచేశాము.
+  2. [cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js#L3243-L3255): `hydrateExamRegistration` లో డెస్క్‌టాప్ `#er-qr-wrap` తో పాటు మొబైల్ `#er-inline-qr-wrap` కూడా అదే QR (`effectiveQrUrl` లేదా UPI deep-link QR) తో రెండర్ అయ్యేలా చేశాము; వాడని `er-inline-upi-deeplink` సూచనలు తొలగించాము.
+  3. [index.html](file:///d:/JY%20School/JY-School-main/Website/index.html#L1811-L1812): బ్రౌజర్ క్యాచ్ క్లియర్ కోసం క్యాచ్-బస్టర్ `?v=20261210` కు బంప్ చేశాము.
+- **పెండింగ్:** VPS deploy — `ssh root@66.116.252.191` → `/root/JY-School` లో `git pull` (Website స్టాటిక్ ఫైల్స్ అప్‌డేట్).
+
 ## చివరి సంభాషణ - Academic Question Bank (Phase 1–5) పూర్తి అమలు (December 09, 2026)
 - **యూజర్ అభ్యర్థన:** `Question_Bank_Feature_Plan.md` ప్రకారం Academic Question Bank ఫీచర్ ను Phase-1 నుంచి Phase-5 వరకు అమలు చేయడం.
 - **చర్యలు (పూర్తయినవి):**
@@ -36,6 +44,9 @@
   - `QuestionPaperGeneratorPage` అన్ని question types ను raw-text sections గా సపోర్ట్ చేస్తుంది, కానీ వ్యక్తిగత ప్రశ్నలు సేవ్/సెర్చ్/రీయూజ్ చేయగల ట్రూ Question Bank లేదు.
 - **ప్రణాళిక:** `Question_Bank_Feature_Plan.md` ను సృష్టించాము — కొత్త Prisma models (`AcademicQuestion`, `AcademicPaper`, `AcademicPaperItem`), API routes (`/api/academic-question-bank`), frontend pages (Bank list, dynamic form, Paper builder wizard), A4 print preview + scramble, RBAC, 5 phases.
 - **నిర్ణయం:** ఆమోదం వచ్చాక Phase-1 (Prisma models) నుంచి అమలు ప్రారంభిస్తాము. ఇది web+backend ఫీచర్ కాబట్టి Flutter update లేదు; VPS `prisma db push` + PM2 restart అవసరం.
+## చివరి సంభాషణ - Demo Backend (`19996`) & `demo` బ్రాంచ్ (`1f6e4a9b`) 100% విజయవంతం (December 09, 2026)
+- **ధృవీకరణ:** `main` (`83866b54`) & `demo` (`1f6e4a9b`, `frontend/vercel.json` -> `:19996`) విజయవంతంగా GitHub కు పుష్ అయ్యాయి. VPS లో `demo_backend` బిల్డ్ అయి `http://0.0.0.0:19996` పై ఎలాంటి `23502` లోపాలు లేకుండా క్లీన్‌గా రన్ అవుతోంది (`backend`, `frontend`, `demo_backend` అన్నీ Online).
+- **చివరి అడుగు (యూజర్ చేయాల్సింది):** `https://vercel.com/new` లో `Root Directory: frontend`, `VITE_DEMO_MODE=true`, `Production Branch: demo` తో Deploy చేయడమే.
 
 ## చివరి సంభాషణ - `demo` బ్రాంచ్ Diverged Push ఫిక్స్ & శుభ్రమైన Sync (December 09, 2026)
 - **కారణం:** GitHub లో ఉన్న పాత `origin/demo` కమిట్‌తో స్థానిక `demo` బ్రాంచ్ diverge అవ్వడం వల్ల `non-fast-forward` తిరస్కరణ వచ్చింది.
@@ -788,7 +799,6 @@
   2. [dashboard.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/dashboard.controller.ts): `getAdminDashboard` మరియు `getTeacherDashboard` లో IST (`+05:30`) ఆధారిత `[canonicalToday - 6h, canonicalToday + 18h)` విండోను అమర్చాము, `LEAVE` ను `teacherLeaveCount` కు కలిపాము.
   3. [TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx) & [DashboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/DashboardPage.tsx): సేవ్ వెంటనే `jy_dashboard_cache_*` & `['dashboard']` క్యాచ్ ఇన్‌వ్యాలిడేట్ చేశాము, `savedTodayCount` తో DB స్టేటస్ బ్యాడ్జ్ కరెక్ట్ చేశాము, మరియు `refetchOnMount: 'always'` జతచేశాము.
 
-<<<<<<< Updated upstream
 ## చివరి సంభాషణ - Website WhatsApp Button & Pagination Removal + Full Uncropped Staff Photos (December 04, 2026)
 - **యూజర్ అభ్యర్థన (`media_1796402351123_fcdd3784.jpg`):** ఫ్లోటింగ్ WhatsApp బటన్ మరియు క్రింద ఉన్న `1, 2, 3` పేజినేషన్ తీసివేసి, పేజీ ఓపెన్ చేయగానే **12 మంది సిబ్బంది (6×2)** కట్ కాని **పూర్తి ఫోటోలతో** స్పష్టంగా కనిపించేలా చేయమన్నారు.
 - **చేసిన మార్పులు:**
@@ -998,11 +1008,9 @@
 
 - **యూజర్ అభ్యర్థన:** `git pull --rebase --autostash origin main` ద్వారా HR & Staff Payroll అప్‌డేట్స్ (`salary.controller.ts`, `salary.ts`, `PayrollModals.tsx`, `SalaryPage.tsx`) లోకల్ PC లోకి డౌన్‌లోడ్ అయ్యాయి; కేవలం `PROJECT_STATE.md` వద్ద autostash కన్ఫ్లిక్ట్ వచ్చింది.
 - **పరిష్కారం:** [PROJECT_STATE.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/PROJECT_STATE.md) లోని అన్ని conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) తొలగించి అప్‌స్ట్రీమ్ & లోకల్ చరిత్రను శుభ్రంగా సింక్ చేశాము.
-=======
 ## చివరి సంభాషణ - Git Updates Download (Local PC + VPS Sync Commands) (December 05, 2026)
 - **యూజర్ అభ్యర్థన:** Git నుండి అన్ని అప్‌డేట్‌లను డౌన్‌లోడ్ చేయాలని కోరారు.
 - **చర్య (No Direct Terminal Execution నియమం ప్రకారం):** డైరెక్ట్ టెర్మినల్ కమాండ్‌లు రన్ చేయకుండా, లోకల్ PC ([JY-School-main](file:///d:/JY%20School/JY-School-main)) మరియు VPS (`root@66.116.252.191`) లలో `git pull origin main` (అన్‌కమిటెడ్ మార్పులు ఉంటే సేవ్ చేస్తూ) చేసుకోవడానికి పూర్తి కమాండ్లు అందించాము.
->>>>>>> Stashed changes
 
 ## చివరి సంభాషణ - HR & Staff Payroll Build Fix (`TS2740` & Vite 8 `MISSING_EXPORT` Type-Only Imports) (December 04, 2026)
 

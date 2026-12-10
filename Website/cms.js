@@ -3223,8 +3223,8 @@ const hydrateExamServiceWidgets = async (data) => {
             const inlineUpiEl = document.getElementById('er-inline-upi-id');
             const copyBtn = document.getElementById('er-copy-upi-btn');
             const deepLinkBtn = document.getElementById('er-upi-deeplink');
-            const inlineDeepLinkBtn = document.getElementById('er-inline-upi-deeplink');
             const qrWrap = document.getElementById('er-qr-wrap');
+            const inlineQrWrap = document.getElementById('er-inline-qr-wrap');
             const ssWrap = document.getElementById('er-screenshot-wrap');
             const utrWrap = document.getElementById('er-utr-wrap');
             const upiCard = document.getElementById('exam-reg-upi-card');
@@ -3245,14 +3245,13 @@ const hydrateExamServiceWidgets = async (data) => {
                 if (inlineUpiEl) inlineUpiEl.textContent = upiId;
                 if (copyBtn) copyBtn.setAttribute('onclick', `copyText('${esc(upiId)}', this)`);
                 if (deepLinkBtn) deepLinkBtn.href = upiDeepLink;
-                if (inlineDeepLinkBtn) inlineDeepLinkBtn.href = upiDeepLink;
 
-                if (qrWrap) {
-                    const qrSrc = cfg.effectiveQrUrl
-                        ? resolveMediaUrl(cfg.effectiveQrUrl)
-                        : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiDeepLink)}`;
-                    qrWrap.innerHTML = `<img src="${esc(qrSrc)}" alt="UPI QR" class="w-full h-full object-contain rounded-xl">`;
-                }
+                const qrSrc = cfg.effectiveQrUrl
+                    ? resolveMediaUrl(cfg.effectiveQrUrl)
+                    : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiDeepLink)}`;
+                const qrImgHtml = `<img src="${esc(qrSrc)}" alt="UPI QR" class="w-full h-full object-contain rounded-xl">`;
+                if (qrWrap) qrWrap.innerHTML = qrImgHtml;
+                if (inlineQrWrap) inlineQrWrap.innerHTML = qrImgHtml;
             }
         } catch {}
     }

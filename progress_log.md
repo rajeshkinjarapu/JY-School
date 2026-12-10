@@ -326,5 +326,27 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 - Local git push + VPS `git pull` → backend `npm run build` → frontend `npm run build` → `pm2 restart all`.
 - Tables `ensureAcademicQuestionBankTables` వల్ల ఆటో-క్రియేట్ అవుతాయి కాబట్టి `prisma db push` చాలా అవసరం లేదు (అయినా run చేస్తే సరే).
 
+---
+
+## Website Registration Form — Mobile View: Pay Button తొలగింపు + UPI QR చూపించడం ✅
+
+**ఫీచర్:** వెబ్‌సైట్ రిజిస్ట్రేషన్ ఫారమ్ మొబైల్ వ్యూలో "Click Here to Pay" బటన్ తీసేయడం; బదులుగా UPI QR కోడ్ మొబైల్ వ్యూలోనే కనిపించేలా చేయడం.
+
+### 55. మొబైల్ QR కంటైనర్ ✅
+- [pages.js](file:///d:/JY%20School/JY-School-main/Website/pages.js#L388-L406): మొబైల్ `#er-inline-pay-box` (lg:hidden) లోని "Click Here to Pay via PhonePe / GPay / UPI" బటన్ (`#er-inline-upi-deeplink`) తొలగించాము.
+- దాని స్థానంలో `#er-inline-qr-wrap` (w-44 h-44 QR కంటైనర్) + "Scan this QR with PhonePe / GPay / any UPI app to pay" సూచన జతచేశాము.
+
+### 56. JS లో QR రెండరింగ్ ✅
+- [cms.js](file:///d:/JY%20School/JY-School-main/Website/cms.js#L3243-L3255): `hydrateExamRegistration` లో `qrSrc` ను ఒకసారి లెక్కించి, డెస్క్‌టాప్ `#er-qr-wrap` తో పాటు మొబైల్ `#er-inline-qr-wrap` కూడా అదే QR (`effectiveQrUrl` లేదా UPI deep-link auto QR) తో నింపేలా చేశాము.
+- వాడని `er-inline-upi-deeplink` సూచనలను తొలగించాము.
+
+### 57. Cache-buster ✅
+- [index.html](file:///d:/JY%20School/JY-School-main/Website/index.html#L1811-L1812): `pages.js` & `cms.js` క్యాచ్-బస్టర్ `?v=20261210` కు బంప్ చేశాము (బ్రౌజర్ కొత్త JS లోడ్ చేసేలా).
+
+### 58. Verification ✅
+- మార్చిన ఫైళ్లలో మిగిలిన `er-inline-upi-deeplink` సూచనలు లేవు (grep → 0 matches).
+- ⏳ VPS deploy pending (git pull).
+
+
 
 

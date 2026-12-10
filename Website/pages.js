@@ -397,9 +397,12 @@ const renderEventRegistrationPage = (eventSlug = 'srinivasa-ramanujan-talent-tes
                                     </div>
                                     <span id="er-inline-fee" class="px-4 py-1.5 rounded-xl bg-white border border-emerald-200 text-xl font-black text-emerald-700 shadow-2xs">&#8377;50</span>
                                 </div>
-                                <a id="er-inline-upi-deeplink" href="#" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-black flex items-center justify-center gap-2 shadow-md">
-                                    <i class="fa-solid fa-hand-pointer"></i><span>Click Here to Pay via PhonePe / GPay / UPI</span>
-                                </a>
+                                <div class="flex flex-col items-center gap-2 pt-1">
+                                    <div id="er-inline-qr-wrap" class="w-44 h-44 bg-white border border-emerald-200 rounded-2xl flex items-center justify-center p-2 shadow-2xs">
+                                        <span class="text-xs font-semibold text-slate-500">UPI QR Loading...</span>
+                                    </div>
+                                    <p class="text-[10.5px] font-bold text-slate-600 text-center"><i class="fa-solid fa-qrcode text-emerald-600 mr-1"></i>Scan this QR with PhonePe / GPay / any UPI app to pay</p>
+                                </div>
                             </div>
 
                             <!-- UTR & Payment Screenshot -->
