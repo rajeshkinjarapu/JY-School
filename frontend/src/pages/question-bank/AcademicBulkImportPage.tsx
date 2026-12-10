@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardList, Sheet, Download, ChevronDown, Check } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import api from '../../api/axios';
+import { useAuth } from '../../hooks/useAuth';
 import { QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
 import { parseContentToQuestionItems, type QuestionItem } from './questionBlockCodec';
 import { MathText } from '../../components/MathText';
@@ -88,13 +89,15 @@ const labelCls = 'block text-xs font-bold text-slate-600 mb-1.5 uppercase tracki
 
 const AcademicBulkImportPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
   const [classes, setClasses] = useState<ClassObj[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [tab, setTab] = useState<'paste' | 'ai'>('paste');
 
   // Shared defaults
   const [classId, setClassId] = useState('');
-  const [subjectId, setSubjectId] = useState('');
+  const [subjectName, setSubjectName] = useState('');
   const [examType, setExamType] = useState('SA_1');
   const [examTypeCustom, setExamTypeCustom] = useState('');
   const [difficulty, setDifficulty] = useState('MEDIUM');
@@ -144,10 +147,10 @@ const AcademicBulkImportPage: React.FC = () => {
     setAiGenerating(true);
     try {
       const className = classes.find((c) => c.id === classId)?.name;
-      const subjectName = subjects.find((s) => s.id === subjectId)?.name;
+      const subjectLabel = subjectName.trim();
       const res: any = await api.post('/api/academic-question-bank/questions/generate', {
         topic: aiTopic.trim() || undefined,
-        subject: subjectName,
+        subject: subjectLabel || undefined,
         chapter: chapter.trim() || undefined,
         class: className,
         type: aiType,
@@ -188,9 +191,36 @@ const AcademicBulkImportPage: React.FC = () => {
   const updateParsed = (id: string, patch: Partial<ParsedQuestion>) =>
     setParsed((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
 
+  // Resolve the manually typed subject name to a subjectId for the selected class.
+  // Reuses an existing subject when the name matches; otherwise creates one (admins only).
+  const resolveSubjectId = async (): Promise<string | null> => {
+    const name = subjectName.trim();
+    if (!name) return null;
+    const match = subjects.find(
+      (s) => (s.name || '').trim().toLowerCase() === name.toLowerCase() && (!s.classId || s.classId === classId)
+    );
+    if (match) return match.id;
+
+    if (!isAdmin) {
+      alert(`Subject "${name}" was not found for this class. Pick an existing subject, or ask an admin to create it.`);
+      return null;
+    }
+    const res: any = await api.post('/api/subjects', { name, classId });
+    const created = res.data?.data ?? res.data;
+    if (created?.id) {
+      setSubjects((prev) => [...prev, { id: created.id, name: created.name || name, classId }]);
+      return created.id as string;
+    }
+    return null;
+  };
+
   const handleSave = async () => {
-    if (!classId || !subjectId) {
-      alert('Select Class and Subject');
+    if (!classId) {
+      alert('Select a Class');
+      return;
+    }
+    if (!subjectName.trim()) {
+      alert('Enter a Subject');
       return;
     }
     if (parsed.length === 0) {
@@ -199,6 +229,8 @@ const AcademicBulkImportPage: React.FC = () => {
     }
     setSaving(true);
     try {
+      const subjectId = await resolveSubjectId();
+      if (!subjectId) return;
       const payload = parsed.map((q) => ({
         ...q,
         classId,
@@ -277,10 +309,17 @@ const AcademicBulkImportPage: React.FC = () => {
                 </div>
                 <div className="col-span-1">
                   <label className={labelCls}>Subject *</label>
-                  <select className={inputCls} value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
-                    <option value="">Select</option>
-                    {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </select>
+                  <input
+                    className={inputCls}
+                    value={subjectName}
+                    onChange={(e) => setSubjectName(e.target.value)}
+                    placeholder="e.g. BIOLOGY"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    {isAdmin
+                      ? 'Type any subject — a new one is created for the selected class if needed.'
+                      : 'Type an existing subject for the selected class.'}
+                  </p>
                 </div>
                 <div className="col-span-1">
                   <label className={labelCls}>Difficulty</label>
