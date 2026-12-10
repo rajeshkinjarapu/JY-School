@@ -117,6 +117,13 @@ export const formatSubjectShortCode = (subjectName: string): string => {
   return subjectName.length > 4 ? subjectName.substring(0, 4).toUpperCase() : subjectName.toUpperCase();
 };
 
+const escapeHtml = (v: string): string =>
+  String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
 export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   const { user } = useAuth();
   const isTeacher = user?.role === 'TEACHER';
@@ -164,6 +171,11 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
 
   useEffect(() => {
     if (!selectedExamId) return;
+    // Guard against stale responses. When the exam changes we briefly fetch with classId=''
+    // (all classes) and then immediately re-fetch with the auto-selected class. Without this
+    // guard the slower "all classes" response lands LAST and overwrites the single-class
+    // result — which is why every class's results were getting merged together.
+    let cancelled = false;
     const fetchResults = async () => {
       setLoading(true);
       try {
@@ -171,18 +183,20 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
           ? `/api/exams/${selectedExamId}/results?classId=${selectedClassId}`
           : `/api/exams/${selectedExamId}/results`;
         const res: any = await api.get(url);
+        if (cancelled) return;
         const rawData = res.data?.data || res.data || [];
         const data = selectedClassId
           ? rawData.filter((r: any) => !r.classId || r.classId === selectedClassId)
           : rawData;
         setResults(data);
       } catch (err: any) {
-        toast.error('Failed to fetch results');
+        if (!cancelled) toast.error('Failed to fetch results');
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     fetchResults();
+    return () => { cancelled = true; };
   }, [selectedExamId, selectedClassId]);
 
   // Collect all unique CANONICAL subjects so MAT, MATHS, MATHEMATICS collapse into ONE column "MATHEMATICS"!
@@ -203,59 +217,129 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
     .map(subject => ({ subject, obtained: 0 }));
 
   const handlePrint = () => {
-    const printContent = document.getElementById('results-print-area');
-    if (!printContent) return;
-    
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
+    if (!results.length) return;
 
-    const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]')).map(el => el.outerHTML).join('\n');
-    
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Results - ${selectedExam?.name}</title>
-          ${styles}
-          <style>
-            @media print {
-              @page { margin: 10mm; size: A4 portrait; }
-              html, body { height: auto !important; overflow: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; background: white; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-              table { width: 100% !important; border-collapse: collapse !important; table-layout: auto; margin-top: 10px; page-break-inside: auto; }
-              tr { page-break-inside: avoid; page-break-after: auto; }
-              thead { display: table-header-group; }
-              tfoot { display: table-footer-group; }
-              th, td { padding: 4px 6px !important; font-size: 11px !important; border: 1px solid #d1d5db !important; text-align: center; white-space: nowrap !important; color: #000 !important; }
-              th { font-size: 12px !important; font-weight: 800 !important; background-color: #f3f4f6 !important; }
-              th:nth-child(2), td:nth-child(2) { text-align: left; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
-              /* Override overflow for printing so it spans multiple pages */
-              .overflow-x-auto, .overflow-hidden, #results-print-area { overflow: visible !important; height: auto !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; display: block !important; }
-              /* Show compact header only during printing; hidden on screen to avoid duplicate heading */
-              .print-header-box { display: block !important; padding: 18px 24px !important; background: linear-gradient(to right, #7c3aed, #ea580c) !important; border-radius: 12px !important; margin-bottom: 15px !important; }
-              .print-title { font-size: 26px !important; margin-bottom: 8px !important; color: white !important; font-weight: 900 !important; }
-              .print-subtitle span { padding: 4px 12px !important; font-size: 15px !important; border: 1px solid rgba(255,255,255,0.3) !important; border-radius: 6px !important; color: white !important; background: rgba(255,255,255,0.15) !important; font-weight: bold !important; }
-              .print-roll-no { font-size: 13px !important; font-weight: 800 !important; color: #111827 !important; }
-              /* Simplify rank badge to save space */
-              .rank-badge { width: auto !important; height: auto !important; background: transparent !important; color: #000 !important; box-shadow: none !important; border: none !important; display: inline !important; padding: 0 !important; font-size: 10px !important; }
-              .rank-badge svg { display: none !important; }
-              .rank-num { display: inline !important; }
-              /* Hide specific columns/elements */
-              .hide-in-print { display: none !important; }
-              svg { stroke: currentColor !important; }
-              .no-print { display: none !important; }
-            }
-          </style>
-        </head>
-        <body class="bg-white p-4">
-          ${printContent.outerHTML}
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
-    printWindow.focus();
+    // Always scope the printed sheet to ONE class — never merge classes together.
+    const scopeClassId = selectedClassId || sortClasses(selectedExam?.classes || [])[0]?.id || '';
+    const printRows = scopeClassId
+      ? results.filter((r: any) => !r.classId || r.classId === scopeClassId)
+      : results;
+
+    const scopeClass = selectedExam?.classes?.find((c: any) => c.id === scopeClassId);
+    const classNameLabel = scopeClass
+      ? `${scopeClass.name}${scopeClass.section ? '-' + scopeClass.section : ''}`
+      : (printRows[0]?.className || '');
+
+    // Subjects for THIS class only (derived from the scoped rows) so the sheet
+    // never shows columns belonging to other classes.
+    const printSubjectSet = new Set<string>();
+    printRows.forEach((st: any) => {
+      st.marks?.forEach((m: any) => {
+        if (m.subject?.trim()) printSubjectSet.add(getCanonicalSubjectName(m.subject));
+      });
+    });
+    const printSubjects = Array.from(printSubjectSet).sort(
+      (a, b) => getSubjectSortWeight(a) - getSubjectSortWeight(b)
+    );
+
+    const headers = [
+      'Rank',
+      'Student Name',
+      'Roll No',
+      ...printSubjects.map((m: string) => formatSubjectShortCode(m)),
+      'Total',
+      '%',
+    ];
+
+    const headHtml = headers
+      .map((h, i) => `<th class="${i === 1 ? 'name' : ''}">${escapeHtml(h)}</th>`)
+      .join('');
+
+    const rowsHtml = printRows
+      .map((s: any) => {
+        const cells: string[] = [
+          String(s.rank ?? ''),
+          s.name || '',
+          s.rollNo || '-',
+          ...printSubjects.map((ms: string) => {
+            const found = s.marks?.find((m: any) => getCanonicalSubjectName(m.subject) === ms);
+            return found ? String(found.obtained) : '-';
+          }),
+          String(s.total ?? ''),
+          `${s.percentage}%`,
+        ];
+        return `<tr>${cells
+          .map((c, i) => `<td class="${i === 0 ? 'rank' : i === 1 ? 'name' : ''}">${escapeHtml(c)}</td>`)
+          .join('')}</tr>`;
+      })
+      .join('');
+
+    // FIXED, SELF-CONTAINED A4 SHEET — must NOT rely on app stylesheets so that
+    // unrelated code/CSS changes can never alter this print preview.
+    const html = `<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Results - ${escapeHtml(selectedExam?.name || '')}</title>
+    <style>
+      @page { size: A4 portrait; margin: 10mm; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background: #ffffff; color: #0f172a; font-family: Arial, Helvetica, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .head { border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 14px; margin: 0 0 10px 0; }
+      .school { font-size: 18px; font-weight: 800; letter-spacing: .5px; }
+      .meta { font-size: 11px; color: #334155; margin-top: 3px; }
+      .meta b { color: #0f172a; }
+      table { width: 100%; border-collapse: collapse; table-layout: auto; }
+      th, td { border: 1px solid #cbd5e1; padding: 4px 6px; font-size: 11px; text-align: center; white-space: nowrap; }
+      th { background: #eef2ff; font-weight: 800; }
+      th.name, td.name { text-align: left; }
+      td.rank { font-weight: 700; }
+      thead { display: table-header-group; }
+      tr { page-break-inside: avoid; }
+      .foot { display: flex; justify-content: space-between; margin-top: 8px; font-size: 9px; color: #94a3b8; }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <div class="school">JY SCHOOL</div>
+      <div class="meta"><b>${escapeHtml(selectedExam?.name || '')}</b>${classNameLabel ? ' &nbsp;|&nbsp; Class: ' + escapeHtml(classNameLabel) : ''} &nbsp;|&nbsp; Students: ${printRows.length} &nbsp;|&nbsp; Date: ${new Date().toLocaleDateString('en-GB')}</div>
+    </div>
+    <table>
+      <thead><tr>${headHtml}</tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="foot">
+      <span>JY School Management System • Exam Results Report</span>
+      <span>Generated ${new Date().toLocaleString('en-GB')}</span>
+    </div>
+  </body>
+</html>`;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      document.body.removeChild(iframe);
+      return;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+
     setTimeout(() => {
-      printWindow.print();
-    }, 1000);
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+      setTimeout(() => {
+        if (document.body.contains(iframe)) document.body.removeChild(iframe);
+      }, 1500);
+    }, 450);
   };
 
   const handleDownloadPDF = async () => {
@@ -285,9 +369,18 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
       doc.setTextColor(67, 56, 202); // #4338CA - Dark Indigo
       doc.text(exportSettings.title || 'EXAMINATION RESULTS SUMMARY', 16, 24);
 
+      // Scope the exported PDF to exactly ONE class — never merge classes into one sheet.
+      const scopeClass = selectedExam?.classes?.find((c: any) => c.id === selectedClassId);
+      const scopeLabel = scopeClass
+        ? `${scopeClass.name}${scopeClass.section ? '-' + scopeClass.section : ''}`
+        : '';
+      const pdfRows = selectedClassId
+        ? results.filter((r: any) => !r.classId || r.classId === selectedClassId)
+        : results;
+
       // Metadata info on top right of banner
       const examNameStr = exportSettings.examName || selectedExam?.name || 'Examination';
-      const classNameStr = exportSettings.subtitle || results[0]?.className || 'Class';
+      const classNameStr = exportSettings.subtitle || scopeLabel || pdfRows[0]?.className || 'Class';
       const dateStr = exportSettings.date;
 
       doc.setFont('helvetica', 'bold');
@@ -298,9 +391,21 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.5);
       doc.setTextColor(51, 65, 85); 
-      doc.text(`Class: ${classNameStr}   |   Date: ${dateStr}   |   Total: ${results.length} Students`, pageWidth - 16, 24, { align: 'right' });
+      doc.text(`Class: ${classNameStr}   |   Date: ${dateStr}   |   Total: ${pdfRows.length} Students`, pageWidth - 16, 24, { align: 'right' });
 
-      const subjectsList = masterSubjects;
+      // Subjects for THIS class only — derived from the scoped rows.
+      const pdfSubjectSet = new Map<string, string>();
+      pdfRows.forEach((st: any) => {
+        st.marks?.forEach((m: any) => {
+          if (m.subject?.trim()) {
+            const canon = getCanonicalSubjectName(m.subject);
+            if (!pdfSubjectSet.has(canon)) pdfSubjectSet.set(canon, canon);
+          }
+        });
+      });
+      const subjectsList = Array.from(pdfSubjectSet.values())
+        .sort((a, b) => getSubjectSortWeight(a) - getSubjectSortWeight(b))
+        .map((subject) => ({ subject }));
       const head = [[
         'Rank',
         'Student Name',
@@ -310,12 +415,12 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
         '%'
       ]];
 
-      const body = results.map((student) => {
+      const body = pdfRows.map((student) => {
         return [
           student.rank,
           student.name,
           student.rollNo || '-',
-          ...masterSubjects.map((ms: any) => {
+          ...subjectsList.map((ms: any) => {
             const found = student.marks?.find((m: any) => getCanonicalSubjectName(m.subject) === ms.subject);
             return found ? found.obtained : '-';
           }),
@@ -324,17 +429,15 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
         ];
       });
 
-      // Fit all students cleanly from top to bottom on 1 A4 page (<= 55 rows) without leaving empty bottom space
-      const totalRows = results.length || 1;
-      const estimatedExtraLines = results.reduce(
+      // Fit this ONE class cleanly from top to bottom on a single A4 page.
+      const totalRows = pdfRows.length || 1;
+      const estimatedExtraLines = pdfRows.reduce(
         (acc, s) => acc + (String(s?.name || '').trim().length > 26 ? 1 : 0),
         0
       );
       const effectiveRows = totalRows + estimatedExtraLines * 0.45;
-      // Page height 297mm: startY 29mm + table head ~8.5mm + bottom footer reserve 14mm => 245.5mm usable (~241mm safe target)
-      const dynamicRowHeight = totalRows <= 55
-        ? Math.min(26, Math.max(4.0, Math.floor((241 / effectiveRows) * 10) / 10))
-        : 5.5;
+      // Page height 297mm: startY 29mm + table head ~8.5mm + bottom footer reserve 14mm => ~241mm usable.
+      const dynamicRowHeight = Math.min(26, Math.max(3.4, Math.floor((241 / effectiveRows) * 10) / 10));
 
       let dynamicFontSize = 9.5;
       let dynamicPadding: { top: number; bottom: number; left: number; right: number } = { top: 1.2, bottom: 1.2, left: 2.5, right: 2.5 };
@@ -511,10 +614,13 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
               <button
                 type="button"
                 onClick={() => {
+                  const cls = selectedExam?.classes?.find((x: any) => x.id === selectedClassId);
                   setExportSettings(prev => ({
                     ...prev,
                     examName: selectedExam?.name || '',
-                    subtitle: results[0]?.className || 'Class'
+                    subtitle: cls
+                      ? `${cls.name}${cls.section ? '-' + cls.section : ''}`
+                      : (results[0]?.className || 'Class')
                   }));
                   setShowExportModal(true);
                 }}
