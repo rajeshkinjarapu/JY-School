@@ -27,9 +27,10 @@ import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { AcademicPaperPreview, type AcademicPreviewSection } from './AcademicPaperPreview';
 import { SECTION_TYPE_META, type SectionTypeId } from './academicPaperPresets';
 import { EXAM_TYPES } from './AcademicQuestionForm';
+import { getClassOrderIndex } from '../../utils/sortClasses';
 
 interface ClassObj { id: string; name: string; section: string; }
-interface Subject { id: string; name: string; }
+interface Subject { id: string; name: string; classId?: string; }
 interface AcademicQuestion {
   id: string;
   type: string;
@@ -141,6 +142,46 @@ export const AcademicPaperBuilderPage: React.FC = () => {
   const [classes, setClasses] = useState<ClassObj[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
 
+  // Classes are stored per-section (3rd-A, 3rd-B). Show one entry per class name — sections stay hidden.
+  const classGroups = useMemo(() => {
+    const map = new Map<string, { name: string; ids: string[] }>();
+    classes.forEach((c) => {
+      const name = (c.name || '').trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      const g = map.get(key);
+      if (g) g.ids.push(c.id);
+      else map.set(key, { name, ids: [c.id] });
+    });
+    return Array.from(map.values()).sort((a, b) => getClassOrderIndex(a.name) - getClassOrderIndex(b.name));
+  }, [classes]);
+
+  const selectedClassGroup = useMemo(
+    () => classGroups.find((g) => g.ids.includes(meta.classId)) || null,
+    [classGroups, meta.classId],
+  );
+  const selectedClassLabel = selectedClassGroup?.name || '';
+
+  // Subjects for the selected class name (deduped; sections hidden).
+  const subjectOptions = useMemo(() => {
+    const ids = new Set(selectedClassGroup?.ids || []);
+    const seen = new Set<string>();
+    return subjects.reduce<Subject[]>((out, s) => {
+      const name = (s.name || '').trim();
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) return out;
+      if (ids.size && s.classId && !ids.has(s.classId)) return out;
+      seen.add(key);
+      out.push(s);
+      return out;
+    }, []);
+  }, [subjects, selectedClassGroup]);
+
+  const selectedSubjectName = useMemo(
+    () => (subjectOptions.find((s) => s.id === meta.subjectId)?.name || '').trim(),
+    [subjectOptions, meta.subjectId],
+  );
+
   const [bankQuestions, setBankQuestions] = useState<AcademicQuestion[]>([]);
   const [bankLoading, setBankLoading] = useState(false);
   const [bankTotal, setBankTotal] = useState(0);
@@ -174,7 +215,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
       return {};
     }
   });
-  const chapterKey = `${meta.classId}|${meta.subjectId}`;
+  const chapterKey = `${selectedClassLabel}|${selectedSubjectName}`;
 
   const chapterOptions = useMemo(() => {
     const set = new Set<string>();
@@ -257,7 +298,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
   }, []);
 
   const loadBank = useCallback(async () => {
-    if (!meta.classId) {
+    if (!selectedClassLabel) {
       setBankQuestions([]);
       setBankTotal(0);
       return;
@@ -265,8 +306,9 @@ export const AcademicPaperBuilderPage: React.FC = () => {
     setBankLoading(true);
     try {
       const params = new URLSearchParams();
-      params.set('classId', meta.classId);
-      if (meta.subjectId) params.set('subjectId', meta.subjectId);
+      // Filter by class/subject NAME so questions from every section are included (sections are hidden).
+      params.set('className', selectedClassLabel);
+      if (selectedSubjectName) params.set('subjectName', selectedSubjectName);
       if (pickFilters.type) params.set('type', pickFilters.type);
       if (pickFilters.chapter) params.set('chapter', pickFilters.chapter);
       if (pickFilters.difficulty) params.set('difficulty', pickFilters.difficulty);
@@ -284,7 +326,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
     } finally {
       setBankLoading(false);
     }
-  }, [meta.classId, meta.subjectId, pickFilters]);
+  }, [selectedClassLabel, selectedSubjectName, pickFilters]);
 
   useEffect(() => { loadClassesSubjects(); }, [loadClassesSubjects]);
   useEffect(() => { if (editingId) loadPaper(editingId); }, [editingId, loadPaper]);
@@ -294,14 +336,14 @@ export const AcademicPaperBuilderPage: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!meta.classId) {
+      if (!selectedClassLabel) {
         setBankChapters([]);
         return;
       }
       try {
         const params = new URLSearchParams();
-        params.set('classId', meta.classId);
-        if (meta.subjectId) params.set('subjectId', meta.subjectId);
+        params.set('className', selectedClassLabel);
+        if (selectedSubjectName) params.set('subjectName', selectedSubjectName);
         const res: any = await api.get(`/api/academic-question-bank/questions/meta?${params.toString()}`);
         const payload = res.data?.data ?? res.data ?? {};
         const list = Array.isArray(payload.chapters) ? payload.chapters.filter(Boolean) : [];
@@ -311,7 +353,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
       }
     })();
     return () => { cancelled = true; };
-  }, [meta.classId, meta.subjectId]);
+  }, [selectedClassLabel, selectedSubjectName]);
 
   const usedQuestionIds = useMemo(() => {
     const set = new Set<string>();
@@ -505,9 +547,6 @@ export const AcademicPaperBuilderPage: React.FC = () => {
     [sections],
   );
 
-  const selectedClassName = classes.find((c) => c.id === meta.classId);
-  const selectedSubjectName = subjects.find((s) => s.id === meta.subjectId)?.name;
-
   const steps = [
     { n: 1, label: 'Paper Details', icon: FileText },
     { n: 2, label: 'Sections', icon: Layers },
@@ -565,16 +604,23 @@ export const AcademicPaperBuilderPage: React.FC = () => {
               </div>
               <div>
                 <label className={labelCls}>Class *</label>
-                <select className={inputCls} value={meta.classId} onChange={(e) => setMeta({ ...meta, classId: e.target.value })}>
+                <select
+                  className={inputCls}
+                  value={selectedClassLabel}
+                  onChange={(e) => {
+                    const g = classGroups.find((x) => x.name === e.target.value);
+                    setMeta({ ...meta, classId: g?.ids[0] || '', subjectId: '' });
+                  }}
+                >
                   <option value="">Select Class</option>
-                  {classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section}</option>)}
+                  {classGroups.map((g) => <option key={g.name} value={g.name}>{g.name}</option>)}
                 </select>
               </div>
               <div>
                 <label className={labelCls}>Subject</label>
                 <select className={inputCls} value={meta.subjectId} onChange={(e) => setMeta({ ...meta, subjectId: e.target.value })}>
                   <option value="">Select Subject</option>
-                  {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  {subjectOptions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </div>
               <div>
@@ -959,7 +1005,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
               <div className="overflow-x-auto pb-4">
                 <AcademicPaperPreview
                   title={meta.title || 'Untitled Paper'}
-                  className={selectedClassName ? `${selectedClassName.name} ${selectedClassName.section}` : undefined}
+                  className={selectedClassLabel || undefined}
                   subjectName={selectedSubjectName}
                   examType={meta.examType}
                   totalMarks={Number(meta.totalMarks)}

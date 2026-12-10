@@ -442,4 +442,28 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 - Static review: TypeScript type-safe (`where: any` + Prisma `select`), axios interceptor unwrap (`res.data`) తో consistent. Nested `classTeacher` include పూర్తిగా తొలగింపు వల్ల mapping లో `classTeacherName` ఖాళీ అవుతుంది (UI లో వాడట్లేదు — ప్రభావం లేదు).
 - ⏳ frontend `npm run build` verify (backend `tsc`) + VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
 
+---
+
+## Academic Question Bank — Sections Hide (Classes/Subjects Name-level) ✅
+
+**అభ్యర్థన:** DB లో ఉన్న classes/subjects dropdowns లో రావాలి, కానీ sections (`-A`/`-B`) ఎక్కడా చూపించకూడదు. (స్క్రీన్‌షాట్: Dashboard class chips "PP1-A", "1st-A", "3rd-B" clutter.)
+
+### 75. Root Cause ✅
+- Classes/Subjects **per-section** గా store అవుతాయి (`3rd-A`, `3rd-B` వేర్వేరు `Class` rows — `@@unique([name, section, academicYear])`).
+- Question Bank pages `/api/classes` నుంచి ప్రతి row ను `name + section` గా render చేసేవి.
+
+### 76. Backend ✅
+- [academicQuestion.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/academic-question-bank/academicQuestion.controller.ts): `getQuestions` + `getQuestionMeta` కి `className` & `subjectName` filters add (`where.class = { name }`, `where.subject = { name }` → అన్ని sections match).
+- [academicPaper.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/academic-question-bank/academicPaper.controller.ts): `getPapers` లో `className` filter ఇప్పటికే ఉంది (verify).
+
+### 77. Frontend ✅
+- [AcademicQuestionBankDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankDashboardPage.tsx): `classGroups` (name→ids), class-level subject merge, chips నుంచి sections తొలగింపు; add/remove subject అన్ని sections కి apply.
+- [AcademicQuestionBankPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankPage.tsx), [AcademicPapersListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicPapersListPage.tsx): `classNames` (deduped) dropdown + `className` param + `{q.class.name}` / `{p.class.name}`.
+- [AcademicPaperBuilderPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicPaperBuilderPage.tsx): `classGroups`/`subjectOptions` (sections hidden), Class `<select>` name-only, bank/meta load `className`+`subjectName`, preview label name-only, chapterKey name-based.
+- [AcademicPaperDetailPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicPaperDetailPage.tsx), [AcademicReviewPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicReviewPage.tsx): class display నుంచి section తొలగింపు.
+
+### 78. Verification ⏳
+- Static review: `getClassOrderIndex` import add; `Subject` interface కి `classId?` add; removed `selectedClassName` refs clean (grep → 0).
+- ⏳ frontend `npm run build` + backend `tsc` verify + VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
+
 

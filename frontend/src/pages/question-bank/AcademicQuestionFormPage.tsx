@@ -15,7 +15,7 @@ import {
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { useAuth } from '../../hooks/useAuth';
-import { QUESTION_TYPES, QUESTION_TYPE_OPTIONS, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
+import { QUESTION_TYPES, QUESTION_TYPE_OPTIONS, DIFFICULTIES } from './AcademicQuestionForm';
 import { MathText } from '../../components/MathText';
 
 const ADD_SUBJECT = '__ADD_SUBJECT__';
@@ -36,7 +36,6 @@ const emptyForm = (type = 'MCQ') => ({
   classId: '',
   subjectId: '',
   type,
-  examType: 'CUSTOM',
   academicYear: '',
   difficulty: 'MEDIUM',
   marks: 1,
@@ -225,7 +224,6 @@ export const AcademicQuestionFormPage: React.FC = () => {
       classId: form.classId,
       subjectId: form.subjectId,
       type: form.type,
-      examType: form.examType,
       academicYear: form.academicYear || null,
       difficulty: form.difficulty,
       marks: Number(form.marks),
@@ -380,16 +378,6 @@ export const AcademicQuestionFormPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div>
-                      <label className={labelCls}>Exam Type</label>
-                      <select className={inputCls} value={form.examType} onChange={(e) => setField('examType', e.target.value)}>
-                        {EXAM_TYPES.map((e) => (
-                          <option key={e} value={e}>
-                            {e.replace('_', ' ')}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
                     <div>
                       <label className={labelCls}>Difficulty</label>
                       <select className={inputCls} value={form.difficulty} onChange={(e) => setField('difficulty', e.target.value)}>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -58,7 +58,7 @@ export const AcademicPapersListPage: React.FC = () => {
   const limit = 20;
 
   const [classes, setClasses] = useState<ClassObj[]>([]);
-  const [classId, setClassId] = useState('');
+  const [classFilter, setClassFilter] = useState('');
   const [examType, setExamType] = useState('');
   const [published, setPublished] = useState('');
   const [search, setSearch] = useState('');
@@ -75,11 +75,24 @@ export const AcademicPapersListPage: React.FC = () => {
     }
   }, []);
 
+  // Classes are stored per-section (3rd-A, 3rd-B). Show one entry per class name — sections stay hidden.
+  const classNames = useMemo(() => {
+    const seen = new Set<string>();
+    return classes.reduce<string[]>((out, c) => {
+      const name = (c.name || '').trim();
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) return out;
+      seen.add(key);
+      out.push(name);
+      return out;
+    }, []);
+  }, [classes]);
+
   const fetchPapers = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (classId) params.set('classId', classId);
+      if (classFilter) params.set('className', classFilter);
       if (examType) params.set('examType', examType);
       if (published) params.set('isPublished', published);
       params.set('page', String(page));
@@ -95,7 +108,7 @@ export const AcademicPapersListPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [classId, examType, published, page]);
+  }, [classFilter, examType, published, page]);
 
   useEffect(() => { fetchClasses(); }, [fetchClasses]);
   useEffect(() => { fetchPapers(); }, [fetchPapers]);
@@ -120,7 +133,7 @@ export const AcademicPapersListPage: React.FC = () => {
   };
 
   const resetFilters = () => {
-    setClassId(''); setExamType(''); setPublished(''); setSearch(''); setPage(1);
+    setClassFilter(''); setExamType(''); setPublished(''); setSearch(''); setPage(1);
   };
 
   const visible = search
@@ -150,9 +163,9 @@ export const AcademicPapersListPage: React.FC = () => {
             <button onClick={resetFilters} className="ml-auto text-xs font-bold text-slate-500 hover:text-rose-600 cursor-pointer">Reset</button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <select className={inputCls} value={classId} onChange={(e) => { setClassId(e.target.value); setPage(1); }}>
+            <select className={inputCls} value={classFilter} onChange={(e) => { setClassFilter(e.target.value); setPage(1); }}>
               <option value="">All Classes</option>
-              {classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section}</option>)}
+              {classNames.map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
             <select className={inputCls} value={examType} onChange={(e) => { setExamType(e.target.value); setPage(1); }}>
               <option value="">All Exam Types</option>
@@ -203,7 +216,7 @@ export const AcademicPapersListPage: React.FC = () => {
                       </div>
                       <p className="text-sm text-slate-800 font-bold truncate">{p.title}</p>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        {p.class ? `${p.class.name} ${p.class.section}` : '—'}
+                        {p.class ? p.class.name : '—'}
                         {p.subject?.name ? ` · ${p.subject.name}` : ''}
                         {p._count?.items !== undefined ? ` · ${p._count.items} questions` : ''}
                         {p.createdBy?.name ? ` · by ${p.createdBy.name}` : ''}

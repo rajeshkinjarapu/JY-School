@@ -1,5 +1,17 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Academic Question Bank: Sections Hide చేయడం (Classes/Subjects Name-level) (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** "database lo unna classes and subjects dropdown lo ravali but sections chupinchakudadu" — DB లో ఉన్న classes/subjects dropdowns లో కనిపించాలి, కానీ `-A`/`-B` sections మాత్రం ఎక్కడా చూపించకూడదు.
+- **Root cause:** Classes/Subjects per-section గా store అవుతాయి (`3rd-A`, `3rd-B` వేర్వేరు `Class` rows). Question Bank pages `/api/classes` నుంచి వచ్చిన ప్రతి row ను `name + section` గా render చేసేవి → "PP1-A / 1st-A / 3rd-B" clutter.
+- **పరిష్కారం (non-destructive):** Class/Subject tables అలాగే ఉంచి, frontend లో **name ప్రకారం dedupe** చేసి section-less dropdown/chips చూపిస్తున్నాము; filtering ను **class/subject NAME** basis గా (అన్ని sections కలిపి) చేస్తున్నాము.
+- **Backend ([academicQuestion.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/academic-question-bank/academicQuestion.controller.ts)):** `getQuestions` + `getQuestionMeta` కి `className` మరియు `subjectName` query filters add → `where.class = { name }`, `where.subject = { name }` (అన్ని sections match). [academicPaper.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/academic-question-bank/academicPaper.controller.ts) `getPapers` లో `className` filter ఇప్పటికే ఉంది.
+- **Frontend:**
+  1. [AcademicQuestionBankDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankDashboardPage.tsx) — `classGroups` (name→ids), class-level subject merge; class chip నుంచి sections తొలగింపు; add/remove subject అన్ని sections కి apply.
+  2. [AcademicQuestionBankPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankPage.tsx) + [AcademicPapersListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicPapersListPage.tsx) — `classNames` (deduped) dropdown, `className` param, `{q.class.name}` / `{p.class.name}` (section తొలగింపు).
+  3. [AcademicPaperBuilderPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicPaperBuilderPage.tsx) — `classGroups`/`subjectOptions` (sections hidden), Class select name-only, bank/meta load `className`+`subjectName`, preview class label name-only.
+  4. [AcademicPaperDetailPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicPaperDetailPage.tsx) + [AcademicReviewPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicReviewPage.tsx) — class display నుంచి section తొలగింపు.
+- **Verification:** ⏳ frontend `npm run build` + backend `tsc` verify + VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
+
 ## చివరి సంభాషణ - Talent Test: "Enroll School Students" Modal Load Speed Fix (December 10, 2026)
 - **యూజర్ అభ్యర్థన:** "Enroll School Students (1-Click Auto-Fill)" మోడల్‌లో అందరు విద్యార్థులు ఒకేసారి load అవ్వడానికి చాలా time పడుతోంది — "em cheyyali?" యూజర్ ఎంపిక: **"రెండూ కలిపి"** (server-side pagination + debounced search + query optimization + DB indexes).
 - **Root cause:** Backend `getEligibleSchoolStudents` pagination/select లేకుండా అందరు విద్యార్థులు + 3-స్థాయి nested include (`user`→`class`→`classTeacher`→`user`) load చేసేది; frontend అన్ని rows ఒకేసారి render చేసేది.

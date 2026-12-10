@@ -196,7 +196,6 @@ export const AcademicReviewPage: React.FC = () => {
                   {q.class && (
                     <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">
                       {q.class.name}
-                      {q.class.section ? `-${q.class.section}` : ''}
                     </span>
                   )}
                   <span className="ml-auto text-[11px] font-medium text-slate-400">

@@ -16,7 +16,6 @@ interface ParsedQuestion {
   type: string;
   marks: number;
   difficulty: string;
-  examType: string;
   chapter: string | null;
   topic: string | null;
   questionText: string;
@@ -45,12 +44,10 @@ const KIND_TO_TYPE: Record<string, string> = {
   DIAGRAM: 'DIAGRAM',
 };
 
-const EXAM_TEMPLATES = ['SA_1', 'FA_1', 'SA_2', 'FA_2', 'UNIT', 'STATE_BOARD', 'MODEL', 'CUSTOM'];
-
 const STEP_LABELS = ['Target & Setup', 'Add Questions', 'Review & Save'];
 
 // Chapter is the only tagging level we collect on import — questions are never given a topic here.
-const parseQuestionItem = (item: QuestionItem, defaults: { examType: string; difficulty: string; chapter: string | null }): ParsedQuestion => {
+const parseQuestionItem = (item: QuestionItem, defaults: { difficulty: string; chapter: string | null }): ParsedQuestion => {
   const type = KIND_TO_TYPE[item.kind] || 'SA_4M';
   const marks = Number(item.marks) || DEFAULT_MARKS[type] || 2;
   const q: ParsedQuestion = {
@@ -58,7 +55,6 @@ const parseQuestionItem = (item: QuestionItem, defaults: { examType: string; dif
     type,
     marks,
     difficulty: defaults.difficulty,
-    examType: defaults.examType,
     chapter: defaults.chapter,
     topic: null,
     questionText: item.text || '',
@@ -237,8 +233,6 @@ const AcademicBulkImportPage: React.FC = () => {
   // Shared defaults
   const [classNameSel, setClassNameSel] = useState('');
   const [subjectName, setSubjectName] = useState('');
-  const [examType, setExamType] = useState('SA_1');
-  const [examTypeCustom, setExamTypeCustom] = useState('');
   const [difficulty, setDifficulty] = useState('MEDIUM');
   const [chapter, setChapter] = useState('');
 
@@ -259,8 +253,6 @@ const AcademicBulkImportPage: React.FC = () => {
 
   const [parsed, setParsed] = useState<ParsedQuestion[]>([]);
   const [saving, setSaving] = useState(false);
-
-  const resolvedExamType = examType === 'CUSTOM' && examTypeCustom.trim() ? examTypeCustom.trim().toUpperCase() : examType;
 
   useEffect(() => {
     (async () => {

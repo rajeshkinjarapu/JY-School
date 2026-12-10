@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Layers,
@@ -7,8 +7,6 @@ import {
   Hourglass,
   Zap,
   PlusCircle,
-  Plus,
-  X,
   FilePlus2,
   Upload,
   Settings2,
@@ -111,7 +109,7 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
   // Classes & Subjects management
   const [classes, setClasses] = useState<ClassObj[]>([]);
   const [subjects, setSubjects] = useState<SubjectObj[]>([]);
-  const [selectedClassId, setSelectedClassId] = useState('');
+  const [selectedClassName, setSelectedClassName] = useState('');
   const [newClassName, setNewClassName] = useState('');
   const [newSubjectName, setNewSubjectName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -146,7 +144,10 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
       const sList: SubjectObj[] = ((sRes.data as any)?.data ?? sRes.data ?? []) as SubjectObj[];
       setClasses(cList);
       setSubjects(sList);
-      setSelectedClassId((prev) => (cList.some((c) => c.id === prev) ? prev : cList[0]?.id ?? ''));
+      setSelectedClassName((prev) => {
+        const names = Array.from(new Set(cList.map((c) => (c.name || '').trim()).filter(Boolean)));
+        return names.includes(prev) ? prev : names[0] ?? '';
+      });
     } catch (e) {
       console.error(e);
     }
@@ -157,16 +158,39 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
     fetchClassesSubjects();
   }, [fetchData, fetchClassesSubjects]);
 
+  // Classes are stored per-section (e.g. 3rd-A, 3rd-B). Show one entry per class name — sections stay hidden.
+  const classGroups = useMemo(() => {
+    const map = new Map<string, { name: string; ids: string[] }>();
+    classes.forEach((c) => {
+      const name = (c.name || '').trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      const found = map.get(key);
+      if (found) found.ids.push(c.id);
+      else map.set(key, { name, ids: [c.id] });
+    });
+    return Array.from(map.values());
+  }, [classes]);
+
+  const selectedGroupIds = useMemo(
+    () => classGroups.find((g) => g.name === selectedClassName)?.ids ?? [],
+    [classGroups, selectedClassName],
+  );
+
   const questionCount = useMemo(() => {
     const map: Record<string, number> = {};
     subjectWise.forEach((s) => {
-      map[s.subjectId] = (map[s.subjectId] ?? 0) + (s.questions ?? 0);
+      const key = (s.subjectName || '').trim().toUpperCase();
+      if (!key) return;
+      map[key] = (map[key] ?? 0) + (s.questions ?? 0);
     });
     return map;
   }, [subjectWise]);
 
+  // Subjects of every section of the selected class, merged by name.
   const selectedSubjects = useMemo(() => {
-    const list = subjects.filter((s) => (selectedClassId ? s.classId === selectedClassId : true));
+    const idSet = new Set(selectedGroupIds);
+    const list = subjects.filter((s) => (selectedGroupIds.length ? idSet.has(s.classId) : true));
     const seen = new Set<string>();
     return list.filter((s) => {
       const key = (s.name || '').trim().toUpperCase();
@@ -174,7 +198,7 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
       seen.add(key);
       return true;
     });
-  }, [subjects, selectedClassId]);
+  }, [subjects, selectedGroupIds]);
 
   const refreshAll = async () => {
     await Promise.all([fetchData(), fetchClassesSubjects()]);
@@ -195,12 +219,14 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
     }
   };
 
-  const removeClass = async (c: ClassObj) => {
-    const label = `${c.name}${c.section ? ` - ${c.section}` : ''}`;
-    if (!confirm(`Delete class "${label}"?\n\nIts subjects and questions will also be removed.`)) return;
+  const removeClass = async (group: { name: string; ids: string[] }) => {
+    const extra = group.ids.length > 1 ? ` (all ${group.ids.length} sections)` : '';
+    if (!confirm(`Delete class "${group.name}"${extra}?\n\nIts subjects and questions will also be removed.`)) return;
     setBusy(true);
     try {
-      await api.delete(`/api/classes/${c.id}`);
+      for (const cid of group.ids) {
+        await api.delete(`/api/classes/${cid}`);
+      }
       await refreshAll();
     } catch (e: any) {
       alert('Failed to delete class: ' + (e?.response?.data?.message ?? e.message));
@@ -212,13 +238,16 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
   const addSubject = async () => {
     const name = newSubjectName.trim();
     if (!name) return;
-    if (!selectedClassId) {
+    if (selectedGroupIds.length === 0) {
       alert('Please select a class first.');
       return;
     }
     setBusy(true);
     try {
-      await api.post('/api/subjects', { name, classId: selectedClassId });
+      // Add the subject to every section of the selected class.
+      await Promise.all(
+        selectedGroupIds.map((cid) => api.post('/api/subjects', { name, classId: cid }).catch(() => null)),
+      );
       setNewSubjectName('');
       await refreshAll();
     } catch (e: any) {
@@ -230,9 +259,15 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
 
   const removeSubject = async (s: SubjectObj) => {
     if (!confirm(`Delete subject "${s.name}"?\n\nIts questions will also be removed.`)) return;
+    const key = (s.name || '').trim().toUpperCase();
+    const targets = subjects.filter(
+      (x) => selectedGroupIds.includes(x.classId) && (x.name || '').trim().toUpperCase() === key,
+    );
     setBusy(true);
     try {
-      await api.delete(`/api/subjects/${s.id}`);
+      for (const t of targets.length ? targets : [s]) {
+        await api.delete(`/api/subjects/${t.id}`);
+      }
       await refreshAll();
     } catch (e: any) {
       alert('Failed to delete subject: ' + (e?.response?.data?.message ?? e.message));
@@ -240,11 +275,6 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
       setBusy(false);
     }
   };
-
-  const selectedClassName = useMemo(
-    () => classes.find((c) => c.id === selectedClassId)?.name ?? '',
-    [classes, selectedClassId],
-  );
 
   const statCards = [
     {
@@ -385,30 +415,29 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                     </button>
                   </div>
                 )}
-                {classes.length === 0 ? (
+                {classGroups.length === 0 ? (
                   <p className="text-xs text-slate-400 font-medium py-1">No classes yet.</p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
-                    {classes.map((c) => {
-                      const active = c.id === selectedClassId;
+                    {classGroups.map((g) => {
+                      const active = g.name === selectedClassName;
                       return (
                         <span
-                          key={c.id}
+                          key={g.name}
                           className={`inline-flex items-center gap-1 rounded-lg border pl-2.5 ${isAdmin ? 'pr-1' : 'pr-2.5'} py-1 text-xs font-bold ${
                             active ? 'bg-blue-900 text-white border-blue-900' : 'bg-slate-50 text-slate-700 border-slate-200'
                           }`}
                         >
                           <button
-                            onClick={() => setSelectedClassId(c.id)}
+                            onClick={() => setSelectedClassName(g.name)}
                             className="cursor-pointer"
                             title="Show subjects"
                           >
-                            {c.name}
-                            {c.section ? `-${c.section}` : ''}
+                            {g.name}
                           </button>
                           {isAdmin && (
                             <button
-                              onClick={() => removeClass(c)}
+                              onClick={() => removeClass(g)}
                               title="Delete class"
                               className={`p-0.5 rounded cursor-pointer ${
                                 active ? 'hover:bg-white/20 text-white/80' : 'hover:bg-rose-50 text-slate-400 hover:text-rose-600'
@@ -459,8 +488,10 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                         className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1"
                       >
                         <span className="flex-1 min-w-0 truncate text-xs font-bold text-slate-700">{s.name}</span>
-                        {questionCount[s.id] > 0 && (
-                          <span className="text-[10px] font-bold text-slate-400 shrink-0">{questionCount[s.id]} Q</span>
+                        {questionCount[(s.name || '').trim().toUpperCase()] > 0 && (
+                          <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                            {questionCount[(s.name || '').trim().toUpperCase()]} Q
+                          </span>
                         )}
                         {isAdmin && (
                           <button

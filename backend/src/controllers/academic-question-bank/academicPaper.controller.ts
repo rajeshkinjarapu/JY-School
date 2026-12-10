@@ -19,9 +19,11 @@ const canEdit = (req: AuthRequest, createdById: string | null): boolean => {
 // List papers with filters
 export const getPapers = async (req: AuthRequest, res: Response) => {
   try {
-    const { classId, subjectId, examType, isPublished, page = '1', limit = '50' } = req.query;
+    const { classId, className, subjectId, examType, isPublished, page = '1', limit = '50' } = req.query;
     const where: any = {};
     if (classId) where.classId = String(classId);
+    // Class-level filter: matches every section of the given class name (sections are hidden in the UI).
+    if (className) where.class = { name: String(className) };
     if (subjectId) where.subjectId = String(subjectId);
     if (examType && VALID_EXAM_TYPES.includes(String(examType))) where.examType = String(examType);
     if (isPublished !== undefined) where.isPublished = String(isPublished) === 'true';

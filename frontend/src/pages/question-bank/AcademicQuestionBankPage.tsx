@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X,
@@ -80,7 +80,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [stats, setStats] = useState({ total: 0, byType: {} as Record<string, number>, byExam: {} as Record<string, number>, byStatus: {} as Record<string, number> });
 
-  const [classId, setClassId] = useState('');
+  const [classFilter, setClassFilter] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [type, setType] = useState('');
   const [examType, setExamType] = useState('');
@@ -123,11 +123,24 @@ export const AcademicQuestionBankPage: React.FC = () => {
     }
   }, []);
 
+  // Classes are stored per-section (3rd-A, 3rd-B). Show one entry per class name — sections stay hidden.
+  const classNames = useMemo(() => {
+    const seen = new Set<string>();
+    return classes.reduce<string[]>((out, c) => {
+      const name = (c.name || '').trim();
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) return out;
+      seen.add(key);
+      out.push(name);
+      return out;
+    }, []);
+  }, [classes]);
+
   const fetchQuestions = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (classId) params.set('classId', classId);
+      if (classFilter) params.set('className', classFilter);
       if (subjectId) params.set('subjectId', subjectId);
       if (type) params.set('type', type);
       if (examType) params.set('examType', examType);
@@ -151,7 +164,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [classId, subjectId, type, examType, difficulty, chapter, search, status, academicYear, page]);
+  }, [classFilter, subjectId, type, examType, difficulty, chapter, search, status, academicYear, page]);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -167,7 +180,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
   // Clear selection whenever the visible list changes
   useEffect(() => {
     setSelected(new Set());
-  }, [page, classId, subjectId, type, examType, difficulty, chapter, search, status, academicYear]);
+  }, [page, classFilter, subjectId, type, examType, difficulty, chapter, search, status, academicYear]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this question?')) return;
@@ -221,7 +234,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
   };
 
   const resetFilters = () => {
-    setClassId(''); setSubjectId(''); setType(''); setExamType(''); setDifficulty(''); setChapter(''); setSearch(''); setStatus(''); setAcademicYear(''); setPage(1);
+    setClassFilter(''); setSubjectId(''); setType(''); setExamType(''); setDifficulty(''); setChapter(''); setSearch(''); setStatus(''); setAcademicYear(''); setPage(1);
   };
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -278,9 +291,9 @@ export const AcademicQuestionBankPage: React.FC = () => {
               </div>
               <div>
                 <label className={filterLabelCls}>Class</label>
-                <select className={inputCls} value={classId} onChange={(e) => { setClassId(e.target.value); setPage(1); }}>
+                <select className={inputCls} value={classFilter} onChange={(e) => { setClassFilter(e.target.value); setPage(1); }}>
                   <option value="">All Classes</option>
-                  {classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section}</option>)}
+                  {classNames.map((name) => <option key={name} value={name}>{name}</option>)}
                 </select>
               </div>
               <div>
@@ -429,7 +442,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
                           {q.chapter && <span>Ch: {q.chapter}</span>}
                           {q.topic && <span className="text-slate-400">· {q.topic}</span>}
                           {q.subject?.name && <span className="text-slate-400">· {q.subject.name}</span>}
-                          {q.class && <span className="text-slate-400">· {q.class.name} {q.class.section}</span>}
+                          {q.class && <span className="text-slate-400">· {q.class.name}</span>}
                         </div>
                       </div>
 

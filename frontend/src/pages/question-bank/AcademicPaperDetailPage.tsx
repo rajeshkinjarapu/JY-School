@@ -110,7 +110,7 @@ export const AcademicPaperDetailPage: React.FC = () => {
     );
   }
 
-  const classLabel = paper.class ? `${paper.class.name} ${paper.class.section}`.trim() : '—';
+  const classLabel = paper.class ? paper.class.name : '—';
   const sectionCount = paper.sections?.length ?? 0;
 
   return (
@@ -143,7 +143,7 @@ export const AcademicPaperDetailPage: React.FC = () => {
           <div className="lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
             <AcademicPaperPreview
               title={paper.title}
-              className={paper.class ? `${paper.class.name} ${paper.class.section}` : undefined}
+              className={paper.class ? paper.class.name : undefined}
               subjectName={paper.subject?.name}
               examType={paper.examType}
               totalMarks={paper.totalMarks}

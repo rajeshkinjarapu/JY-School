@@ -140,7 +140,9 @@ export const getQuestions = async (req: AuthRequest, res: Response) => {
   try {
     const {
       classId,
+      className,
       subjectId,
+      subjectName,
       type,
       examType,
       difficulty,
@@ -156,7 +158,11 @@ export const getQuestions = async (req: AuthRequest, res: Response) => {
 
     const where: any = {};
     if (classId) where.classId = String(classId);
+    // Class-level filter: matches every section of the given class name (sections are hidden in the UI).
+    if (className) where.class = { name: String(className) };
     if (subjectId) where.subjectId = String(subjectId);
+    // Subject-level filter: matches the subject across every section of the class.
+    if (subjectName) where.subject = { name: String(subjectName) };
     if (type && VALID_QUESTION_TYPES.includes(String(type))) where.type = String(type);
     if (examType && VALID_EXAM_TYPES.includes(String(examType))) where.examType = String(examType);
     if (difficulty && VALID_DIFFICULTIES.includes(String(difficulty))) where.difficulty = String(difficulty);
@@ -314,10 +320,13 @@ export const deleteQuestion = async (req: AuthRequest, res: Response) => {
 // Distinct chapters/topics/types per subject
 export const getQuestionMeta = async (req: AuthRequest, res: Response) => {
   try {
-    const { subjectId, classId } = req.query;
+    const { subjectId, subjectName, classId, className } = req.query;
     const where: any = {};
     if (subjectId) where.subjectId = String(subjectId);
+    if (subjectName) where.subject = { name: String(subjectName) };
     if (classId) where.classId = String(classId);
+    // Class-level filter: matches every section of the given class name (sections are hidden in the UI).
+    if (className) where.class = { name: String(className) };
 
     const questions = await prisma.academicQuestion.findMany({
       where,
