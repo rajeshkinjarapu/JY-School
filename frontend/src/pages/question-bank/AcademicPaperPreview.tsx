@@ -154,7 +154,7 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
         sectionType: sec.type,
         layout: sec.layout || '1-col',
         numberingMode: sec.numberingMode || 'continue',
-        marksMode: 'none',
+        marksMode: 'uniform',
         content,
       } as PaperSection;
     });
@@ -259,9 +259,12 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
             return rows.join('');
           })
           .join('');
+        const secMpq = Number(sec.marksPerQuestion) || 0;
+        const secCount = Number(sec.attemptCount || sec.questions?.length || 0);
+        const secMarks = secMpq > 0 && secCount > 0 ? `${secCount} × ${secMpq} = ${secCount * secMpq} Marks` : '';
         return `<div style="margin-top:10px;">
           <p style="margin:8px 0 4px 0;font-weight:bold;text-decoration:underline;">${esc(sec.name)}</p>
-          ${sec.instructions ? `<p style="margin:0 0 4px 0;font-style:italic;font-size:10pt;">${esc(sec.instructions)}</p>` : ''}
+          ${(sec.instructions || secMarks) ? `<p style="margin:0 0 4px 0;font-style:italic;font-size:10pt;">${esc(sec.instructions)}${secMarks ? `<span style="float:right;font-style:normal;font-weight:bold;">${secMarks}</span>` : ''}</p>` : ''}
           ${qHtml}
         </div>`;
       })
@@ -350,7 +353,6 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
           showHeader
           showInstructionsBox={instructionList.length > 0}
           showSectionHeadings
-          showSectionMarks
           paperCode={paperCode}
           schoolName={schoolName || storedBranding.schoolName || undefined}
           schoolSubtitle={schoolSubtitle || storedBranding.schoolSubtitle || undefined}
