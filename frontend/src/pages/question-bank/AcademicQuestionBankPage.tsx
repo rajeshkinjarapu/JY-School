@@ -163,14 +163,14 @@ export const AcademicQuestionBankPage: React.FC = () => {
   const inputCls = 'w-full border-2 border-gray-100 rounded-xl px-3 py-2 bg-gray-50 text-sm font-medium focus:bg-white outline-none focus:border-indigo-300 transition-all';
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] pb-12">
+    <div className="min-h-full bg-[#F4F7FC] pb-12">
       <PageHeader
         title="Academic Question Bank"
         icon={<BookOpen className="w-5 h-5" />}
       />
       <QuestionBankNav />
 
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">

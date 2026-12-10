@@ -74,18 +74,18 @@ export const AcademicPaperDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F4F7FC] flex items-center justify-center text-slate-400">Loading paper...</div>
+      <div className="min-h-full bg-[#F4F7FC] flex items-center justify-center text-slate-400">Loading paper...</div>
     );
   }
 
   if (!paper) {
     return (
-      <div className="min-h-screen bg-[#F4F7FC] flex items-center justify-center text-slate-400">Paper not found</div>
+      <div className="min-h-full bg-[#F4F7FC] flex items-center justify-center text-slate-400">Paper not found</div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] pb-12">
+    <div className="min-h-full bg-[#F4F7FC] pb-12">
       <PageHeader
         title={paper.title}
         icon={<Layers className="w-5 h-5" />}
@@ -107,7 +107,7 @@ export const AcademicPaperDetailPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
+      <div className="w-full max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
         {/* Set / scramble toolbar */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 flex flex-wrap items-center gap-3 print:hidden">
           <span className="text-xs font-bold text-slate-600 uppercase">Question Paper Set</span>

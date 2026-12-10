@@ -47,7 +47,7 @@ export const AcademicSettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-full bg-slate-50">
       <PageHeader title="Question Bank Settings" icon={<Settings2 className="w-5 h-5" />} />
 
       <div className="p-4 sm:p-6 max-w-[1000px] mx-auto space-y-4">

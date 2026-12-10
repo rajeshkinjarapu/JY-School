@@ -26,11 +26,11 @@ const StatTable: React.FC<{ title: string; rows: { label: string; value: number 
   rows,
   total,
 }) => (
-  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-    <div className="px-4 sm:px-5 py-3 border-b border-slate-100">
+  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
+    <div className="px-4 sm:px-5 py-3 border-b border-slate-100 shrink-0">
       <h3 className="text-sm font-black text-slate-800">{title}</h3>
     </div>
-    <div className="max-h-[360px] overflow-y-auto">
+    <div className="flex-1 min-h-0 overflow-y-auto">
       <table className="w-full text-sm">
         <tbody>
           {rows.length === 0 ? (
@@ -86,7 +86,7 @@ export const AcademicReportsPage: React.FC = () => {
   const total = stats?.total ?? 0;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-full bg-slate-50 flex flex-col">
       <PageHeader
         title="Reports"
         icon={<BarChart3 className="w-5 h-5" />}
@@ -101,9 +101,9 @@ export const AcademicReportsPage: React.FC = () => {
       />
       <QuestionBankNav />
 
-      <div className="p-4 sm:p-6 max-w-[1200px] mx-auto space-y-5">
+      <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto p-4 sm:p-6 flex flex-col gap-4">
         {/* Overview */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
           {[
             { label: 'Total Questions', value: total },
             { label: 'Approved', value: stats?.byStatus?.APPROVED ?? 0 },
@@ -117,7 +117,7 @@ export const AcademicReportsPage: React.FC = () => {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0 auto-rows-fr">
           <StatTable title="By Subject" rows={toRows(stats?.bySubject)} total={total} />
           <StatTable title="By Question Type" rows={toRows(stats?.byType, typeLabel)} total={total} />
           <StatTable

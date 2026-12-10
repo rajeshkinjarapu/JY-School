@@ -164,7 +164,7 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
       />
       <QuestionBankNav />
 
-      <div className="flex-1 min-h-0 w-full max-w-[1400px] mx-auto p-3 flex flex-col gap-2.5">
+      <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto p-3 flex flex-col gap-2.5">
         {/* Summary cards */}
         <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           {statCards.map((c) => (

@@ -4,6 +4,7 @@ import { ArrowLeft, Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardL
 import * as XLSX from 'xlsx';
 import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
+import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
 import { parseContentToQuestionItems, type QuestionItem } from './questionBlockCodec';
 import { MathText } from '../../components/MathText';
@@ -252,7 +253,7 @@ const AcademicBulkImportPage: React.FC = () => {
   const totalMarks = useMemo(() => parsed.reduce((s, q) => s + (Number(q.marks) || 0), 0), [parsed]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-full bg-slate-50 flex flex-col">
       {/* Top bar */}
       <div className="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
@@ -289,7 +290,9 @@ const AcademicBulkImportPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <QuestionBankNav />
+
+      <div className="flex-1 w-full max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* LEFT PANEL — Config + Input */}
           <div className="lg:col-span-7 space-y-5">
