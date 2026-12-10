@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardList, Upload, Settings2, Download } from 'lucide-react';
+import { Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardList, Upload, Settings2, Download, Check, ArrowLeft, ArrowRight, Pencil, Target } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -46,6 +46,8 @@ const KIND_TO_TYPE: Record<string, string> = {
 };
 
 const EXAM_TEMPLATES = ['SA_1', 'FA_1', 'SA_2', 'FA_2', 'UNIT', 'STATE_BOARD', 'MODEL', 'CUSTOM'];
+
+const STEP_LABELS = ['Target & Setup', 'Add Questions', 'Review & Save'];
 
 // Chapter is the only tagging level we collect on import — questions are never given a topic here.
 const parseQuestionItem = (item: QuestionItem, defaults: { examType: string; difficulty: string; chapter: string | null }): ParsedQuestion => {
@@ -218,8 +220,10 @@ const downloadSampleWord = async () => {
   saveBlob(blob, 'question-import-sample.docx');
 };
 
-const inputCls = 'w-full border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50/70 text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all';
+const inputCls = 'w-full border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50/70 text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all disabled:opacity-60 disabled:cursor-not-allowed';
 const labelCls = 'block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5';
+const primaryBtnCls = 'inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+const ghostBtnCls = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-sm font-bold transition-all cursor-pointer';
 
 const AcademicBulkImportPage: React.FC = () => {
   const navigate = useNavigate();
@@ -228,6 +232,7 @@ const AcademicBulkImportPage: React.FC = () => {
   const [classes, setClasses] = useState<ClassObj[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [tab, setTab] = useState<'paste' | 'ai' | 'file'>('paste');
+  const [step, setStep] = useState(1);
 
   // Shared defaults
   const [classNameSel, setClassNameSel] = useState('');
@@ -260,7 +265,10 @@ const AcademicBulkImportPage: React.FC = () => {
   useEffect(() => {
     (async () => {
       try {
-        const [cRes, sRes] = await Promise.all([api.get('/api/classes'), api.get('/api/subjects')]);
+        const [cRes, sRes] = await Promise.all([
+          api.get('/api/classes?limit=5000'),
+          api.get('/api/subjects?limit=5000'),
+        ]);
         setClasses(cRes.data?.data ?? cRes.data ?? []);
         setSubjects(sRes.data?.data ?? sRes.data ?? []);
       } catch (e) {
@@ -281,7 +289,7 @@ const AcademicBulkImportPage: React.FC = () => {
 
   const handleParse = () => {
     if (!rawText.trim()) return;
-    applyParsedText(rawText);
+    if (applyParsedText(rawText) > 0) setStep(3);
   };
 
   const handleFilePick = async (file?: File | null) => {
@@ -312,7 +320,7 @@ const AcademicBulkImportPage: React.FC = () => {
         return;
       }
       setFileText(text);
-      applyParsedText(text);
+      if (applyParsedText(text) > 0) setStep(3);
     } catch (e: any) {
       alert('Failed to read the file: ' + (e?.message ?? e));
     } finally {
@@ -377,10 +385,12 @@ const AcademicBulkImportPage: React.FC = () => {
   const handleSave = async () => {
     if (!selectedClass) {
       alert('Select a Class');
+      setStep(1);
       return;
     }
     if (!subjectName.trim()) {
       alert('Enter a Subject');
+      setStep(1);
       return;
     }
     if (parsed.length === 0) {
@@ -460,6 +470,45 @@ const AcademicBulkImportPage: React.FC = () => {
     [classOptions, classNameSel]
   );
 
+  // Subjects already saved for the chosen class (managed from the Question Bank dashboard).
+  const subjectOptions = useMemo(() => {
+    if (!selectedClass) return [] as string[];
+    const ids = new Set(selectedClass.ids);
+    const seen = new Set<string>();
+    const out: string[] = [];
+    subjects.forEach((s) => {
+      if (s.classId && !ids.has(s.classId)) return;
+      const name = (s.name || '').trim();
+      const key = name.toUpperCase();
+      if (!name || seen.has(key)) return;
+      seen.add(key);
+      out.push(name);
+    });
+    return out.sort((a, b) => a.localeCompare(b));
+  }, [selectedClass, subjects]);
+
+  // A step can only be opened once the previous ones are filled in.
+  const stepReady = [Boolean(classNameSel && subjectName.trim()), parsed.length > 0, parsed.length > 0];
+  const goNext = () => {
+    if (step < 3 && stepReady[step - 1]) setStep(step + 1);
+  };
+
+  // Compact reminder of the target the import will be applied to.
+  const targetSummary = (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+      <Target className="w-4 h-4 text-indigo-600 shrink-0" />
+      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Importing into</span>
+      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{classNameSel}</span>
+      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">{subjectName}</span>
+      {chapter && <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-600">{chapter}</span>}
+      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">{resolvedExamType.replace('_', ' ')}</span>
+      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-600">{difficulty}</span>
+      <button onClick={() => setStep(1)} className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer">
+        <Pencil className="w-3.5 h-3.5" /> Change
+      </button>
+    </div>
+  );
+
   return (
     <div className="h-full bg-slate-50 flex flex-col overflow-hidden">
       <PageHeader
@@ -492,18 +541,51 @@ const AcademicBulkImportPage: React.FC = () => {
 
       <QuestionBankNav />
 
-      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-4">
-        <div className="lg:h-full lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* LEFT PANEL — Configuration + Source */}
-          <div className="lg:col-span-7 lg:h-full lg:min-h-0 lg:overflow-y-auto space-y-4 lg:pr-1">
-            {/* Setup details */}
+      {/* Stepper */}
+      <div className="shrink-0 w-full max-w-[1200px] mx-auto px-3 sm:px-6 pt-4">
+        <ol className="flex items-center gap-2 bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2.5">
+          {STEP_LABELS.map((label, i) => {
+            const n = i + 1;
+            const active = step === n;
+            const done = step > n;
+            const reachable = n === 1 || stepReady[n - 2];
+            return (
+              <li key={label} className="flex items-center gap-2 flex-1 min-w-0 last:flex-none">
+                <button
+                  type="button"
+                  onClick={() => reachable && setStep(n)}
+                  disabled={!reachable}
+                  className={`flex items-center gap-2 min-w-0 ${reachable ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+                >
+                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${
+                    active ? 'bg-indigo-600 text-white' : done ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500'
+                  }`}>
+                    {done ? <Check className="w-4 h-4" /> : n}
+                  </span>
+                  <span className={`text-xs sm:text-sm font-bold truncate ${
+                    active ? 'text-indigo-700' : done ? 'text-emerald-600' : 'text-slate-500'
+                  }`}>
+                    {label}
+                  </span>
+                </button>
+                {n < STEP_LABELS.length && <span className={`flex-1 h-px min-w-[16px] ${done ? 'bg-emerald-300' : 'bg-slate-200'}`} />}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto w-full max-w-[1200px] mx-auto px-3 sm:px-6 py-4">
+        {/* STEP 1 — Target & Setup */}
+        {step === 1 && (
+          <div className="space-y-4">
             <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
               <header className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
                 <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                   <Settings2 className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-sm font-black text-slate-800">Setup Details</h2>
+                  <h2 className="text-sm font-black text-slate-800">Target &amp; Setup</h2>
                   <p className="text-[11px] text-slate-400">Applied to every question you import</p>
                 </div>
               </header>
@@ -512,29 +594,39 @@ const AcademicBulkImportPage: React.FC = () => {
                 {/* Target */}
                 <div>
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Target</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
                       <label className={labelCls}>Class <span className="text-rose-500">*</span></label>
-                      <select className={inputCls} value={classNameSel} onChange={(e) => setClassNameSel(e.target.value)}>
+                      <select
+                        className={inputCls}
+                        value={classNameSel}
+                        onChange={(e) => {
+                          setClassNameSel(e.target.value);
+                          setSubjectName('');
+                        }}
+                      >
                         <option value="">Select class</option>
                         {classOptions.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                       </select>
                     </div>
                     <div>
                       <label className={labelCls}>Subject <span className="text-rose-500">*</span></label>
-                      <input
+                      <select
                         className={inputCls}
                         value={subjectName}
                         onChange={(e) => setSubjectName(e.target.value)}
-                        placeholder="Type subject name (e.g. BIOLOGY)"
-                      />
+                        disabled={!selectedClass}
+                      >
+                        <option value="">{selectedClass ? 'Select subject' : 'Select a class first'}</option>
+                        {subjectOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+                      </select>
                       <p className="text-[10px] text-slate-400 mt-1">
-                        {isAdmin
-                          ? 'New subject is created automatically for every section.'
-                          : 'Type an existing subject name.'}
+                        {selectedClass && subjectOptions.length === 0
+                          ? 'No subjects for this class yet — add them from the Question Bank dashboard.'
+                          : 'Subjects are managed from the Question Bank dashboard.'}
                       </p>
                     </div>
-                    <div className="sm:col-span-2">
+                    <div>
                       <label className={labelCls}>Chapter</label>
                       <input className={inputCls} value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. Respiration" />
                     </div>
@@ -544,7 +636,7 @@ const AcademicBulkImportPage: React.FC = () => {
                 {/* Exam settings */}
                 <div className="pt-4 border-t border-slate-100">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Exam Settings</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
                       <label className={labelCls}>Difficulty</label>
                       <select className={inputCls} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
@@ -561,23 +653,35 @@ const AcademicBulkImportPage: React.FC = () => {
                         ))}
                       </select>
                     </div>
+                    {examType === 'CUSTOM' && (
+                      <div>
+                        <label className={labelCls}>Custom Exam Type</label>
+                        <input
+                          className={inputCls}
+                          value={examTypeCustom}
+                          onChange={(e) => setExamTypeCustom(e.target.value)}
+                          placeholder="e.g. QUARTERLY, HALF_YEARLY"
+                        />
+                      </div>
+                    )}
                   </div>
-                  {examType === 'CUSTOM' && (
-                    <div className="mt-3.5">
-                      <label className={labelCls}>Custom Exam Type</label>
-                      <input
-                        className={inputCls}
-                        value={examTypeCustom}
-                        onChange={(e) => setExamTypeCustom(e.target.value)}
-                        placeholder="e.g. QUARTERLY, HALF_YEARLY, PRE-FINAL"
-                      />
-                    </div>
-                  )}
                 </div>
               </div>
             </section>
 
-            {/* Source — Paste text or AI generate */}
+            <div className="flex justify-end">
+              <button onClick={goNext} disabled={!stepReady[0]} className={primaryBtnCls}>
+                Next: Add Questions <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2 — Add Questions */}
+        {step === 2 && (
+          <div className="space-y-4">
+            {targetSummary}
+
             <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
               <header className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
                 <span className="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
@@ -701,7 +805,12 @@ Reason (R): It is made of H and O.
                         />
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                           <p className="text-[11px] text-slate-500">Text read from the file — fix it if needed, then parse again.</p>
-                          <button onClick={() => applyParsedText(fileText)} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer shrink-0">
+                          <button
+                            onClick={() => {
+                              if (applyParsedText(fileText) > 0) setStep(3);
+                            }}
+                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer shrink-0"
+                          >
                             <FileText className="w-4 h-4" /> Parse &amp; Review
                           </button>
                         </div>
@@ -734,17 +843,32 @@ Reason (R): It is made of H and O.
                       {aiGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
                       {aiGenerating ? 'Generating...' : 'Generate Questions with AI'}
                     </button>
-                    <p className="text-[11px] text-slate-500">Generated questions are appended to the review queue — edit or remove any before saving.</p>
+                    <p className="text-[11px] text-slate-500">
+                      Generated questions are appended to the review queue — edit or remove any before saving.
+                    </p>
                   </div>
                 )}
               </div>
             </section>
-          </div>
 
-          {/* RIGHT PANEL — Review queue */}
-          <div className="lg:col-span-5 lg:h-full lg:min-h-0">
-            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm h-full flex flex-col overflow-hidden">
-              <header className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50 shrink-0">
+            <div className="flex items-center justify-between">
+              <button onClick={() => setStep(1)} className={ghostBtnCls}>
+                <ArrowLeft className="w-4 h-4" /> Back
+              </button>
+              <button onClick={goNext} disabled={!stepReady[1]} className={primaryBtnCls}>
+                Next: Review &amp; Save <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3 — Review & Save */}
+        {step === 3 && (
+          <div className="space-y-4">
+            {targetSummary}
+
+            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
+              <header className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
                     <ClipboardList className="w-4 h-4" />
@@ -759,78 +883,82 @@ Reason (R): It is made of H and O.
                 )}
               </header>
 
-              <div className="flex-1 min-h-0 overflow-y-auto">
-                {parsed.length === 0 ? (
-                  <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center p-8">
-                    <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-3">
-                      <ClipboardList className="w-7 h-7 text-slate-300" />
-                    </div>
-                    <p className="text-sm font-bold text-slate-500">No questions yet</p>
-                    <p className="text-xs text-slate-400 mt-1 max-w-[240px]">Paste text, upload a Word/Excel file, or use <b>AI Generate</b>.</p>
+              {parsed.length === 0 ? (
+                <div className="flex flex-col items-center justify-center text-center p-10">
+                  <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-3">
+                    <ClipboardList className="w-7 h-7 text-slate-300" />
                   </div>
-                ) : (
-                  <ul className="divide-y divide-slate-100">
-                    {parsed.map((q, idx) => (
-                      <li key={q.id} className="p-3.5 hover:bg-slate-50/70 transition-colors">
-                        <div className="flex items-start gap-3">
-                          <span className="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">{idx + 1}</span>
-                          <div className="flex-1 min-w-0 space-y-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{typeLabel(q.type)}</span>
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">{q.marks}M</span>
-                              {q.difficulty && <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600">{q.difficulty}</span>}
-                              {q.tags?.includes('ai') && <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200">AI</span>}
-                            </div>
-                            <textarea
-                              rows={2}
-                              className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 resize-none transition-all"
-                              value={q.questionText}
-                              onChange={(e) => updateParsed(q.id, { questionText: e.target.value })}
-                            />
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="number"
-                                min={1}
-                                value={q.marks}
-                                onChange={(e) => updateParsed(q.id, { marks: Math.max(1, Number(e.target.value) || 1) })}
-                                className="w-16 border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold bg-white text-center focus:outline-none focus:border-indigo-400 transition-all"
-                                title="Marks"
-                              />
-                              <select
-                                value={q.type}
-                                onChange={(e) => updateParsed(q.id, { type: e.target.value })}
-                                className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium bg-white focus:outline-none focus:border-indigo-400 transition-all"
-                              >
-                                {QUESTION_TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                              </select>
-                            </div>
+                  <p className="text-sm font-bold text-slate-500">No questions yet</p>
+                  <p className="text-xs text-slate-400 mt-1 max-w-[260px]">Go back to <b>Add Questions</b> and paste text, upload a Word/Excel file, or use <b>AI Generate</b>.</p>
+                  <button onClick={() => setStep(2)} className={ghostBtnCls + ' mt-4'}>
+                    <ArrowLeft className="w-4 h-4" /> Add Questions
+                  </button>
+                </div>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {parsed.map((q, idx) => (
+                    <li key={q.id} className="p-3.5 hover:bg-slate-50/70 transition-colors">
+                      <div className="flex items-start gap-3">
+                        <span className="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">{idx + 1}</span>
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{typeLabel(q.type)}</span>
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">{q.marks}M</span>
+                            {q.difficulty && <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600">{q.difficulty}</span>}
+                            {q.tags?.includes('ai') && <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200">AI</span>}
                           </div>
-                          <button onClick={() => removeParsed(q.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0 cursor-pointer transition-colors" title="Remove">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <textarea
+                            rows={2}
+                            className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 resize-none transition-all"
+                            value={q.questionText}
+                            onChange={(e) => updateParsed(q.id, { questionText: e.target.value })}
+                          />
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="number"
+                              min={1}
+                              value={q.marks}
+                              onChange={(e) => updateParsed(q.id, { marks: Math.max(1, Number(e.target.value) || 1) })}
+                              className="w-16 border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold bg-white text-center focus:outline-none focus:border-indigo-400 transition-all"
+                              title="Marks"
+                            />
+                            <select
+                              value={q.type}
+                              onChange={(e) => updateParsed(q.id, { type: e.target.value })}
+                              className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium bg-white focus:outline-none focus:border-indigo-400 transition-all"
+                            >
+                              {QUESTION_TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                            </select>
+                          </div>
                         </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+                        <button onClick={() => removeParsed(q.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0 cursor-pointer transition-colors" title="Remove">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-              {parsed.length > 0 && (
-                <footer className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between shrink-0">
-                  <span className="text-xs text-slate-600 font-semibold">{parsed.length} questions · {totalMarks} marks</span>
+              <footer className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+                <span className="text-xs text-slate-600 font-semibold">{parsed.length} questions · {totalMarks} marks</span>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setStep(2)} className={ghostBtnCls}>
+                    <ArrowLeft className="w-4 h-4" /> Back
+                  </button>
                   <button
                     onClick={handleSave}
-                    disabled={saving}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold shadow-sm hover:shadow-md disabled:opacity-50 cursor-pointer transition-all"
+                    disabled={saving || parsed.length === 0}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-bold shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all"
                   >
-                    {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                     {saving ? 'Saving...' : 'Save All'}
                   </button>
-                </footer>
-              )}
+                </div>
+              </footer>
             </section>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
