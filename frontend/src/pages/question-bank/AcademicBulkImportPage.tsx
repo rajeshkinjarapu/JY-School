@@ -96,7 +96,7 @@ const AcademicBulkImportPage: React.FC = () => {
   const [tab, setTab] = useState<'paste' | 'ai'>('paste');
 
   // Shared defaults
-  const [classId, setClassId] = useState('');
+  const [classNameSel, setClassNameSel] = useState('');
   const [subjectName, setSubjectName] = useState('');
   const [examType, setExamType] = useState('SA_1');
   const [examTypeCustom, setExamTypeCustom] = useState('');
@@ -146,7 +146,7 @@ const AcademicBulkImportPage: React.FC = () => {
     }
     setAiGenerating(true);
     try {
-      const className = classes.find((c) => c.id === classId)?.name;
+      const className = classNameSel.trim() || undefined;
       const subjectLabel = subjectName.trim();
       const res: any = await api.post('/api/academic-question-bank/questions/generate', {
         topic: aiTopic.trim() || undefined,
@@ -191,31 +191,10 @@ const AcademicBulkImportPage: React.FC = () => {
   const updateParsed = (id: string, patch: Partial<ParsedQuestion>) =>
     setParsed((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
 
-  // Resolve the manually typed subject name to a subjectId for the selected class.
+  // Resolve the manually typed subject name to a subjectId for each target class.
   // Reuses an existing subject when the name matches; otherwise creates one (admins only).
-  const resolveSubjectId = async (): Promise<string | null> => {
-    const name = subjectName.trim();
-    if (!name) return null;
-    const match = subjects.find(
-      (s) => (s.name || '').trim().toLowerCase() === name.toLowerCase() && (!s.classId || s.classId === classId)
-    );
-    if (match) return match.id;
-
-    if (!isAdmin) {
-      alert(`Subject "${name}" was not found for this class. Pick an existing subject, or ask an admin to create it.`);
-      return null;
-    }
-    const res: any = await api.post('/api/subjects', { name, classId });
-    const created = res.data?.data ?? res.data;
-    if (created?.id) {
-      setSubjects((prev) => [...prev, { id: created.id, name: created.name || name, classId }]);
-      return created.id as string;
-    }
-    return null;
-  };
-
   const handleSave = async () => {
-    if (!classId) {
+    if (!selectedClass) {
       alert('Select a Class');
       return;
     }
@@ -229,18 +208,47 @@ const AcademicBulkImportPage: React.FC = () => {
     }
     setSaving(true);
     try {
-      const subjectId = await resolveSubjectId();
-      if (!subjectId) return;
-      const payload = parsed.map((q) => ({
-        ...q,
-        classId,
-        subjectId,
-        examType: resolvedExamType,
-        chapter: q.chapter || chapter || null,
-        topic: q.topic || topic || null,
-      }));
+      const name = subjectName.trim();
+      const targetClassIds = selectedClass.ids;
+      const subjectIdByClass: Record<string, string> = {};
+
+      for (const cid of targetClassIds) {
+        const match = subjects.find(
+          (s) => (s.name || '').trim().toLowerCase() === name.toLowerCase() && (!s.classId || s.classId === cid)
+        );
+        if (match) {
+          subjectIdByClass[cid] = match.id;
+          continue;
+        }
+        if (!isAdmin) {
+          alert(`Subject "${name}" was not found for ${selectedClass.name}. Pick an existing subject, or ask an admin to create it.`);
+          setSaving(false);
+          return;
+        }
+        const res: any = await api.post('/api/subjects', { name, classId: cid });
+        const created = res.data?.data ?? res.data;
+        if (!created?.id) throw new Error(`Failed to create subject "${name}"`);
+        subjectIdByClass[cid] = created.id as string;
+        setSubjects((prev) => [...prev, { id: created.id, name: created.name || name, classId: cid }]);
+      }
+
+      const payload = targetClassIds.flatMap((cid) =>
+        parsed.map((q) => ({
+          ...q,
+          classId: cid,
+          subjectId: subjectIdByClass[cid],
+          examType: resolvedExamType,
+          chapter: q.chapter || chapter || null,
+          topic: q.topic || topic || null,
+        }))
+      );
+
       await api.post('/api/academic-question-bank/questions/bulk', { questions: payload });
-      alert(`${parsed.length} questions saved successfully!`);
+      alert(
+        targetClassIds.length > 1
+          ? `${parsed.length} questions saved to ${targetClassIds.length} sections (${payload.length} total).`
+          : `${parsed.length} questions saved successfully!`
+      );
       navigate('/question-bank/academic');
     } catch (e: any) {
       alert('Bulk save failed: ' + (e?.response?.data?.message ?? e.message));
@@ -250,9 +258,25 @@ const AcademicBulkImportPage: React.FC = () => {
   };
 
   const totalMarks = useMemo(() => parsed.reduce((s, q) => s + (Number(q.marks) || 0), 0), [parsed]);
-  const subjectOptions = useMemo(
-    () => Array.from(new Set(subjects.map((s) => (s.name || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
-    [subjects]
+
+  // Classes are stored per-section (e.g. "3rd A", "3rd B"). Show one entry per class name
+  // and keep every section's id so the import can be saved to all of them.
+  const classOptions = useMemo(() => {
+    const map = new Map<string, { name: string; ids: string[] }>();
+    classes.forEach((c) => {
+      const name = (c.name || '').trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      const found = map.get(key);
+      if (found) found.ids.push(c.id);
+      else map.set(key, { name, ids: [c.id] });
+    });
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  }, [classes]);
+
+  const selectedClass = useMemo(
+    () => classOptions.find((c) => c.name.toLowerCase() === classNameSel.trim().toLowerCase()) || null,
+    [classOptions, classNameSel]
   );
 
   return (
@@ -291,9 +315,9 @@ const AcademicBulkImportPage: React.FC = () => {
         <div className="lg:h-full lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* LEFT PANEL — Configuration + Source */}
           <div className="lg:col-span-7 lg:h-full lg:min-h-0 lg:overflow-y-auto space-y-4 lg:pr-1">
-            {/* Setup details */}
+            {/* Setup details + Exam Type (merged, compact) */}
             <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
-              <header className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
+              <header className="flex items-center gap-3 px-4 py-2.5 border-b border-slate-100">
                 <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                   <Settings2 className="w-4 h-4" />
                 </span>
@@ -302,31 +326,27 @@ const AcademicBulkImportPage: React.FC = () => {
                   <p className="text-[11px] text-slate-400">Applied to every question you import</p>
                 </div>
               </header>
-              <div className="p-4 sm:p-5 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className={labelCls}>Class <span className="text-rose-500">*</span></label>
-                    <select className={inputCls} value={classId} onChange={(e) => setClassId(e.target.value)}>
+                    <select className={inputCls} value={classNameSel} onChange={(e) => setClassNameSel(e.target.value)}>
                       <option value="">Select class</option>
-                      {classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section}</option>)}
+                      {classOptions.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className={labelCls}>Subject <span className="text-rose-500">*</span></label>
                     <input
                       className={inputCls}
-                      list="bulk-subject-suggestions"
                       value={subjectName}
                       onChange={(e) => setSubjectName(e.target.value)}
-                      placeholder="Type or pick a subject"
+                      placeholder="Type subject name (e.g. BIOLOGY)"
                     />
-                    <datalist id="bulk-subject-suggestions">
-                      {subjectOptions.map((s) => <option key={s} value={s} />)}
-                    </datalist>
                     <p className="text-[10px] text-slate-400 mt-1">
                       {isAdmin
-                        ? 'A new subject is created automatically if it does not exist.'
-                        : 'Use an existing subject for the selected class.'}
+                        ? 'New subject is created automatically for every section.'
+                        : 'Type an existing subject name.'}
                     </p>
                   </div>
                   <div>
@@ -338,9 +358,10 @@ const AcademicBulkImportPage: React.FC = () => {
                     <input className={inputCls} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Photosynthesis" />
                   </div>
                 </div>
+
                 <div>
                   <label className={labelCls}>Difficulty</label>
-                  <div className="flex rounded-xl bg-slate-100 p-1 max-w-sm">
+                  <div className="flex rounded-xl bg-slate-100 p-1 w-full sm:w-64">
                     {DIFFICULTIES.map((d) => (
                       <button
                         key={d}
@@ -355,51 +376,36 @@ const AcademicBulkImportPage: React.FC = () => {
                     ))}
                   </div>
                 </div>
-              </div>
-            </section>
 
-            {/* Exam Type — Template + free text */}
-            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
-              <header className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
-                <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                  <FileText className="w-4 h-4" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-sm font-black text-slate-800">Exam Type</h2>
-                  <p className="text-[11px] text-slate-400">Pick a template, or choose Custom</p>
-                </div>
-              </header>
-              <div className="p-4 sm:p-5 space-y-3">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {EXAM_TEMPLATES.map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => { setExamType(t); }}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                        examType === t
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/60'
-                      }`}
-                    >
-                      {t.replace('_', ' ')}
-                    </button>
-                  ))}
-                </div>
-                {examType === 'CUSTOM' ? (
-                  <div>
-                    <label className={labelCls}>Custom Exam Type</label>
+                <div className="pt-3 border-t border-slate-100">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className={labelCls + ' mb-0'}>Exam Type</label>
+                    <span className="text-[11px] font-bold text-indigo-600">{resolvedExamType.replace('_', ' ')}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {EXAM_TEMPLATES.map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => setExamType(t)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                          examType === t
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/60'
+                        }`}
+                      >
+                        {t.replace('_', ' ')}
+                      </button>
+                    ))}
+                  </div>
+                  {examType === 'CUSTOM' && (
                     <input
-                      className={inputCls}
+                      className={inputCls + ' mt-2'}
                       value={examTypeCustom}
                       onChange={(e) => setExamTypeCustom(e.target.value)}
                       placeholder="e.g. QUARTERLY, HALF_YEARLY, PRE-FINAL"
                     />
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-slate-500">
-                    Selected: <span className="font-bold text-indigo-600">{resolvedExamType.replace('_', ' ')}</span>
-                  </p>
-                )}
+                  )}
+                </div>
               </div>
             </section>
 
