@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Printer } from 'lucide-react';
+import { Printer, FileDown } from 'lucide-react';
 import { LiveLatexPreview, type PaperSection } from '../../components/QuestionBank/LiveLatexPreview';
 
 export interface AcademicPreviewQuestion {
@@ -214,10 +214,119 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
     }, 450);
   };
 
+  const handleDownloadDocx = () => {
+    const esc = (s: any) =>
+      String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+    const resolvedSchool = schoolName || storedBranding.schoolName || '';
+    const resolvedSubtitle = schoolSubtitle || storedBranding.schoolSubtitle || '';
+    const resolvedAddress = schoolAddress || storedBranding.schoolAddress || '';
+
+    let counter = 1;
+    const sectionsHtml = sections
+      .map((sec) => {
+        const qHtml = (sec.questions || [])
+          .map((q) => {
+            const marks = q.marksOverride ?? q.marks;
+            const rows: string[] = [];
+            rows.push(
+              `<p style="margin:6px 0 2px 0;"><b>${counter++}.</b> ${esc(q.questionText)}${
+                marks ? ` <span style="float:right;">[${marks}]</span>` : ''
+              }</p>`,
+            );
+            if (q.type === 'MCQ') {
+              const opts = safeParse<string[]>(q.optionsJson, []);
+              opts.forEach((opt, i) =>
+                rows.push(`<p style="margin:0 0 0 18px;">(${String.fromCharCode(65 + i)}) ${esc(opt)}</p>`),
+              );
+            }
+            if (q.type === 'MATCH') {
+              const mrows = safeParse<{ left: string; right: string }[]>(q.matchRowsJson, []);
+              mrows.forEach((r, i) =>
+                rows.push(
+                  `<p style="margin:0 0 0 18px;">${i + 1}. ${esc(r.left)} &nbsp;—&nbsp; ${String.fromCharCode(
+                    97 + i,
+                  )}) ${esc(r.right)}</p>`,
+                ),
+              );
+            }
+            if (q.imageUrl) {
+              rows.push(`<p style="margin:0 0 0 18px;"><i>[Diagram: ${esc(q.imageUrl)}]</i></p>`);
+            }
+            return rows.join('');
+          })
+          .join('');
+        return `<div style="margin-top:10px;">
+          <p style="margin:8px 0 4px 0;font-weight:bold;text-decoration:underline;">${esc(sec.name)}</p>
+          ${sec.instructions ? `<p style="margin:0 0 4px 0;font-style:italic;font-size:10pt;">${esc(sec.instructions)}</p>` : ''}
+          ${qHtml}
+        </div>`;
+      })
+      .join('');
+
+    const instructionsHtml = instructionList.length
+      ? `<div style="border:1px solid #000;padding:6px 10px;margin:6px 0;">
+           <b style="font-size:10pt;">Instructions:</b>
+           <ol style="margin:4px 0 0 18px;font-size:10pt;">${instructionList
+             .map((i) => `<li>${esc(i)}</li>`)
+             .join('')}</ol>
+         </div>`
+      : '';
+
+    const html = `<!doctype html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8" />
+  <title>${esc(title || 'Academic Question Paper')}</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: 'Times New Roman', serif; font-size: 11pt; color: #000; }
+  </style>
+</head>
+<body>
+  <div style="text-align:center;">
+    ${resolvedSchool ? `<div style="font-size:20pt;font-weight:bold;">${esc(resolvedSchool)}</div>` : ''}
+    ${resolvedSubtitle || resolvedAddress ? `<div style="font-size:10pt;">${esc(resolvedSubtitle)}${resolvedSubtitle && resolvedAddress ? ' · ' : ''}${esc(resolvedAddress)}</div>` : ''}
+  </div>
+  <p style="text-align:center;margin:8px 0 2px 0;font-size:13pt;font-weight:bold;text-decoration:underline;">${esc(title)}</p>
+  <table style="width:100%;border-collapse:collapse;font-size:10pt;">
+    <tr>
+      <td style="text-align:left;">${esc(examClassLabel)}</td>
+      <td style="text-align:right;">Max Marks: ${esc(totalMarks)}${duration ? ` &nbsp;|&nbsp; Time: ${esc(formatDuration(duration))}` : ''}</td>
+    </tr>
+  </table>
+  ${paperCode ? `<p style="text-align:right;margin:2px 0;font-size:10pt;"><b>${esc(paperCode)}</b></p>` : ''}
+  <hr />
+  ${instructionsHtml}
+  ${sectionsHtml}
+</body>
+</html>`;
+
+    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(title || 'Academic-Question-Paper').replace(/[^\w\-]+/g, '_')}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <div className="w-full">
       {showPrintButton && (
-        <div className="flex items-center justify-end mb-3 print:hidden">
+        <div className="flex items-center justify-end gap-2 mb-3 print:hidden">
+          <button
+            type="button"
+            onClick={handleDownloadDocx}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border-2 border-indigo-200 text-indigo-700 font-bold text-sm shadow-sm hover:bg-indigo-50 cursor-pointer"
+          >
+            <FileDown className="w-4 h-4" /> Download DOCX
+          </button>
           <button
             type="button"
             onClick={handlePrintPaper}

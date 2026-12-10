@@ -10,15 +10,23 @@ import { generateGeminiContentWithFallback } from '../../utils/gemini';
 
 export const VALID_QUESTION_TYPES: string[] = [
   'MCQ',
-  'VSA_2M',
-  'SA_4M',
-  'LA_8M',
-  'ASSERTION_REASON',
-  'MATCH',
+  'TRUE_FALSE',
   'FILL_BLANKS',
+  'MATCH',
+  'ONE_WORD',
+  'SA_1M',
+  'VSA_2M',
+  'SA_3M',
+  'SA_4M',
+  'SA_5M',
+  'LA_8M',
+  'ESSAY',
+  'ASSERTION_REASON',
   'PASSAGE',
+  'CASE_STUDY',
   'DIAGRAM',
   'DESCRIPTIVE',
+  'CUSTOM',
 ];
 
 export const VALID_EXAM_TYPES: string[] = [
@@ -36,16 +44,33 @@ export const VALID_DIFFICULTIES: string[] = ['EASY', 'MEDIUM', 'HARD'];
 
 const DEFAULT_MARKS_BY_TYPE: Record<string, number> = {
   MCQ: 1,
-  VSA_2M: 2,
-  SA_4M: 4,
-  LA_8M: 8,
-  ASSERTION_REASON: 1,
-  MATCH: 4,
+  TRUE_FALSE: 1,
   FILL_BLANKS: 1,
+  MATCH: 4,
+  ONE_WORD: 1,
+  SA_1M: 1,
+  VSA_2M: 2,
+  SA_3M: 3,
+  SA_4M: 4,
+  SA_5M: 5,
+  LA_8M: 8,
+  ESSAY: 10,
+  ASSERTION_REASON: 1,
   PASSAGE: 4,
+  CASE_STUDY: 5,
   DIAGRAM: 4,
   DESCRIPTIVE: 2,
+  CUSTOM: 1,
 };
+
+export const VALID_STATUSES: string[] = ['PENDING', 'APPROVED', 'REJECTED'];
+
+// Normalize question text for duplicate comparison (ignore case & extra whitespace)
+const normalizeQuestionText = (text: string) =>
+  String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
 
 const sanitizeQuestionInput = (body: any) => {
   const data: any = {};
@@ -103,6 +128,9 @@ const sanitizeQuestionInput = (body: any) => {
   if (body.tags !== undefined) {
     data.tags = body.tags ? String(body.tags) : '';
   }
+  if (body.academicYear !== undefined) {
+    data.academicYear = body.academicYear ? String(body.academicYear) : null;
+  }
 
   return data;
 };
@@ -120,6 +148,8 @@ export const getQuestions = async (req: AuthRequest, res: Response) => {
       topic,
       search,
       tag,
+      status,
+      academicYear,
       page = '1',
       limit = '50',
     } = req.query;
@@ -133,6 +163,8 @@ export const getQuestions = async (req: AuthRequest, res: Response) => {
     if (chapter) where.chapter = String(chapter);
     if (topic) where.topic = String(topic);
     if (tag) where.tags = { contains: String(tag) };
+    if (status && VALID_STATUSES.includes(String(status))) where.status = String(status);
+    if (academicYear) where.academicYear = String(academicYear);
 
     if (search) {
       where.OR = [
@@ -201,6 +233,38 @@ export const createQuestion = async (req: AuthRequest, res: Response) => {
 
     const data = sanitizeQuestionInput(body);
     data.createdById = req.user?.id;
+
+    // Teacher-added questions need admin review; admin/super-admin additions go live immediately.
+    const role = req.user?.role;
+    const isReviewer = role === 'SUPER_ADMIN' || role === 'ADMIN';
+    data.status = isReviewer ? 'APPROVED' : 'PENDING';
+    if (isReviewer) {
+      data.reviewedById = req.user?.id;
+      data.reviewedAt = new Date();
+    }
+
+    // Fall back to the class academic year when not explicitly provided
+    if (!data.academicYear && data.classId) {
+      const cls = await prisma.class.findUnique({ where: { id: data.classId }, select: { academicYear: true } });
+      if (cls?.academicYear) data.academicYear = cls.academicYear;
+    }
+
+    // Duplicate prevention: block identical question text within the same class + subject
+    if (body.force !== true) {
+      const existing = await prisma.academicQuestion.findMany({
+        where: { classId: data.classId, subjectId: data.subjectId },
+        select: { id: true, questionText: true },
+      });
+      const target = normalizeQuestionText(data.questionText);
+      const match = existing.find((q) => normalizeQuestionText(q.questionText) === target);
+      if (match) {
+        return errorResponse(
+          res,
+          'Duplicate question: an identical question already exists for this class and subject.',
+          409,
+        );
+      }
+    }
 
     const question = await prisma.academicQuestion.create({ data });
     return successResponse(res, question, 'Question created successfully', 201);
@@ -294,12 +358,13 @@ export const getQuestionStats = async (req: AuthRequest, res: Response) => {
     if (classId) where.classId = String(classId);
     if (subjectId) where.subjectId = String(subjectId);
 
-    const all = await prisma.academicQuestion.findMany({ where, select: { subject: { select: { name: true } }, type: true, examType: true, difficulty: true } });
+    const all = await prisma.academicQuestion.findMany({ where, select: { subject: { select: { name: true } }, type: true, examType: true, difficulty: true, status: true } });
 
     const bySubject: Record<string, number> = {};
     const byType: Record<string, number> = {};
     const byExamType: Record<string, number> = {};
     const byDifficulty: Record<string, number> = {};
+    const byStatus: Record<string, number> = { PENDING: 0, APPROVED: 0, REJECTED: 0 };
 
     all.forEach((q) => {
       const sub = q.subject?.name || 'Unknown';
@@ -307,9 +372,10 @@ export const getQuestionStats = async (req: AuthRequest, res: Response) => {
       byType[q.type] = (byType[q.type] || 0) + 1;
       byExamType[q.examType] = (byExamType[q.examType] || 0) + 1;
       byDifficulty[q.difficulty] = (byDifficulty[q.difficulty] || 0) + 1;
+      byStatus[q.status] = (byStatus[q.status] || 0) + 1;
     });
 
-    return successResponse(res, { total: all.length, bySubject, byType, byExamType, byDifficulty }, 'Stats fetched successfully');
+    return successResponse(res, { total: all.length, bySubject, byType, byExamType, byDifficulty, byStatus }, 'Stats fetched successfully');
   } catch (error: any) {
     console.error('Error fetching academic question stats:', error);
     return errorResponse(res, 'Internal server error fetching stats', 500);
@@ -323,19 +389,50 @@ export const bulkCreateQuestions = async (req: AuthRequest, res: Response) => {
       return errorResponse(res, 'questions array is required', 400);
     }
 
+    const isReviewer = req.user?.role === 'SUPER_ADMIN' || req.user?.role === 'ADMIN';
     const dataToCreate = questions
       .filter((q: any) => q.classId && q.subjectId && q.questionText && VALID_QUESTION_TYPES.includes(q.type))
       .map((q: any) => ({
         ...sanitizeQuestionInput(q),
         createdById: req.user?.id,
+        status: isReviewer ? 'APPROVED' : 'PENDING',
       }));
 
     if (dataToCreate.length === 0) {
       return errorResponse(res, 'No valid questions to create', 400);
     }
 
-    const result = await prisma.academicQuestion.createMany({ data: dataToCreate, skipDuplicates: true });
-    return successResponse(res, { created: result.count }, `${result.count} questions created successfully`, 201);
+    // Duplicate prevention: drop items already present in the DB and de-dupe within this batch
+    const scopePairs = Array.from(
+      new Map(dataToCreate.map((q: any) => [`${q.classId}::${q.subjectId}`, { classId: q.classId, subjectId: q.subjectId }])).values(),
+    );
+    const existingRows = await prisma.academicQuestion.findMany({
+      where: { OR: scopePairs },
+      select: { classId: true, subjectId: true, questionText: true },
+    });
+    const existingKeys = new Set(
+      existingRows.map((q) => `${q.classId}::${q.subjectId}::${normalizeQuestionText(q.questionText)}`),
+    );
+
+    const seenKeys = new Set<string>();
+    const uniqueToCreate = dataToCreate.filter((q: any) => {
+      const key = `${q.classId}::${q.subjectId}::${normalizeQuestionText(q.questionText)}`;
+      if (existingKeys.has(key) || seenKeys.has(key)) return false;
+      seenKeys.add(key);
+      return true;
+    });
+
+    const skipped = dataToCreate.length - uniqueToCreate.length;
+    if (uniqueToCreate.length === 0) {
+      return errorResponse(res, `All ${skipped} questions were duplicates and were skipped.`, 409);
+    }
+
+    const result = await prisma.academicQuestion.createMany({ data: uniqueToCreate, skipDuplicates: true });
+    const message =
+      skipped > 0
+        ? `${result.count} questions created, ${skipped} duplicate(s) skipped.`
+        : `${result.count} questions created successfully`;
+    return successResponse(res, { created: result.count, skipped }, message, 201);
   } catch (error: any) {
     console.error('Bulk create academic questions error:', error);
     return errorResponse(res, error.message || 'Server error during bulk create', 500);
@@ -476,5 +573,172 @@ For non-MCQ types, set "options" to [].`;
   } catch (error: any) {
     console.error('AI generate academic questions error:', error);
     return errorResponse(res, error.message || 'AI generation failed. Check Gemini API key.', 500);
+  }
+};
+
+// Approve / Reject a teacher-added question (admin review workflow)
+export const reviewQuestion = async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { status, remarks } = req.body;
+
+    if (!VALID_STATUSES.includes(String(status)) || String(status) === 'PENDING') {
+      return errorResponse(res, "status must be 'APPROVED' or 'REJECTED'", 400);
+    }
+
+    const existing = await prisma.academicQuestion.findUnique({ where: { id } });
+    if (!existing) return errorResponse(res, 'Question not found', 404);
+
+    const question = await prisma.academicQuestion.update({
+      where: { id },
+      data: {
+        status: String(status),
+        reviewRemarks: remarks ? String(remarks) : null,
+        reviewedById: req.user?.id,
+        reviewedAt: new Date(),
+      },
+    });
+
+    return successResponse(res, question, `Question ${String(status).toLowerCase()} successfully`);
+  } catch (error: any) {
+    console.error('Error reviewing academic question:', error);
+    return errorResponse(res, error.message || 'Internal server error reviewing question', 500);
+  }
+};
+
+// Full dashboard payload: summary cards + subject-wise summary + recent activity
+export const getDashboardData = async (_req: AuthRequest, res: Response) => {
+  try {
+    const [totalQuestions, totalPapers, pendingQuestions, subjectRows, recentQuestions, recentPapers] =
+      await Promise.all([
+        prisma.academicQuestion.count(),
+        prisma.academicPaper.count(),
+        prisma.academicQuestion.count({ where: { status: 'PENDING' } }),
+        prisma.academicQuestion.findMany({ select: { subjectId: true, chapter: true } }),
+        prisma.academicQuestion.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: 6,
+          include: {
+            subject: { select: { name: true } },
+            class: { select: { name: true, section: true } },
+            createdBy: { select: { name: true } },
+          },
+        }),
+        prisma.academicPaper.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: 4,
+          include: {
+            subject: { select: { name: true } },
+            class: { select: { name: true, section: true } },
+          },
+        }),
+      ]);
+
+    // Group questions by subject, counting questions and distinct chapters
+    const subjectMap = new Map<string, { subjectId: string; questions: number; chapters: Set<string> }>();
+    subjectRows.forEach((q) => {
+      if (!q.subjectId) return;
+      const entry = subjectMap.get(q.subjectId) || { subjectId: q.subjectId, questions: 0, chapters: new Set<string>() };
+      entry.questions += 1;
+      if (q.chapter) entry.chapters.add(q.chapter);
+      subjectMap.set(q.subjectId, entry);
+    });
+
+    const subjectIds = Array.from(subjectMap.keys());
+    const subjects = subjectIds.length
+      ? await prisma.subject.findMany({ where: { id: { in: subjectIds } }, select: { id: true, name: true } })
+      : [];
+    const subjectNameMap = new Map(subjects.map((s) => [s.id, s.name]));
+
+    const subjectWise = Array.from(subjectMap.values())
+      .map((s) => ({
+        subjectId: s.subjectId,
+        subjectName: subjectNameMap.get(s.subjectId) || 'Unknown',
+        questions: s.questions,
+        chapters: s.chapters.size,
+      }))
+      .sort((a, b) => b.questions - a.questions);
+
+    // Merge recent questions + papers into a single activity feed
+    const activity = [
+      ...recentQuestions.map((q: any) => ({
+        type: 'QUESTION',
+        status: q.status,
+        message: `Question added in ${q.subject?.name || 'a subject'}${
+          q.class ? ` – ${q.class.name}${q.class.section ? '-' + q.class.section : ''}` : ''
+        }`,
+        by: q.createdBy?.name || 'System',
+        timestamp: q.createdAt,
+      })),
+      ...recentPapers.map((p: any) => ({
+        type: 'PAPER',
+        status: p.isPublished ? 'PUBLISHED' : 'DRAFT',
+        message: `Question paper generated – ${
+          p.class ? `${p.class.name}${p.class.section ? '-' + p.class.section : ''}` : 'Class'
+        }${p.subject?.name ? ', ' + p.subject.name : ''}`,
+        by: 'System',
+        timestamp: p.createdAt,
+      })),
+    ]
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, 6);
+
+    return successResponse(
+      res,
+      {
+        summary: {
+          totalQuestions,
+          totalSubjects: subjectIds.length,
+          totalPapers,
+          pendingQuestions,
+        },
+        subjectWise,
+        recentActivity: activity,
+      },
+      'Dashboard data fetched successfully',
+    );
+  } catch (error: any) {
+    console.error('Error fetching academic dashboard data:', error);
+    return errorResponse(res, 'Internal server error fetching dashboard data', 500);
+  }
+};
+
+// Aggregate numbers for the Academic Question Bank module dashboard
+export const getModuleStats = async (_req: AuthRequest, res: Response) => {
+  try {
+    const [
+      totalQuestions,
+      pendingQuestions,
+      approvedQuestions,
+      rejectedQuestions,
+      totalPapers,
+      publishedPapers,
+      totalSubjects,
+    ] = await Promise.all([
+      prisma.academicQuestion.count(),
+      prisma.academicQuestion.count({ where: { status: 'PENDING' } }),
+      prisma.academicQuestion.count({ where: { status: 'APPROVED' } }),
+      prisma.academicQuestion.count({ where: { status: 'REJECTED' } }),
+      prisma.academicPaper.count(),
+      prisma.academicPaper.count({ where: { isPublished: true } }),
+      prisma.academicQuestion.findMany({ select: { subjectId: true }, distinct: ['subjectId'] }).then((r) => r.length),
+    ]);
+
+    return successResponse(
+      res,
+      {
+        totalQuestions,
+        pendingQuestions,
+        approvedQuestions,
+        rejectedQuestions,
+        totalPapers,
+        publishedPapers,
+        totalSubjects,
+      },
+      'Module stats fetched successfully',
+    );
+  } catch (error: any) {
+    console.error('Error fetching academic module stats:', error);
+    return errorResponse(res, 'Internal server error fetching module stats', 500);
   }
 };

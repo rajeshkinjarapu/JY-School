@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X, Layers, FileText, Upload } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Plus, Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X, Layers, FileText, Upload, LayoutDashboard, ShieldCheck, BarChart3 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { AcademicQuestionForm, QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
@@ -28,6 +28,8 @@ interface AcademicQuestion {
   passageText: string | null;
   solution: string | null;
   tags: string;
+  academicYear: string | null;
+  status: string;
   subject?: { name: string };
   class?: { name: string; section: string };
   createdBy?: { name: string; role: string };
@@ -42,6 +44,12 @@ const diffColor: Record<string, string> = {
   HARD: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
+const statusColor: Record<string, string> = {
+  PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
+  APPROVED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  REJECTED: 'bg-rose-50 text-rose-700 border-rose-200',
+};
+
 export const AcademicQuestionBankPage: React.FC = () => {
   const [questions, setQuestions] = useState<AcademicQuestion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,7 +59,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
 
   const [classes, setClasses] = useState<ClassObj[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [stats, setStats] = useState({ total: 0, byType: {} as Record<string, number>, byExam: {} as Record<string, number> });
+  const [stats, setStats] = useState({ total: 0, byType: {} as Record<string, number>, byExam: {} as Record<string, number>, byStatus: {} as Record<string, number> });
 
   const [classId, setClassId] = useState('');
   const [subjectId, setSubjectId] = useState('');
@@ -60,10 +68,21 @@ export const AcademicQuestionBankPage: React.FC = () => {
   const [difficulty, setDifficulty] = useState('');
   const [chapter, setChapter] = useState('');
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [academicYear, setAcademicYear] = useState('');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AcademicQuestion | null>(null);
   const [preview, setPreview] = useState<AcademicQuestion | null>(null);
+
+  const [searchParams] = useSearchParams();
+  useEffect(() => {
+    const addParam = searchParams.get('add');
+    const subjParam = searchParams.get('subjectId');
+    if (subjParam) setSubjectId(subjParam);
+    if (addParam === '1') setFormOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const fetchClassesSubjects = useCallback(async () => {
     try {
@@ -98,6 +117,8 @@ export const AcademicQuestionBankPage: React.FC = () => {
       if (difficulty) params.set('difficulty', difficulty);
       if (chapter) params.set('chapter', chapter);
       if (search) params.set('search', search);
+      if (status) params.set('status', status);
+      if (academicYear) params.set('academicYear', academicYear);
       params.set('page', String(page));
       params.set('limit', String(limit));
 
@@ -113,13 +134,13 @@ export const AcademicQuestionBankPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [classId, subjectId, type, examType, difficulty, chapter, search, page]);
+  }, [classId, subjectId, type, examType, difficulty, chapter, search, status, academicYear, page]);
 
   const fetchStats = useCallback(async () => {
     try {
       const res: any = await api.get('/api/academic-question-bank/questions/stats');
       const data = res.data;
-      setStats({ total: data.total, byType: data.byType, byExam: data.byExamType });
+      setStats({ total: data.total, byType: data.byType, byExam: data.byExamType, byStatus: data.byStatus });
     } catch (e) { console.error(e); }
   }, []);
 
@@ -138,7 +159,15 @@ export const AcademicQuestionBankPage: React.FC = () => {
       fetchQuestions();
       fetchStats();
     } catch (e: any) {
-      alert('Failed to save: ' + (e?.response?.data?.message ?? e.message));
+      const status = e?.response?.status;
+      const msg = e?.response?.data?.message ?? e.message;
+      if (status === 409 && !payload.force) {
+        if (confirm(`${msg}\n\nAdd this question anyway?`)) {
+          await handleSave({ ...payload, force: true });
+        }
+        return;
+      }
+      alert('Failed to save: ' + msg);
     }
   };
 
@@ -154,7 +183,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
   };
 
   const resetFilters = () => {
-    setClassId(''); setSubjectId(''); setType(''); setExamType(''); setDifficulty(''); setChapter(''); setSearch(''); setPage(1);
+    setClassId(''); setSubjectId(''); setType(''); setExamType(''); setDifficulty(''); setChapter(''); setSearch(''); setStatus(''); setAcademicYear(''); setPage(1);
   };
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -167,6 +196,15 @@ export const AcademicQuestionBankPage: React.FC = () => {
         icon={<BookOpen className="w-5 h-5" />}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            <Link to="/question-bank/academic/dashboard" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
+              <LayoutDashboard className="w-4 h-4" /> Dashboard
+            </Link>
+            <Link to="/question-bank/academic/review" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
+              <ShieldCheck className="w-4 h-4" /> Review
+            </Link>
+            <Link to="/question-bank/academic/reports" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
+              <BarChart3 className="w-4 h-4" /> Reports
+            </Link>
             <Link to="/question-bank/academic/papers" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
               <FileText className="w-4 h-4" /> Saved Papers
             </Link>
@@ -185,7 +223,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
 
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
             <p className="text-xs font-bold text-slate-500 uppercase">Total Questions</p>
             <p className="text-2xl font-extrabold text-indigo-700 mt-1">{stats.total}</p>
@@ -202,6 +240,10 @@ export const AcademicQuestionBankPage: React.FC = () => {
             <p className="text-xs font-bold text-slate-500 uppercase">State Board</p>
             <p className="text-2xl font-extrabold text-emerald-700 mt-1">{stats.byExam?.STATE_BOARD ?? 0}</p>
           </div>
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+            <p className="text-xs font-bold text-slate-500 uppercase">Pending Review</p>
+            <p className="text-2xl font-extrabold text-amber-600 mt-1">{stats.byStatus?.PENDING ?? 0}</p>
+          </div>
         </div>
 
         {/* Filters */}
@@ -211,7 +253,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
             <h3 className="font-bold text-slate-700 text-sm">Filters</h3>
             <button onClick={resetFilters} className="ml-auto text-xs font-bold text-slate-500 hover:text-rose-600 cursor-pointer">Reset</button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             <select className={inputCls} value={classId} onChange={(e) => { setClassId(e.target.value); setPage(1); }}>
               <option value="">All Classes</option>
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name} {c.section}</option>)}
@@ -232,7 +274,14 @@ export const AcademicQuestionBankPage: React.FC = () => {
               <option value="">All Difficulties</option>
               {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
+            <select className={inputCls} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+              <option value="">All Statuses</option>
+              <option value="APPROVED">Approved</option>
+              <option value="PENDING">Pending</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
             <input className={inputCls} placeholder="Chapter..." value={chapter} onChange={(e) => { setChapter(e.target.value); setPage(1); }} />
+            <input className={inputCls} placeholder="Academic Year..." value={academicYear} onChange={(e) => { setAcademicYear(e.target.value); setPage(1); }} />
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input className={`${inputCls} pl-9`} placeholder="Search..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
@@ -266,6 +315,10 @@ export const AcademicQuestionBankPage: React.FC = () => {
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600">{q.examType?.replace('_', ' ')}</span>
                         {q.difficulty && <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${diffColor[q.difficulty]}`}>{q.difficulty}</span>}
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">{q.marks}M</span>
+                        {q.status && q.status !== 'APPROVED' && (
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${statusColor[q.status] ?? 'bg-slate-100 text-slate-600 border-slate-200'}`}>{q.status}</span>
+                        )}
+                        {q.academicYear && <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">{q.academicYear}</span>}
                         {q.chapter && <span className="text-[10px] text-slate-500 font-medium">Ch: {q.chapter}</span>}
                         {q.subject?.name && <span className="text-[10px] text-slate-500 font-medium">· {q.subject.name}</span>}
                         {q.class && <span className="text-[10px] text-slate-500 font-medium">· {q.class.name} {q.class.section}</span>}

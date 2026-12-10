@@ -131,6 +131,10 @@ const AcademicPaperBuilderPage = lazy(() => import('../pages/question-bank/Acade
 const AcademicPaperDetailPage = lazy(() => import('../pages/question-bank/AcademicPaperDetailPage').then(m => ({ default: m.default || m.AcademicPaperDetailPage })));
 const AcademicPapersListPage = lazy(() => import('../pages/question-bank/AcademicPapersListPage').then(m => ({ default: m.default || m.AcademicPapersListPage })));
 const AcademicBulkImportPage = lazy(() => import('../pages/question-bank/AcademicBulkImportPage').then(m => ({ default: m.default || m.AcademicBulkImportPage })));
+const AcademicQuestionBankDashboardPage = lazy(() => import('../pages/question-bank/AcademicQuestionBankDashboardPage').then(m => ({ default: m.default || m.AcademicQuestionBankDashboardPage })));
+const AcademicReviewPage = lazy(() => import('../pages/question-bank/AcademicReviewPage').then(m => ({ default: m.default || m.AcademicReviewPage })));
+const AcademicSettingsPage = lazy(() => import('../pages/question-bank/AcademicSettingsPage').then(m => ({ default: m.default || m.AcademicSettingsPage })));
+const AcademicReportsPage = lazy(() => import('../pages/question-bank/AcademicReportsPage').then(m => ({ default: m.default || m.AcademicReportsPage })));
 
 const QuestionPaperGeneratorRedirect = () => {
   const location = useLocation();
@@ -897,6 +901,38 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <AcademicQuestionBankPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/dashboard',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AcademicQuestionBankDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/review',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <AcademicReviewPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/settings',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AcademicSettingsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/reports',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <AcademicReportsPage />
           </ProtectedRoute>
         ),
       },

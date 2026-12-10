@@ -1428,6 +1428,12 @@ model AcademicQuestion {
   solution      String?  @db.Text             // answer key / explanation
   tags          String   @default("")         // comma-separated
 
+  academicYear  String?                        // e.g. "2026-2027"
+  status        String   @default("APPROVED")  // PENDING | APPROVED | REJECTED
+  reviewRemarks String?  @db.Text              // admin review note
+  reviewedById  String?
+  reviewedAt    DateTime?
+
   createdById   String?
   createdBy     User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt     DateTime @default(now())
@@ -1440,6 +1446,8 @@ model AcademicQuestion {
   @@index([examType])
   @@index([difficulty])
   @@index([chapter])
+  @@index([status])
+  @@index([academicYear])
 }
 
 model AcademicPaper {

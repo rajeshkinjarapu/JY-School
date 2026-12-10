@@ -34,15 +34,28 @@ const ACADEMIC_DDL: string[] = [
     "passageText" TEXT,
     "solution" TEXT,
     "tags" TEXT NOT NULL DEFAULT '',
+    "academicYear" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'APPROVED',
+    "reviewRemarks" TEXT,
+    "reviewedById" TEXT,
+    "reviewedAt" TIMESTAMP(3),
     "createdById" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
+  // Bring older AcademicQuestion tables up to date (idempotent)
+  `ALTER TABLE "AcademicQuestion" ADD COLUMN IF NOT EXISTS "academicYear" TEXT`,
+  `ALTER TABLE "AcademicQuestion" ADD COLUMN IF NOT EXISTS "status" TEXT NOT NULL DEFAULT 'APPROVED'`,
+  `ALTER TABLE "AcademicQuestion" ADD COLUMN IF NOT EXISTS "reviewRemarks" TEXT`,
+  `ALTER TABLE "AcademicQuestion" ADD COLUMN IF NOT EXISTS "reviewedById" TEXT`,
+  `ALTER TABLE "AcademicQuestion" ADD COLUMN IF NOT EXISTS "reviewedAt" TIMESTAMP(3)`,
   `CREATE INDEX IF NOT EXISTS "AcademicQuestion_classId_subjectId_idx" ON "AcademicQuestion"("classId", "subjectId")`,
   `CREATE INDEX IF NOT EXISTS "AcademicQuestion_type_idx" ON "AcademicQuestion"("type")`,
   `CREATE INDEX IF NOT EXISTS "AcademicQuestion_examType_idx" ON "AcademicQuestion"("examType")`,
   `CREATE INDEX IF NOT EXISTS "AcademicQuestion_chapter_idx" ON "AcademicQuestion"("chapter")`,
   `CREATE INDEX IF NOT EXISTS "AcademicQuestion_difficulty_idx" ON "AcademicQuestion"("difficulty")`,
+  `CREATE INDEX IF NOT EXISTS "AcademicQuestion_status_idx" ON "AcademicQuestion"("status")`,
+  `CREATE INDEX IF NOT EXISTS "AcademicQuestion_academicYear_idx" ON "AcademicQuestion"("academicYear")`,
 
   `CREATE TABLE IF NOT EXISTS "AcademicPaper" (
     "id" TEXT PRIMARY KEY,

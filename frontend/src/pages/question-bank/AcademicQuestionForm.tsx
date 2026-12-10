@@ -1,17 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save } from 'lucide-react';
+import { MathText } from '../../components/MathText';
 
 export const QUESTION_TYPES = [
   { value: 'MCQ', label: 'MCQ (1M)', marks: 1 },
-  { value: 'VSA_2M', label: 'Very Short Answer (2M)', marks: 2 },
-  { value: 'SA_4M', label: 'Short Answer (4M)', marks: 4 },
-  { value: 'LA_8M', label: 'Long Answer (8M)', marks: 8 },
-  { value: 'ASSERTION_REASON', label: 'Assertion & Reason', marks: 1 },
-  { value: 'MATCH', label: 'Match the Following', marks: 4 },
+  { value: 'TRUE_FALSE', label: 'True / False', marks: 1 },
   { value: 'FILL_BLANKS', label: 'Fill in the Blanks', marks: 1 },
-  { value: 'PASSAGE', label: 'Passage / Case Study', marks: 4 },
+  { value: 'MATCH', label: 'Match the Following', marks: 4 },
+  { value: 'ONE_WORD', label: 'One Word Answer', marks: 1 },
+  { value: 'SA_1M', label: 'Short Answer (1M)', marks: 1 },
+  { value: 'VSA_2M', label: 'Very Short Answer (2M)', marks: 2 },
+  { value: 'SA_3M', label: 'Short Answer (3M)', marks: 3 },
+  { value: 'SA_4M', label: 'Short Answer (4M)', marks: 4 },
+  { value: 'SA_5M', label: 'Short Answer (5M)', marks: 5 },
+  { value: 'LA_8M', label: 'Long Answer (8M)', marks: 8 },
+  { value: 'ESSAY', label: 'Essay', marks: 10 },
+  { value: 'ASSERTION_REASON', label: 'Assertion & Reason', marks: 1 },
+  { value: 'PASSAGE', label: 'Passage Based', marks: 4 },
+  { value: 'CASE_STUDY', label: 'Case Study', marks: 5 },
   { value: 'DIAGRAM', label: 'Diagram Based', marks: 4 },
   { value: 'DESCRIPTIVE', label: 'Descriptive', marks: 2 },
+  { value: 'CUSTOM', label: 'Custom Type', marks: 1 },
 ];
 
 export const EXAM_TYPES = ['SA_1', 'FA_1', 'SA_2', 'FA_2', 'UNIT', 'STATE_BOARD', 'MODEL', 'CUSTOM'];
@@ -31,6 +40,7 @@ const emptyForm = (type = 'MCQ') => ({
   subjectId: '',
   type,
   examType: 'CUSTOM',
+  academicYear: '',
   difficulty: 'MEDIUM',
   marks: QUESTION_TYPES.find((t) => t.value === type)?.marks ?? 1,
   chapter: '',
@@ -87,6 +97,7 @@ export const AcademicQuestionForm: React.FC<AcademicQuestionFormProps> = ({ open
         subjectId: form.subjectId,
         type: form.type,
         examType: form.examType,
+        academicYear: form.academicYear || null,
         difficulty: form.difficulty,
         marks: Number(form.marks),
         chapter: form.chapter || null,
@@ -187,7 +198,11 @@ export const AcademicQuestionForm: React.FC<AcademicQuestionFormProps> = ({ open
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className={labelCls}>Academic Year</label>
+              <input className={inputCls} value={form.academicYear} onChange={(e) => setField('academicYear', e.target.value)} placeholder="e.g. 2026-2027" />
+            </div>
             <div>
               <label className={labelCls}>Chapter</label>
               <input className={inputCls} value={form.chapter} onChange={(e) => setField('chapter', e.target.value)} />
@@ -198,7 +213,7 @@ export const AcademicQuestionForm: React.FC<AcademicQuestionFormProps> = ({ open
             </div>
           </div>
 
-          {(form.type === 'PASSAGE') && (
+          {(form.type === 'PASSAGE' || form.type === 'CASE_STUDY') && (
             <div>
               <label className={labelCls}>Passage / Case Study Text</label>
               <textarea rows={4} className={inputCls} value={form.passageText} onChange={(e) => setField('passageText', e.target.value)} placeholder="Enter the passage here..." />
@@ -219,8 +234,16 @@ export const AcademicQuestionForm: React.FC<AcademicQuestionFormProps> = ({ open
           )}
 
           <div>
-            <label className={labelCls}>Question Text * (LaTeX supported)</label>
-            <textarea rows={3} className={inputCls} value={form.questionText} onChange={(e) => setField('questionText', e.target.value)} placeholder="Enter the question text..." />
+            <label className={labelCls}>Question Text * (Telugu / English / LaTeX supported)</label>
+            <textarea rows={3} className={inputCls} value={form.questionText} onChange={(e) => setField('questionText', e.target.value)} placeholder="Enter the question text... Use $...$ for equations." />
+            {form.questionText.trim() && (
+              <div className="mt-2 rounded-xl border border-indigo-100 bg-indigo-50/40 px-3 py-2">
+                <p className="text-[10px] font-bold text-indigo-500 uppercase tracking-wide mb-1">Live Preview</p>
+                <div className="text-sm text-slate-800 leading-relaxed">
+                  <MathText text={form.questionText} />
+                </div>
+              </div>
+            )}
           </div>
 
           {form.type === 'MCQ' && (
@@ -272,7 +295,18 @@ export const AcademicQuestionForm: React.FC<AcademicQuestionFormProps> = ({ open
             </div>
           )}
 
-          {form.type !== 'MCQ' && form.type !== 'MATCH' && form.type !== 'ASSERTION_REASON' && (
+          {form.type === 'TRUE_FALSE' && (
+            <div>
+              <label className={labelCls}>Correct Answer</label>
+              <select className={inputCls} value={form.correctAnswer} onChange={(e) => setField('correctAnswer', e.target.value)}>
+                <option value="">Select answer</option>
+                <option value="True">True</option>
+                <option value="False">False</option>
+              </select>
+            </div>
+          )}
+
+          {form.type !== 'MCQ' && form.type !== 'MATCH' && form.type !== 'ASSERTION_REASON' && form.type !== 'TRUE_FALSE' && (
             <div>
               <label className={labelCls}>Answer / Model Answer</label>
               <textarea rows={2} className={inputCls} value={form.correctAnswer} onChange={(e) => setField('correctAnswer', e.target.value)} />
