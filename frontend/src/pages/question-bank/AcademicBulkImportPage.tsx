@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardList, Upload, Settings2 } from 'lucide-react';
 import api from '../../api/axios';
@@ -84,6 +84,33 @@ const parseQuestionItem = (item: QuestionItem, defaults: { examType: string; dif
 
 const typeLabel = (t: string) => QUESTION_TYPES.find((q) => q.value === t)?.label ?? t;
 
+// Spreadsheet rows -> plain text for the shared parser.
+// One row = one question: column A is the question, any numeric cell is treated as marks,
+// and the remaining cells become options (A, B, C, D ...).
+const SHEET_HEADER_RE = /^(s\.?\s*no\.?|no\.?|q\.?\s*no\.?|question|questions|ప్రశ్న)$/i;
+
+const sheetRowsToText = (rows: unknown[][]): string =>
+  rows
+    .map((row) => {
+      const cells = (row || []).map((c) => String(c ?? '').trim());
+      const question = cells[0];
+      if (!question || SHEET_HEADER_RE.test(question)) return '';
+      let marks = '';
+      const options: string[] = [];
+      cells.slice(1).forEach((cell) => {
+        if (!cell) return;
+        if (!marks && /^\d{1,3}$/.test(cell)) {
+          marks = cell;
+          return;
+        }
+        options.push(cell);
+      });
+      const head = marks ? `${question} [MARKS:${marks}]` : question;
+      return [head, ...options.map((o, i) => `(${String.fromCharCode(65 + i)}) ${o}`)].join('\n');
+    })
+    .filter(Boolean)
+    .join('\n\n');
+
 const inputCls = 'w-full border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50/70 text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all';
 const labelCls = 'block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5';
 
@@ -93,7 +120,7 @@ const AcademicBulkImportPage: React.FC = () => {
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
   const [classes, setClasses] = useState<ClassObj[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [tab, setTab] = useState<'paste' | 'ai'>('paste');
+  const [tab, setTab] = useState<'paste' | 'ai' | 'file'>('paste');
 
   // Shared defaults
   const [classNameSel, setClassNameSel] = useState('');
@@ -106,6 +133,12 @@ const AcademicBulkImportPage: React.FC = () => {
 
   // Paste tab
   const [rawText, setRawText] = useState('');
+
+  // Upload tab
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState('');
+  const [fileText, setFileText] = useState('');
+  const [fileBusy, setFileBusy] = useState(false);
 
   // AI tab
   const [aiTopic, setAiTopic] = useState('');
@@ -130,13 +163,55 @@ const AcademicBulkImportPage: React.FC = () => {
     })();
   }, []);
 
-  const handleParse = () => {
-    if (!rawText.trim()) return;
-    const items = parseContentToQuestionItems(rawText, 'DESCRIPTIVE', '1');
+  // Every source (paste / upload / AI) funnels into the same review-queue mapper.
+  const applyParsedText = (text: string) => {
+    const items = parseContentToQuestionItems(text, 'DESCRIPTIVE', '1');
     const mapped = items
       .map((it) => parseQuestionItem(it, { examType: resolvedExamType, difficulty, chapter: chapter || null, topic: topic || null }))
       .filter((q) => q.questionText.trim().length > 0);
     setParsed(mapped);
+    return mapped.length;
+  };
+
+  const handleParse = () => {
+    if (!rawText.trim()) return;
+    applyParsedText(rawText);
+  };
+
+  const handleFilePick = async (file?: File | null) => {
+    if (!file) return;
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!['docx', 'xlsx', 'xls', 'csv'].includes(ext)) {
+      alert('Unsupported file type. Please use Word (.docx) or Excel (.xlsx, .xls, .csv).');
+      return;
+    }
+    setFileBusy(true);
+    setFileName(file.name);
+    try {
+      let text = '';
+      if (ext === 'docx') {
+        const mammoth: any = await import('mammoth');
+        const { value } = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+        text = value || '';
+      } else {
+        const XLSX: any = await import('xlsx');
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const rows: unknown[][] = wb.SheetNames.flatMap((n: string) =>
+          XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, blankrows: false }) as unknown[][]
+        );
+        text = sheetRowsToText(rows);
+      }
+      if (!text.trim()) {
+        alert('Nothing readable was found in this file.');
+        return;
+      }
+      setFileText(text);
+      applyParsedText(text);
+    } catch (e: any) {
+      alert('Failed to read the file: ' + (e?.message ?? e));
+    } finally {
+      setFileBusy(false);
+    }
   };
 
   const handleAIGenerate = async () => {
@@ -408,20 +483,26 @@ const AcademicBulkImportPage: React.FC = () => {
                 </span>
                 <div className="min-w-0">
                   <h2 className="text-sm font-black text-slate-800">Add Questions</h2>
-                  <p className="text-[11px] text-slate-400">Paste text or generate with AI</p>
+                  <p className="text-[11px] text-slate-400">Paste text, upload a file, or generate with AI</p>
                 </div>
               </header>
               <div className="p-3 sm:p-4">
                 <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 mb-4">
                   <button
                     onClick={() => setTab('paste')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'paste' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'paste' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                   >
                     <FileText className="w-4 h-4" /> Paste Text
                   </button>
                   <button
+                    onClick={() => setTab('file')}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'file' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    <Upload className="w-4 h-4" /> Upload File
+                  </button>
+                  <button
                     onClick={() => setTab('ai')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'ai' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'ai' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                   >
                     <Sparkles className="w-4 h-4" /> AI Generate
                   </button>
@@ -457,6 +538,58 @@ Reason (R): It is made of H and O.
                         <FileText className="w-4 h-4" /> Parse &amp; Review
                       </button>
                     </div>
+                  </div>
+                )}
+
+                {tab === 'file' && (
+                  <div className="space-y-3">
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => { e.preventDefault(); handleFilePick(e.dataTransfer.files?.[0]); }}
+                      className="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50/70 hover:border-emerald-400 hover:bg-emerald-50/40 transition-all cursor-pointer px-4 py-7 text-center"
+                    >
+                      <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center mx-auto mb-3">
+                        {fileBusy ? <Loader2 className="w-5 h-5 text-emerald-600 animate-spin" /> : <Upload className="w-5 h-5 text-emerald-600" />}
+                      </div>
+                      <p className="text-sm font-bold text-slate-700">
+                        {fileBusy ? 'Reading file...' : fileName || 'Click to choose, or drag & drop a file'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-1">Word (.docx) · Excel (.xlsx, .xls, .csv)</p>
+                    </div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".docx,.xlsx,.xls,.csv"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleFilePick(e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-[11px] text-slate-600 leading-relaxed space-y-1.5">
+                      <p><span className="font-bold text-slate-700">Excel / CSV:</span> each row is one question — column A is the question, a numeric cell becomes marks, and the remaining cells become options (A, B, C, D).</p>
+                      <p><span className="font-bold text-slate-700">Word (.docx):</span> questions separated by a blank line — same rules as Paste Text (<code className="font-bold">[MARKS:x]</code>, (A)-(D), [OR], pipe tables).</p>
+                    </div>
+
+                    {fileText && (
+                      <div className="space-y-3">
+                        <textarea
+                          rows={7}
+                          className={inputCls + ' font-mono text-[13px] leading-relaxed resize-y'}
+                          value={fileText}
+                          onChange={(e) => setFileText(e.target.value)}
+                          placeholder="Extracted text appears here"
+                        />
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                          <p className="text-[11px] text-slate-500">Text read from the file — fix it if needed, then parse again.</p>
+                          <button onClick={() => applyParsedText(fileText)} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer shrink-0">
+                            <FileText className="w-4 h-4" /> Parse &amp; Review
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -516,7 +649,7 @@ Reason (R): It is made of H and O.
                       <ClipboardList className="w-7 h-7 text-slate-300" />
                     </div>
                     <p className="text-sm font-bold text-slate-500">No questions yet</p>
-                    <p className="text-xs text-slate-400 mt-1 max-w-[240px]">Paste text and click <b>Parse &amp; Review</b>, or use <b>AI Generate</b>.</p>
+                    <p className="text-xs text-slate-400 mt-1 max-w-[240px]">Paste text, upload a Word/Excel file, or use <b>AI Generate</b>.</p>
                   </div>
                 ) : (
                   <ul className="divide-y divide-slate-100">
