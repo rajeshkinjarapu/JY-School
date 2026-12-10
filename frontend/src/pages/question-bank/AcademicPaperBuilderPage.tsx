@@ -64,21 +64,23 @@ interface BuilderSection {
   questions: AcademicQuestion[];
 }
 
+// Question type labels intentionally carry NO marks hint — the user decides marks per question.
 const SECTION_TYPE_OPTIONS: { value: string; label: string }[] = [
-  { value: 'MCQ', label: 'MCQ (1M)' },
-  { value: 'ASSERTION_REASON', label: 'Assertion & Reason (1M)' },
-  { value: 'FILL_BLANKS', label: 'Fill in the Blanks (1M)' },
-  { value: 'VSA_2M', label: 'Very Short Answer (2M)' },
-  { value: 'SA_4M', label: 'Short Answer (4M)' },
-  { value: 'LA_8M', label: 'Long Answer (8M)' },
-  { value: 'MATCH', label: 'Match the Following (4M)' },
+  { value: 'MCQ', label: 'MCQ' },
+  { value: 'ASSERTION_REASON', label: 'Assertion & Reason' },
+  { value: 'FILL_BLANKS', label: 'Fill in the Blanks' },
+  { value: 'VSA_2M', label: 'Very Short Answer' },
+  { value: 'SA_4M', label: 'Short Answer' },
+  { value: 'LA_8M', label: 'Long Answer' },
+  { value: 'MATCH', label: 'Match the Following' },
   { value: 'PASSAGE', label: 'Passage / Case Study' },
   { value: 'DIAGRAM', label: 'Diagram Based' },
   { value: 'DESCRIPTIVE', label: 'Descriptive' },
   { value: 'MIXED', label: 'Mixed / Custom' },
 ];
 
-const typeLabel = (t: string) => SECTION_TYPE_OPTIONS.find((s) => s.value === t)?.label ?? t;
+const ADD_CUSTOM_TYPE = '__ADD_CUSTOM_TYPE__';
+const CUSTOM_TYPES_KEY = 'jy_academic_custom_section_types';
 
 const sectionDefaults = (type: string) => {
   const meta = SECTION_TYPE_META[type as SectionTypeId];
@@ -141,6 +143,23 @@ export const AcademicPaperBuilderPage: React.FC = () => {
   const [bankLoading, setBankLoading] = useState(false);
   const [bankTotal, setBankTotal] = useState(0);
   const [pickFilters, setPickFilters] = useState({ type: '', chapter: '', difficulty: '', search: '' });
+
+  // User-defined question types (persisted locally) so a school can add its own.
+  const [customTypes, setCustomTypes] = useState<{ value: string; label: string }[]>(() => {
+    try {
+      const raw = localStorage.getItem(CUSTOM_TYPES_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const typeOptions = useMemo(() => [...SECTION_TYPE_OPTIONS, ...customTypes], [customTypes]);
+  const typeLabel = useCallback(
+    (t: string) => typeOptions.find((s) => s.value === t)?.label ?? t,
+    [typeOptions],
+  );
 
   const inputCls = 'w-full border-2 border-gray-100 rounded-xl px-3 py-2 bg-gray-50 text-sm font-medium focus:bg-white outline-none focus:border-indigo-300 transition-all';
   const labelCls = 'block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide';
@@ -263,9 +282,30 @@ export const AcademicPaperBuilderPage: React.FC = () => {
     setSections((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   };
 
+  // Changing the type keeps the type only — marks per question stay exactly as the user set them.
   const changeSectionType = (id: string, type: string) => {
     const d = sectionDefaults(type);
-    updateSection(id, { type, marksPerQuestion: d.marks, instructions: d.instructions });
+    updateSection(id, { type, instructions: d.instructions });
+  };
+
+  const handleTypeSelect = (id: string, value: string) => {
+    if (value !== ADD_CUSTOM_TYPE) {
+      changeSectionType(id, value);
+      return;
+    }
+    const entered = (window.prompt('Enter a new question type name (e.g. "Word Problem", "Map Based")') || '').trim();
+    if (!entered) return;
+    const slug = entered.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 24);
+    const newValue = `CUSTOM_${slug || 'TYPE'}_${uid()}`;
+    const newType = { value: newValue, label: entered };
+    setCustomTypes((prev) => {
+      const next = [...prev, newType];
+      try {
+        localStorage.setItem(CUSTOM_TYPES_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    changeSectionType(id, newValue);
   };
 
   const removeSection = (id: string) => {
@@ -662,9 +702,10 @@ export const AcademicPaperBuilderPage: React.FC = () => {
                     <select
                       className="border-2 border-gray-100 rounded-xl px-3 py-1.5 bg-gray-50 text-sm font-medium focus:bg-white outline-none focus:border-indigo-300"
                       value={sec.type}
-                      onChange={(e) => changeSectionType(sec.id, e.target.value)}
+                      onChange={(e) => handleTypeSelect(sec.id, e.target.value)}
                     >
-                      {SECTION_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      {typeOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      <option value={ADD_CUSTOM_TYPE}>+ Add new question type…</option>
                     </select>
                     <span className="text-xs font-bold text-slate-500">{sec.questions.length} selected · {sectionMarks(sec)}M</span>
                     <div className="flex items-center gap-1 ml-auto">
@@ -720,7 +761,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <select className={inputCls} value={pickFilters.type} onChange={(e) => setPickFilters({ ...pickFilters, type: e.target.value })}>
                     <option value="">All Types</option>
-                    {SECTION_TYPE_OPTIONS.filter((o) => o.value !== 'MIXED').map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    {typeOptions.filter((o) => o.value !== 'MIXED').map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                   <input className={inputCls} placeholder="Chapter" value={pickFilters.chapter} onChange={(e) => setPickFilters({ ...pickFilters, chapter: e.target.value })} />
                   <select className={inputCls} value={pickFilters.difficulty} onChange={(e) => setPickFilters({ ...pickFilters, difficulty: e.target.value })}>
