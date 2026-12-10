@@ -56,13 +56,14 @@ const safeParse = <T,>(value: string | null | undefined, fallback: T): T => {
   }
 };
 
-const buildQuestionBlock = (q: AcademicPreviewQuestion, num: number): string => {
+const buildQuestionBlock = (q: AcademicPreviewQuestion, num: number, prevPassage?: string): string => {
   const marks = q.marksOverride ?? q.marks;
   const marksTag = marks ? ` [MARKS:${marks}]` : '';
   const parts: string[] = [];
 
-  if (q.type === 'PASSAGE' && q.passageText) {
-    parts.push(`**Passage:** ${q.passageText}`);
+  const curPassage = (q.passageText || '').trim();
+  if (q.type === 'PASSAGE' && curPassage && curPassage !== (prevPassage || '').trim()) {
+    parts.push(`Passage: ${curPassage}`);
   }
 
   if (q.type === 'ASSERTION_REASON') {
@@ -73,7 +74,11 @@ const buildQuestionBlock = (q: AcademicPreviewQuestion, num: number): string => 
     parts.push('(C) A is true but R is false.');
     parts.push('(D) A is false but R is true.');
   } else {
-    parts.push(`${num}. ${q.questionText}${marksTag}`);
+    const formattedText =
+      q.type === 'PASSAGE'
+        ? (q.questionText || '').replace(/\s+(?=\((?:\d+|[a-dA-D])\)\s)/g, '\n   ')
+        : q.questionText;
+    parts.push(`${num}. ${formattedText}${marksTag}`);
 
     if (q.type === 'MCQ') {
       const opts = safeParse<string[]>(q.optionsJson, []);
@@ -128,8 +133,15 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
   const previewSections: PaperSection[] = useMemo(() => {
     return sections.map((sec) => {
       let counter = 1;
+      let lastPassage = '';
       const content = (sec.questions || [])
-        .map((q) => buildQuestionBlock(q, counter++))
+        .map((q) => {
+          const block = buildQuestionBlock(q, counter++, lastPassage);
+          if (q.type === 'PASSAGE' && q.passageText) {
+            lastPassage = q.passageText.trim();
+          }
+          return block;
+        })
         .join('\n\n');
 
       return {
