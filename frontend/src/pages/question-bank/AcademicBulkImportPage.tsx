@@ -315,10 +315,10 @@ const AcademicBulkImportPage: React.FC = () => {
         <div className="lg:h-full lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* LEFT PANEL — Configuration + Source */}
           <div className="lg:col-span-7 lg:h-full lg:min-h-0 lg:overflow-y-auto space-y-4 lg:pr-1">
-            {/* Setup details + Exam Type (merged, compact) */}
+            {/* Setup details */}
             <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
-              <header className="flex items-center gap-3 px-4 py-2.5 border-b border-slate-100">
-                <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <header className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
+                <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                   <Settings2 className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
@@ -326,84 +326,75 @@ const AcademicBulkImportPage: React.FC = () => {
                   <p className="text-[11px] text-slate-400">Applied to every question you import</p>
                 </div>
               </header>
-              <div className="p-4 space-y-3.5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className={labelCls}>Class <span className="text-rose-500">*</span></label>
-                    <select className={inputCls} value={classNameSel} onChange={(e) => setClassNameSel(e.target.value)}>
-                      <option value="">Select class</option>
-                      {classOptions.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className={labelCls}>Subject <span className="text-rose-500">*</span></label>
-                    <input
-                      className={inputCls}
-                      value={subjectName}
-                      onChange={(e) => setSubjectName(e.target.value)}
-                      placeholder="Type subject name (e.g. BIOLOGY)"
-                    />
-                    <p className="text-[10px] text-slate-400 mt-1">
-                      {isAdmin
-                        ? 'New subject is created automatically for every section.'
-                        : 'Type an existing subject name.'}
-                    </p>
-                  </div>
-                  <div>
-                    <label className={labelCls}>Chapter</label>
-                    <input className={inputCls} value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. Chapter 5" />
-                  </div>
-                  <div>
-                    <label className={labelCls}>Topic</label>
-                    <input className={inputCls} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Photosynthesis" />
-                  </div>
-                </div>
 
+              <div className="p-4 sm:p-5 space-y-5">
+                {/* Target */}
                 <div>
-                  <label className={labelCls}>Difficulty</label>
-                  <div className="flex rounded-xl bg-slate-100 p-1 w-full sm:w-64">
-                    {DIFFICULTIES.map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => setDifficulty(d)}
-                        className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all cursor-pointer ${
-                          difficulty === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                        }`}
-                      >
-                        {d.toLowerCase()}
-                      </button>
-                    ))}
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Target</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className={labelCls}>Class <span className="text-rose-500">*</span></label>
+                      <select className={inputCls} value={classNameSel} onChange={(e) => setClassNameSel(e.target.value)}>
+                        <option value="">Select class</option>
+                        {classOptions.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={labelCls}>Subject <span className="text-rose-500">*</span></label>
+                      <input
+                        className={inputCls}
+                        value={subjectName}
+                        onChange={(e) => setSubjectName(e.target.value)}
+                        placeholder="Type subject name (e.g. BIOLOGY)"
+                      />
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        {isAdmin
+                          ? 'New subject is created automatically for every section.'
+                          : 'Type an existing subject name.'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className={labelCls}>Chapter</label>
+                      <input className={inputCls} value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. Chapter 5" />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Topic</label>
+                      <input className={inputCls} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Photosynthesis" />
+                    </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100">
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <label className={labelCls + ' mb-0'}>Exam Type</label>
-                    <span className="text-[11px] font-bold text-indigo-600">{resolvedExamType.replace('_', ' ')}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {EXAM_TEMPLATES.map((t) => (
-                      <button
-                        key={t}
-                        onClick={() => setExamType(t)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-                          examType === t
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/60'
-                        }`}
-                      >
-                        {t.replace('_', ' ')}
-                      </button>
-                    ))}
+                {/* Exam settings */}
+                <div className="pt-4 border-t border-slate-100">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Exam Settings</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className={labelCls}>Difficulty</label>
+                      <select className={inputCls} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+                        {DIFFICULTIES.map((d) => (
+                          <option key={d} value={d}>{d.charAt(0) + d.slice(1).toLowerCase()}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={labelCls}>Exam Type</label>
+                      <select className={inputCls} value={examType} onChange={(e) => setExamType(e.target.value)}>
+                        {EXAM_TEMPLATES.map((t) => (
+                          <option key={t} value={t}>{t.replace('_', ' ')}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   {examType === 'CUSTOM' && (
-                    <input
-                      className={inputCls + ' mt-2'}
-                      value={examTypeCustom}
-                      onChange={(e) => setExamTypeCustom(e.target.value)}
-                      placeholder="e.g. QUARTERLY, HALF_YEARLY, PRE-FINAL"
-                    />
+                    <div className="mt-3.5">
+                      <label className={labelCls}>Custom Exam Type</label>
+                      <input
+                        className={inputCls}
+                        value={examTypeCustom}
+                        onChange={(e) => setExamTypeCustom(e.target.value)}
+                        placeholder="e.g. QUARTERLY, HALF_YEARLY, PRE-FINAL"
+                      />
+                    </div>
                   )}
                 </div>
               </div>
