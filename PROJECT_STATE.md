@@ -1,5 +1,14 @@
 # JY School Project State
 
+## చివరి సంభాషణ - Transport Dashboard Simple & Clean (Buses & Routes Summary Table తొలగింపు) (December 10, 2026)
+- **యూజర్ అభ్యర్థన:** `/transport` డాష్‌బోర్డ్ సింపుల్ & క్లీన్‌గా ఉండాలి — అనవసరమైన భాగాలు తొలగించాలి (స్క్రీన్‌షాట్‌లో క్రాస్ చేసిన "Buses & Routes Summary" టేబుల్).
+- **నిర్ధారణ (యూజర్ ఎంపిక):** "Buses & Routes Summary" టేబుల్ మాత్రమే తీసేయాలి; పైనున్న "Daily Transport Registers" బార్ (Daily Trips / Diesel-Fuel / Repairs & Service క్విక్ లింకులు) అలాగే ఉంచాలి.
+- **చేసిన మార్పులు:**
+  1. [TransportDashboard.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/transport/TransportDashboard.tsx): "Buses & Routes Summary" టేబుల్ సెక్షన్ (route/bus/driver/students table + search box + empty state) పూర్తిగా తొలగించాము.
+  2. వాడని కోడ్ క్లీన్‌అప్: `searchQuery` state, `busOccupancy`, `filteredRoutes`, `useMemo` ఇంపోర్ట్, మరియు `Phone`/`Search` ఐకాన్ ఇంపోర్ట్‌లు తొలగించాము (`ChevronRight` మాడ్యూల్ కార్డుల్లో ఇంకా వాడుతున్నందున అది ఉంచాము).
+- **ఫలితం:** డాష్‌బోర్డ్ ఇప్పుడు = PageHeader + 4 KPI కార్డులు + 4 మాడ్యూల్ కార్డులు + Daily Transport Registers బార్ మాత్రమే (సింపుల్ & క్లీన్).
+- **పెండింగ్:** frontend `npm run build` verify + VPS deploy.
+
 ## చివరి సంభాషణ - Website Registration Form Mobile View: Pay Button తొలగింపు + UPI QR చూపించడం (December 10, 2026)
 - **యూజర్ అభ్యర్థన:** వెబ్‌సైట్ రిజిస్ట్రేషన్ ఫారమ్ మొబైల్ వ్యూలో "Click Here to Pay" బటన్ తీసేయాలి; బదులుగా UPI QR కోడ్ మొబైల్ వ్యూలో కనిపించాలి.
 - **చేసిన మార్పులు:**

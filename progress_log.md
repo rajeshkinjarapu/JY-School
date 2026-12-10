@@ -347,6 +347,25 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 - మార్చిన ఫైళ్లలో మిగిలిన `er-inline-upi-deeplink` సూచనలు లేవు (grep → 0 matches).
 - ⏳ VPS deploy pending (git pull).
 
+---
+
+## Transport Dashboard — Simple & Clean (Buses & Routes Summary Table తొలగింపు) ✅
+
+**ఫీచర్:** `/transport` డాష్‌బోర్డ్‌ను సింపుల్ & క్లీన్‌గా చేయడం — అనవసరమైన "Buses & Routes Summary" టేబుల్ తొలగింపు (యూజర్ ఎంపిక ప్రకారం "Daily Transport Registers" బార్ ఉంచాము).
+
+### 59. టేబుల్ సెక్షన్ తొలగింపు ✅
+- [TransportDashboard.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/transport/TransportDashboard.tsx): "Buses & Routes Summary" సెక్షన్ (search box + route/bus/driver/students table + empty state) పూర్తిగా తొలగించాము.
+
+### 60. వాడని కోడ్ క్లీన్‌అప్ ✅
+- `searchQuery` state, `busOccupancy`, `filteredRoutes` (useMemo), `useMemo` ఇంపోర్ట్, `Phone` & `Search` ఐకాన్ ఇంపోర్ట్‌లు తొలగించాము.
+- `ChevronRight` మాడ్యూల్ కార్డుల్లో (line ~221) ఇంకా వాడుతున్నందున దాన్ని అలాగే ఉంచాము.
+
+### 61. Verification ✅
+- grep: `searchQuery|filteredRoutes|busOccupancy|Phone|Search|useMemo` → టేబుల్ తర్వాత మిగిలిన వాడకం లేదు.
+- JSX స్ట్రక్చర్ బ్యాలెన్స్ చెక్: registers bar → container → root `div` క్లోజ్‌లు సరిగ్గా ఉన్నాయి; `export default` చెక్ చేయబడింది.
+- ⏳ frontend `npm run build` verify + VPS deploy pending.
+
+
 
 
 
