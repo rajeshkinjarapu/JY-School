@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X, Layers, FileText, Upload } from 'lucide-react';
+import { Plus, Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X, Layers, FileText, Upload, Eye, Printer } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { AcademicQuestionForm, QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
@@ -64,6 +64,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AcademicQuestion | null>(null);
   const [preview, setPreview] = useState<AcademicQuestion | null>(null);
+  const [showSamplePaper, setShowSamplePaper] = useState(false);
 
   const fetchClassesSubjects = useCallback(async () => {
     try {
@@ -157,6 +158,32 @@ export const AcademicQuestionBankPage: React.FC = () => {
     setClassId(''); setSubjectId(''); setType(''); setExamType(''); setDifficulty(''); setChapter(''); setSearch(''); setPage(1);
   };
 
+  const handlePrintSamplePaper = () => {
+    const el = document.getElementById('academic-sample-paper-a4');
+    if (!el) return;
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc) return;
+    const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
+      .map((s) => s.outerHTML)
+      .join('\n');
+    doc.open();
+    doc.write(`<!doctype html><html><head><title>Sample Academic Question Paper</title>${styles}<style>@page{size:A4 portrait;margin:12mm;}body{background:#fff!important;margin:0;padding:0;}</style></head><body>${el.innerHTML}</body></html>`);
+    doc.close();
+    setTimeout(() => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+      setTimeout(() => document.body.removeChild(iframe), 1000);
+    }, 350);
+  };
+
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const inputCls = 'w-full border-2 border-gray-100 rounded-xl px-3 py-2 bg-gray-50 text-sm font-medium focus:bg-white outline-none focus:border-indigo-300 transition-all';
 
@@ -166,7 +193,14 @@ export const AcademicQuestionBankPage: React.FC = () => {
         title="Academic Question Bank"
         icon={<BookOpen className="w-5 h-5" />}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowSamplePaper(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 text-slate-900 hover:bg-amber-300 text-sm font-black shadow-sm transition-all cursor-pointer"
+            >
+              <Eye className="w-4 h-4" /> Sample Paper
+            </button>
             <Link to="/question-bank/academic/papers" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
               <FileText className="w-4 h-4" /> Saved Papers
             </Link>
@@ -380,6 +414,197 @@ export const AcademicQuestionBankPage: React.FC = () => {
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Sample Academic Paper A4 Preview Modal */}
+      {showSamplePaper && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[94vh] overflow-hidden shadow-2xl border border-indigo-100 flex flex-col">
+            <div className="bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] px-6 py-4 text-white flex items-center justify-between shrink-0">
+              <div>
+                <h3 className="font-black text-base sm:text-lg flex items-center gap-2">
+                  <FileText className="w-5 h-5" /> Sample Academic Question Paper (A4 Preview)
+                </h3>
+                <p className="text-[11px] text-indigo-100 font-semibold mt-0.5">
+                  Full State Board / Academic layout with MCQs, 2M, 4M, 8M, Match &amp; Fill-in-the-Blanks
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrintSamplePaper}
+                  className="px-3.5 py-2 rounded-xl bg-white text-[#5B21B6] hover:bg-indigo-50 text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Print A4
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSamplePaper(false)}
+                  className="p-2 rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto bg-slate-100 p-4 sm:p-6 flex justify-center">
+              <div
+                id="academic-sample-paper-a4"
+                className="bg-white w-full max-w-[210mm] border border-slate-300 shadow-lg p-7 sm:p-9 text-slate-900 space-y-5"
+                style={{ fontFamily: "'Times New Roman', Georgia, serif" }}
+              >
+                {/* Paper Header */}
+                <div className="border-b-2 border-slate-900 pb-3 text-center space-y-1">
+                  <h1 className="text-xl font-black uppercase tracking-wide">SRI VENKATESWARA JY SCHOOL</h1>
+                  <p className="text-xs font-bold uppercase tracking-widest text-slate-700">
+                    SUMMATIVE ASSESSMENT – MODEL QUESTION PAPER
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between text-xs font-bold pt-2 border-t border-slate-300 mt-2">
+                    <span>CLASS: 10th Class</span>
+                    <span>SUBJECT: Mathematics &amp; Physical Science</span>
+                    <span>TIME: 2 Hrs 30 Mins</span>
+                    <span>MAX. MARKS: 50</span>
+                  </div>
+                </div>
+
+                {/* General Instructions */}
+                <div className="bg-slate-50 border border-slate-300 rounded px-3.5 py-2 text-[11px] space-y-0.5">
+                  <p className="font-bold uppercase tracking-wider">General Instructions:</p>
+                  <p>1. All questions are compulsory unless internal choice is specified.</p>
+                  <p>2. Neatness and step-by-step calculations carry due weightage.</p>
+                </div>
+
+                {/* SECTION - A */}
+                <div className="space-y-2.5">
+                  <h2 className="text-center font-black uppercase underline tracking-wider text-sm">SECTION - A</h2>
+                  <div className="flex justify-between items-baseline text-xs font-bold">
+                    <span>I. Choose the correct answer from the given options.</span>
+                    <span>5 × 1 = 5 Marks</span>
+                  </div>
+                  <div className="ml-5 space-y-2 text-xs">
+                    <div>
+                      <p className="font-semibold">
+                        1. If the quadratic equation <MathText text="$ax^2 + bx + c = 0$" /> has equal real roots, then <MathText text="$b^2 - 4ac$" /> is:
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pl-4 pt-1 text-[11px]">
+                        <span>(A) Greater than 0</span>
+                        <span>(B) Equal to 0</span>
+                        <span>(C) Less than 0</span>
+                        <span>(D) Equal to 1</span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="font-semibold">
+                        2. What is the SI unit of electrical resistance?
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pl-4 pt-1 text-[11px]">
+                        <span>(A) Volt</span>
+                        <span>(B) Ampere</span>
+                        <span>(C) Ohm</span>
+                        <span>(D) Watt</span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="font-semibold">
+                        3. The value of <MathText text="$\sin^2 30^\circ + \cos^2 30^\circ$" /> is equal to:
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pl-4 pt-1 text-[11px]">
+                        <span>(A) 0</span>
+                        <span>(B) 1/2</span>
+                        <span>(C) 1</span>
+                        <span>(D) 2</span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="font-semibold">
+                        4. Which gas is released during photosynthesis in green plants?
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pl-4 pt-1 text-[11px]">
+                        <span>(A) Carbon dioxide</span>
+                        <span>(B) Nitrogen</span>
+                        <span>(C) Oxygen</span>
+                        <span>(D) Hydrogen</span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="font-semibold">
+                        5. A solution turns red litmus blue. Its pH value is likely to be:
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pl-4 pt-1 text-[11px]">
+                        <span>(A) 1</span>
+                        <span>(B) 4</span>
+                        <span>(C) 5</span>
+                        <span>(D) 10</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION - B */}
+                <div className="space-y-2">
+                  <h2 className="text-center font-black uppercase underline tracking-wider text-sm">SECTION - B</h2>
+                  <div className="flex justify-between items-baseline text-xs font-bold">
+                    <span>II. Answer the following Very Short Answer questions in 2–3 sentences.</span>
+                    <span>3 × 2 = 6 Marks</span>
+                  </div>
+                  <div className="ml-5 space-y-1.5 text-xs">
+                    <p>6. Find the HCF and LCM of <MathText text="$12$" /> and <MathText text="$18$" /> using prime factorization.</p>
+                    <p>7. Why should a magnesium ribbon be cleaned with sandpaper before burning in air?</p>
+                    <p>8. Write any two differences between aerobic and anaerobic respiration.</p>
+                  </div>
+                </div>
+
+                {/* SECTION - C */}
+                <div className="space-y-2">
+                  <h2 className="text-center font-black uppercase underline tracking-wider text-sm">SECTION - C</h2>
+                  <div className="flex justify-between items-baseline text-xs font-bold">
+                    <span>III. Answer the following Short Answer questions.</span>
+                    <span>3 × 4 = 12 Marks</span>
+                  </div>
+                  <div className="ml-5 space-y-1.5 text-xs">
+                    <p>9. Find the sum of the first <MathText text="$20$" /> terms of the Arithmetic Progression: <MathText text="$3, 7, 11, 15, \dots$" /></p>
+                    <p>10. An object <MathText text="$4\text{ cm}$" /> tall is placed at <MathText text="$15\text{ cm}$" /> in front of a concave mirror of focal length <MathText text="$10\text{ cm}$" />. Find the position and nature of the image.</p>
+                    <p>11. Draw a neat labelled diagram of a Neuron and label Dendrite, Cell Body, Axon, and Nerve Ending.</p>
+                  </div>
+                </div>
+
+                {/* SECTION - D */}
+                <div className="space-y-2">
+                  <h2 className="text-center font-black uppercase underline tracking-wider text-sm">SECTION - D</h2>
+                  <div className="flex justify-between items-baseline text-xs font-bold">
+                    <span>IV. Answer the following Long Answer questions.</span>
+                    <span>2 × 8 = 16 Marks</span>
+                  </div>
+                  <div className="ml-5 space-y-2 text-xs">
+                    <div>
+                      <p>12. (a) State and prove the Basic Proportionality Theorem (Thales Theorem).</p>
+                      <p className="text-center font-bold italic my-0.5">(OR)</p>
+                      <p className="pl-4">(b) Derive the expression for equivalent resistance when three resistors <MathText text="$R_1, R_2, R_3$" /> are connected in series and parallel.</p>
+                    </div>
+                    <p>13. Describe the internal structure of the human heart and explain double circulation.</p>
+                  </div>
+                </div>
+
+                {/* SECTION - E */}
+                <div className="space-y-2">
+                  <h2 className="text-center font-black uppercase underline tracking-wider text-sm">SECTION - E</h2>
+                  <div className="flex justify-between items-baseline text-xs font-bold">
+                    <span>V. Match the Following &amp; Fill in the Blanks.</span>
+                    <span>11 Marks</span>
+                  </div>
+                  <div className="ml-5 space-y-2 text-xs">
+                    <p>14. Fill in the blanks: The coordinates of origin are __________, and Mitochondria synthesizes energy as __________. (2M)</p>
+                    <p>15. Match Column A with Column B (4M): (i) Vinegar → Citric/Acetic Acid, (ii) Tamarind → Tartaric Acid, (iii) Lemon → Citric Acid, (iv) Curd → Lactic Acid.</p>
+                    <p>16. Case Study (5M): Explain why the clear sky appears blue to an observer on Earth using Rayleigh scattering.</p>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-400 pt-2 text-center text-[10px] font-bold tracking-widest uppercase text-slate-600">
+                  *** ALL THE BEST ***
+                </div>
+              </div>
             </div>
           </div>
         </div>
