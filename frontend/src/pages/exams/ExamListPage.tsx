@@ -5,7 +5,7 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { Badge } from '../../components/UI/Badge';
 import { useAuth } from '../../hooks/useAuth';
 import {
-  Plus, Edit3, Trash2, ClipboardList, BookOpen, Layers, CheckSquare,
+  Plus, Edit3, Trash2, ClipboardList, BookOpen, Layers,
   Clock, Award, FileText, Settings, Play, ShieldAlert, HelpCircle, Save, X, Calendar, ExternalLink,
   MapPin, FileSpreadsheet, Download, Printer, CheckCircle, MessageSquare, ChevronDown, Key, Upload, Link as LinkIcon, RefreshCw, Copy,
   Search, ArrowLeft, LayoutGrid, List, Check, Sparkles, ArrowRight
@@ -22,7 +22,6 @@ import { ResultsTab } from './ResultsTab';
 import { JEEProgressCardTab } from './JEEProgressCardTab';
 import { ExamStatusTab } from './ExamStatusTab';
 import { ExamSettingsTab } from './ExamSettingsTab';
-import { OMRSheetsTab } from './OMRSheetsTab';
 import {
   ExamTemplatesModal,
   EXAM_CATEGORIES,
@@ -111,7 +110,7 @@ export const ExamListPage: React.FC = () => {
   const { setDynamicTitle } = (useOutletContext() as { setDynamicTitle?: (title: string) => void }) || {};
 
   // Tabs
-  const [activeTab, setActiveTab] = useState<'examination' | 'exam-plan' | 'question-group' | 'question-bank' | 'question-papers' | 'add-online-exam' | 'online-exams' | 'written-exam' | 'admit-card' | 'omr-sheets' | 'results' | 'progress-card' | 'jee-progress-card' | 'settings' | 'slip-tests' | 'status-overview' | ''>('');
+  const [activeTab, setActiveTab] = useState<'examination' | 'exam-plan' | 'question-group' | 'question-bank' | 'question-papers' | 'add-online-exam' | 'online-exams' | 'written-exam' | 'admit-card' | 'results' | 'progress-card' | 'jee-progress-card' | 'settings' | 'slip-tests' | 'status-overview' | ''>('');
 
   useEffect(() => {
     setActiveTab((tabParam as any) || '');
@@ -131,7 +130,6 @@ export const ExamListPage: React.FC = () => {
           'online-exams': 'Online Exams',
           'written-exam': 'Written Exam',
           'admit-card': 'Admit Cards',
-          'omr-sheets': 'OMR Sheet Studio',
           'results': 'Results Entry',
           'progress-card': 'Progress Cards',
           'jee-progress-card': 'Progress Cards',
@@ -1390,7 +1388,6 @@ export const ExamListPage: React.FC = () => {
           activeTab === 'progress-card' || activeTab === 'jee-progress-card' ? 'Progress Report Cards' :
           activeTab === 'results' ? 'Exam Results & Ranks' :
           activeTab === 'admit-card' ? 'Admit Cards & Hall Tickets' :
-          activeTab === 'omr-sheets' ? 'OMR Sheet Studio' :
           activeTab === 'examination' ? 'Exam Streams' :
           activeTab === 'question-papers' ? 'Question Papers & Answer Keys' :
           activeTab === 'settings' ? 'Examination Master Settings' :
@@ -1465,17 +1462,6 @@ export const ExamListPage: React.FC = () => {
                     onClick={() => selectTab('admit-card')}
                   />
 
-                  <ExamCard
-                    label="OMR Sheets"
-                    sub="Blank & student QR OMR"
-                    icon={CheckSquare}
-                    bgGradient="bg-gradient-to-br from-[#ECFEFF] via-[#CFFAFE] to-[#A5F3FC]/70"
-                    iconGradient="bg-gradient-to-br from-[#06B6D4] to-[#0891B2]"
-                    borderClass="border-cyan-200/80"
-                    badgeText="A4 OMR"
-                    badgeClass="bg-white/90 text-cyan-700 border-cyan-200"
-                    onClick={() => selectTab('omr-sheets')}
-                  />
                   <ExamCard
                     label="Question Papers"
                     sub="Manage papers & answer keys"
@@ -1892,21 +1878,6 @@ export const ExamListPage: React.FC = () => {
             <div>
               <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
               <AdmitCardTab exams={scoped} />
-            </div>
-          );
-        })()
-      )}
-
-      {/* ══ TAB 4B: OMR SHEET STUDIO ══ */}
-      {activeTab === 'omr-sheets' && (
-        examCategoryFilter === 'ALL' ? (
-          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
-        ) : (() => {
-          const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
-          return (
-            <div>
-              <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
-              <OMRSheetsTab exams={scoped} streamCategory={examCategoryFilter} />
             </div>
           );
         })()
