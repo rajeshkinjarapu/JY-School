@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { BarChart3, RefreshCw } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
 
 interface StatsData {
@@ -98,6 +99,7 @@ export const AcademicReportsPage: React.FC = () => {
           </button>
         }
       />
+      <QuestionBankNav />
 
       <div className="p-4 sm:p-6 max-w-[1200px] mx-auto space-y-5">
         {/* Overview */}

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { QUESTION_TYPES } from './AcademicQuestionForm';
 import { MathText } from '../../components/MathText';
 
@@ -121,6 +122,7 @@ export const AcademicReviewPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50">
       <PageHeader title="Review & Approval" icon={<ShieldCheck className="w-5 h-5" />} />
+      <QuestionBankNav />
 
       <div className="p-4 sm:p-6 max-w-[1200px] mx-auto space-y-4">
         {/* Tabs */}

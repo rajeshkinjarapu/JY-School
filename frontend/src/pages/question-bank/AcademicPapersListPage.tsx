@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { useAuth } from '../../hooks/useAuth';
 import { EXAM_TYPES } from './AcademicQuestionForm';
 
@@ -133,16 +134,12 @@ export const AcademicPapersListPage: React.FC = () => {
         title="Saved Academic Papers"
         icon={<FileText className="w-5 h-5" />}
         action={
-          <div className="flex items-center gap-2">
-            <Link to="/question-bank/academic" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
-              Question Bank
-            </Link>
-            <Link to="/question-bank/academic/builder" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-bold shadow-md transition-all cursor-pointer">
-              <Plus className="w-4 h-4" /> New Paper
-            </Link>
-          </div>
+          <Link to="/question-bank/academic/builder" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-bold shadow-md transition-all cursor-pointer">
+            <Plus className="w-4 h-4" /> New Paper
+          </Link>
         }
       />
+      <QuestionBankNav />
 
       <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* Filters */}

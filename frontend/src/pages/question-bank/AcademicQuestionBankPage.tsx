@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plus, Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X, Layers, FileText, Upload, LayoutDashboard, ShieldCheck, BarChart3 } from 'lucide-react';
+import { Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
 import { MathText } from '../../components/MathText';
 
@@ -166,32 +167,8 @@ export const AcademicQuestionBankPage: React.FC = () => {
       <PageHeader
         title="Academic Question Bank"
         icon={<BookOpen className="w-5 h-5" />}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to="/question-bank/academic/dashboard" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
-              <LayoutDashboard className="w-4 h-4" /> Dashboard
-            </Link>
-            <Link to="/question-bank/academic/review" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
-              <ShieldCheck className="w-4 h-4" /> Review
-            </Link>
-            <Link to="/question-bank/academic/reports" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
-              <BarChart3 className="w-4 h-4" /> Reports
-            </Link>
-            <Link to="/question-bank/academic/papers" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
-              <FileText className="w-4 h-4" /> Saved Papers
-            </Link>
-            <Link to="/question-bank/academic/builder" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
-              <Layers className="w-4 h-4" /> Paper Builder
-            </Link>
-            <Link to="/question-bank/academic/bulk-import" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 text-sm font-bold transition-all cursor-pointer border border-white/20">
-              <Upload className="w-4 h-4" /> Bulk Import
-            </Link>
-            <Link to="/question-bank/academic/add" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-bold shadow-md transition-all cursor-pointer">
-              <Plus className="w-4 h-4" /> Add Question
-            </Link>
-          </div>
-        }
       />
+      <QuestionBankNav />
 
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* Stats */}

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { AcademicPaperPreview, type AcademicPreviewSection } from './AcademicPaperPreview';
 import { SECTION_TYPE_META, type SectionTypeId } from './academicPaperPresets';
 import { EXAM_TYPES } from './AcademicQuestionForm';
@@ -424,6 +425,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
           </button>
         }
       />
+      <QuestionBankNav />
 
       {/* Stepper */}
       <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">

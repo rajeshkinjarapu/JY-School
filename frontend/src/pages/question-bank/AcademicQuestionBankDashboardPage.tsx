@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { useAuth } from '../../hooks/useAuth';
 
 interface Summary {
@@ -161,6 +162,7 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
           </button>
         }
       />
+      <QuestionBankNav />
 
       <div className="flex-1 min-h-0 w-full max-w-[1400px] mx-auto p-3 flex flex-col gap-2.5">
         {/* Summary cards */}
