@@ -524,12 +524,6 @@ export const AcademicQuestionBankPage: React.FC = () => {
                   ))}
                 </div>
               )}
-              {preview.correctAnswer && preview.type !== 'MCQ' && (
-                <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200 text-sm">
-                  <span className="font-bold text-emerald-700">Answer: </span>
-                  <span className="text-slate-700">{preview.correctAnswer}</span>
-                </div>
-              )}
               {preview.imageUrl && <img src={preview.imageUrl} alt="question" className="rounded-xl border max-h-64" />}
               {preview.tags && (
                 <div className="flex flex-wrap gap-1.5 pt-2">

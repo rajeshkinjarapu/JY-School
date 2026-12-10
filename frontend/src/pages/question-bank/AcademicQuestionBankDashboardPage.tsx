@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Layers,
@@ -7,6 +7,8 @@ import {
   Hourglass,
   Zap,
   PlusCircle,
+  Plus,
+  X,
   FilePlus2,
   Upload,
   Settings2,
@@ -41,6 +43,32 @@ interface ActivityRow {
   by: string;
   timestamp: string;
 }
+
+interface ClassObj {
+  id: string;
+  name: string;
+  section: string;
+}
+
+interface SubjectObj {
+  id: string;
+  name: string;
+  classId: string;
+}
+
+// Classes need an academic year. Reuse the Question Bank setting, else fall back to the current session.
+const resolveAcademicYear = (): string => {
+  try {
+    const raw = localStorage.getItem('academic-qb-settings');
+    const stored = raw ? JSON.parse(raw)?.defaultYear : '';
+    if (stored) return String(stored);
+  } catch {
+    /* ignore */
+  }
+  const now = new Date();
+  const startYear = now.getMonth() + 1 >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+  return `${startYear}-${startYear + 1}`;
+};
 
 const formatNumber = (n: number) => (n ?? 0).toLocaleString('en-IN');
 
@@ -80,6 +108,14 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
   const [activity, setActivity] = useState<ActivityRow[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Classes & Subjects management
+  const [classes, setClasses] = useState<ClassObj[]>([]);
+  const [subjects, setSubjects] = useState<SubjectObj[]>([]);
+  const [selectedClassId, setSelectedClassId] = useState('');
+  const [newClassName, setNewClassName] = useState('');
+  const [newSubjectName, setNewSubjectName] = useState('');
+  const [busy, setBusy] = useState(false);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
@@ -100,9 +136,115 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
     }
   }, []);
 
+  const fetchClassesSubjects = useCallback(async () => {
+    try {
+      const [cRes, sRes] = await Promise.all([
+        api.get('/api/classes?limit=5000'),
+        api.get('/api/subjects?limit=5000'),
+      ]);
+      const cList: ClassObj[] = ((cRes.data as any)?.data ?? cRes.data ?? []) as ClassObj[];
+      const sList: SubjectObj[] = ((sRes.data as any)?.data ?? sRes.data ?? []) as SubjectObj[];
+      setClasses(cList);
+      setSubjects(sList);
+      setSelectedClassId((prev) => (cList.some((c) => c.id === prev) ? prev : cList[0]?.id ?? ''));
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+    fetchClassesSubjects();
+  }, [fetchData, fetchClassesSubjects]);
+
+  const questionCount = useMemo(() => {
+    const map: Record<string, number> = {};
+    subjectWise.forEach((s) => {
+      map[s.subjectId] = (map[s.subjectId] ?? 0) + (s.questions ?? 0);
+    });
+    return map;
+  }, [subjectWise]);
+
+  const selectedSubjects = useMemo(() => {
+    const list = subjects.filter((s) => (selectedClassId ? s.classId === selectedClassId : true));
+    const seen = new Set<string>();
+    return list.filter((s) => {
+      const key = (s.name || '').trim().toUpperCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [subjects, selectedClassId]);
+
+  const refreshAll = async () => {
+    await Promise.all([fetchData(), fetchClassesSubjects()]);
+  };
+
+  const addClass = async () => {
+    const name = newClassName.trim();
+    if (!name) return;
+    setBusy(true);
+    try {
+      await api.post('/api/classes', { name, section: '', academicYear: resolveAcademicYear(), capacity: 40 });
+      setNewClassName('');
+      await refreshAll();
+    } catch (e: any) {
+      alert('Failed to add class: ' + (e?.response?.data?.message ?? e.message));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeClass = async (c: ClassObj) => {
+    const label = `${c.name}${c.section ? ` - ${c.section}` : ''}`;
+    if (!confirm(`Delete class "${label}"?\n\nIts subjects and questions will also be removed.`)) return;
+    setBusy(true);
+    try {
+      await api.delete(`/api/classes/${c.id}`);
+      await refreshAll();
+    } catch (e: any) {
+      alert('Failed to delete class: ' + (e?.response?.data?.message ?? e.message));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addSubject = async () => {
+    const name = newSubjectName.trim();
+    if (!name) return;
+    if (!selectedClassId) {
+      alert('Please select a class first.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.post('/api/subjects', { name, classId: selectedClassId });
+      setNewSubjectName('');
+      await refreshAll();
+    } catch (e: any) {
+      alert('Failed to add subject: ' + (e?.response?.data?.message ?? e.message));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeSubject = async (s: SubjectObj) => {
+    if (!confirm(`Delete subject "${s.name}"?\n\nIts questions will also be removed.`)) return;
+    setBusy(true);
+    try {
+      await api.delete(`/api/subjects/${s.id}`);
+      await refreshAll();
+    } catch (e: any) {
+      alert('Failed to delete subject: ' + (e?.response?.data?.message ?? e.message));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const selectedClassName = useMemo(
+    () => classes.find((c) => c.id === selectedClassId)?.name ?? '',
+    [classes, selectedClassId],
+  );
 
   const statCards = [
     {
@@ -212,9 +354,133 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
         </div>
 
         {/* Bottom row */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-3 gap-2.5">
+        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-2.5">
+          {/* Classes & Subjects */}
+          <div className="xl:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
+            <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100 shrink-0">
+              <Layers className="w-4 h-4 text-blue-800" />
+              <h2 className="text-sm font-black text-slate-800">Classes &amp; Subjects</h2>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+              {/* Classes */}
+              <div>
+                <p className="text-[11px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Classes</p>
+                {isAdmin && (
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <input
+                      value={newClassName}
+                      onChange={(e) => setNewClassName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') addClass();
+                      }}
+                      placeholder="e.g. 10th"
+                      className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-400"
+                    />
+                    <button
+                      onClick={addClass}
+                      disabled={busy || !newClassName.trim()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add
+                    </button>
+                  </div>
+                )}
+                {classes.length === 0 ? (
+                  <p className="text-xs text-slate-400 font-medium py-1">No classes yet.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {classes.map((c) => {
+                      const active = c.id === selectedClassId;
+                      return (
+                        <span
+                          key={c.id}
+                          className={`inline-flex items-center gap-1 rounded-lg border pl-2.5 ${isAdmin ? 'pr-1' : 'pr-2.5'} py-1 text-xs font-bold ${
+                            active ? 'bg-blue-900 text-white border-blue-900' : 'bg-slate-50 text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          <button
+                            onClick={() => setSelectedClassId(c.id)}
+                            className="cursor-pointer"
+                            title="Show subjects"
+                          >
+                            {c.name}
+                            {c.section ? `-${c.section}` : ''}
+                          </button>
+                          {isAdmin && (
+                            <button
+                              onClick={() => removeClass(c)}
+                              title="Delete class"
+                              className={`p-0.5 rounded cursor-pointer ${
+                                active ? 'hover:bg-white/20 text-white/80' : 'hover:bg-rose-50 text-slate-400 hover:text-rose-600'
+                              }`}
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Subjects */}
+              <div className="border-t border-slate-100 pt-2.5">
+                <p className="text-[11px] font-black text-slate-500 uppercase tracking-wide mb-1.5">
+                  Subjects{selectedClassName ? ` — ${selectedClassName}` : ''}
+                </p>
+                {isAdmin && (
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <input
+                      value={newSubjectName}
+                      onChange={(e) => setNewSubjectName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') addSubject();
+                      }}
+                      placeholder="e.g. SCIENCE"
+                      className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-400"
+                    />
+                    <button
+                      onClick={addSubject}
+                      disabled={busy || !newSubjectName.trim()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add
+                    </button>
+                  </div>
+                )}
+                {selectedSubjects.length === 0 ? (
+                  <p className="text-xs text-slate-400 font-medium py-1">No subjects yet.</p>
+                ) : (
+                  <div className="space-y-1">
+                    {selectedSubjects.map((s) => (
+                      <div
+                        key={s.id}
+                        className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1"
+                      >
+                        <span className="flex-1 min-w-0 truncate text-xs font-bold text-slate-700">{s.name}</span>
+                        {questionCount[s.id] > 0 && (
+                          <span className="text-[10px] font-bold text-slate-400 shrink-0">{questionCount[s.id]} Q</span>
+                        )}
+                        {isAdmin && (
+                          <button
+                            onClick={() => removeSubject(s)}
+                            title="Delete subject"
+                            className="p-0.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
           {/* Subject wise summary */}
-          <div className="xl:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
+          <div className="xl:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
             <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100 shrink-0">
               <BookOpen className="w-4 h-4 text-blue-800" />
               <h2 className="text-sm font-black text-slate-800">Subject Wise Question Summary</h2>
@@ -278,7 +544,7 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
           </div>
 
           {/* Recent activity */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
+          <div className="xl:col-span-3 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
             <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 shrink-0">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-blue-800" />

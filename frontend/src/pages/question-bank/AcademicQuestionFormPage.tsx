@@ -237,20 +237,17 @@ export const AcademicQuestionFormPage: React.FC = () => {
       imageUrl: form.imageUrl || null,
       tags: form.tags || '',
     };
+    // Only MCQ carries a correct answer — every other type is answer-free.
     if (form.type === 'MCQ') {
       payload.optionsJson = JSON.stringify(form.options.map((o: string) => o.trim()).filter(Boolean));
       payload.correctAnswer = form.correctAnswer || null;
     } else if (form.type === 'ASSERTION_REASON') {
       payload.assertion = form.assertion || null;
       payload.reason = form.reason || null;
-      payload.correctAnswer = form.correctAnswer || null;
     } else if (form.type === 'MATCH') {
       payload.matchRowsJson = JSON.stringify(form.matchRows.filter((r: any) => r.left || r.right));
     } else if (form.type === 'PASSAGE' || form.type === 'CASE_STUDY') {
       payload.passageText = form.passageText || null;
-      payload.correctAnswer = form.correctAnswer || null;
-    } else {
-      payload.correctAnswer = form.correctAnswer || null;
     }
     return payload;
   };
@@ -289,10 +286,8 @@ export const AcademicQuestionFormPage: React.FC = () => {
   const optionList = (form.options as string[]).map((o) => o.trim()).filter(Boolean);
   const showOptions = form.type === 'MCQ';
   const showMatch = form.type === 'MATCH';
-  const showTrueFalse = form.type === 'TRUE_FALSE';
   const showAssertion = form.type === 'ASSERTION_REASON';
   const showPassage = form.type === 'PASSAGE' || form.type === 'CASE_STUDY';
-  const showModelAnswer = !showOptions && !showMatch && !showTrueFalse && !showAssertion;
 
   return (
     <div className="min-h-full bg-[#F4F7FC] pb-16">
@@ -505,113 +500,85 @@ export const AcademicQuestionFormPage: React.FC = () => {
                   )}
                 </Section>
 
-                {/* Step 3 - Answer options */}
-                <Section icon={<CheckCircle2 className="w-4 h-4" />} title="Answer & Options" step={3}>
-                  {showOptions && (
-                    <div className="space-y-3">
-                      <div>
-                        <label className={labelCls}>Options — one per line</label>
-                        <textarea
-                          rows={5}
-                          className={inputCls}
-                          value={(form.options as string[]).join('\n')}
-                          onChange={(e) => setField('options', e.target.value.split('\n'))}
-                          placeholder={'Option A\nOption B\nOption C\nOption D'}
-                        />
-                        <p className="text-[11px] text-slate-400 mt-1">
-                          Type each option on its own line — they are labelled A, B, C, D … automatically.
-                        </p>
-                      </div>
-                      <div className="max-w-xs">
-                        <label className={labelCls}>Correct Answer</label>
-                        <select className={inputCls} value={form.correctAnswer} onChange={(e) => setField('correctAnswer', e.target.value)}>
-                          <option value="">Select correct option</option>
-                          {optionList.map((_: string, i: number) => (
-                            <option key={i} value={String.fromCharCode(65 + i)}>
-                              {String.fromCharCode(65 + i)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  )}
-
-                  {showTrueFalse && (
-                    <div className="max-w-xs">
-                      <label className={labelCls}>Correct Answer</label>
-                      <select className={inputCls} value={form.correctAnswer} onChange={(e) => setField('correctAnswer', e.target.value)}>
-                        <option value="">Select answer</option>
-                        <option value="True">True</option>
-                        <option value="False">False</option>
-                      </select>
-                    </div>
-                  )}
-
-                  {showMatch && (
-                    <div className="space-y-3">
-                      <label className={labelCls}>Match the Following (Left → Right)</label>
-                      {form.matchRows.map((row: any, i: number) => (
-                        <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
-                          <input
+                {/* Step 3 - Answer & Options. Only MCQ has a correct answer; MATCH keeps its pairs. */}
+                {(showOptions || showMatch) && (
+                  <Section icon={<CheckCircle2 className="w-4 h-4" />} title="Answer & Options" step={3}>
+                    {showOptions && (
+                      <div className="space-y-3">
+                        <div>
+                          <label className={labelCls}>Options — one per line</label>
+                          <textarea
+                            rows={5}
                             className={inputCls}
-                            value={row.left}
-                            onChange={(e) => {
-                              const rows = [...form.matchRows];
-                              rows[i] = { ...rows[i], left: e.target.value };
-                              setField('matchRows', rows);
-                            }}
-                            placeholder="Left item"
+                            value={(form.options as string[]).join('\n')}
+                            onChange={(e) => setField('options', e.target.value.split('\n'))}
+                            placeholder={'Option A\nOption B\nOption C\nOption D'}
                           />
-                          <input
-                            className={inputCls}
-                            value={row.right}
-                            onChange={(e) => {
-                              const rows = [...form.matchRows];
-                              rows[i] = { ...rows[i], right: e.target.value };
-                              setField('matchRows', rows);
-                            }}
-                            placeholder="Right item"
-                          />
-                          {form.matchRows.length > 2 && (
-                            <button
-                              type="button"
-                              onClick={() => setField('matchRows', form.matchRows.filter((_: any, idx: number) => idx !== i))}
-                              className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
+                          <p className="text-[11px] text-slate-400 mt-1">
+                            Type each option on its own line — they are labelled A, B, C, D … automatically.
+                          </p>
                         </div>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setField('matchRows', [...form.matchRows, { left: '', right: '' }])}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-900 cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> Add Row
-                      </button>
-                    </div>
-                  )}
+                        <div className="max-w-xs">
+                          <label className={labelCls}>Correct Answer</label>
+                          <select className={inputCls} value={form.correctAnswer} onChange={(e) => setField('correctAnswer', e.target.value)}>
+                            <option value="">Select correct option</option>
+                            {optionList.map((_: string, i: number) => (
+                              <option key={i} value={String.fromCharCode(65 + i)}>
+                                {String.fromCharCode(65 + i)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    )}
 
-                  {showAssertion && (
-                    <div className="max-w-xs">
-                      <label className={labelCls}>Correct Answer (A / B / C / D)</label>
-                      <input
-                        className={inputCls}
-                        value={form.correctAnswer}
-                        onChange={(e) => setField('correctAnswer', e.target.value.toUpperCase())}
-                        placeholder="A, B, C, or D"
-                      />
-                    </div>
-                  )}
-
-                  {showModelAnswer && (
-                    <div>
-                      <label className={labelCls}>Model Answer</label>
-                      <textarea rows={2} className={inputCls} value={form.correctAnswer} onChange={(e) => setField('correctAnswer', e.target.value)} />
-                    </div>
-                  )}
-                </Section>
+                    {showMatch && (
+                      <div className="space-y-3">
+                        <label className={labelCls}>Match the Following (Left → Right)</label>
+                        {form.matchRows.map((row: any, i: number) => (
+                          <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
+                            <input
+                              className={inputCls}
+                              value={row.left}
+                              onChange={(e) => {
+                                const rows = [...form.matchRows];
+                                rows[i] = { ...rows[i], left: e.target.value };
+                                setField('matchRows', rows);
+                              }}
+                              placeholder="Left item"
+                            />
+                            <input
+                              className={inputCls}
+                              value={row.right}
+                              onChange={(e) => {
+                                const rows = [...form.matchRows];
+                                rows[i] = { ...rows[i], right: e.target.value };
+                                setField('matchRows', rows);
+                              }}
+                              placeholder="Right item"
+                            />
+                            {form.matchRows.length > 2 && (
+                              <button
+                                type="button"
+                                onClick={() => setField('matchRows', form.matchRows.filter((_: any, idx: number) => idx !== i))}
+                                className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setField('matchRows', [...form.matchRows, { left: '', right: '' }])}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-900 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Row
+                        </button>
+                      </div>
+                    )}
+                  </Section>
+                )}
 
                 <div className="flex items-center justify-end gap-3 pb-2">
                   <button
@@ -708,13 +675,6 @@ export const AcademicQuestionFormPage: React.FC = () => {
                           </div>
                         ) : null,
                       )}
-                    </div>
-                  )}
-
-                  {form.correctAnswer && !showOptions && (
-                    <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs">
-                      <span className="font-bold text-emerald-700">Answer: </span>
-                      <span className="text-slate-700">{form.correctAnswer}</span>
                     </div>
                   )}
                 </div>
