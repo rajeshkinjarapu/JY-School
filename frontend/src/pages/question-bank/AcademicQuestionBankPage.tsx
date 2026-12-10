@@ -4,9 +4,10 @@ import { Plus, Search, Filter, Trash2, Pencil, BookOpen, ChevronLeft, ChevronRig
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { AcademicQuestionForm, QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
+import { MathText } from '../../components/MathText';
 
 interface ClassObj { id: string; name: string; section: string; }
-interface Subject { id: string; name: string; }
+interface Subject { id: string; name: string; classId?: string; }
 interface AcademicQuestion {
   id: string;
   classId: string;
@@ -71,7 +72,16 @@ export const AcademicQuestionBankPage: React.FC = () => {
         api.get('/api/subjects?limit=5000'),
       ]);
       setClasses((cRes.data as any) ?? cRes.data ?? []);
-      setSubjects((sRes.data as any) ?? sRes.data ?? []);
+      const rawSubjects = (sRes.data?.data ?? sRes.data ?? []) as Subject[];
+      // Dedupe subjects by name (subjects are per-class, so dropdown had duplicates)
+      const seen = new Set<string>();
+      const deduped = rawSubjects.filter((s) => {
+        const k = (s.name || '').trim().toUpperCase();
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      setSubjects(deduped);
     } catch (e) {
       console.error(e);
     }
@@ -260,7 +270,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
                         {q.subject?.name && <span className="text-[10px] text-slate-500 font-medium">· {q.subject.name}</span>}
                         {q.class && <span className="text-[10px] text-slate-500 font-medium">· {q.class.name} {q.class.section}</span>}
                       </div>
-                      <p className="text-sm text-slate-800 font-medium line-clamp-2">{q.questionText}</p>
+                      <p className="text-sm text-slate-800 font-medium line-clamp-2"><MathText text={q.questionText} /></p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                       <button onClick={() => { setEditing(q); setFormOpen(true); }} className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer" title="Edit">
@@ -329,13 +339,13 @@ export const AcademicQuestionBankPage: React.FC = () => {
               )}
               <div className="bg-indigo-50/50 rounded-xl p-4 border border-indigo-100">
                 <p className="text-sm font-bold text-slate-700 mb-2">Question</p>
-                <p className="text-slate-800 whitespace-pre-wrap">{preview.questionText}</p>
+                <p className="text-slate-800 whitespace-pre-wrap"><MathText text={preview.questionText} /></p>
               </div>
               {preview.optionsJson && (
                 <div className="space-y-1.5">
                   {JSON.parse(preview.optionsJson).map((opt: string, i: number) => (
                     <div key={i} className={`p-2.5 rounded-lg border text-sm ${preview.correctAnswer === String.fromCharCode(65 + i) ? 'bg-emerald-50 border-emerald-300 font-semibold' : 'bg-white border-gray-200'}`}>
-                      <span className="font-bold mr-2">{String.fromCharCode(65 + i)}.</span>{opt}
+                      <span className="font-bold mr-2">{String.fromCharCode(65 + i)}.</span><MathText text={opt} />
                     </div>
                   ))}
                 </div>

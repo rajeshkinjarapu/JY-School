@@ -23,7 +23,7 @@ interface AcademicQuestionFormProps {
   onSubmit: (payload: any) => Promise<void>;
   initial?: any;
   classes: { id: string; name: string; section: string }[];
-  subjects: { id: string; name: string }[];
+  subjects: { id: string; name: string; classId?: string }[];
 }
 
 const emptyForm = (type = 'MCQ') => ({
@@ -142,7 +142,18 @@ export const AcademicQuestionForm: React.FC<AcademicQuestionFormProps> = ({ open
               <label className={labelCls}>Subject *</label>
               <select className={inputCls} value={form.subjectId} onChange={(e) => setField('subjectId', e.target.value)}>
                 <option value="">Select Subject</option>
-                {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {(() => {
+                  // Filter subjects by selected class to avoid duplicates and mismatched classId
+                  const forClass = form.classId ? subjects.filter((s) => s.classId === form.classId) : subjects;
+                  // Dedupe by name
+                  const seen = new Set<string>();
+                  return forClass.filter((s) => {
+                    const k = (s.name || '').trim().toUpperCase();
+                    if (!k || seen.has(k)) return false;
+                    seen.add(k);
+                    return true;
+                  });
+                })().map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
             <div>

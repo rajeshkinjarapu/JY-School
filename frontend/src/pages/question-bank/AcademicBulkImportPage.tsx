@@ -1,12 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardList } from 'lucide-react';
+import { ArrowLeft, Wand2, FileText, Save, Trash2, Sparkles, Loader2, ClipboardList, Sheet, Download, ChevronDown, Check } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import api from '../../api/axios';
 import { QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
 import { parseContentToQuestionItems, type QuestionItem } from './questionBlockCodec';
+import { MathText } from '../../components/MathText';
 
 interface ClassObj { id: string; name: string; section: string; }
-interface Subject { id: string; name: string; }
+interface Subject { id: string; name: string; classId?: string; }
 
 interface ParsedQuestion {
   id: string;
