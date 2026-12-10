@@ -416,20 +416,12 @@ export const AcademicPaperBuilderPage: React.FC = () => {
       <PageHeader
         title={editingId ? 'Edit Academic Paper' : 'Academic Paper Builder'}
         icon={<Layers className="w-5 h-5" />}
-        action={
-          <button
-            onClick={() => navigate('/question-bank/academic')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-bold shadow-md transition-all cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" /> Question Bank
-          </button>
-        }
       />
       <QuestionBankNav />
 
       {/* Stepper */}
-      <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 flex items-center gap-2 overflow-x-auto">
+      <div className="w-full max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-1.5 flex items-stretch gap-1 overflow-x-auto">
           {steps.map((s, i) => {
             const Icon = s.icon;
             const isActive = step === s.n;
@@ -438,23 +430,23 @@ export const AcademicPaperBuilderPage: React.FC = () => {
               <React.Fragment key={s.n}>
                 <button
                   onClick={() => setStep(s.n)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
                     isActive ? 'bg-indigo-600 text-white shadow' : isDone ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:bg-slate-50'
                   }`}
                 >
-                  <span className={`w-6 h-6 rounded-lg flex items-center justify-center ${isActive ? 'bg-white/20' : isDone ? 'bg-emerald-100' : 'bg-slate-100'}`}>
+                  <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${isActive ? 'bg-white/20' : isDone ? 'bg-emerald-100' : 'bg-slate-100'}`}>
                     {isDone ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
                   </span>
-                  {s.label}
+                  <span className="hidden sm:inline">{s.label}</span>
                 </button>
-                {i < steps.length - 1 && <div className="w-6 h-0.5 bg-slate-200 shrink-0" />}
+                {i < steps.length - 1 && <div className="self-center w-4 sm:w-6 h-0.5 bg-slate-200 shrink-0" />}
               </React.Fragment>
             );
           })}
         </div>
       </div>
 
-      <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="w-full max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
         {/* STEP 1 — Paper details */}
         {step === 1 && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
