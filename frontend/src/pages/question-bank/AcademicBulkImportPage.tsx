@@ -47,7 +47,8 @@ const KIND_TO_TYPE: Record<string, string> = {
 
 const EXAM_TEMPLATES = ['SA_1', 'FA_1', 'SA_2', 'FA_2', 'UNIT', 'STATE_BOARD', 'MODEL', 'CUSTOM'];
 
-const parseQuestionItem = (item: QuestionItem, defaults: { examType: string; difficulty: string; chapter: string | null; topic: string | null }): ParsedQuestion => {
+// Chapter is the only tagging level we collect on import — questions are never given a topic here.
+const parseQuestionItem = (item: QuestionItem, defaults: { examType: string; difficulty: string; chapter: string | null }): ParsedQuestion => {
   const type = KIND_TO_TYPE[item.kind] || 'SA_4M';
   const marks = Number(item.marks) || DEFAULT_MARKS[type] || 2;
   const q: ParsedQuestion = {
@@ -57,7 +58,7 @@ const parseQuestionItem = (item: QuestionItem, defaults: { examType: string; dif
     difficulty: defaults.difficulty,
     examType: defaults.examType,
     chapter: defaults.chapter,
-    topic: defaults.topic,
+    topic: null,
     questionText: item.text || '',
     optionsJson: null,
     correctAnswer: null,
@@ -129,7 +130,6 @@ const AcademicBulkImportPage: React.FC = () => {
   const [examTypeCustom, setExamTypeCustom] = useState('');
   const [difficulty, setDifficulty] = useState('MEDIUM');
   const [chapter, setChapter] = useState('');
-  const [topic, setTopic] = useState('');
 
   // Paste tab
   const [rawText, setRawText] = useState('');
@@ -167,7 +167,7 @@ const AcademicBulkImportPage: React.FC = () => {
   const applyParsedText = (text: string) => {
     const items = parseContentToQuestionItems(text, 'DESCRIPTIVE', '1');
     const mapped = items
-      .map((it) => parseQuestionItem(it, { examType: resolvedExamType, difficulty, chapter: chapter || null, topic: topic || null }))
+      .map((it) => parseQuestionItem(it, { examType: resolvedExamType, difficulty, chapter: chapter || null }))
       .filter((q) => q.questionText.trim().length > 0);
     setParsed(mapped);
     return mapped.length;
@@ -314,7 +314,7 @@ const AcademicBulkImportPage: React.FC = () => {
           subjectId: subjectIdByClass[cid],
           examType: resolvedExamType,
           chapter: q.chapter || chapter || null,
-          topic: q.topic || topic || null,
+          topic: q.topic || null,
         }))
       );
 
@@ -428,13 +428,9 @@ const AcademicBulkImportPage: React.FC = () => {
                           : 'Type an existing subject name.'}
                       </p>
                     </div>
-                    <div>
+                    <div className="sm:col-span-2">
                       <label className={labelCls}>Chapter</label>
-                      <input className={inputCls} value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. Chapter 5" />
-                    </div>
-                    <div>
-                      <label className={labelCls}>Topic</label>
-                      <input className={inputCls} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Photosynthesis" />
+                      <input className={inputCls} value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. Respiration" />
                     </div>
                   </div>
                 </div>
