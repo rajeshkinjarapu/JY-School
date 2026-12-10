@@ -15,8 +15,12 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
-import { QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
+import { useAuth } from '../../hooks/useAuth';
+import { QUESTION_TYPES, QUESTION_TYPE_OPTIONS, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
 import { MathText } from '../../components/MathText';
+
+const ADD_SUBJECT = '__ADD_SUBJECT__';
+const LEGACY_TYPE_MAP: Record<string, string> = { SA_1M: 'SA_4M', SA_3M: 'SA_4M', SA_5M: 'SA_4M' };
 
 interface ClassObj {
   id: string;
@@ -36,7 +40,7 @@ const emptyForm = (type = 'MCQ') => ({
   examType: 'CUSTOM',
   academicYear: '',
   difficulty: 'MEDIUM',
-  marks: QUESTION_TYPES.find((t) => t.value === type)?.marks ?? 1,
+  marks: 1,
   chapter: '',
   topic: '',
   questionText: '',
@@ -82,6 +86,9 @@ export const AcademicQuestionFormPage: React.FC = () => {
   const { id } = useParams();
   const isEdit = Boolean(id);
 
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
+
   const [form, setForm] = useState<any>(emptyForm());
   const [classes, setClasses] = useState<ClassObj[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -92,8 +99,59 @@ export const AcademicQuestionFormPage: React.FC = () => {
   const setField = (key: string, value: any) => setForm((f: any) => ({ ...f, [key]: value }));
 
   const onTypeChange = (type: string) => {
-    const mt = QUESTION_TYPES.find((t) => t.value === type);
-    setForm((f: any) => ({ ...f, type, marks: mt?.marks ?? f.marks ?? 1 }));
+    // A type change must never overwrite marks — the user decides marks.
+    setForm((f: any) => ({ ...f, type }));
+  };
+
+  // Classes are shown without their section (10th, 9th, ...) — one entry per class name.
+  const classOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const out: { id: string; name: string }[] = [];
+    classes.forEach((c) => {
+      const name = (c.name || '').trim();
+      if (!name || seen.has(name)) return;
+      seen.add(name);
+      out.push({ id: c.id, name });
+    });
+    return out;
+  }, [classes]);
+
+  // Keep the select matched even if the loaded question points at another section of the same class.
+  const classValue = useMemo(() => {
+    if (!form.classId) return '';
+    if (classOptions.some((c) => c.id === form.classId)) return form.classId;
+    const current = classes.find((c) => c.id === form.classId);
+    const rep = current ? classOptions.find((c) => c.name === (current.name || '').trim()) : undefined;
+    return rep?.id ?? form.classId;
+  }, [classOptions, classes, form.classId]);
+
+  const handleSubjectSelect = async (value: string) => {
+    if (value !== ADD_SUBJECT) {
+      setField('subjectId', value);
+      return;
+    }
+    if (!form.classId) {
+      alert('Please select a class first.');
+      return;
+    }
+    const entered = (window.prompt('Enter new subject name (e.g. ENGLISH)') || '').trim();
+    if (!entered) return;
+    const existing = subjects.find(
+      (s) => s.classId === form.classId && (s.name || '').trim().toUpperCase() === entered.toUpperCase(),
+    );
+    if (existing) {
+      setField('subjectId', existing.id);
+      return;
+    }
+    try {
+      const res: any = await api.post('/api/subjects', { name: entered, classId: form.classId });
+      const created = res.data?.data ?? res.data;
+      if (!created?.id) throw new Error('Failed to create subject');
+      setSubjects((prev) => [...prev, { id: created.id, name: created.name ?? entered, classId: form.classId }]);
+      setField('subjectId', created.id);
+    } catch (e: any) {
+      alert('Failed to add subject: ' + (e?.response?.data?.message ?? e.message));
+    }
   };
 
   // Load classes + subjects once
@@ -119,6 +177,7 @@ export const AcademicQuestionFormPage: React.FC = () => {
       setForm({
         ...emptyForm(q.type || 'MCQ'),
         ...q,
+        type: LEGACY_TYPE_MAP[q.type] ?? (q.type || 'MCQ'),
         academicYear: q.academicYear ?? '',
         chapter: q.chapter ?? '',
         topic: q.topic ?? '',
@@ -227,6 +286,8 @@ export const AcademicQuestionFormPage: React.FC = () => {
   };
 
   const typeLabel = QUESTION_TYPES.find((t) => t.value === form.type)?.label ?? form.type;
+  // Non-empty options in order — matches exactly what gets saved, so A/B/C/D letters stay correct.
+  const optionList = (form.options as string[]).map((o) => o.trim()).filter(Boolean);
   const showOptions = form.type === 'MCQ';
   const showMatch = form.type === 'MATCH';
   const showTrueFalse = form.type === 'TRUE_FALSE';
@@ -286,16 +347,16 @@ export const AcademicQuestionFormPage: React.FC = () => {
                       <label className={labelCls}>Class *</label>
                       <select
                         className={inputCls}
-                        value={form.classId}
+                        value={classValue}
                         onChange={(e) => {
                           setField('classId', e.target.value);
                           setField('subjectId', '');
                         }}
                       >
                         <option value="">Select Class</option>
-                        {classes.map((c) => (
+                        {classOptions.map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.name} {c.section}
+                            {c.name}
                           </option>
                         ))}
                       </select>
@@ -305,7 +366,7 @@ export const AcademicQuestionFormPage: React.FC = () => {
                       <select
                         className={inputCls}
                         value={form.subjectId}
-                        onChange={(e) => setField('subjectId', e.target.value)}
+                        onChange={(e) => handleSubjectSelect(e.target.value)}
                       >
                         <option value="">Select Subject</option>
                         {classSubjects.map((s) => (
@@ -313,12 +374,13 @@ export const AcademicQuestionFormPage: React.FC = () => {
                             {s.name}
                           </option>
                         ))}
+                        {isAdmin && <option value={ADD_SUBJECT}>+ Add new subject…</option>}
                       </select>
                     </div>
                     <div>
                       <label className={labelCls}>Question Type *</label>
                       <select className={inputCls} value={form.type} onChange={(e) => onTypeChange(e.target.value)}>
-                        {QUESTION_TYPES.map((t) => (
+                        {QUESTION_TYPE_OPTIONS.map((t) => (
                           <option key={t.value} value={t.value}>
                             {t.label}
                           </option>
@@ -448,50 +510,24 @@ export const AcademicQuestionFormPage: React.FC = () => {
                 <Section icon={<CheckCircle2 className="w-4 h-4" />} title="Answer & Options" step={3}>
                   {showOptions && (
                     <div className="space-y-3">
-                      <label className={labelCls}>Options</label>
-                      {form.options.map((opt: string, i: number) => (
-                        <div key={i} className="flex items-center gap-2">
-                          <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-xs shrink-0">
-                            {String.fromCharCode(65 + i)}
-                          </span>
-                          <input
-                            className={inputCls}
-                            value={opt}
-                            onChange={(e) => {
-                              const opts = [...form.options];
-                              opts[i] = e.target.value;
-                              setField('options', opts);
-                            }}
-                            placeholder={`Option ${String.fromCharCode(65 + i)}`}
-                          />
-                          {form.options.length > 2 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const opts = form.options.filter((_: any, idx: number) => idx !== i);
-                                setField('options', opts);
-                              }}
-                              className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                      {form.options.length < 6 && (
-                        <button
-                          type="button"
-                          onClick={() => setField('options', [...form.options, ''])}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-900 cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" /> Add Option
-                        </button>
-                      )}
+                      <div>
+                        <label className={labelCls}>Options — one per line</label>
+                        <textarea
+                          rows={5}
+                          className={inputCls}
+                          value={(form.options as string[]).join('\n')}
+                          onChange={(e) => setField('options', e.target.value.split('\n'))}
+                          placeholder={'Option A\nOption B\nOption C\nOption D'}
+                        />
+                        <p className="text-[11px] text-slate-400 mt-1">
+                          Type each option on its own line — they are labelled A, B, C, D … automatically.
+                        </p>
+                      </div>
                       <div className="max-w-xs">
                         <label className={labelCls}>Correct Answer</label>
                         <select className={inputCls} value={form.correctAnswer} onChange={(e) => setField('correctAnswer', e.target.value)}>
                           <option value="">Select correct option</option>
-                          {form.options.map((_: string, i: number) => (
+                          {optionList.map((_: string, i: number) => (
                             <option key={i} value={String.fromCharCode(65 + i)}>
                               {String.fromCharCode(65 + i)}
                             </option>

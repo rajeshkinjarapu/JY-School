@@ -2,26 +2,31 @@ import React, { useState, useEffect } from 'react';
 import { X, Save } from 'lucide-react';
 import { MathText } from '../../components/MathText';
 
+// A question type is only a category — it never decides marks. The user always sets "Marks".
 export const QUESTION_TYPES = [
-  { value: 'MCQ', label: 'MCQ (1M)', marks: 1 },
-  { value: 'TRUE_FALSE', label: 'True / False', marks: 1 },
-  { value: 'FILL_BLANKS', label: 'Fill in the Blanks', marks: 1 },
-  { value: 'MATCH', label: 'Match the Following', marks: 4 },
-  { value: 'ONE_WORD', label: 'One Word Answer', marks: 1 },
-  { value: 'SA_1M', label: 'Short Answer (1M)', marks: 1 },
-  { value: 'VSA_2M', label: 'Very Short Answer (2M)', marks: 2 },
-  { value: 'SA_3M', label: 'Short Answer (3M)', marks: 3 },
-  { value: 'SA_4M', label: 'Short Answer (4M)', marks: 4 },
-  { value: 'SA_5M', label: 'Short Answer (5M)', marks: 5 },
-  { value: 'LA_8M', label: 'Long Answer (8M)', marks: 8 },
-  { value: 'ESSAY', label: 'Essay', marks: 10 },
-  { value: 'ASSERTION_REASON', label: 'Assertion & Reason', marks: 1 },
-  { value: 'PASSAGE', label: 'Passage Based', marks: 4 },
-  { value: 'CASE_STUDY', label: 'Case Study', marks: 5 },
-  { value: 'DIAGRAM', label: 'Diagram Based', marks: 4 },
-  { value: 'DESCRIPTIVE', label: 'Descriptive', marks: 2 },
-  { value: 'CUSTOM', label: 'Custom Type', marks: 1 },
+  { value: 'MCQ', label: 'MCQ' },
+  { value: 'TRUE_FALSE', label: 'True / False' },
+  { value: 'FILL_BLANKS', label: 'Fill in the Blanks' },
+  { value: 'MATCH', label: 'Match the Following' },
+  { value: 'ONE_WORD', label: 'One Word Answer' },
+  { value: 'VSA_2M', label: 'Very Short Answer' },
+  { value: 'SA_4M', label: 'Short Answer' },
+  { value: 'LA_8M', label: 'Long Answer' },
+  { value: 'ESSAY', label: 'Essay' },
+  { value: 'ASSERTION_REASON', label: 'Assertion & Reason' },
+  { value: 'PASSAGE', label: 'Passage Based' },
+  { value: 'CASE_STUDY', label: 'Case Study' },
+  { value: 'DIAGRAM', label: 'Diagram Based' },
+  { value: 'DESCRIPTIVE', label: 'Descriptive' },
+  { value: 'CUSTOM', label: 'Custom Type' },
+  // Legacy mark-tied variants: kept only so older questions still resolve a label (hidden from pickers).
+  { value: 'SA_1M', label: 'Short Answer' },
+  { value: 'SA_3M', label: 'Short Answer' },
+  { value: 'SA_5M', label: 'Short Answer' },
 ];
+
+const LEGACY_TYPE_VALUES = ['SA_1M', 'SA_3M', 'SA_5M'];
+export const QUESTION_TYPE_OPTIONS = QUESTION_TYPES.filter((t) => !LEGACY_TYPE_VALUES.includes(t.value));
 
 export const EXAM_TYPES = ['SA_1', 'FA_1', 'SA_2', 'FA_2', 'UNIT', 'STATE_BOARD', 'MODEL', 'CUSTOM'];
 export const DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'];
@@ -42,7 +47,7 @@ const emptyForm = (type = 'MCQ') => ({
   examType: 'CUSTOM',
   academicYear: '',
   difficulty: 'MEDIUM',
-  marks: QUESTION_TYPES.find((t) => t.value === type)?.marks ?? 1,
+  marks: 1,
   chapter: '',
   topic: '',
   questionText: '',
@@ -81,8 +86,8 @@ export const AcademicQuestionForm: React.FC<AcademicQuestionFormProps> = ({ open
   const setField = (key: string, value: any) => setForm((f: any) => ({ ...f, [key]: value }));
 
   const onTypeChange = (type: string) => {
-    const mt = QUESTION_TYPES.find((t) => t.value === type);
-    setForm((f: any) => ({ ...f, type, marks: mt?.marks ?? f.marks ?? 1 }));
+    // Changing the type must never touch marks — the user decides marks.
+    setForm((f: any) => ({ ...f, type }));
   };
 
   const handleSubmit = async () => {
@@ -170,7 +175,7 @@ export const AcademicQuestionForm: React.FC<AcademicQuestionFormProps> = ({ open
             <div>
               <label className={labelCls}>Question Type *</label>
               <select className={inputCls} value={form.type} onChange={(e) => onTypeChange(e.target.value)}>
-                {QUESTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                {QUESTION_TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
             </div>
           </div>

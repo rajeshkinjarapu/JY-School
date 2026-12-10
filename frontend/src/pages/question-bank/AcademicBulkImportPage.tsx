@@ -5,7 +5,7 @@ import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
-import { QUESTION_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
+import { QUESTION_TYPES, QUESTION_TYPE_OPTIONS, DIFFICULTIES } from './AcademicQuestionForm';
 import { parseContentToQuestionItems, type QuestionItem } from './questionBlockCodec';
 
 interface ClassObj { id: string; name: string; section: string; }
@@ -480,7 +480,7 @@ Reason (R): It is made of H and O.
                         <div>
                           <label className={labelCls}>Question Type</label>
                           <select className={inputCls} value={aiType} onChange={(e) => setAiType(e.target.value)}>
-                            {QUESTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                            {QUESTION_TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                           </select>
                         </div>
                         <div>
@@ -560,7 +560,7 @@ Reason (R): It is made of H and O.
                                 onChange={(e) => updateParsed(q.id, { type: e.target.value })}
                                 className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium bg-white focus:outline-none focus:border-indigo-400 transition-all"
                               >
-                                {QUESTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                                {QUESTION_TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                               </select>
                             </div>
                           </div>

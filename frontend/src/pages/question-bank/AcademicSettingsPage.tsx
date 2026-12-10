@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Settings2, Layers, Info } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
-import { QUESTION_TYPES } from './AcademicQuestionForm';
+import { QUESTION_TYPE_OPTIONS } from './AcademicQuestionForm';
 
 const STORAGE_KEY = 'academic-qb-settings';
 
@@ -101,10 +101,10 @@ export const AcademicSettingsPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-4">
             <Layers className="w-5 h-5 text-blue-800" />
-            <h2 className="text-base font-black text-slate-800">Question Types ({QUESTION_TYPES.length})</h2>
+            <h2 className="text-base font-black text-slate-800">Question Types ({QUESTION_TYPE_OPTIONS.length})</h2>
           </div>
           <div className="flex flex-wrap gap-2">
-            {QUESTION_TYPES.map((t) => (
+            {QUESTION_TYPE_OPTIONS.map((t) => (
               <span
                 key={t.value}
                 className="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-100 text-blue-800 text-xs font-bold"

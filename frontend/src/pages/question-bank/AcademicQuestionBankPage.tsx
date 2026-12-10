@@ -8,7 +8,7 @@ import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { useAuth } from '../../hooks/useAuth';
-import { QUESTION_TYPES, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
+import { QUESTION_TYPES, QUESTION_TYPE_OPTIONS, EXAM_TYPES, DIFFICULTIES } from './AcademicQuestionForm';
 import { MathText } from '../../components/MathText';
 
 interface ClassObj { id: string; name: string; section: string; }
@@ -276,7 +276,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
             </select>
             <select className={inputCls} value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
               <option value="">All Types</option>
-              {QUESTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              {QUESTION_TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
             <select className={inputCls} value={examType} onChange={(e) => { setExamType(e.target.value); setPage(1); }}>
               <option value="">All Exam Types</option>
