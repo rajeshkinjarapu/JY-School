@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import api from "../../api/axios";
 import {
-  Search, UserPlus, Trash2, FileDown, Eye, Menu, Users, Phone,
+  Search, UserPlus, FileDown, Eye, Menu, Users, Phone,
   Filter, ChevronDown, CalendarCheck, IdCard
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -134,17 +134,6 @@ export const TeacherListPage: React.FC = () => {
       return true;
     });
   }, [teachers, search, subjectFilter]);
-
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this teacher?")) return;
-    try {
-      await api.delete(`/api/teachers/${id}`);
-      toast.success("Teacher deleted successfully");
-      fetchTeachers();
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || error.message || "Failed to delete teacher");
-    }
-  };
 
   const exportTeachers = async () => {
     const toastId = toast.loading("Generating Teachers Directory PDF...");
@@ -418,16 +407,6 @@ export const TeacherListPage: React.FC = () => {
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </Link>
-                          {isAdmin && (
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(teacher.id)}
-                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white transition-colors cursor-pointer"
-                              title="Delete Teacher"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
                         </div>
                       </td>
                     </tr>
