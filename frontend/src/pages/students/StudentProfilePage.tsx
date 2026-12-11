@@ -680,19 +680,6 @@ export const StudentProfilePage: React.FC = () => {
                   <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight uppercase leading-none">
                     {student.user?.name}
                   </h1>
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewStudentName(student.user?.name || '');
-                        setShowNameModal(true);
-                      }}
-                      className="p-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors cursor-pointer"
-                      title="Edit Student Name"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
                   <span
                     className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
                       isStudentActive
@@ -735,22 +722,6 @@ export const StudentProfilePage: React.FC = () => {
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] font-extrabold text-[11px]">
                       <span>{student.class ? `${student.class.name} - ${student.class.section}` : 'Not Enrolled'}</span>
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNewClassId(student.classId || '');
-                            if (classes.length === 0) {
-                              api.get('/api/classes').then(res => setClasses(res.data.data || res.data || [])).catch(() => {});
-                            }
-                            setShowSectionModal(true);
-                          }}
-                          className="ml-0.5 text-blue-600 hover:text-blue-800 cursor-pointer"
-                          title="Change Class & Section"
-                        >
-                          <Edit2 className="w-2.5 h-2.5" />
-                        </button>
-                      )}
                     </span>
                   </div>
 

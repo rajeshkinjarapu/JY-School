@@ -4,6 +4,14 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Student Profile: Extra Edit Options తొలగింపు (December 11, 2026)
+- **నేపథ్యం:** Student profile page యూజర్ కోరిక ప్రకారం పాత design కి **revert** చేయబడింది (git history commit `142a3941` నుంచి restore). Teacher profile మాత్రం కొత్త mockup design లో ఉంది.
+- **యూజర్ అభ్యర్థన:** "ee page lo extra edit options unnayi remove cheyu" — student profile hero లో ఉన్న 2 pencil (edit) icons తీసేయాలి.
+- **చేసిన పని** ([StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx)):
+  1. పేరు (name) పక్కన ఉన్న **Edit Student Name** pencil button తొలగించారు.
+  2. **Class & Section** badge లో ఉన్న **Change Class & Section** pencil button తొలగించారు.
+- **Verification:** GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
 ## చివరి సంభాషణ - TEACHER Profile Page — Mockup Colorful Redesign (December 11, 2026)
 > ⚠️ **Correction:** మొదట తప్పుగా **Student** profile redesign చేశాను. యూజర్ ఉద్దేశం **TEACHER** profile (mockup = teacher "Anita Joshi"). Student page changes **revert** చేయాలి (`git checkout -- frontend/src/pages/students/StudentProfilePage.tsx`).
 - **యూజర్ అభ్యర్థన:** "teacher meda click cheste andam ga page design cheyali, inudlo (mockup lo) unna options kuda add cheyali" — student page మాత్రం మునుపటిలానే ఉండాలి.
