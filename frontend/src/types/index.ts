@@ -35,6 +35,7 @@ export interface Teacher {
   employeeId: string;
   qualification?: string;
   specialization?: string;
+  designation?: string;
   joiningDate: string;
 }
 

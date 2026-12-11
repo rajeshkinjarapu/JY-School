@@ -118,6 +118,7 @@ model Teacher {
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   qualification         String?
   specialization        String?
+  designation           String?
   joiningDate           DateTime  @default(now())
   employeeId            String    @unique
   canEditStudents       Boolean   @default(false)

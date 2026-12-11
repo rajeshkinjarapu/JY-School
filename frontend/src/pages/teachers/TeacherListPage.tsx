@@ -123,9 +123,10 @@ export const TeacherListPage: React.FC = () => {
       const empId = (t.employeeId || "").toLowerCase();
       const spec = (t.specialization || "").toLowerCase();
       const qual = (t.qualification || "").toLowerCase();
+      const desig = (t.designation || "").toLowerCase();
       const phone = (t.user?.phone || "").toLowerCase();
 
-      if (q && !name.includes(q) && !empId.includes(q) && !spec.includes(q) && !qual.includes(q) && !phone.includes(q)) {
+      if (q && !name.includes(q) && !empId.includes(q) && !spec.includes(q) && !qual.includes(q) && !desig.includes(q) && !phone.includes(q)) {
         return false;
       }
       if (subjectFilter && (t.specialization || "").trim().toUpperCase() !== subjectFilter) {
@@ -154,11 +155,12 @@ export const TeacherListPage: React.FC = () => {
       doc.setTextColor(91, 33, 182);
       doc.text(`TEACHING FACULTY DIRECTORY (${filteredTeachers.length} STAFF)`, pageWidth / 2, 20, { align: "center" });
 
-      const tableColumn = ["#", "Employee ID", "Teacher Name", "Subject", "Qualification", "Mobile No"];
+      const tableColumn = ["#", "Employee ID", "Teacher Name", "Designation", "Subject", "Qualification", "Mobile No"];
       const tableRows = filteredTeachers.map((teacher: any, index: number) => [
         String(index + 1),
         teacher.employeeId || "-",
         (teacher.user?.name || "-").toUpperCase(),
+        teacher.designation || "-",
         teacher.specialization || "-",
         teacher.qualification || "-",
         teacher.user?.phone || "-",
@@ -178,12 +180,13 @@ export const TeacherListPage: React.FC = () => {
         },
         alternateRowStyles: { fillColor: [250, 249, 255] },
         columnStyles: {
-          0: { cellWidth: 10, halign: "center", fontStyle: "bold" },
-          1: { cellWidth: 26, halign: "center", fontStyle: "bold", textColor: [91, 33, 182] },
-          2: { cellWidth: 58, fontStyle: "bold" },
-          3: { cellWidth: 32, halign: "center" },
-          4: { cellWidth: 30, halign: "center" },
-          5: { cellWidth: 30, halign: "center" },
+          0: { cellWidth: 9, halign: "center", fontStyle: "bold" },
+          1: { cellWidth: 24, halign: "center", fontStyle: "bold", textColor: [91, 33, 182] },
+          2: { cellWidth: 42, fontStyle: "bold" },
+          3: { cellWidth: 30, halign: "center" },
+          4: { cellWidth: 27, halign: "center" },
+          5: { cellWidth: 27, halign: "center" },
+          6: { cellWidth: 27, halign: "center" },
         },
         margin: { left: 12, right: 12, bottom: 14 },
       });
@@ -300,12 +303,13 @@ export const TeacherListPage: React.FC = () => {
       {/* ── Desktop Teacher Directory Table (Purple Sticky Header Matching StudentListPage) ── */}
       <div className="relative z-10 flex-1 min-h-0 px-4 sm:px-6 pb-4 hidden md:flex flex-col">
         <div className="flex-1 min-h-0 overflow-auto bg-white rounded-[20px] shadow-[0_12px_32px_-6px_rgba(91,33,182,0.10)] border border-[#DDD7F3]">
-          <table className="min-w-[850px] w-full text-sm text-left border-separate border-spacing-0 student-grid-table">
+          <table className="min-w-[980px] w-full text-sm text-left border-separate border-spacing-0 student-grid-table">
             <thead className="sticky top-0 z-20 bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
               <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white font-extrabold uppercase tracking-wider text-[11px]">
                 <th className="px-3 py-3.5 text-center w-14 border-r border-white/20 border-b border-[#5B21B6] !text-white first:rounded-tl-[19px]">#</th>
                 <th className="px-4 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Teacher</th>
                 <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Employee ID</th>
+                <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Designation</th>
                 <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Subject</th>
                 <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Qualification</th>
                 <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Mobile No</th>
@@ -315,7 +319,7 @@ export const TeacherListPage: React.FC = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center">
+                  <td colSpan={8} className="py-12 text-center">
                     <div className="animate-pulse flex flex-col items-center gap-2">
                       <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
                       <p className="text-slate-400 text-xs font-bold uppercase tracking-wider">Loading Teachers...</p>
@@ -324,7 +328,7 @@ export const TeacherListPage: React.FC = () => {
                 </tr>
               ) : filteredTeachers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-slate-400">
+                  <td colSpan={8} className="py-16 text-center text-slate-400">
                     <div className="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mx-auto mb-3">
                       <Search className="w-7 h-7 text-indigo-300" />
                     </div>
@@ -361,6 +365,13 @@ export const TeacherListPage: React.FC = () => {
                         <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold text-[#5B21B6] bg-[#EFEAFE] border border-[#DDD6FE]/80 font-mono">
                           {teacher.employeeId || "–"}
                         </span>
+                      </td>
+                      <td className={`px-5 py-2.5 text-left border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                        {teacher.designation ? (
+                          <span className="text-slate-700 text-xs font-bold">{teacher.designation}</span>
+                        ) : (
+                          <span className="text-slate-400 text-xs font-semibold">—</span>
+                        )}
                       </td>
                       <td className={`px-5 py-2.5 text-left border-r border-[#EAE7F6] ${rowBorderBottom}`}>
                         {teacher.specialization ? (
@@ -463,6 +474,11 @@ export const TeacherListPage: React.FC = () => {
                         {teacher.specialization && (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[#E6F9EE] text-[#059669] border border-[#C1F0D6]">
                             {teacher.specialization}
+                          </span>
+                        )}
+                        {teacher.designation && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]">
+                            {teacher.designation}
                           </span>
                         )}
                       </div>

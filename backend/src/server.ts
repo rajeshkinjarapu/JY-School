@@ -208,6 +208,16 @@ if (!process.env.VERCEL) {
       }
     })();
 
+    // Auto-sync Teacher columns (designation) if missing in DB.
+    (async () => {
+      const teacherColumnDdl = [
+        `ALTER TABLE "Teacher" ADD COLUMN IF NOT EXISTS "designation" TEXT`,
+      ];
+      for (const statement of teacherColumnDdl) {
+        await prisma.$executeRawUnsafe(statement).catch(err => console.log('Auto-sync teacher columns notice:', err?.message));
+      }
+    })();
+
     // Ensure MasterQuestion & CompetitiveExamQuestion schema columns exist in DB
     ensureMasterQuestionSchema().catch(err => console.log('Auto-sync MasterQuestion notice:', err?.message));
     ensureTalentTestTables().catch(err => console.log('Auto-sync TalentTest notice:', err?.message));

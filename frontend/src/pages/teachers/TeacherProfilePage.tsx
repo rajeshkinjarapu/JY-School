@@ -126,7 +126,7 @@ export const TeacherProfilePage: React.FC = () => {
             <div className="flex-1 text-center md:text-left space-y-4">
               <div>
                 <h2 className="text-3xl font-black text-slate-800 tracking-tight">{teacher.user.name}</h2>
-                <p className="text-indigo-600 font-bold mt-1 text-sm">{teacher.specialization || 'Teacher'}</p>
+                <p className="text-indigo-600 font-bold mt-1 text-sm">{teacher.designation || teacher.specialization || 'Teacher'}</p>
               </div>
               
               <div className="flex flex-wrap justify-center md:justify-start gap-2 pt-2">
@@ -170,6 +170,10 @@ export const TeacherProfilePage: React.FC = () => {
                   <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
                     <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">Specialization</span>
                     <span className="font-bold text-slate-700">{teacher.specialization || 'N/A'}</span>
+                  </div>
+                  <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                    <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">Designation</span>
+                    <span className="font-bold text-slate-700">{teacher.designation || 'N/A'}</span>
                   </div>
                 </div>
               </div>
@@ -221,6 +225,7 @@ export const TeacherProfilePage: React.FC = () => {
         <div className="flex-1 space-y-4">
           <h2 className="text-2xl font-bold">{teacher.user.name}</h2>
           <p className="text-xs text-gray-500">Employee ID: {teacher.employeeId}</p>
+          <p className="text-xs text-gray-500">Designation: {teacher.designation || 'N/A'}</p>
           <p className="text-xs text-gray-500">Specialization: {teacher.specialization || 'N/A'}</p>
           <h3 className="font-bold mt-4">Academic Qualifications</h3>
           <p>{teacher.qualification || 'N/A'}</p>

@@ -53,6 +53,7 @@ export const TeacherFormPage: React.FC = () => {
         phone: teacher.user.phone || '',
         qualification: teacher.qualification || '',
         specialization: teacher.specialization || '',
+        designation: teacher.designation || '',
         joiningDate: teacher.joiningDate ? new Date(teacher.joiningDate).toISOString().split('T')[0] : '',
         canEditStudents: teacher.canEditStudents || false,
         canViewAllStudents: teacher.canViewAllStudents || false,
@@ -143,6 +144,32 @@ export const TeacherFormPage: React.FC = () => {
             <div>
               <label className="label">Specialization</label>
               <input type="text" placeholder="e.g. Calculus, Algebra" className="input" {...register('specialization')} />
+            </div>
+
+            <div>
+              <label className="label">Designation</label>
+              <input type="text" list="designation-options" placeholder="e.g. PGT Mathematics / TGT Science / PRT English" className="input" {...register('designation')} />
+              <datalist id="designation-options">
+                <option value="Principal" />
+                <option value="Vice Principal" />
+                <option value="PGT Mathematics" />
+                <option value="PGT Physics" />
+                <option value="PGT Chemistry" />
+                <option value="PGT Biology" />
+                <option value="PGT English" />
+                <option value="TGT Mathematics" />
+                <option value="TGT Science" />
+                <option value="TGT Social" />
+                <option value="TGT Hindi" />
+                <option value="PRT English" />
+                <option value="PRT Telugu" />
+                <option value="PET" />
+                <option value="Librarian" />
+                <option value="Accountant" />
+                <option value="Office Staff" />
+                <option value="Driver" />
+                <option value="Support Staff" />
+              </datalist>
             </div>
 
             <div>
