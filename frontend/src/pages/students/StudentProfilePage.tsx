@@ -44,6 +44,9 @@ export const StudentProfilePage: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [printPayment, setPrintPayment] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'personal' | 'family' | 'academic' | 'address' | 'documents' | 'activity'>('personal');
+
+  // Attendance stats (Present / Absent / Leaves) for the overview stat cards
+  const [attendanceStats, setAttendanceStats] = useState<{ present: number; absent: number; leaves: number; total: number; percent: number } | null>(null);
   
   // Payment Modal States
   const [showModal, setShowModal] = useState(false);
@@ -194,6 +197,25 @@ export const StudentProfilePage: React.FC = () => {
         try {
           sessionStorage.setItem(`student_profile_${id}`, JSON.stringify(studentData));
         } catch {}
+
+        // Fetch attendance stats for the overview stat cards
+        api.get('/api/attendance/student', { params: { studentId: studentData.id || id } })
+          .then((attRes: any) => {
+            const records = attRes?.data?.data || attRes?.data || [];
+            let present = 0;
+            let absent = 0;
+            let leaves = 0;
+            for (const r of records) {
+              const status = String(r?.status || '').toUpperCase();
+              if (status === 'PRESENT' || status === 'LATE') present += 1;
+              else if (status === 'ABSENT') absent += 1;
+              else if (status === 'EXCUSED') leaves += 1;
+            }
+            const totalDays = present + absent + leaves;
+            const percent = totalDays > 0 ? Math.round((present / totalDays) * 100) : 0;
+            setAttendanceStats({ present, absent, leaves, total: totalDays, percent });
+          })
+          .catch(() => setAttendanceStats({ present: 0, absent: 0, leaves: 0, total: 0, percent: 0 }));
 
         if (studentData?.id || studentData?.classId) {
           api.get(`/api/fees/structures?classId=${studentData.classId || ''}&studentId=${studentData.id || ''}`)
@@ -615,32 +637,19 @@ export const StudentProfilePage: React.FC = () => {
       <div className="p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full space-y-4">
 
         {/* ============================================================ */}
-        {/* FULL-WIDTH TOP HERO IDENTITY BANNER CARD                     */}
+        {/* PROFILE OVERVIEW — IDENTITY • ATTENDANCE • CONTACT/DOCUMENTS  */}
         {/* ============================================================ */}
-        <div className="relative overflow-hidden bg-white rounded-[22px] border border-[#DCE6F7] shadow-[0_10px_30px_-12px_rgba(37,99,235,0.14)] p-4 sm:p-5">
-          {/* Soft Wavy Blue Decorative Backdrop */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -bottom-16 -right-12 w-80 h-44 rounded-full bg-gradient-to-tr from-[#DBEAFE]/65 via-[#EFF6FF]/40 to-transparent blur-xl" />
-            <svg
-              className="absolute bottom-0 right-0 w-full max-w-3xl h-20 text-[#EAF3FF]/90"
-              viewBox="0 0 800 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M0,80 C180,25 380,95 620,35 C710,12 765,18 800,30 L800,100 L0,100 Z"
-                fill="currentColor"
-              />
-            </svg>
-          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            {/* Left: Portrait + Identity Meta */}
-            <div className="flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-5 min-w-0">
-              {/* Square-Rounded Student Portrait */}
+          {/* LEFT (5/12): Identity + Core Details */}
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div className="h-1.5 bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500" />
+
+            {/* Identity block */}
+            <div className="px-5 pt-5 pb-4 flex flex-col items-center text-center border-b border-slate-100 bg-gradient-to-b from-indigo-50/50 to-white">
               <div className="relative shrink-0">
-                <div className="w-24 h-24 sm:w-[106px] sm:h-[106px] rounded-2xl bg-gradient-to-b from-[#60A5FA]/35 via-[#93C5FD]/25 to-[#DBEAFE]/60 p-1 border border-[#BFDBFE] shadow-sm">
-                  <div className="w-full h-full rounded-[12px] overflow-hidden bg-gradient-to-b from-[#EFF6FF] to-[#DBEAFE] flex items-center justify-center">
+                <div className="w-24 h-24 rounded-full p-1 bg-gradient-to-br from-sky-400 via-indigo-400 to-fuchsia-400 shadow-md">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-indigo-50 flex items-center justify-center ring-2 ring-white">
                     {getPhotoUrl(student.user?.photoUrl) ? (
                       <img
                         src={getPhotoUrl(student.user.photoUrl)}
@@ -648,9 +657,9 @@ export const StudentProfilePage: React.FC = () => {
                         className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                       />
                     ) : (
-                      <div className="flex flex-col items-center justify-center text-blue-400">
-                        <User2 className="w-10 h-10" />
-                        <span className="text-[9px] font-extrabold uppercase tracking-wider mt-0.5">No Photo</span>
+                      <div className="flex flex-col items-center justify-center text-indigo-300">
+                        <User2 className="w-9 h-9" />
+                        <span className="text-[9px] font-extrabold uppercase tracking-wider">No Photo</span>
                       </div>
                     )}
                   </div>
@@ -658,7 +667,7 @@ export const StudentProfilePage: React.FC = () => {
 
                 {(isAdmin || user?.role === 'TEACHER') && (
                   <label
-                    className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center justify-center shadow-md ring-2 ring-white cursor-pointer transition-transform hover:scale-110 active:scale-95"
+                    className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-md ring-2 ring-white cursor-pointer transition-transform hover:scale-110 active:scale-95"
                     title="Upload / Change Student Photo"
                   >
                     <Camera className="w-3.5 h-3.5" />
@@ -674,167 +683,201 @@ export const StudentProfilePage: React.FC = () => {
                 )}
               </div>
 
-              {/* Name + Status + 2x2 Identity Meta */}
-              <div className="min-w-0 flex-1 text-center sm:text-left">
-                <div className="flex items-center justify-center sm:justify-start gap-2.5 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight uppercase leading-none">
-                    {student.user?.name}
-                  </h1>
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewStudentName(student.user?.name || '');
-                        setShowNameModal(true);
-                      }}
-                      className="p-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors cursor-pointer"
-                      title="Edit Student Name"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
-                      isStudentActive
-                        ? 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]'
-                        : 'bg-rose-50 text-rose-700 border-rose-200'
-                    }`}
+              <div className="flex items-center justify-center gap-2 flex-wrap mt-3">
+                <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight uppercase">{student.user?.name}</h1>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewStudentName(student.user?.name || '');
+                      setShowNameModal(true);
+                    }}
+                    className="p-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer"
+                    title="Edit Student Name"
                   >
-                    <Check className="w-3 h-3" />
-                    <span>{isStudentActive ? 'Active Student' : 'Inactive Student'}</span>
-                  </span>
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <p className="text-xs font-semibold text-slate-500 mt-1">
+                {student.class ? `${student.class.name} - ${student.class.section}` : 'Not Enrolled'} • Student
+              </p>
+
+              <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold border mt-2 ${isStudentActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                <Check className="w-3 h-3" />
+                <span>{isStudentActive ? 'Active Student' : 'Inactive Student'}</span>
+              </span>
+            </div>
+
+            {/* Detail rows */}
+            <div className="divide-y divide-slate-100">
+              {[
+                { label: 'Roll No.', value: student.rollNo || '—' },
+                { label: 'Admission No.', value: student.admissionNo || student.rollNo || '—' },
+                { label: 'Gender', value: student.gender ? student.gender.charAt(0) + student.gender.slice(1).toLowerCase() : '—' },
+                { label: 'Date of Birth', value: student.dob ? new Date(student.dob).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—' },
+                { label: 'Admission Date', value: student.admissionDate ? new Date(student.admissionDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—' },
+                { label: 'Blood Group', value: student.bloodGroup || '—' },
+                { label: 'Academic Year', value: student.class?.academicYear || '2026 - 2027' },
+              ].map((row) => (
+                <div key={row.label} className="flex items-center justify-between gap-3 px-5 py-2.5">
+                  <span className="text-xs font-semibold text-slate-500">{row.label}</span>
+                  <span className="text-xs font-extrabold text-slate-900 text-right">{row.value}</span>
                 </div>
+              ))}
+              {isAdmin && (
+                <div className="px-5 py-2.5 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewClassId(student.classId || '');
+                      if (classes.length === 0) {
+                        api.get('/api/classes').then(res => setClasses(res.data.data || res.data || [])).catch(() => {});
+                      }
+                      setShowSectionModal(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                  >
+                    <Edit2 className="w-3 h-3" /> Change Class &amp; Section
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 mt-3 text-xs">
-                  <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-slate-500 font-semibold">
-                      <User2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span>Admission No. :</span>
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] font-extrabold font-mono text-[11px]">
-                      {student.admissionNo || student.rollNo}
-                    </span>
-                  </div>
+          {/* RIGHT (7/12): Attendance stats + Contact & Documents + Quick actions */}
+          <div className="lg:col-span-7 space-y-4">
 
-                  <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <span className="text-slate-500 font-semibold">Student ID :</span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(student.rollNo, 'Student ID')}
-                      className="font-extrabold font-mono text-slate-800 hover:text-blue-600 transition-colors cursor-pointer inline-flex items-center gap-1"
-                      title="Click to Copy Student ID"
-                    >
-                      <span>{student.rollNo}</span>
-                    </button>
+            {/* Attendance stat cards */}
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: 'Present days', value: attendanceStats?.present ?? 0, strip: 'from-emerald-400 to-teal-400', text: 'text-emerald-600' },
+                { label: 'Absent days', value: attendanceStats?.absent ?? 0, strip: 'from-rose-400 to-red-400', text: 'text-rose-600' },
+                { label: 'Leaves', value: attendanceStats?.leaves ?? 0, strip: 'from-amber-400 to-orange-400', text: 'text-amber-600' },
+              ].map((s) => (
+                <div key={s.label} className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                  <div className={`h-1.5 bg-gradient-to-r ${s.strip}`} />
+                  <div className="px-4 py-4">
+                    <p className="text-[11px] font-bold text-slate-500">{s.label}</p>
+                    <p className={`text-2xl font-black mt-1 ${s.text}`}>{s.value}</p>
                   </div>
+                </div>
+              ))}
+            </div>
 
-                  <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-slate-500 font-semibold">
-                      <GraduationCap className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span>Class &amp; Section :</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] font-extrabold text-[11px]">
-                      <span>{student.class ? `${student.class.name} - ${student.class.section}` : 'Not Enrolled'}</span>
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNewClassId(student.classId || '');
-                            if (classes.length === 0) {
-                              api.get('/api/classes').then(res => setClasses(res.data.data || res.data || [])).catch(() => {});
-                            }
-                            setShowSectionModal(true);
-                          }}
-                          className="ml-0.5 text-blue-600 hover:text-blue-800 cursor-pointer"
-                          title="Change Class & Section"
-                        >
-                          <Edit2 className="w-2.5 h-2.5" />
-                        </button>
-                      )}
-                    </span>
-                  </div>
+            {/* Attendance bar */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-5 py-3.5 flex items-center gap-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-600 shrink-0">
+                <ClipboardCheck className="w-4 h-4 text-indigo-600" />
+                <span>Attendance</span>
+              </div>
+              <div className="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all" style={{ width: `${attendanceStats?.percent ?? 0}%` }} />
+              </div>
+              <span className="text-sm font-black text-emerald-600 shrink-0">{attendanceStats?.percent ?? 0}%</span>
+            </div>
 
-                  <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-slate-500 font-semibold">
-                      <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span>Academic Year :</span>
-                    </span>
-                    <span className="font-extrabold text-slate-900">
-                      {student.class?.academicYear || '2026 - 2027'}
-                    </span>
+            {/* Contact & Documents */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div className="h-1.5 bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400" />
+              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-sky-600" />
+                <h3 className="text-sm font-extrabold text-slate-800">Contact &amp; Documents</h3>
+              </div>
+              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3.5">
+                {[
+                  { label: 'Mobile', value: primaryParentPhone || '—' },
+                  { label: 'Email', value: student.user?.email || '—' },
+                  { label: 'Aadhaar', value: formatAadhaar(student.aadharNo) || '—' },
+                  { label: 'PEN No.', value: student.penNumber || '—' },
+                  { label: 'APAAR ID', value: student.apaarId || '—' },
+                  { label: 'Login', value: `${student.rollNo} (Student)` },
+                ].map((row) => (
+                  <div key={row.label} className="flex items-center justify-between gap-3 border-b border-dashed border-slate-100 pb-2">
+                    <span className="text-xs font-semibold text-slate-500 shrink-0">{row.label}</span>
+                    <span className="text-xs font-extrabold text-slate-800 text-right truncate" title={String(row.value)}>{row.value}</span>
                   </div>
+                ))}
+                <div className="sm:col-span-2 flex items-start justify-between gap-3 border-b border-dashed border-slate-100 pb-2">
+                  <span className="text-xs font-semibold text-slate-500 shrink-0">Address</span>
+                  <span className="text-xs font-extrabold text-slate-800 text-right">{student.address || '—'}</span>
                 </div>
               </div>
             </div>
 
-            {/* Right: 5 Circular Quick Action Buttons */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-end gap-3 sm:gap-4 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-              {primaryParentPhone ? (
-                <a href={`tel:${primaryParentPhone}`} className="group flex flex-col items-center gap-1.5 w-14">
-                  <div className="w-11 h-11 rounded-full bg-[#EFF6FF] border border-[#DBEAFE] text-[#2563EB] flex items-center justify-center shadow-2xs group-hover:scale-105 group-hover:bg-[#DBEAFE] transition-all">
-                    <Phone className="w-4 h-4" />
-                  </div>
-                  <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">Call Parent</span>
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => toast.error('Parent phone number is not provided yet')}
-                  className="group flex flex-col items-center gap-1.5 w-14 cursor-pointer"
-                >
-                  <div className="w-11 h-11 rounded-full bg-[#EFF6FF] border border-[#DBEAFE] text-[#2563EB] flex items-center justify-center shadow-2xs group-hover:scale-105 transition-all">
-                    <Phone className="w-4 h-4" />
-                  </div>
-                  <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">Call Parent</span>
-                </button>
-              )}
+            {/* Quick actions */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div className="h-1.5 bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400" />
+              <div className="px-5 py-4 flex flex-wrap items-center justify-around gap-3">
+                {primaryParentPhone ? (
+                  <a href={`tel:${primaryParentPhone}`} className="group flex flex-col items-center gap-1.5 w-16">
+                    <div className="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center group-hover:scale-105 group-hover:bg-sky-100 transition-all">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">Call Parent</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => toast.error('Parent phone number is not provided yet')}
+                    className="group flex flex-col items-center gap-1.5 w-16 cursor-pointer"
+                  >
+                    <div className="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center group-hover:scale-105 transition-all">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">Call Parent</span>
+                  </button>
+                )}
 
-              {primaryParentPhone ? (
-                <a
-                  href={`https://wa.me/${formattedWhatsApp}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group flex flex-col items-center gap-1.5 w-14"
-                >
-                  <div className="w-11 h-11 rounded-full bg-[#ECFDF5] border border-[#BBF7D0] text-[#16A34A] flex items-center justify-center shadow-2xs group-hover:scale-105 group-hover:bg-[#D1FAE5] transition-all">
-                    <MessageCircle className="w-4 h-4" />
+                {primaryParentPhone ? (
+                  <a
+                    href={`https://wa.me/${formattedWhatsApp}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group flex flex-col items-center gap-1.5 w-16"
+                  >
+                    <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center group-hover:scale-105 group-hover:bg-emerald-100 transition-all">
+                      <MessageCircle className="w-4 h-4" />
+                    </div>
+                    <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">WhatsApp</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => toast.error('Parent WhatsApp number is not provided yet')}
+                    className="group flex flex-col items-center gap-1.5 w-16 cursor-pointer"
+                  >
+                    <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-all">
+                      <MessageCircle className="w-4 h-4" />
+                    </div>
+                    <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">WhatsApp</span>
+                  </button>
+                )}
+
+                <Link to="/messages" className="group flex flex-col items-center gap-1.5 w-16">
+                  <div className="w-11 h-11 rounded-2xl bg-violet-50 border border-violet-100 text-violet-600 flex items-center justify-center group-hover:scale-105 group-hover:bg-violet-100 transition-all">
+                    <Mail className="w-4 h-4" />
                   </div>
-                  <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">WhatsApp</span>
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => toast.error('Parent WhatsApp number is not provided yet')}
-                  className="group flex flex-col items-center gap-1.5 w-14 cursor-pointer"
-                >
-                  <div className="w-11 h-11 rounded-full bg-[#ECFDF5] border border-[#BBF7D0] text-[#16A34A] flex items-center justify-center shadow-2xs group-hover:scale-105 transition-all">
-                    <MessageCircle className="w-4 h-4" />
+                  <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">Message</span>
+                </Link>
+
+                <Link to="/id-cards/generate" className="group flex flex-col items-center gap-1.5 w-16">
+                  <div className="w-11 h-11 rounded-2xl bg-cyan-50 border border-cyan-100 text-cyan-600 flex items-center justify-center group-hover:scale-105 group-hover:bg-cyan-100 transition-all">
+                    <CreditCard className="w-4 h-4" />
                   </div>
-                  <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">WhatsApp</span>
-                </button>
-              )}
+                  <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">ID Card</span>
+                </Link>
 
-              <Link to="/messages" className="group flex flex-col items-center gap-1.5 w-14">
-                <div className="w-11 h-11 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] text-[#7C3AED] flex items-center justify-center shadow-2xs group-hover:scale-105 group-hover:bg-[#EDE9FE] transition-all">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">Message</span>
-              </Link>
-
-              <Link to="/id-cards/generate" className="group flex flex-col items-center gap-1.5 w-14">
-                <div className="w-11 h-11 rounded-full bg-[#ECFEFF] border border-[#A5F3FC] text-[#0284C7] flex items-center justify-center shadow-2xs group-hover:scale-105 group-hover:bg-[#CFFAFE] transition-all">
-                  <CreditCard className="w-4 h-4" />
-                </div>
-                <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">ID Card</span>
-              </Link>
-
-              <Link to="/office-tools/study-certificate" className="group flex flex-col items-center gap-1.5 w-14">
-                <div className="w-11 h-11 rounded-full bg-[#FFFBEB] border border-[#FDE68A] text-[#D97706] flex items-center justify-center shadow-2xs group-hover:scale-105 group-hover:bg-[#FEF3C7] transition-all">
-                  <Award className="w-4 h-4" />
-                </div>
-                <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">Certificate</span>
-              </Link>
+                <Link to="/office-tools/study-certificate" className="group flex flex-col items-center gap-1.5 w-16">
+                  <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center group-hover:scale-105 group-hover:bg-amber-100 transition-all">
+                    <Award className="w-4 h-4" />
+                  </div>
+                  <span className="text-[10.5px] font-bold text-slate-700 whitespace-nowrap">Certificate</span>
+                </Link>
+              </div>
             </div>
+
           </div>
         </div>
 

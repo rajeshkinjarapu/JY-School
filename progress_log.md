@@ -1,4 +1,89 @@
-﻿﻿# Progress Log — Security Officer App (Flutter)
+﻿﻿# Progress Log — Student Profile Page (Full Colorful Redesign)
+
+## లక్ష్యం
+"Student మీద click చేయగానే అన్ని details ఒకే premium, colourful page లో కనిపించాలి" — Teacher profile mockup design ను student కి తీసుకురావడం.
+
+## చేసిన పని
+### 1. Overview Section — Mockup Style Grid ✅
+- పాత blue wavy hero banner తీసేశాను.
+- కొత్త **PROFILE OVERVIEW** grid: LEFT (5/12) identity card (circular gradient-ring photo + name + Active badge + detail rows), RIGHT (7/12) 3 stat cards + attendance bar + Contact & Documents + Quick actions.
+- [StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx#L639-L882)
+
+### 2. Live Attendance Stats (Present / Absent / Leaves) ✅
+- `/api/attendance/student?studentId=` fetch → PRESENT/LATE→Present, ABSENT→Absent, EXCUSED→Leaves లెక్క.
+- `attendanceStats` state → emerald/rose/amber stat cards + percent bar.
+- [StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx#L201-L218)
+
+### 3. ఇప్పటికే ఉన్న premium 6 tabs ✅
+- Personal / Family / Academic & Fees / Address / Documents / Activity — colourful cards + KPI tiles + ledger + timeline (మార్చలేదు).
+
+### 4. Verification ✅
+- GetDiagnostics: student + teachers + backend touched files అన్నీ **0 errors**.
+- **Deploy pending (VPS).**
+
+---
+
+# Progress Log — DB Safety Fortress (Recycle Bin + Auto Backup)
+
+## లక్ష్యం
+"Ye okkati delete ayina ventane recovery chesinattu undali" — DB కి గట్టి protection పెట్టడం.
+
+## చేస్తున్న పని
+### Layer 1 — Recycle Bin (Instant Delete Recovery) ✅
+- `db_safety/01_recycle_bin.sql` రాశాను.
+- `safety.deleted_rows_audit` table + `safety.capture_delete()` trigger function.
+- `Class, Student, Subject, Attendance, Exam, Mark, Timetable, FeePayment, FeeStructure, _ClassToExam...` సహా 30+ critical tables పై `BEFORE DELETE` trigger.
+- FK **CASCADE** deletes కూడా capture అవుతాయి (గత విపత్తు మళ్ళీ జరిగినా ప్రతి row snapshot అవుతుంది).
+- Restore: `SELECT safety.restore_deleted(<audit_id>);` (jsonb_populate_record వాడి exact types తో re-insert).
+
+### Layer 2 — Hourly Auto Backup + Offsite ✅
+- `db_safety/02_backup_hourly.sh` రాశాను.
+- గంటకోసారి `pg_dump jy_school_db` → `/root/backups/hourly/*.sql.gz` (72 గంటలు rotation).
+- రోజుకోసారి (02:xx) rclone `drive_backup:` Google Drive కి offsite.
+
+### Layer 3 — Point-in-Time Recovery (optional)
+- WAL archiving ద్వారా ఏ second కి అయినా restore — chat లో commands ఇస్తాను (అవసరమైతే మాత్రమే).
+
+### Deploy ✅ (VPS LIVE + verified)
+- `scp db_safety` → `/root/db_safety/` (`sudo -u postgres` కి `/root` permission లేక `/tmp` లోకి copy చేసి psql run).
+- Layer 1: **31 tables protected** (verify query = 31) ✅.
+- Layer 2: backup run → 49M dump; cron `0 * * * * /root/db_safety/02_backup_hourly.sh` added ✅.
+- Self-test PASS: delete → audit capture → restore → exact data వెనక్కి ✅ (throwaway test table, cleanup done).
+- Recovery usage: `SELECT * FROM safety.recent_deletions LIMIT 30;` → `SELECT safety.restore_deleted(<audit_id>);`
+
+---
+
+# Progress Log — Teachers (Delete తొలగింపు + Designation field)
+
+## లక్ష్యం
+1) Teachers పేజీ Actions కాలమ్ నుంచి delete తీసి Settings → Danger Zone లోకి మార్చడం.
+2) Teacher కి కొత్త `designation` field add చేయడం.
+
+## చేస్తున్న పని
+### 1. Teachers Delete — Actions నుంచి తొలగింపు ✅
+- `DeleteRecordsTab.tsx` (Settings → Danger Zone) లో **Teachers sub-tab + delete ఇప్పటికే ఉంది** అని confirm చేశాను.
+- [TeacherListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherListPage.tsx) లో Actions కాలమ్ నుంచి delete (Trash) బటన్ తొలగించాను — ఇప్పుడు View మాత్రమే.
+- వాడని `handleDelete` function + `Trash2` import తొలగించాను.
+
+### 2. Teacher Designation field ✅
+- **Backend:**
+  - [schema.prisma](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/prisma/schema.prisma): `Teacher.designation String?` add.
+  - [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts): boot DDL `ALTER TABLE "Teacher" ADD COLUMN IF NOT EXISTS "designation" TEXT`.
+  - [teachers.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/teachers.controller.ts): create + update లో `designation` save; `exportCsv` లో Designation column.
+- **Frontend:**
+  - [TeacherFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherFormPage.tsx): Designation input (+ datalist suggestions: PGT/TGT/PRT/Principal/Driver/Accountant...).
+  - [TeacherListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherListPage.tsx): table లో Designation column (Employee ID తర్వాత) + mobile badge + PDF export column + search filter.
+  - [TeacherProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherProfilePage.tsx): profile Designation card + header + print line.
+  - [types/index.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/types/index.ts): `Teacher.designation?`.
+
+### Deploy (pending)
+- VPS: `git pull` → backend `npx prisma generate && npm run build` → frontend `npm run build` → `pm2 restart all`. (`prisma generate` తప్పనిసరి.)
+
+---
+
+
+
+# Progress Log — Security Officer App (Flutter)
 
 ## లక్ష్యం
 Flutter లో కొత్త **Security Officer app flavor** create చేయడం మరియు దాన్ని Chrome లో local preview చేయడం.
@@ -465,5 +550,64 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 ### 78. Verification ⏳
 - Static review: `getClassOrderIndex` import add; `Subject` interface కి `classId?` add; removed `selectedClassName` refs clean (grep → 0).
 - ⏳ frontend `npm run build` + backend `tsc` verify + VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
+
+---
+
+## Question Add ఫారమ్‌ల నుంచి Exam Type తొలగింపు ✅
+
+**అభ్యర్థన:** "questions add cheyataniki assalu exam type avasram enduku" → యూజర్ ఎంపిక **"పూర్తిగా తీసేయండి"** (Bulk Import + Question Form నుంచి Exam Type ఫీల్డ్ మొత్తం తీసేయడం).
+
+### 79. నిర్ధారణ (examType తప్పనిసరి కాదు) ✅
+- DB: `AcademicQuestion.examType String @default("CUSTOM")`.
+- Backend `sanitizeQuestionInput`: `body.examType` valid అయితేనే set చేస్తుంది; లేకపోతే DB default.
+- Bulk Import: `stepReady[0] = Boolean(classNameSel && subjectName.trim())` — examType అవసరం లేదు.
+- Question Form: required fields `classId`/`subjectId`/`questionText` మాత్రమే.
+
+### 80. AcademicBulkImportPage.tsx ✅
+- `Exam Type` select + "Custom Exam Type" input block తొలగింపు; "Exam Settings" → "Question Settings" (Difficulty మాత్రమే).
+- State `examType`/`examTypeCustom`, `resolvedExamType`, `EXAM_TEMPLATES`, `ParsedQuestion.examType`, `parseQuestionItem` defaults, AI generate payload, AI-mapped questions, bulk payload — అన్ని `examType` refs తొలగింపు.
+- Target summary chip నుంచి examType badge తొలగింపు.
+
+### 81. AcademicQuestionFormPage.tsx ✅
+- `Exam Type` select block తొలగింపు; `emptyForm.examType`, `buildPayload` లోని `examType`, `EXAM_TYPES` import తొలగింపు.
+
+### 82. Verification ⏳
+- grep: `AcademicBulkImportPage.tsx` + `AcademicQuestionFormPage.tsx` లో `examType|EXAM_TEMPLATES` → **0 matches**.
+- ప్రశ్నలు ఇప్పుడు DB default `CUSTOM` తో save అవుతాయి.
+- ఉద్దేశపూర్వకంగా వదిలినవి (add ఫారమ్‌లు కావు): Bank list filter/badge, Papers list filter/badge, Paper Builder paper-level exam type, Reports "By Exam Type".
+- ⏳ frontend `npm run build` verify + VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
+
+
+## CRITICAL — Question Bank Dashboard Delete విపత్తు + Unassigned Recovery Tool ✅
+
+**అభ్యర్థన:** "question bank lo remove button / delete button click cheste nursary and 6th B delete ayipoyindi ... students kuda kanapadatam ledu".
+
+### 83. Root cause ✅
+- [AcademicQuestionBankDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankDashboardPage.tsx) లోని class remove (X) బటన్ నేరుగా `DELETE /api/classes/:id` ను పిలిచేది.
+- [classes.controller.ts `deleteClass`](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/classes.controller.ts#L103-L185) ఒక transaction లో: students `classId=null` (unassign) + Subjects/Exams/Marks/Attendance/Timetable/Fees/OnlineExams అన్నీ delete.
+- అందుకే Nursery + 6th-B classes మరియు వాటి records పోయాయి. **Students delete అవ్వలేదు** — కేవలం unassigned.
+- Students పేజీలో కనిపించకపోవడానికి కారణం: [students.controller.ts getAll](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/students.controller.ts#L40-L54) `academicYear` filter ఉన్నప్పుడు `class: { academicYear }` require చేస్తుంది → `class = null` student exclude అవుతాడు.
+
+### 84. Fix — Dashboard నుంచి ప్రమాదకర delete తొలగింపు ✅
+- dashboard నుంచి class/subject delete బటన్లు మరియు `removeClass`/`removeSubject` dead code తొలగింపు (యూజర్ ఎంపిక: "Delete తీసేయండి (safe)").
+- Add (class/subject) బటన్లు అలాగే ఉన్నాయి. Delete కావాలంటే Classes పేజీ / Settings → Delete Records.
+- `SubjectObj` interface ఇప్పటికీ subjects state కోసం వాడుతున్నాము.
+
+### 85. Backend — Unassigned filter + Bulk Assign ✅
+- [students.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/students.controller.ts):
+  - `getAll`: కొత్త query param `unassigned=true` → `where.classId = null` (academicYear filter bypass). cacheKey లో `unassigned` add.
+  - కొత్త `bulkAssignClass` controller: `{ studentIds[], classId }` → `updateMany` → `${count} student(s) assigned to <Class> <Section>`; cache clear.
+- [routes/students.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/students.ts): `PATCH /api/students/bulk-assign-class` (SUPER_ADMIN/ADMIN).
+
+### 86. Frontend — Students పేజీ Recovery Tool ✅
+- [StudentListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentListPage.tsx):
+  - Class dropdown లో **"Unassigned (No Class)"** option (`__unassigned__`).
+  - ఎంపిక చేసినప్పుడు API కి `unassigned=true` పంపుతుంది (academicYear పంపదు).
+  - Admin/Super Admin కి amber recovery toolbar: row checkboxes + select-all + "Select class to assign…" + **Assign Selected**.
+- **గమనిక:** ఆ 2 classes పోయిన subjects/exams/marks/attendance/fees మాత్రం cascade delete అయ్యాయి — వాటికి Supabase Backup/PITR restore మాత్రమే.
+
+### 87. Verification ⏳
+- ⏳ backend `tsc` + frontend `npm run build` + VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
+- SQL (Supabase SQL Editor) unassigned students చూడటానికి: `SELECT COUNT(*) FROM "Student" WHERE "classId" IS NULL;`
 
 

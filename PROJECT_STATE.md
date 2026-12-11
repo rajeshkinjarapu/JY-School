@@ -4,6 +4,26 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Student Profile Page — Full Colorful Redesign (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** "student meda click cheyagane ee details anni undali... page super ga excellent colourful ga undali" (Teacher profile mockup reference). AskUserQuestion → **"పూర్తి page redesign"** + Present/Absent/Leaves **attendance నుంచి** చూపించాలి (యూజర్ ఎంపిక).
+- **Overview మార్పు** ([StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx#L639-L882)): పాత blue wavy hero banner తీసి, mockup-style **PROFILE OVERVIEW** grid పెట్టారు —
+  - **LEFT (5/12):** circular photo + gradient ring + camera upload, name + **Active Student** badge, detail rows (Roll No., Admission No., Gender, Date of Birth, Admission Date, Blood Group, Academic Year) + Change Class & Section.
+  - **RIGHT (7/12):** **3 color-coded stat cards — Present days (emerald) / Absent days (rose) / Leaves (amber)** gradient strips తో + **Attendance % bar** + **Contact & Documents** card (Mobile, Email, Aadhaar, PEN No., APAAR ID, Login, Address) + **Quick actions** (Call Parent, WhatsApp, Message, ID Card, Certificate).
+- **Attendance data (live):** [StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx#L201-L218) లో `/api/attendance/student?studentId=` fetch → **PRESENT/LATE → Present, ABSENT → Absent, EXCUSED → Leaves** లెక్కించి `attendanceStats` state లో ఉంచుతుంది → stat cards + percent bar కి feed అవుతుంది.
+- **6 tabs (ఇప్పటికే premium, mockup 5/7 split):** Personal / Family / Academic & Fees / Address / Documents / Activity — అన్నీ colourful cards, KPI tiles, ledger, timeline తో ఉన్నాయి (మార్చలేదు).
+- **Verification:** [StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx) + teachers/backend touched files అన్నీ **GetDiagnostics clean (0 errors)**. VPS deploy pending.
+
+## చివరి సంభాషణ - Git Sync + VPS Deploy + Teachers Delete/Designation (December 11, 2026)
+- **Git sync:** Local మరియు VPS రెండూ `acde5f73` (origin/main) కి update అయ్యాయి (VPS లో `1120c858..acde5f73` fast-forward). Local లో `PROJECT_STATE.md` conflict → రెండు వైపుల changes ఉంచి resolve చేశారు.
+- **VPS Deploy ✅:** backend `npx prisma generate` + `npm run build`; frontend `vite build` (✓ 4.01s, 3629 modules); `pm2 restart all` → `backend`/`royal_backend`/`frontend`/`demo_backend` అన్నీ **online**.
+- **Teachers List — delete action తొలగింపు:** [TeacherListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherListPage.tsx) Actions కాలమ్ నుంచి delete (Trash) బటన్ తీసేశారు (ఇప్పుడు View మాత్రమే). వాడని `handleDelete` + `Trash2` import తొలగించారు. Teacher delete ఇకపై **Settings → Danger Zone → Teachers** ([DeleteRecordsTab.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/DeleteRecordsTab.tsx)) నుంచే — అక్కడ ఇప్పటికే ఉంది.
+- **Teacher Designation — కొత్త field (employee-designation):** Teacher కి `designation` add చేశారు.
+  - DB: [schema.prisma](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/prisma/schema.prisma) లో `Teacher.designation String?` + boot DDL ([server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts)) `ALTER TABLE "Teacher" ADD COLUMN IF NOT EXISTS "designation" TEXT`.
+  - Backend: [teachers.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/teachers.controller.ts) create/update లో `designation` accept + `exportCsv` లో Designation column.
+  - Frontend: [TeacherFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherFormPage.tsx) Designation input (datalist suggestions); [TeacherListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherListPage.tsx) table column + mobile badge + PDF export + search; [TeacherProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherProfilePage.tsx) profile card + print; [types/index.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/types/index.ts) `Teacher.designation?`.
+  - **⚠️ Deploy pending (VPS):** `git pull` → backend `npx prisma generate && npm run build` → frontend `npm run build` → `pm2 restart all`. (`designation` కి `prisma generate` తప్పనిసరి.)
+  - **గమనిక:** Teacher User role `TEACHER` గానే ఉంటుంది; `designation` కేవలం display/label కోసం (login/dashboard routing మారదు).
+
 ## చివరి సంభాషణ - JEE-1/2/3/4 Marks Fill (December 11, 2026)
 - **యూజర్ అభ్యర్థన:** JEE-1..4 exams కి marks నింపాలి. JEE-2/JEE-4 కి source డేటా **లేదు** కాబట్టి JEE-5..10 సగటు ఆధారంగా **±2..5 random jitter**.
 - **ముందు డీప్ చెక్:** స్క్రిప్ట్‌లు సిద్ధమే కానీ prod లో ఇంకా రన్ కాలేదు; **JEE-2/JEE-3 exams DB లో లేవు**.
@@ -74,6 +94,78 @@
 - **Bug Fix ([classes.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/classes.controller.ts#L131-L218)):** Step 5 ను `orphanExamIds` (ఈ class కే link — delete) + `sharedExamIds` (ఇతర classes కి కూడా link — కేవలం `disconnect` మాత్రమే) గా విభజించాము; shared exams + marks/examPlans కాపాడబడతాయి. Step 8 లో ఈ class subjects ను reference చేసే `Mark`/`ExamPlan` మాత్రమే ముందుగా clear చేసి Subject FK (Restrict) violation నివారించాము.
 - **గమనిక:** Fix **code-only** — ఇప్పుడున్న prod data ను తాకదు (class delete అయినప్పుడే apply). **Marks** disk నుంచి (autovacuum తర్వాత) programmatically recover కాలేదు; యూజర్ office/teacher Excel/CSV copies ఉంటే bulk-import మార్గం.
 - **Verification:** backend `tsc --noEmit` → 0 errors. ⏳ VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
+
+## చివరి సంభాషణ - DB Safety Fortress: Recycle Bin + Auto Backup (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** "project lo ika nunchi chala gattiga security undali, ye okkati delete ayina ventane recovery chesinattu undali — emaina cheyagalama?"
+- **సమస్య:** ప్రస్తుతం ఆటోమేటిక్ protection ఏదీ లేదు — కేవలం manual `backup.sh` + rclone + `pg_dirtyread` (forensic) మాత్రమే.
+- **తయారు చేసినవి (repo లో `db_safety/`):**
+  - [01_recycle_bin.sql](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/db_safety/01_recycle_bin.sql) — **Layer 1 (Instant Recovery):** `safety.deleted_rows_audit` table + `safety.capture_delete()` BEFORE-DELETE trigger function. `Class, Student, Teacher, Subject, ClassSubjectTeacher, Attendance, Exam, ExamTemplate, Mark, Timetable, FeePayment, FeeStructure, FeeHead, FeeGroup, SlipTest, SlipTestMark, ExamAnswerKey, Vehicle, TransportRoute, _ClassToExam` సహా 30+ critical tables పై trigger. **FK CASCADE deletes కూడా capture** అవుతాయి. Restore = `SELECT safety.restore_deleted(<audit_id>);` (jsonb_populate_record వాడి exact types తో re-insert). `safety.recent_deletions` view ఉంది.
+  - [02_backup_hourly.sh](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/db_safety/02_backup_hourly.sh) — **Layer 2 (Auto + Offsite):** గంటకోసారి `pg_dump jy_school_db` → `/root/backups/hourly/*.sql.gz` (KEEP_HOURS=72 rotation); రోజుకోసారి 02:xx కి rclone `drive_backup:JY_School_Backups/hourly/` offsite.
+- **Layer 3 (optional, ఇంకా చేయలేదు):** Point-in-Time Recovery (WAL archiving, `wal_level=replica` + `archive_command`) — ఏ second కి అయినా restore. ఇది postgres restart + config change అవసరం (యూజర్ అనుమతిస్తే మాత్రమే).
+- **Deploy status (Dec 11): ✅ LIVE — పూర్తిగా verify చేయబడింది.**
+  - Files VPS కి `scp` చేయబడ్డాయి → `/root/db_safety/`. (`sudo -u postgres` కి `/root` permission లేక `/tmp` లోకి copy చేసి run చేయాల్సి వచ్చింది.)
+  - Layer 1: `psql -f 01_recycle_bin.sql` → **31 tables protected** (`SELECT count(*) FROM pg_trigger WHERE tgname='trg_safety_capture_delete'` = 31) ✅.
+  - Layer 2: `02_backup_hourly.sh` run → **49M** dump `/root/backups/hourly/jy_school_2026-12-10_18-37-47.sql.gz` ✅; cron entry `0 * * * * /root/db_safety/02_backup_hourly.sh` added ✅ (existing daily `0 2 * * * /root/backup.sh` కూడా ఉంది).
+  - **End-to-end self-test PASS:** throwaway `safety_selftest` table పై delete → audit id 1 capture → `restore_deleted(1)` → `OK: restored 1 row` → row exact types (numeric `123.45`, timestamptz) తో వెనక్కి వచ్చింది → test table + audit row cleanup ✅.
+- **వాడకం (recovery):** `SELECT * FROM safety.recent_deletions LIMIT 30;` → `SELECT safety.restore_deleted(<audit_id>);`
+- **గమనిక:** Terminal నేరుగా run చేయకూడదు (AGENTS rule) — అందుకే SQL/scripts ready చేసి, VPS SSH command block ఇచ్చాను.
+- **Optional (ఇంకా చేయలేదు):** Layer 3 PITR (WAL archiving) — ఏ second కి అయినా restore; postgres restart అవసరం.
+
+## చివరి సంభాషణ - Nursery (NUR-A) + 6th-B Dead-Tuple Recovery పూర్తి (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** "exam marks fee details kavali" — పోయిన 2 classes (NUR-A, 6th-B) యొక్క exam/marks/fees recover చేయమని.
+- **విధానం:** VPS `jy_school_db` లో `pg_dirtyread` extension ద్వారా dead tuples forensic recovery; `information_schema.columns` `ordinal_position` ప్రకారం ఖచ్చితమైన column order వాడటం.
+- **Recover చేసినవి (యూజర్ run చేసిన commands output ద్వారా confirm):**
+  1. Classes — NUR-A (`8de0070e-780e-4804-8409-90e22b553d19`), 6th-B (`71cc8e83-06de-477c-8428-cb7d2d989613`) INSERT ✅.
+  2. Students relink — NUR-A 6 + 6th-B 18 = 24 (`UPDATE 6` / `UPDATE 18`) ✅.
+  3. Subjects — NUR-A 7 + 6th-B 7 = 14 ✅.
+  4. Attendance — NUR-A 6 + 6th-B 44 = 50 ✅.
+- **Exam / Marks / Fees — లేవు (నిర్ధారణ):**
+  - `_ClassToExam` dead rows (అన్నీ) = **0** → ఈ 2 classes కి Exam link ఏదీ లేదు.
+  - `Mark` dead tuples = **0**; మన students live marks = **0**.
+  - `FeeStructure` dead (అన్నీ) = **1** → student `c41f693e...` (మన student కాదు).
+  - `FeePayment` dead (అన్నీ) = **1** → `JY26-6018 NAKKA NEERAJ VARDHAN` (ప్రస్తుతం 6th-A, మన class కాదు).
+  - **ముగింపు:** NUR-A/6th-B కి exams/marks/fees record ఎప్పుడూ సృష్టించబడలేదు (attendance-కే వాడిన classes).
+- **గమనిక:** మొదట ఇచ్చిన dead-row counts (Exam 33, FeePayment 5, FeeStructure 4, Subject 26) **మొత్తం school-wide**; మన 2 classes కి filter చేస్తే ఒక్కటి కూడా లేవు.
+- **Timetable:** ఈ 2 classes కి dead tuples / live rows = 0 (recover చేయవలసినది లేదు).
+- **6th-B Marks — FINAL (Dec 11): irrecoverable.** `Mark` `n_dead_tup=0` + `last_autovacuum=2026-12-10 17:08:15` (dead marks vacuum అయ్యాయి); 6th-B students live marks = 0 (మొత్తం 324 marks వేరే classes వి); delete కి ముందు backup లేదు (Dec 3–9 backups 2.3K, తప్పు DB; 71M real backup Dec 10 18:22 నుంచే — deletion తర్వాత). → marks మళ్లీ MarksEntryPage లో manually enter చేయాలి.
+  - **Supabase check (Dec 11): లేదు.** Project ref `qnfqdqcnpmnsyepwfzsj` Supabase లో **delete అయింది** — two poolers (aws-1/aws-0-ap-south-1) `FATAL: (ENOTFOUND) tenant/user postgres.qnfqdqcnpmnsyepwfzsj not found`; `db.qnfqdqcnpmnsyepwfzsj.supabase.co` DNS Supabase కి పాయింట్ అవ్వడం లేదు (parking host `64.190.63.222`). → Supabase నుంచి కూడా marks recovery అసాధ్యం.
+- **JY26-6019 PALLI VENNELA:** ప్రస్తుతం 6th-A లో; attendance dead rows 6th-B చూపుతున్నాయి. **యూజర్ నిర్ణయం: 6th-A లోనే ఉంచడం** (ఏమీ మార్చము).
+- **`9th` blank-section suspicious row:** **యూజర్ నిర్ణయం: తాకకూడదు** (delete/modify చేయము).
+- **Completed (Dec 11):** (a) X-button fix VPS deploy ✅ (frontend build `✓ built in 3.78s`, `pm2 restart all` → backend/frontend/royal_backend/demo_backend అన్నీ online); (b) backup.sh fix ✅ (`jy_school_local`→`jy_school_db`, `grep` లైన్ 10 confirm) + fresh backup **71M** `jy_school_backup_2026-12-10.sql` (పాతవి 2.3K) + rclone Google Drive upload ✅.
+- **(c) autovacuum re-enable ✅ Done:** Student/Class/Subject/Attendance/Exam/FeePayment అన్ని tables కి `reloptions = {autovacuum_enabled=true}` confirm.
+- **Supabase cleanup (Dec 11):** యూజర్ "Supabase పూర్తిగా లేనప్పుడు దానికి సంబంధించిన files project లో అవసరమా?" అని అడిగారు. Scan చేసిన తర్వాత — Supabase SDK/client package ఏదీ install లేదు (`backend/src`, `frontend/src`, `backend/package.json` → Supabase reference = 0); prism `datasource` సాధారణ `postgresql`. Supabase references కేవలం local dev `backend/.env` (lines 2-3, git-tracked కాదు) + stale docs లో మాత్రమే. `schema_local.prisma`/`prismaLocal`/`generated/local-client` → ఇవి `LOCAL_DATABASE_URL` (`jy_school_local`) కోసం, Supabase కాదు (తాకకూడదు). **తీసేయాల్సిన Supabase-specific code files ఏవీ లేవు.**
+  - **చేసినది:** [AGENTS.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.agents/AGENTS.md) line 22 correct చేయబడింది — "The primary DB is Supabase (Postgres)" → "The primary DB is local Postgres on the VPS (`jy_school_db`)... old Supabase project fully deleted; production runs 100% on VPS local Postgres." (యూజర్ ఎంచుకున్న ఏకైక cleanup task). Code/env తాకలేదు.
+- **Deploy verification (Dec 11, VPS check): ✅ deploy-pending శూన్యం.**
+  - VPS `/root/JY-School` HEAD = **`bb21a979`** (= local = `origin/main`) → `git pull` pending **లేదు**.
+  - `frontend/dist/index.html` = **2026-12-10 18:22:00 UTC**; `backend/dist/controllers/students.controller.js` = **2026-12-10 18:21:49 UTC** → రెండూ commit `bb21a979` (18:21:01 UTC) **తర్వాత** build → frontend + backend **deploy తాజా** ✅. (`backend/dist` **dir** mtime "Nov 27" **misleading** — `tsc` files overwrite చేసినప్పుడు directory mtime మారదు; అసలు file timestamps ఇవే నిజం.)
+  - `grep -c unassigned backend/dist/controllers/students.controller.js` = **3** → unassigned recovery filter live ✅.
+  - `pm2 list`: backend/frontend/royal_backend/demo_backend అన్నీ **online** ✅. (Prophylactic `npm run build` + `pm2 restart backend` కూడా విజయవంతం — ↺390, online; రెండూ idempotent.)
+  - **గమనిక:** ఈ క్రింద/పాత sections లోని "⏳ పెండింగ్: VPS deploy (git pull → build → pm2 restart all)" lines **stale** — ఆ deploy పనులు పూర్తయ్యాయి (అవన్నీ `bb21a979` కంటే పాత commits).
+- **Pending: శూన్యం (ALL CLEAR).**
+- **Verification:** ✅ Classes/Students/Subjects/Attendance live counts confirm (యూజర్ output ద్వారా). Deploy/ops commands మాత్రం యూజర్ run చేయాల్సినవి.
+
+## చివరి సంభాషణ - CRITICAL: Question Bank Delete విపత్తు + Unassigned Recovery Tool (December 11, 2026)
+- **యూజర్ సమస్య:** "question bank lo remove button / delete button click cheste nursary and 6th B delete ayipoyindi ... students kuda kanapadatam ledu".
+- **Root cause:** [AcademicQuestionBankDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankDashboardPage.tsx) లోని remove (X) బటన్ `DELETE /api/classes/:id` ను పిలిచేది → [classes.controller.ts deleteClass](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/classes.controller.ts#L103-L185) full cascade (students unassign + Subjects/Exams/Marks/Attendance/Timetable/Fees delete).
+- **ముఖ్యం:** **Students delete అవ్వలేదు** — వారి `classId` మాత్రం `null` (unassigned). Students పేజీలో కనిపించకపోవడానికి కారణం academicYear filter `class: { academicYear }` require చేయడం ([students.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/students.controller.ts#L40-L54)).
+- **యూజర్ ఎంపికలు:** (1) Dashboard నుంచి delete పూర్తిగా తీసేయడం (safe), (2) Students పేజీలో Unassigned filter + assign tool.
+- **చేసిన మార్పులు:**
+  1. **Dashboard security fix:** class/subject delete బటన్లు + `removeClass`/`removeSubject` dead code తొలగింపు; Add మాత్రమే మిగిలింది.
+  2. **Backend:** `getAll` కి `unassigned=true` param (`where.classId = null`, cacheKey లో add); కొత్త `bulkAssignClass` controller; `PATCH /api/students/bulk-assign-class` (SUPER_ADMIN/ADMIN) [routes/students.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/students.ts).
+  3. **Frontend:** [StudentListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentListPage.tsx) — Class dropdown లో "Unassigned (No Class)" option, row checkbox selection + amber toolbar ("Assign Selected" → bulk-assign-class).
+- **పోయినవి (backup మాత్రమే):** ఆ 2 classes యొక్క Subjects/Exams/Marks/Attendance/Fees — Supabase Backup/PITR restore తోనే.
+- **Unassigned students చూడటానికి (Supabase SQL Editor):** `SELECT s."rollNo", u."name" FROM "Student" s JOIN "User" u ON u."id"=s."userId" WHERE s."classId" IS NULL ORDER BY u."name";`
+- **Verification:** ⏳ backend `tsc` + frontend `npm run build` + VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
+
+## చివరి సంభాషణ - Question Add ఫారమ్‌ల నుంచి Exam Type తొలగింపు (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** "questions add cheyataniki assalu exam type avasram enduku" + ఎంపిక "పూర్తిగా తీసేయండి" — ప్రశ్నలు add చేసే ఫారమ్‌ల నుంచి Exam Type ఫీల్డ్ ను తీసేయడం.
+- **నిర్ధారణ:** `examType` అసలు తప్పనిసరి కాదు — DB లో `@default("CUSTOM")`, backend `sanitizeQuestionInput` valid అయితేనే set చేస్తుంది, Bulk Import లో `stepReady[0]` కి examType అవసరం లేదు, Question Form required fields `classId`/`subjectId`/`questionText` మాత్రమే.
+- **మార్పులు:**
+  - [AcademicBulkImportPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicBulkImportPage.tsx) — `Exam Type` select + custom input block తొలగింపు; `examType`/`examTypeCustom` state, `resolvedExamType`, `EXAM_TEMPLATES`, `ParsedQuestion.examType`, parse/AI/bulk payload లలోని `examType` refs అన్నీ తొలగింపు; "Exam Settings" → "Question Settings" (Difficulty మాత్రమే); target summary chip నుంచి examType badge తొలగింపు.
+  - [AcademicQuestionFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionFormPage.tsx) — `Exam Type` select block, `emptyForm.examType`, `buildPayload` లోని `examType`, `EXAM_TYPES` import తొలగింపు.
+  - ప్రశ్నలు ఇప్పుడు DB default `CUSTOM` తో save అవుతాయి (payload లో పంపము).
+- **ఇంకా ఉన్న (ఉద్దేశపూర్వకంగా వదిలిన) examType ప్రదేశాలు:** Question Bank list filter/badge, Papers list filter/badge, Paper Builder (paper-level exam type), Reports "By Exam Type" — ఇవి add ఫారమ్‌లు కావు; యూజర్ కోరితే తొలగించగలము.
+- **Verification:** ⏳ frontend `npm run build` verify + VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
 
 ## చివరి సంభాషణ - Academic Question Bank: Sections Hide చేయడం (Classes/Subjects Name-level) (December 11, 2026)
 - **యూజర్ అభ్యర్థన:** "database lo unna classes and subjects dropdown lo ravali but sections chupinchakudadu" — DB లో ఉన్న classes/subjects dropdowns లో కనిపించాలి, కానీ `-A`/`-B` sections మాత్రం ఎక్కడా చూపించకూడదు.
