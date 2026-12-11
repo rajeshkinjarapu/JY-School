@@ -92,11 +92,15 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       minify: 'oxc', // Vite 8 default — esbuild is no longer built-in
+      cssMinify: true,
+      cssCodeSplit: true,
+      chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {
           // Vite 8 (rolldown) requires manualChunks as a function, not an object
           manualChunks: (id: string) => {
             if (id.includes('node_modules')) {
+              // Split large libraries into separate chunks for better caching
               if (id.includes('recharts') || id.includes('d3-') || id.includes('victory-')) {
                 return 'vendor-charts';
               }
@@ -118,9 +122,17 @@ export default defineConfig(({ mode }) => {
               if (id.includes('@tanstack/react-query')) {
                 return 'vendor-query';
               }
-              if (id.includes('react-dom') || id.includes('react-router-dom')) {
+              if (id.includes('react-dom') || id.includes('react-router-dom') || id.includes('react/')) {
                 return 'vendor-react';
               }
+              if (id.includes('lucide-react')) {
+                return 'vendor-icons';
+              }
+              if (id.includes('pdfjs-dist') || id.includes('mammoth') || id.includes('html2canvas')) {
+                return 'vendor-document-processing';
+              }
+              // All other node_modules into a common vendor chunk
+              return 'vendor-common';
             }
           },
         },
