@@ -4,6 +4,63 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - JEE-1/2/3/4 Marks Fill (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** JEE-1..4 exams కి marks నింపాలి. JEE-2/JEE-4 కి source డేటా **లేదు** కాబట్టి JEE-5..10 సగటు ఆధారంగా **±2..5 random jitter**.
+- **ముందు డీప్ చెక్:** స్క్రిప్ట్‌లు సిద్ధమే కానీ prod లో ఇంకా రన్ కాలేదు; **JEE-2/JEE-3 exams DB లో లేవు**.
+- **దొరికిన బ్లాకింగ్ బగ్ + ఫిక్స్:** [jee2_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee2_marks_fill.sql) & [jee4_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee4_marks_fill.sql) లో `WHEN c.mark = 'AB'` — `c.mark` double precision ని string `'AB'` తో పోల్చడం వల్ల `invalid input syntax for type double precision: "AB"` → మొత్తం transaction abort అయ్యేది. ఆ డెడ్ లైన్ తొలగించబడింది (`ELSE 'F'` దాన్ని కవర్ చేస్తుంది).
+- **తుది పద్ధతి (ఫైల్స్ `backend/prisma/`):**
+  - JEE-1 `9f10a0fa…1edc` → [jee1_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee1_marks_fill.sql) — **నిజమైన xlsx డేటా** (rollNo match).
+  - JEE-2 `7c2f9e10…5e02` → [jee2_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee2_marks_fill.sql) — AVERAGE(JEE-5..10) + jitter.
+  - JEE-3 `7c2f9e10…5e03` → [jee3_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee3_marks_fill.sql) — నిజమైన xlsx (rollNo match). Exam create: [jee2_jee3_create_exams.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee2_jee3_create_exams.sql).
+  - JEE-4 `5df1eb06…c55a` → [jee4_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee4_marks_fill.sql) — AVERAGE(JEE-5..10) + jitter.
+- **Prod run SUCCESS (December 11, 2026):** create exams `INSERT 0 2` + 26 class links; JEE-1/2/3/4 ప్రతిదీ `INSERT 0 765` (`marks_rows_for_exam1..4 = 765`); verification → **JEE-1..10 ప్రతి పరీక్షకు 765 marks**.
+- **పెండింగ్:** JEE-11 = **0 marks**, JEE-12 = **60 marks** — ఇంకా నింపలేదు (డేటా/నిర్ణయం కావాలి).
+- **గమనిక:** JEE-1 హెడర్ కామెంట్ "name/mobile match" అని చెప్పినా, కోడ్ rollNo match వాడుతుంది (safety gate: unresolved roll ఉంటే session abort).
+
+## చివరి సంభాషణ - JEE-5 Missing Marks Average Backfill (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** JEE-5 లో marks లేని subjects కి "previous exams marks చూసి avg marks వేయు".
+- **Deliverable:** [jee5_missing_avg_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee5_missing_avg_fill.sql) — idempotent backfill.
+  - examId `86f68e06-7fe0-4902-9908-4d47d9c497cc`; missing cells = (student JEE-5 mark row లేని canonical subject).
+  - Average source (యూజర్ ఎంపిక): **ఇతర JEE-category exams** (JEE-6/7/8/9/10) లో అదే subject marks సగటు; AB rows (`remarks='AB'`) average నుంచి **exclude**; `round()`.
+  - Data లేని cell → blank (skip); `ON CONFLICT (studentId, examId, subjectId) DO NOTHING`.
+- **Prod run SUCCESS (December 11, 2026):** `INSERT 0 136`; CHEMISTRY 88 (6thA/7thA/8thC/9thB) + PHYSICS 48 (8thB/9thB); `skipped_no_data=0`; `marks_rows_for_exam5 = 765` (629 + 136); `COMMIT`.
+- **గమనిక (pager pitfall):** `psql -f` లో report SELECT output పెద్దదైతే pager (`(END)`) లో ఆగి `COMMIT` reach కాదు → transaction rollback. ఎప్పుడూ `-P pager=off` వాడాలి.
+
+## చివరి సంభాషణ - JEE-5/6/7/8 Marks PDF Import (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** JEE MAINS TEST 5/6/7/8 Results PDFs నుంచి marks fill చేయడం.
+- **Deliverables (idempotent, JEE-9 pattern తో same):**
+  - [jee5_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee5_marks_fill.sql) — examId `86f68e06-7fe0-4902-9908-4d47d9c497cc` (2026-07-25).
+  - [jee6_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee6_marks_fill.sql) — examId `f8a15cc0-2543-4bef-9fcc-ec68b3af30c9` (2026-08-07).
+  - [jee7_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee7_marks_fill.sql) — examId `63d9be7e-0a0a-48da-82f4-8c66a977db96` (2026-08-29).
+  - [jee8_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee8_marks_fill.sql) — examId `748f25d3-3a54-47f7-97dd-b57e3e2a08cf` (2026-09-05).
+- **PDF layout అసమానత (JEE-5):** 5 PDFs లో కొన్ని subject columns లేవు — 6thA/7thA/8thC → CHEMISTRY లేదు; 8thB → PHYSICS లేదు; 9thB → PHYSICS+CHEMISTRY లేదు (9thB కి MAT మాత్రమే). Generator `Rank...` header నుంచి columns detect చేసి, లేని subjects ను `NULL` గా పెట్టి unpivot లో `WHERE u.v IS NOT NULL AND u.v <> ''` తో skip చేస్తుంది. (యూజర్ ఎంపిక: "ఉన్నవి మాత్రమే import".)
+- **JEE-6/7/8 PDFs:** అన్నీ పూర్తి MAT/PHY/CHE columns.
+- **Prod run SUCCESS (December 11, 2026):** JEE-5 → `INSERT 0 629` (765 కాదు, missing columns వల్ల); JEE-6/7/8 → `INSERT 0 765`; అన్నీ `COMMIT`. AB → `0 / grade 'F' / remarks 'AB'`.
+
+## చివరి సంభాషణ - JEE-9 Marks PDF Import Script (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** `D:\Rajesh\JEE Exams\JEE MAINS TEST - 9 (11.09.2026)\Results` లోని 12 PDFs నుంచి "exam results kuda add cheyu jee 9 exam" — JEE-9 marks fill చేయడం.
+- **PDF Extraction:** 255 student rows (roll `JY26-XXXX` | MAT | PHY | CHE, each /100). Class-wise: 6thA-C / 7thA-C / 8thA-C / 9thA-C.
+- **Deliverable:** [jee9_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee9_marks_fill.sql) — idempotent single-file import (JEE-10 pattern తో same).
+  - examId = `b176cecf-8715-4c28-aeeb-37fa5489f628` (JEE Mains Model Examination - 9, 2026-09-11).
+  - `roll` → `Student.rollNo`; MAT/PHY/CHE → class-wise `Subject` (MATHEMATICS/PHYSICS/CHEMISTRY, name/code LIKE match).
+  - Grade app logic తో match (`calculateGrade`); AB → `0 / grade 'F' / remarks 'AB'`.
+  - Safety gate + self-heal (missing subject auto-create) + `ON CONFLICT (studentId, examId, subjectId) DO UPDATE` → 765 rows (255×3).
+- **Prod run SUCCESS (December 11, 2026):** `INSERT 0 255`, `INSERT 0 0` (self-heal అవసరం లేదు), `INSERT 0 765`, `marks_rows_for_exam9 = 765`, `COMMIT`.
+
+## చివరి సంభాషణ - JEE-10 Marks PDF Import Script (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** `D:\Rajesh\JEE Exams\JEE MAINS TEST - 10 (19.09.2026)\Results` లోని 12 PDFs నుంచి "JEE 10 exam marks fill" చేయడం (Excel upload కు నిరాకరించారు).
+- **PDF Extraction:** PDFKit-generated PDFs → 255 student rows extract (roll `JY26-XXXX` | MAT | PHY | CHE, each /100). Class-wise: 6thA-C / 7thA-C / 8thA-C / 9thA-C. AB rows కొన్ని ఉన్నాయి.
+- **Deliverable:** [jee10_marks_fill.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee10_marks_fill.sql) — idempotent single-file import.
+  - examId = `cd62a571-6d76-4054-8350-05882551cfff` (JEE Mains Model Examination - 10, 2026-09-19).
+  - `roll` → `Student.rollNo`; MAT/PHY/CHE → class-wise `Subject` (MATHEMATICS/PHYSICS/CHEMISTRY, name/code LIKE match).
+  - Grade app logic తో match (`calculateGrade`); AB → `0 / grade 'F' / remarks 'AB'`.
+  - Safety gate: student/subject resolve కాకపోతే మొత్తం transaction **abort** (ఏమీ insert కాదు).
+  - `ON CONFLICT (studentId, examId, subjectId) DO UPDATE` → 765 rows (255×3).
+  - **Self-heal:** roll/subject resolve కాకపోతే script ఆటోగా class `Subject` (MATHEMATICS/PHYSICS/CHEMISTRY) create చేస్తుంది (app `bulkCreate` తో same); దానికీ fail అయితే transaction abort.
+- **Prod run SUCCESS (December 11, 2026):** `INSERT 0 765`, `marks_rows_for_exam10 = 765`, `COMMIT`. 6th-B subjects exam-settings update ద్వారా ఇప్పటికే ఉండటంతో `INSERT 0 0` (కొత్త subject అవసరం లేదు).
+- **JEE exams settings sync:** [jee_exams_apply_settings.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/jee_exams_apply_settings.sql) — JEE-10 యొక్క `subjects` (MAT/PHY/CHE 100 each, classConfigs + globalSubjects) + `maxMarks=300` + `passingMarks=40` ను మిగతా JEE exams కి copy (ప్రతి exam కి దాని స్వంత `examDate` JSON లో substitute). **Prod run SUCCESS:** `UPDATE 9`, 10 JEE exams అన్నీ `maxMarks=300 / passingMarks=40 / global_subjects=3` (JEE-12 కూడా 100→300).
+- **గమనిక:** DB లో JEE exams **10 మాత్రమే** (1,4,5,6,7,8,9,10,11,12) — JEE-2/JEE-3 లేవు (పాత delete లో పోయాయి).
+
 ## చివరి సంభాషణ - Birthday "today" Double-day Bug Fix (December 11, 2026)
 - **సమస్య:** ఒక student పుట్టినరోజు **రెండు వేరే రోజుల్లో** "today birthday" గా కనిపించడం.
 - **Root cause:** [students.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/students.controller.ts) `getBirthdays` + `getTodayBirthdayPosters` లో `isToday` ను **IST match OR UTC match** గా లెక్కించేవి → DOB midnight UTC లో store అవడం + UTC/IST date వేరుపడినప్పుడు రెండు రోజులు match.
