@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { prisma } from '../utils/prisma';
 import { AuthRequest } from '../middlewares/auth';
+import { SCHOOL_NAME } from '../config/branding';
 
 const db = prisma as any;
 
@@ -178,7 +179,7 @@ export async function ensureTalentTestTables(): Promise<void> {
         "prizesInfo" TEXT NOT NULL DEFAULT 'Top rankers receive Cash Prizes, Gold/Silver Medals, Merit Certificates & Fee Scholarships.',
         "contactPhone" TEXT NOT NULL DEFAULT '7661811121',
         "publicWebsiteUrl" TEXT DEFAULT 'https://jyschool.vercel.app',
-        "formConfigJson" TEXT NOT NULL DEFAULT '{"showMedium":true,"showDob":true,"showVillage":true,"showSchoolName":true,"showReferenceTeacher":true,"showGender":false,"showMotherName":false,"showPhotoUpload":false,"showHallTicketDownload":true,"enableMarksAndRanks":true,"defaultSchoolName":"Sri Venkateswara JY School","customFields":[]}',
+        "formConfigJson" TEXT NOT NULL DEFAULT '{"showMedium":true,"showDob":true,"showVillage":true,"showSchoolName":true,"showReferenceTeacher":true,"showGender":false,"showMotherName":false,"showPhotoUpload":false,"showHallTicketDownload":true,"enableMarksAndRanks":true,"defaultSchoolName":"${SCHOOL_NAME}","customFields":[]}',
         "maxRegistrations" INTEGER NOT NULL DEFAULT 0,
         "isRegistrationOpen" BOOLEAN NOT NULL DEFAULT true,
         "isPublishedToWebsite" BOOLEAN NOT NULL DEFAULT true,
@@ -358,7 +359,7 @@ async function getSchoolBrandingAndUpi() {
     legacySettings = await db.settings?.findFirst();
   } catch (_) {}
 
-  const schoolName = schoolSettings?.schoolName || legacySettings?.schoolName || 'SRI VENKATESWARA JY SCHOOL';
+  const schoolName = schoolSettings?.schoolName || legacySettings?.schoolName || SCHOOL_NAME;
   const schoolAddress = schoolSettings?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
   const schoolPhone = schoolSettings?.phone || legacySettings?.phone || '';
   const schoolLogo = schoolSettings?.logoUrl || '';
@@ -1930,7 +1931,7 @@ export const enrollSchoolStudents = async (req: AuthRequest, res: Response): Pro
     const schoolDisplayName = (
       config.formConfig?.defaultSchoolName ||
       school.schoolName ||
-      'SRI VENKATESWARA JY SCHOOL'
+      SCHOOL_NAME
     ).toUpperCase();
 
     const normalizedPayMode = String(paymentMode || 'CASH').toUpperCase();

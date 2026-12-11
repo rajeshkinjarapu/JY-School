@@ -45,6 +45,7 @@ import {
   getPaperDimensions,
   isRecordSheetClass,
 } from './tcTemplates';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface StudentRecord {
   id: string;
@@ -100,7 +101,7 @@ export const TransferCertificatePage: React.FC = () => {
   const [studentsLoading, setStudentsLoading] = useState(false);
 
   const [schoolSettings, setSchoolSettings] = useState<SchoolCertSettings>({
-    schoolName: 'SRI VENKATESWARA JY SCHOOL',
+    schoolName: SCHOOL_NAME,
     schoolSubtitle: '(Recognized by Govt. of Andhra Pradesh | IIT-JEE & NEET Foundation)',
     address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
     logoUrl: '/logo.png',
@@ -235,7 +236,7 @@ export const TransferCertificatePage: React.FC = () => {
         const s = res?.data?.data || res?.data;
         if (s) {
           setSchoolSettings({
-            schoolName: s.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+            schoolName: s.schoolName || SCHOOL_NAME,
             schoolSubtitle: s.schoolSubtitle || '(Recognized by Govt. of Andhra Pradesh | IIT-JEE & NEET Foundation)',
             address: s.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
             logoUrl: s.logoUrl || '/logo.png',

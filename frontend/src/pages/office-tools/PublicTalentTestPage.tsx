@@ -28,6 +28,7 @@ import {
   type TalentTestConfigData,
   type TalentTestRegistrationData,
 } from './talentTestPdf';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 const CLASS_OPTIONS = [
   'Class 1',
@@ -115,7 +116,7 @@ export const PublicTalentTestPage: React.FC = () => {
   const activeUpiId = (config.effectiveUpiId || config.upiId || 'jyschool@upi').trim();
   const uploadedQrUrl = resolveFileUrl(config.effectiveQrUrl || config.qrCodeUrl);
   const upiDeepLink = `upi://pay?pa=${encodeURIComponent(activeUpiId)}&pn=${encodeURIComponent(
-    school.schoolName || 'JY School'
+    school.schoolName || SCHOOL_SHORT_NAME
   )}&am=${feeAmount}&tn=${encodeURIComponent('Ramanujan Talent Test Fee')}&cu=INR`;
   const dynamicQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
     upiDeepLink
@@ -249,7 +250,7 @@ export const PublicTalentTestPage: React.FC = () => {
           </div>
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-100">
-              {school.schoolName || 'SRI VENKATESWARA JY SCHOOL'}
+              {school.schoolName || SCHOOL_NAME}
             </p>
             <h3 className="text-base md:text-lg font-black">
               OFFICIAL TALENT TEST HALL TICKET
@@ -405,7 +406,7 @@ export const PublicTalentTestPage: React.FC = () => {
               )}
               <div>
                 <p className="text-xs font-extrabold uppercase tracking-widest text-amber-300">
-                  {school.schoolName || 'SRI VENKATESWARA JY SCHOOL'}
+                  {school.schoolName || SCHOOL_NAME}
                 </p>
                 <h1 className="text-xl md:text-2xl font-black tracking-tight mt-0.5">
                   {config.title || 'Srinivasa Ramanujan Mathematics Talent Test'}

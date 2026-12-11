@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { toJpeg } from 'html-to-image';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { AttendanceNavTabs } from './AttendanceNavTabs';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 import './AttendanceDailyReport.css';
 
 interface ClassAttendanceSummary {
@@ -403,7 +404,7 @@ export default function AttendanceDailyReportPage() {
                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border border-[#DDD6FE] p-1.5 shadow-2xs shrink-0 flex items-center justify-center">
                   <img
                     src="/logo.png?v=1"
-                    alt="JY School Logo"
+                    alt={`${SCHOOL_SHORT_NAME} Logo`}
                     className="w-full h-full object-contain"
                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
                   />
@@ -411,7 +412,7 @@ export default function AttendanceDailyReportPage() {
 
                 <div>
                   <h1 className="text-lg sm:text-2xl font-black text-[#1E1B4B] uppercase tracking-tight leading-none">
-                    SRI VENKATESWARA JY SCHOOL
+                    {SCHOOL_NAME}
                   </h1>
                   <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-1 leading-tight">
                     Recognized by Govt. of Andhra Pradesh
@@ -573,7 +574,7 @@ export default function AttendanceDailyReportPage() {
                 </div>
 
                 <div className="daily-system-footer mt-2 text-center text-[8.5px] font-medium text-slate-400 border-t border-slate-100 pt-2">
-                  Generated automatically by JY School ERP Portal &bull; System Reference: JYS-ATT-{date.replace(/-/g, '')}
+                  Generated automatically by {SCHOOL_SHORT_NAME} ERP Portal &bull; System Reference: JYS-ATT-{date.replace(/-/g, '')}
                 </div>
               </>
             )}

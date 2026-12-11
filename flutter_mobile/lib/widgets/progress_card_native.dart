@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
+import '../config/branding.dart';
 
 class ProgressCardNative extends StatelessWidget {
   final Map<String, dynamic> data;
@@ -124,8 +125,8 @@ class ProgressCardNative extends StatelessWidget {
                               child: Column(
                                 children: [
                                   Text(
-                                    (settings['schoolName']?.toString() == null || settings['schoolName']?.toString() == 'JY School')
-                                        ? 'SRI VENKATESWARA JY SCHOOL'
+                                    (settings['schoolName']?.toString() == null || settings['schoolName']?.toString() == Branding.schoolShortName)
+                                        ? Branding.schoolName
                                         : settings['schoolName'].toString(),
                                     style: const TextStyle(
                                       fontFamily: 'Georgia',

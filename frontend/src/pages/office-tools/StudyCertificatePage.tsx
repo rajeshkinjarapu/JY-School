@@ -32,6 +32,7 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { api } from '../../api/axios';
 import { getPhotoUrl } from '../../utils/photo';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface AcademicRow {
   year: string;
@@ -132,7 +133,7 @@ export const StudyCertificatePage: React.FC = () => {
   const [studentsLoading, setStudentsLoading] = useState(false);
 
   const [schoolSettings, setSchoolSettings] = useState<SchoolSettings>({
-    schoolName: 'SRI VENKATESWARA JY SCHOOL',
+    schoolName: SCHOOL_NAME,
     schoolSubtitle: '(Recognized by Govt. of Andhra Pradesh | IIT-JEE & NEET Foundation)',
     address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
     logoUrl: '/logo.png',
@@ -194,7 +195,7 @@ export const StudyCertificatePage: React.FC = () => {
         const s = res?.data?.data || res?.data;
         if (s) {
           setSchoolSettings({
-            schoolName: s.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+            schoolName: s.schoolName || SCHOOL_NAME,
             schoolSubtitle: s.schoolSubtitle || '(IIT-JEE / NEET Foundation – Olympiads)',
             address: s.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
             logoUrl: s.logoUrl || '/logo.png',

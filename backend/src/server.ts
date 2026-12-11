@@ -14,6 +14,7 @@ import { prisma } from './utils/prisma';
 import { initSocket } from './socket';
 import { errorHandler } from './middlewares/errorHandler';
 import { rateLimiter } from './middlewares/rateLimiter';
+import { SCHOOL_SHORT_NAME } from './config/branding';
 // Removed auditNotificationMiddleware import
 
 // Routes
@@ -175,7 +176,7 @@ app.get('/api/health', (_req, res) => {
 
 // 404 handler for API routes
 app.use('*', (_req, res) => {
-  res.status(404).json({ success: false, message: 'JY School API Server: Route not found. Please use the Vercel frontend app.' });
+  res.status(404).json({ success: false, message: `${SCHOOL_SHORT_NAME} API Server: Route not found. Please use the Vercel frontend app.` });
 });
 
 // Global error handler
@@ -190,7 +191,7 @@ import { ensureAcademicQuestionBankTables } from './utils/ensureAcademicQuestion
 const PORT = parseInt(process.env.PORT || '5000', 10);
 if (!process.env.VERCEL) {
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`🚀 JY School SMS Backend running on http://0.0.0.0:${PORT}`);
+    console.log(`🚀 ${SCHOOL_SHORT_NAME} SMS Backend running on http://0.0.0.0:${PORT}`);
     console.log(`📱 Environment: ${process.env.NODE_ENV}`);
     // Auto-sync Student columns (childId, apaarId) if missing in DB.
     // PostgreSQL cannot run multiple commands inside a single prepared

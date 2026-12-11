@@ -11,6 +11,7 @@ import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface AddressCollection {
   id: string;
@@ -182,7 +183,7 @@ const AddressCollectionAdminPage: React.FC = () => {
     doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 23, 42);
-    doc.text('SRI VENKATESWARA JY HIGH SCHOOL', pageWidth / 2, 13, { align: 'center' });
+    doc.text(SCHOOL_NAME, pageWidth / 2, 13, { align: 'center' });
 
     doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
@@ -265,7 +266,7 @@ const AddressCollectionAdminPage: React.FC = () => {
       didDrawPage: (d: any) => {
         doc.setFontSize(8);
         doc.setTextColor(148, 163, 184);
-        doc.text(`JY School ERP Portal • Page ${d.pageNumber}`, pageWidth / 2, 200, { align: 'center' });
+        doc.text(`${SCHOOL_SHORT_NAME} ERP Portal • Page ${d.pageNumber}`, pageWidth / 2, 200, { align: 'center' });
       },
     });
 

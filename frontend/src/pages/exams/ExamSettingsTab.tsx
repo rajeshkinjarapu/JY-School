@@ -8,13 +8,14 @@ import {
   GraduationCap, Smartphone
 } from 'lucide-react';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import { SCHOOL_NAME } from '../../config/branding';
 
 export const ExamSettingsTab: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   // 1. Institutional Branding
-  const [schoolName, setSchoolName] = useState('SRI VENKATESWARA JY SCHOOL');
+  const [schoolName, setSchoolName] = useState(SCHOOL_NAME);
   const [schoolSubtitle, setSchoolSubtitle] = useState('(IIT-JEE / NEET Foundation – Olympiads)');
   const [address, setAddress] = useState('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta');
   const [logoUrl, setLogoUrl] = useState('');
@@ -220,7 +221,7 @@ export const ExamSettingsTab: React.FC = () => {
                 type="text"
                 value={schoolName}
                 onChange={(e) => setSchoolName(e.target.value)}
-                placeholder="e.g. SRI VENKATESWARA JY SCHOOL"
+                placeholder={`e.g. ${SCHOOL_NAME}`}
                 className="w-full bg-[#F8FAFF] border border-indigo-100 rounded-xl px-4 py-2.5 text-xs font-bold text-[#1E1B4B] focus:ring-4 focus:ring-indigo-500/10 focus:border-[#5B21B6] outline-none transition-all"
               />
             </div>

@@ -49,6 +49,7 @@ import {
   type RegistrationGroupMode,
   type RegistrationSortField,
 } from './talentTestFilterSort';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 const AVATAR_TONES = [
   'from-indigo-500 to-violet-600',
@@ -103,7 +104,7 @@ export const EventRegistrationsPage: React.FC = () => {
     isRegistrationOpen: true,
   });
   const [school, setSchool] = useState<SchoolBrandingInfo>({
-    schoolName: 'SRI VENKATESWARA JY SCHOOL',
+    schoolName: SCHOOL_NAME,
     address: 'Narasannapeta, Srikakulam Dist., AP',
   });
   const [registrations, setRegistrations] = useState<TalentTestRegistrationData[]>([]);
@@ -1674,7 +1675,7 @@ export const EventRegistrationsPage: React.FC = () => {
               <div className="border-b-2 border-indigo-700 pb-4 mb-3 flex items-center justify-between gap-4">
                 <div>
                   <h1 className="text-lg sm:text-xl font-black text-indigo-900 uppercase tracking-tight">
-                    {school.schoolName || 'SRI VENKATESWARA JY SCHOOL'}
+                    {school.schoolName || SCHOOL_NAME}
                   </h1>
                   <p className="text-xs font-semibold text-slate-600">{school.address || school.schoolAddress || ''}</p>
                 </div>

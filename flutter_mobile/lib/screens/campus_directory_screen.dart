@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../config/branding.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/custom_network_image.dart';
@@ -92,7 +93,7 @@ class _CampusDirectoryScreenState extends State<CampusDirectoryScreen> {
               ),
             ),
             Text(
-              'Students & Staff · JY School',
+              'Students & Staff · ${Branding.schoolShortName}',
               style: GoogleFonts.poppins(
                 color: const Color(0xFFB6C2DE),
                 fontSize: 11,
@@ -314,7 +315,7 @@ class _CampusDirectoryScreenState extends State<CampusDirectoryScreen> {
           idLabel: 'ID: $empId',
           rightChip: designation,
           accent: _teal,
-          subText: 'JY School',
+          subText: Branding.schoolShortName,
         );
       },
     );

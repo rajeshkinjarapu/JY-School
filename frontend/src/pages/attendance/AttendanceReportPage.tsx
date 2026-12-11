@@ -8,6 +8,7 @@ import {
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { AttendanceNavTabs } from './AttendanceNavTabs';
+import { SCHOOL_NAME } from '../../config/branding';
 
 const extractArray = <T = any>(res: any): T[] => {
   const payload = res?.data ?? res;
@@ -146,7 +147,7 @@ export const AttendanceReportPage: React.FC = () => {
       doc.setFontSize(15);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
-      doc.text('SRI VENKATESWARA JY HIGH SCHOOL', pageWidth / 2, 13, { align: 'center' });
+      doc.text(SCHOOL_NAME, pageWidth / 2, 13, { align: 'center' });
 
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'normal');

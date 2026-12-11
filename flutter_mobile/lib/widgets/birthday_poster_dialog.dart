@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/api_service.dart';
+import '../config/branding.dart';
 
 class BirthdayPosterDialog extends StatefulWidget {
   final List<dynamic> posters;
@@ -52,7 +53,7 @@ class _BirthdayPosterDialogState extends State<BirthdayPosterDialog> {
         'May God bless you with good health, immense happiness, and great success in all your studies.\n\n'
         'Warmest blessings & best wishes,\n'
         '*Management, Principal & Teachers*\n'
-        '*Sri Venkateswara JY School* 🌟';
+        '*${Branding.schoolName}* 🌟';
 
     final uri = Uri.parse('whatsapp://send?text=${Uri.encodeComponent(message)}');
     final webUri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(message)}');
@@ -75,7 +76,7 @@ class _BirthdayPosterDialogState extends State<BirthdayPosterDialog> {
   void _sharePoster(Map<String, dynamic> poster) {
     final studentName = poster['studentName']?.toString() ?? 'Student';
     final posterUrl = ApiService.getImageUrl(poster['posterUrl']?.toString());
-    final text = '🎂 Happy Birthday $studentName! 🎉\nCelebrating at Sri Venkateswara JY School! ✨\n$posterUrl';
+    final text = '🎂 Happy Birthday $studentName! 🎉\nCelebrating at ${Branding.schoolName}! ✨\n$posterUrl';
     Share.share(text, subject: 'Happy Birthday $studentName!');
   }
 
@@ -188,7 +189,7 @@ class _BirthdayPosterDialogState extends State<BirthdayPosterDialog> {
                               ),
                             ),
                             Text(
-                              'Sri Venkateswara JY School',
+                              Branding.schoolName,
                               style: GoogleFonts.plusJakartaSans(
                                 color: Colors.white.withOpacity(0.85),
                                 fontWeight: FontWeight.w600,

@@ -12,6 +12,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:http/http.dart' as http;
 
+import '../config/branding.dart';
 import '../services/api_service.dart';
 import '../widgets/progress_card_native.dart';
 
@@ -83,8 +84,8 @@ class _SingleProgressCardScreenState extends State<SingleProgressCardScreen> {
       } else {
         _settings = {};
       }
-      if (_settings!['schoolName'] == null || _settings!['schoolName'] == 'JY School') {
-        _settings!['schoolName'] = 'SRI VENKATESWARA JY SCHOOL';
+      if (_settings!['schoolName'] == null || _settings!['schoolName'] == Branding.schoolShortName) {
+        _settings!['schoolName'] = Branding.schoolName;
       }
 
       if (resultsRes.statusCode == 200) {

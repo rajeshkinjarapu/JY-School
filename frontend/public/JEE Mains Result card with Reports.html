@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JEE Mains Result Card</title>
+    <script>/* WHITE-LABEL: change school name here only */ window.SCHOOL_NAME = window.SCHOOL_NAME || 'SRI VENKATESWARA JY SCHOOL';</script>
 
     <!-- CDN Libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
@@ -2220,7 +2221,7 @@
                     <div class="card-header">
                         <div class="logo-wrap">${logoHtml}</div>
                         <div class="title-wrap">
-                            <div class="school-name">SRI VENKATESWARA JY SCHOOL</div>
+                            <div class="school-name">${window.SCHOOL_NAME}</div>
                             <div class="school-sub">(IIT-JEE / NEET Foundation · Olympiads)</div>
                             <div class="school-address">Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta</div>
                             <div class="exam-title">${examTitle}</div>
@@ -2443,7 +2444,7 @@
                 const title = selectedClass === '__ALL__' ?
                     'JEE MAINS — CLASS WISE REPORT (All Classes)' :
                     `JEE MAINS — CLASS WISE REPORT (${selectedClass})`;
-                const schoolName = 'SRI VENKATESWARA JY SCHOOL';
+                const schoolName = window.SCHOOL_NAME;
                 const subTitle = 'JEE Mains Model Examination – 2 · Result Summary';
 
                 const headers = ['S.No', 'Student ID', 'Student Name', 'Class', 'Section', 'Mobile', 'Mat', 'Phy', 'Che',
@@ -2614,7 +2615,7 @@
                 const margin = 14;
                 const usableWidth = pageWidth - 2 * margin;
 
-                const schoolName = 'SRI VENKATESWARA JY SCHOOL';
+                const schoolName = window.SCHOOL_NAME;
                 const title = 'JEE MAINS — OVERALL RANK LIST (All Students)';
                 const subTitle = `JEE Mains Model Examination – 2 · Rank Wise Summary (Total: ${ranked.length} students)`;
 

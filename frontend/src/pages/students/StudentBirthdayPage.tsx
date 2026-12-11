@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import axios from 'axios';
@@ -132,7 +133,7 @@ export const StudentBirthdayPage: React.FC = () => {
 
   // WhatsApp Wish Template State
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
-  const defaultTemplate = `🎉 *Dear {name}*,\n\nWishing you a very *Happy Birthday!* 🎂✨\nMay God bless you with good health, immense happiness, and great success in all your studies.\n\nWarm wishes & blessings,\n*Management, Principal & Teachers*\n*Sri Venkateswara JY School* 🌟`;
+  const defaultTemplate = `🎉 *Dear {name}*,\n\nWishing you a very *Happy Birthday!* 🎂✨\nMay God bless you with good health, immense happiness, and great success in all your studies.\n\nWarm wishes & blessings,\n*Management, Principal & Teachers*\n*${SCHOOL_NAME}* 🌟`;
   const [wishTemplate, setWishTemplate] = useState<string>(() => {
     return localStorage.getItem('jy_bday_wish_template') || defaultTemplate;
   });
@@ -468,7 +469,7 @@ export const StudentBirthdayPage: React.FC = () => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Morning Assembly Birthday Announcements - JY School</title>
+          <title>Morning Assembly Birthday Announcements - ${SCHOOL_SHORT_NAME}</title>
           <style>
             body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 25px; color: #1e293b; }
             .header { text-align: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px; }
@@ -482,7 +483,7 @@ export const StudentBirthdayPage: React.FC = () => {
         </head>
         <body>
           <div class="header">
-            <h1>SRI VENKATESWARA JY SCHOOL</h1>
+            <h1>${SCHOOL_NAME}</h1>
             <h2>🎉 Morning Assembly Birthday Announcements 🎉</h2>
             <p>Date: <strong>${todayStr}</strong> | Total Celebrating: <strong>${listToPrint.length} Students</strong></p>
           </div>
@@ -1389,7 +1390,7 @@ export const StudentBirthdayPage: React.FC = () => {
 
                         <div className="flex-1 text-center px-1">
                           <h2 className="text-[14px] font-black text-[#1E1B4B] tracking-tight leading-tight uppercase font-serif drop-shadow-xs">
-                            SRI VENKATESWARA<br />JY SCHOOL
+                            {SCHOOL_NAME}
                           </h2>
                           <div className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full bg-[#E11D48] text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
                             NARASANNAPETA
@@ -1480,7 +1481,7 @@ export const StudentBirthdayPage: React.FC = () => {
                           Best Wishes from
                         </p>
                         <p className="text-[9px] font-black text-white uppercase tracking-wider leading-tight mt-0.2">
-                          ★ JY School Management & Staff ★
+                          ★ {SCHOOL_SHORT_NAME} Management & Staff ★
                         </p>
                       </div>
                     </div>

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/branding.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/custom_network_image.dart';
@@ -327,7 +328,7 @@ class _SecurityDashboardScreenState extends State<SecurityDashboardScreen> {
                     border: Border.all(color: const Color(0xFFA7F3D0)),
                   ),
                   child: Text(
-                    '$_roleLabel • JY School',
+                    '$_roleLabel • ${Branding.schoolShortName}',
                     style: GoogleFonts.poppins(
                       color: const Color(0xFF047857),
                       fontSize: 11,

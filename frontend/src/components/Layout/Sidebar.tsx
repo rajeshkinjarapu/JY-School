@@ -16,6 +16,7 @@ import {
   type RbacRole,
   type RbacModuleKey,
 } from '../../utils/rbac';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface SidebarProps { isOpen: boolean; setIsOpen: (v: boolean) => void; }
 
@@ -30,7 +31,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [schoolName, setSchoolName] = useState('JY SCHOOL');
+  const [schoolName, setSchoolName] = useState(SCHOOL_SHORT_NAME);
 
   const [forceDesktopCollapse, setForceDesktopCollapse] = useState(false);
   const [rbacMatrix, setRbacMatrix] = useState<RbacMatrixMap>(getCachedRbacMatrix);
@@ -239,7 +240,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
           </div>
           <div className="min-w-0 flex-1 flex flex-col justify-center">
             <h1 className="text-sm font-black text-white leading-tight truncate tracking-tight drop-shadow-2xs">
-              {schoolName || 'JY School'}
+              {schoolName || SCHOOL_SHORT_NAME}
             </h1>
           </div>
         </div>

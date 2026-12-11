@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, Link, useLocation, useOutletContext } from 'react-router-dom';
 import api from '../../api/axios';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 import { useAuth } from '../../hooks/useAuth';
 import { getPhotoUrl } from '../../utils/photo';
 import { compressImage } from '../../utils/imageCompressor';
@@ -3019,7 +3020,7 @@ export const StudentProfilePage: React.FC = () => {
               <div className="flex items-center justify-center gap-4">
                 <img src="/logo.png" alt="Logo" className="w-14 h-14 object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                 <div>
-                  <h1 className="text-[24px] font-black tracking-[0.15em] uppercase leading-tight">SRI VENKATESWARA JY SCHOOL</h1>
+                  <h1 className="text-[24px] font-black tracking-[0.15em] uppercase leading-tight">{SCHOOL_NAME}</h1>
                   <p className="text-[10px] font-bold text-slate-600 mt-0.5">Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist., A.P.</p>
                 </div>
               </div>

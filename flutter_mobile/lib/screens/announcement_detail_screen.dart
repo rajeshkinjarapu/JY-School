@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../config/branding.dart';
 import '../services/api_service.dart';
 
 class AnnouncementDetailScreen extends StatefulWidget {
@@ -444,7 +445,7 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Principal Office', style: GoogleFonts.outfit(color: const Color(0xFF1E293B), fontSize: 14, fontWeight: FontWeight.w700)),
-                  Text('JY School Management', style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.w500)),
+                  Text('${Branding.schoolShortName} Management', style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.w500)),
                 ],
               ),
             ],

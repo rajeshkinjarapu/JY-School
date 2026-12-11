@@ -9,6 +9,7 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { saveAs } from 'file-saver';
 import { toBlob } from 'html-to-image';
 import { shareFileNatively } from '../../utils/nativeShare';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface FeeReminderStudent {
   id: string;
@@ -81,7 +82,7 @@ export const FeeReminderPage: React.FC = () => {
     const cleanPhone = phone.replace(/\D/g, '');
     const fullPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
     const message = encodeURIComponent(
-      `Dear Parent of *${name}* (${className}),\n\nThis is a gentle reminder from *SRI VENKATESWARA JY SCHOOL*.\n\nYour child's outstanding fee balance is *₹${balance.toLocaleString('en-IN')}*.\n\nKindly clear the dues at the earliest to avoid any inconvenience.\n\nFor queries, please contact the school office.\n\nThank you,\nJY School Administration`
+      `Dear Parent of *${name}* (${className}),\n\nThis is a gentle reminder from *${SCHOOL_NAME}*.\n\nYour child's outstanding fee balance is *₹${balance.toLocaleString('en-IN')}*.\n\nKindly clear the dues at the earliest to avoid any inconvenience.\n\nFor queries, please contact the school office.\n\nThank you,\n${SCHOOL_SHORT_NAME} Administration`
     );
     window.open(`https://wa.me/${fullPhone}?text=${message}`, '_blank');
   };
@@ -115,7 +116,7 @@ export const FeeReminderPage: React.FC = () => {
 
         const cleanPhone = reminderStudent.phone.replace(/\D/g, '');
         const fullPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
-        const textMessage = `Dear Parent of *${reminderStudent.name}*,\nThis is a reminder from *SRI VENKATESWARA JY SCHOOL*.\nPlease find the fee reminder attached.\nKindly clear the dues at the earliest.`;
+        const textMessage = `Dear Parent of *${reminderStudent.name}*,\nThis is a reminder from *${SCHOOL_NAME}*.\nPlease find the fee reminder attached.\nKindly clear the dues at the earliest.`;
         
         const fileName = `Fee_Reminder_${reminderStudent.id}.png`;
         const didShare = await shareFileNatively(blob, fileName, textMessage);
@@ -161,7 +162,7 @@ export const FeeReminderPage: React.FC = () => {
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(14);
       doc.setFont('helvetica', 'bold');
-      doc.text('SRI VENKATESWARA JY SCHOOL', 105, 10, { align: 'center' });
+      doc.text(SCHOOL_NAME, 105, 10, { align: 'center' });
       doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
       doc.text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta', 105, 16, { align: 'center' });
@@ -386,7 +387,7 @@ export const FeeReminderPage: React.FC = () => {
                     <Award className="w-6 h-6" />
                   </div>
                   <div className="text-left">
-                    <h1 className="text-sm font-black text-slate-800 leading-tight">SRI VENKATESWARA JY SCHOOL</h1>
+                    <h1 className="text-sm font-black text-slate-800 leading-tight">{SCHOOL_NAME}</h1>
                     <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider mt-0.5">IIT-JEE / NEET Foundation · Olympiads</p>
                   </div>
                 </div>

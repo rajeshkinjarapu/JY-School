@@ -1,13 +1,14 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { Scissors } from 'lucide-react';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface FeeReceiptPrintProps {
   payment: any;
   schoolName?: string;
 }
 
-export const FeeReceiptPrint: React.FC<FeeReceiptPrintProps> = ({ payment, schoolName = 'JY SCHOOL' }) => {
+export const FeeReceiptPrint: React.FC<FeeReceiptPrintProps> = ({ payment, schoolName = SCHOOL_SHORT_NAME }) => {
   if (!payment) return null;
 
   const formatReceiptNumber = (rNo: string) => {
@@ -203,7 +204,7 @@ export const generateFeeStatementPDF = async (data: FeeStatementData): Promise<v
     fatherName = '—',
     phone = '—',
     feeItems,
-    schoolName = 'JY SCHOOL',
+    schoolName = SCHOOL_SHORT_NAME,
     schoolAddress = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
   } = data;
 

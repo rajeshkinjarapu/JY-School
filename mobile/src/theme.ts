@@ -1,5 +1,5 @@
 // src/theme.ts
-// Glossmorphism color palette for JY School mobile app
+// Glossmorphism color palette for the school mobile app
 // Using vibrant gradients and subtle glass blur effects
 
 export const Colors = {

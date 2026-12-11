@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import '../config/branding.dart';
 import 'api_service.dart';
 import '../screens/homework_screen.dart';
 import '../screens/announcements_screen.dart';
@@ -50,7 +51,7 @@ class NotificationService {
     // ── 2. Create HIGH_IMPORTANCE channel (Android) ──
     const AndroidNotificationChannel channel = AndroidNotificationChannel(
       'high_importance_channel',
-      'JY School Important Alerts',
+      '${Branding.schoolShortName} Important Alerts',
       description: 'Critical school notifications — attendance, fees, exams.',
       importance: Importance.max,
       playSound: true,
@@ -156,7 +157,7 @@ class NotificationService {
             .where((n) => n['isRead'] == false)
             .take(5)
             .map((n) => {
-                  'title': n['title'] ?? 'JY School',
+                  'title': n['title'] ?? Branding.schoolShortName,
                   'body': n['message'] ?? n['body'] ?? '',
                   'route': n['route'] ?? 'announcements',
                   'createdAt': n['createdAt'] ?? DateTime.now().toIso8601String(),
@@ -197,7 +198,7 @@ class NotificationService {
   Future<void> _showHeroBanner(String? title, String? body, String? route) async {
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'high_importance_channel',
-      'JY School Important Alerts',
+      '${Branding.schoolShortName} Important Alerts',
       channelDescription: 'Critical school notifications.',
       importance: Importance.max,
       priority: Priority.high,
@@ -223,7 +224,7 @@ class NotificationService {
 
     await _notificationsPlugin.show(
       DateTime.now().millisecondsSinceEpoch.remainder(100000),
-      title ?? 'JY School',
+      title ?? Branding.schoolShortName,
       body ?? '',
       details,
       payload: route,
@@ -236,7 +237,7 @@ class NotificationService {
   Future<void> _cacheNotification(String? title, String? body, String? route) async {
     final existing = await _loadFromCache();
     existing.insert(0, {
-      'title': title ?? 'JY School',
+      'title': title ?? Branding.schoolShortName,
       'body': body ?? '',
       'route': route ?? 'announcements',
       'createdAt': DateTime.now().toIso8601String(),

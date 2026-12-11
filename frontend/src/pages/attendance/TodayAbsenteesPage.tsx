@@ -7,6 +7,7 @@ import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 export default function TodayAbsenteesPage() {
   const [loading, setLoading] = useState(true);
@@ -104,7 +105,7 @@ export default function TodayAbsenteesPage() {
     doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 23, 42); // slate-900
-    doc.text('SRI VENKATESWARA JY SCHOOL', pageWidth / 2, 14, { align: 'center' });
+    doc.text(SCHOOL_NAME, pageWidth / 2, 14, { align: 'center' });
 
     // 2. Centered Campus Address
     doc.setFontSize(8);
@@ -190,7 +191,7 @@ export default function TodayAbsenteesPage() {
       didDrawPage: (data) => {
         doc.setFontSize(8);
         doc.setTextColor(148, 163, 184);
-        doc.text(`Printed from JY School ERP • Page ${data.pageNumber}`, pageWidth / 2, doc.internal.pageSize.getHeight() - 5, { align: 'center' });
+        doc.text(`Printed from ${SCHOOL_SHORT_NAME} ERP • Page ${data.pageNumber}`, pageWidth / 2, doc.internal.pageSize.getHeight() - 5, { align: 'center' });
       }
     });
 

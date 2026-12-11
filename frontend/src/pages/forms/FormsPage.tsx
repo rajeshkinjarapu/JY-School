@@ -8,6 +8,7 @@ import {
   Printer, User, Calendar, FileText, ChevronRight, Eye, Send
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface FormField {
   id: string;
@@ -579,7 +580,7 @@ export const FormsPage: React.FC = () => {
 
               {/* Print Only Header */}
               <div className="hidden print:block text-center mb-6">
-                <h1 className="text-2xl font-black text-indigo-700">JY SCHOOL</h1>
+                <h1 className="text-2xl font-black text-indigo-700">{SCHOOL_SHORT_NAME}</h1>
                 <h2 className="text-lg font-bold text-gray-850 mt-1">Form Submissions Report: {activeForm.title}</h2>
                 <p className="text-xs text-gray-400 mt-0.5">Total Responses: {submissions.length}</p>
                 <div className="w-24 h-1 bg-indigo-600 mx-auto mt-2 rounded"></div>

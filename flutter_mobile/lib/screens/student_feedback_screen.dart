@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config/branding.dart';
 import '../services/api_service.dart';
 
 class StudentFeedbackScreen extends StatefulWidget {
@@ -22,7 +23,7 @@ class _StudentFeedbackScreenState extends State<StudentFeedbackScreen>
 
   bool _initializing = true;
   bool _isAdmin = false;
-  String _schoolName = 'SRI VENKATESWARA JY SCHOOL';
+  String _schoolName = Branding.schoolName;
   String _schoolAddress = 'SVL Paradise Campus, Narasannapeta';
 
   // Data

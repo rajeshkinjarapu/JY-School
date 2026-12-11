@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../config/branding.dart';
 
 class AdmissionPdfService {
   static Future<Uint8List> generateAdmissionPdf(Map<String, dynamic> admission) async {
@@ -76,7 +77,7 @@ class AdmissionPdfService {
                         crossAxisAlignment: pw.CrossAlignment.center,
                         children: [
                           pw.Text(
-                            'SRI VENKATESWARA JY SCHOOL',
+                            Branding.schoolName,
                             style: pw.TextStyle(
                               fontSize: 16,
                               fontWeight: pw.FontWeight.bold,
@@ -303,7 +304,7 @@ class AdmissionPdfService {
                 child: pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text('JY School ERP System Generated Official Admission Record', style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey500)),
+                    pw.Text('${Branding.schoolShortName} ERP System Generated Official Admission Record', style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey500)),
                     pw.Text('Page 1 of 1', style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey500)),
                   ],
                 ),

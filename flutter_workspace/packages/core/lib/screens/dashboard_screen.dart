@@ -6,6 +6,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
+import '../config/branding.dart';
 import 'login_screen.dart';
 import 'attendance_screen.dart';
 import 'fees_screen.dart';
@@ -321,7 +322,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   style: GoogleFonts.poppins(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 0.5),
                 ),
                 Text(
-                  'JY SCHOOL',
+                  Branding.schoolShortName,
                   style: GoogleFonts.outfit(color: const Color(0xFFFFD12A), fontSize: 22, fontWeight: FontWeight.w900, height: 1.1, letterSpacing: 0.5),
                 ),
                 Text(
@@ -500,7 +501,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'STUDENT • JY School',
+                  'STUDENT • ${Branding.schoolShortName}',
                   style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
                 ),
               ],
@@ -861,7 +862,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${role.replaceAll('_', ' ')} • JY School',
+                  '${role.replaceAll('_', ' ')} • ${Branding.schoolShortName}',
                   style: GoogleFonts.poppins(
                     color: Colors.white70,
                     fontSize: 12,

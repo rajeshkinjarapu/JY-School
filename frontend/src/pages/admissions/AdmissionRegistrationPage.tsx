@@ -12,6 +12,7 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { AdmissionPrintModal } from './AdmissionPrintModal';
 import { AP_LOCATIONS } from '../../utils/apLocations';
 import { AP_CASTES } from '../../utils/apCastes';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 const STANDARD_CLASSES = [
   'Nursery', 'LKG', 'UKG',
@@ -478,7 +479,7 @@ export const AdmissionRegistrationPage: React.FC = () => {
           { label: 'Admissions', href: '/admissions' },
           { label: 'Register Student' }
         ] : [
-          { label: 'JY School Online Admissions' }
+          { label: `${SCHOOL_SHORT_NAME} Online Admissions` }
         ]}
       />
 

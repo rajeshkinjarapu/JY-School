@@ -1,8 +1,11 @@
+// WHITE-LABEL: change school name here only
+const SCHOOL_SHORT_NAME = 'JY School';
+
 /* Service Worker for Web Push Notifications (Screen Off / Lock Screen Mobile Alerts) */
 
 self.addEventListener('push', (event) => {
   let data = {
-    title: 'JY School Notification',
+    title: `${SCHOOL_SHORT_NAME} Notification`,
     body: 'You have a new update.',
     icon: '/logo192.png',
     badge: '/logo192.png',
@@ -31,7 +34,7 @@ self.addEventListener('push', (event) => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'JY School Alert', options)
+    self.registration.showNotification(data.title || `${SCHOOL_SHORT_NAME} Alert`, options)
   );
 });
 

@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { toBlob } from 'html-to-image';
 import { shareFileNatively } from '../../utils/nativeShare';
 import toast from 'react-hot-toast';
+import { SCHOOL_NAME } from '../../config/branding';
 
 interface StudentFeeDetailsProps {
   students: any[];
@@ -389,7 +390,7 @@ export const StudentFeeDetailsTab: React.FC<StudentFeeDetailsProps> = ({ student
 
         doc.setTextColor(0, 0, 0); doc.setFontSize(16); doc.setFont('helvetica', 'bold');
         const pageWidth = doc.internal.pageSize.getWidth();
-        doc.text('SRI VENKATESWARA JY SCHOOL', pageWidth / 2, 14, { align: 'center' });
+        doc.text(SCHOOL_NAME, pageWidth / 2, 14, { align: 'center' });
         doc.setFontSize(9); doc.setFont('helvetica', 'normal');
         doc.text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta', pageWidth / 2, 20, { align: 'center' });
         doc.setFontSize(12); doc.setFont('helvetica', 'bold');
@@ -550,7 +551,7 @@ export const StudentFeeDetailsTab: React.FC<StudentFeeDetailsProps> = ({ student
 
         const cleanPhone = reminderStudent.phone.replace(/\D/g, '');
         const fullPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
-        const textMessage = `Dear Parent of *${reminderStudent.name}*,\nThis is a reminder from *SRI VENKATESWARA JY SCHOOL*.\nPlease find the fee reminder attached.\nKindly clear the dues at the earliest.`;
+        const textMessage = `Dear Parent of *${reminderStudent.name}*,\nThis is a reminder from *${SCHOOL_NAME}*.\nPlease find the fee reminder attached.\nKindly clear the dues at the earliest.`;
         
         const fileName = `Fee_Reminder_${reminderStudent.id}.png`;
         const didShare = await shareFileNatively(blob, fileName, textMessage);
@@ -782,7 +783,7 @@ export const StudentFeeDetailsTab: React.FC<StudentFeeDetailsProps> = ({ student
               <div id="fee-reminder-card" className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 text-center relative overflow-hidden" style={{ minHeight: '300px' }}>
                 <div className="absolute top-0 inset-x-0 h-2 bg-rose-500" />
                 <img src="/logo.png" alt="Logo" className="w-16 h-16 mx-auto mb-4 object-contain rounded-full border-2 border-gray-100 shadow-sm" onError={(e) => { e.currentTarget.src = 'https://ui-avatars.com/api/?name=JY&background=6366f1&color=fff'; }} />
-                <h4 className="text-lg font-black text-gray-900 mb-1">SRI VENKATESWARA JY SCHOOL</h4>
+                <h4 className="text-lg font-black text-gray-900 mb-1">{SCHOOL_NAME}</h4>
                 <p className="text-xs font-bold text-rose-500 uppercase tracking-wider mb-6 px-3 py-1 bg-rose-50 inline-block rounded-full">FEE DUE REMINDER</p>
                 <div className="space-y-4 mb-6 text-left border border-gray-100 rounded-2xl p-4 bg-gray-50/50">
                   <div className="flex justify-between items-center pb-3 border-b border-gray-100">

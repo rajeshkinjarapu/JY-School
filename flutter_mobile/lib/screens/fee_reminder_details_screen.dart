@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../config/branding.dart';
 import '../widgets/custom_network_image.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -215,7 +216,7 @@ class _FeeReminderDetailsScreenState extends State<FeeReminderDetailsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('JY School', style: GoogleFonts.outfit(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                        Text(Branding.schoolShortName, style: GoogleFonts.outfit(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
                         Text('Fee Reminder Slip', style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 13, fontWeight: FontWeight.w500)),
                       ],
                     ),

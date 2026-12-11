@@ -13,6 +13,7 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { Link, useOutletContext } from 'react-router-dom';
 import { DeleteRecordsTab } from './DeleteRecordsTab';
 import { PaymentSettingsTab } from './PaymentSettingsTab';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 type SettingsSection = 'system' | 'exams' | 'users' | 'payments' | 'modules' | 'delete';
 
@@ -262,7 +263,7 @@ export const SettingsPage: React.FC = () => {
       const autoTable = autoTableModule.default || autoTableModule;
 
       const doc = new jsPDF();
-      const title = schoolName || 'JY School';
+      const title = schoolName || SCHOOL_SHORT_NAME;
 
       doc.setFontSize(18);
       doc.setTextColor(30, 27, 75);
@@ -447,7 +448,7 @@ export const SettingsPage: React.FC = () => {
             <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
             <div className="relative z-10 min-w-0">
               <p className="text-[10px] font-black uppercase tracking-wider text-blue-800">Active Institution</p>
-              <p className="text-base sm:text-lg font-black text-slate-900 truncate mt-0.5">{schoolName || 'JY School'}</p>
+              <p className="text-base sm:text-lg font-black text-slate-900 truncate mt-0.5">{schoolName || SCHOOL_SHORT_NAME}</p>
               <p className="text-[11px] font-bold text-blue-700 mt-0.5">Session: {currentYear}</p>
             </div>
             <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
@@ -593,7 +594,7 @@ export const SettingsPage: React.FC = () => {
                         <input
                           type="text"
                           required
-                          placeholder="e.g. SRI VENKATESWARA JY SCHOOL"
+                          placeholder={`e.g. ${SCHOOL_NAME}`}
                           value={schoolName}
                           onChange={(e) => setSchoolName(e.target.value)}
                           className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"

@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../config/branding.dart';
 import '../../services/api_service.dart';
 
 class IdCardPreviewScreen extends StatefulWidget {
@@ -476,7 +477,7 @@ class _IdCardPreviewScreenState extends State<IdCardPreviewScreen> with SingleTi
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Center(child: QrImageView(data: 'Return to JY School', size: 30))
+                  Center(child: QrImageView(data: 'Return to ${Branding.schoolShortName}', size: 30))
                 ],
               ),
             ),

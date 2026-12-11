@@ -3,6 +3,7 @@ import api from '../../api/axios';
 import { Plus, Trash2, Edit3, Save, X, Award, Printer, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 export const SlipTestsTab: React.FC = () => {
   const { user } = useAuth();
@@ -273,7 +274,7 @@ export const SlipTestsTab: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center font-bold text-cyan-600 text-lg">JY</div>
                     <div>
-                      <h2 className="text-xl font-bold tracking-wider uppercase">JY School</h2>
+                      <h2 className="text-xl font-bold tracking-wider uppercase">{SCHOOL_SHORT_NAME}</h2>
                       <p className="text-cyan-100 text-xs">Slip Test Result</p>
                     </div>
                   </div>

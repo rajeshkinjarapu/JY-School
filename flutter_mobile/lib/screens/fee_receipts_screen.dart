@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../config/branding.dart';
 import '../services/api_service.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -100,7 +101,7 @@ class _FeeReceiptsScreenState extends State<FeeReceiptsScreen> {
               pw.Center(
                 child: pw.Column(
                   children: [
-                    pw.Text('JY SCHOOL', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo700)),
+                    pw.Text(Branding.schoolShortName, style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo700)),
                     pw.Text('123 Education Street, Knowledge City, State 400001', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
                     pw.SizedBox(height: 10),
                     pw.Container(

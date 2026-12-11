@@ -7,6 +7,7 @@ import {
 import toast from 'react-hot-toast';
 import { shareFileNatively } from '../../utils/nativeShare';
 import { Capacitor } from '@capacitor/core';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 const WhatsAppIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
@@ -233,7 +234,7 @@ export const ClassWiseFeeReportTab: React.FC<ClassWiseFeeReportTabProps> = ({ st
     doc.setFontSize(16);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
-    doc.text('SRI VENKATESWARA JY SCHOOL', 105, 14.5, { align: 'center' });
+    doc.text(SCHOOL_NAME, 105, 14.5, { align: 'center' });
 
     doc.setFontSize(11);
     doc.setTextColor(79, 70, 229);
@@ -333,7 +334,7 @@ export const ClassWiseFeeReportTab: React.FC<ClassWiseFeeReportTabProps> = ({ st
         doc.setTextColor(100, 116, 139);
         doc.setFont('helvetica', 'normal');
         doc.text(
-          `Sri Venkateswara JY School • Pending Balance: Rs. ${Math.max(0, totalFeeSum - totalPaidSum).toLocaleString('en-IN')}`,
+          `${SCHOOL_NAME} • Pending Balance: Rs. ${Math.max(0, totalFeeSum - totalPaidSum).toLocaleString('en-IN')}`,
           7,
           292
         );
@@ -385,7 +386,7 @@ export const ClassWiseFeeReportTab: React.FC<ClassWiseFeeReportTabProps> = ({ st
     const fileName = rawFileName.replace(/[^a-zA-Z0-9._-]/g, '');
     const ph = data.teacherPhone ? data.teacherPhone.replace(/\D/g, '') : null;
     const waNum = ph ? (ph.startsWith('91') ? ph : '91' + ph) : '';
-    const msg = `Hello,\n\n*${data.title} Fee Report* (${new Date().toLocaleDateString('en-IN')})\nStudents in report: ${data.rows.length}\n\n_JY School Finance Portal_`;
+    const msg = `Hello,\n\n*${data.title} Fee Report* (${new Date().toLocaleDateString('en-IN')})\nStudents in report: ${data.rows.length}\n\n_${SCHOOL_SHORT_NAME} Finance Portal_`;
 
     const toastId = toast.loading('Preparing PDF for WhatsApp...');
 

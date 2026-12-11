@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { toast } from 'react-hot-toast';
+import { SCHOOL_NAME } from '../../config/branding';
 
 interface Teacher {
   id: string;
@@ -107,7 +108,7 @@ export const TeacherAttendancePage: React.FC = () => {
     months: { year: number; month: number; workingDays: number; recordCount: number }[];
   }>({ totalRecords: 0, totalWorkingDays: 0, months: [] });
   const [schoolInfo, setSchoolInfo] = useState<{ name: string; address: string }>({
-    name: 'SRI VENKATESWARA JY HIGH SCHOOL',
+    name: SCHOOL_NAME,
     address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist.',
   });
 
@@ -671,7 +672,7 @@ export const TeacherAttendancePage: React.FC = () => {
       doc.setFontSize(15);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
-      doc.text('SRI VENKATESWARA JY HIGH SCHOOL', pageWidth / 2, 12, { align: 'center' });
+      doc.text(SCHOOL_NAME, pageWidth / 2, 12, { align: 'center' });
 
       doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');

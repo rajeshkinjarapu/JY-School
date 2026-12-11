@@ -20,6 +20,7 @@ import { DailyCollectionTeacherTab } from './DailyCollectionTeacherTab';
 import { InstallmentReportTab } from './InstallmentReportTab';
 import { FeeStructurePage } from './FeeStructurePage';
 import { FeeSettingsTabs } from './FeeSettingsTabs';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 export const FinancePage: React.FC = () => {
   const { user } = useAuth();
@@ -1101,7 +1102,7 @@ export const FinancePage: React.FC = () => {
 
                       {/* Receipt Layout */}
                       <div className="text-center space-y-1">
-                        <h2 className="text-2xl font-black text-indigo-700 uppercase tracking-wide">JY SCHOOL</h2>
+                        <h2 className="text-2xl font-black text-indigo-700 uppercase tracking-wide">{SCHOOL_SHORT_NAME}</h2>
                         <p className="text-xs text-gray-500">123 Education Street, Knowledge City, State 400001</p>
                         <p className="text-xs text-gray-450 font-bold border-y py-1.5 mt-2 uppercase tracking-widest text-gray-700">Official Fee Receipt</p>
                       </div>

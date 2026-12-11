@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { SCHOOL_SHORT_NAME } from '../config/branding';
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -20,7 +21,7 @@ export const sendEmail = async (options: {
     return;
   }
   await transporter.sendMail({
-    from: process.env.SMTP_FROM || '"JY School" <noreply@rajacademy.com>',
+    from: process.env.SMTP_FROM || `"${SCHOOL_SHORT_NAME}" <noreply@rajacademy.com>`,
     ...options,
   });
 };
@@ -28,11 +29,11 @@ export const sendEmail = async (options: {
 export const sendOtpEmail = async (email: string, otp: string, name: string): Promise<void> => {
   await sendEmail({
     to: email,
-    subject: 'Password Reset OTP — JY School',
+    subject: `Password Reset OTP — ${SCHOOL_SHORT_NAME}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #f5f5f5;">
         <div style="background: linear-gradient(135deg, #6366f1, #14b8a6); padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
-          <h1 style="color: white; margin: 0;">JY School</h1>
+          <h1 style="color: white; margin: 0;">${SCHOOL_SHORT_NAME}</h1>
           <p style="color: rgba(255,255,255,0.8); margin: 5px 0 0;">Student Management System</p>
         </div>
         <div style="background: white; padding: 30px; border-radius: 10px;">
@@ -53,17 +54,17 @@ export const sendOtpEmail = async (email: string, otp: string, name: string): Pr
 export const sendResetLinkEmail = async (email: string, resetLink: string, name: string): Promise<void> => {
   await sendEmail({
     to: email,
-    subject: 'Reset Your Password — JY School',
+    subject: `Reset Your Password — ${SCHOOL_SHORT_NAME}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #f5f5f5;">
         <div style="background: linear-gradient(135deg, #6366f1, #14b8a6); padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
-          <h1 style="color: white; margin: 0;">JY School</h1>
+          <h1 style="color: white; margin: 0;">${SCHOOL_SHORT_NAME}</h1>
           <p style="color: rgba(255,255,255,0.8); margin: 5px 0 0;">Student Management System</p>
         </div>
         <div style="background: white; padding: 30px; border-radius: 10px; text-align: center;">
           <h2 style="color: #1e293b;">Password Reset Request</h2>
           <p style="color: #64748b; text-align: left;">Hi ${name},</p>
-          <p style="color: #64748b; text-align: left;">You recently requested to reset your password for your JY School account. Click the button below to reset it.</p>
+          <p style="color: #64748b; text-align: left;">You recently requested to reset your password for your ${SCHOOL_SHORT_NAME} account. Click the button below to reset it.</p>
           
           <a href="${resetLink}" style="display: inline-block; background: #6366f1; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; margin: 25px 0;">
             Reset Password
@@ -80,11 +81,11 @@ export const sendResetLinkEmail = async (email: string, resetLink: string, name:
 export const sendWelcomeEmail = async (email: string, name: string, role: string, password: string): Promise<void> => {
   await sendEmail({
     to: email,
-    subject: 'Welcome to JY School SMS',
+    subject: `Welcome to ${SCHOOL_SHORT_NAME} SMS`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
         <div style="background: linear-gradient(135deg, #6366f1, #14b8a6); padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
-          <h1 style="color: white; margin: 0;">Welcome to JY School!</h1>
+          <h1 style="color: white; margin: 0;">Welcome to ${SCHOOL_SHORT_NAME}!</h1>
         </div>
         <div style="background: white; border: 1px solid #e2e8f0; padding: 30px; border-radius: 10px;">
           <h2 style="color: #1e293b;">Hi ${name},</h2>

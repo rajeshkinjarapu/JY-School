@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../config/branding.dart';
 import 'login_screen.dart';
 import 'main_layout.dart';
 
@@ -470,7 +471,7 @@ class _SchoolTitle extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  'JY SCHOOL',
+                  Branding.schoolShortName,
                   style: GoogleFonts.outfit(
                     fontSize: 57,
                     fontWeight: FontWeight.w900,

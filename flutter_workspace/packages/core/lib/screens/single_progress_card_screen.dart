@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../config/branding.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -445,7 +446,7 @@ class _SingleProgressCardScreenState extends State<SingleProgressCardScreen> {
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Text(
-                                'SRI VENKATESWARA JY SCHOOL',
+                                Branding.schoolName,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: 'Times New Roman',

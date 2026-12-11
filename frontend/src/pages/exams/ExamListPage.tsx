@@ -16,6 +16,7 @@ import { formatExamOptionLabel } from '../../utils/formatters';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { sortClasses } from '../../utils/sortClasses';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 import { AdmitCardTab } from './AdmitCardTab';
 import { ProgressCardTab } from './ProgressCardTab';
 import { ResultsTab } from './ResultsTab';
@@ -434,7 +435,7 @@ export const ExamListPage: React.FC = () => {
 
       const doc = new jsPDF('p', 'pt', 'a4');
       
-      let schoolName = "JY SCHOOL";
+      let schoolName = SCHOOL_SHORT_NAME;
       try {
         const schoolSettingsRes = await api.get('/api/settings/school');
         if (schoolSettingsRes.data?.data?.name) {

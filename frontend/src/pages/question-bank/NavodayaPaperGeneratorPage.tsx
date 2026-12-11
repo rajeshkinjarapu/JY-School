@@ -49,6 +49,7 @@ import {
   parseRawCodeToSections,
   type SectionTypeId,
 } from './academicPaperPresets';
+import { SCHOOL_NAME } from '../../config/branding';
 
 const SUBJECT_OPTIONS = [
   'Mathematics',
@@ -213,7 +214,7 @@ export const QuestionPaperGeneratorPage = () => {
   const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
 
   const [schoolName, setSchoolName] = useState<string>(
-    () => localStorage.getItem('qpg_school_name') || 'SRI VENKATESWARA JY SCHOOL',
+    () => localStorage.getItem('qpg_school_name') || SCHOOL_NAME,
   );
   const [schoolSubtitle, setSchoolSubtitle] = useState<string>(
     () => localStorage.getItem('qpg_school_subtitle') || '(IIT-JEE/NEET Foundation – Olympiads)',
@@ -623,7 +624,7 @@ export const QuestionPaperGeneratorPage = () => {
   };
 
   const resetDesignDefaults = () => {
-    setSchoolName('SRI VENKATESWARA JY SCHOOL');
+    setSchoolName(SCHOOL_NAME);
     setSchoolSubtitle('(IIT-JEE/NEET Foundation – Olympiads)');
     setSchoolAddress('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta');
     setAcademicThemeVariant('boxed');

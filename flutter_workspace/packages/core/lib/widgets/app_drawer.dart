@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/branding.dart';
 import '../services/api_service.dart';
 import '../screens/login_screen.dart';
 import '../screens/dashboard_screen.dart';
@@ -159,7 +160,7 @@ class _AppDrawerState extends State<AppDrawer> {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    'JY School',
+                    Branding.schoolShortName,
                     style: GoogleFonts.outfit(
                       color: Colors.white,
                       fontSize: 18,

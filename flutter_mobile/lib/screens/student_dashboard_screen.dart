@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../config/branding.dart';
 import 'gate_pass_screen.dart';
 
 class StudentDashboardScreen extends StatefulWidget {
@@ -60,7 +61,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
               const Icon(Icons.school_rounded, color: Colors.white70, size: 20),
               const SizedBox(width: 8),
               Text(
-                'JY SCHOOL',
+                Branding.schoolShortName,
                 style: GoogleFonts.outfit(
                   color: Colors.white70,
                   fontSize: 14,

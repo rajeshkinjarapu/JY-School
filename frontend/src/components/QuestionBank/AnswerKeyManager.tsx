@@ -3,6 +3,7 @@ import { Key, Save, CheckCircle2, AlertTriangle, FileText, ChevronDown, ListOrde
 import { api } from '../../api/axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 const isSubjectMatch = (questionSubj: string, filterSubj: string) => {
   if (!filterSubj) return true;
@@ -594,7 +595,7 @@ ${rawText}`;
       <div className="hidden print:block mb-8 text-center border-b-4 border-slate-900 pb-5">
         {/* Colorful Title Banner */}
         <div className="text-white py-4 px-4 rounded-2xl mb-5" style={{ backgroundColor: '#1e3a8a', color: '#ffffff', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact', textAlign: 'center' }}>
-          <h1 className="text-3xl font-extrabold uppercase tracking-widest" style={{ margin: 0, fontSize: '26px' }}>JY SCHOOL</h1>
+          <h1 className="text-3xl font-extrabold uppercase tracking-widest" style={{ margin: 0, fontSize: '26px' }}>{SCHOOL_SHORT_NAME}</h1>
           <h2 className="text-xs font-bold tracking-widest mt-1 opacity-90" style={{ margin: '4px 0 0 0', fontSize: '11px', textTransform: 'uppercase' }}>OFFICIAL ANSWER KEY</h2>
         </div>
         

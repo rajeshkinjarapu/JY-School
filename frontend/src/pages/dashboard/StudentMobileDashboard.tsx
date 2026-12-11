@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 import { getPhotoUrl } from '../../utils/photo';
 import {
   Home, Calendar, BarChart2, ClipboardList, MoreHorizontal,
@@ -115,7 +116,7 @@ export const StudentMobileDashboard: React.FC<{ data: any }> = ({ data }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [activeTab, setActiveTab] = useState('home');
-  const [schoolName, setSchoolName] = useState('JY School');
+  const [schoolName, setSchoolName] = useState(SCHOOL_SHORT_NAME);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   const h = new Date().getHours();

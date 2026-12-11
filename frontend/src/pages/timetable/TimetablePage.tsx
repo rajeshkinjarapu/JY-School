@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/axios";
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from "../../config/branding";
 import { PageHeader } from "../../components/UI/PageHeader";
 import { LoadingSpinner } from "../../components/UI/LoadingSpinner";
 import { useAuth } from "../../hooks/useAuth";
@@ -1039,7 +1040,7 @@ export const TimetablePage: React.FC = () => {
                 <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-[0_6px_24px_-8px_rgba(79,70,229,0.1)] overflow-hidden print:border-0 print:shadow-none">
                   {/* Print Only Header */}
                   <div className="hidden print:block text-center mb-3 pt-2">
-                    <h1 className="text-2xl font-black text-[#5B21B6]">SRI VENKATESWARA JY SCHOOL</h1>
+                    <h1 className="text-2xl font-black text-[#5B21B6]">{SCHOOL_NAME}</h1>
                     <h2 className="text-base font-bold text-slate-800 mt-0.5">
                       Class Timetable —{" "}
                       {selectedClassObj
@@ -1275,7 +1276,7 @@ export const TimetablePage: React.FC = () => {
               {activeTab === "teacher" && (
                 <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-[0_6px_24px_-8px_rgba(79,70,229,0.1)] overflow-hidden print:border-0 print:shadow-none">
                   <div className="hidden print:block text-center mb-4 pt-2">
-                    <h1 className="text-2xl font-black text-[#5B21B6]">SRI VENKATESWARA JY SCHOOL</h1>
+                    <h1 className="text-2xl font-black text-[#5B21B6]">{SCHOOL_NAME}</h1>
                     <h2 className="text-base font-bold text-slate-800 mt-0.5">
                       Teacher Timetable — {teachers.find((t) => t.id === selectedTeacherId)?.user?.name || user?.name || ""}
                     </h2>

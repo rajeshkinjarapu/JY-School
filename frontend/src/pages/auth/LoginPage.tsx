@@ -12,6 +12,7 @@ import {
   GraduationCap, Shield, Users, BookOpen, Award,
   CheckCircle2, MessageCircle, Bus, Sparkles,
 } from 'lucide-react';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Username or Email is required'),
@@ -20,10 +21,10 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-// Direct WhatsApp helpline link for Administrator (pre-filled JY School website message)
+// Direct WhatsApp helpline link for Administrator (pre-filled website message)
 const ADMIN_WHATSAPP_NUMBER = '919502924437';
 const ADMIN_WHATSAPP_MESSAGE = encodeURIComponent(
-  'Hello JY School Administrator, I am contacting you from the JY School website login page. I need assistance with my ERP login account.'
+  `Hello ${SCHOOL_SHORT_NAME} Administrator, I am contacting you from the ${SCHOOL_SHORT_NAME} website login page. I need assistance with my ERP login account.`
 );
 const ADMIN_WHATSAPP_URL = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${ADMIN_WHATSAPP_MESSAGE}`;
 
@@ -195,11 +196,11 @@ export const LoginPage: React.FC = () => {
           <div className="flex items-center justify-between gap-4 jy-anim-right">
             <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-lg shrink-0">
-                <img src="/logo.png" alt="JY School" className="w-full h-full object-contain" />
+                <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
               </div>
               <div>
                 <h2 className="text-white font-black text-lg tracking-tight leading-none">
-                  SRI VENKATESWARA JY SCHOOL
+                  {SCHOOL_NAME}
                 </h2>
                 <p className="text-blue-100 text-[11px] font-bold tracking-widest uppercase mt-1">
                   School ERP &amp; Academic Portal
@@ -295,10 +296,10 @@ export const LoginPage: React.FC = () => {
         {/* Mobile Brand Header (strictly hidden on desktop) */}
         <div className="flex lg:hidden items-center gap-3 mb-6 relative z-10 jy-anim-up">
           <div className="w-12 h-12 rounded-2xl bg-white border border-indigo-100 shadow-md p-1.5 flex items-center justify-center shrink-0">
-            <img src="/logo.png" alt="JY School" className="w-full h-full object-contain" />
+            <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
           </div>
           <div>
-            <h2 className="text-slate-800 font-black text-lg leading-tight">JY SCHOOL</h2>
+            <h2 className="text-slate-800 font-black text-lg leading-tight">{SCHOOL_SHORT_NAME}</h2>
             <p className="text-slate-500 text-xs font-semibold">School ERP Portal</p>
           </div>
         </div>
@@ -317,7 +318,7 @@ export const LoginPage: React.FC = () => {
                 </div>
                 <h2 className="text-2xl font-black text-slate-800 tracking-tight">Welcome Back</h2>
                 <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1">
-                  Sign in to access your JY School ERP dashboard
+                  Sign in to access your {SCHOOL_SHORT_NAME} ERP dashboard
                 </p>
               </div>
 
@@ -497,14 +498,14 @@ export const LoginPage: React.FC = () => {
                   <span>Contact Administrator (WhatsApp)</span>
                 </a>
                 <p className="text-[11px] text-slate-400 font-medium pt-1">
-                  &copy; {new Date().getFullYear()} Sri Venkateswara JY School. All rights reserved.
+                  &copy; {new Date().getFullYear()} {SCHOOL_NAME}. All rights reserved.
                 </p>
               </div>
             </div>
           </div>
 
           <p className="text-center text-xs text-slate-400 font-medium mt-4">
-            Protected by JY School Security System
+            Protected by {SCHOOL_SHORT_NAME} Security System
           </p>
         </div>
       </div>

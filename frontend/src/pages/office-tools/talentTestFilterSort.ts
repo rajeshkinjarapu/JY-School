@@ -3,6 +3,7 @@ import type {
   TalentTestConfigData,
   TalentTestRegistrationData,
 } from './talentTestPdf';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 export type RegistrationSortField =
   | 'HALL_TICKET'
@@ -638,7 +639,7 @@ export function printStructuredRegisterA4(options: {
 <body>
   <div class="header">
     <div>
-      <h1 class="school-title">${escHtml(school.schoolName || 'SRI VENKATESWARA JY SCHOOL')}</h1>
+      <h1 class="school-title">${escHtml(school.schoolName || SCHOOL_NAME)}</h1>
       <p class="school-sub">${escHtml(
         school.schoolAddress || (school as any).address || ''
       )}</p>

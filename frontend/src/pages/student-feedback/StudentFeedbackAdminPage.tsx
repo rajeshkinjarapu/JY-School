@@ -22,6 +22,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { getPhotoUrl } from '../../utils/photo';
+import { SCHOOL_NAME } from '../../config/branding';
 
 interface FeedbackRecord {
   id: string;
@@ -277,7 +278,7 @@ export const StudentFeedbackAdminPage: React.FC = () => {
   };
 
   const printSingleSlip = (fb: FeedbackRecord) => {
-    const sName = escHtml(schoolInfo.schoolName || 'SRI VENKATESWARA JY SCHOOL');
+    const sName = escHtml(schoolInfo.schoolName || SCHOOL_NAME);
     const sAddr = escHtml(schoolInfo.address || 'SVL Paradise Campus, Narasannapeta');
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>Student Feedback Slip - ${escHtml(fb.studentName)}</title>
       <style>
@@ -337,7 +338,7 @@ export const StudentFeedbackAdminPage: React.FC = () => {
       toast.error('No feedback records to print');
       return;
     }
-    const sName = escHtml(schoolInfo.schoolName || 'SRI VENKATESWARA JY SCHOOL');
+    const sName = escHtml(schoolInfo.schoolName || SCHOOL_NAME);
     const sAddr = escHtml(schoolInfo.address || 'SVL Paradise Campus, Narasannapeta');
     const rowsHtml = filtered
       .map(

@@ -42,6 +42,7 @@ import {
   type WebsitePagesConfig,
   type WebsiteThemeConfig,
 } from './websiteCmsTypes';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 import { WebsiteFooterEditor, WebsiteHeaderEditor } from './WebsiteHeaderFooterEditor';
 import { WebsiteBuiltInPagesEditor, WebsiteHomeEditor } from './WebsiteHomeAndPagesEditor';
 
@@ -72,7 +73,7 @@ const DEFAULT_SETTINGS = {
   heroTitle: 'Shaping Brilliant Minds, Building Futures',
   heroSubtitle: 'IIT / NEET / OLYMPIAD FOUNDATION',
   heroDescription:
-    'At Sri Venkateswara JY School, we empower students with knowledge, values, and skills — nurturing every child to become a confident global citizen.',
+    `At ${SCHOOL_NAME}, we empower students with knowledge, values, and skills — nurturing every child to become a confident global citizen.`,
   heroImageUrl: '',
   heroVideoUrl: '',
   admissionsBannerTitle: 'ADMISSIONS OPEN FOR',

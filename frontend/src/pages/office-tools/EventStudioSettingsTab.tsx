@@ -15,6 +15,7 @@ import type {
   DynamicFormConfig,
   TalentTestConfigData,
 } from './talentTestPdf';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface EventStudioSettingsTabProps {
   settingsForm: TalentTestConfigData;
@@ -70,7 +71,7 @@ export const EventStudioSettingsTab: React.FC<EventStudioSettingsTabProps> = ({
     showPhotoUpload: false,
     showHallTicketDownload: true,
     enableMarksAndRanks: true,
-    defaultSchoolName: 'Sri Venkateswara JY School',
+    defaultSchoolName: SCHOOL_NAME,
     customFields: [],
     ...(settingsForm.formConfig || {}),
   };
@@ -754,7 +755,7 @@ export const EventStudioSettingsTab: React.FC<EventStudioSettingsTabProps> = ({
             type="text"
             value={formCfg.defaultSchoolName || ''}
             onChange={(e) => updateFormCfg({ defaultSchoolName: e.target.value })}
-            placeholder="Sri Venkateswara JY School"
+            placeholder={SCHOOL_NAME}
             className="w-full max-w-md px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:bg-white focus:border-indigo-500"
           />
         </div>

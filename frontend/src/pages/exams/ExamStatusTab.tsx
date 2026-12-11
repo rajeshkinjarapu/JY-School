@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 export const ExamStatusTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   const navigate = useNavigate();
@@ -231,7 +232,7 @@ export const ExamStatusTab: React.FC<{ exams: any[] }> = ({ exams }) => {
     const examTitle = formatExamOptionLabel(activeExamData.name) + (activeExamData.term ? ` (${activeExamData.term})` : '');
     const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
-    let text = `📢 *JY SCHOOL - EXAM MARKS PENDING STATUS*\n`;
+    let text = `📢 *${SCHOOL_SHORT_NAME} - EXAM MARKS PENDING STATUS*\n`;
     text += `*Exam:* ${examTitle}\n`;
     text += `*Date:* ${dateStr}\n`;
     text += `*Summary:* Total: ${metrics.total} Classes | Pending: ${metrics.pending} | Draft: ${metrics.draft} | Done: ${metrics.completed}\n\n`;

@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { prisma } from '../utils/prisma';
 import { successResponse } from '../utils/response';
+import { SCHOOL_NAME } from '../config/branding';
 
 export const getSettings = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -9,7 +10,7 @@ export const getSettings = async (req: AuthRequest, res: Response, next: NextFun
     if (!settings) {
       settings = await prisma.schoolSettings.create({
         data: {
-          schoolName: 'SRI VENKATESWARA JY SCHOOL',
+          schoolName: SCHOOL_NAME,
           currentYear: '2026-2027'
         }
       });

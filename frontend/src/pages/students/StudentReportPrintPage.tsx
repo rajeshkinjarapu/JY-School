@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import api from '../../api/axios';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 import { getPhotoUrl } from '../../utils/photo';
 import { useAcademicYear } from '../../contexts/AcademicYearContext';
 import toast from 'react-hot-toast';
@@ -782,7 +783,7 @@ export const StudentReportPrintPage: React.FC = () => {
       doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
-      doc.text('SRI VENKATESWARA JY HIGH SCHOOL', pageWidth / 2, 13, { align: 'center' });
+      doc.text(SCHOOL_NAME, pageWidth / 2, 13, { align: 'center' });
 
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'normal');
@@ -854,7 +855,7 @@ export const StudentReportPrintPage: React.FC = () => {
           doc.setFontSize(7.5);
           doc.setTextColor(148, 163, 184);
           doc.text(pageStr, pageWidth - 12, doc.internal.pageSize.getHeight() - 8, { align: 'right' });
-          doc.text('Sri Venkateswara JY High School • Confidential Student Record', 12, doc.internal.pageSize.getHeight() - 8);
+          doc.text(`${SCHOOL_NAME} • Confidential Student Record`, 12, doc.internal.pageSize.getHeight() - 8);
         }
       });
 
@@ -1700,13 +1701,13 @@ export const StudentReportPrintPage: React.FC = () => {
                   <div className="flex items-center justify-center gap-3">
                     <img
                       src="/logo.png"
-                      alt="JY School Logo"
+                      alt={`${SCHOOL_SHORT_NAME} Logo`}
                       className="w-12 h-12 object-contain"
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
                     />
                     <div>
                       <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-wide uppercase">
-                        SRI VENKATESWARA JY HIGH SCHOOL
+                        {SCHOOL_NAME}
                       </h2>
                       <p className="text-xs font-medium text-slate-600">
                         Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist. • Contact: 9441104648

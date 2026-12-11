@@ -5,6 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { CheckCircle, XCircle, Clock, Award, BarChart3, ChevronLeft, AlertTriangle, Play, Check, Printer, Trophy, Lightbulb } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 // ═══════════════════════════════════════════════════════════════
 // KATEX LATEX MATH FORMULA RENDERER
@@ -107,7 +108,7 @@ export const CompetitiveExamResultPage = () => {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [schoolInfo, setSchoolInfo] = useState<{ schoolName: string; logoUrl: string }>({
-    schoolName: 'JY SCHOOL',
+    schoolName: SCHOOL_SHORT_NAME,
     logoUrl: '/logo.png?v=1'
   });
 
@@ -116,7 +117,7 @@ export const CompetitiveExamResultPage = () => {
       const data = res.data?.data || res.data;
       if (data) {
         setSchoolInfo({
-          schoolName: data.schoolName || 'JY SCHOOL',
+          schoolName: data.schoolName || SCHOOL_SHORT_NAME,
           logoUrl: data.schoolLogoUrl || data.logoUrl || '/logo.png?v=1'
         });
       }

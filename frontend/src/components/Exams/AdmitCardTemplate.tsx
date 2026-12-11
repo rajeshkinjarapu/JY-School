@@ -1,6 +1,7 @@
 import React from 'react';
 import { User, Calendar, MapPin, CheckCircle, ShieldAlert } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
+import { SCHOOL_NAME } from '../../config/branding';
 
 export const getAutoExamSchedule = (
   exam: any,
@@ -102,7 +103,7 @@ export const AdmitCardFrontHalf: React.FC<{
   const headerAddress = (settings.headerAddress && settings.headerAddress !== 'SVL Paradise Campus, Narasannapeta')
     ? settings.headerAddress
     : (settings.campusAddress || defaultHeaderAddress);
-  const schoolName = settings.schoolName || 'SRI VENKATESWARA JY SCHOOL';
+  const schoolName = settings.schoolName || SCHOOL_NAME;
   const schoolSubtitle = settings.schoolSubtitle || '(IIT-JEE/NEET Foundation – Olympiads)';
 
   return (
@@ -600,7 +601,7 @@ export const AdmitCardTemplate: React.FC<AdmitCardTemplateProps> = ({
       </div>
       <div className="flex-1 text-center">
         <h1 className="text-[22px] sm:text-[28px] whitespace-nowrap font-black uppercase tracking-wider text-slate-900 mb-1" style={{ fontFamily: '"Georgia", serif' }}>
-          {settings?.schoolName || "SRI VENKATESWARA JY SCHOOL"}
+          {settings?.schoolName || SCHOOL_NAME}
         </h1>
         <p className="text-[12px] font-bold uppercase tracking-[0.15em] text-slate-700 mb-2">
           {settings?.schoolSubtitle || "(IIT-JEE/NEET Foundation – Olympiads)"}

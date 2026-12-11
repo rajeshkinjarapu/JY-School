@@ -3,6 +3,7 @@ import { prisma } from '../utils/prisma';
 import * as XLSX from 'xlsx';
 import { AttendanceStatus } from '../types/enums';
 import PDFDocument from 'pdfkit';
+import { SCHOOL_SHORT_NAME } from '../config/branding';
 
 export const getAttendanceReport = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -267,7 +268,7 @@ export const getAttendanceReportPdf = async (req: Request, res: Response, next: 
     });
 
     const settings = await prisma.schoolSettings.findFirst();
-    const schoolName = settings?.schoolName || 'JY School';
+    const schoolName = settings?.schoolName || SCHOOL_SHORT_NAME;
     const schoolAddress = settings?.address || '123 Education Street, Knowledge City';
 
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
@@ -411,7 +412,7 @@ export const getMarksReportPdf = async (req: Request, res: Response, next: NextF
     });
 
     const settings = await prisma.schoolSettings.findFirst();
-    const schoolName = settings?.schoolName || 'JY School';
+    const schoolName = settings?.schoolName || SCHOOL_SHORT_NAME;
     const schoolAddress = settings?.address || '123 Education Street, Knowledge City';
 
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
@@ -501,7 +502,7 @@ export const getFeeReportPdf = async (req: Request, res: Response, next: NextFun
     });
 
     const settings = await prisma.schoolSettings.findFirst();
-    const schoolName = settings?.schoolName || 'JY School';
+    const schoolName = settings?.schoolName || SCHOOL_SHORT_NAME;
     const schoolAddress = settings?.address || '123 Education Street, Knowledge City';
 
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
@@ -588,7 +589,7 @@ export const getStudentsReportPdf = async (req: Request, res: Response, next: Ne
     });
 
     const settings = await prisma.schoolSettings.findFirst();
-    const schoolName = settings?.schoolName || 'JY School';
+    const schoolName = settings?.schoolName || SCHOOL_SHORT_NAME;
     const schoolAddress = settings?.address || '123 Education Street, Knowledge City';
 
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
@@ -711,7 +712,7 @@ export const getFeeDefaultersReportPdf = async (req: Request, res: Response, nex
     defaulters.sort((a, b) => b.pending - a.pending);
 
     const settings = await prisma.schoolSettings.findFirst();
-    const schoolName = settings?.schoolName || 'JY School';
+    const schoolName = settings?.schoolName || SCHOOL_SHORT_NAME;
     const schoolAddress = settings?.address || '';
 
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
@@ -825,7 +826,7 @@ export const getStaffAttendanceReportPdf = async (req: Request, res: Response, n
 
     const data = Object.values(staffMap);
     const settings = await prisma.schoolSettings.findFirst();
-    const schoolName = settings?.schoolName || 'JY School';
+    const schoolName = settings?.schoolName || SCHOOL_SHORT_NAME;
     const schoolAddress = settings?.address || '';
 
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
@@ -906,7 +907,7 @@ export const getAdmissionSummaryReportPdf = async (req: Request, res: Response, 
     if (academicYear) where.academicYear = academicYear as string;
     const admissions = await prisma.admissionInquiry.findMany({ where, orderBy: { createdAt: 'desc' } });
     const settings = await prisma.schoolSettings.findFirst();
-    const schoolName = settings?.schoolName || 'JY School';
+    const schoolName = settings?.schoolName || SCHOOL_SHORT_NAME;
     const schoolAddress = settings?.address || '';
 
     const doc = new PDFDocument({ margin: 40, size: 'A4' });

@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { prisma } from '../utils/prisma';
+import { SCHOOL_NAME } from '../config/branding';
 
 let websiteTablesEnsured = false;
 
@@ -9,7 +10,7 @@ const WEBSITE_DDL_STATEMENTS = [
     "id" TEXT PRIMARY KEY DEFAULT '1',
     "heroTitle" TEXT NOT NULL DEFAULT 'Shaping Brilliant Minds, Building Futures',
     "heroSubtitle" TEXT NOT NULL DEFAULT 'IIT / NEET / OLYMPIAD FOUNDATION',
-    "heroDescription" TEXT NOT NULL DEFAULT 'At Sri Venkateswara JY School, we nurture young minds with knowledge, values, and skills to become responsible global citizens.',
+    "heroDescription" TEXT NOT NULL DEFAULT 'At ${SCHOOL_NAME}, we nurture young minds with knowledge, values, and skills to become responsible global citizens.',
     "heroImageUrl" TEXT,
     "heroVideoUrl" TEXT,
     "admissionsBannerTitle" TEXT NOT NULL DEFAULT 'ADMISSIONS OPEN FOR',
@@ -392,7 +393,7 @@ export const getWebsiteData = async (_req: Request, res: Response) => {
         erpCounts: { studentsCount, teachersCount, classesCount },
         paymentConfig: schoolSettings
           ? {
-              schoolName: schoolSettings.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+              schoolName: schoolSettings.schoolName || SCHOOL_NAME,
               upiId: schoolSettings.upiId || null,
               qrCodeUrl: schoolSettings.qrCodeUrl || null,
               bankName: schoolSettings.bankName || null,
@@ -523,7 +524,7 @@ export const lookupPublicResult = async (req: Request, res: Response) => {
           dob: storedDob,
         },
         school: {
-          schoolName: schoolMeta?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+          schoolName: schoolMeta?.schoolName || SCHOOL_NAME,
           address: schoolMeta?.address || settings?.contactAddress || '',
           logoUrl: schoolMeta?.logoUrl || '',
           principalSignatureUrl: schoolMeta?.principalSignatureUrl || '',
@@ -606,7 +607,7 @@ export const lookupPublicHallTicket = async (req: Request, res: Response) => {
           room: p.room || 'Exam Hall',
         })),
         school: {
-          schoolName: schoolMeta?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+          schoolName: schoolMeta?.schoolName || SCHOOL_NAME,
           address: schoolMeta?.address || '',
           logoUrl: schoolMeta?.logoUrl || '',
           principalSignatureUrl: schoolMeta?.principalSignatureUrl || '',
@@ -780,7 +781,7 @@ const buildPublicFeeDetailPayload = async (student: any) => {
       utrNumber: p.utrNumber,
     })),
     paymentConfig: {
-      schoolName: schoolMeta?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+      schoolName: schoolMeta?.schoolName || SCHOOL_NAME,
       upiId: schoolMeta?.upiId || null,
       qrCodeUrl: schoolMeta?.qrCodeUrl || null,
       bankName: schoolMeta?.bankName || null,
@@ -1545,7 +1546,7 @@ export const lookupPublicAttendance = async (req: Request, res: Response) => {
           academicYear: student.class?.academicYear || schoolMeta?.currentYear || '2026-2027',
         },
         school: {
-          schoolName: schoolMeta?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+          schoolName: schoolMeta?.schoolName || SCHOOL_NAME,
           address: schoolMeta?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
         },
         summary: {

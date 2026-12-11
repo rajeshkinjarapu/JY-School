@@ -5,6 +5,7 @@ import {
   Layers, ArrowUpDown, Printer
 } from 'lucide-react';
 import api from '../../api/axios';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 import toast from 'react-hot-toast';
 
 interface ExportDialogProps {
@@ -361,7 +362,7 @@ export const StudentListExportModal: React.FC<ExportDialogProps> = ({
         doc.setFontSize(16);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(20, 20, 20);
-        doc.text('SRI VENKATESWARA JY SCHOOL', pageWidth / 2, 14, { align: 'center' });
+        doc.text(SCHOOL_NAME, pageWidth / 2, 14, { align: 'center' });
 
         doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
@@ -478,7 +479,7 @@ export const StudentListExportModal: React.FC<ExportDialogProps> = ({
             const pageCount = doc.internal.getNumberOfPages();
             doc.setFontSize(8);
             doc.setTextColor(150, 150, 150);
-            const pageText = `Page ${data.pageNumber} of ${pageCount}  |  JY School Reports`;
+            const pageText = `Page ${data.pageNumber} of ${pageCount}  |  ${SCHOOL_SHORT_NAME} Reports`;
             doc.text(pageText, pageWidth / 2, doc.internal.pageSize.height - 10, { align: 'center' });
           }
         });

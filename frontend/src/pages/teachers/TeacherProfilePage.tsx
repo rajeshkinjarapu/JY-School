@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useOutletContext } from 'react-router-dom';
 import api from '../../api/axios';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { ArrowLeft, BookOpen, GraduationCap, School, Camera, Printer, Phone, Mail, MapPin, Edit } from 'lucide-react';
@@ -213,7 +214,7 @@ export const TeacherProfilePage: React.FC = () => {
     {/* Print-only version (mirrors on-screen layout without interactive controls) */}
     <div className="hidden print:block space-y-6">
       <div className="border-b-4 border-double border-gray-800 pb-3 text-center">
-        <h1 className="text-2xl font-black tracking-widest uppercase">JY SCHOOL</h1>
+        <h1 className="text-2xl font-black tracking-widest uppercase">{SCHOOL_SHORT_NAME}</h1>
         <p className="text-[9px] text-gray-600 font-bold uppercase tracking-wider">Official Teacher Registry Dossier</p>
       </div>
       <div className="flex gap-10 items-start">

@@ -7,6 +7,7 @@ import { calculateGrade } from '../utils/helpers';
 import { createSystemNotification } from './notifications.controller';
 import { areSubjectsMatching, getCanonicalSubjectName, ensureExamSchemaSetup } from './exams.controller';
 import PDFDocument from 'pdfkit';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../config/branding';
 
 export const getByStudent = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const studentId = req.params.studentId as string;
@@ -453,7 +454,7 @@ export const downloadReportCard = async (req: AuthRequest, res: Response, next: 
   doc.pipe(res);
 
   // Header
-  doc.fontSize(24).fillColor('#4f46e5').text('JY SCHOOL', { align: 'center' });
+  doc.fontSize(24).fillColor('#4f46e5').text(SCHOOL_SHORT_NAME, { align: 'center' });
   doc.fontSize(12).fillColor('#64748b').text('Student Report Card', { align: 'center' });
   doc.moveDown();
   doc.moveTo(50, doc.y).lineTo(550, doc.y).stroke('#e2e8f0');
@@ -971,7 +972,7 @@ export const getCceCumulativeCard = async (req: AuthRequest, res: Response, next
     successResponse(res, {
       class: cls,
       school: {
-        schoolName: schoolSettings?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+        schoolName: schoolSettings?.schoolName || SCHOOL_NAME,
         schoolSubtitle: schoolSettings?.schoolSubtitle || '(Recognized by Govt. of Andhra Pradesh | English Medium High School)',
         address: schoolSettings?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam',
         logoUrl: schoolSettings?.logoUrl || '/logo.png',

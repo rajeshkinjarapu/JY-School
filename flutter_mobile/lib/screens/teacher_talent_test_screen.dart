@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config/branding.dart';
 import '../services/api_service.dart';
 
 class _UpperCaseTextFormatter extends TextInputFormatter {
@@ -232,7 +233,7 @@ class _TeacherTalentTestScreenState extends State<TeacherTalentTestScreen> {
   Uri _buildUpiPaymentUri() {
     final student = _studentNameCtrl.text.trim().toUpperCase();
     final eventTitle = (_config['title'] ?? 'Talent Test').toString().trim();
-    final payeeName = (_school['schoolName'] ?? 'Sri Venkateswara JY School').toString().trim();
+    final payeeName = (_school['schoolName'] ?? Branding.schoolName).toString().trim();
     final note = student.isNotEmpty ? '$eventTitle Fee - $student' : '$eventTitle Registration Fee';
 
     return Uri(

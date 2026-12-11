@@ -1,5 +1,5 @@
 // ═════════════════════════════════════════════════════════════════════════════
-// JY SCHOOL WEBSITE — LIVE CMS SYNC, SELF-SERVICE PORTALS & FEE PAYMENT ENGINE
+// SCHOOL WEBSITE — LIVE CMS SYNC, SELF-SERVICE PORTALS & FEE PAYMENT ENGINE
 // ═════════════════════════════════════════════════════════════════════════════
 
 // Relative paths on HTTPS (Vercel rewrites /api/* and /uploads/* to VPS) avoid Mixed Content blocks
@@ -709,7 +709,7 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
                         </span>
                         <div class="text-sm font-black text-slate-900 mt-1">${esc(r.studentName)} &bull; <span class="font-mono text-rose-700">${esc(r.registrationNo || r.hallTicketNo)}</span></div>
                     </div>
-                    <a href="https://wa.me/${waNum}?text=${encodeURIComponent(`Hello JY School! Payment verification help needed for ${r.studentName} (${r.phone})`)}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">
+                    <a href="https://wa.me/${waNum}?text=${encodeURIComponent(`Hello ${window.SCHOOL_SHORT_NAME}! Payment verification help needed for ${r.studentName} (${r.phone})`)}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">
                         <i class="fa-brands fa-whatsapp mr-1"></i>Contact School Office
                     </a>
                 </div>
@@ -761,7 +761,7 @@ const renderHallTicketStatusCard = (r, evCfg, sch, opts = {}) => {
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
                 <span class="text-slate-500 font-semibold">Need urgent payment approval?</span>
-                <a href="https://wa.me/${waNum}?text=${encodeURIComponent(`Hello JY School! Please verify my payment for *${evCfg.title || 'Event'}*.\nStudent: ${r.studentName}\nMobile: ${r.phone}\nRef No: ${r.registrationNo || r.hallTicketNo}`)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black">
+                <a href="https://wa.me/${waNum}?text=${encodeURIComponent(`Hello ${window.SCHOOL_SHORT_NAME}! Please verify my payment for *${evCfg.title || 'Event'}*.\nStudent: ${r.studentName}\nMobile: ${r.phone}\nRef No: ${r.registrationNo || r.hallTicketNo}`)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black">
                     <i class="fa-brands fa-whatsapp"></i>Request Verification on WhatsApp
                 </a>
             </div>
@@ -947,7 +947,7 @@ window.updateDynamicUpiQr = () => {
     if (!cfg) return;
     const amt = Number(document.getElementById('pay-amount')?.value || 0);
     const upiDeepLink = cfg.upiId
-        ? `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent(cfg.schoolName || 'JY School')}&tn=${encodeURIComponent(`Fee ${stu?.rollNo || ''}`)}&cu=INR${amt > 0 ? `&am=${amt}` : ''}`
+        ? `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent(cfg.schoolName || `${window.SCHOOL_SHORT_NAME}`)}&tn=${encodeURIComponent(`Fee ${stu?.rollNo || ''}`)}&cu=INR${amt > 0 ? `&am=${amt}` : ''}`
         : '';
 
     const appBtn = document.getElementById('upi-app-deep-link');
@@ -1244,7 +1244,7 @@ const renderFeeWorkspace = () => {
                 <!-- School UPI / QR / Bank Box -->
                 <div class="bg-gradient-to-br from-[#ECFDF5] to-[#F8FAFF] border border-emerald-200 rounded-2xl p-4 space-y-3 text-center">
                     ${(paymentConfig.qrCodeUrl || paymentConfig.upiId) ? `
-                        <img id="school-qr-img" src="${paymentConfig.qrCodeUrl ? esc(resolveMediaUrl(paymentConfig.qrCodeUrl)) : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=${paymentConfig.upiId}&pn=${paymentConfig.schoolName || 'JY School'}&cu=INR`)}`}"
+                        <img id="school-qr-img" src="${paymentConfig.qrCodeUrl ? esc(resolveMediaUrl(paymentConfig.qrCodeUrl)) : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=${paymentConfig.upiId}&pn=${paymentConfig.schoolName || `${window.SCHOOL_SHORT_NAME}`}&cu=INR`)}`}"
                              alt="School Fee Payment QR" class="w-40 h-40 mx-auto rounded-2xl bg-white p-2 border border-emerald-200 shadow-sm object-contain">
                         ${paymentConfig.upiId ? `
                             <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -1252,7 +1252,7 @@ const renderFeeWorkspace = () => {
                                 <button type="button" onclick="copyText('${esc(paymentConfig.upiId)}', this)" class="px-3 py-1 rounded-lg bg-brandBlue text-white text-[11px] font-black cursor-pointer">
                                     <i class="fa-solid fa-copy mr-1"></i>Copy UPI
                                 </button>
-                                <a id="upi-app-deep-link" href="upi://pay?pa=${encodeURIComponent(paymentConfig.upiId)}&pn=${encodeURIComponent(paymentConfig.schoolName || 'JY School')}&cu=INR"
+                                <a id="upi-app-deep-link" href="upi://pay?pa=${encodeURIComponent(paymentConfig.upiId)}&pn=${encodeURIComponent(paymentConfig.schoolName || `${window.SCHOOL_SHORT_NAME}`)}&cu=INR"
                                    class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-black">
                                     <i class="fa-solid fa-mobile-screen mr-1"></i>Open UPI App
                                 </a>
@@ -1670,7 +1670,7 @@ const bindPageForms = () => {
         const phone = document.getElementById('cns-phone').value;
         const topic = document.getElementById('cns-topic').value;
         const num = String(CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
-        const msg = `Hello JY School! I would like to book a Counselling Session.\nName: ${name}\nPhone: ${phone}\nTopic: ${topic}`;
+        const msg = `Hello ${window.SCHOOL_SHORT_NAME}! I would like to book a Counselling Session.\nName: ${name}\nPhone: ${phone}\nTopic: ${topic}`;
         window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     });
 
@@ -1680,7 +1680,7 @@ const bindPageForms = () => {
         const phone = document.getElementById('cnt-phone').value;
         const msgTxt = document.getElementById('cnt-msg').value;
         const num = String(CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
-        const msg = `Hello JY School Website Inquiry:\nName: ${name}\nPhone: ${phone}\nMessage: ${msgTxt}`;
+        const msg = `Hello ${window.SCHOOL_SHORT_NAME} Website Inquiry:\nName: ${name}\nPhone: ${phone}\nMessage: ${msgTxt}`;
         window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     });
 
@@ -1692,7 +1692,7 @@ const bindPageForms = () => {
         const topic = document.getElementById('enq-topic').value;
         const msgTxt = document.getElementById('enq-message').value;
         const num = String(CMS_CACHE?.settings?.whatsappNumber || '919502924437').replace(/\D/g, '');
-        const msg = `Hello JY School Office Enquiry:\nName: ${name}\nMobile: ${phone}\nClass: ${studentClass}\nTopic: ${topic}\nMessage: ${msgTxt}`;
+        const msg = `Hello ${window.SCHOOL_SHORT_NAME} Office Enquiry:\nName: ${name}\nMobile: ${phone}\nClass: ${studentClass}\nTopic: ${topic}\nMessage: ${msgTxt}`;
         window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
         const out = document.getElementById('enq-output');
         if (out) {
@@ -3032,7 +3032,7 @@ const hydrateExamServiceWidgets = async (data) => {
             }
             const cfg = json.data.event || json.data.config;
             ACTIVE_EVENT_CONFIG = cfg;
-            if (cfg.title) document.title = `${cfg.title} | Sri Venkateswara JY School`;
+            if (cfg.title) document.title = `${cfg.title} | ${window.SCHOOL_NAME_TITLE}`;
 
             const open = cfg.isRegistrationOpen !== false;
             const formCfg = cfg.formConfig || {};
@@ -3117,7 +3117,7 @@ const hydrateExamServiceWidgets = async (data) => {
             if (waHelp) {
                 const helpPhone = String(cfg.contactPhone || '7661811121').replace(/\D/g, '');
                 const waDest = helpPhone.length === 10 ? `91${helpPhone}` : (helpPhone || '917661811121');
-                waHelp.href = `https://wa.me/${waDest}?text=${encodeURIComponent(`Hello JY School! I need help with "${cfg.title || 'Event'}" registration.`)}`;
+                waHelp.href = `https://wa.me/${waDest}?text=${encodeURIComponent(`Hello ${window.SCHOOL_SHORT_NAME}! I need help with "${cfg.title || 'Event'}" registration.`)}`;
             }
 
             if (pill) {
@@ -3215,7 +3215,7 @@ const hydrateExamServiceWidgets = async (data) => {
             const isFree = Boolean(cfg.isFreeEvent) || Number(cfg.registrationFee || 0) <= 0;
             const fee = isFree ? 0 : Number(cfg.registrationFee || 0);
             const upiId = cfg.effectiveUpiId || 'jyschool@upi';
-            const upiDeepLink = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(cfg.title || 'JY School Event')}&am=${fee}&tn=${encodeURIComponent(cfg.slug || 'Registration')}&cu=INR`;
+            const upiDeepLink = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(cfg.title || `${window.SCHOOL_SHORT_NAME} Event`)}&am=${fee}&tn=${encodeURIComponent(cfg.slug || 'Registration')}&cu=INR`;
 
             const feeEl = document.getElementById('er-fee-display');
             const inlineFeeEl = document.getElementById('er-inline-fee');

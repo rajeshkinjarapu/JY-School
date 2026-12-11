@@ -7,6 +7,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../config/branding.dart';
 import '../services/api_service.dart';
 
 class GatePassStatusMeta {
@@ -354,7 +355,7 @@ class _GatePassViewScreenState extends State<GatePassViewScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'JY SCHOOL · GATE PASS SLIP',
+                                '${Branding.schoolShortName} · GATE PASS SLIP',
                                 style: GoogleFonts.outfit(
                                   color: const Color(0xFF0F172A),
                                   fontSize: 14,
@@ -924,7 +925,7 @@ pw.Widget _buildPdfPassBox(
               ),
             ),
             child: pw.Text(
-              'JY SCHOOL - $copyType',
+              '${Branding.schoolShortName} - $copyType',
               style: pw.TextStyle(
                 color: PdfColors.white,
                 fontSize: 13,

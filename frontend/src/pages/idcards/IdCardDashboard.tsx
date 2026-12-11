@@ -29,6 +29,7 @@ import {
   type IDCardData,
   type SchoolInfo,
 } from '../../components/idcards/Templates';
+import { SCHOOL_NAME } from '../../config/branding';
 
 const formatShortDob = (dob?: string | null) => {
   if (!dob) return '';
@@ -94,7 +95,7 @@ const IdCardDashboard: React.FC = () => {
 
   const schoolInfo: SchoolInfo = useMemo(() => {
     return {
-      schoolName: settings?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+      schoolName: settings?.schoolName || SCHOOL_NAME,
       address: settings?.address || 'School Campus',
       phone: settings?.phone || '+91 9502924437',
       logoUrl: getPhotoUrl(settings?.logoUrl),

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Search, Users, FileText, FileSpreadsheet, SlidersHorizontal, X, CheckSquare, Square } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface InstallmentReportTabProps {
   students: any[];
@@ -293,7 +294,7 @@ export const InstallmentReportTab: React.FC<InstallmentReportTabProps> = ({
 
         doc.setFontSize(16); doc.setTextColor(30, 41, 59); doc.setFont('helvetica', 'bold');
         const pageWidth = doc.internal.pageSize.getWidth();
-        doc.text('SRI VENKATESWARA JY SCHOOL', pageWidth / 2, 14, { align: 'center' });
+        doc.text(SCHOOL_NAME, pageWidth / 2, 14, { align: 'center' });
         doc.setFontSize(10); doc.setFont('helvetica', 'normal');
         doc.text('Installment Wise Student Payment Report', pageWidth / 2, 21, { align: 'center' });
         doc.setFontSize(9); doc.setFont('helvetica', 'bold');
@@ -363,7 +364,7 @@ export const InstallmentReportTab: React.FC<InstallmentReportTabProps> = ({
         const pageCount = (doc as any).internal.getNumberOfPages();
         for (let i = 1; i <= pageCount; i++) {
           doc.setPage(i); doc.setFontSize(8); doc.setTextColor(160, 160, 160);
-          doc.text(`Page ${i} of ${pageCount}  |  JY School Fee Report`, 148, doc.internal.pageSize.height - 7, { align: 'center' });
+          doc.text(`Page ${i} of ${pageCount}  |  ${SCHOOL_SHORT_NAME} Fee Report`, 148, doc.internal.pageSize.height - 7, { align: 'center' });
         }
         doc.save(`${fileName}.pdf`);
         toast.success(`PDF exported! (${exportRows.length} students)`);
@@ -408,7 +409,7 @@ export const InstallmentReportTab: React.FC<InstallmentReportTabProps> = ({
         const totalCollected = exportRows.reduce((s: number, r: any) => s + r.totalPaid, 0);
         const totalPending = exportRows.reduce((s: number, r: any) => s + r.remaining, 0);
         const summaryWs = XLSX.utils.aoa_to_sheet([
-          ['JY School - Fee Installment Summary', ''], [''],
+          [`${SCHOOL_SHORT_NAME} - Fee Installment Summary`, ''], [''],
           ['Class', `${classInfo.name} - ${classInfo.section}`],
           ['Filter Applied', PAYMENT_FILTER_OPTIONS.find(o => o.value === filters.paymentFilter)?.label ?? 'All'],
           ['Total Students Exported', exportRows.length],

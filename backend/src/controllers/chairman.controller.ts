@@ -3,6 +3,7 @@ import { AuthRequest } from '../middlewares/auth';
 import { prisma } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { createError } from '../middlewares/errorHandler';
+import { SCHOOL_SHORT_NAME } from '../config/branding';
 
 // In-memory store for demo approvals & circulars so it is fully dynamic without requiring schema migration
 let pendingApprovals = [
@@ -34,7 +35,7 @@ let pendingApprovals = [
     id: 'app-003',
     branchId: 'branch-1',
     branchName: 'Narasannapeta Main Campus',
-    requestedBy: 'Principal - JY School',
+    requestedBy: `Principal - ${SCHOOL_SHORT_NAME}`,
     title: 'Bus No. 4 Engine Overhaul & New Radial Tyres',
     category: 'TRANSPORT',
     amount: 68000,
@@ -81,7 +82,7 @@ export const getChairmanOverview = async (req: AuthRequest, res: Response, next:
         code: 'JYN-01',
         type: 'SCHOOL',
         location: 'Narasannapeta, Srikakulam Dist',
-        principal: 'JY School Administration',
+        principal: `${SCHOOL_SHORT_NAME} Administration`,
         students: studentCount || 820,
         faculty: teacherCount || 42,
         classes: classCount || 18,

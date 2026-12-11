@@ -24,6 +24,7 @@ import {
   type WebsiteHomeConfig,
   type WebsitePagesConfig,
 } from './websiteCmsTypes';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface HomeEditorProps {
   homeConfig: WebsiteHomeConfig;
@@ -56,7 +57,7 @@ export const WebsiteHomeEditor: React.FC<HomeEditorProps> = ({
       id: `slide-${Date.now()}`,
       titleLine1: 'Discover',
       titleHighlight: 'Excellence',
-      titleLine3: 'At JY School',
+      titleLine3: `At ${SCHOOL_SHORT_NAME}`,
       subtitle: 'Academic Excellence with IIT-JEE, NEET & Olympiad Foundation',
       ctaTopLabel: 'Explore Now',
       ctaBottomLabel: 'Admission 2027',

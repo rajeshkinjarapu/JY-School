@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../config/branding.dart';
 
 class FeeReceiptsScreen extends StatefulWidget {
   const FeeReceiptsScreen({super.key});
@@ -100,7 +101,7 @@ class _FeeReceiptsScreenState extends State<FeeReceiptsScreen> {
               pw.Center(
                 child: pw.Column(
                   children: [
-                    pw.Text('JY SCHOOL', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo700)),
+                    pw.Text(Branding.schoolShortName, style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo700)),
                     pw.Text('123 Education Street, Knowledge City, State 400001', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
                     pw.SizedBox(height: 10),
                     pw.Container(

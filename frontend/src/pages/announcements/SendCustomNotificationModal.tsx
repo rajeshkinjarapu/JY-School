@@ -5,6 +5,7 @@ import {
   AlertTriangle, Calendar, Sparkles, CheckCircle2, Upload, Trash2, Smartphone
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface SendCustomNotificationModalProps {
   isOpen: boolean;
@@ -381,7 +382,7 @@ export const SendCustomNotificationModal: React.FC<SendCustomNotificationModalPr
                     <div className="w-5 h-5 rounded-md bg-indigo-600 flex items-center justify-center text-white text-[10px] font-black">
                       JY
                     </div>
-                    <span className="text-[11px] font-bold text-gray-800">JY School</span>
+                    <span className="text-[11px] font-bold text-gray-800">{SCHOOL_SHORT_NAME}</span>
                     <span className="text-[10px] text-gray-400">• now</span>
                   </div>
                   <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600">

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../config/branding.dart';
 import 'login_screen.dart';
 import 'dart:math' as math;
 
@@ -133,7 +134,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                   const SizedBox(height: 20),
                                   // School Name
                                   Text(
-                                    'SRI VENKATESWARA\nJY SCHOOL',
+                                    Branding.schoolName,
                                     textAlign: TextAlign.center,
                                     style: GoogleFonts.outfit(
                                       fontSize: 24,

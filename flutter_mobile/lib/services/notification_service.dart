@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:http/http.dart' as http;
 import 'api_service.dart';
+import '../config/branding.dart';
 import '../screens/homework_screen.dart';
 import '../screens/announcements_screen.dart';
 import '../screens/events_screen.dart';
@@ -53,7 +54,7 @@ class NotificationService {
     // ── 2. Create HIGH_IMPORTANCE channel (Android) ──
     const AndroidNotificationChannel channel = AndroidNotificationChannel(
       'jyschool_alerts_v3',
-      'JY School Important Alerts',
+      '${Branding.schoolShortName} Important Alerts',
       description: 'Critical school notifications — attendance, fees, exams.',
       importance: Importance.max,
       playSound: true,
@@ -93,7 +94,7 @@ class NotificationService {
       // Foreground FCM → show local hero banner with optional Big Picture image
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         debugPrint('Foreground FCM received: ${message.messageId}');
-        final title = message.notification?.title ?? message.data['title'] ?? 'JY School';
+        final title = message.notification?.title ?? message.data['title'] ?? Branding.schoolShortName;
         final body = message.notification?.body ?? message.data['body'] ?? message.data['message'] ?? '';
         final route = message.data['route'] ?? message.data['link'];
         final imageUrl = message.notification?.android?.imageUrl ??
@@ -198,7 +199,7 @@ class NotificationService {
 
               return {
                 'id': n['id']?.toString() ?? '',
-                'title': n['title'] ?? 'JY School',
+                'title': n['title'] ?? Branding.schoolShortName,
                 'body': n['message'] ?? n['body'] ?? '',
                 'route': route ?? 'announcements',
                 'imageUrl': imgUrl,
@@ -227,7 +228,7 @@ class NotificationService {
             final isRecent = createdAt == null || DateTime.now().difference(createdAt).inHours < 24;
             if (isRecent) {
               await _showHeroBanner(
-                newest['title'] ?? 'JY School',
+                newest['title'] ?? Branding.schoolShortName,
                 newest['body'] ?? '',
                 newest['route'],
                 imageUrl: newest['imageUrl'],
@@ -281,7 +282,7 @@ class NotificationService {
             styleInformation = BigPictureStyleInformation(
               bigPictureBitmap,
               hideExpandedLargeIcon: true,
-              contentTitle: title ?? 'JY School',
+              contentTitle: title ?? Branding.schoolShortName,
               htmlFormatContentTitle: true,
               summaryText: body ?? '',
               htmlFormatSummaryText: true,
@@ -298,7 +299,7 @@ class NotificationService {
 
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'jyschool_alerts_v3',
-      'JY School Important Alerts',
+      '${Branding.schoolShortName} Important Alerts',
       channelDescription: 'Critical school notifications.',
       importance: Importance.max,
       priority: Priority.high,
@@ -322,7 +323,7 @@ class NotificationService {
 
     await _notificationsPlugin.show(
       DateTime.now().millisecondsSinceEpoch.remainder(100000),
-      title ?? 'JY School',
+      title ?? Branding.schoolShortName,
       body ?? '',
       details,
       payload: route,
@@ -340,7 +341,7 @@ class NotificationService {
   }) async {
     final existing = await _loadFromCache();
     existing.insert(0, {
-      'title': title ?? 'JY School',
+      'title': title ?? Branding.schoolShortName,
       'body': body ?? '',
       'route': route ?? 'announcements',
       'imageUrl': imageUrl,

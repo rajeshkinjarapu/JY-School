@@ -1,5 +1,6 @@
 import React from 'react';
 import { LaTeXPreview } from './LaTeXPreview';
+import { SCHOOL_NAME } from '../../config/branding';
 
 interface Question {
     id: number;
@@ -198,7 +199,7 @@ export const PrintablePaper: React.FC<PrintablePaperProps> = ({
                         {/* Institute Details */}
                         <div className="flex-1 text-center">
                             <h1 className="text-xl md:text-2xl font-black tracking-wide uppercase leading-none text-black font-sans">
-                                {paper.instituteName || 'SRI VENKATESWARA JY SCHOOL'}
+                                {paper.instituteName || SCHOOL_NAME}
                             </h1>
                             <div className="text-xs md:text-sm font-serif italic text-slate-800 leading-tight mt-1">
                                 {paper.subHeader1 !== undefined && paper.subHeader1 !== null

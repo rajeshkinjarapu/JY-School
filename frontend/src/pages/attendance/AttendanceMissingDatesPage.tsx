@@ -24,6 +24,7 @@ import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { AttendanceNavTabs } from './AttendanceNavTabs';
+import { SCHOOL_NAME } from '../../config/branding';
 
 type AuditScope = 'staff' | 'student';
 
@@ -137,7 +138,7 @@ export const AttendanceMissingDatesPage: React.FC = () => {
   const [selectedInspectYmd, setSelectedInspectYmd] = useState<string | null>(null);
 
   const [schoolInfo, setSchoolInfo] = useState<{ name: string; address: string }>({
-    name: 'SRI VENKATESWARA JY HIGH SCHOOL',
+    name: SCHOOL_NAME,
     address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist.',
   });
 

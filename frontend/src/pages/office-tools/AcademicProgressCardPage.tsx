@@ -27,6 +27,7 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { api } from '../../api/axios';
 import { getPhotoUrl } from '../../utils/photo';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface SubjectRow {
   slNo: number;
@@ -689,7 +690,7 @@ export const AcademicProgressCardPage: React.FC = () => {
   const [selectedClassId, setSelectedClassId] = useState<string>('');
 
   const [schoolInfo, setSchoolInfo] = useState<SchoolInfo>({
-    schoolName: 'SRI VENKATESWARA JY SCHOOL',
+    schoolName: SCHOOL_NAME,
     schoolSubtitle: '(Recognized by Govt. of Andhra Pradesh | English Medium High School)',
     address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam',
     logoUrl: '/logo.png',

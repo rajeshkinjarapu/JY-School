@@ -10,6 +10,7 @@ import { clearDashboardCache } from './dashboard.controller';
 import { Role } from '../types/enums';
 import { sendSMS } from '../utils/sms';
 import { createSystemNotification } from './notifications.controller';
+import { SCHOOL_SHORT_NAME } from '../config/branding';
 
 export const bulkImportFees = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   if (!req.file) return next(createError('No file uploaded', 400));
@@ -798,7 +799,7 @@ export const downloadInvoice = async (req: AuthRequest, res: Response, next: Nex
   if (!payment) return next(createError('Payment not found', 404));
 
   const settings = await prisma.schoolSettings.findFirst();
-  const schoolName = settings?.schoolName || 'JY School';
+  const schoolName = settings?.schoolName || SCHOOL_SHORT_NAME;
   const schoolAddress = settings?.address || '123 Education Street, Knowledge City';
   const schoolPhone = settings?.phone || '+91-9876543210';
   const schoolEmail = settings?.email || 'info@school.com';

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'branding.dart';
 
 enum AppFlavor {
   universal,
@@ -155,7 +156,7 @@ class AppConfig {
   // 🌐 Universal / Multi-Role Default
   static const AppConfig _universalConfig = AppConfig(
     flavor: AppFlavor.universal,
-    appName: 'JY School',
+    appName: Branding.schoolShortName,
     appId: 'com.jyschool.erp',
     primaryColor: Color(0xFF6366F1),
     secondaryColor: Color(0xFFD946EF),
@@ -166,7 +167,7 @@ class AppConfig {
     ),
     allowedRoles: ['STUDENT', 'PARENT', 'TEACHER', 'ADMIN', 'SUPER_ADMIN', 'ACCOUNTANT', 'GROUP_CHAIRMAN'],
     defaultRole: 'STUDENT',
-    welcomeTitle: 'JY School',
+    welcomeTitle: Branding.schoolShortName,
     welcomeSubtitle: 'Next-Generation School Management & Communication Platform.',
     idFieldLabel: 'Email / Phone / Roll No',
     idFieldHint: 'Enter your credentials',

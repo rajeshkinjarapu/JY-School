@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { shareFileNatively } from '../../utils/nativeShare';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface DailyCollectionTeacherTabProps {
   students: any[];
@@ -499,7 +500,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
       doc.setFontSize(17);
       doc.setTextColor(79, 70, 229);
       doc.setFont('helvetica', 'bold');
-      doc.text('JY SCHOOL', 148.5, 13, { align: 'center' });
+      doc.text(SCHOOL_SHORT_NAME, 148.5, 13, { align: 'center' });
 
       doc.setFontSize(11.5);
       doc.setTextColor(30, 41, 59);
@@ -663,7 +664,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
     );
     const extraNote = group.rows.length > 25 ? `\n...and ${group.rows.length - 25} more payments.` : '';
     const message =
-      `*JY SCHOOL - Daily Fee Collection Update*\n` +
+      `*${SCHOOL_SHORT_NAME} - Daily Fee Collection Update*\n` +
       `Date: *${dateRangeLabel}*\n` +
       `Class Teacher: *${group.teacherName}*\n` +
       `Classes: ${group.classNames.join(', ')}\n` +

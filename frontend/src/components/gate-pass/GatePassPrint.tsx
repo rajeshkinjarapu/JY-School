@@ -1,6 +1,8 @@
 import React from 'react';
 import { format } from 'date-fns';
+import { QRCodeSVG } from 'qrcode.react';
 import { getPhotoUrl } from '../../utils/photo';
+import { SCHOOL_NAME } from '../../config/branding';
 
 export interface GatePassPrintData {
   id: string;
@@ -64,6 +66,7 @@ interface ResolvedPassMeta {
   mobile: string;
   photoUrl: string;
   slipNo: string;
+  qrCodeUrl: string;
   dateStr: string;
   timeStr: string;
   exitTime: string;
@@ -138,6 +141,7 @@ function resolveGatePassData(
     mobile,
     photoUrl,
     slipNo,
+    qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=0&data=${encodeURIComponent(slipNo)}`,
     dateStr: format(safeDate, 'dd MMM yyyy'),
     timeStr: format(safeDate, 'hh:mm a'),
     exitTime: gatePass.exitTime || 'Immediate',
@@ -147,7 +151,7 @@ function resolveGatePassData(
     notes: gatePass.notes || '',
     approverName: gatePass.approvedBy?.name || 'Authorized Signatory',
     leftSigLabel: isTeacher ? 'Dept. Head / In-Charge' : 'Class Teacher',
-    schoolName: schoolSettings?.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+    schoolName: schoolSettings?.schoolName || SCHOOL_NAME,
     schoolSubtitle: schoolSettings?.schoolSubtitle || '(IIT-JEE / NEET Foundation – Olympiads)',
     campusAddress:
       schoolSettings?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
@@ -161,6 +165,7 @@ function resolveGatePassData(
 /**
  * printGatePassSlip
  * Isolated iframe-based, single-copy, clean A4 portrait Gate Pass printer.
+ * Embeds a scannable QR (encodes the slip number) that the Security app verifies.
  */
 export function printGatePassSlip(
   gatePass: GatePassPrintData,
@@ -330,6 +335,36 @@ export function printGatePassSlip(
       align-items: center;
       justify-content: center;
     }
+    .qr {
+      width: 90px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .qr-frame {
+      width: 86px;
+      height: 86px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 5px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .qr-cap {
+      font-size: 7px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.25;
+    }
     .identity-body {
       flex: 1;
       min-width: 0;
@@ -453,6 +488,12 @@ export function printGatePassSlip(
           <div class="role">${escapeHtml(d.subRole)}</div>
         </div>
         <div class="grid">${fieldsHtml}</div>
+      </div>
+      <div class="qr">
+        <div class="qr-frame">
+          <img src="${escapeHtml(d.qrCodeUrl)}" alt="Gate Pass QR" onerror="this.style.display='none'" />
+        </div>
+        <div class="qr-cap">Scan to<br/>Verify</div>
       </div>
     </div>
 
@@ -630,6 +671,15 @@ export const GatePassPrint: React.FC<{
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          <div className="w-[90px] shrink-0 flex flex-col items-center justify-center gap-1.5">
+            <div className="w-[86px] h-[86px] rounded-lg border border-slate-300 p-[5px] bg-white flex items-center justify-center">
+              <QRCodeSVG value={d.slipNo} size={76} level="M" />
+            </div>
+            <div className="text-[7px] font-extrabold uppercase tracking-wide text-slate-500 text-center leading-tight">
+              Scan to<br />Verify
             </div>
           </div>
         </div>

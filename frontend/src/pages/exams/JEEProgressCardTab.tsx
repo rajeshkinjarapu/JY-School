@@ -16,6 +16,7 @@ import { ProgressCardTemplate } from '../../components/Exams/ProgressCardTemplat
 import { ProgressCardSettingsModal } from '../../components/Exams/ProgressCardSettingsModal';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
+import { SCHOOL_NAME } from '../../config/branding';
 
 export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA' }> = ({ exams, streamCategory }) => {
   const navigate = useNavigate();
@@ -503,7 +504,7 @@ export const JEEProgressCardTab: React.FC<{ exams: any[]; streamCategory?: 'JEE'
       const margin = 14;
       const usableWidth = pageWidth - 2 * margin;
 
-      const schoolName = 'SRI VENKATESWARA JY SCHOOL';
+      const schoolName = SCHOOL_NAME;
       const headers = ['S.No / Rank', 'Student ID', 'Student Name', 'Class', 'Section', 'Mobile', 'Mat', 'Phy', 'Che', 'Total'];
 
       doc.setFontSize(18);

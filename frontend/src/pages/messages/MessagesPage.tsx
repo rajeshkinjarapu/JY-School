@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getPhotoUrl } from '../../utils/photo';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 export const MessagesPage: React.FC = () => {
   const { user } = useAuth();
@@ -220,7 +221,7 @@ export const MessagesPage: React.FC = () => {
       style={{ height: 'calc(100vh - 64px)' }}
     >
       <PageHeader
-        title="JY School Messenger"
+        title={`${SCHOOL_SHORT_NAME} Messenger`}
         icon={<MessageSquare className="w-5 h-5" />}
         action={
           <div className="flex items-center gap-2.5">
@@ -425,7 +426,7 @@ export const MessagesPage: React.FC = () => {
                         {activePartner.name}
                       </h4>
                       <span className="inline-flex items-center gap-1.5 text-[11px] text-[#6D28D9] font-bold uppercase tracking-wider mt-0.5">
-                        {activePartner.role} • JY School
+                        {activePartner.role} • {SCHOOL_SHORT_NAME}
                       </span>
                     </div>
                   </div>
@@ -517,7 +518,7 @@ export const MessagesPage: React.FC = () => {
                 </div>
                 <div className="max-w-md space-y-1.5">
                   <h3 className="text-xl font-extrabold text-slate-800">
-                    JY School Instant Messenger
+                    {SCHOOL_SHORT_NAME} Instant Messenger
                   </h3>
                   <p className="text-sm text-slate-500 leading-relaxed">
                     Select any conversation on the left or start a new chat to communicate securely with teachers, parents, staff, and administration.

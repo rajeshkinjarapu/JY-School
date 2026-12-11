@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../config/branding.dart';
 import '../services/security_ops_service.dart';
 import '../theme/app_theme.dart';
 
@@ -87,7 +88,7 @@ class SecurityBadgeScreen extends StatelessWidget {
           const Icon(Icons.school_rounded, color: Colors.white, size: 22),
           const SizedBox(width: 9),
           Text(
-            'JY SCHOOL',
+            Branding.schoolShortName,
             style: AppText.heading(size: 16, color: Colors.white),
           ),
           const Spacer(),
@@ -212,7 +213,7 @@ class SecurityBadgeScreen extends StatelessWidget {
   }
 
   Future<void> _copy(BuildContext context) async {
-    final text = 'JY SCHOOL — Visitor Badge\n'
+    final text = '${Branding.schoolShortName} — Visitor Badge\n'
         'Name: ${visitor.name}\n'
         'Purpose: ${visitor.purpose}\n'
         'Host: ${visitor.host}\n'

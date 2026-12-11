@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { getPhotoUrl } from "../../utils/photo";
 import { DataCache } from "../../services/dataCache";
+import { SCHOOL_NAME } from "../../config/branding";
 
 const avatarColors = [
   "from-[#8B5CF6] to-[#6D28D9]",
@@ -158,7 +159,7 @@ export const TeacherListPage: React.FC = () => {
       doc.setFontSize(15);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(15, 23, 42);
-      doc.text("SRI VENKATESWARA JY HIGH SCHOOL", pageWidth / 2, 13, { align: "center" });
+      doc.text(SCHOOL_NAME, pageWidth / 2, 13, { align: "center" });
 
       doc.setFontSize(11);
       doc.setTextColor(91, 33, 182);

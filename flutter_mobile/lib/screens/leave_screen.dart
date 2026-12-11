@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../config/branding.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
@@ -163,7 +164,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
               ),
             ),
             Text(
-              'JY School · Leave Management',
+              '${Branding.schoolShortName} · Leave Management',
               style: GoogleFonts.poppins(
                 color: const Color(0xFFB6C2DE),
                 fontSize: 11,

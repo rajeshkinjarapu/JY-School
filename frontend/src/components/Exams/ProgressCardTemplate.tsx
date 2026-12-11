@@ -2,6 +2,7 @@ import React from 'react';
 import { Award, User, Hash, GraduationCap, Phone, Calendar, MapPin, Medal, BarChart3, PenTool, ClipboardList } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 import { DEFAULT_PROGRESS_CARD_CONFIG, getStreamProgressCardDefaults, type ProgressCardConfig } from './ProgressCardSettingsModal';
+import { SCHOOL_NAME } from '../../config/branding';
 
 type StreamCategory = 'JEE' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA';
 
@@ -236,7 +237,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
               )}
               <div className="flex-1 text-center min-w-0">
                 <h1 className="text-[26px] font-black uppercase tracking-wide text-[#0b1a33] leading-tight whitespace-nowrap" style={{ fontFamily: '"Georgia", serif', fontWeight: 900 }}>
-                  {settings?.schoolName || "SRI VENKATESWARA JY SCHOOL"}
+                  {settings?.schoolName || SCHOOL_NAME}
                 </h1>
                 <p className="text-[13.5px] font-extrabold uppercase tracking-[0.16em] text-[#d97706] mt-1">
                   {settings?.schoolSubtitle || "(IIT-JEE / NEET Foundation – Olympiads)"}
@@ -534,7 +535,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
 
           {/* 6. Footer bar */}
           <div className="text-white text-[9.5px] font-semibold text-center py-1.5 px-3 rounded-b -mx-5 -mb-5 mt-2 tracking-wide" style={{ backgroundColor: theme.headerBg }}>
-            {cfg.footerText?.trim() || `★ Official ${cardBadgeTitle} issued by ${settings?.schoolName || 'Sri Venkateswara JY School'} ★`}
+            {cfg.footerText?.trim() || `★ Official ${cardBadgeTitle} issued by ${settings?.schoolName || SCHOOL_NAME} ★`}
           </div>
 
         </div>

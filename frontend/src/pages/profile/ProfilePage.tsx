@@ -13,6 +13,7 @@ import {
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { getPhotoUrl } from "../../utils/photo";
+import { SCHOOL_NAME } from "../../config/branding";
 
 const roleDisplayMap: Record<string, string> = {
   GROUP_CHAIRMAN: "Group Chairman",
@@ -429,7 +430,7 @@ export const ProfilePage: React.FC = () => {
                         <div>
                           <span className="text-[10px] font-bold text-slate-400 uppercase block">Institution Name</span>
                           <span className="font-black text-[#1E1B4B] text-sm block mt-0.5">
-                            {schoolInfo?.schoolName || "SRI VENKATESWARA JY HIGH SCHOOL"}
+                            {schoolInfo?.schoolName || SCHOOL_NAME}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 pt-1">

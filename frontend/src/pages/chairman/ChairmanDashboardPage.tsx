@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 export const ChairmanDashboardPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'branches' | 'approvals' | 'transfers' | 'circular'>('branches');
@@ -65,7 +66,7 @@ export const ChairmanDashboardPage: React.FC = () => {
               code: 'JYN-01',
               type: 'SCHOOL',
               location: 'Narasannapeta, Srikakulam Dist',
-              principal: 'JY School Administration',
+              principal: `${SCHOOL_SHORT_NAME} Administration`,
               students: 1250,
               faculty: 42,
               grossFee: '₹2.45 Cr',
@@ -167,7 +168,7 @@ export const ChairmanDashboardPage: React.FC = () => {
           {
             id: 'app-003',
             branchName: 'Narasannapeta Main Campus',
-            requestedBy: 'Principal - JY School',
+            requestedBy: `Principal - ${SCHOOL_SHORT_NAME}`,
             title: 'School Bus No. 4 Engine Overhaul & Radial Tyres',
             category: 'TRANSPORT',
             amount: 68000,

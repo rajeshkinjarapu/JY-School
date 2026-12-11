@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar } from '../../components/UI/Avatar';
 import api from '../../api/axios';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { AccountantDashboard } from './AccountantDashboard';
 import { TransportDashboard } from '../transport/TransportDashboard';
@@ -146,7 +147,7 @@ const WelcomeBanner: React.FC<{ name: string; role: string; photoUrl?: string }>
             </h1>
             <div className="flex items-center gap-1.5">
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100 tracking-wide">
-                JY School - {displayRole}
+                {SCHOOL_SHORT_NAME} - {displayRole}
               </span>
             </div>
           </div>
@@ -474,7 +475,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
               <div className="mt-1 flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#DB2777] text-[11px] sm:text-xs font-bold text-white shadow-xs">
                   <span className="w-1.5 h-1.5 rounded-full bg-white/90" />
-                  <span>JY School - {roleDisplay}</span>
+                  <span>{SCHOOL_SHORT_NAME} - {roleDisplay}</span>
                 </span>
               </div>
             </div>

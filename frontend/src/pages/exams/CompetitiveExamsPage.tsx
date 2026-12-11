@@ -15,6 +15,7 @@ import { LiveLatexPreview } from '../../components/QuestionBank/LiveLatexPreview
 import { printPaper } from '../question-bank/MCQPaperGeneratorPage';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { MasterQuestionBankWorkspace } from '../../components/Exams/MasterQuestionBankWorkspace';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 // ═══════════════════════════════════════════════════════════════
 // KATEX LATEX MATH FORMULA RENDERER
@@ -5832,7 +5833,7 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
   const [reEvaluating, setReEvaluating] = useState(false);
   const [printingMode, setPrintingMode] = useState<'KEY_ONLY' | 'FULL_QA' | null>(null);
   const [schoolProfile, setSchoolProfile] = useState<{ schoolName: string; logoUrl: string }>({
-    schoolName: 'JY SCHOOL',
+    schoolName: SCHOOL_SHORT_NAME,
     logoUrl: '/logo.png?v=1',
   });
   const [editingKeyQ, setEditingKeyQ] = useState<any>(null);
@@ -5875,7 +5876,7 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
         const sData = res.data?.data || res.data;
         if (sData) {
           setSchoolProfile({
-            schoolName: sData.schoolName || sData.name || 'JY SCHOOL',
+            schoolName: sData.schoolName || sData.name || SCHOOL_SHORT_NAME,
             logoUrl: sData.logoUrl || '/logo.png?v=1',
           });
         }

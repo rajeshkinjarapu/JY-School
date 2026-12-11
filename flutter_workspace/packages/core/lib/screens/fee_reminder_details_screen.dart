@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/api_service.dart';
+import '../config/branding.dart';
 import 'package:intl/intl.dart';
 
 class FeeReminderDetailsScreen extends StatefulWidget {
@@ -215,7 +216,7 @@ class _FeeReminderDetailsScreenState extends State<FeeReminderDetailsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('JY School', style: GoogleFonts.outfit(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                        Text(Branding.schoolShortName, style: GoogleFonts.outfit(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
                         Text('Fee Reminder Slip', style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 13, fontWeight: FontWeight.w500)),
                       ],
                     ),

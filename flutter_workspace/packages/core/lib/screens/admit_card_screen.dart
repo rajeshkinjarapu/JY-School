@@ -3,6 +3,7 @@ import '../widgets/custom_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
+import '../config/branding.dart';
 import '../widgets/app_drawer.dart';
 
 class AdmitCardScreen extends StatefulWidget {
@@ -490,7 +491,7 @@ class _AdmitCardScreenState extends State<AdmitCardScreen> {
                             child: Column(
                               children: [
                                 Text(
-                                  'SRI VENKATESWARA JY SCHOOL',
+                                  Branding.schoolName,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontFamily: 'Georgia',

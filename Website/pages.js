@@ -1,5 +1,5 @@
 // ═════════════════════════════════════════════════════════════════════════════
-// JY SCHOOL WEBSITE — MULTI-PAGE ROUTER & BENCHMARKED SCHOOL MODULES
+// SCHOOL WEBSITE — MULTI-PAGE ROUTER & BENCHMARKED SCHOOL MODULES
 // Strict Light Theme • 3 Hero Pages • Full Width • Interactive Filters
 // ═════════════════════════════════════════════════════════════════════════════
 
@@ -178,13 +178,13 @@ window.filterGalleryMedia = (cat) => {
 const pageBanner = () => '';
 
 const FAQ_ITEMS = [
-    ['ADMISSIONS', 'What classes and academic streams are offered at Sri Venkateswara JY School?', 'We offer English Medium Co-Education from Nursery, LKG, UKG, and Classes I to X, paired with integrated IIT-JEE, NEET, Navodaya (JNVST), and Olympiad foundation batches.'],
+    ['ADMISSIONS', `What classes and academic streams are offered at ${window.SCHOOL_NAME_TITLE}?`, 'We offer English Medium Co-Education from Nursery, LKG, UKG, and Classes I to X, paired with integrated IIT-JEE, NEET, Navodaya (JNVST), and Olympiad foundation batches.'],
     ['ADMISSIONS', 'How can parents apply for admission online?', 'Go to Admission > Admission Registration, fill in student and parent details (with optional passport photo), and submit. You receive an instant Application ID and can track status anytime via mobile number.'],
     ['FEES', 'How do parents pay school fees online from this website?', 'Click "Pay Fees Online" in the header or bottom navigation bar, verify your child using Roll No & Date of Birth, select the fee installment, pay via School UPI QR or Bank Transfer, and submit UTR + payment screenshot.'],
     ['FEES', 'Are merit scholarships and sibling concessions available?', 'Yes! Merit rankers via JY Talent Search Exam (JYTSE), State/Olympiad winners, and families with siblings studying in our campus are eligible for structured fee concessions.'],
     ['ACADEMICS', 'What is the daily school schedule and evaluation system?', 'School operates Monday–Saturday (8:45 AM – 3:45 PM, up to 4:30 PM for senior foundation batches). Evaluation follows AP CCE (FA-1 to FA-4, SA-1 & SA-2) alongside weekly OMR & CBT competitive tests.'],
     ['TRANSPORT', 'Is GPS-tracked school bus transport available for nearby villages?', 'Yes! Our verified bus fleet covers Narasannapeta Town, Polaki, Jalumuru, Kotabommali, Sarubujjili, Urlam, and nearby villages with dedicated drivers and attendants.'],
-    ['ACADEMICS', 'How do parents stay updated on attendance, homework, and marks?', 'Every family gets access to the JY School ERP Web & Mobile App for real-time attendance, daily homework, gate pass notifications, exam marks, and fee receipts.'],
+    ['ACADEMICS', 'How do parents stay updated on attendance, homework, and marks?', `Every family gets access to the ${window.SCHOOL_SHORT_NAME} ERP Web & Mobile App for real-time attendance, daily homework, gate pass notifications, exam marks, and fee receipts.`],
 ];
 
 const HOLIDAY_ROWS = [
@@ -597,8 +597,8 @@ const PAGE_TEMPLATES = {
                         </div>
                         <div>
                             <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase">Principal &amp; Academic Head</span>
-                            <h2 id="page-principal-name" class="text-lg font-black text-slate-900 mt-1.5">Principal, JY School</h2>
-                            <p class="text-xs font-semibold text-slate-500">Sri Venkateswara JY School, Narasannapeta</p>
+                            <h2 id="page-principal-name" class="text-lg font-black text-slate-900 mt-1.5">Principal, ${window.SCHOOL_SHORT_NAME}</h2>
+                            <p class="text-xs font-semibold text-slate-500">${window.SCHOOL_NAME_TITLE}, Narasannapeta</p>
                         </div>
                     </div>
                     <div class="lg:col-span-8 space-y-4">
@@ -607,7 +607,7 @@ const PAGE_TEMPLATES = {
                             "Education is not merely memorizing facts, but training young minds to think critically, act ethically, and excel fearlessly."
                         </blockquote>
                         <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                            At Sri Venkateswara JY School, we believe every child carries unique potential. By pairing caring personal attention with disciplined daily practice, weekly OMR/CBT diagnostics, and strong parent collaboration through our Digital ERP, we empower students to succeed confidently in both SSC board examinations and competitive entrances.
+                            At ${window.SCHOOL_NAME_TITLE}, we believe every child carries unique potential. By pairing caring personal attention with disciplined daily practice, weekly OMR/CBT diagnostics, and strong parent collaboration through our Digital ERP, we empower students to succeed confidently in both SSC board examinations and competitive entrances.
                         </p>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                             <div class="p-3 rounded-2xl bg-blue-50 text-center"><div class="font-black text-[#0C2E7A] text-sm">Est. 2010</div><div class="text-[10px] font-bold text-slate-600">Trusted Legacy</div></div>
@@ -624,7 +624,7 @@ const PAGE_TEMPLATES = {
     '/about/history': () => `
         ${pageBanner({
             category: 'About Us',
-            title: 'History & Milestones of JY School',
+            title: `History & Milestones of ${window.SCHOOL_SHORT_NAME}`,
             subtitle: 'Serving families in Narasannapeta & Srikakulam district since 2010 with conceptual education, discipline, and steady growth.',
             badgeColor: 'bg-indigo-100 text-brandBlue',
             ctaHtml: `<a href="#/about/vision" onclick="navigateTo('/about/vision'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-indigo-200 text-brandBlue text-xs font-black hover:bg-indigo-50 transition">Vision &amp; Mission</a>`
@@ -635,7 +635,7 @@ const PAGE_TEMPLATES = {
                     <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase">Established 2010 &bull; Narasannapeta</span>
                     <h2 id="page-history-heading" class="text-xl font-black text-slate-900">Rooted in Values, Growing With Innovation</h2>
                     <p id="page-history-text" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        Sri Venkateswara JY School was founded in 2010 at Narasannapeta with a clear mission: bringing structured English-medium education, strong Mathematics and Science foundations, and personal moral guidance within reach of rural and town families across Srikakulam District. Over the past 16+ years, the school expanded from Primary classes to a complete Nursery–Class X campus with dedicated IIT-JEE, NEET, Navodaya, and Olympiad coaching alongside modern digital School ERP transparency.
+                        ${window.SCHOOL_NAME_TITLE} was founded in 2010 at Narasannapeta with a clear mission: bringing structured English-medium education, strong Mathematics and Science foundations, and personal moral guidance within reach of rural and town families across Srikakulam District. Over the past 16+ years, the school expanded from Primary classes to a complete Nursery–Class X campus with dedicated IIT-JEE, NEET, Navodaya, and Olympiad coaching alongside modern digital School ERP transparency.
                     </p>
                 </div>
                 <div id="page-fee-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -1138,7 +1138,7 @@ const PAGE_TEMPLATES = {
         <section class="py-2.5 sm:py-3">
             <div class="screen-fit space-y-4">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center bg-white border border-slate-200 rounded-2xl p-4 sm:p-7 shadow-xs">
-                    <div class="lg:col-span-6"><img src="./image.png" alt="JY School Campus" class="w-full h-64 sm:h-80 object-cover rounded-2xl shadow-md"></div>
+                    <div class="lg:col-span-6"><img src="./image.png" alt="${window.SCHOOL_SHORT_NAME} Campus" class="w-full h-64 sm:h-80 object-cover rounded-2xl shadow-md"></div>
                     <div class="lg:col-span-6 space-y-4">
                         <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase">SVL Paradise Campus</span>
                         <h2 class="text-2xl font-black text-slate-900">Safe, Spacious &amp; Digitally Equipped Campus</h2>
@@ -1178,7 +1178,7 @@ const PAGE_TEMPLATES = {
         ${pageBanner({
             category: 'Admission',
             title: 'Online Admission Registration',
-            subtitle: 'Submit your child\'s admission application directly to the JY School ERP Admissions Office with optional student photo upload.',
+            subtitle: 'Submit your child\'s admission application directly to the ' + window.SCHOOL_SHORT_NAME + ' ERP Admissions Office with optional student photo upload.',
             badgeColor: 'bg-emerald-100 text-emerald-800',
             ctaHtml: `<a href="#/admission/existing-student" onclick="navigateTo('/admission/existing-student', 'admission'); return false;" class="px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-800 text-xs font-black hover:border-brandBlue">Track Application Status</a>`
         })}
@@ -1259,7 +1259,7 @@ const PAGE_TEMPLATES = {
 
                         <label class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                             <input id="adm-terms" type="checkbox" required class="mt-0.5 accent-brandBlue">
-                            <span>I confirm that the above particulars are true and authorize Sri Venkateswara JY School Admissions Office to contact me regarding assessment &amp; verification.</span>
+                            <span>I confirm that the above particulars are true and authorize ${window.SCHOOL_NAME_TITLE} Admissions Office to contact me regarding assessment &amp; verification.</span>
                         </label>
 
                         <button type="submit" id="adm-submit-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-brandBlue hover:bg-blue-900 text-white text-xs sm:text-sm font-black shadow-lg transition cursor-pointer">
@@ -1379,7 +1379,7 @@ const PAGE_TEMPLATES = {
         ${pageBanner({
             category: 'Admission',
             title: 'Scholarships & Merit Concessions',
-            subtitle: 'Supporting high-potential learners, Olympiad qualifiers, and siblings studying at Sri Venkateswara JY School.',
+            subtitle: `Supporting high-potential learners, Olympiad qualifiers, and siblings studying at ${window.SCHOOL_NAME_TITLE}.`,
             badgeColor: 'bg-amber-100 text-amber-800'
         })}
         <section class="py-2.5 sm:py-3">
@@ -1393,7 +1393,7 @@ const PAGE_TEMPLATES = {
                 <div class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-brandBlue flex items-center justify-center"><i class="fa-solid fa-users text-xl"></i></div>
                     <h3 class="text-lg font-black text-slate-900">Sibling Fee Concession</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">Families enrolling two or more children at JY School receive annual tuition concession for younger siblings.</p>
+                    <p class="text-xs text-slate-600 leading-relaxed">Families enrolling two or more children at ${window.SCHOOL_SHORT_NAME} receive annual tuition concession for younger siblings.</p>
                     <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-brandBlue text-[10px] font-black">Family Support</span>
                 </div>
                 <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 hover-lift space-y-3">
@@ -1577,7 +1577,7 @@ const PAGE_TEMPLATES = {
                 ${[
                     ['fa-tv', 'text-brandBlue bg-indigo-50', 'Interactive Smart Classrooms', 'Audio-visual digital boards simplifying Maths, Physics &amp; Biology concepts.'],
                     ['fa-droplet', 'text-sky-600 bg-sky-50', 'Purified RO Drinking Water', 'Chilled UV+RO purified water points across all campus floors.'],
-                    ['fa-mobile-screen-button', 'text-emerald-700 bg-emerald-50', 'JY School ERP & Parent App', 'Real-time attendance alerts, homework, exam marks &amp; fee receipts.'],
+                    ['fa-mobile-screen-button', 'text-emerald-700 bg-emerald-50', `${window.SCHOOL_SHORT_NAME} ERP & Parent App`, 'Real-time attendance alerts, homework, exam marks &amp; fee receipts.'],
                     ['fa-book', 'text-brandOrange bg-orange-50', 'Books & Stationery Counter', 'On-campus availability of notebooks, foundation modules &amp; diaries.'],
                     ['fa-id-badge', 'text-purple-700 bg-purple-50', 'Digital ID & Gate Pass Security', 'Verified campus pickups with digital gate pass approvals.'],
                     ['fa-utensils', 'text-amber-700 bg-amber-50', 'Clean Supervised Dining Hall', 'Hygienic lunch zones encouraging nutritious home-cooked meals.']
@@ -1712,7 +1712,7 @@ const PAGE_TEMPLATES = {
                     <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[10px] font-black uppercase">Campus Accommodation Status</span>
                     <h3 class="text-lg font-black text-slate-900">Day-Scholar &amp; Extended Foundation Campus</h3>
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        Currently, Sri Venkateswara JY School operates as a dedicated <strong>Day Campus</strong> in Narasannapeta — supported by our GPS Bus Fleet covering 15+ surrounding villages so students commute safely from home daily. For senior Foundation &amp; Class X board students, extended supervised study hours are conducted on campus.
+                        Currently, ${window.SCHOOL_NAME_TITLE} operates as a dedicated <strong>Day Campus</strong> in Narasannapeta — supported by our GPS Bus Fleet covering 15+ surrounding villages so students commute safely from home daily. For senior Foundation &amp; Class X board students, extended supervised study hours are conducted on campus.
                     </p>
                 </div>
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
@@ -2252,7 +2252,7 @@ const PAGE_TEMPLATES = {
         ${pageBanner({
             category: 'Institutional Policy',
             title: 'Privacy Policy & Parent Data Protection',
-            subtitle: 'How Sri Venkateswara JY School protects student academic records, admission data, and online payments.'
+            subtitle: `How ${window.SCHOOL_NAME_TITLE} protects student academic records, admission data, and online payments.`
         })}
         <section class="py-2.5 sm:py-3">
             <div id="page-privacy-card" class="screen-fit max-w-4xl bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
@@ -2384,12 +2384,12 @@ const LEGACY_HASH_MAP = {
     '/srinivasaramanujantalenttest': '/srinivasa-ramanujan-talent-test',
 };
 
-const BASE_DOC_TITLE = 'Sri Venkateswara JY School — Official Academic, Admissions & ERP Portal';
+const BASE_DOC_TITLE = `${window.SCHOOL_NAME_TITLE} — Official Academic, Admissions & ERP Portal`;
 const ROUTE_TITLES = {
-    '/srinivasa-ramanujan-talent-test': 'Srinivasa Ramanujan Talent Test | Sri Venkateswara JY School',
-    '/events': 'Active School Events & Online Registrations | Sri Venkateswara JY School',
-    '/pay-fees': 'Pay School Fees Online | Sri Venkateswara JY School',
-    '/staffs': 'Faculty & Staff Directory | Sri Venkateswara JY School',
+    '/srinivasa-ramanujan-talent-test': `Srinivasa Ramanujan Talent Test | ${window.SCHOOL_NAME_TITLE}`,
+    '/events': `Active School Events & Online Registrations | ${window.SCHOOL_NAME_TITLE}`,
+    '/pay-fees': `Pay School Fees Online | ${window.SCHOOL_NAME_TITLE}`,
+    '/staffs': `Faculty & Staff Directory | ${window.SCHOOL_NAME_TITLE}`,
 };
 
 window.CURRENT_ROUTE = '/home';

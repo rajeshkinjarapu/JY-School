@@ -7,6 +7,7 @@ import { Award, Medal, Printer, Download, Star, TrendingUp, Trophy } from 'lucid
 import toast from 'react-hot-toast';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 export const getCanonicalSubjectName = (subjectName: string): string => {
   if (!subjectName) return '';
@@ -301,7 +302,7 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   </head>
   <body>
     <div class="head">
-      <div class="school">JY SCHOOL</div>
+      <div class="school">${SCHOOL_SHORT_NAME}</div>
       <div class="meta"><b>${escapeHtml(selectedExam?.name || '')}</b>${classNameLabel ? ' &nbsp;|&nbsp; Class: ' + escapeHtml(classNameLabel) : ''} &nbsp;|&nbsp; Students: ${printRows.length} &nbsp;|&nbsp; Date: ${new Date().toLocaleDateString('en-GB')}</div>
     </div>
     <table>
@@ -309,7 +310,7 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
       <tbody>${rowsHtml}</tbody>
     </table>
     <div class="foot">
-      <span>JY School Management System • Exam Results Report</span>
+      <span>${SCHOOL_SHORT_NAME} Management System • Exam Results Report</span>
       <span>Generated ${new Date().toLocaleString('en-GB')}</span>
     </div>
   </body>
@@ -363,7 +364,7 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(16);
       doc.setTextColor(15, 23, 42); // #0F172A - Very Dark Slate
-      doc.text('JY SCHOOL', 16, 18);
+      doc.text(SCHOOL_SHORT_NAME, 16, 18);
 
       doc.setFontSize(10);
       doc.setTextColor(67, 56, 202); // #4338CA - Dark Indigo
@@ -515,7 +516,7 @@ export const ResultsTab: React.FC<{ exams: any[] }> = ({ exams }) => {
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(8);
           doc.setTextColor(148, 163, 184); // #94A3B8
-          doc.text('JY School Management System • Exam Results Report', 12, pageHeight - 7);
+          doc.text(`${SCHOOL_SHORT_NAME} Management System • Exam Results Report`, 12, pageHeight - 7);
           doc.text(`Page ${currentPage} of ${totalPages}`, pageWidth - 12, pageHeight - 7, { align: 'right' });
         }
       });

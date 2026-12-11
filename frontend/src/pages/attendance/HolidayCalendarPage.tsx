@@ -9,6 +9,7 @@ import {
   ArrowLeft, Clock, Sun, Flame, Award, Building, Landmark, Star,
   RefreshCw, X, Check, Eye, ChevronLeft, MapPin, Layers
 } from 'lucide-react';
+import { SCHOOL_NAME } from '../../config/branding';
 
 interface SchoolHoliday {
   id: string;
@@ -275,7 +276,7 @@ export const HolidayCalendarPage: React.FC = () => {
       doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
-      doc.text('SRI VENKATESWARA JY HIGH SCHOOL', pageWidth / 2, 14, { align: 'center' });
+      doc.text(SCHOOL_NAME, pageWidth / 2, 14, { align: 'center' });
 
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
@@ -336,7 +337,7 @@ export const HolidayCalendarPage: React.FC = () => {
           doc.setFontSize(8);
           doc.setTextColor(148, 163, 184);
           doc.text(pageStr, pageWidth - 14, doc.internal.pageSize.getHeight() - 8, { align: 'right' });
-          doc.text('Sri Venkateswara JY High School • Official Academic Schedule', 14, doc.internal.pageSize.getHeight() - 8);
+          doc.text(`${SCHOOL_NAME} • Official Academic Schedule`, 14, doc.internal.pageSize.getHeight() - 8);
         }
       });
 
@@ -832,7 +833,7 @@ export const HolidayCalendarPage: React.FC = () => {
         {/* Header */}
         <div className="text-center pb-4 mb-4 border-b-2 border-slate-900 space-y-1">
           <h2 className="text-2xl font-black uppercase tracking-wide">
-            SRI VENKATESWARA JY HIGH SCHOOL
+            {SCHOOL_NAME}
           </h2>
           <p className="text-xs text-slate-600">
             Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist. • Contact: 9441104648
@@ -886,7 +887,7 @@ export const HolidayCalendarPage: React.FC = () => {
           <div className="text-right">
             <div className="w-36 border-b border-slate-900 mb-1 ml-auto" />
             <p>Principal / Headmaster</p>
-            <p className="text-[10px] font-normal text-slate-500">Sri Venkateswara JY High School</p>
+            <p className="text-[10px] font-normal text-slate-500">{SCHOOL_NAME}</p>
           </div>
         </div>
 

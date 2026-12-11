@@ -16,6 +16,7 @@ import {
   ListOrdered,
   Search,
 } from 'lucide-react';
+import { SCHOOL_NAME } from '../../config/branding';
 
 interface Question {
   id: number;
@@ -52,7 +53,7 @@ export const PaperBuilder: React.FC = () => {
   const [watermark, setWatermark] = useState('');
   const [paperCode, setPaperCode] = useState('SET A');
   const [className, setClassName] = useState('6th A');
-  const [instituteName, setInstituteName] = useState('SRI VENKATESWARA JY SCHOOL');
+  const [instituteName, setInstituteName] = useState(SCHOOL_NAME);
   const [subHeader1, setSubHeader1] = useState('(IIT-JEE/NEET Foundation - Olympiads)');
   const [subHeader2, setSubHeader2] = useState('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta');
   const [logoUrl, setLogoUrl] = useState('');
@@ -386,7 +387,7 @@ export const PaperBuilder: React.FC = () => {
               <label className="block text-xs text-indigo-700 font-medium font-semibold mb-1">Institute / School Name</label>
               <input
                 type="text"
-                placeholder="e.g. SRI VENKATESWARA JY SCHOOL"
+                placeholder={`e.g. ${SCHOOL_NAME}`}
                 value={instituteName}
                 onChange={(e) => setInstituteName(e.target.value)}
                 className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-600 text-indigo-950 font-medium font-sans uppercase font-bold"

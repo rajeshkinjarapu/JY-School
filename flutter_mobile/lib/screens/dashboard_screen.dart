@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../config/branding.dart';
 import '../widgets/custom_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -414,7 +415,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       style: GoogleFonts.poppins(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 0.5),
                     ),
                     Text(
-                      'JY SCHOOL',
+                      Branding.schoolShortName,
                       style: GoogleFonts.outfit(color: const Color(0xFFFFD12A), fontSize: 21, fontWeight: FontWeight.w900, height: 1.1, letterSpacing: 0.5),
                     ),
                     Text(
@@ -593,7 +594,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'STUDENT • JY School',
+                  'STUDENT • ${Branding.schoolShortName}',
                   style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
                 ),
               ],
@@ -980,7 +981,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         border: Border.all(color: const Color(0xFFA7F3D0)),
                       ),
                       child: Text(
-                        '${role.replaceAll('_', ' ')} • JY School',
+                        '${role.replaceAll('_', ' ')} • ${Branding.schoolShortName}',
                         style: GoogleFonts.poppins(
                           color: const Color(0xFF047857),
                           fontSize: 11,

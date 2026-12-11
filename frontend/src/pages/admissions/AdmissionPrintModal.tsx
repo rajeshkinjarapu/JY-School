@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Printer } from 'lucide-react';
+import { SCHOOL_NAME } from '../../config/branding';
 
 interface AdmissionPrintModalProps {
   isOpen?: boolean;
@@ -26,7 +27,7 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
   if (!isOpen || !admission) return null;
 
   // ─── DATA ────────────────────────────────────────────────────────────────
-  const schoolName  = schoolSettings?.schoolName || 'SRI VENKATESWARA JY SCHOOL';
+  const schoolName  = schoolSettings?.schoolName || SCHOOL_NAME;
   const schoolSub   = '(IIT-JEE / NEET Foundation – Olympiads)';
   const schoolAddr  = schoolSettings?.address || 'Near Axis Bank, Old Bus Stand, Narasannapeta';
   const schoolLogo  = schoolSettings?.logoUrl  || '/logo.png';

@@ -6,6 +6,7 @@ import { useAuth } from '../../hooks/useAuth';
 import toast from 'react-hot-toast';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { SCHOOL_NAME } from '../../config/branding';
 
 // KaTeX LaTeX renderer with Diagram & Image support for CBT interface
 const LatexRenderer: React.FC<{ content?: string; text?: string; className?: string }> = ({ content, text, className = '' }) => {
@@ -113,7 +114,7 @@ const TakeCompetitiveExamPage = () => {
   const isStaff = ['SUPER_ADMIN', 'ADMIN', 'TEACHER'].includes((user?.role || '').toUpperCase());
 
   const [schoolInfo, setSchoolInfo] = useState<{ schoolName: string; logoUrl?: string }>({
-    schoolName: 'SRI VENKATESWARA JY SCHOOL',
+    schoolName: SCHOOL_NAME,
     logoUrl: '/logo.png?v=1'
   });
 
@@ -169,7 +170,7 @@ const TakeCompetitiveExamPage = () => {
       const data = res.data?.data || res.data;
       if (data) {
         setSchoolInfo({
-          schoolName: data.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+          schoolName: data.schoolName || SCHOOL_NAME,
           logoUrl: data.schoolLogoUrl || data.logoUrl || '/logo.png?v=1'
         });
       }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../config/branding.dart';
 import '../widgets/custom_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -529,7 +530,7 @@ class _AdmitCardScreenState extends State<AdmitCardScreen> {
                             child: Column(
                               children: [
                                 Text(
-                                  'SRI VENKATESWARA JY SCHOOL',
+                                  Branding.schoolName,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontFamily: 'Georgia',
@@ -647,7 +648,7 @@ class _AdmitCardScreenState extends State<AdmitCardScreen> {
                                         _buildA4TableRow('Roll Number', rollNo),
                                         _buildA4TableRow('Class & Section', className),
                                         _buildA4TableRow('Gender / DOB', '${studentData['gender'] ?? 'Male'}  |  12/05/2010'),
-                                        _buildA4TableRow('Exam Center', 'JY School SVL Paradise Campus', isLast: true),
+                                        _buildA4TableRow('Exam Center', '${Branding.schoolShortName} SVL Paradise Campus', isLast: true),
                                       ],
                                     ),
                                   ),

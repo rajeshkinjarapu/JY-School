@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../config/branding.dart';
 import '../services/api_service.dart';
 
 class FinanceReportsScreen extends StatefulWidget {
@@ -109,7 +110,7 @@ class _FinanceReportsScreenState extends State<FinanceReportsScreen> {
                 child: pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text('SRI VENKATESWARA JY SCHOOL', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
+                    pw.Text(Branding.schoolName, style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
                     pw.Text('Date: $date'),
                   ]
                 ),

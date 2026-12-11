@@ -43,6 +43,7 @@ import {
   getCachedRbacMatrix,
   saveRbacMatrixCache
 } from '../../utils/rbac';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface StaffMember {
   id: string;
@@ -416,7 +417,7 @@ export const StaffManagement: React.FC = () => {
       const doc = new jsPDF();
       doc.setFontSize(17);
       doc.setTextColor(30, 27, 75);
-      doc.text('JY SCHOOL - Staff Roles & Access Directory', 14, 15);
+      doc.text(`${SCHOOL_SHORT_NAME} - Staff Roles & Access Directory`, 14, 15);
       doc.setFontSize(9);
       doc.setTextColor(100);
       doc.text(`Generated: ${new Date().toLocaleDateString('en-IN')} | Total Staff: ${staff.length}`, 14, 22);

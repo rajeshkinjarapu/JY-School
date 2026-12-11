@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../config/app_config.dart';
+import '../config/branding.dart';
 import '../services/api_service.dart';
 import '../services/device_info_service.dart';
 import 'main_layout.dart';
@@ -188,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
       if (!AppConfig.isUniversal && !AppConfig.current.allowedRoles.contains(role)) {
         await ApiService.logout();
         setState(() {
-          _error = 'Role Mismatch: This is the "${AppConfig.current.appName}". Your account has the "$role" role. Please open the matching JY School App.';
+          _error = 'Role Mismatch: This is the "${AppConfig.current.appName}". Your account has the "$role" role. Please open the matching ${Branding.schoolShortName} App.';
         });
         return;
       }
@@ -550,7 +551,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
         const SizedBox(height: 10),
         Text(
-          '© ${DateTime.now().year} JY School · All Rights Reserved',
+          '© ${DateTime.now().year} ${Branding.schoolShortName} · All Rights Reserved',
           style: GoogleFonts.poppins(fontSize: 11, color: Colors.white.withOpacity(0.7)),
         ),
       ]),

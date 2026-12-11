@@ -1,3 +1,5 @@
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+
 export interface HeaderSubItem {
   id: string;
   label: string;
@@ -154,7 +156,7 @@ export interface WebsiteThemeConfig {
 
 export const DEFAULT_HEADER_CONFIG: WebsiteHeaderConfig = {
   schoolSuperTitle: 'SRI VENKATESWARA',
-  schoolMainTitle: 'JY SCHOOL',
+  schoolMainTitle: SCHOOL_SHORT_NAME,
   schoolSubTitle: 'NARASANNAPETA',
   showTaglinePill: true,
   taglineTitle: 'IIT-JEE / NEET • Foundation – Olympiads',
@@ -308,7 +310,7 @@ export const DEFAULT_FOOTER_CONFIG: WebsiteFooterConfig = {
   showSocialIcons: true,
   showWhatsAppHelpdesk: true,
   whatsAppLabel: 'WhatsApp Helpdesk',
-  copyrightText: '© 2026 SRI VENKATESWARA JY SCHOOL. All Rights Reserved.',
+  copyrightText: `© 2026 ${SCHOOL_NAME}. All Rights Reserved.`,
   locationBadgeText: 'Narasannapeta, Srikakulam Dist., Andhra Pradesh',
   showPrivacyPolicy: true,
   privacyPolicyLabel: 'Privacy Policy',
@@ -418,12 +420,12 @@ export const DEFAULT_PAGES_CONFIG: WebsitePagesConfig = {
     { id: 'pil-4', title: 'Connected Parent ERP', description: 'Transparent attendance, homework, marks, hall tickets & online fee portals.', icon: 'fa-laptop-code' },
   ],
   historyHeading: 'Rooted in Values, Growing With Innovation',
-  historyText: 'Sri Venkateswara JY School was founded in 2010 at Narasannapeta with a clear mission: bringing structured English-medium education, strong Mathematics and Science foundations, and personal moral guidance within reach of rural and town families across Srikakulam District.',
+  historyText: `${SCHOOL_NAME} was founded in 2010 at Narasannapeta with a clear mission: bringing structured English-medium education, strong Mathematics and Science foundations, and personal moral guidance within reach of rural and town families across Srikakulam District.`,
   faqs: [
     {
       id: 'faq-1',
       category: 'ADMISSIONS',
-      question: 'What classes and academic streams are offered at Sri Venkateswara JY School?',
+      question: `What classes and academic streams are offered at ${SCHOOL_NAME}?`,
       answer: 'We offer English Medium Co-Education from Nursery, LKG, UKG, and Classes I to X, paired with integrated IIT-JEE, NEET, Navodaya (JNVST), and Olympiad foundation batches.',
       visible: true,
     },
@@ -506,12 +508,12 @@ export const DEFAULT_PAGES_CONFIG: WebsitePagesConfig = {
       visible: true,
     },
   ],
-  privacyPolicyText: 'Sri Venkateswara JY School collects student, parent, and fee records strictly for educational administration, hall ticket generation, examination evaluation, and parent communication through the official School ERP. Personal details are never sold or shared with external marketing entities.',
+  privacyPolicyText: `${SCHOOL_NAME} collects student, parent, and fee records strictly for educational administration, hall ticket generation, examination evaluation, and parent communication through the official School ERP. Personal details are never sold or shared with external marketing entities.`,
 };
 
 export const DEFAULT_THEME_CONFIG: WebsiteThemeConfig = {
   logoUrl: '',
   publicSiteUrl: 'https://jyschool.vercel.app',
   showFloatingWhatsApp: true,
-  whatsAppGreeting: 'Hello! I would like to enquire about admissions / fees at Sri Venkateswara JY School.',
+  whatsAppGreeting: `Hello! I would like to enquire about admissions / fees at ${SCHOOL_NAME}.`,
 };

@@ -3,6 +3,7 @@ import { Award, Copy, FlaskConical, Globe, Layers, Sparkles, Trophy, Users, X } 
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import type { DynamicCustomFieldDef, TalentTestConfigData } from './talentTestPdf';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 interface CreateEventModalProps {
   existingEvents: TalentTestConfigData[];
@@ -182,7 +183,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           showPhotoUpload: false,
           showHallTicketDownload: true,
           enableMarksAndRanks: selectedPreset === 'TALENT_TEST' || selectedPreset === 'SCHOLARSHIP',
-          defaultSchoolName: 'Sri Venkateswara JY School',
+          defaultSchoolName: SCHOOL_NAME,
           customFields: presetObj.customFields,
         };
       }

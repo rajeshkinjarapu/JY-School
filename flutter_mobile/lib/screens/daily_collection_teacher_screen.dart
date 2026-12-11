@@ -7,6 +7,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config/branding.dart';
 import '../services/api_service.dart';
 
 enum _DatePreset { today, yesterday, last7Days, thisMonth, custom }
@@ -735,7 +736,7 @@ class _DailyCollectionTeacherScreenState
 
   Future<void> _shareToTeacherWhatsApp(_TeacherCollectionGroup group) async {
     final buffer = StringBuffer()
-      ..writeln('*JY SCHOOL - Daily Fee Collection*')
+      ..writeln('*${Branding.schoolShortName} - Daily Fee Collection*')
       ..writeln('Date: *$_dateRangeLabel*')
       ..writeln('Class Teacher: *${group.teacherName}*')
       ..writeln('Classes: ${group.classNames.join(', ')}')
@@ -859,7 +860,7 @@ class _DailyCollectionTeacherScreenState
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text(
-                        'JY SCHOOL',
+                        Branding.schoolShortName,
                         style: pw.TextStyle(
                           fontSize: 18,
                           fontWeight: pw.FontWeight.bold,
@@ -930,7 +931,7 @@ class _DailyCollectionTeacherScreenState
 
       await Share.shareXFiles(
         [XFile(file.path)],
-        text: 'JY School Daily Fee Collection ($_dateRangeLabel)',
+        text: '${Branding.schoolShortName} Daily Fee Collection ($_dateRangeLabel)',
       );
     } catch (e) {
       if (mounted) {

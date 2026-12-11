@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import '../config/branding.dart';
 import '../services/api_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
@@ -180,7 +181,7 @@ class _StudentFeeDetailsScreenState extends State<StudentFeeDetailsScreen> {
         margin: const pw.EdgeInsets.all(24),
         build: (context) {
           return [
-            pw.Center(child: pw.Text('SRI VENKATESWARA JY SCHOOL', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold))),
+            pw.Center(child: pw.Text(Branding.schoolName, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold))),
             pw.SizedBox(height: 4),
             pw.Center(child: pw.Text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta', style: const pw.TextStyle(fontSize: 9))),
             pw.SizedBox(height: 12),
@@ -252,7 +253,7 @@ class _StudentFeeDetailsScreenState extends State<StudentFeeDetailsScreen> {
     }
     if (phone.length == 10) phone = '91$phone';
 
-    final text = 'Dear Parent of *${student['name']}*,\nThis is a fee reminder from *SRI VENKATESWARA JY SCHOOL*.\n\n'
+    final text = 'Dear Parent of *${student['name']}*,\nThis is a fee reminder from *${Branding.schoolName}*.\n\n'
                  'Total Fee: ${_currency.format(student['totalFee'])}\n'
                  'Paid: ${_currency.format(student['paidAmount'])}\n'
                  'Balance Due: *${_currency.format(student['balance'])}*\n\n'

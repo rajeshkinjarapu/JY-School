@@ -28,6 +28,7 @@ import { AcademicPaperPreview, type AcademicPreviewSection } from './AcademicPap
 import { SECTION_TYPE_META, type SectionTypeId } from './academicPaperPresets';
 import { EXAM_TYPES } from './AcademicQuestionForm';
 import { getClassOrderIndex } from '../../utils/sortClasses';
+import { SCHOOL_NAME } from '../../config/branding';
 
 interface ClassObj { id: string; name: string; section: string; }
 interface Subject { id: string; name: string; classId?: string; }
@@ -129,7 +130,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
       duration: 180,
       instructions:
         'All questions are compulsory unless internal choice is mentioned.\nMarks allotted to each question/section are indicated on the right.\nDraw neat and labelled diagrams wherever necessary.',
-      schoolName: savedBrand.schoolName || 'SRI VENKATESWARA JY SCHOOL',
+      schoolName: savedBrand.schoolName || SCHOOL_NAME,
       schoolSubtitle: savedBrand.schoolSubtitle || '(IIT-JEE / NEET Foundation – Olympiads)',
       schoolAddress: savedBrand.schoolAddress || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
       logoUrl: savedBrand.logoUrl || '',
@@ -685,7 +686,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
                         return next;
                       });
                     }}
-                    placeholder="SRI VENKATESWARA JY SCHOOL"
+                    placeholder={SCHOOL_NAME}
                   />
                 </div>
                 <div>

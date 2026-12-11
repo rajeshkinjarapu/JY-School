@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from "react-native";
 import { login } from "../services/api";
 import { Colors, Gradients, BorderRadius, Shadows } from "../theme";
+import { SCHOOL_SHORT_NAME } from "../config/branding";
 import { useNavigation } from "@react-navigation/native";
 
 const LoginScreen = () => {
@@ -23,7 +24,7 @@ const LoginScreen = () => {
   return (
     <View style={styles.container}>
       <View style={styles.glassBox}>
-        <Text style={styles.title}>JY School</Text>
+        <Text style={styles.title}>{SCHOOL_SHORT_NAME}</Text>
         <TextInput
           placeholder="Email"
           placeholderTextColor={Colors.textSecondary}

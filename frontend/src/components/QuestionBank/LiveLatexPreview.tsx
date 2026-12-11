@@ -4,6 +4,7 @@ import 'katex/dist/katex.min.css';
 
 import { Rnd } from 'react-rnd';
 import { getPhotoUrl } from '../../utils/photo';
+import { SCHOOL_NAME } from '../../config/branding';
 
 export interface FloatingImage {
   dataUrl: string;
@@ -143,7 +144,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   onDeleteQuestion,
   onEditSectionHeader,
   onPageMetricsChange,
-  schoolName = 'SRI VENKATESWARA JY SCHOOL',
+  schoolName = SCHOOL_NAME,
   schoolSubtitle = '(IIT-JEE/NEET Foundation – Olympiads)',
   schoolAddress = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
   academicThemeVariant = 'boxed',
@@ -2202,7 +2203,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               </div>
               <div className="text-center">
                 <h1 className="text-[1.55rem] font-bold uppercase tracking-wider mb-0.5 whitespace-nowrap">
-                  {schoolName || 'SRI VENKATESWARA JY SCHOOL'}
+                  {schoolName || SCHOOL_NAME}
                 </h1>
                 {schoolSubtitle && (
                   <h2 className="text-sm font-semibold mb-0.5">{schoolSubtitle}</h2>

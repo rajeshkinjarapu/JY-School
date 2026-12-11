@@ -3,6 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from "reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { login } from "../services/api";
 import { Colors, BorderRadius, Shadows } from "../theme";
+import { SCHOOL_SHORT_NAME } from "../config/branding";
 import { router } from "expo-router";
 
 export default function LoginScreen() {
@@ -22,7 +23,7 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.glassBox}>
-        <Text style={styles.title}>JY School</Text>
+        <Text style={styles.title}>{SCHOOL_SHORT_NAME}</Text>
         <TextInput
           placeholder="Email"
           placeholderTextColor={Colors.textSecondary}
