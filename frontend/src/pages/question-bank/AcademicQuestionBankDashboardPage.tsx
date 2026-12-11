@@ -15,11 +15,17 @@ import {
   Clock,
   ArrowRight,
   RefreshCw,
+  X,
+  Check,
+  BookMarked,
+  TrendingUp,
+  BarChart3,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { useAuth } from '../../hooks/useAuth';
+import toast from 'react-hot-toast';
 
 interface Summary {
   totalQuestions: number;
@@ -267,29 +273,33 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
       label: 'Total Questions',
       value: summary.totalQuestions,
       Icon: Layers,
-      cardCls: 'bg-indigo-50/70 border-indigo-100',
-      iconCls: 'bg-indigo-100 text-indigo-600',
+      gradient: 'from-indigo-500 to-purple-600',
+      bgGradient: 'from-indigo-50 to-purple-50',
+      iconBg: 'bg-gradient-to-br from-indigo-500 to-purple-600',
     },
     {
       label: 'Subjects',
       value: summary.totalSubjects,
       Icon: BookOpen,
-      cardCls: 'bg-emerald-50/70 border-emerald-100',
-      iconCls: 'bg-emerald-100 text-emerald-600',
+      gradient: 'from-emerald-500 to-teal-600',
+      bgGradient: 'from-emerald-50 to-teal-50',
+      iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-600',
     },
     {
       label: 'Generated Papers',
       value: summary.totalPapers,
       Icon: FileText,
-      cardCls: 'bg-amber-50/70 border-amber-100',
-      iconCls: 'bg-amber-100 text-amber-600',
+      gradient: 'from-amber-500 to-orange-600',
+      bgGradient: 'from-amber-50 to-orange-50',
+      iconBg: 'bg-gradient-to-br from-amber-500 to-orange-600',
     },
     {
       label: 'Pending Review',
       value: summary.pendingQuestions,
       Icon: Hourglass,
-      cardCls: 'bg-violet-50/70 border-violet-100',
-      iconCls: 'bg-violet-100 text-violet-600',
+      gradient: 'from-rose-500 to-pink-600',
+      bgGradient: 'from-rose-50 to-pink-50',
+      iconBg: 'bg-gradient-to-br from-rose-500 to-pink-600',
     },
   ];
 
@@ -307,116 +317,136 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
   ];
 
   return (
-    <div className="h-full bg-slate-50 flex flex-col overflow-hidden">
+    <div className="h-full bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 flex flex-col overflow-hidden">
       <PageHeader
         title="Academic Question Bank"
         icon={<Layers className="w-5 h-5" />}
         action={
           <button
             onClick={fetchData}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/90 backdrop-blur-sm hover:bg-white text-indigo-900 text-xs font-bold border border-white/40 shadow-lg shadow-indigo-900/10 transition-all hover:shadow-xl hover:-translate-y-0.5"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
         }
       />
       <QuestionBankNav />
 
-      <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto p-3 flex flex-col gap-2.5">
-        {/* Summary cards */}
-        <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {statCards.map((c) => (
+      <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto p-4 md:p-6 flex flex-col gap-6">
+        {/* Summary cards - Modern gradient design */}
+        <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {statCards.map((card) => (
             <div
-              key={c.label}
-              className={`rounded-xl border ${c.cardCls} px-3 py-2 flex items-center gap-2.5 shadow-sm`}
+              key={card.label}
+              className={`group relative rounded-2xl bg-gradient-to-br ${card.bgGradient} border border-white/60 p-5 shadow-lg shadow-black/5 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden`}
             >
-              <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${c.iconCls}`}>
-                <c.Icon className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-lg sm:text-xl font-black text-slate-800 leading-none">
-                  {formatNumber(c.value)}
+              {/* Background decoration */}
+              <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${card.gradient} opacity-10 rounded-full blur-3xl -translate-y-16 translate-x-16`} />
+              
+              <div className="relative flex items-start justify-between">
+                <div className="flex-1">
+                  <div className={`inline-flex items-center justify-center w-12 h-12 rounded-xl ${card.iconBg} text-white shadow-lg mb-3 group-hover:scale-110 transition-transform`}>
+                    <card.Icon className="w-6 h-6" />
+                  </div>
+                  <div className={`text-3xl font-black bg-gradient-to-r ${card.gradient} bg-clip-text text-transparent mb-1`}>
+                    {formatNumber(card.value)}
+                  </div>
+                  <div className="text-xs font-bold text-slate-600">{card.label}</div>
                 </div>
-                <div className="text-[11px] font-semibold text-slate-500 mt-0.5 truncate">{c.label}</div>
+                <TrendingUp className="w-5 h-5 text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
             </div>
           ))}
         </div>
 
-        {/* Quick Actions */}
-        <div className="shrink-0 bg-white rounded-xl border border-slate-200 shadow-sm px-3 py-2.5">
-          <div className="flex items-center gap-2 mb-2">
-            <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
-            <h2 className="text-sm font-black text-slate-800">Quick Actions</h2>
+        {/* Quick Actions - Enhanced visual */}
+        <div className="shrink-0 card bg-white/80 backdrop-blur-sm border-white/60 shadow-xl p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg">
+              <Zap className="w-5 h-5 text-white" />
+            </div>
+            <h2 className="text-base font-black text-slate-800">Quick Actions</h2>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2">
-            {quickActions.map((a) => (
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+            {quickActions.map((action) => (
               <Link
-                key={a.label}
-                to={a.to}
+                key={action.label}
+                to={action.to}
                 className={
-                  a.primary
-                    ? 'flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg bg-gradient-to-b from-blue-900 to-indigo-900 text-white shadow-md hover:shadow-lg hover:from-blue-800 transition-all border border-blue-900'
-                    : 'flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-blue-300 hover:shadow-md transition-all'
+                  action.primary
+                    ? 'group flex flex-col items-center justify-center gap-2 px-4 py-6 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-900/30 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border border-indigo-500/50'
+                    : 'group flex flex-col items-center justify-center gap-2 px-4 py-6 rounded-xl bg-white/80 border-2 border-slate-200 text-slate-700 hover:border-indigo-300 hover:shadow-lg hover:-translate-y-1 transition-all duration-300'
                 }
               >
-                <a.Icon className={`w-5 h-5 ${a.primary ? 'text-white' : 'text-blue-800'}`} />
-                <span className={`text-[11px] font-bold text-center leading-tight ${a.primary ? 'text-white' : 'text-slate-800'}`}>
-                  {a.label}
+                <div className={action.primary ? 'p-3 rounded-xl bg-white/20' : 'p-3 rounded-xl bg-gradient-to-br from-indigo-50 to-purple-50 group-hover:from-indigo-100 group-hover:to-purple-100 transition-colors'}>
+                  <action.Icon className={`w-6 h-6 ${action.primary ? 'text-white' : 'text-indigo-600'}`} />
+                </div>
+                <span className={`text-xs font-bold text-center leading-tight ${action.primary ? 'text-white' : 'text-slate-800'}`}>
+                  {action.label}
                 </span>
               </Link>
             ))}
           </div>
         </div>
 
-        {/* Bottom row */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-2.5">
-          {/* Classes & Subjects */}
-          <div className="xl:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
-            <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100 shrink-0">
-              <Layers className="w-4 h-4 text-blue-800" />
+        {/* Bottom row - Enhanced grid */}
+        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-6">
+          {/* Classes & Subjects - Modern redesign */}
+          <div className="xl:col-span-5 card bg-white/80 backdrop-blur-sm border-white/60 shadow-xl overflow-hidden flex flex-col min-h-0">
+            <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-100 shrink-0 bg-gradient-to-r from-indigo-50 to-purple-50">
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg">
+                <BookMarked className="w-5 h-5 text-white" />
+              </div>
               <h2 className="text-sm font-black text-slate-800">Classes &amp; Subjects</h2>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
-              {/* Classes */}
+            
+            <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
+              {/* Classes Section */}
               <div>
-                <p className="text-[11px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Classes</p>
-                {isAdmin && (
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <input
-                      value={newClassName}
-                      onChange={(e) => setNewClassName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') addClass();
-                      }}
-                      placeholder="e.g. 10th"
-                      className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-400"
-                    />
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-xs font-black text-slate-600 uppercase tracking-wider">Select Class</p>
+                  {isAdmin && (
                     <button
-                      onClick={addClass}
-                      disabled={busy || !newClassName.trim()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer"
+                      onClick={() => {
+                        const name = prompt('Enter class name (e.g., 10th):');
+                        if (name?.trim()) {
+                          setNewClassName(name.trim());
+                          addClass();
+                        }
+                      }}
+                      className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Add
+                      <Plus className="w-3.5 h-3.5" /> Add Class
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
+                
                 {classGroups.length === 0 ? (
-                  <p className="text-xs text-slate-400 font-medium py-1">No classes yet.</p>
+                  <div className="text-center py-8 text-slate-400 text-sm">
+                    <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                    <p className="font-medium">No classes yet</p>
+                    <p className="text-xs mt-1">Add your first class to get started</p>
+                  </div>
                 ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {classGroups.map((g) => {
-                      const active = g.name === selectedClassName;
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                    {classGroups.map((group) => {
+                      const active = group.name === selectedClassName;
                       return (
                         <button
-                          key={g.name}
-                          onClick={() => setSelectedClassName(g.name)}
-                          title="Show subjects"
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer ${
-                            active ? 'bg-blue-900 text-white border-blue-900' : 'bg-slate-50 text-slate-700 border-slate-200'
+                          key={group.name}
+                          onClick={() => setSelectedClassName(group.name)}
+                          className={`relative group px-4 py-3 rounded-xl font-bold text-sm transition-all duration-300 ${
+                            active
+                              ? 'bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-900/30 scale-105'
+                              : 'bg-white border-2 border-slate-200 text-slate-700 hover:border-indigo-300 hover:shadow-md hover:-translate-y-0.5'
                           }`}
                         >
-                          {g.name}
+                          {active && (
+                            <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white shadow-lg flex items-center justify-center">
+                              <Check className="w-3 h-3 text-indigo-600" />
+                            </div>
+                          )}
+                          {group.name}
                         </button>
                       );
                     })}
@@ -424,196 +454,271 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Subjects */}
-              <div className="border-t border-slate-100 pt-2.5">
-                <p className="text-[11px] font-black text-slate-500 uppercase tracking-wide mb-1.5">
-                  Subjects{selectedClassName ? ` — ${selectedClassName}` : ''}
-                </p>
-                {isAdmin && (
-                  <div className="space-y-1.5 mb-2">
-                    {availableSubjectNames.length > 0 && (
-                      <div className="flex items-center gap-1.5">
-                        <select
-                          value={subjectPick}
-                          onChange={(e) => setSubjectPick(e.target.value)}
-                          className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-400 cursor-pointer"
-                        >
-                          <option value="">Select subject…</option>
-                          {availableSubjectNames.map((n) => (
-                            <option key={n} value={n}>
-                              {n}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          onClick={() => addSubject(subjectPick)}
-                          disabled={busy || !subjectPick}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" /> Add
-                        </button>
+              {/* Subjects Section */}
+              <div className="border-t-2 border-slate-100 pt-5">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-xs font-black text-slate-600 uppercase tracking-wider">
+                    Subjects {selectedClassName && <span className="text-indigo-600">— {selectedClassName}</span>}
+                  </p>
+                </div>
+
+                {!selectedClassName ? (
+                  <div className="text-center py-8 text-slate-400 text-sm">
+                    <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                    <p className="font-medium">Select a class first</p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Add Subject Interface */}
+                    {isAdmin && (
+                      <div className="mb-4 p-4 rounded-xl bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 space-y-3">
+                        <p className="text-xs font-bold text-slate-600 mb-2">Add Subject to {selectedClassName}</p>
+                        
+                        {/* Select from existing */}
+                        {availableSubjectNames.length > 0 && (
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={subjectPick}
+                              onChange={(e) => setSubjectPick(e.target.value)}
+                              className="flex-1 input-field text-sm font-semibold py-2.5 rounded-lg border-2 border-indigo-200 focus:border-indigo-400"
+                            >
+                              <option value="">Choose existing subject...</option>
+                              {availableSubjectNames.map((name) => (
+                                <option key={name} value={name}>
+                                  {name}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              onClick={() => {
+                                if (subjectPick) {
+                                  addSubject(subjectPick);
+                                }
+                              }}
+                              disabled={busy || !subjectPick}
+                              className="btn-primary px-4 py-2.5 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <Plus className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
+                        
+                        {/* Or create new */}
+                        <div className="flex items-center gap-2">
+                          <input
+                            value={newSubjectName}
+                            onChange={(e) => setNewSubjectName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && newSubjectName.trim()) {
+                                addSubject();
+                              }
+                            }}
+                            placeholder="Or type new subject name..."
+                            className="flex-1 input-field text-sm font-semibold py-2.5 rounded-lg border-2 border-emerald-200 focus:border-emerald-400"
+                          />
+                          <button
+                            onClick={() => addSubject()}
+                            disabled={busy || !newSubjectName.trim()}
+                            className="btn-secondary bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-4 py-2.5 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <Plus className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     )}
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        value={newSubjectName}
-                        onChange={(e) => setNewSubjectName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') addSubject();
-                        }}
-                        placeholder="e.g. SCIENCE"
-                        className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-400"
-                      />
-                      <button
-                        onClick={() => addSubject()}
-                        disabled={busy || !newSubjectName.trim()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> Add
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {selectedSubjects.length === 0 ? (
-                  <p className="text-xs text-slate-400 font-medium py-1">No subjects yet.</p>
-                ) : (
-                  <div className="space-y-1">
-                    {selectedSubjects.map((s) => (
-                      <div
-                        key={s.id}
-                        className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1"
-                      >
-                        <span className="flex-1 min-w-0 truncate text-xs font-bold text-slate-700">{s.name}</span>
-                        {questionCount[(s.name || '').trim().toUpperCase()] > 0 && (
-                          <span className="text-[10px] font-bold text-slate-400 shrink-0">
-                            {questionCount[(s.name || '').trim().toUpperCase()]} Q
-                          </span>
-                        )}
+
+                    {/* Subjects List */}
+                    {selectedSubjects.length === 0 ? (
+                      <div className="text-center py-8 text-slate-400 text-sm">
+                        <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                        <p className="font-medium">No subjects added yet</p>
+                        <p className="text-xs mt-1">Add subjects to this class</p>
                       </div>
-                    ))}
-                  </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {selectedSubjects.map((subject) => {
+                          const qCount = questionCount[(subject.name || '').trim().toUpperCase()] || 0;
+                          return (
+                            <div
+                              key={subject.id}
+                              className="group relative flex items-center justify-between gap-3 p-3 rounded-xl bg-white border-2 border-slate-200 hover:border-indigo-300 hover:shadow-md transition-all"
+                            >
+                              <div className="flex-1 min-w-0">
+                                <p className="font-bold text-sm text-slate-800 truncate">{subject.name}</p>
+                                {qCount > 0 && (
+                                  <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                                    {qCount} question{qCount !== 1 && 's'}
+                                  </p>
+                                )}
+                              </div>
+                              {qCount > 0 && (
+                                <button
+                                  onClick={() => navigate(`/question-bank/academic?subjectId=${subject.id}`)}
+                                  className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Subject wise summary */}
-          <div className="xl:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
-            <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100 shrink-0">
-              <BookOpen className="w-4 h-4 text-blue-800" />
-              <h2 className="text-sm font-black text-slate-800">Subject Wise Question Summary</h2>
+          {/* Subject wise summary - Enhanced table */}
+          <div className="xl:col-span-4 card bg-white/80 backdrop-blur-sm border-white/60 shadow-xl overflow-hidden flex flex-col min-h-0">
+            <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-100 shrink-0 bg-gradient-to-r from-emerald-50 to-teal-50">
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg">
+                <BarChart3 className="w-5 h-5 text-white" />
+              </div>
+              <h2 className="text-sm font-black text-slate-800">Subject Summary</h2>
             </div>
             <div className="flex-1 min-h-0 overflow-auto">
-              <table className="w-full text-xs">
-                <thead className="sticky top-0 z-10">
-                  <tr className="bg-slate-50 text-slate-500 text-[10px] uppercase tracking-wide">
-                    <th className="text-left font-bold px-3 py-1.5 w-10">#</th>
-                    <th className="text-left font-bold px-3 py-1.5">Subject</th>
-                    <th className="text-right font-bold px-3 py-1.5">Questions</th>
-                    <th className="text-right font-bold px-3 py-1.5">Chapters</th>
-                    <th className="text-center font-bold px-3 py-1.5 w-16">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr>
-                      <td colSpan={5} className="text-center py-8 text-slate-400 font-medium">
-                        Loading...
-                      </td>
-                    </tr>
-                  ) : subjectWise.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="text-center py-8 text-slate-400 font-medium">
-                        No questions added yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    subjectWise.map((s, i) => (
-                      <tr key={s.subjectId} className="border-t border-slate-100 hover:bg-slate-50/70 transition-colors">
-                        <td className="px-3 py-1.5 text-slate-400 font-semibold">{i + 1}</td>
-                        <td className="px-3 py-1.5 font-bold text-slate-700">{s.subjectName}</td>
-                        <td className="px-3 py-1.5 text-right font-semibold text-slate-600">
-                          {formatNumber(s.questions)}
-                        </td>
-                        <td className="px-3 py-1.5 text-right font-semibold text-slate-600">{s.chapters}</td>
-                        <td className="px-3 py-1.5 text-center">
-                          <button
-                            onClick={() => navigate(`/question-bank/academic?subjectId=${s.subjectId}`)}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-blue-700 hover:bg-blue-50 transition-colors"
-                            title="View questions"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+              {loading ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center">
+                    <div className="w-12 h-12 rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin mx-auto mb-3" />
+                    <p className="text-sm font-semibold text-slate-500">Loading...</p>
+                  </div>
+                </div>
+              ) : subjectWise.length === 0 ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center p-8">
+                    <BookOpen className="w-16 h-16 mx-auto mb-3 text-slate-300" />
+                    <p className="font-bold text-slate-600 mb-1">No questions yet</p>
+                    <p className="text-xs text-slate-400">Start by adding questions to subjects</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 space-y-2">
+                  {subjectWise.map((subject, index) => (
+                    <div
+                      key={subject.subjectId}
+                      className="group relative p-4 rounded-xl bg-gradient-to-r from-white to-slate-50 border-2 border-slate-200 hover:border-indigo-300 hover:shadow-lg transition-all duration-300"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-2">
+                            <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-700 text-xs font-black">
+                              {index + 1}
+                            </div>
+                            <h3 className="font-black text-slate-800 truncate">{subject.subjectName}</h3>
+                          </div>
+                          <div className="flex items-center gap-4 text-xs font-semibold">
+                            <div className="flex items-center gap-1.5">
+                              <div className="w-2 h-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500" />
+                              <span className="text-slate-600">{formatNumber(subject.questions)} Questions</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <div className="w-2 h-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500" />
+                              <span className="text-slate-600">{subject.chapters} Chapters</span>
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => navigate(`/question-bank/academic?subjectId=${subject.subjectId}`)}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-bold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          View
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <div className="px-3 py-1.5 border-t border-slate-100 shrink-0">
+            <div className="px-5 py-3 border-t border-slate-100 shrink-0 bg-slate-50">
               <Link
                 to="/question-bank/academic"
-                className="inline-flex items-center gap-1 text-xs font-bold text-blue-800 hover:text-blue-600 transition-colors"
+                className="inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
               >
-                View All Subjects <ArrowRight className="w-3.5 h-3.5" />
+                View All Questions <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
 
-          {/* Recent activity */}
-          <div className="xl:col-span-3 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0">
-            <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 shrink-0">
+          {/* Recent activity - Enhanced timeline */}
+          <div className="xl:col-span-3 card bg-white/80 backdrop-blur-sm border-white/60 shadow-xl overflow-hidden flex flex-col min-h-0">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0 bg-gradient-to-r from-rose-50 to-pink-50">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-blue-800" />
+                <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 shadow-lg">
+                  <Clock className="w-5 h-5 text-white" />
+                </div>
                 <h2 className="text-sm font-black text-slate-800">Recent Activity</h2>
               </div>
               <Link
                 to="/question-bank/academic/papers"
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-800 hover:text-blue-600"
+                className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700"
               >
-                View All <ArrowRight className="w-3 h-3" />
+                All <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
+            <div className="flex-1 min-h-0 overflow-y-auto p-4">
               {loading ? (
-                <div className="text-center py-8 text-slate-400 font-medium text-xs">Loading...</div>
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center">
+                    <div className="w-12 h-12 rounded-full border-4 border-rose-200 border-t-rose-600 animate-spin mx-auto mb-3" />
+                    <p className="text-sm font-semibold text-slate-500">Loading...</p>
+                  </div>
+                </div>
               ) : activity.length === 0 ? (
-                <div className="text-center py-8 text-slate-400 font-medium text-xs">No recent activity.</div>
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center p-6">
+                    <Clock className="w-16 h-16 mx-auto mb-3 text-slate-300" />
+                    <p className="font-bold text-slate-600 mb-1">No activity yet</p>
+                    <p className="text-xs text-slate-400">Recent actions will appear here</p>
+                  </div>
+                </div>
               ) : (
-                activity.map((row, i) => {
-                  const { Icon, cls } = activityIcon(row);
-                  return (
-                    <div key={i} className="flex items-start gap-2.5 px-3 py-1.5">
-                      <div className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 ${cls}`}>
-                        <Icon className="w-3.5 h-3.5" />
+                <div className="space-y-3">
+                  {activity.map((item, index) => {
+                    const { Icon, cls } = activityIcon(item);
+                    return (
+                      <div key={index} className="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:shadow-md transition-all">
+                        <div className={`flex items-center justify-center w-10 h-10 rounded-xl border-2 ${cls} shrink-0`}>
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-slate-800 leading-snug mb-1 line-clamp-2">{item.message}</p>
+                          <p className="text-[10px] text-slate-500 font-semibold">{formatTime(item.timestamp)}</p>
+                        </div>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-slate-700 leading-snug truncate">{row.message}</p>
-                        <p className="text-[10px] text-slate-400 font-medium">{formatTime(row.timestamp)}</p>
-                      </div>
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
         </div>
 
+        {/* Pending review alert - Enhanced */}
         {isAdmin && summary.pendingQuestions > 0 && (
-          <div className="shrink-0 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Hourglass className="w-4 h-4 text-amber-600" />
-              <p className="text-xs font-bold text-amber-800">
-                {formatNumber(summary.pendingQuestions)} question(s) awaiting your review.
-              </p>
+          <div className="shrink-0 card bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border-2 border-amber-200 shadow-lg p-5">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg animate-pulse">
+                  <Hourglass className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm font-black text-amber-900">Pending Questions</p>
+                  <p className="text-xs font-semibold text-amber-700">
+                    {formatNumber(summary.pendingQuestions)} question{summary.pendingQuestions !== 1 && 's'} awaiting your review
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/question-bank/academic/review"
+                className="btn-primary bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 px-5 py-3 rounded-xl font-bold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
+              >
+                Review Now
+              </Link>
             </div>
-            <Link
-              to="/question-bank/academic/review"
-              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition-colors"
-            >
-              Review Now
-            </Link>
           </div>
         )}
       </div>
