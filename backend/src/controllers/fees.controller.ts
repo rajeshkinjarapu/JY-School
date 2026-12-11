@@ -563,9 +563,16 @@ export const getFeeHeads = async (req: AuthRequest, res: Response): Promise<void
 };
 
 export const createFeeHead = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  const { name, groupId, description } = req.body;
+  const { name, groupId, description, optional } = req.body;
   if (!name) return next(createError('Name is required', 400));
-  const head = await prisma.feeHead.create({ data: { name, groupId, description } });
+  const head = await prisma.feeHead.create({ 
+    data: { 
+      name, 
+      groupId: groupId || null, 
+      description, 
+      optional: optional || false 
+    } 
+  });
   successResponse(res, head, 'Fee head created', 201);
 };
 

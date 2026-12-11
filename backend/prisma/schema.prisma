@@ -399,6 +399,7 @@ model FeeHead {
   name        String
   groupId     String?
   description String?
+  optional    Boolean   @default(false)
   group       FeeGroup? @relation(fields: [groupId], references: [id])
   createdAt   DateTime  @default(now())
 }

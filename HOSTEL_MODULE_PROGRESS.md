@@ -41,8 +41,15 @@
 
 ## 📋 Remaining Tasks
 
+- **Attendance Controller** (`hostelAttendance.controller.ts`) ✅
+  - ✅ Mark daily attendance (morning/evening)
+  - ✅ Get attendance by date
+  - ✅ Get student attendance + statistics
+  - ✅ Update single record
+  - ✅ Bulk mark attendance (transaction)
+
 ### Day 2: Core Controllers
-- [ ] **Attendance Controller**
+- [x] **Attendance Controller** ✅
   - Mark daily attendance (morning/evening)
   - Get attendance by date
   - Get attendance report
@@ -96,16 +103,10 @@
   - Purchase requests
 
 ### Day 4: Routes Setup
-- [ ] Create hostel.routes.ts
-- [ ] Create hostelAllocation.routes.ts
-- [ ] Create hostelAttendance.routes.ts
-- [ ] Create hostelGatePass.routes.ts
-- [ ] Create hostelFee.routes.ts
-- [ ] Create mess.routes.ts
-- [ ] Create hostelComplaint.routes.ts
-- [ ] Create visitor.routes.ts
-- [ ] Create hostelInventory.routes.ts
-- [ ] Register all routes in server.ts
+- [x] Create hostel.routes.ts ✅ (hostel + room + allocation + attendance ఒకే ఫైల్‌లో)
+- [x] Register routes in server.ts ✅ (`/api/hostel`)
+- [x] Boot-time DDL (`ensureHostelTables.ts`) ✅
+- [x] RBAC module `hostel` (backend + frontend) ✅
 
 ### Day 5-6: Frontend Development
 - [ ] **Dashboard Page**
@@ -169,14 +170,19 @@
 
 ## 📊 Progress Status
 
-**Overall Progress: 15% Complete**
+**Overall Progress: 45% Complete**
 
 - ✅ Database Schema: 100%
-- ✅ Basic Controllers: 25%
-- ⏳ Routes: 0%
+- ✅ Core Controllers (Hostel/Room/Allocation/Attendance): 100%
+- ✅ Routes + Boot DDL + RBAC: 100%
+- ⏳ Extended Controllers (Mess/GatePass/Fee/Complaint/Visitor/Inventory): 0%
 - ⏳ Frontend: 0%
 - ⏳ Testing: 0%
 - ⏳ Deployment: 0%
+
+> **Wired & verified (backend):** `/api/hostel` routes registered in `server.ts`; 14 tables auto-create at boot via
+> `ensureHostelTables.ts`; RBAC module `hostel` added; allocation/transfer/checkout are transaction-safe with correct
+> room status. GetDiagnostics clean. **VPS deploy pending.**
 
 ---
 

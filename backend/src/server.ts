@@ -51,6 +51,7 @@ import leaveRoutes from './routes/leave';
 import questionBankRoutes from './routes/questionBank';
 import generatedPapersRoutes from './routes/generatedPapers';
 import transportRoutes from './routes/transport.routes';
+import hostelRoutes from './routes/hostel.routes';
 import answerKeysRoutes from './routes/answerKeys.routes';
 import onlineExamsRoutes from './routes/onlineExams.routes';
 import competitiveExamsRoutes from './routes/competitiveExams.routes';
@@ -164,6 +165,7 @@ app.use('/api/leave', leaveRoutes);
 app.use('/api', questionBankRoutes);
 app.use('/api/generated-papers', generatedPapersRoutes);
 app.use('/api/transport', transportRoutes);
+app.use('/api/hostel', hostelRoutes);
 app.use('/api/answer-keys', answerKeysRoutes);
 app.use('/api/online-exams', onlineExamsRoutes);
 app.use('/api/competitive-exams', competitiveExamsRoutes);
@@ -199,6 +201,7 @@ import { ensureChairmanUser } from './utils/ensureChairmanUser';
 import { ensureMasterQuestionSchema } from './controllers/masterQuestions.controller';
 import { ensureTalentTestTables } from './controllers/talentTest.controller';
 import { ensureAcademicQuestionBankTables } from './utils/ensureAcademicQuestionBankTables';
+import { ensureHostelTables } from './utils/ensureHostelTables';
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
 if (!process.env.VERCEL) {
@@ -238,6 +241,7 @@ if (!process.env.VERCEL) {
     ensureMasterQuestionSchema().catch(err => console.log('Auto-sync MasterQuestion notice:', err?.message));
     ensureTalentTestTables().catch(err => console.log('Auto-sync TalentTest notice:', err?.message));
     ensureAcademicQuestionBankTables().catch(err => console.log('Auto-sync Academic Question Bank notice:', err?.message));
+    ensureHostelTables().catch(err => console.log('Auto-sync Hostel notice:', err?.message));
 
     // Ensure dedicated Group Chairman user account exists
     ensureChairmanUser().catch(err => {

@@ -10,6 +10,7 @@ export type RbacModuleKey =
   | 'attendance'
   | 'hrSalary'
   | 'transport'
+  | 'hostel'
   | 'gatePass'
   | 'settings';
 
@@ -23,6 +24,7 @@ export const RBAC_MODULES: { key: RbacModuleKey; label: string }[] = [
   { key: 'attendance', label: 'Attendance & Homework' },
   { key: 'hrSalary', label: 'HR Salary & Payroll' },
   { key: 'transport', label: 'Transport & Fleet' },
+  { key: 'hostel', label: 'Hostel & Mess' },
   { key: 'gatePass', label: 'Gate Pass Verification' },
   { key: 'settings', label: 'Website CMS & Settings' },
 ];
@@ -35,6 +37,7 @@ export const DEFAULT_RBAC_MATRIX: RbacMatrixMap = {
   attendance:   { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'Full',   TRANSPORT_MANAGER: 'None', SECURITY: 'None' },
   hrSalary:     { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'Manage', TEACHER: 'View',   TRANSPORT_MANAGER: 'None', SECURITY: 'None' },
   transport:    { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'None',   TRANSPORT_MANAGER: 'Full', SECURITY: 'None' },
+  hostel:       { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'View',   TRANSPORT_MANAGER: 'None', SECURITY: 'View' },
   gatePass:     { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'None',   TEACHER: 'Manage', TRANSPORT_MANAGER: 'None', SECURITY: 'Manage' },
   settings:     { SUPER_ADMIN: 'Full', ADMIN: 'Manage', ACCOUNTANT: 'None',   TEACHER: 'None',   TRANSPORT_MANAGER: 'None', SECURITY: 'None' },
 };
@@ -81,6 +84,7 @@ export const resolveModuleFromRoutePath = (pathname: string): RbacModuleKey | nu
   if (p.startsWith('/attendance') || p.startsWith('/teacher-attendance') || p.startsWith('/homework') || p.startsWith('/holidays')) return 'attendance';
   if (p.startsWith('/hr/salary') || p.startsWith('/salary') || p.startsWith('/leave')) return 'hrSalary';
   if (p.startsWith('/transport')) return 'transport';
+  if (p.startsWith('/hostel')) return 'hostel';
   if (p.startsWith('/settings') || p.startsWith('/staff-management') || p.startsWith('/office-tools') || p.startsWith('/id-cards')) return 'settings';
   return null;
 };

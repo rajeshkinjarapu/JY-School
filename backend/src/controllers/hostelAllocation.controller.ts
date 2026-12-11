@@ -32,51 +32,56 @@ export const allocateStudent = async (req: Request, res: Response) => {
     return res.status(400).json({ success: false, message: 'Student already allocated to a hostel' });
   }
 
-  // Create allocation
-  const allocation = await prisma.hostelAllocation.create({
-    data: {
-      studentId,
-      hostelId,
-      roomId,
-      bedId,
-      checkInDate: new Date(checkInDate),
-      academicYear,
-      monthlyRent,
-      depositAmount,
-      createdBy: userId,
-    },
-    include: {
-      student: {
-        include: {
-          user: true,
-          class: true,
+  // Create allocation + occupy bed + bump room occupancy atomically
+  const newOccupancy = bed.room.currentOccupancy + 1;
+  const allocation = await prisma.$transaction(async (tx) => {
+    const created = await tx.hostelAllocation.create({
+      data: {
+        studentId,
+        hostelId,
+        roomId,
+        bedId,
+        checkInDate: new Date(checkInDate),
+        academicYear,
+        monthlyRent,
+        depositAmount,
+        createdBy: userId,
+      },
+      include: {
+        student: {
+          include: {
+            user: true,
+            class: true,
+          },
         },
+        hostel: true,
+        room: true,
+        bed: true,
       },
-      hostel: true,
-      room: true,
-      bed: true,
-    },
-  });
+    });
 
-  // Update bed status
-  await prisma.hostelBed.update({
-    where: { id: bedId },
-    data: {
-      status: 'OCCUPIED',
-      studentId,
-      allocationDate: new Date(checkInDate),
-    },
-  });
-
-  // Update room occupancy
-  await prisma.hostelRoom.update({
-    where: { id: roomId },
-    data: {
-      currentOccupancy: {
-        increment: 1,
+    // Update bed status
+    await tx.hostelBed.update({
+      where: { id: bedId },
+      data: {
+        status: 'OCCUPIED',
+        studentId,
+        allocationDate: new Date(checkInDate),
       },
-      status: bed.room.capacity === bed.room.currentOccupancy + 1 ? 'FULL' : 'AVAILABLE',
-    },
+    });
+
+    // Update room occupancy
+    await tx.hostelRoom.update({
+      where: { id: roomId },
+      data: {
+        currentOccupancy: {
+          increment: 1,
+        },
+        status: newOccupancy >= bed.room.capacity ? 'FULL' : 'AVAILABLE',
+      },
+    });
+
+    return created;
   });
 
   res.json({ success: true, data: allocation, message: 'Student allocated successfully' });
@@ -168,58 +173,61 @@ export const transferRoom = async (req: Request, res: Response) => {
 
   const oldRoomId = allocation.roomId;
   const oldBedId = allocation.bedId;
+  const oldRoomNewOccupancy = Math.max(0, allocation.room.currentOccupancy - 1);
+  const newRoomNewOccupancy = newBed.room.currentOccupancy + 1;
 
-  // Update allocation
-  await prisma.hostelAllocation.update({
-    where: { id: allocationId },
-    data: {
-      roomId: newRoomId,
-      bedId: newBedId,
-      remarks: `Transferred from Room ${allocation.room.roomNumber} to ${newBed.room.roomNumber}. Reason: ${reason}`,
-    },
-  });
-
-  // Free old bed
-  await prisma.hostelBed.update({
-    where: { id: oldBedId },
-    data: {
-      status: 'VACANT',
-      studentId: null,
-      allocationDate: null,
-    },
-  });
-
-  // Occupy new bed
-  await prisma.hostelBed.update({
-    where: { id: newBedId },
-    data: {
-      status: 'OCCUPIED',
-      studentId: allocation.studentId,
-      allocationDate: new Date(transferDate),
-    },
-  });
-
-  // Update old room occupancy
-  const oldRoom = await prisma.hostelRoom.findUnique({ where: { id: oldRoomId } });
-  await prisma.hostelRoom.update({
-    where: { id: oldRoomId },
-    data: {
-      currentOccupancy: {
-        decrement: 1,
+  // Move allocation between rooms atomically, keeping both rooms' status correct
+  await prisma.$transaction(async (tx) => {
+    await tx.hostelAllocation.update({
+      where: { id: allocationId },
+      data: {
+        roomId: newRoomId,
+        bedId: newBedId,
+        remarks: `Transferred from Room ${allocation.room.roomNumber} to ${newBed.room.roomNumber}. Reason: ${reason}`,
       },
-      status: oldRoom && oldRoom.currentOccupancy > 0 ? 'AVAILABLE' : 'AVAILABLE',
-    },
-  });
+    });
 
-  // Update new room occupancy
-  await prisma.hostelRoom.update({
-    where: { id: newRoomId },
-    data: {
-      currentOccupancy: {
-        increment: 1,
+    // Free old bed
+    await tx.hostelBed.update({
+      where: { id: oldBedId },
+      data: {
+        status: 'VACANT',
+        studentId: null,
+        allocationDate: null,
       },
-      status: newBed.room.capacity === newBed.room.currentOccupancy + 1 ? 'FULL' : 'AVAILABLE',
-    },
+    });
+
+    // Occupy new bed
+    await tx.hostelBed.update({
+      where: { id: newBedId },
+      data: {
+        status: 'OCCUPIED',
+        studentId: allocation.studentId,
+        allocationDate: new Date(transferDate),
+      },
+    });
+
+    // Update old room occupancy + status based on the new count
+    await tx.hostelRoom.update({
+      where: { id: oldRoomId },
+      data: {
+        currentOccupancy: {
+          decrement: 1,
+        },
+        status: oldRoomNewOccupancy >= allocation.room.capacity ? 'FULL' : 'AVAILABLE',
+      },
+    });
+
+    // Update new room occupancy + status based on the new count
+    await tx.hostelRoom.update({
+      where: { id: newRoomId },
+      data: {
+        currentOccupancy: {
+          increment: 1,
+        },
+        status: newRoomNewOccupancy >= newBed.room.capacity ? 'FULL' : 'AVAILABLE',
+      },
+    });
   });
 
   res.json({ success: true, message: 'Room transferred successfully' });
@@ -231,41 +239,47 @@ export const checkOutStudent = async (req: Request, res: Response) => {
 
   const allocation = await prisma.hostelAllocation.findUnique({
     where: { id: allocationId },
+    include: { room: true },
   });
 
   if (!allocation) {
     return res.status(404).json({ success: false, message: 'Allocation not found' });
   }
 
-  // Update allocation
-  await prisma.hostelAllocation.update({
-    where: { id: allocationId },
-    data: {
-      status: 'CHECKED_OUT',
-      checkOutDate: new Date(checkOutDate),
-      depositRefunded: depositRefunded || false,
-    },
-  });
+  const roomNewOccupancy = Math.max(0, (allocation.room?.currentOccupancy ?? 1) - 1);
 
-  // Free bed
-  await prisma.hostelBed.update({
-    where: { id: allocation.bedId },
-    data: {
-      status: 'VACANT',
-      studentId: null,
-      allocationDate: null,
-    },
-  });
-
-  // Update room occupancy
-  await prisma.hostelRoom.update({
-    where: { id: allocation.roomId },
-    data: {
-      currentOccupancy: {
-        decrement: 1,
+  // Release allocation + bed + room occupancy atomically
+  await prisma.$transaction(async (tx) => {
+    // Update allocation
+    await tx.hostelAllocation.update({
+      where: { id: allocationId },
+      data: {
+        status: 'CHECKED_OUT',
+        checkOutDate: new Date(checkOutDate),
+        depositRefunded: depositRefunded || false,
       },
-      status: 'AVAILABLE',
-    },
+    });
+
+    // Free bed
+    await tx.hostelBed.update({
+      where: { id: allocation.bedId },
+      data: {
+        status: 'VACANT',
+        studentId: null,
+        allocationDate: null,
+      },
+    });
+
+    // Update room occupancy
+    await tx.hostelRoom.update({
+      where: { id: allocation.roomId },
+      data: {
+        currentOccupancy: {
+          decrement: 1,
+        },
+        status: roomNewOccupancy >= (allocation.room?.capacity ?? 0) ? 'FULL' : 'AVAILABLE',
+      },
+    });
   });
 
   res.json({ success: true, message: 'Student checked out successfully' });

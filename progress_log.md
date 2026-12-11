@@ -650,4 +650,35 @@ Flutter లో కొత్త **Security Officer app flavor** create చేయ�
 - ⏳ backend `tsc` + frontend `npm run build` + VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
 - SQL (Supabase SQL Editor) unassigned students చూడటానికి: `SELECT COUNT(*) FROM "Student" WHERE "classId" IS NULL;`
 
+---
+
+## Hostel Management — Backend Wiring Fix (Routes + Boot DDL + RBAC + Transaction Safety) ✅
+
+**నేపథ్యం:** యూజర్ hostel module "build చేశాను" అన్నారు; audit లో ~15% మాత్రమే పూర్తయిందని గుర్తించాము — schema ఉంది కానీ routes/server register/RBAC లేవు, ఒక controller build break, allocation logic unsafe. ("కావాలంటే నేను దీన్ని step-by-step fix చేయగలను / cheyu" — approve.)
+
+### 88. Attendance Controller Rewrite ✅
+- [hostelAttendance.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/hostelAttendance.controller.ts) — పాత code వేరే template నుంచి (`import prisma from '../config/database'` = file లేదు → **TS2307 build break**; `status` field లేదు; `firstName/lastName/admissionNumber` లేవు; `parseInt` on UUID).
+- project schema ప్రకారం పూర్తిగా మళ్ళీ రాశారు: `import { prisma } from '../utils/prisma'`, `morningStatus`/`eveningStatus`, `rollNo`/`user.name`/`class`, `upsert` (unique `studentId_hostelId_date`), bulk `$transaction`. 5 handlers.
+
+### 89. Boot-time DDL ✅
+- [ensureHostelTables.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/ensureHostelTables.ts) — 14 hostel tables + indexes `CREATE TABLE IF NOT EXISTS` (idempotent guard). `prisma db push` నిషేధం కాబట్టి ఇదే మార్గం.
+- [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts) boot block లో `ensureHostelTables().catch(...)` జోడించబడింది.
+
+### 90. Routes + Server Register ✅
+- [hostel.routes.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/hostel.routes.ts) — hostel/room/allocation/attendance endpoints; `router.use(authenticate)`, writes కి `authorize('SUPER_ADMIN','ADMIN')`.
+- [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts): `import hostelRoutes` + `app.use('/api/hostel', hostelRoutes)`.
+
+### 91. RBAC Module ✅
+- Backend & Frontend [rbac.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/rbac.ts): `RbacModuleKey` కి `'hostel'`, `RBAC_MODULES` కి `{ key:'hostel', label:'Hostel & Mess' }`, `DEFAULT_RBAC_MATRIX` కి hostel row (SA/ADMIN Full, ACCOUNTANT/TEACHER/SECURITY View), `resolveModuleFromBaseUrl` కి `/api/hostel` → `'hostel'`, frontend route prefix `/hostel`.
+
+### 92. Allocation Transaction Safety ✅
+- [hostelAllocation.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/hostelAllocation.controller.ts): `allocateStudent`, `transferRoom`, `checkOutStudent` → `prisma.$transaction(async (tx) => …)` లోకి మార్చారు.
+- Room status bug fix: పాత code ఎప్పుడూ `'AVAILABLE'` (FULL అయినా) set చేసేది → ఇప్పుడు new occupancy `>= capacity` అయితే `'FULL'` else `'AVAILABLE'` (old + new room రెండిటికీ).
+
+### 93. Verification ✅
+- GetDiagnostics: hostel.routes.ts, server.ts, hostelAllocation.controller.ts, backend rbac.ts, frontend rbac.ts → **అన్నీ 0 errors**.
+- ⏳ VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
+- పెండింగ్ (తదుపరి): మిగతా controllers (Mess/GatePass/Fee/Complaint/Visitor/Inventory) + frontend pages (10) + router + sidebar.
+
+
 
