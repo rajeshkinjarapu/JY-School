@@ -4,6 +4,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Birthday "today" Double-day Bug Fix (December 11, 2026)
+- **సమస్య:** ఒక student పుట్టినరోజు **రెండు వేరే రోజుల్లో** "today birthday" గా కనిపించడం.
+- **Root cause:** [students.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/students.controller.ts) `getBirthdays` + `getTodayBirthdayPosters` లో `isToday` ను **IST match OR UTC match** గా లెక్కించేవి → DOB midnight UTC లో store అవడం + UTC/IST date వేరుపడినప్పుడు రెండు రోజులు match.
+- **Fix:** `isToday` ను **IST మాత్రమే** (`bMonthIST/bDayIST === currentMonthIST/currentDayIST`) గా మార్చి, వాడని `bMonthUTC`/`bDayUTC` తొలగించాము; `bYear` ను కూడా IST నుంచి తీసుకున్నాము. రెండు functions లోనూ uniform.
+- **Verification:** backend `tsc --noEmit` → 0 errors. ⏳ VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
+
 ## చివరి సంభాషణ - deleteClass Cascade Bug Fix + పోయిన Exams Restore (December 11, 2026)
 - **యూజర్ అభ్యర్థన:** Exams module లో Navodaya (9) మాత్రమే కనిపిస్తున్నాయి; JEE / Board Objective / FA / SA exams + అన్ని marks కనిపించడం లేదు — restore చేయడం + `deleteClass` cascade bug కి permanent fix ("ippudu unna data ki elanti ibbandi undakudadu").
 - **Root cause:** [classes.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/classes.controller.ts) `deleteClass` Step 5 — ఒక class delete చేసినప్పుడు, ఆ class కి link అయిన **అన్ని exams** (వేరే classes కి link అయినవి కూడా) + వాటి marks ను తొలగించేది → 6th-B delete వల్ల JEE/FA/SA/Board exams + marks పోయాయి.

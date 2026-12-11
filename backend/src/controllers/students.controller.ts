@@ -1390,10 +1390,7 @@ export const getBirthdays = async (req: AuthRequest, res: Response, next: NextFu
       const bDateIST = new Date(bDate.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
       const bMonthIST = bDateIST.getMonth();
       const bDayIST = bDateIST.getDate();
-      const bYear = bDate.getFullYear();
-
-      const bMonthUTC = bDate.getUTCMonth();
-      const bDayUTC = bDate.getUTCDate();
+      const bYear = bDateIST.getFullYear();
 
       // Age turning calculation
       const ageTurning = currentYear - bYear;
@@ -1436,10 +1433,9 @@ export const getBirthdays = async (req: AuthRequest, res: Response, next: NextFu
 
       allBirthdays.push(item);
 
-      // Match today's birthday in IST or UTC
-      const isToday =
-        (bMonthIST === currentMonthIST && bDayIST === currentDayIST) ||
-        (bMonthUTC === currentMonthIST && bDayUTC === currentDayIST);
+      // Match today's birthday in IST ONLY (school timezone). Using a single
+      // timezone guarantees a birthday shows on exactly one calendar day.
+      const isToday = bMonthIST === currentMonthIST && bDayIST === currentDayIST;
 
       if (isToday) {
         todayBirthdays.push(item);
@@ -1598,12 +1594,8 @@ export const getTodayBirthdayPosters = async (req: Request, res: Response, next:
       const bMonthIST = bDateIST.getUTCMonth();
       const bDayIST = bDateIST.getUTCDate();
 
-      const bMonthUTC = bDate.getUTCMonth();
-      const bDayUTC = bDate.getUTCDate();
-
-      const isToday =
-        (bMonthIST === currentMonthIST && bDayIST === currentDayIST) ||
-        (bMonthUTC === currentMonthIST && bDayUTC === currentDayIST);
+      // IST ONLY — single-timezone match so posters show on exactly one day.
+      const isToday = bMonthIST === currentMonthIST && bDayIST === currentDayIST;
 
       if (isToday) {
         const posterInfo = posterMap[s.id];
