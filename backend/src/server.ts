@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import compression from 'compression';
 import { createServer } from 'http';
 import path from 'path';
 import fs from 'fs';
@@ -88,6 +89,17 @@ app.options('*', cors() as any);
 app.use(helmet({ 
   crossOriginResourcePolicy: false,
   contentSecurityPolicy: false
+}));
+
+// Enable gzip compression for all responses
+app.use(compression({
+  filter: (req, res) => {
+    if (req.headers['x-no-compression']) {
+      return false;
+    }
+    return compression.filter(req, res);
+  },
+  level: 6 // Compression level (0-9, default 6 is good balance)
 }));
 
 app.use(morgan('dev'));

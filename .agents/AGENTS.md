@@ -19,7 +19,7 @@
 - **Project Architecture & Hosting Context (Strict Memory):** NEVER ask the user where the backend, frontend, or databases are hosted. ALWAYS remember and refer to this configuration:
   1. **Backend (Node.js API):** Runs entirely on the VPS at `http://66.116.252.191:19998`.
   2. **Frontend (Web App):** Runs on the VPS at `http://66.116.252.191:19999`.
-  3. **Databases:** The primary DB is Supabase (Postgres). The secondary DB (for heavy items like Question Papers/Answer Keys) is local Postgres on the VPS (`jy_school_local`).
+  3. **Databases:** The primary DB is local Postgres on the VPS (`jy_school_db`). The secondary DB (for heavy items like Question Papers/Answer Keys) is also local Postgres on the VPS (`jy_school_local`). (Note: The old Supabase project has been fully deleted; production runs 100% on the VPS local Postgres.)
   4. **Deployments:** Because Backend and Frontend run on the VPS, code changes MUST be pulled and rebuilt on the VPS. Always provide the exact SSH login command (`ssh root@66.116.252.191`) followed by `cd /root/JY-School/backend` or `cd /root/JY-School/frontend`.
 
 - **Telugu Language Preference (Strict Order):** Always communicate and chat with the user ONLY in Telugu language. Do not use English for conversational responses unless specifically requested.

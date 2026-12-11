@@ -12,10 +12,17 @@ const App: React.FC = () => {
     // Prefetch all core data in background immediately on app boot ONLY if logged in
     // This prevents unauthenticated public pages (like progress card view) from being redirected to login
     if (localStorage.getItem('accessToken')) {
-      // Defer prefetching until 3.5s after boot and stagger requests
+      // Defer prefetching until 5s after boot and stagger requests with longer delay
+      // Load only essential data first, then load heavy data later
       setTimeout(() => {
-        DataCache.staggeredPrefetch(['classes', 'subjects', 'teachers', 'students', 'exams'], 800);
-      }, 3500);
+        // First wave: Essential data
+        DataCache.staggeredPrefetch(['classes', 'subjects'], 1000);
+        
+        // Second wave: Heavy data after 3 more seconds
+        setTimeout(() => {
+          DataCache.staggeredPrefetch(['teachers', 'students', 'exams'], 1200);
+        }, 3000);
+      }, 5000);
     }
 
     const handleGlobalClick = (e: MouseEvent) => {
