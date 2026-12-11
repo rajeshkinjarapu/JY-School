@@ -54,6 +54,10 @@ export const TeacherFormPage: React.FC = () => {
         qualification: teacher.qualification || '',
         specialization: teacher.specialization || '',
         designation: teacher.designation || '',
+        gender: teacher.gender || '',
+        dob: teacher.dob ? new Date(teacher.dob).toISOString().split('T')[0] : '',
+        aadhaarNo: teacher.aadhaarNo || '',
+        address: teacher.address || '',
         joiningDate: teacher.joiningDate ? new Date(teacher.joiningDate).toISOString().split('T')[0] : '',
         canEditStudents: teacher.canEditStudents || false,
         canViewAllStudents: teacher.canViewAllStudents || false,
@@ -175,6 +179,31 @@ export const TeacherFormPage: React.FC = () => {
             <div>
               <label className="label">Joining Date</label>
               <input type="date" className="input" {...register('joiningDate')} />
+            </div>
+
+            <div>
+              <label className="label">Gender</label>
+              <select className="input" {...register('gender')}>
+                <option value="">— Select —</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="label">Date of Birth</label>
+              <input type="date" className="input" {...register('dob')} />
+            </div>
+
+            <div>
+              <label className="label">Aadhaar Number</label>
+              <input type="text" inputMode="numeric" placeholder="e.g. 1234 5678 9012" className="input" {...register('aadhaarNo')} />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="label">Residential Address</label>
+              <textarea rows={2} placeholder="House No, Street, City, State, PIN" className="input resize-none" {...register('address')} />
             </div>
             
             <div className="flex items-center gap-3 pt-6">

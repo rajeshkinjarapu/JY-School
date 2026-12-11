@@ -1,25 +1,29 @@
-﻿﻿# Progress Log — Student Profile Page (Full Colorful Redesign)
+﻿﻿# Progress Log — TEACHER Profile Page (Mockup Colorful Redesign)
+
+## ⚠️ Correction
+మొదట తప్పుగా **Student** profile redesign చేశాను. యూజర్ కోరిక **TEACHER** profile. → Student changes revert చేయాలి:
+```
+cd "c:\Users\Admin\Desktop\JY School\JY ERP\JY-School"
+git checkout -- frontend/src/pages/students/StudentProfilePage.tsx
+```
 
 ## లక్ష్యం
-"Student మీద click చేయగానే అన్ని details ఒకే premium, colourful page లో కనిపించాలి" — Teacher profile mockup design ను student కి తీసుకురావడం.
+"Teacher మీద click చేయగానే mockup లాంటి అందమైన, colourful page — అందులో ఉన్న అన్ని options తో" — student page మునుపటిలానే.
 
 ## చేసిన పని
-### 1. Overview Section — Mockup Style Grid ✅
-- పాత blue wavy hero banner తీసేశాను.
-- కొత్త **PROFILE OVERVIEW** grid: LEFT (5/12) identity card (circular gradient-ring photo + name + Active badge + detail rows), RIGHT (7/12) 3 stat cards + attendance bar + Contact & Documents + Quick actions.
-- [StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx#L639-L882)
+### 1. Teacher Profile — Mockup Layout ✅
+- [TeacherProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherProfilePage.tsx): LEFT (5/12) identity card (photo + name + Active badge + Department/Gender/DOB/Joining/Qualification/Experience/Salary), RIGHT (7/12) Present/Absent/Leaves cards + Attendance bar + Contact & Documents.
+- Class Assignments dark theme → **light theme** (No-Dark-Theme rule).
 
-### 2. Live Attendance Stats (Present / Absent / Leaves) ✅
-- `/api/attendance/student?studentId=` fetch → PRESENT/LATE→Present, ABSENT→Absent, EXCUSED→Leaves లెక్క.
-- `attendanceStats` state → emerald/rose/amber stat cards + percent bar.
-- [StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx#L201-L218)
+### 2. Live Data ✅
+- `/api/teacher-attendance?teacherId=` → Present/Absent/Leaves.
+- `/api/salary/profiles` → Department, PAN, Bank Account, IFSC, Monthly Salary.
 
-### 3. ఇప్పటికే ఉన్న premium 6 tabs ✅
-- Personal / Family / Academic & Fees / Address / Documents / Activity — colourful cards + KPI tiles + ledger + timeline (మార్చలేదు).
+### 3. కొత్త Teacher fields ✅
+- `gender, dob, aadhaarNo, address` — schema + boot DDL + controller + form + types.
 
 ### 4. Verification ✅
-- GetDiagnostics: student + teachers + backend touched files అన్నీ **0 errors**.
-- **Deploy pending (VPS).**
+- GetDiagnostics: అన్ని touched files **0 errors**. **Deploy pending (VPS).**
 
 ---
 

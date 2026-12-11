@@ -212,6 +212,10 @@ if (!process.env.VERCEL) {
     (async () => {
       const teacherColumnDdl = [
         `ALTER TABLE "Teacher" ADD COLUMN IF NOT EXISTS "designation" TEXT`,
+        `ALTER TABLE "Teacher" ADD COLUMN IF NOT EXISTS "gender" TEXT`,
+        `ALTER TABLE "Teacher" ADD COLUMN IF NOT EXISTS "dob" TIMESTAMP(3)`,
+        `ALTER TABLE "Teacher" ADD COLUMN IF NOT EXISTS "aadhaarNo" TEXT`,
+        `ALTER TABLE "Teacher" ADD COLUMN IF NOT EXISTS "address" TEXT`,
       ];
       for (const statement of teacherColumnDdl) {
         await prisma.$executeRawUnsafe(statement).catch(err => console.log('Auto-sync teacher columns notice:', err?.message));

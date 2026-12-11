@@ -4,14 +4,22 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
-## చివరి సంభాషణ - Student Profile Page — Full Colorful Redesign (December 11, 2026)
-- **యూజర్ అభ్యర్థన:** "student meda click cheyagane ee details anni undali... page super ga excellent colourful ga undali" (Teacher profile mockup reference). AskUserQuestion → **"పూర్తి page redesign"** + Present/Absent/Leaves **attendance నుంచి** చూపించాలి (యూజర్ ఎంపిక).
-- **Overview మార్పు** ([StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx#L639-L882)): పాత blue wavy hero banner తీసి, mockup-style **PROFILE OVERVIEW** grid పెట్టారు —
-  - **LEFT (5/12):** circular photo + gradient ring + camera upload, name + **Active Student** badge, detail rows (Roll No., Admission No., Gender, Date of Birth, Admission Date, Blood Group, Academic Year) + Change Class & Section.
-  - **RIGHT (7/12):** **3 color-coded stat cards — Present days (emerald) / Absent days (rose) / Leaves (amber)** gradient strips తో + **Attendance % bar** + **Contact & Documents** card (Mobile, Email, Aadhaar, PEN No., APAAR ID, Login, Address) + **Quick actions** (Call Parent, WhatsApp, Message, ID Card, Certificate).
-- **Attendance data (live):** [StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx#L201-L218) లో `/api/attendance/student?studentId=` fetch → **PRESENT/LATE → Present, ABSENT → Absent, EXCUSED → Leaves** లెక్కించి `attendanceStats` state లో ఉంచుతుంది → stat cards + percent bar కి feed అవుతుంది.
-- **6 tabs (ఇప్పటికే premium, mockup 5/7 split):** Personal / Family / Academic & Fees / Address / Documents / Activity — అన్నీ colourful cards, KPI tiles, ledger, timeline తో ఉన్నాయి (మార్చలేదు).
-- **Verification:** [StudentProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/students/StudentProfilePage.tsx) + teachers/backend touched files అన్నీ **GetDiagnostics clean (0 errors)**. VPS deploy pending.
+## చివరి సంభాషణ - TEACHER Profile Page — Mockup Colorful Redesign (December 11, 2026)
+> ⚠️ **Correction:** మొదట తప్పుగా **Student** profile redesign చేశాను. యూజర్ ఉద్దేశం **TEACHER** profile (mockup = teacher "Anita Joshi"). Student page changes **revert** చేయాలి (`git checkout -- frontend/src/pages/students/StudentProfilePage.tsx`).
+- **యూజర్ అభ్యర్థన:** "teacher meda click cheste andam ga page design cheyali, inudlo (mockup lo) unna options kuda add cheyali" — student page మాత్రం మునుపటిలానే ఉండాలి.
+- **Teacher Profile redesign** ([TeacherProfilePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherProfilePage.tsx)): mockup లాంటి 2-column layout —
+  - **LEFT (5/12):** circular gradient-ring photo + camera upload, name + designation • specialization subtitle + **Active** badge, detail rows: **Department, Gender, Date of Birth, Joining Date, Qualification, Experience (joiningDate నుంచి computed), Monthly Salary**.
+  - **RIGHT (7/12):** **3 stat cards — Present days (emerald) / Absent days (rose) / Leaves (amber)** + Attendance % bar + **Contact & Documents** (Mobile, Email, Aadhaar, PAN, Bank Account, IFSC, Address, Login).
+  - క్రింద: Academic Qualifications + Class Assignments (dark theme → **light theme** గా మార్చారు, No-Dark-Theme rule).
+- **Live data wiring:** `/api/teacher-attendance?teacherId=` → PRESENT/LATE → Present, ABSENT → Absent, HALF_DAY → Leaves; `/api/salary/profiles` → Department, PAN, Bank Account, IFSC, Monthly Salary (net).
+- **కొత్త Teacher fields (DB + form):** `gender, dob, aadhaarNo, address` — [schema.prisma](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/prisma/schema.prisma) + boot DDL ([server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts)) + [teachers.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/teachers.controller.ts) create/update + [TeacherFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teachers/TeacherFormPage.tsx) inputs + [types/index.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/types/index.ts).
+- **Verification:** touched files అన్నీ **GetDiagnostics clean (0 errors)**.
+- **⚠️ Deploy pending (VPS):** `git pull` → backend `npx prisma generate && npm run build` → frontend `npm run build` → `pm2 restart all`. (కొత్త Teacher columns కి `prisma generate` **తప్పనిసరి**.)
+
+## చివరి సంభాషణ - [SUPERSEDED] Student Profile Page Redesign (December 11, 2026) — REVERTED
+- తప్పుగా చేసిన student profile redesign (mockup teacher design ను student కి apply చేయడం). యూజర్ కోరిక ప్రకారం **revert చేయాలి**.
+- Changes: `StudentProfilePage.tsx` లో `attendanceStats` state + `/api/attendance/student` fetch + పాత hero banner ను `PROFILE OVERVIEW` grid తో replace.
+- **Revert command:** `git checkout -- frontend/src/pages/students/StudentProfilePage.tsx`
 
 ## చివరి సంభాషణ - Git Sync + VPS Deploy + Teachers Delete/Designation (December 11, 2026)
 - **Git sync:** Local మరియు VPS రెండూ `acde5f73` (origin/main) కి update అయ్యాయి (VPS లో `1120c858..acde5f73` fast-forward). Local లో `PROJECT_STATE.md` conflict → రెండు వైపుల changes ఉంచి resolve చేశారు.

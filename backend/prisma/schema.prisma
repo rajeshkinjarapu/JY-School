@@ -119,6 +119,10 @@ model Teacher {
   qualification         String?
   specialization        String?
   designation           String?
+  gender                String?
+  dob                   DateTime?
+  aadhaarNo             String?
+  address               String?
   joiningDate           DateTime  @default(now())
   employeeId            String    @unique
   canEditStudents       Boolean   @default(false)

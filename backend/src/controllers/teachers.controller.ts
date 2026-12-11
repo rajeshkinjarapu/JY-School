@@ -78,7 +78,7 @@ export const getById = async (req: AuthRequest, res: Response, next: NextFunctio
 };
 
 export const create = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  const { name, email, password, phone, photoUrl, qualification, specialization, designation, canEditStudents, canViewAllStudents } = req.body;
+  const { name, email, password, phone, photoUrl, qualification, specialization, designation, gender, dob, aadhaarNo, address, canEditStudents, canViewAllStudents } = req.body;
 
   if (!email) {
     return next(createError('Email address is required', 400));
@@ -112,7 +112,7 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
   });
 
   const teacher = await prisma.teacher.create({
-    data: { userId: user.id, employeeId, qualification, specialization, designation, canEditStudents: canEditStudents || false, canViewAllStudents: canViewAllStudents || false },
+    data: { userId: user.id, employeeId, qualification, specialization, designation, gender, dob: dob ? new Date(dob) : null, aadhaarNo, address, canEditStudents: canEditStudents || false, canViewAllStudents: canViewAllStudents || false },
     include: { user: { select: { id: true, name: true, email: true } } },
   });
 
@@ -137,7 +137,7 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
 
 export const update = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const id = req.params.id as string;
-  const { name, phone, photoUrl, qualification, specialization, designation, canEditStudents, canViewAllStudents } = req.body;
+  const { name, phone, photoUrl, qualification, specialization, designation, gender, dob, aadhaarNo, address, canEditStudents, canViewAllStudents } = req.body;
 
   const teacher = await prisma.teacher.findUnique({ where: { id } });
   if (!teacher) return next(createError('Teacher not found', 404));
@@ -149,6 +149,10 @@ export const update = async (req: AuthRequest, res: Response, next: NextFunction
       qualification, 
       specialization, 
       designation,
+      gender,
+      dob: dob !== undefined ? (dob ? new Date(dob) : null) : undefined,
+      aadhaarNo,
+      address,
       canEditStudents: canEditStudents !== undefined ? canEditStudents : undefined,
       canViewAllStudents: canViewAllStudents !== undefined ? canViewAllStudents : undefined,
     },

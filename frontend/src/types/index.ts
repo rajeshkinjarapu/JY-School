@@ -36,6 +36,10 @@ export interface Teacher {
   qualification?: string;
   specialization?: string;
   designation?: string;
+  gender?: string;
+  dob?: string;
+  aadhaarNo?: string;
+  address?: string;
   joiningDate: string;
 }
 
