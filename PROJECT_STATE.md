@@ -1,5 +1,17 @@
 # JY School Project State
 
+> ⚠️ **CRITICAL — ఈ ప్రాజెక్ట్‌లో `npx prisma db push` / `prisma migrate` ఎప్పుడూ run చేయకూడదు.**
+> Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
+> **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
+
+## చివరి సంభాషణ - deleteClass Cascade Bug Fix + పోయిన Exams Restore (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** Exams module లో Navodaya (9) మాత్రమే కనిపిస్తున్నాయి; JEE / Board Objective / FA / SA exams + అన్ని marks కనిపించడం లేదు — restore చేయడం + `deleteClass` cascade bug కి permanent fix ("ippudu unna data ki elanti ibbandi undakudadu").
+- **Root cause:** [classes.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/classes.controller.ts) `deleteClass` Step 5 — ఒక class delete చేసినప్పుడు, ఆ class కి link అయిన **అన్ని exams** (వేరే classes కి link అయినవి కూడా) + వాటి marks ను తొలగించేది → 6th-B delete వల్ల JEE/FA/SA/Board exams + marks పోయాయి.
+- **Restore:** [restore_exams_2026-12-11.sql](file:///d:/JY%20School/JY-School-main/backend/prisma/restore_exams_2026-12-11.sql) — `pg_dirtyread` dead tuples నుంచి 15 exams recover + `_ClassToExam` links పునర్నిర్మాణం (FA/SA → NUR-10th; JEE/Board → 6th-10th). **Prod run SUCCESS:** `INSERT 0 15 / 72 / 156`, ఇప్పుడు `exams=24`, `_ClassToExam=246`.
+- **Bug Fix ([classes.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/classes.controller.ts#L131-L218)):** Step 5 ను `orphanExamIds` (ఈ class కే link — delete) + `sharedExamIds` (ఇతర classes కి కూడా link — కేవలం `disconnect` మాత్రమే) గా విభజించాము; shared exams + marks/examPlans కాపాడబడతాయి. Step 8 లో ఈ class subjects ను reference చేసే `Mark`/`ExamPlan` మాత్రమే ముందుగా clear చేసి Subject FK (Restrict) violation నివారించాము.
+- **గమనిక:** Fix **code-only** — ఇప్పుడున్న prod data ను తాకదు (class delete అయినప్పుడే apply). **Marks** disk నుంచి (autovacuum తర్వాత) programmatically recover కాలేదు; యూజర్ office/teacher Excel/CSV copies ఉంటే bulk-import మార్గం.
+- **Verification:** backend `tsc --noEmit` → 0 errors. ⏳ VPS deploy pending (యూజర్ రన్ చేయాల్సినవి).
+
 ## చివరి సంభాషణ - Academic Question Bank: Sections Hide చేయడం (Classes/Subjects Name-level) (December 11, 2026)
 - **యూజర్ అభ్యర్థన:** "database lo unna classes and subjects dropdown lo ravali but sections chupinchakudadu" — DB లో ఉన్న classes/subjects dropdowns లో కనిపించాలి, కానీ `-A`/`-B` sections మాత్రం ఎక్కడా చూపించకూడదు.
 - **Root cause:** Classes/Subjects per-section గా store అవుతాయి (`3rd-A`, `3rd-B` వేర్వేరు `Class` rows). Question Bank pages `/api/classes` నుంచి వచ్చిన ప్రతి row ను `name + section` గా render చేసేవి → "PP1-A / 1st-A / 3rd-B" clutter.

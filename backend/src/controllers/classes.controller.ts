@@ -128,23 +128,39 @@ export const deleteClass = async (req: AuthRequest, res: Response, next: NextFun
         where: { classId: id },
       });
 
-      // 5. Delete all Exam marks, ExamPlans and Exams for this class
-      const exams = await tx.exam.findMany({
+      // 5. Unlink this class from its exams.
+      //    - Exams linked ONLY to this class are deleted entirely.
+      //    - Exams shared with OTHER classes are kept: only this class is unlinked,
+      //      so other classes never lose their exams or marks.
+      const linkedExams = await tx.exam.findMany({
         where: { classes: { some: { id: id } } },
-        select: { id: true },
+        select: { id: true, classes: { select: { id: true } } },
       });
-      const examIds = exams.map(e => e.id);
-      if (examIds.length > 0) {
-        await tx.mark.deleteMany({
-          where: { examId: { in: examIds } },
-        });
-        await tx.examPlan.deleteMany({
-          where: { examId: { in: examIds } },
+      const orphanExamIds = linkedExams
+        .filter(e => e.classes.every(c => c.id === id))
+        .map(e => e.id);
+      const sharedExamIds = linkedExams
+        .filter(e => e.classes.some(c => c.id !== id))
+        .map(e => e.id);
+
+      for (const sharedExamId of sharedExamIds) {
+        await tx.exam.update({
+          where: { id: sharedExamId },
+          data: { classes: { disconnect: { id: id } } },
         });
       }
-      await tx.exam.deleteMany({
-        where: { id: { in: examIds } },
-      });
+
+      if (orphanExamIds.length > 0) {
+        await tx.mark.deleteMany({
+          where: { examId: { in: orphanExamIds } },
+        });
+        await tx.examPlan.deleteMany({
+          where: { examId: { in: orphanExamIds } },
+        });
+        await tx.exam.deleteMany({
+          where: { id: { in: orphanExamIds } },
+        });
+      }
 
       // 6. Delete all FeePayments and FeeStructures for this class
       const feeStructures = await tx.feeStructure.findMany({
@@ -179,10 +195,27 @@ export const deleteClass = async (req: AuthRequest, res: Response, next: NextFun
         });
       }
 
-      // 8. Delete all Subjects for this class
-      await tx.subject.deleteMany({
+      // 8. Delete all Subjects for this class.
+      //    Step 5 now keeps exams shared with OTHER classes (and their marks),
+      //    so clear any Mark / ExamPlan that still points at THIS class's
+      //    subjects first — otherwise the Subject FK (Restrict) fails the delete.
+      //    This only touches subjects belonging to the class being deleted.
+      const classSubjects = await tx.subject.findMany({
         where: { classId: id },
+        select: { id: true },
       });
+      const classSubjectIds = classSubjects.map(s => s.id);
+      if (classSubjectIds.length > 0) {
+        await tx.mark.deleteMany({
+          where: { subjectId: { in: classSubjectIds } },
+        });
+        await tx.examPlan.deleteMany({
+          where: { subjectId: { in: classSubjectIds } },
+        });
+        await tx.subject.deleteMany({
+          where: { classId: id },
+        });
+      }
 
       // 9. Finally delete the Class itself
       await tx.class.delete({
