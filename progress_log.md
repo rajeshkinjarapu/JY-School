@@ -1,4 +1,22 @@
-﻿﻿# Progress Log — Student Profile: Extra Edit Options తొలగింపు
+﻿﻿# Progress Log
+
+## Question Bank Dashboard — Subject "Select Existing" Option (December 11, 2026)
+
+### యూజర్ అభ్యర్థన
+"SUBJECT KUDA SELECT CHESUKONE OPTION IVVU" — Classes & Subjects panel లో కొత్త subject టైప్ చేయడమే కాక, ఇప్పటికే ఉన్న subject ను select చేసుకునే option కావాలి.
+
+### చేసిన పని
+- [AcademicQuestionBankDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankDashboardPage.tsx):
+  1. **Select subject…** `<select>` dropdown add — school లో ఉన్న అన్ని distinct subject names (selected class కి ఇంకా add కానివి) చూపిస్తుంది + **Add** button.
+  2. పాత text input (`e.g. SCIENCE`) + Add button అలాగే ఉంచారు (కొత్త subject కోసం).
+  3. కొత్త memos: `allSubjectNames`, `availableSubjectNames`; `addSubject(nameArg?)` refactor; `subjectPick` state.
+
+### Verification
+- GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+---
+
+# Progress Log — Student Profile: Extra Edit Options తొలగింపు
 
 ## నేపథ్యం
 Student profile page పాత design కి revert అయింది (git history commit `142a3941` నుంచి restore). Teacher profile కొత్త mockup design లో ఉంది.

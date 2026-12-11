@@ -113,6 +113,7 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
   const [selectedClassName, setSelectedClassName] = useState('');
   const [newClassName, setNewClassName] = useState('');
   const [newSubjectName, setNewSubjectName] = useState('');
+  const [subjectPick, setSubjectPick] = useState('');
   const [busy, setBusy] = useState(false);
 
   const fetchData = useCallback(async () => {
@@ -201,6 +202,24 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
     });
   }, [subjects, selectedGroupIds]);
 
+  // Every distinct subject name available across the school (for the "select" dropdown).
+  const allSubjectNames = useMemo(() => {
+    const map = new Map<string, string>();
+    subjects.forEach((s) => {
+      const name = (s.name || '').trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      if (!map.has(key)) map.set(key, name);
+    });
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+  }, [subjects]);
+
+  // Subject names not yet added to the selected class — the ones the user can pick.
+  const availableSubjectNames = useMemo(() => {
+    const existing = new Set(selectedSubjects.map((s) => (s.name || '').trim().toLowerCase()));
+    return allSubjectNames.filter((n) => !existing.has(n.toLowerCase()));
+  }, [allSubjectNames, selectedSubjects]);
+
   const refreshAll = async () => {
     await Promise.all([fetchData(), fetchClassesSubjects()]);
   };
@@ -220,8 +239,8 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
     }
   };
 
-  const addSubject = async () => {
-    const name = newSubjectName.trim();
+  const addSubject = async (nameArg?: string) => {
+    const name = (nameArg ?? newSubjectName).trim();
     if (!name) return;
     if (selectedGroupIds.length === 0) {
       alert('Please select a class first.');
@@ -233,7 +252,8 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
       await Promise.all(
         selectedGroupIds.map((cid) => api.post('/api/subjects', { name, classId: cid }).catch(() => null)),
       );
-      setNewSubjectName('');
+      if (!nameArg) setNewSubjectName('');
+      setSubjectPick('');
       await refreshAll();
     } catch (e: any) {
       alert('Failed to add subject: ' + (e?.response?.data?.message ?? e.message));
@@ -410,23 +430,48 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                   Subjects{selectedClassName ? ` — ${selectedClassName}` : ''}
                 </p>
                 {isAdmin && (
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <input
-                      value={newSubjectName}
-                      onChange={(e) => setNewSubjectName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') addSubject();
-                      }}
-                      placeholder="e.g. SCIENCE"
-                      className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-400"
-                    />
-                    <button
-                      onClick={addSubject}
-                      disabled={busy || !newSubjectName.trim()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" /> Add
-                    </button>
+                  <div className="space-y-1.5 mb-2">
+                    {availableSubjectNames.length > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          value={subjectPick}
+                          onChange={(e) => setSubjectPick(e.target.value)}
+                          className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-400 cursor-pointer"
+                        >
+                          <option value="">Select subject…</option>
+                          {availableSubjectNames.map((n) => (
+                            <option key={n} value={n}>
+                              {n}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          onClick={() => addSubject(subjectPick)}
+                          disabled={busy || !subjectPick}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add
+                        </button>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        value={newSubjectName}
+                        onChange={(e) => setNewSubjectName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') addSubject();
+                        }}
+                        placeholder="e.g. SCIENCE"
+                        className="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-400"
+                      />
+                      <button
+                        onClick={() => addSubject()}
+                        disabled={busy || !newSubjectName.trim()}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add
+                      </button>
+                    </div>
                   </div>
                 )}
                 {selectedSubjects.length === 0 ? (

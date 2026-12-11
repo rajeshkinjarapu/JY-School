@@ -4,6 +4,14 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Question Bank: Subject "Select Existing" Option (December 11, 2026)
+- **యూజర్ అభ్యర్థన:** "SUBJECT KUDA SELECT CHESUKONE OPTION IVVU" — Classes & Subjects panel లో కొత్త subject టైప్ చేసి Add చేయడమే కాకుండా, ఇప్పటికే ఉన్న subject ను **select చేసుకునే** option కూడా కావాలి.
+- **చేసిన పని** ([AcademicQuestionBankDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankDashboardPage.tsx)):
+  1. **Select subject…** dropdown add చేశారు — school మొత్తం ఉన్న అన్ని subject names (ఇంకా ఈ class కి add కానివి) list అవుతాయి + **Add** button.
+  2. పాత **text input + Add** (కొత్త subject type చేయడానికి `e.g. SCIENCE`) అలాగే ఉంచారు.
+  3. కొత్త helper: `allSubjectNames` (distinct), `availableSubjectNames` (selected class లో లేనివి). `addSubject(nameArg?)` refactor.
+- **Verification:** GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
 ## చివరి సంభాషణ - Student Profile: Extra Edit Options తొలగింపు (December 11, 2026)
 - **నేపథ్యం:** Student profile page యూజర్ కోరిక ప్రకారం పాత design కి **revert** చేయబడింది (git history commit `142a3941` నుంచి restore). Teacher profile మాత్రం కొత్త mockup design లో ఉంది.
 - **యూజర్ అభ్యర్థన:** "ee page lo extra edit options unnayi remove cheyu" — student profile hero లో ఉన్న 2 pencil (edit) icons తీసేయాలి.
