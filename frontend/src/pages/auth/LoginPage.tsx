@@ -136,137 +136,132 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-[55%_45%] font-sans overflow-hidden">
       
       {/* ══════════════════════════════════════════════════════
-          LEFT PANEL — School Building Image with Features
+          LEFT PANEL — Vibrant Modern Colorful Design
       ══════════════════════════════════════════════════════ */}
-      <div className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900">
+      <div className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-cyan-400 via-blue-500 to-purple-600">
         
-        {/* Background Image with Overlay */}
+        {/* Animated Background Gradient Orbs */}
         <div className="absolute inset-0">
-          {/* Sky Blue Gradient Background */}
-          <div className="absolute inset-0 bg-gradient-to-b from-sky-400 via-sky-300 to-blue-50" />
+          <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-pink-400 to-rose-500 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob" />
+          <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-yellow-400 to-orange-500 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000" />
+          <div className="absolute bottom-0 left-1/2 w-96 h-96 bg-gradient-to-t from-green-400 to-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-4000" />
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/30 via-purple-500/20 to-pink-500/30 backdrop-blur-sm" />
+        </div>
+
+        {/* Floating Geometric Shapes */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-20 left-10 w-20 h-20 border-4 border-white/30 rounded-2xl rotate-45 animate-float" />
+          <div className="absolute top-40 right-20 w-16 h-16 bg-yellow-400/40 rounded-full animate-float animation-delay-1000" />
+          <div className="absolute bottom-40 left-20 w-24 h-24 border-4 border-pink-300/40 rounded-full animate-float animation-delay-2000" />
+          <div className="absolute bottom-20 right-10 w-20 h-20 bg-green-400/30 rounded-2xl rotate-12 animate-float animation-delay-3000" />
           
-          {/* School Building Image */}
-          <div className="absolute inset-0 flex items-center justify-center pt-32">
-            <div className="relative w-full max-w-2xl px-8">
-              {/* Building Placeholder - Replace with actual image */}
-              <div className="relative">
-                {/* School Building */}
-                <div className="bg-gradient-to-b from-orange-100 to-orange-50 rounded-t-lg shadow-2xl" style={{ height: '300px' }}>
-                  <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-orange-400 to-red-500 text-white font-black text-2xl px-8 py-3 rounded-lg shadow-lg">
-                    JY SCHOOL
-                  </div>
-                  {/* Windows Pattern */}
-                  <div className="grid grid-cols-6 gap-3 p-6 mt-16">
-                    {[...Array(18)].map((_, i) => (
-                      <div key={i} className="bg-sky-200 rounded-sm h-8 border-2 border-orange-200" />
-                    ))}
-                  </div>
-                </div>
-                
-                {/* Students Image Overlay */}
-                <div className="absolute -bottom-10 left-8 right-8 flex justify-center gap-4">
-                  {/* Student 1 (Girl) */}
-                  <div className="relative">
-                    <div className="w-40 h-48 bg-gradient-to-b from-white to-blue-100 rounded-t-full flex items-end justify-center overflow-hidden">
-                      <div className="text-6xl">👧</div>
-                    </div>
-                    <div className="absolute top-12 left-1/2 -translate-x-1/2 bg-yellow-400 rounded-sm w-6 h-20 -rotate-12" />
-                  </div>
-                  
-                  {/* Student 2 (Boy) */}
-                  <div className="relative mt-4">
-                    <div className="w-40 h-48 bg-gradient-to-b from-white to-blue-100 rounded-t-full flex items-end justify-center overflow-hidden">
-                      <div className="text-6xl">👦</div>
-                    </div>
-                    <div className="absolute top-12 left-1/2 -translate-x-1/2 bg-yellow-400 rounded-sm w-6 h-20 rotate-12" />
-                  </div>
-                </div>
-              </div>
-              
-              {/* Decorative Wave */}
-              <div className="absolute -bottom-32 left-0 right-0">
-                <svg viewBox="0 0 1200 120" className="w-full">
-                  <path d="M0,60 C300,100 900,20 1200,60 L1200,120 L0,120 Z" fill="url(#wave-gradient)" />
-                  <defs>
-                    <linearGradient id="wave-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#f59e0b" />
-                      <stop offset="50%" stopColor="#eab308" />
-                      <stop offset="100%" stopColor="#f59e0b" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-              </div>
-            </div>
-          </div>
-          
-          {/* Decorative Elements - Palm Trees */}
-          <div className="absolute top-8 right-12 text-6xl opacity-80">🌴</div>
-          <div className="absolute top-20 right-32 text-5xl opacity-70">🌴</div>
+          {/* Sparkle Stars */}
+          <div className="absolute top-10 right-40 text-3xl animate-pulse">✨</div>
+          <div className="absolute top-60 left-32 text-2xl animate-pulse animation-delay-1000">⭐</div>
+          <div className="absolute bottom-32 right-32 text-3xl animate-pulse animation-delay-2000">💫</div>
         </div>
 
         {/* Content Overlay */}
-        <div className="relative z-10 w-full flex flex-col p-8">
+        <div className="relative z-10 w-full flex flex-col p-10">
           
-          {/* Top Header */}
-          <div className="flex items-center gap-4 mb-8">
-            <div className="w-20 h-20 rounded-full bg-white p-2 shadow-xl flex items-center justify-center">
+          {/* Top Header with Logo */}
+          <div className="flex items-center gap-5 mb-10 backdrop-blur-sm bg-white/10 rounded-3xl p-6 shadow-2xl border border-white/20">
+            <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-white to-blue-50 p-3 shadow-2xl ring-4 ring-white/30 transform hover:scale-110 transition-transform">
               <img src="/logo.png" alt="JY School" className="w-full h-full object-contain" />
             </div>
             <div>
-              <div className="text-white text-sm font-bold tracking-wider">SRI VENKATESWARA</div>
-              <div className="text-yellow-400 text-4xl font-black tracking-tight">JY SCHOOL</div>
-              <div className="text-white text-xs font-medium tracking-wide">— SCHOOL ERP & ACADEMIC PORTAL —</div>
+              <div className="text-yellow-300 text-sm font-black tracking-widest uppercase">SRI VENKATESWARA</div>
+              <div className="text-white text-5xl font-black tracking-tight drop-shadow-2xl">
+                JY SCHOOL
+              </div>
+              <div className="text-cyan-200 text-xs font-bold tracking-wider uppercase">
+                🎓 School ERP & Academic Portal 🌟
+              </div>
             </div>
           </div>
 
-          {/* Main Tagline */}
-          <div className="mb-8">
-            <div className="text-white text-3xl font-bold leading-tight">
+          {/* Main Tagline with Gradient Text */}
+          <div className="mb-10 backdrop-blur-sm bg-white/10 rounded-3xl p-8 shadow-2xl border border-white/20">
+            <div className="text-white text-4xl font-black leading-tight drop-shadow-lg">
               A Complete
             </div>
-            <div className="text-yellow-400 text-4xl font-black leading-tight">
+            <div className="bg-gradient-to-r from-yellow-300 via-pink-300 to-purple-300 bg-clip-text text-transparent text-6xl font-black leading-tight">
               Digital Ecosystem
             </div>
-            <div className="text-white text-3xl font-bold leading-tight">
+            <div className="text-white text-4xl font-black leading-tight drop-shadow-lg">
               for Modern Education
             </div>
-            <div className="mt-2">
-              <svg width="200" height="8" viewBox="0 0 200 8">
-                <path d="M0,4 Q50,0 100,4 T200,4" stroke="#fbbf24" strokeWidth="4" fill="none" />
-              </svg>
+            <div className="mt-4 flex gap-2">
+              <div className="h-2 w-24 bg-gradient-to-r from-pink-400 to-rose-500 rounded-full" />
+              <div className="h-2 w-20 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full" />
+              <div className="h-2 w-16 bg-gradient-to-r from-green-400 to-cyan-500 rounded-full" />
             </div>
           </div>
 
-          {/* Features List */}
-          <div className="space-y-3 mb-auto">
+          {/* Features Grid with Vibrant Cards */}
+          <div className="grid grid-cols-1 gap-4 mb-auto">
             {FEATURES.map((feature, idx) => (
-              <div key={idx} className="flex items-center gap-3 group cursor-pointer">
-                <div className={`${feature.color} rounded-lg p-2.5 shadow-lg group-hover:scale-110 transition-transform`}>
-                  <feature.icon className="w-5 h-5 text-white" />
-                </div>
-                <div className="text-white font-semibold text-sm whitespace-pre-line leading-tight">
-                  {feature.text}
+              <div
+                key={idx}
+                className="group cursor-pointer backdrop-blur-md bg-white/15 hover:bg-white/25 rounded-2xl p-4 shadow-xl border border-white/20 hover:border-white/40 transform hover:scale-105 hover:-translate-y-1 transition-all duration-300"
+              >
+                <div className="flex items-center gap-4">
+                  <div className={`bg-gradient-to-br ${
+                    idx === 0 ? 'from-blue-400 to-blue-600' :
+                    idx === 1 ? 'from-purple-400 to-purple-600' :
+                    idx === 2 ? 'from-pink-400 to-pink-600' :
+                    idx === 3 ? 'from-orange-400 to-orange-600' :
+                    idx === 4 ? 'from-green-400 to-green-600' :
+                    idx === 5 ? 'from-yellow-400 to-yellow-600' :
+                    'from-cyan-400 to-cyan-600'
+                  } rounded-xl p-3.5 shadow-lg group-hover:scale-110 group-hover:rotate-6 transition-transform`}>
+                    <feature.icon className="w-6 h-6 text-white" />
+                  </div>
+                  <div className="text-white font-bold text-base drop-shadow-lg whitespace-pre-line leading-snug">
+                    {feature.text}
+                  </div>
                 </div>
               </div>
             ))}
           </div>
 
-          {/* Bottom Stats Bar */}
-          <div className="bg-blue-900/50 backdrop-blur-sm rounded-2xl p-4 mt-8">
+          {/* Bottom Stats Bar with Colorful Icons */}
+          <div className="backdrop-blur-md bg-gradient-to-r from-white/20 to-white/10 rounded-3xl p-6 shadow-2xl border border-white/30 mt-10">
             <div className="flex items-center justify-around">
               {STATS.map((stat, idx) => (
-                <div key={idx} className="text-center">
-                  <div className="flex items-center justify-center mb-1">
-                    <div className="bg-yellow-400 rounded-full p-2">
-                      <stat.icon className="w-5 h-5 text-blue-900" />
+                <div key={idx} className="text-center group cursor-pointer transform hover:scale-110 transition-transform">
+                  <div className="flex items-center justify-center mb-2">
+                    <div className={`bg-gradient-to-br ${
+                      idx === 0 ? 'from-yellow-300 to-yellow-500' :
+                      idx === 1 ? 'from-pink-300 to-pink-500' :
+                      idx === 2 ? 'from-green-300 to-green-500' :
+                      idx === 3 ? 'from-purple-300 to-purple-500' :
+                      'from-orange-300 to-orange-500'
+                    } rounded-full p-3 shadow-lg group-hover:rotate-12 transition-transform`}>
+                      <stat.icon className="w-6 h-6 text-white drop-shadow" />
                     </div>
                   </div>
-                  <div className="text-yellow-400 font-black text-xl">{stat.value}</div>
-                  <div className="text-white text-xs font-semibold">{stat.label}</div>
+                  <div className="text-white font-black text-2xl drop-shadow-lg">{stat.value}</div>
+                  <div className="text-cyan-100 text-xs font-bold uppercase tracking-wide">{stat.label}</div>
                 </div>
               ))}
             </div>
           </div>
+        </div>
+
+        {/* Bottom Wave Decoration */}
+        <div className="absolute bottom-0 left-0 right-0">
+          <svg viewBox="0 0 1440 120" className="w-full">
+            <path d="M0,64 C360,96 720,32 1080,64 C1260,80 1360,96 1440,96 L1440,120 L0,120 Z" fill="url(#wave-gradient-colorful)" fillOpacity="0.3" />
+            <path d="M0,80 C360,48 720,96 1080,64 C1260,48 1360,80 1440,80 L1440,120 L0,120 Z" fill="url(#wave-gradient-colorful)" fillOpacity="0.5" />
+            <defs>
+              <linearGradient id="wave-gradient-colorful" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#fbbf24" />
+                <stop offset="50%" stopColor="#f97316" />
+                <stop offset="100%" stopColor="#ec4899" />
+              </linearGradient>
+            </defs>
+          </svg>
         </div>
       </div>
 
