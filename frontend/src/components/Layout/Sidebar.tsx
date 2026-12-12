@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
   CalendarCheck, AlertCircle, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
-  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search
+  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble
 } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 import {
@@ -199,6 +199,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
 
     if (canAccessModule('transport')) {
       items.push({ to: '/transport', label: 'Transport', icon: Bus });
+    }
+
+    if (canAccessModule('hostel')) {
+      items.push({ to: '/hostel', label: 'Hostel & Mess', icon: BedDouble });
     }
 
     if (canAccessModule('settings')) {

@@ -23,6 +23,19 @@ import {
   updateAttendance,
   bulkMarkAttendance,
 } from '../controllers/hostelAttendance.controller';
+import {
+  requestGatePass,
+  getAllGatePasses,
+  getGatePassById,
+  approveGatePassByWarden,
+  approveGatePassByParent,
+  rejectGatePass,
+  markExit,
+  markEntry,
+  getActiveGatePasses,
+  getStudentGatePassHistory,
+  cancelGatePass,
+} from '../controllers/hostelGatePass.controller';
 import { authenticate, authorize } from '../middlewares/auth';
 
 const router = Router();
@@ -53,5 +66,18 @@ router.get('/attendance/:date', getAttendanceByDate);
 router.post('/attendance/mark', authorize('SUPER_ADMIN', 'ADMIN'), markAttendance);
 router.post('/attendance/bulk', authorize('SUPER_ADMIN', 'ADMIN'), bulkMarkAttendance);
 router.put('/attendance/:id', authorize('SUPER_ADMIN', 'ADMIN'), updateAttendance);
+
+// Gate Pass
+router.get('/gate-passes', getAllGatePasses);
+router.get('/gate-passes/active', getActiveGatePasses);
+router.get('/gate-passes/:id', getGatePassById);
+router.get('/gate-passes/student/:studentId/history', getStudentGatePassHistory);
+router.post('/gate-passes', requestGatePass);
+router.put('/gate-passes/:id/approve-warden', authorize('SUPER_ADMIN', 'ADMIN'), approveGatePassByWarden);
+router.put('/gate-passes/:id/approve-parent', approveGatePassByParent);
+router.put('/gate-passes/:id/reject', authorize('SUPER_ADMIN', 'ADMIN'), rejectGatePass);
+router.put('/gate-passes/:id/exit', authorize('SUPER_ADMIN', 'ADMIN', 'SECURITY'), markExit);
+router.put('/gate-passes/:id/entry', authorize('SUPER_ADMIN', 'ADMIN', 'SECURITY'), markEntry);
+router.delete('/gate-passes/:id', cancelGatePass);
 
 export default router;

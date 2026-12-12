@@ -48,20 +48,17 @@
   - ✅ Update single record
   - ✅ Bulk mark attendance (transaction)
 
-### Day 2: Core Controllers
-- [x] **Attendance Controller** ✅
-  - Mark daily attendance (morning/evening)
-  - Get attendance by date
-  - Get attendance report
-  - Absent students list
-
-- [ ] **Gate Pass Controller**
-  - Request gate pass (student)
-  - Approve/Reject (warden)
-  - Parent approval
-  - Entry/Exit logging
-  - Active passes list
-  - Gate pass history
+- **Gate Pass Controller** (`hostelGatePass.controller.ts`) ✅
+  - ✅ Request gate pass (student)
+  - ✅ Get all gate passes with filters
+  - ✅ Get gate pass by ID
+  - ✅ Approve gate pass (warden/admin)
+  - ✅ Reject gate pass with reason
+  - ✅ Mark exit (security)
+  - ✅ Mark entry (security)
+  - ✅ Get active gate passes (students currently out)
+  - ✅ Get student gate pass history with statistics
+  - ✅ Cancel gate pass (student - only pending)
 
 - [ ] **Fee Controller**
   - Get pending fees
@@ -170,19 +167,19 @@
 
 ## 📊 Progress Status
 
-**Overall Progress: 45% Complete**
+**Overall Progress: 55% Complete**
 
 - ✅ Database Schema: 100%
-- ✅ Core Controllers (Hostel/Room/Allocation/Attendance): 100%
+- ✅ Core Controllers (Hostel/Room/Allocation/Attendance/GatePass): 100%
 - ✅ Routes + Boot DDL + RBAC: 100%
-- ⏳ Extended Controllers (Mess/GatePass/Fee/Complaint/Visitor/Inventory): 0%
+- ⏳ Extended Controllers (Mess/Fee/Complaint/Visitor/Inventory): 0%
 - ⏳ Frontend: 0%
 - ⏳ Testing: 0%
 - ⏳ Deployment: 0%
 
 > **Wired & verified (backend):** `/api/hostel` routes registered in `server.ts`; 14 tables auto-create at boot via
 > `ensureHostelTables.ts`; RBAC module `hostel` added; allocation/transfer/checkout are transaction-safe with correct
-> room status. GetDiagnostics clean. **VPS deploy pending.**
+> room status. Gate Pass controller complete with 10 functions (request, approve, reject, exit, entry, active list, history). GetDiagnostics clean. **VPS deploy pending.**
 
 ---
 

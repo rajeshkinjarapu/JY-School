@@ -26,6 +26,7 @@ export const routeImports: Record<string, () => Promise<any>> = {
   '/office-tools': () => import('../pages/office-tools/OfficeToolsDashboard'),
   '/question-bank': () => import('../pages/question-bank/QuestionBankDashboard'),
   '/transport': () => import('../pages/transport/TransportDashboard'),
+  '/hostel': () => import('../pages/hostel/HostelDashboardPage'),
   '/settings': () => import('../pages/settings/SettingsPage'),
   '/app-installs': () => import('../pages/dashboard/AppInstallsPage').then(m => ({ default: m.AppInstallsPage })),
   '/attendance/holidays': () => import('../pages/attendance/HolidayCalendarPage'),

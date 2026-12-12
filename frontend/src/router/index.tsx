@@ -151,6 +151,14 @@ const TransportMaintenanceLogsPage = lazy(() => import('../pages/transport/Maint
 const TransportCrewPage = lazy(() => import('../pages/transport/DriversCrewPage'));
 const TransportTripsPage = lazy(() => import('../pages/transport/TripLogsPage'));
 
+const HostelDashboardPage = lazy(routeImports['/hostel']);
+const HostelAllocationsPage = lazy(() => import('../pages/hostel/HostelAllocationsPage'));
+const HostelAllocatePage = lazy(() => import('../pages/hostel/HostelAllocatePage'));
+const HostelTransferPage = lazy(() => import('../pages/hostel/HostelTransferPage'));
+const HostelAttendancePage = lazy(() => import('../pages/hostel/HostelAttendancePage'));
+const HostelGatePassPage = lazy(() => import('../pages/hostel/HostelGatePassPage'));
+const HostelGatePassRequestPage = lazy(() => import('../pages/hostel/HostelGatePassRequestPage'));
+
 const IdCardDashboard = lazy(() => import('../pages/idcards/IdCardDashboard'));
 const IdCardGeneratorPage = lazy(() => import('../pages/idcards/IdCardGeneratorPage'));
 const PendingFeeApprovalsPage = lazy(() => import('../pages/fees/PendingFeeApprovals').then(m => ({ default: m.PendingFeeApprovals })));
@@ -1046,6 +1054,62 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TRANSPORT_MANAGER']}>
             <TransportMaintenanceLogsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hostel',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HostelDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hostel/allocations',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HostelAllocationsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hostel/allocations/new',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HostelAllocatePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hostel/allocations/transfer/:allocationId',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HostelTransferPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hostel/attendance',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HostelAttendancePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hostel/gate-pass',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'SECURITY', 'STUDENT', 'PARENT']}>
+            <HostelGatePassPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hostel/gate-pass/new',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'SECURITY', 'STUDENT', 'PARENT']}>
+            <HostelGatePassRequestPage />
           </ProtectedRoute>
         ),
       },
