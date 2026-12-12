@@ -29,13 +29,13 @@ const ADMIN_WHATSAPP_MESSAGE = encodeURIComponent(
 const ADMIN_WHATSAPP_URL = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${ADMIN_WHATSAPP_MESSAGE}`;
 
 const FEATURES = [
-  { icon: GraduationCap, text: 'Academic\nManagement', color: 'bg-blue-600' },
-  { icon: Users, text: 'Student & Staff\nInformation', color: 'bg-blue-600' },
-  { icon: Calendar, text: 'Attendance &\nTimetable', color: 'bg-blue-600' },
-  { icon: DollarSign, text: 'Fees & Finance\nManagement', color: 'bg-blue-600' },
-  { icon: FileText, text: 'Examinations &\nResult Analysis', color: 'bg-blue-600' },
-  { icon: MessageCircle, text: 'Communication\n(Parents & Teachers)', color: 'bg-blue-600' },
-  { icon: Smartphone, text: 'Mobile Apps\n(Teacher | Parent | Student)', color: 'bg-blue-600' },
+  { icon: GraduationCap, text: 'Academic\nManagement' },
+  { icon: Users, text: 'Student & Staff\nInformation' },
+  { icon: Calendar, text: 'Attendance &\nTimetable' },
+  { icon: DollarSign, text: 'Fees & Finance\nManagement' },
+  { icon: FileText, text: 'Examinations &\nResult Analysis' },
+  { icon: MessageCircle, text: 'Communication\n(Parents & Teachers)' },
+  { icon: Smartphone, text: 'Mobile Apps\n(Teacher | Parent | Student)' },
 ];
 
 const STATS = [
@@ -134,135 +134,73 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-[55%_45%] font-sans overflow-hidden">
-      
-      {/* ══════════════════════════════════════════════════════
-          LEFT PANEL — Modern Colorful School Design
-      ══════════════════════════════════════════════════════ */}
-      <div className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-sky-400 via-blue-400 to-indigo-500">
-        
-        {/* Animated Background */}
-        <div className="absolute inset-0">
-          {/* Sky with floating clouds */}
-          <div className="absolute top-10 left-20 w-32 h-16 bg-white/60 rounded-full blur-xl animate-float" />
-          <div className="absolute top-24 right-32 w-40 h-20 bg-white/50 rounded-full blur-xl animate-float animation-delay-2000" />
-          <div className="absolute top-40 left-1/3 w-24 h-12 bg-white/40 rounded-full blur-lg animate-float animation-delay-4000" />
-          
-          {/* Gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-blue-400/20 to-indigo-500/30" />
-        </div>
 
-        {/* Decorative Elements */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          {/* Sun */}
-          <div className="absolute top-8 right-12 w-20 h-20 bg-gradient-to-br from-yellow-300 to-orange-400 rounded-full shadow-2xl animate-pulse" style={{ boxShadow: '0 0 60px rgba(251, 191, 36, 0.6)' }} />
-          
-          {/* Palm Trees */}
-          <div className="absolute bottom-0 left-8 text-8xl transform -rotate-12">🌴</div>
-          <div className="absolute bottom-0 right-16 text-7xl transform rotate-12">🌴</div>
-          
-          {/* Flying birds */}
-          <div className="absolute top-16 left-1/3 text-2xl animate-bounce animation-delay-1000">🕊️</div>
-          <div className="absolute top-28 right-1/4 text-xl animate-bounce animation-delay-3000">🕊️</div>
+      {/* ══════════════════════════════════════════════════════
+          LEFT PANEL — Bright School Brand Hero (Light-theme safe)
+      ══════════════════════════════════════════════════════ */}
+      <div className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700">
+
+        {/* Soft light accents */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute -top-24 -left-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+          <div className="absolute top-1/3 right-0 w-80 h-80 bg-cyan-300/25 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-indigo-400/20 rounded-full blur-3xl" />
         </div>
 
         {/* Content Overlay */}
         <div className="relative z-10 w-full flex flex-col p-8">
-          
+
           {/* Top Header */}
-          <div className="flex items-center gap-4 mb-6 bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-2xl">
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-orange-100 to-yellow-50 p-2 shadow-lg ring-2 ring-orange-200">
-              <img src="/logo.png" alt="JY School" className="w-full h-full object-contain" />
+          <div className="flex items-center gap-4 mb-6 bg-white/95 backdrop-blur-sm rounded-2xl p-4 shadow-2xl">
+            <div className="w-16 h-16 rounded-full bg-white p-2 shadow-lg ring-4 ring-amber-300/70 shrink-0">
+              <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
             </div>
             <div>
-              <div className="text-orange-600 text-xs font-black tracking-widest">SRI VENKATESWARA</div>
-              <div className="bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 bg-clip-text text-transparent text-4xl font-black">
+              <div className="text-amber-600 text-xs font-black tracking-[0.2em]">SRI VENKATESWARA</div>
+              <div className="bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 bg-clip-text text-transparent text-4xl font-black leading-none">
                 JY SCHOOL
               </div>
-              <div className="text-gray-600 text-xs font-semibold">School ERP & Academic Portal</div>
-            </div>
-          </div>
-
-          {/* Main School Building Illustration */}
-          <div className="relative mb-6 bg-gradient-to-b from-sky-200/80 to-blue-100/80 backdrop-blur-sm rounded-3xl p-6 shadow-2xl overflow-hidden">
-            {/* Building */}
-            <div className="relative">
-              <div className="flex justify-center items-end gap-4">
-                {/* Left Wing */}
-                <div className="w-24 h-32 bg-gradient-to-b from-orange-300 to-orange-400 rounded-t-lg shadow-lg relative">
-                  <div className="absolute inset-2 grid grid-cols-2 gap-1 mt-2">
-                    {[...Array(4)].map((_, i) => (
-                      <div key={i} className="bg-sky-200 rounded-sm border border-orange-200" />
-                    ))}
-                  </div>
-                </div>
-                
-                {/* Main Building */}
-                <div className="w-40 h-48 bg-gradient-to-b from-orange-400 to-orange-500 rounded-t-lg shadow-2xl relative">
-                  {/* School Name Banner */}
-                  <div className="absolute -top-6 left-1/2 -translate-x-1/2 bg-gradient-to-r from-red-500 via-orange-500 to-yellow-500 text-white font-black text-sm px-6 py-2 rounded-full shadow-xl whitespace-nowrap">
-                    JY SCHOOL
-                  </div>
-                  {/* Windows */}
-                  <div className="grid grid-cols-3 gap-2 p-3 mt-8">
-                    {[...Array(9)].map((_, i) => (
-                      <div key={i} className="bg-sky-100 rounded-sm h-6 border-2 border-orange-300" />
-                    ))}
-                  </div>
-                  {/* Door */}
-                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-16 bg-gradient-to-b from-amber-700 to-amber-800 rounded-t-lg" />
-                </div>
-                
-                {/* Right Wing */}
-                <div className="w-24 h-32 bg-gradient-to-b from-orange-300 to-orange-400 rounded-t-lg shadow-lg relative">
-                  <div className="absolute inset-2 grid grid-cols-2 gap-1 mt-2">
-                    {[...Array(4)].map((_, i) => (
-                      <div key={i} className="bg-sky-200 rounded-sm border border-orange-200" />
-                    ))}
-                  </div>
-                </div>
-              </div>
-              
-              {/* Students */}
-              <div className="flex justify-center gap-6 -mt-2 relative z-10">
-                {/* Student Girl */}
-                <div className="flex flex-col items-center">
-                  <div className="text-6xl">👩‍🎓</div>
-                  <div className="w-16 h-20 bg-gradient-to-b from-white to-blue-100 rounded-b-lg shadow-md flex items-center justify-center">
-                    <div className="bg-yellow-400 w-3 h-12 rounded-sm transform -rotate-6" />
-                  </div>
-                </div>
-                
-                {/* Student Boy */}
-                <div className="flex flex-col items-center">
-                  <div className="text-6xl">👨‍🎓</div>
-                  <div className="w-16 h-20 bg-gradient-to-b from-white to-blue-100 rounded-b-lg shadow-md flex items-center justify-center">
-                    <div className="bg-yellow-400 w-3 h-12 rounded-sm transform rotate-6" />
-                  </div>
-                </div>
+              <div className="flex items-center gap-2 text-gray-500 text-[11px] font-bold tracking-wide mt-1.5">
+                <span className="h-px w-6 bg-gray-300" />
+                SCHOOL ERP &amp; ACADEMIC PORTAL
+                <span className="h-px w-6 bg-gray-300" />
               </div>
             </div>
           </div>
 
-          {/* Features List - Colorful Cards */}
-          <div className="grid grid-cols-1 gap-3 mb-6">
+          {/* Hero Heading + Campus Showcase */}
+          <div className="grid grid-cols-2 gap-5 mb-5 items-center">
+            <div>
+              <h1 className="text-white text-3xl font-black leading-tight drop-shadow">
+                A Complete<br />
+                <span className="bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 bg-clip-text text-transparent">
+                  Digital Ecosystem
+                </span>
+                <br />
+                for Modern Education
+              </h1>
+            </div>
+            <div className="rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/30 bg-white/10">
+              <img
+                src="/login-campus-showcase.svg"
+                alt={`${SCHOOL_SHORT_NAME} campus`}
+                className="w-full h-44 object-cover"
+              />
+            </div>
+          </div>
+
+          {/* Features List — Uniform Glassy Cards */}
+          <div className="grid grid-cols-1 gap-2.5 mb-5">
             {FEATURES.map((feature, idx) => (
               <div
                 key={idx}
-                className="group bg-white/90 backdrop-blur-sm hover:bg-white rounded-xl p-3 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 cursor-pointer"
+                className="group bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/15 rounded-xl px-3 py-2.5 shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300 cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className={`bg-gradient-to-br ${
-                    idx === 0 ? 'from-blue-500 to-blue-600' :
-                    idx === 1 ? 'from-purple-500 to-purple-600' :
-                    idx === 2 ? 'from-pink-500 to-pink-600' :
-                    idx === 3 ? 'from-orange-500 to-orange-600' :
-                    idx === 4 ? 'from-green-500 to-green-600' :
-                    idx === 5 ? 'from-yellow-500 to-yellow-600' :
-                    'from-cyan-500 to-cyan-600'
-                  } rounded-lg p-2.5 shadow-md group-hover:scale-110 group-hover:rotate-6 transition-transform`}>
+                  <div className="bg-white/20 backdrop-blur rounded-lg p-2 shadow-md group-hover:scale-110 group-hover:rotate-3 transition-transform shrink-0">
                     <feature.icon className="w-5 h-5 text-white" />
                   </div>
-                  <div className="text-gray-800 font-bold text-sm whitespace-pre-line leading-snug">
+                  <div className="text-white font-bold text-sm whitespace-pre-line leading-snug">
                     {feature.text}
                   </div>
                 </div>
@@ -271,17 +209,17 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {/* Bottom Stats Bar */}
-          <div className="bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 backdrop-blur-sm rounded-2xl p-5 shadow-2xl">
-            <div className="flex items-center justify-around">
+          <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl py-4 shadow-2xl">
+            <div className="flex items-stretch divide-x divide-white/20">
               {STATS.map((stat, idx) => (
-                <div key={idx} className="text-center group cursor-pointer transform hover:scale-110 transition-transform">
+                <div key={idx} className="flex-1 text-center px-1 group cursor-pointer transform hover:scale-105 transition-transform">
                   <div className="flex items-center justify-center mb-1">
-                    <div className="bg-white rounded-full p-2 shadow-lg group-hover:rotate-12 transition-transform">
-                      <stat.icon className="w-5 h-5 text-orange-600" />
+                    <div className="bg-white/20 rounded-full p-2 shadow-lg group-hover:rotate-12 transition-transform">
+                      <stat.icon className="w-5 h-5 text-amber-300" />
                     </div>
                   </div>
-                  <div className="text-white font-black text-lg drop-shadow-lg">{stat.value}</div>
-                  <div className="text-yellow-100 text-xs font-bold uppercase tracking-wide">{stat.label}</div>
+                  <div className="text-white font-black text-lg drop-shadow">{stat.value}</div>
+                  <div className="text-amber-100 text-[10px] font-bold uppercase tracking-wide">{stat.label}</div>
                 </div>
               ))}
             </div>
@@ -289,10 +227,10 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Bottom Wave Decoration */}
-        <div className="absolute bottom-0 left-0 right-0">
+        <div className="absolute bottom-0 left-0 right-0 pointer-events-none">
           <svg viewBox="0 0 1440 120" className="w-full">
-            <path d="M0,60 C360,100 720,20 1080,60 C1260,80 1360,100 1440,100 L1440,120 L0,120 Z" fill="rgba(251, 146, 60, 0.3)" />
-            <path d="M0,80 C360,40 720,100 1080,60 C1260,40 1360,80 1440,80 L1440,120 L0,120 Z" fill="rgba(234, 88, 12, 0.4)" />
+            <path d="M0,60 C360,100 720,20 1080,60 C1260,80 1360,100 1440,100 L1440,120 L0,120 Z" fill="rgba(255, 255, 255, 0.10)" />
+            <path d="M0,80 C360,40 720,100 1080,60 C1260,40 1360,80 1440,80 L1440,120 L0,120 Z" fill="rgba(255, 255, 255, 0.18)" />
           </svg>
         </div>
       </div>
@@ -300,8 +238,8 @@ export const LoginPage: React.FC = () => {
       {/* ══════════════════════════════════════════════════════
           RIGHT PANEL — Login Form (Exact Design Match)
       ══════════════════════════════════════════════════════ */}
-      <div className="flex flex-col items-center justify-center relative px-6 py-12 bg-gradient-to-br from-purple-50 via-white to-blue-50 overflow-hidden">
-        
+      <div className="flex flex-col items-center justify-center relative px-6 py-12 bg-gradient-to-br from-violet-100 via-white to-violet-50 overflow-hidden">
+
         {/* Decorative Background Elements */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
           {/* Top right decoration */}
@@ -312,21 +250,25 @@ export const LoginPage: React.FC = () => {
           <div className="absolute top-12 right-12 text-gray-200 opacity-30">
             <GraduationCap className="w-32 h-32" />
           </div>
+          {/* Open book watermark bottom right */}
+          <div className="absolute -bottom-6 -right-6 text-gray-200 opacity-25">
+            <BookOpen className="w-40 h-40" />
+          </div>
         </div>
 
         {/* Login Card */}
         <div className="w-full max-w-md relative z-10">
-          
+
           {/* School Logo and Name */}
           <div className="flex flex-col items-center mb-8">
             <div className="w-24 h-24 rounded-full bg-white shadow-xl p-3 mb-4 ring-4 ring-purple-100">
-              <img src="/logo.png" alt="JY School" className="w-full h-full object-contain" />
+              <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
             </div>
             <div className="text-center">
               <div className="text-blue-900 text-sm font-bold tracking-wide">SRI VENKATESWARA</div>
               <div className="text-blue-900 text-3xl font-black tracking-tight">JY SCHOOL</div>
               <div className="h-px w-64 bg-gradient-to-r from-transparent via-gray-300 to-transparent my-2" />
-              <div className="text-gray-600 text-xs font-medium">School ERP & Academic Portal</div>
+              <div className="text-gray-600 text-xs font-medium">School ERP &amp; Academic Portal</div>
             </div>
           </div>
 
@@ -338,7 +280,7 @@ export const LoginPage: React.FC = () => {
 
           {/* Login Form */}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            
+
             {/* Username Field */}
             <div>
               <div className="relative">
@@ -464,10 +406,12 @@ export const LoginPage: React.FC = () => {
 
           {/* Secure Access Section */}
           <div className="mt-8">
-            <div className="text-center text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">
-              SECURE ACCESS
+            <div className="flex items-center gap-3 mb-5">
+              <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gray-300" />
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em]">Secure Access</span>
+              <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gray-300" />
             </div>
-            <div className="flex items-center justify-center gap-8">
+            <div className="flex items-center justify-center gap-4 sm:gap-8">
               <div className="flex flex-col items-center gap-1">
                 <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
                   <Shield className="w-6 h-6 text-purple-600" />

@@ -4,6 +4,18 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Login Page: Reference Image ప్రకారం Premium Redesign (December 12, 2026)
+- **యూజర్ అభ్యర్థన:** "naku ila kavali login dashboard cheyagalava" — యూజర్ పంపిన reference image (SRI VENKATESWARA JY SCHOOL 2-column School ERP login) లాగా web login page కావాలి. యూజర్ ఎంపిక: **Web app (frontend)** + **Image ను exact గా copy** + **Left panel brighter blue (rule-safe)**.
+- **చేసిన పని** ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):
+  1. **Left panel** deep-blue brand hero గా rebuild — `sky-500 → blue-600 → indigo-700` gradient (No-Dark-Theme rule ప్రకారం navy వదిలేశారు), soft light blobs + bottom wave.
+  2. **Header:** circular logo badge (amber ring) + "SRI VENKATESWARA" (amber) + **gold gradient "JY SCHOOL"** + "SCHOOL ERP & ACADEMIC PORTAL" divider lines.
+  3. **Hero heading:** "A Complete / **Digital Ecosystem** (gold) / for Modern Education".
+  4. **Campus showcase:** `/login-campus-showcase.svg` image panel.
+  5. **Features:** 7 uniform glassy white/10 cards (white icon tile + white text).
+  6. **Stats bar:** glassy white/10 bar + `divide-x` + amber icons.
+  7. **Right panel:** lavender gradient (`violet-100 → white → violet-50`), SECURE ACCESS double-divider, book watermark. Form logic మార్చలేదు.
+- **Verification:** GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
 ## చివరి సంభాషణ - Question Bank: Subject "Select Existing" Option (December 11, 2026)
 - **యూజర్ అభ్యర్థన:** "SUBJECT KUDA SELECT CHESUKONE OPTION IVVU" — Classes & Subjects panel లో కొత్త subject టైప్ చేసి Add చేయడమే కాకుండా, ఇప్పటికే ఉన్న subject ను **select చేసుకునే** option కూడా కావాలి.
 - **చేసిన పని** ([AcademicQuestionBankDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankDashboardPage.tsx)):
