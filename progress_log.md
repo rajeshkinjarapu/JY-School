@@ -1,5 +1,24 @@
 ﻿﻿# Progress Log
 
+## Login Page — Navy & Gold Reference Design (December 12, 2026)
+
+### యూజర్ అభ్యర్థన
+"ila kavalli" + reference image (navy/gold school ERP login).
+
+### చేసిన పని
+- [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx) — reference image ప్రకారం:
+  1. **Left (navy + gold panel):** deep navy gradient (`#08193a → #0b2b5e → #123a80`) — gold ribbon top-left, dotted grid top-right, logo + "SRI VENKATESWARA / **JY SCHOOL** (gold)" + tagline, "A Complete / **School Management Solution** (gold)" + gold swoosh underline, **6 feature cards (3×2)** — Academic Management, Student & Staff Information, Attendance Management, Fees & Finance Management, Examinations & Reports, Communication (Parents & Teachers), bottom gold + blue wave.
+  2. **Right (white card):** logo, "SRI VENKATESWARA / JY SCHOOL" navy, gold dash + tagline + gold dash, "Welcome Back", Username/Email + Password (eye toggle), Remember me + Forgot Password, **navy "Sign In to Dashboard"** button, **SECURE ACCESS** divider + 3 items (SSL Secured, Data Protected, Real-time Sync).
+- Demo quick login + WhatsApp footer యథాతథం; login logic మార్చలేదు.
+
+### ⚠️ Rule note
+- ఈ design లో **dark navy background** ఉంది — project "No Black/Dark Theme (Strict Order)" కి విరుద్ధం. యూజర్ స్పష్టంగా ఈ design అడిగారు కాబట్టి అలానే చేశారు (user intent overrides rule).
+
+### Verification
+- GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+---
+
 ## Login Page — Two-Layout (Left: School Details, Right: Login) (December 12, 2026)
 
 ### యూజర్ అభ్యర్థన

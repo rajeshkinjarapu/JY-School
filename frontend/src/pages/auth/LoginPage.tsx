@@ -8,8 +8,9 @@ import api from '../../api/axios';
 import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  Eye, EyeOff, Lock, User, ArrowRight, MessageCircle,
-  Users, BookOpen, TrendingUp,
+  Eye, EyeOff, Lock, User, LogIn, MessageCircle,
+  GraduationCap, Users, CalendarCheck, Coins, ClipboardCheck, Megaphone,
+  ShieldCheck, Database, Cloud,
 } from 'lucide-react';
 import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
@@ -26,10 +27,23 @@ const ADMIN_WHATSAPP_MESSAGE = encodeURIComponent(
 );
 const ADMIN_WHATSAPP_URL = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${ADMIN_WHATSAPP_MESSAGE}`;
 
-const HIGHLIGHTS = [
-  { icon: Users, text: '500+ Students' },
-  { icon: BookOpen, text: 'Smart Classes' },
-  { icon: TrendingUp, text: 'Real-time Analytics' },
+const NAVY = '#0b2b5e';
+const NAVY_LIGHT = '#123a80';
+const GOLD = '#f5c542';
+
+const FEATURES = [
+  { icon: GraduationCap, label: 'Academic\nManagement' },
+  { icon: Users, label: 'Student & Staff\nInformation' },
+  { icon: CalendarCheck, label: 'Attendance\nManagement' },
+  { icon: Coins, label: 'Fees & Finance\nManagement' },
+  { icon: ClipboardCheck, label: 'Examinations\n& Reports' },
+  { icon: Megaphone, label: 'Communication\n(Parents & Teachers)' },
+];
+
+const SECURE_ITEMS = [
+  { icon: ShieldCheck, label: 'SSL Secured' },
+  { icon: Database, label: 'Data Protected' },
+  { icon: Cloud, label: 'Real-time Sync' },
 ];
 
 export const LoginPage: React.FC = () => {
@@ -122,104 +136,131 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 font-sans bg-slate-50">
 
       {/* ══════════════════════════════════════════════════════
-          LEFT PANEL — School Details / Brand (Beautiful & Simple)
+          LEFT PANEL — Navy & Gold Brand / School Management
       ══════════════════════════════════════════════════════ */}
-      <div className="hidden lg:flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 p-10 text-white">
+      <div
+        className="hidden lg:flex flex-col relative overflow-hidden px-12 py-10 text-white"
+        style={{ background: `linear-gradient(135deg, #08193a 0%, ${NAVY} 45%, ${NAVY_LIGHT} 100%)` }}
+      >
+        {/* Gold ribbon accents */}
+        <div
+          className="absolute -top-20 -left-24 w-80 h-44 rotate-[-38deg] opacity-95"
+          style={{ background: `linear-gradient(90deg, #fbe38a 0%, ${GOLD} 55%, #d99e12 100%)` }}
+        />
+        <div
+          className="absolute -top-24 right-24 w-40 h-40 rotate-[-38deg] opacity-80"
+          style={{ background: `linear-gradient(90deg, #cfe0ff 0%, #7aa8ff 100%)` }}
+        />
 
-        {/* Soft light accents */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute -top-20 -left-20 w-80 h-80 bg-white/15 rounded-full blur-3xl" />
-          <div className="absolute bottom-0 right-0 w-72 h-72 bg-cyan-200/20 rounded-full blur-3xl" />
-        </div>
+        {/* Dotted grid */}
+        <div
+          className="absolute top-10 right-14 w-32 h-24 opacity-50"
+          style={{ backgroundImage: 'radial-gradient(#4f8bff 1.6px, transparent 1.6px)', backgroundSize: '13px 13px' }}
+        />
 
-        {/* Brand */}
-        <div className="relative z-10 flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-white p-2 shadow-lg ring-4 ring-white/40 shrink-0">
+        {/* Brand header */}
+        <div className="relative z-10 flex items-center gap-5 mt-6">
+          <div className="w-24 h-24 rounded-full bg-white p-1.5 shrink-0 shadow-lg">
             <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
           </div>
+          <div className="w-px h-20 bg-white/40" />
           <div>
-            <div className="text-white/90 text-xs font-bold tracking-[0.2em]">SRI VENKATESWARA</div>
-            <div className="text-3xl font-black leading-none">JY SCHOOL</div>
-            <div className="text-white/80 text-[11px] font-semibold tracking-wide mt-1">
+            <div className="text-white text-xl font-bold tracking-wide">SRI VENKATESWARA</div>
+            <div className="text-4xl font-black leading-tight tracking-tight" style={{ color: GOLD }}>
+              JY SCHOOL
+            </div>
+            <div className="flex items-center gap-3 text-white/85 text-sm mt-1.5">
+              <span className="w-7 h-px bg-white/60" />
               School ERP &amp; Academic Portal
+              <span className="w-7 h-px bg-white/60" />
             </div>
           </div>
         </div>
 
-        {/* Campus Showcase */}
-        <div className="relative z-10 rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/30 bg-white/10">
-          <img
-            src="/login-campus-showcase.svg"
-            alt={`${SCHOOL_SHORT_NAME} campus`}
-            className="w-full h-56 object-cover"
-          />
+        {/* Heading */}
+        <div className="relative z-10 mt-10">
+          <h1 className="text-3xl font-black leading-tight">A Complete</h1>
+          <h1 className="text-4xl font-black leading-tight" style={{ color: GOLD }}>
+            School Management Solution
+          </h1>
+          <svg width="230" height="16" viewBox="0 0 230 16" className="mt-1.5" fill="none">
+            <path d="M3 9 Q 115 -8 227 7" stroke={GOLD} strokeWidth="6" strokeLinecap="round" />
+          </svg>
         </div>
 
-        {/* Description + Highlights */}
-        <div className="relative z-10">
-          <h1 className="text-2xl font-black leading-snug">
-            A Complete <span className="text-amber-300">Digital Ecosystem</span> for Modern Education
-          </h1>
-          <p className="text-white/85 text-sm mt-2 leading-relaxed">
-            Manage academics, attendance, fees, examinations and communication — all in one secure platform.
-          </p>
-          <div className="flex flex-wrap gap-2 mt-5">
-            {HIGHLIGHTS.map((item) => (
-              <div
-                key={item.text}
-                className="flex items-center gap-2 bg-white/15 backdrop-blur border border-white/25 rounded-full px-3 py-1.5"
-              >
-                <item.icon className="w-4 h-4 text-amber-300" />
-                <span className="text-xs font-bold">{item.text}</span>
-              </div>
-            ))}
-          </div>
+        {/* Feature cards */}
+        <div className="relative z-10 grid grid-cols-3 gap-4 mt-9 pb-20">
+          {FEATURES.map((item) => (
+            <div
+              key={item.label}
+              className="bg-white/10 border border-white/15 rounded-2xl px-3 py-6 flex flex-col items-center justify-center text-center gap-3 backdrop-blur-sm hover:bg-white/15 transition-colors"
+            >
+              <item.icon className="w-9 h-9 text-white" strokeWidth={1.6} />
+              <span className="text-sm font-bold leading-snug whitespace-pre-line">{item.label}</span>
+            </div>
+          ))}
         </div>
+
+        {/* Bottom waves */}
+        <svg
+          className="absolute bottom-0 left-0 w-full h-28 pointer-events-none"
+          viewBox="0 0 600 120"
+          preserveAspectRatio="none"
+        >
+          <path d="M0 92 C 150 42, 360 132, 600 62 L600 120 L0 120 Z" fill="#3b82f6" opacity="0.5" />
+          <path d="M0 106 C 180 62, 380 140, 600 88 L600 120 L0 120 Z" fill={GOLD} />
+        </svg>
       </div>
 
       {/* ══════════════════════════════════════════════════════
           RIGHT PANEL — Login Form
       ══════════════════════════════════════════════════════ */}
-      <div className="flex items-center justify-center bg-slate-50 px-4 py-10">
-        <div className="w-full max-w-md">
+      <div className="flex items-center justify-center bg-[#eef2fb] px-4 py-10">
+        <div className="w-full max-w-xl">
 
           {/* Login Card */}
-          <div className="bg-white rounded-2xl shadow-xl ring-1 ring-slate-200 p-8">
+          <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-8 sm:px-12 py-10">
 
-            {/* School Logo and Name */}
-            <div className="flex flex-col items-center mb-6">
-              <div className="w-20 h-20 rounded-full bg-white p-2 shadow ring-1 ring-slate-200 mb-3">
+            {/* Logo + School Name */}
+            <div className="flex flex-col items-center">
+              <div className="w-20 h-20 rounded-full bg-white p-1 shadow ring-1 ring-slate-200">
                 <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
               </div>
-              <div className="text-center">
-                <div className="text-blue-900 text-xs font-bold tracking-wide">SRI VENKATESWARA</div>
-                <div className="text-blue-900 text-2xl font-black tracking-tight">JY SCHOOL</div>
-                <div className="text-slate-500 text-xs mt-0.5">School ERP &amp; Academic Portal</div>
+              <div className="text-xl font-black tracking-wide mt-4" style={{ color: NAVY }}>
+                SRI VENKATESWARA
+              </div>
+              <div className="text-3xl font-black tracking-tight leading-tight" style={{ color: NAVY }}>
+                JY SCHOOL
+              </div>
+              <div className="flex items-center gap-3 mt-2">
+                <span className="w-9 h-px" style={{ background: GOLD }} />
+                <span className="text-slate-500 text-sm">School ERP &amp; Academic Portal</span>
+                <span className="w-9 h-px" style={{ background: GOLD }} />
               </div>
             </div>
 
             {/* Welcome Back */}
-            <div className="text-center mb-6">
-              <h2 className="text-2xl font-black text-slate-900">Welcome Back</h2>
-              <p className="text-slate-500 text-sm mt-1">Sign in to access your dashboard</p>
+            <div className="text-center mt-7">
+              <h2 className="text-3xl font-black" style={{ color: NAVY }}>Welcome Back</h2>
+              <p className="text-slate-500 text-sm mt-1">Sign in to access your school ERP dashboard</p>
             </div>
 
             {/* Login Form */}
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="mt-7 space-y-4">
 
               {/* Username Field */}
               <div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <User className="h-5 w-5 text-slate-400" />
                   </div>
                   <input
                     type="text"
                     placeholder="Username or Email"
-                    className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 outline-none transition-all ${
+                    className={`w-full pl-12 pr-4 py-3.5 border-2 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 outline-none transition-all ${
                       errors.email
                         ? 'border-red-300 bg-red-50 focus:border-red-500 focus:ring-4 focus:ring-red-100'
-                        : 'border-slate-200 bg-slate-50 focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100'
+                        : 'border-slate-200 bg-white focus:border-[#0b2b5e] focus:ring-4 focus:ring-[#0b2b5e]/10'
                     }`}
                     {...register('email')}
                   />
@@ -234,23 +275,23 @@ export const LoginPage: React.FC = () => {
               {/* Password Field */}
               <div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <Lock className="h-5 w-5 text-slate-400" />
                   </div>
                   <input
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Password"
-                    className={`w-full pl-10 pr-12 py-3 border-2 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 outline-none transition-all ${
+                    className={`w-full pl-12 pr-12 py-3.5 border-2 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 outline-none transition-all ${
                       errors.password
                         ? 'border-red-300 bg-red-50 focus:border-red-500 focus:ring-4 focus:ring-red-100'
-                        : 'border-slate-200 bg-slate-50 focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100'
+                        : 'border-slate-200 bg-white focus:border-[#0b2b5e] focus:ring-4 focus:ring-[#0b2b5e]/10'
                     }`}
                     {...register('password')}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-purple-600 transition-colors"
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-[#0b2b5e] transition-colors"
                   >
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
@@ -267,13 +308,15 @@ export const LoginPage: React.FC = () => {
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    className="w-4 h-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500 cursor-pointer"
+                    className="w-4 h-4 rounded border-slate-300 cursor-pointer"
+                    style={{ accentColor: NAVY }}
                   />
                   <span className="text-sm font-medium text-slate-700">Remember me</span>
                 </label>
                 <Link
                   to="/forgot-password"
-                  className="text-sm font-bold text-purple-600 hover:text-purple-800 hover:underline"
+                  className="text-sm font-bold hover:underline"
+                  style={{ color: '#1d4ed8' }}
                 >
                   Forgot Password?
                 </Link>
@@ -283,7 +326,8 @@ export const LoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3.5 px-6 rounded-xl text-white font-black text-base bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 shadow-lg shadow-purple-500/30 hover:shadow-xl hover:shadow-purple-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full py-4 px-6 rounded-xl text-white font-bold text-base flex items-center justify-center gap-2 shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed"
+                style={{ background: NAVY }}
               >
                 {isSubmitting ? (
                   <>
@@ -295,23 +339,40 @@ export const LoginPage: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <ArrowRight className="w-5 h-5" />
+                    <LogIn className="w-5 h-5" />
                     <span>Sign In to Dashboard</span>
                   </>
                 )}
               </button>
             </form>
 
+            {/* SECURE ACCESS */}
+            <div className="mt-8">
+              <div className="flex items-center gap-4">
+                <span className="flex-1 h-px bg-slate-200" />
+                <span className="text-[11px] font-bold tracking-[0.25em] text-slate-400">SECURE ACCESS</span>
+                <span className="flex-1 h-px bg-slate-200" />
+              </div>
+              <div className="grid grid-cols-3 mt-6 divide-x divide-slate-200">
+                {SECURE_ITEMS.map((item) => (
+                  <div key={item.label} className="flex flex-col items-center gap-2 px-2">
+                    <item.icon className="w-7 h-7" strokeWidth={1.7} style={{ color: NAVY }} />
+                    <span className="text-xs font-bold text-center" style={{ color: NAVY }}>{item.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {/* Demo Portal Quick Login */}
             {isDemoPortal && (
-              <div className="mt-6 p-4 rounded-2xl bg-purple-50 border-2 border-purple-200 space-y-3">
+              <div className="mt-8 p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-purple-800">Demo Quick Login</span>
-                  <span className="text-xs font-bold text-purple-600 bg-white px-2 py-1 rounded-full">Pass: Demo@123</span>
+                  <span className="text-xs font-black uppercase text-slate-700">Demo Quick Login</span>
+                  <span className="text-xs font-bold text-slate-600 bg-white px-2 py-1 rounded-full border border-slate-200">Pass: Demo@123</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { label: 'Admin', email: 'admin@demo.school', cls: 'bg-purple-600 hover:bg-purple-700 text-white' },
+                    { label: 'Admin', email: 'admin@demo.school', cls: 'bg-[#0b2b5e] hover:bg-[#123a80] text-white' },
                     { label: 'Teacher', email: 'teacher@demo.school', cls: 'bg-green-600 hover:bg-green-700 text-white' },
                     { label: 'Student', email: 'student@demo.school', cls: 'bg-blue-600 hover:bg-blue-700 text-white' },
                     { label: 'Security', email: 'security@demo.school', cls: 'bg-orange-600 hover:bg-orange-700 text-white' },

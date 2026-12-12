@@ -4,6 +4,15 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Login Page: Navy & Gold Reference Design (December 12, 2026)
+- **యూజర్ అభ్యర్థన:** "ila kavalli" + navy/gold school ERP login reference image.
+- **చేసిన పని** ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):
+  1. **Left navy+gold panel:** deep navy gradient, gold ribbon, dotted grid, logo + "SRI VENKATESWARA / JY SCHOOL (gold)", "A Complete / School Management Solution (gold)" + gold swoosh, 6 feature cards (3×2), bottom wave.
+  2. **Right white card:** logo + navy school name, gold-dash tagline, "Welcome Back", fields, Remember me + Forgot Password, navy "Sign In to Dashboard", SECURE ACCESS (SSL Secured / Data Protected / Real-time Sync).
+  3. Demo quick login + WhatsApp footer యథాతథం; login logic మార్చలేదు.
+- **⚠️ Rule note:** dark navy background — "No Dark Theme" rule కి విరుద్ధం; user explicit request వల్ల చేశారు.
+- **Verification:** GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
 ## చివరి సంభాషణ - Login Page: Two-Layout Design (December 12, 2026)
 - **యూజర్ అభ్యర్థన:** "login two layouts lo undali, simple design undai but right side login undali, left side detail ki sambandichi andam ga undali".
 - **చేసిన పని** ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):
