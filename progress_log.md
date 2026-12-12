@@ -1,5 +1,23 @@
 ﻿﻿# Progress Log
 
+## Login Page — Two-Layout (Left: School Details, Right: Login) (December 12, 2026)
+
+### యూజర్ అభ్యర్థన
+"login two layouts lo undali, simple design undai but right side login undali, left side detail ki sambandichi andam ga undali"
+
+### చేసిన పని
+- [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx) — `grid lg:grid-cols-2` two-column layout:
+  1. **Left panel** (lg కి మాత్రమే, mobile లో hide): sky→blue→indigo gradient brand panel —
+     logo badge + "SRI VENKATESWARA / JY SCHOOL" + tagline, campus showcase image, "A Complete Digital Ecosystem" heading, description, 3 highlight chips (500+ Students / Smart Classes / Real-time Analytics).
+  2. **Right panel**: అదే simple white login card (Welcome Back, fields, Remember me + Forgot Password, purple Sign In button) + WhatsApp footer.
+- Simple గా ఉంచారు — మునుపటి 7 feature cards + stats bar overload లేదు.
+- Login logic మార్చలేదు.
+
+### Verification
+- GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+---
+
 ## Login Page — Simple Clean Redesign (December 12, 2026)
 
 ### యూజర్ అభ్యర్థన
