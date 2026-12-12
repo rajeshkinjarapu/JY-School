@@ -7,13 +7,8 @@ import { login as loginApi } from '../../api/auth';
 import api from '../../api/axios';
 import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import {
-  Eye, EyeOff, Lock, User, ArrowRight,
-  GraduationCap, Shield, Users, BookOpen, Award,
-  CheckCircle2, MessageCircle, Calendar, TrendingUp,
-  Smartphone, BarChart3, DollarSign, FileText,
-} from 'lucide-react';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { Eye, EyeOff, Lock, User, ArrowRight, MessageCircle } from 'lucide-react';
+import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Username or Email is required'),
@@ -27,24 +22,6 @@ const ADMIN_WHATSAPP_MESSAGE = encodeURIComponent(
   `Hello ${SCHOOL_SHORT_NAME} Administrator, I am contacting you from the ${SCHOOL_SHORT_NAME} website login page. I need assistance with my ERP login account.`
 );
 const ADMIN_WHATSAPP_URL = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${ADMIN_WHATSAPP_MESSAGE}`;
-
-const FEATURES = [
-  { icon: GraduationCap, text: 'Academic\nManagement' },
-  { icon: Users, text: 'Student & Staff\nInformation' },
-  { icon: Calendar, text: 'Attendance &\nTimetable' },
-  { icon: DollarSign, text: 'Fees & Finance\nManagement' },
-  { icon: FileText, text: 'Examinations &\nResult Analysis' },
-  { icon: MessageCircle, text: 'Communication\n(Parents & Teachers)' },
-  { icon: Smartphone, text: 'Mobile Apps\n(Teacher | Parent | Student)' },
-];
-
-const STATS = [
-  { icon: Users, value: '500+', label: 'Students' },
-  { icon: Users, value: '34+', label: 'Faculty' },
-  { icon: BookOpen, value: 'Smart', label: 'Classes' },
-  { icon: TrendingUp, value: 'Digital', label: 'Learning' },
-  { icon: BarChart3, value: 'Real-time', label: 'Analytics' },
-];
 
 export const LoginPage: React.FC = () => {
   const { login, isAuthenticated, user } = useAuth();
@@ -133,149 +110,28 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-[55%_45%] font-sans overflow-hidden">
-
-      {/* ══════════════════════════════════════════════════════
-          LEFT PANEL — Bright School Brand Hero (Light-theme safe)
-      ══════════════════════════════════════════════════════ */}
-      <div className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700">
-
-        {/* Soft light accents */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute -top-24 -left-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
-          <div className="absolute top-1/3 right-0 w-80 h-80 bg-cyan-300/25 rounded-full blur-3xl" />
-          <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-indigo-400/20 rounded-full blur-3xl" />
-        </div>
-
-        {/* Content Overlay */}
-        <div className="relative z-10 w-full flex flex-col p-8">
-
-          {/* Top Header */}
-          <div className="flex items-center gap-4 mb-6 bg-white/95 backdrop-blur-sm rounded-2xl p-4 shadow-2xl">
-            <div className="w-16 h-16 rounded-full bg-white p-2 shadow-lg ring-4 ring-amber-300/70 shrink-0">
-              <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
-            </div>
-            <div>
-              <div className="text-amber-600 text-xs font-black tracking-[0.2em]">SRI VENKATESWARA</div>
-              <div className="bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 bg-clip-text text-transparent text-4xl font-black leading-none">
-                JY SCHOOL
-              </div>
-              <div className="flex items-center gap-2 text-gray-500 text-[11px] font-bold tracking-wide mt-1.5">
-                <span className="h-px w-6 bg-gray-300" />
-                SCHOOL ERP &amp; ACADEMIC PORTAL
-                <span className="h-px w-6 bg-gray-300" />
-              </div>
-            </div>
-          </div>
-
-          {/* Hero Heading + Campus Showcase */}
-          <div className="grid grid-cols-2 gap-5 mb-5 items-center">
-            <div>
-              <h1 className="text-white text-3xl font-black leading-tight drop-shadow">
-                A Complete<br />
-                <span className="bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 bg-clip-text text-transparent">
-                  Digital Ecosystem
-                </span>
-                <br />
-                for Modern Education
-              </h1>
-            </div>
-            <div className="rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/30 bg-white/10">
-              <img
-                src="/login-campus-showcase.svg"
-                alt={`${SCHOOL_SHORT_NAME} campus`}
-                className="w-full h-44 object-cover"
-              />
-            </div>
-          </div>
-
-          {/* Features List — Uniform Glassy Cards */}
-          <div className="grid grid-cols-1 gap-2.5 mb-5">
-            {FEATURES.map((feature, idx) => (
-              <div
-                key={idx}
-                className="group bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/15 rounded-xl px-3 py-2.5 shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300 cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="bg-white/20 backdrop-blur rounded-lg p-2 shadow-md group-hover:scale-110 group-hover:rotate-3 transition-transform shrink-0">
-                    <feature.icon className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="text-white font-bold text-sm whitespace-pre-line leading-snug">
-                    {feature.text}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Bottom Stats Bar */}
-          <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl py-4 shadow-2xl">
-            <div className="flex items-stretch divide-x divide-white/20">
-              {STATS.map((stat, idx) => (
-                <div key={idx} className="flex-1 text-center px-1 group cursor-pointer transform hover:scale-105 transition-transform">
-                  <div className="flex items-center justify-center mb-1">
-                    <div className="bg-white/20 rounded-full p-2 shadow-lg group-hover:rotate-12 transition-transform">
-                      <stat.icon className="w-5 h-5 text-amber-300" />
-                    </div>
-                  </div>
-                  <div className="text-white font-black text-lg drop-shadow">{stat.value}</div>
-                  <div className="text-amber-100 text-[10px] font-bold uppercase tracking-wide">{stat.label}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Wave Decoration */}
-        <div className="absolute bottom-0 left-0 right-0 pointer-events-none">
-          <svg viewBox="0 0 1440 120" className="w-full">
-            <path d="M0,60 C360,100 720,20 1080,60 C1260,80 1360,100 1440,100 L1440,120 L0,120 Z" fill="rgba(255, 255, 255, 0.10)" />
-            <path d="M0,80 C360,40 720,100 1080,60 C1260,40 1360,80 1440,80 L1440,120 L0,120 Z" fill="rgba(255, 255, 255, 0.18)" />
-          </svg>
-        </div>
-      </div>
-
-      {/* ══════════════════════════════════════════════════════
-          RIGHT PANEL — Login Form (Exact Design Match)
-      ══════════════════════════════════════════════════════ */}
-      <div className="flex flex-col items-center justify-center relative px-6 py-12 bg-gradient-to-br from-violet-100 via-white to-violet-50 overflow-hidden">
-
-        {/* Decorative Background Elements */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          {/* Top right decoration */}
-          <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-purple-100 to-transparent rounded-full blur-3xl opacity-40" />
-          {/* Bottom left decoration */}
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-gradient-to-tr from-blue-100 to-transparent rounded-full blur-3xl opacity-40" />
-          {/* Graduation cap icon top right */}
-          <div className="absolute top-12 right-12 text-gray-200 opacity-30">
-            <GraduationCap className="w-32 h-32" />
-          </div>
-          {/* Open book watermark bottom right */}
-          <div className="absolute -bottom-6 -right-6 text-gray-200 opacity-25">
-            <BookOpen className="w-40 h-40" />
-          </div>
-        </div>
+    <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 px-4 py-10 font-sans">
+      <div className="w-full max-w-md">
 
         {/* Login Card */}
-        <div className="w-full max-w-md relative z-10">
+        <div className="bg-white rounded-2xl shadow-xl ring-1 ring-slate-200 p-8">
 
           {/* School Logo and Name */}
-          <div className="flex flex-col items-center mb-8">
-            <div className="w-24 h-24 rounded-full bg-white shadow-xl p-3 mb-4 ring-4 ring-purple-100">
+          <div className="flex flex-col items-center mb-6">
+            <div className="w-20 h-20 rounded-full bg-white p-2 shadow ring-1 ring-slate-200 mb-3">
               <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
             </div>
             <div className="text-center">
-              <div className="text-blue-900 text-sm font-bold tracking-wide">SRI VENKATESWARA</div>
-              <div className="text-blue-900 text-3xl font-black tracking-tight">JY SCHOOL</div>
-              <div className="h-px w-64 bg-gradient-to-r from-transparent via-gray-300 to-transparent my-2" />
-              <div className="text-gray-600 text-xs font-medium">School ERP &amp; Academic Portal</div>
+              <div className="text-blue-900 text-xs font-bold tracking-wide">SRI VENKATESWARA</div>
+              <div className="text-blue-900 text-2xl font-black tracking-tight">JY SCHOOL</div>
+              <div className="text-slate-500 text-xs mt-0.5">School ERP &amp; Academic Portal</div>
             </div>
           </div>
 
           {/* Welcome Back */}
           <div className="text-center mb-6">
-            <h2 className="text-3xl font-black text-gray-900">Welcome Back</h2>
-            <p className="text-gray-600 text-sm mt-1">Sign in to access your school ERP dashboard</p>
+            <h2 className="text-2xl font-black text-slate-900">Welcome Back</h2>
+            <p className="text-slate-500 text-sm mt-1">Sign in to access your dashboard</p>
           </div>
 
           {/* Login Form */}
@@ -285,15 +141,15 @@ export const LoginPage: React.FC = () => {
             <div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <User className="h-5 w-5 text-gray-400" />
+                  <User className="h-5 w-5 text-slate-400" />
                 </div>
                 <input
                   type="text"
                   placeholder="Username or Email"
-                  className={`w-full pl-10 pr-4 py-3.5 border-2 rounded-xl text-sm font-medium text-gray-800 placeholder-gray-400 outline-none transition-all ${
+                  className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 outline-none transition-all ${
                     errors.email
                       ? 'border-red-300 bg-red-50 focus:border-red-500 focus:ring-4 focus:ring-red-100'
-                      : 'border-gray-200 bg-gray-50 focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100'
+                      : 'border-slate-200 bg-slate-50 focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100'
                   }`}
                   {...register('email')}
                 />
@@ -309,22 +165,22 @@ export const LoginPage: React.FC = () => {
             <div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
+                  <Lock className="h-5 w-5 text-slate-400" />
                 </div>
                 <input
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Password"
-                  className={`w-full pl-10 pr-12 py-3.5 border-2 rounded-xl text-sm font-medium text-gray-800 placeholder-gray-400 outline-none transition-all ${
+                  className={`w-full pl-10 pr-12 py-3 border-2 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 outline-none transition-all ${
                     errors.password
                       ? 'border-red-300 bg-red-50 focus:border-red-500 focus:ring-4 focus:ring-red-100'
-                      : 'border-gray-200 bg-gray-50 focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100'
+                      : 'border-slate-200 bg-slate-50 focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100'
                   }`}
                   {...register('password')}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-purple-600 transition-colors"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-purple-600 transition-colors"
                 >
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
@@ -341,9 +197,9 @@ export const LoginPage: React.FC = () => {
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
-                  className="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500 cursor-pointer"
+                  className="w-4 h-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500 cursor-pointer"
                 />
-                <span className="text-sm font-medium text-gray-700">Remember me</span>
+                <span className="text-sm font-medium text-slate-700">Remember me</span>
               </label>
               <Link
                 to="/forgot-password"
@@ -357,7 +213,7 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-4 px-6 rounded-xl text-white font-black text-base bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 shadow-lg shadow-purple-500/30 hover:shadow-xl hover:shadow-purple-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-3.5 px-6 rounded-xl text-white font-black text-base bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 shadow-lg shadow-purple-500/30 hover:shadow-xl hover:shadow-purple-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>
@@ -403,63 +259,20 @@ export const LoginPage: React.FC = () => {
               </div>
             </div>
           )}
+        </div>
 
-          {/* Secure Access Section */}
-          <div className="mt-8">
-            <div className="flex items-center gap-3 mb-5">
-              <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gray-300" />
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em]">Secure Access</span>
-              <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gray-300" />
-            </div>
-            <div className="flex items-center justify-center gap-4 sm:gap-8">
-              <div className="flex flex-col items-center gap-1">
-                <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
-                  <Shield className="w-6 h-6 text-purple-600" />
-                </div>
-                <div className="text-xs font-semibold text-gray-600">SSL Secured</div>
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
-                  <svg className="w-6 h-6 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" />
-                  </svg>
-                </div>
-                <div className="text-xs font-semibold text-gray-600">Data Protected</div>
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <div className="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center">
-                  <svg className="w-6 h-6 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M5.5 2A2.5 2.5 0 003 4.5v3A2.5 2.5 0 005.5 10h9A2.5 2.5 0 0017 7.5v-3A2.5 2.5 0 0014.5 2h-9zM10 6a1 1 0 100 2 1 1 0 000-2z" />
-                  </svg>
-                </div>
-                <div className="text-xs font-semibold text-gray-600">Real-time Sync</div>
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <div className="w-12 h-12 rounded-xl bg-pink-100 flex items-center justify-center">
-                  <svg className="w-6 h-6 text-pink-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" />
-                  </svg>
-                </div>
-                <div className="text-xs font-semibold text-gray-600">Role Based Access</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div className="mt-6 text-center space-y-3">
-            <p className="text-xs text-gray-500">
-              Having trouble logging in?
-            </p>
-            <a
-              href={ADMIN_WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 text-xs font-bold transition-all"
-            >
-              <MessageCircle className="w-4 h-4" />
-              Contact Administrator (WhatsApp)
-            </a>
-          </div>
+        {/* Footer */}
+        <div className="mt-6 text-center space-y-3">
+          <p className="text-xs text-slate-500">Having trouble logging in?</p>
+          <a
+            href={ADMIN_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 text-xs font-bold transition-all"
+          >
+            <MessageCircle className="w-4 h-4" />
+            Contact Administrator (WhatsApp)
+          </a>
         </div>
       </div>
     </div>
