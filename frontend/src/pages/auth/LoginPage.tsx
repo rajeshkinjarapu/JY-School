@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 import {
   Eye, EyeOff, Lock, User, ArrowRight,
   GraduationCap, Shield, Users, BookOpen, Award,
-  CheckCircle2, MessageCircle, Bus, Sparkles,
+  CheckCircle2, MessageCircle, Bus, Sparkles, Zap, Target, TrendingUp,
 } from 'lucide-react';
 import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
@@ -28,31 +28,49 @@ const ADMIN_WHATSAPP_MESSAGE = encodeURIComponent(
 );
 const ADMIN_WHATSAPP_URL = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${ADMIN_WHATSAPP_MESSAGE}`;
 
-const MODULE_CARDS = [
+const FEATURE_CARDS = [
   {
-    icon: Users,
-    title: 'Student & Staff ERP',
-    desc: 'Admissions, Attendance & Profiles',
-    tint: 'bg-sky-400/20 text-sky-100 border-sky-300/30',
+    icon: Zap,
+    emoji: '⚡',
+    title: 'Smart Learning',
+    desc: 'AI-powered personalized education',
+    gradient: 'from-blue-500 to-cyan-500',
+    stats: '50+ Courses',
+    glow: 'group-hover:shadow-blue-500/50'
   },
   {
-    icon: BookOpen,
-    title: 'Academics & Reports',
-    desc: 'Marks, Progress Cards & Certificates',
-    tint: 'bg-indigo-400/20 text-indigo-100 border-indigo-300/30',
+    icon: Target,
+    emoji: '🎯',
+    title: 'Real-time Analytics',
+    desc: 'Track progress instantly',
+    gradient: 'from-purple-500 to-pink-500',
+    stats: 'Live Updates',
+    glow: 'group-hover:shadow-purple-500/50'
   },
   {
     icon: Award,
-    title: 'Online Exams & Q-Bank',
-    desc: 'CBT Tests, A4 Papers & OMR',
-    tint: 'bg-amber-400/20 text-amber-100 border-amber-300/30',
+    emoji: '🏆',
+    title: 'Exam Portal',
+    desc: 'Online tests & OMR scanning',
+    gradient: 'from-emerald-500 to-teal-500',
+    stats: '100% Digital',
+    glow: 'group-hover:shadow-emerald-500/50'
   },
   {
     icon: Bus,
-    title: 'Transport & Finance',
-    desc: 'Routes, Fee Receipts & Alerts',
-    tint: 'bg-emerald-400/20 text-emerald-100 border-emerald-300/30',
+    emoji: '🚌',
+    title: 'Transport & Safety',
+    desc: 'GPS tracking & alerts',
+    gradient: 'from-orange-500 to-red-500',
+    stats: '24/7 Active',
+    glow: 'group-hover:shadow-orange-500/50'
   },
+];
+
+const STATS = [
+  { value: "500+", label: "Students", emoji: "👨‍🎓", color: "from-blue-400 to-cyan-400" },
+  { value: "34+", label: "Teachers", emoji: "👨‍🏫", color: "from-purple-400 to-pink-400" },
+  { value: "24+", label: "Smart Classes", emoji: "🎓", color: "from-emerald-400 to-teal-400" }
 ];
 
 export const LoginPage: React.FC = () => {
@@ -144,141 +162,275 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 font-sans bg-[#F8FAFC] overflow-x-hidden">
       <style>{`
-        @keyframes jyFadeUp {
-          from { opacity: 0; transform: translateY(18px); }
+        @keyframes float {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          33% { transform: translateY(-20px) rotate(5deg); }
+          66% { transform: translateY(-10px) rotate(-5deg); }
+        }
+        
+        @keyframes float-delayed {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          33% { transform: translateY(-15px) rotate(-3deg); }
+          66% { transform: translateY(-25px) rotate(3deg); }
+        }
+        
+        @keyframes shimmer {
+          0% { background-position: -1000px 0; }
+          100% { background-position: 1000px 0; }
+        }
+        
+        @keyframes pulse-ring {
+          0% { transform: scale(0.95); opacity: 1; }
+          50% { transform: scale(1.05); opacity: 0.5; }
+          100% { transform: scale(0.95); opacity: 1; }
+        }
+        
+        @keyframes fadeInUp {
+          from { opacity: 0; transform: translateY(30px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        @keyframes jyFadeRight {
-          from { opacity: 0; transform: translateX(-18px); }
+        
+        @keyframes fadeInRight {
+          from { opacity: 0; transform: translateX(-30px); }
           to { opacity: 1; transform: translateX(0); }
         }
-        @keyframes jyFloatSlow {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
+        
+        @keyframes gradientShift {
+          0%, 100% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
         }
-        .jy-anim-up { animation: jyFadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
-        .jy-anim-right { animation: jyFadeRight 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
-        .jy-float { animation: jyFloatSlow 6s ease-in-out infinite; }
+        
+        .animate-float {
+          animation: float 20s ease-in-out infinite;
+        }
+        
+        .animate-float-delayed {
+          animation: float-delayed 25s ease-in-out infinite;
+        }
+        
+        .animate-shimmer {
+          animation: shimmer 3s linear infinite;
+        }
+        
+        .animate-pulse-ring {
+          animation: pulse-ring 2s ease-in-out infinite;
+        }
+        
+        .animate-fade-in-up {
+          animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        
+        .animate-fade-in-right {
+          animation: fadeInRight 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        
+        .animate-gradient {
+          animation: gradientShift 8s ease infinite;
+          background-size: 200% 200%;
+        }
+        
+        .stagger-1 { animation-delay: 0.1s; }
+        .stagger-2 { animation-delay: 0.2s; }
+        .stagger-3 { animation-delay: 0.3s; }
+        .stagger-4 { animation-delay: 0.4s; }
+        .stagger-5 { animation-delay: 0.5s; }
+        .stagger-6 { animation-delay: 0.6s; }
       `}</style>
 
       {/* ══════════════════════════════════════════════════════
-          LEFT PANEL — Balanced Royal Blue Institutional Showcase
+          LEFT PANEL — Premium Professional Design
       ══════════════════════════════════════════════════════ */}
-      <div
-        className="hidden lg:flex flex-col justify-between relative p-8 xl:p-12 overflow-hidden"
-        style={{
-          background: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 45%, #4F46E5 100%)',
-        }}
-      >
-        {/* Subtle decorative background accents */}
+      <div className="hidden lg:flex flex-col justify-between relative p-8 xl:p-12 overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950">
+        
+        {/* Advanced Background Effects */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div
-            className="absolute -top-28 -left-28 w-96 h-96 rounded-full opacity-25 jy-float"
-            style={{ background: 'radial-gradient(circle, #93C5FD, transparent 70%)' }}
-          />
-          <div
-            className="absolute bottom-10 -right-24 w-96 h-96 rounded-full opacity-20 jy-float"
-            style={{ background: 'radial-gradient(circle, #C4B5FD, transparent 70%)', animationDelay: '2s' }}
-          />
-          <div
-            className="absolute inset-0 opacity-[0.06]"
-            style={{
-              backgroundImage:
-                'linear-gradient(rgba(255,255,255,0.85) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.85) 1px, transparent 1px)',
-              backgroundSize: '44px 44px',
-            }}
-          />
+          {/* Animated Mesh Gradient */}
+          <div className="absolute inset-0 opacity-30">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(76,29,149,0.4),transparent_50%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(59,130,246,0.3),transparent_50%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_80%,rgba(236,72,153,0.3),transparent_50%)]" />
+          </div>
+          
+          {/* Animated Grid Pattern */}
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,black,transparent)]" />
+          
+          {/* Floating Orbs with Blur */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-purple-500 rounded-full filter blur-[128px] opacity-20 animate-float" />
+          <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-500 rounded-full filter blur-[128px] opacity-20 animate-float-delayed" />
+          <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-pink-500 rounded-full filter blur-[120px] opacity-15 animate-float" style={{ animationDelay: '3s' }} />
         </div>
 
-        {/* Content container filling full panel width cleanly with zero dead space */}
-        <div className="relative z-10 w-full max-w-xl mx-auto flex flex-col justify-between h-full gap-6">
+        {/* Content Container */}
+        <div className="relative z-10 w-full max-w-3xl mx-auto flex flex-col justify-between h-full">
+          
           {/* Top Brand Header */}
-          <div className="flex items-center justify-between gap-4 jy-anim-right">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-lg shrink-0">
-                <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
+          <div className="animate-fade-in-right">
+            <div className="flex items-center justify-between gap-4 p-5 rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl hover:bg-white/10 transition-all duration-500">
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-2xl blur-lg opacity-60 animate-pulse-ring" />
+                  <div className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-white to-indigo-100 p-2 flex items-center justify-center shadow-xl">
+                    <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
+                  </div>
+                </div>
+                <div>
+                  <h2 className="text-white font-black text-xl tracking-tight leading-tight">
+                    {SCHOOL_NAME}
+                  </h2>
+                  <p className="text-indigo-300 text-xs font-bold tracking-wider uppercase mt-0.5 flex items-center gap-1.5">
+                    <Shield className="w-3 h-3" />
+                    School ERP &amp; Academic Portal
+                  </p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-white font-black text-lg tracking-tight leading-none">
-                  {SCHOOL_NAME}
-                </h2>
-                <p className="text-blue-100 text-[11px] font-bold tracking-widest uppercase mt-1">
-                  School ERP &amp; Academic Portal
+
+              <div className="flex flex-col items-end gap-1.5">
+                <div className="inline-flex items-center gap-2 bg-emerald-500/20 backdrop-blur-sm border border-emerald-400/30 rounded-full px-3 py-1.5 shadow-lg">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                  </span>
+                  <span className="text-emerald-300 text-xs font-black tracking-wide">LIVE</span>
+                </div>
+                <span className="text-[10px] font-semibold text-slate-400 tracking-widest">AY 2026–27</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Center Hero Section */}
+          <div className="space-y-8">
+            {/* Hero Text */}
+            <div className="space-y-6">
+              {/* Animated Badge */}
+              <div className="animate-fade-in-up stagger-1">
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-white/10 backdrop-blur-xl">
+                  <div className="relative">
+                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-ping absolute" />
+                    <div className="w-2 h-2 bg-emerald-400 rounded-full" />
+                  </div>
+                  <span className="text-sm font-semibold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+                    Live • 24/7 Access • Real-time Sync
+                  </span>
+                </div>
+              </div>
+
+              {/* Main Heading with Gradient Animation */}
+              <div className="animate-fade-in-up stagger-2">
+                <h1 className="text-5xl xl:text-6xl font-black leading-[1.1]">
+                  <span className="block text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-white/80">
+                    Transform Your
+                  </span>
+                  <span className="block text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 mt-2 animate-gradient">
+                    Education Journey
+                  </span>
+                  <span className="block text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400 mt-2 animate-gradient" style={{ animationDelay: '1s' }}>
+                    Every Single Day
+                  </span>
+                </h1>
+              </div>
+
+              {/* Description */}
+              <div className="animate-fade-in-up stagger-3">
+                <p className="text-lg text-slate-300 leading-relaxed max-w-2xl">
+                  Empowering <span className="text-white font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">500+ students</span>, 
+                  <span className="text-white font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent"> 34+ faculty</span>, and 
+                  <span className="text-white font-bold bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent"> countless parents</span> with 
+                  our next-generation digital learning ecosystem.
                 </p>
               </div>
             </div>
 
-            <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md border border-white/25 rounded-full px-3.5 py-1.5 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
-              <span className="text-white text-[11px] font-bold tracking-wide">Live Portal</span>
-            </div>
-          </div>
-
-          {/* Center Hero + 2x2 Feature Cards + 3-Stat Row */}
-          <div className="space-y-6 my-auto">
-            <div className="jy-anim-right" style={{ animationDelay: '0.08s' }}>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-blue-50 text-[11px] font-bold mb-3">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                Unified Smart Campus Platform
-              </div>
-              <h1 className="text-3xl xl:text-4xl font-black text-white leading-[1.15] tracking-tight">
-                Empowering{' '}
-                <span className="text-amber-300">Education</span>{' '}
-                Excellence Every Day
-              </h1>
-              <p className="text-blue-100/90 text-sm xl:text-[15px] leading-relaxed mt-3 font-medium">
-                A unified digital workspace for students, parents, faculty, and school administration to learn, track progress, and grow together.
-              </p>
-            </div>
-
-            {/* 2x2 Module Cards Grid — fills full width cleanly */}
-            <div className="grid grid-cols-2 gap-3.5 jy-anim-right" style={{ animationDelay: '0.16s' }}>
-              {MODULE_CARDS.map(({ icon: Icon, title, desc, tint }) => (
-                <div
-                  key={title}
-                  className="p-4 rounded-2xl bg-white/12 hover:bg-white/18 backdrop-blur-md border border-white/20 transition-all duration-300 hover:-translate-y-0.5 shadow-sm"
-                >
-                  <div className={`w-9 h-9 rounded-xl border flex items-center justify-center mb-2.5 ${tint}`}>
-                    <Icon className="w-4 h-4" />
+            {/* Animated Stats */}
+            <div className="grid grid-cols-3 gap-4 animate-fade-in-up stagger-4">
+              {STATS.map((stat, idx) => (
+                <div key={idx} className="relative group cursor-pointer">
+                  <div className={`absolute inset-0 bg-gradient-to-r ${stat.color} opacity-0 group-hover:opacity-20 blur-xl transition-all duration-500`} />
+                  <div className="relative p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm hover:bg-white/10 hover:border-white/20 transition-all duration-500 hover:scale-105 hover:-translate-y-1">
+                    <div className="text-4xl mb-3 group-hover:scale-110 transition-transform duration-300">{stat.emoji}</div>
+                    <div className={`text-3xl font-black bg-gradient-to-r ${stat.color} bg-clip-text text-transparent mb-1`}>
+                      {stat.value}
+                    </div>
+                    <div className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                      {stat.label}
+                    </div>
                   </div>
-                  <h3 className="text-white font-extrabold text-sm leading-tight">{title}</h3>
-                  <p className="text-blue-100/80 text-xs font-medium mt-1 leading-snug">{desc}</p>
                 </div>
               ))}
             </div>
 
-            {/* 3-Column Stats Bar */}
-            <div className="grid grid-cols-3 gap-3.5 jy-anim-right" style={{ animationDelay: '0.24s' }}>
-              {[
-                { value: '500+', label: 'Active Students' },
-                { value: '34+', label: 'Expert Faculty' },
-                { value: '24+', label: 'Smart Classes' },
-              ].map(({ value, label }) => (
-                <div
-                  key={label}
-                  className="px-4 py-3 rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 text-center"
+            {/* Premium Feature Cards */}
+            <div className="grid grid-cols-2 gap-4 animate-fade-in-up stagger-5">
+              {FEATURE_CARDS.map((feature, idx) => (
+                <div 
+                  key={idx}
+                  className={`group relative p-5 rounded-2xl bg-gradient-to-br from-white/5 to-white/10 border border-white/10 hover:border-white/20 backdrop-blur-xl transition-all duration-500 hover:scale-105 hover:-translate-y-1 cursor-pointer shadow-lg hover:shadow-2xl ${feature.glow}`}
                 >
-                  <div className="text-white font-black text-2xl leading-none">{value}</div>
-                  <div className="text-blue-100/85 text-[11px] font-semibold mt-1">{label}</div>
+                  {/* Glow effect on hover */}
+                  <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-r ${feature.gradient} blur-xl transition-opacity duration-500 -z-10`} />
+                  
+                  <div className="relative z-10">
+                    {/* Icon with gradient background */}
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center text-2xl mb-3 shadow-lg group-hover:scale-110 group-hover:rotate-6 transition-all duration-300`}>
+                      {feature.emoji}
+                    </div>
+                    
+                    {/* Title */}
+                    <h3 className="text-white font-black text-base mb-2 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-indigo-200 transition-all">
+                      {feature.title}
+                    </h3>
+                    
+                    {/* Description */}
+                    <p className="text-slate-400 text-sm leading-relaxed mb-3">
+                      {feature.desc}
+                    </p>
+                    
+                    {/* Stats badge */}
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 group-hover:bg-white/10 transition-colors">
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="text-xs text-slate-300 font-semibold">{feature.stats}</span>
+                    </div>
+                  </div>
+                  
+                  {/* Arrow on hover */}
+                  <div className="absolute top-5 right-5 opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:translate-x-1">
+                    <ArrowRight className="w-5 h-5 text-white" />
+                  </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Bottom Quote Bar */}
-          <div className="border-t border-white/20 pt-4 flex items-center justify-between gap-4 jy-anim-right" style={{ animationDelay: '0.32s' }}>
-            <p className="text-blue-100/85 text-xs font-medium italic">
-              &ldquo;Education is the most powerful weapon which you can use to change the world.&rdquo;
-            </p>
-            <span className="text-[11px] font-bold text-blue-100 bg-white/15 px-3 py-1 rounded-full border border-white/20 shrink-0">
-              AY 2026–27
-            </span>
+          {/* Bottom Quote */}
+          <div className="animate-fade-in-up stagger-6">
+            <div className="relative p-6 rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl overflow-hidden hover:bg-white/10 transition-all duration-500">
+              {/* Decorative corners */}
+              <div className="absolute top-0 left-0 w-20 h-20 bg-gradient-to-br from-indigo-500/20 to-transparent rounded-br-full" />
+              <div className="absolute bottom-0 right-0 w-20 h-20 bg-gradient-to-tl from-purple-500/20 to-transparent rounded-tl-full" />
+              
+              <div className="relative z-10 flex items-start gap-4">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-lg text-2xl">
+                  "
+                </div>
+                <div className="flex-1">
+                  <p className="text-slate-200 text-sm font-medium leading-relaxed italic mb-2">
+                    "Education is the most powerful weapon which you can use to change the world."
+                  </p>
+                  <p className="text-slate-400 text-xs font-semibold flex items-center gap-2">
+                    — Nelson Mandela
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-[10px]">
+                      <TrendingUp className="w-3 h-3" />
+                      Inspiration
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* ══════════════════════════════════════════════════════
-          RIGHT PANEL — Bright Light Theme Login Card
+          RIGHT PANEL — Bright Light Theme Login Card (UNCHANGED)
       ══════════════════════════════════════════════════════ */}
       <div className="flex flex-col items-center justify-center relative px-5 sm:px-8 py-8 bg-gradient-to-br from-[#F8FAFF] via-[#F1F5FF] to-[#EEF2FF] overflow-hidden">
         {/* Soft pastel orbs */}
@@ -294,7 +446,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Mobile Brand Header (strictly hidden on desktop) */}
-        <div className="flex lg:hidden items-center gap-3 mb-6 relative z-10 jy-anim-up">
+        <div className="flex lg:hidden items-center gap-3 mb-6 relative z-10 animate-fade-in-up">
           <div className="w-12 h-12 rounded-2xl bg-white border border-indigo-100 shadow-md p-1.5 flex items-center justify-center shrink-0">
             <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
           </div>
@@ -305,7 +457,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Centered Login Card */}
-        <div className="w-full max-w-[430px] relative z-10 jy-anim-up">
+        <div className="w-full max-w-[430px] relative z-10 animate-fade-in-up stagger-2">
           <div className="bg-white rounded-3xl border border-indigo-100/90 shadow-[0_24px_60px_-15px_rgba(37,99,235,0.14)] overflow-hidden">
             {/* Top vibrant accent bar */}
             <div className="h-1.5 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600" />
