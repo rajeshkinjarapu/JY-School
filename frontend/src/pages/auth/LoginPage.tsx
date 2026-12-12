@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import {
   Eye, EyeOff, Lock, User, LogIn, MessageCircle,
   GraduationCap, Users, CalendarCheck, Coins, ClipboardCheck, Megaphone,
+  CalendarClock, Bus, Smartphone,
   ShieldCheck, Database, Cloud,
 } from 'lucide-react';
 import { SCHOOL_SHORT_NAME } from '../../config/branding';
@@ -38,6 +39,9 @@ const FEATURES = [
   { icon: Coins, label: 'Fees & Finance\nManagement' },
   { icon: ClipboardCheck, label: 'Examinations\n& Reports' },
   { icon: Megaphone, label: 'Communication\n(Parents & Teachers)' },
+  { icon: CalendarClock, label: 'Timetable\n& Scheduling' },
+  { icon: Bus, label: 'Transport\nManagement' },
+  { icon: Smartphone, label: 'Mobile Apps\n(All Roles)' },
 ];
 
 const SECURE_ITEMS = [
@@ -178,7 +182,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Heading */}
-        <div className="relative z-10 mt-10">
+        <div className="relative z-10 mt-8">
           <h1 className="text-3xl font-black leading-tight">A Complete</h1>
           <h1 className="text-4xl font-black leading-tight" style={{ color: GOLD }}>
             School Management Solution
@@ -189,11 +193,11 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Feature cards */}
-        <div className="relative z-10 grid grid-cols-3 gap-4 mt-9 pb-20">
+        <div className="relative z-10 grid grid-cols-3 gap-3.5 mt-7 pb-28">
           {FEATURES.map((item) => (
             <div
               key={item.label}
-              className="bg-white/10 border border-white/15 rounded-2xl px-3 py-6 flex flex-col items-center justify-center text-center gap-3 backdrop-blur-sm hover:bg-white/15 transition-colors"
+              className="bg-white/10 border border-white/15 rounded-2xl px-3 py-5 flex flex-col items-center justify-center text-center gap-2.5 backdrop-blur-sm hover:bg-white/15 transition-colors"
             >
               <item.icon className="w-9 h-9 text-white" strokeWidth={1.6} />
               <span className="text-sm font-bold leading-snug whitespace-pre-line">{item.label}</span>

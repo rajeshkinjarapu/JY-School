@@ -1,5 +1,22 @@
 ﻿﻿# Progress Log
 
+## Login Page — Left Side 3 Extra Feature Boxes (December 12, 2026)
+
+### యూజర్ అభ్యర్థన
+"inko 3 boxes add cheyu left side".
+
+### చేసిన పని
+- [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx): left panel feature cards 6 → **9** (3×3 grid). కొత్తవి:
+  1. **Timetable & Scheduling** (CalendarClock)
+  2. **Transport Management** (Bus)
+  3. **Mobile Apps (All Roles)** (Smartphone)
+- Spacing సర్దుబాటు (`mt-8`, `gap-3.5`, `py-5`, bottom `pb-28`) — 3 వ రో అ bottom wave తో overlap అవ్వకుండా.
+
+### Verification
+- GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+---
+
 ## Login Page — Navy & Gold Reference Design (December 12, 2026)
 
 ### యూజర్ అభ్యర్థన
