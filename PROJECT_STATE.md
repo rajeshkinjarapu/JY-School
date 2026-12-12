@@ -4,6 +4,14 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Website Control Studio: Professional Redesign (December 12, 2026)
+- **యూజర్ అభ్యర్థన:** "website control studio page andam ga design cheyu / professional look lo redesign cheyu". Confirm చేసిన scope = **Full page (అన్ని 10 tabs)**, style = **Indigo + white, clean & airy**.
+- **చేసిన పని:**
+  1. [WebsiteManagerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteManagerPage.tsx) — left nav rail (`rounded-2xl` white card + "Studio Sections / Live website editor" + Live badge + icon-tile active gradient), context header strip (left gradient accent + gradient icon tile + "Visual Blueprint" back button), అన్ని cards `rounded-2xl border-slate-200 shadow-sm` + card-header pattern (tinted icon tile + title + subtitle), 48 inputs unified (focus ring indigo), primary buttons indigo→violet gradient.
+  2. [WebsiteHeaderFooterEditor.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteHeaderFooterEditor.tsx) & [WebsiteHomeAndPagesEditor.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteHomeAndPagesEditor.tsx) — consistency pass (card containers/headers/inputs same design system).
+- **ముఖ్య గమనిక:** Visual-only — ఏ logic (state/hooks/handlers/API calls/validation/text) మార్చలేదు.
+- **Verification:** GetDiagnostics clean (0 errors) — మూడు ఫైళ్లలో. Deploy pending (VPS).
+
 ## చివరి సంభాషణ - Login Page: Left Side 3 Extra Feature Boxes (December 12, 2026)
 - **యూజర్ అభ్యర్థన:** "inko 3 boxes add cheyu left side".
 - **చేసిన పని** ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)): left panel feature cards 6 → **9** (3×3) — కొత్తవి: Timetable & Scheduling, Transport Management, Mobile Apps (All Roles). Spacing సర్దుబాటు (`mt-8`, `gap-3.5`, `py-5`, `pb-28`).

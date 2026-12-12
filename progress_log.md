@@ -1,5 +1,28 @@
 ﻿﻿# Progress Log
 
+## Website Control Studio — Professional Redesign (December 12, 2026)
+
+### యూజర్ అభ్యర్థన
+"website control studio page andam ga design cheyu / professional look lo redesign cheyu".
+Confirm చేసిన scope: **Full page — అన్ని 10 tabs**, style: **Indigo + white, clean & airy**.
+
+### చేసిన పని
+- [WebsiteManagerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteManagerPage.tsx):
+  1. **Left Studio Navigation Rail** — `rounded-2xl` white card, "Studio Sections / Live website editor" header + Live badge, ప్రతి nav item కి 7×7 icon tile, active = indigo→violet gradient.
+  2. **Context Header Strip** (non-overview tabs) — white card + left gradient accent bar + gradient icon tile + "Visual Blueprint" back button.
+  3. **All cards unified** — `bg-white rounded-2xl border border-slate-200 shadow-sm`; ప్రతి panel కి card-header pattern (soft-tinted icon tile + bold title + muted subtitle).
+  4. **Inputs/textareas/selects (48)** — `bg-white border-slate-200 rounded-xl focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20`; labels unified.
+  5. Primary buttons — indigo→violet gradient + shadow/transition; section accent colors (emerald/amber/violet) యథాతథం.
+- [WebsiteHeaderFooterEditor.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteHeaderFooterEditor.tsx) & [WebsiteHomeAndPagesEditor.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteHomeAndPagesEditor.tsx): consistency pass — card containers/headers/inputs అదే design system కి.
+
+### ముఖ్య గమనిక
+- **Visual-only change** — ఏ logic (state/hooks/handlers/API calls/validation/text) మార్చలేదు. Left sidebar rail అలాగే ఉంది.
+
+### Verification
+- GetDiagnostics clean (0 errors) — మూడు ఫైళ్లలో. Deploy pending (VPS).
+
+---
+
 ## Login Page — Left Side 3 Extra Feature Boxes (December 12, 2026)
 
 ### యూజర్ అభ్యర్థన
