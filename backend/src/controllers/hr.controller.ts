@@ -899,9 +899,9 @@ export const getPfEsiReport = async (req: AuthRequest, res: Response): Promise<v
     const salaryMap = new Map<string, any>();
     salaries.forEach((s) => salaryMap.set(s.teacherId, s));
 
-    const profileRows: any[] = await prisma.$queryRawUnsafe(
-      `SELECT "teacherId", "basicSalary" FROM "StaffSalaryProfile";`
-    ).catch(() => []);
+    const profileRows = (await prisma
+      .$queryRawUnsafe(`SELECT "teacherId", "basicSalary" FROM "StaffSalaryProfile";`)
+      .catch(() => [])) as any[];
     const profileSalaryMap = new Map<string, number>();
     profileRows.forEach((p) => profileSalaryMap.set(String(p.teacherId), Number(p.basicSalary || 0)));
 
