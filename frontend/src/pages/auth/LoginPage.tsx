@@ -5,13 +5,13 @@ import * as z from 'zod';
 import { useAuth } from '../../hooks/useAuth';
 import { login as loginApi } from '../../api/auth';
 import api from '../../api/axios';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, Link, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Eye, EyeOff, Lock, User, LogIn, MessageCircle,
   GraduationCap, Users, CalendarCheck, Coins, ClipboardCheck, Megaphone,
   CalendarClock, Bus, Smartphone,
-  ShieldCheck, Database, Cloud, Building2, CheckCircle2, X,
+  ShieldCheck, Database, Cloud,
 } from 'lucide-react';
 import type { TenantBranding } from '../../types';
 import { SCHOOL_SHORT_NAME } from '../../config/branding';
@@ -54,7 +54,8 @@ const SECURE_ITEMS = [
 export const LoginPage: React.FC = () => {
   const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { schoolSlug } = useParams<{ schoolSlug?: string }>();
+  const [searchParams] = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -64,72 +65,74 @@ export const LoginPage: React.FC = () => {
       (window.location.port === '19997' || window.location.hostname.toLowerCase().includes('demo')));
 
   const [activeTenant, setActiveTenant] = useState<TenantBranding | null>(null);
-  const [showSchoolCodeBox, setShowSchoolCodeBox] = useState(false);
-  const [schoolCodeInput, setSchoolCodeInput] = useState('');
-  const [verifyingCode, setVerifyingCode] = useState(false);
-
-  const verifyAndApplySchoolCode = async (rawCode: string, silent = false, syncUrl = true) => {
-    const clean = rawCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-    if (!clean) {
-      if (!silent) toast.error('Please enter a valid School Code');
-      return;
-    }
-    try {
-      setVerifyingCode(true);
-      const res: any = await api.get(`/api/saas/tenant-info/${encodeURIComponent(clean)}`);
-      const tenant: TenantBranding | undefined = res?.data?.tenant || res?.tenant;
-      if (!tenant) {
-        if (!silent) toast.error(`School code "${clean}" not found`);
-        return;
-      }
-      setActiveTenant(tenant);
-      setSchoolCodeInput(tenant.schoolCode);
-      setShowSchoolCodeBox(false);
-      if (syncUrl && !isDemoPortal) {
-        const next = new URLSearchParams(searchParams);
-        next.set('school', tenant.schoolCode);
-        setSearchParams(next, { replace: true });
-      }
-      if (!silent) {
-        toast.success(`Switched to ${tenant.schoolName}`);
-      }
-    } catch (err: any) {
-      if (!silent) {
-        toast.error(err?.response?.data?.message || `School code "${clean}" not found`);
-      }
-    } finally {
-      setVerifyingCode(false);
-    }
-  };
-
-  const clearSelectedTenant = () => {
-    setActiveTenant(null);
-    setSchoolCodeInput('');
-    setShowSchoolCodeBox(false);
-    localStorage.removeItem('tenant_branding');
-    if (searchParams.get('school')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('school');
-      setSearchParams(next, { replace: true });
-    }
-    toast.success('Reset to default school portal');
-  };
 
   useEffect(() => {
     if (isDemoPortal) {
       setActiveTenant(null);
       return;
     }
-    const urlSchool = searchParams.get('school');
-    if (urlSchool && urlSchool.trim()) {
-      setSchoolCodeInput(urlSchool.trim().toUpperCase());
-      verifyAndApplySchoolCode(urlSchool, true, false);
-    } else {
-      // Never hijack main /login URL with another school's cached branding
-      setActiveTenant(null);
-      localStorage.removeItem('tenant_branding');
-    }
-  }, [searchParams, isDemoPortal]);
+
+    let cancelled = false;
+    const rawSlug = (schoolSlug || searchParams.get('school') || '').trim();
+
+    const resolveBranding = async () => {
+      if (rawSlug) {
+        const clean = rawSlug.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (!clean) {
+          if (!cancelled) setActiveTenant(null);
+          return;
+        }
+        try {
+          const res: any = await api.get(`/api/saas/tenant-info/${encodeURIComponent(clean)}`);
+          const tenant: TenantBranding | undefined = res?.data?.tenant || res?.tenant;
+          if (!cancelled) {
+            if (tenant) {
+              setActiveTenant(tenant);
+            } else {
+              setActiveTenant(null);
+              toast.error(`School portal "${clean}" not found`);
+            }
+          }
+        } catch {
+          if (!cancelled) {
+            setActiveTenant(null);
+            toast.error(`School portal "${clean}" not found`);
+          }
+        }
+        return;
+      }
+
+      // Automatic Subdomain / Custom Domain Detection (no School Code entry needed)
+      const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+      const isRawIpOrLocal = !host || host === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(host);
+      if (isRawIpOrLocal) {
+        if (!cancelled) {
+          setActiveTenant(null);
+          localStorage.removeItem('tenant_branding');
+        }
+        return;
+      }
+
+      try {
+        const res: any = await api.get(`/api/saas/tenant-by-host?host=${encodeURIComponent(host)}`);
+        const tenant: TenantBranding | undefined = res?.data?.tenant || res?.tenant;
+        if (!cancelled) {
+          setActiveTenant(tenant || null);
+          if (!tenant) localStorage.removeItem('tenant_branding');
+        }
+      } catch {
+        if (!cancelled) {
+          setActiveTenant(null);
+          localStorage.removeItem('tenant_branding');
+        }
+      }
+    };
+
+    resolveBranding();
+    return () => {
+      cancelled = true;
+    };
+  }, [schoolSlug, searchParams, isDemoPortal]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -397,19 +400,17 @@ export const LoginPage: React.FC = () => {
               <p className="text-slate-500 text-xs xl:text-sm mt-0.5">Sign in to access your school ERP dashboard</p>
             </div>
 
-            {/* SaaS School Code Selector */}
-            {!isDemoPortal && (
+            {/* Client Tenant Lifecycle Status Banner (only shown on branded school URLs/subdomains) */}
+            {!isDemoPortal && activeTenant && !activeTenant.isPrimary && (
               <div className="mt-3 xl:mt-4">
-                {activeTenant?.status === 'SUSPENDED' && (
-                  <div className="mb-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold text-center space-y-1.5">
-                    <div>
-                      This school portal ({activeTenant.schoolCode}) is currently suspended. Contact your School Admin.
-                    </div>
+                {activeTenant.status === 'SUSPENDED' && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold text-center">
+                    This school portal ({activeTenant.schoolCode}) is currently suspended. Contact your School Admin.
                   </div>
                 )}
 
-                {activeTenant && activeTenant.status !== 'SUSPENDED' && activeTenant.isExpired && !activeTenant.isPrimary && (
-                  <div className="mb-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold text-center space-y-2">
+                {activeTenant.status !== 'SUSPENDED' && activeTenant.isExpired && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold text-center space-y-2">
                     <div>
                       {activeTenant.status === 'TRIAL' ? '14-Day Free Trial' : 'Subscription'} for{' '}
                       <strong>{activeTenant.schoolName}</strong> expired. Please renew to log in.
@@ -426,96 +427,14 @@ export const LoginPage: React.FC = () => {
                   </div>
                 )}
 
-                {activeTenant &&
-                  activeTenant.status === 'TRIAL' &&
-                  !activeTenant.isExpired &&
-                  !activeTenant.isPrimary && (
-                    <div className="mb-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">
-                      14-Day Free Trial Active •{' '}
-                      <strong>
-                        {(activeTenant.daysRemaining ?? 0) <= 0
-                          ? 'Ends today'
-                          : `${activeTenant.daysRemaining} day${activeTenant.daysRemaining === 1 ? '' : 's'} remaining`}
-                      </strong>
-                    </div>
-                  )}
-
-                {!showSchoolCodeBox ? (
-                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {activeTenant ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      ) : (
-                        <Building2 className="w-4 h-4 text-indigo-600 shrink-0" />
-                      )}
-                      <span className="text-xs font-semibold text-slate-700 truncate">
-                        {activeTenant
-                          ? `${activeTenant.schoolName} (${activeTenant.schoolCode})`
-                          : 'School Code (Optional)'}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {activeTenant && (
-                        <button
-                          type="button"
-                          onClick={clearSelectedTenant}
-                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                          title="Reset to default school"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSchoolCodeInput(activeTenant?.schoolCode || '');
-                          setShowSchoolCodeBox(true);
-                        }}
-                        className="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg border border-indigo-200 transition cursor-pointer"
-                      >
-                        {activeTenant ? 'Switch' : 'Enter Code'}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
-                        Verify Institution School Code
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowSchoolCodeBox(false)}
-                        className="text-slate-400 hover:text-slate-600 cursor-pointer"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={schoolCodeInput}
-                        onChange={(e) =>
-                          setSchoolCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))
-                        }
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            verifyAndApplySchoolCode(schoolCodeInput);
-                          }
-                        }}
-                        placeholder="e.g. VIKAS01 or SVJY"
-                        className="flex-1 px-3 py-2 rounded-lg border border-indigo-200 bg-white text-xs font-mono font-bold uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                      />
-                      <button
-                        type="button"
-                        disabled={verifyingCode}
-                        onClick={() => verifyAndApplySchoolCode(schoolCodeInput)}
-                        className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition disabled:opacity-60 cursor-pointer"
-                      >
-                        {verifyingCode ? 'Checking...' : 'Apply'}
-                      </button>
-                    </div>
+                {activeTenant.status === 'TRIAL' && !activeTenant.isExpired && (
+                  <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">
+                    14-Day Free Trial Active •{' '}
+                    <strong>
+                      {(activeTenant.daysRemaining ?? 0) <= 0
+                        ? 'Ends today'
+                        : `${activeTenant.daysRemaining} day${activeTenant.daysRemaining === 1 ? '' : 's'} remaining`}
+                    </strong>
                   </div>
                 )}
               </div>

@@ -148,7 +148,7 @@ export const SaasSchoolFormPage: React.FC = () => {
     return parts.map((w) => w[0]).join('').toUpperCase() || 'SC';
   }, [form.schoolName, form.schoolCode]);
 
-  const brandedPortalUrl = `${window.location.origin}/login?school=${encodeURIComponent(
+  const brandedPortalUrl = `${window.location.origin}/s/${encodeURIComponent(
     form.schoolCode || 'CODE'
   )}`;
 
@@ -225,7 +225,7 @@ export const SaasSchoolFormPage: React.FC = () => {
   }
 
   if (createdResult) {
-    const portalLink = `${window.location.origin}/login?school=${encodeURIComponent(createdResult.schoolCode)}`;
+    const portalLink = `${window.location.origin}/s/${encodeURIComponent(createdResult.schoolCode)}`;
     const welcomeText = `Welcome to ${createdResult.schoolName} ERP!\nPortal Link: ${portalLink}\nSchool Code: ${createdResult.schoolCode}\nAdmin Login: ${createdResult.email}\nPassword: ${createdResult.password}`;
 
     return (

@@ -99,7 +99,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
     if (activeTenant && !activeTenant.isPrimary && activeTenant.schoolCode) {
-      window.location.href = `/login?school=${encodeURIComponent(activeTenant.schoolCode)}`;
+      const currentHost =
+        typeof window !== 'undefined'
+          ? window.location.hostname.toLowerCase().replace(/^www\./, '')
+          : '';
+      const cleanCustom = (activeTenant.customDomain || '')
+        .toLowerCase()
+        .replace(/^https?:\/\//, '')
+        .split('/')[0]
+        .replace(/^www\./, '');
+      if (cleanCustom && currentHost === cleanCustom) {
+        window.location.href = '/login';
+      } else {
+        window.location.href = `/s/${encodeURIComponent(activeTenant.schoolCode)}`;
+      }
       return;
     }
     window.location.href = 'https://jyschool.vercel.app/';

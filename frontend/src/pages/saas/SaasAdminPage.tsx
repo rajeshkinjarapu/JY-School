@@ -911,7 +911,7 @@ export const SaasAdminPage: React.FC = () => {
                               <button
                                 onClick={() =>
                                   copyText(
-                                    `${window.location.origin}/login?school=${encodeURIComponent(s.schoolCode)}`,
+                                    `${window.location.origin}/s/${encodeURIComponent(s.schoolCode)}`,
                                     'School Login URL'
                                   )
                                 }
@@ -993,7 +993,7 @@ export const SaasAdminPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="hidden sm:inline text-slate-500">
-                    Share branded login links via <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700 font-mono text-[11px]">/login?school=CODE</code>
+                    Share branded login links via <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700 font-mono text-[11px]">/s/CODE</code>
                   </span>
                   <button
                     type="button"

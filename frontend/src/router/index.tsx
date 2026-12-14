@@ -219,6 +219,14 @@ export const router = createBrowserRouter([
     element: withSuspense(<LoginPage />),
   },
   {
+    path: '/s/:schoolSlug',
+    element: withSuspense(<LoginPage />),
+  },
+  {
+    path: '/s/:schoolSlug/login',
+    element: withSuspense(<LoginPage />),
+  },
+  {
     path: '/saas-login',
     element: withSuspense(<SaasLoginPage />),
   },

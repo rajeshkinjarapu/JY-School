@@ -11,14 +11,16 @@ import {
   createInvoice,
   resetSchoolAdminPassword,
   getPublicTenantByCode,
+  getPublicTenantByHost,
   extendSchoolTrial,
 } from '../controllers/saas.controller';
 
 const router = Router();
 const SAAS_OWNER_ROLES: Role[] = [Role.SUPER_ADMIN, Role.GROUP_CHAIRMAN];
 
-// Public branding lookup by School Code (used on Login Page before sign-in)
+// Public branding lookups (used on Login Page / Branded Subdomain before sign-in)
 router.get('/tenant-info/:code', getPublicTenantByCode);
+router.get('/tenant-by-host', getPublicTenantByHost);
 
 router.use(authenticate, authorize(...SAAS_OWNER_ROLES));
 

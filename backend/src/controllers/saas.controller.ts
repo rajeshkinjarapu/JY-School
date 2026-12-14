@@ -761,7 +761,7 @@ export async function getPublicTenantByCode(req: Request, res: Response) {
     }
 
     const rows = (await prisma.$queryRawUnsafe(
-      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
        FROM "SaasSchool"
        WHERE UPPER("schoolCode") = $1
        LIMIT 1`,
@@ -778,6 +778,60 @@ export async function getPublicTenantByCode(req: Request, res: Response) {
   } catch (error: any) {
     console.error('Public tenant lookup error:', error);
     return res.status(500).json({ message: error?.message || 'Failed to lookup school code' });
+  }
+}
+
+export async function getPublicTenantByHost(req: Request, res: Response) {
+  try {
+    await ensureSaasTables();
+    const rawHost = String(req.query.host || req.headers.host || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .split('/')[0]
+      .split(':')[0]
+      .replace(/^www\./, '');
+
+    if (!rawHost || rawHost === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(rawHost)) {
+      return res.json({ tenant: null });
+    }
+
+    // 1. Exact customDomain match (e.g. vikas.jyschool.com or portal.kalyanihighschool.com)
+    let rows = (await prisma.$queryRawUnsafe(
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
+       FROM "SaasSchool"
+       WHERE LOWER(REGEXP_REPLACE(REGEXP_REPLACE(COALESCE("customDomain", ''), '^https?://', ''), '^www\\.', '')) = $1
+       LIMIT 1`,
+      rawHost
+    )) as any[];
+
+    // 2. Wildcard subdomain prefix match (e.g. rk0305.eduerp.in -> RK0305)
+    if (rows.length === 0 && !rawHost.endsWith('.vercel.app')) {
+      const parts = rawHost.split('.').filter(Boolean);
+      if (parts.length >= 3 && !['www', 'app', 'erp', 'portal', 'api', 'admin'].includes(parts[0])) {
+        const subCode = parts[0].toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (subCode.length >= 2) {
+          rows = (await prisma.$queryRawUnsafe(
+            `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
+             FROM "SaasSchool"
+             WHERE UPPER("schoolCode") = $1
+             LIMIT 1`,
+            subCode
+          )) as any[];
+        }
+      }
+    }
+
+    if (rows.length === 0) {
+      return res.json({ tenant: null });
+    }
+
+    const row = rows[0];
+    const lifecycle = computeTenantLifecycle(row);
+    return res.json({ tenant: { ...row, ...lifecycle } });
+  } catch (error: any) {
+    console.error('Public tenant-by-host error:', error);
+    return res.json({ tenant: null });
   }
 }
 

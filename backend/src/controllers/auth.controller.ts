@@ -23,6 +23,7 @@ interface ResolvedTenantResult {
     city: string;
     state: string;
     logoUrl: string;
+    customDomain: string;
     status: string;
     planCode: string;
     isPrimary: boolean;
@@ -47,6 +48,7 @@ function formatTenantPayload(row: any): ResolvedTenantResult['tenant'] {
     city: row.city || '',
     state: row.state || '',
     logoUrl: row.logoUrl || '',
+    customDomain: row.customDomain || '',
     status: row.status || 'ACTIVE',
     planCode: row.planCode || 'PRO',
     isPrimary: Boolean(row.isPrimary),
@@ -62,7 +64,7 @@ async function resolveUserTenant(userId: string): Promise<ResolvedTenantResult> 
     const rows = (await prisma.$queryRawUnsafe(
       `SELECT u."schoolId" AS "userSchoolId",
               s."id", s."schoolCode", s."schoolName", s."tagline", s."boardType",
-              s."city", s."state", s."logoUrl", s."status", s."planCode", s."isPrimary",
+              s."city", s."state", s."logoUrl", s."customDomain", s."status", s."planCode", s."isPrimary",
               s."trialEndsAt", s."subscriptionEndsAt"
        FROM "User" u
        LEFT JOIN "SaasSchool" s ON s."id" = u."schoolId"

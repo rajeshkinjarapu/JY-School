@@ -7,6 +7,7 @@ export interface TenantBranding {
   city?: string;
   state?: string;
   logoUrl?: string;
+  customDomain?: string;
   status?: 'ACTIVE' | 'TRIAL' | 'SUSPENDED' | string;
   planCode?: string;
   isPrimary?: boolean;
