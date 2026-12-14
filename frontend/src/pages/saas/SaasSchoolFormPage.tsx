@@ -1,0 +1,831 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Building2,
+  Check,
+  CheckCircle2,
+  Copy,
+  CreditCard,
+  Crown,
+  Eye,
+  EyeOff,
+  Globe,
+  KeyRound,
+  Layers,
+  MapPin,
+  Phone,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '../../api/axios';
+import { PageHeader } from '../../components/UI/PageHeader';
+import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import {
+  SaasOverviewResponse,
+  SaasPlan,
+  SaasSchool,
+  formatINR,
+  getPlanBadge,
+  getStatusPill,
+} from './saasTypes';
+
+export const SaasSchoolFormPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const isEditing = Boolean(id);
+
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [plans, setPlans] = useState<SaasPlan[]>([]);
+  const [editingSchool, setEditingSchool] = useState<SaasSchool | null>(null);
+  const [showAdminPass, setShowAdminPass] = useState(false);
+
+  const [createdResult, setCreatedResult] = useState<{
+    schoolId?: string;
+    schoolName: string;
+    schoolCode: string;
+    email: string;
+    password: string;
+  } | null>(null);
+
+  const [form, setForm] = useState({
+    schoolCode: '',
+    schoolName: '',
+    tagline: '',
+    boardType: 'CBSE / State',
+    city: '',
+    state: 'Andhra Pradesh',
+    contactName: '',
+    contactPhone: '',
+    contactEmail: '',
+    customDomain: '',
+    planCode: 'PRO',
+    status: 'TRIAL' as 'ACTIVE' | 'TRIAL' | 'SUSPENDED',
+    billingCycle: 'MONTHLY' as 'MONTHLY' | 'ANNUAL',
+    trialDays: 14,
+    maxStudents: 1500,
+    monthlyFee: 3999,
+    createAdminAccount: true,
+    adminName: '',
+    adminEmail: '',
+    adminPassword: '',
+  });
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const res = await api.get<SaasOverviewResponse>('/api/saas/overview');
+        const loadedPlans = res.data?.plans || [];
+        const loadedSchools = res.data?.schools || [];
+        setPlans(loadedPlans);
+
+        if (id) {
+          const found = loadedSchools.find((s) => s.id === id);
+          if (!found) {
+            toast.error('Client school not found');
+            navigate('/saas-admin');
+            return;
+          }
+          setEditingSchool(found);
+          setForm({
+            schoolCode: found.schoolCode,
+            schoolName: found.schoolName,
+            tagline: found.tagline || '',
+            boardType: found.boardType || 'CBSE / State',
+            city: found.city || '',
+            state: found.state || '',
+            contactName: found.contactName || '',
+            contactPhone: found.contactPhone || '',
+            contactEmail: found.contactEmail || '',
+            customDomain: found.customDomain || '',
+            planCode: found.planCode || 'PRO',
+            status: found.status,
+            billingCycle: found.billingCycle || 'MONTHLY',
+            trialDays: 14,
+            maxStudents: found.maxStudents,
+            monthlyFee: found.monthlyFee,
+            createAdminAccount: false,
+            adminName: '',
+            adminEmail: found.adminEmail || '',
+            adminPassword: '',
+          });
+        } else {
+          const defaultPlan = loadedPlans.find((p) => p.code === 'PRO') || loadedPlans[0];
+          if (defaultPlan) {
+            setForm((prev) => ({
+              ...prev,
+              planCode: defaultPlan.code,
+              maxStudents: defaultPlan.maxStudents,
+              monthlyFee: defaultPlan.monthlyPrice,
+            }));
+          }
+        }
+      } catch (err: any) {
+        toast.error(err?.response?.data?.message || 'Failed to load SaaS configuration');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [id, navigate]);
+
+  const selectedPlan = useMemo(
+    () => plans.find((p) => p.code === form.planCode) || plans[0],
+    [plans, form.planCode]
+  );
+
+  const previewInitials = useMemo(() => {
+    const parts = (form.schoolName || form.schoolCode || 'SC')
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2);
+    return parts.map((w) => w[0]).join('').toUpperCase() || 'SC';
+  }, [form.schoolName, form.schoolCode]);
+
+  const brandedPortalUrl = `${window.location.origin}/login?school=${encodeURIComponent(
+    form.schoolCode || 'CODE'
+  )}`;
+
+  const copyText = (text: string, label = 'Copied') => {
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copied to clipboard`);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.schoolName.trim()) {
+      toast.error('Please enter school name');
+      return;
+    }
+    if (!isEditing && form.schoolCode.trim().length < 2) {
+      toast.error('Enter a short school code (e.g. VIKAS, SVPS)');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      if (isEditing && editingSchool) {
+        await api.put(`/api/saas/schools/${editingSchool.id}`, {
+          schoolName: form.schoolName,
+          tagline: form.tagline,
+          boardType: form.boardType,
+          city: form.city,
+          state: form.state,
+          contactName: form.contactName,
+          contactPhone: form.contactPhone,
+          contactEmail: form.contactEmail,
+          customDomain: form.customDomain,
+          planCode: form.planCode,
+          billingCycle: form.billingCycle,
+          maxStudents: Number(form.maxStudents),
+          monthlyFee: Number(form.monthlyFee),
+        });
+        toast.success('School tenant updated successfully');
+        navigate('/saas-admin');
+      } else {
+        const res = await api.post('/api/saas/schools', form);
+        toast.success('New client school onboarded successfully');
+        if (res.data?.adminCredentials) {
+          setCreatedResult({
+            schoolId: res.data?.school?.id,
+            schoolName: form.schoolName,
+            ...res.data.adminCredentials,
+          });
+        } else {
+          navigate('/saas-admin');
+        }
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to save school');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
+        <PageHeader
+          title={isEditing ? 'Edit Client School' : 'Onboard New Client School'}
+          icon={<Building2 className="w-5 h-5 text-amber-300" />}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <LoadingSpinner />
+        </div>
+      </div>
+    );
+  }
+
+  if (createdResult) {
+    const portalLink = `${window.location.origin}/login?school=${encodeURIComponent(createdResult.schoolCode)}`;
+    const welcomeText = `Welcome to ${createdResult.schoolName} ERP!\nPortal Link: ${portalLink}\nSchool Code: ${createdResult.schoolCode}\nAdmin Login: ${createdResult.email}\nPassword: ${createdResult.password}`;
+
+    return (
+      <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
+        <PageHeader
+          title="Client School Ready"
+          icon={<CheckCircle2 className="w-5 h-5 text-emerald-300" />}
+          action={
+            <button
+              type="button"
+              onClick={() => navigate('/saas-admin')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Command Center
+            </button>
+          }
+        />
+
+        <div className="flex-1 w-full px-4 sm:px-8 py-8 flex items-center justify-center">
+          <div className="w-full max-w-2xl bg-white rounded-3xl border border-emerald-200 shadow-lg overflow-hidden">
+            <div className="px-6 py-6 bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 border-b border-emerald-100 flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-white border border-emerald-200 shadow-sm flex items-center justify-center text-emerald-600 shrink-0">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                  TENANT PROVISIONED
+                </span>
+                <h2 className="text-xl font-black text-slate-900 mt-1">{createdResult.schoolName}</h2>
+                <p className="text-xs text-slate-600">
+                  Tenant workspace &amp; primary administrator credentials are live and ready to share.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">School Code</div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span className="text-lg font-mono font-black text-slate-900">{createdResult.schoolCode}</span>
+                    <button
+                      type="button"
+                      onClick={() => copyText(createdResult.schoolCode, 'School Code')}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-indigo-700 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Initial Password</div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span className="text-lg font-mono font-black text-slate-900">{createdResult.password}</span>
+                    <button
+                      type="button"
+                      onClick={() => copyText(createdResult.password, 'Password')}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-indigo-700 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Admin Login Email</div>
+                    <div className="text-sm font-bold text-slate-900">{createdResult.email}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyText(createdResult.email, 'Admin Email')}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-indigo-700 cursor-pointer"
+                  >
+                    Copy Email
+                  </button>
+                </div>
+                <div className="pt-2 border-t border-indigo-200/70 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+                      Branded School Login URL
+                    </div>
+                    <div className="text-xs font-semibold text-indigo-700 truncate">{portalLink}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyText(portalLink, 'Portal URL')}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-indigo-700 shrink-0 cursor-pointer"
+                  >
+                    Copy URL
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => copyText(welcomeText, 'Welcome Credentials')}
+                  className="flex-1 min-w-[200px] py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+                >
+                  <Copy className="w-4 h-4" />
+                  Copy WhatsApp Welcome Message
+                </button>
+                {createdResult.schoolId && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/saas-admin/payments/new?schoolId=${createdResult.schoolId}`)}
+                    className="py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-sm font-bold flex items-center gap-2 transition cursor-pointer"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    Record First Payment
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => navigate('/saas-admin')}
+                  className="py-3 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
+      <PageHeader
+        title={isEditing ? `Edit Tenant: ${editingSchool?.schoolName || ''}` : 'Onboard New Client School'}
+        icon={<Building2 className="w-5 h-5 text-amber-300" />}
+        action={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/saas-admin')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+            <button
+              type="submit"
+              form="saas-school-form"
+              disabled={submitting}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs sm:text-sm font-bold shadow-sm disabled:opacity-60 transition cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create School Tenant'}</span>
+            </button>
+          </div>
+        }
+      />
+
+      <div className="flex-1 w-full px-3 sm:px-8 py-5">
+        <form id="saas-school-form" onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          {/* LEFT COLUMN — FORM SECTIONS */}
+          <div className="xl:col-span-8 space-y-5">
+            {/* Section 1: Institution Identity & Location */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#EFF6FF] border-b border-blue-100 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-white border border-blue-200 flex items-center justify-center text-indigo-600">
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900">1. Institution Identity &amp; Location</h2>
+                    <p className="text-[11px] text-slate-500">Unique school code and campus details shown on login portal</p>
+                  </div>
+                </div>
+                {isEditing && editingSchool?.isPrimary && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                    <Crown className="w-3 h-3" />
+                    PRIMARY FLAGSHIP
+                  </span>
+                )}
+              </div>
+
+              <div className="p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">School Code *</label>
+                    <input
+                      type="text"
+                      disabled={isEditing}
+                      value={form.schoolCode}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          schoolCode: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
+                        })
+                      }
+                      placeholder="e.g. VIKAS01"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 disabled:bg-slate-100"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">School Name *</label>
+                    <input
+                      type="text"
+                      value={form.schoolName}
+                      onChange={(e) => setForm({ ...form, schoolName: e.target.value })}
+                      placeholder="e.g. Vikas International High School"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Board / Type</label>
+                    <input
+                      type="text"
+                      value={form.boardType}
+                      onChange={(e) => setForm({ ...form, boardType: e.target.value })}
+                      placeholder="CBSE / State"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Tagline</label>
+                    <input
+                      type="text"
+                      value={form.tagline}
+                      onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+                      placeholder="IIT-JEE / Academic Portal"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">City</label>
+                    <input
+                      type="text"
+                      value={form.city}
+                      onChange={(e) => setForm({ ...form, city: e.target.value })}
+                      placeholder="Visakhapatnam"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">State</label>
+                    <input
+                      type="text"
+                      value={form.state}
+                      onChange={(e) => setForm({ ...form, state: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 2: Subscription Plan & Licensing */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#EFF6FF] border-b border-blue-100 flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-white border border-blue-200 flex items-center justify-center text-indigo-600">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">2. Subscription Tier &amp; Licensing Limits</h2>
+                  <p className="text-[11px] text-slate-500">Pick plan tier, seat quota, and billing frequency</p>
+                </div>
+              </div>
+
+              <div className="p-5 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {plans.map((p) => {
+                    const selected = form.planCode === p.code;
+                    return (
+                      <button
+                        type="button"
+                        key={p.code}
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            planCode: p.code,
+                            maxStudents: p.maxStudents,
+                            monthlyFee: p.monthlyPrice,
+                          })
+                        }
+                        className={`relative p-4 rounded-2xl border text-left transition cursor-pointer ${
+                          selected
+                            ? 'bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-500/20 shadow-sm'
+                            : 'bg-white border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-indigo-700 uppercase">{p.code}</span>
+                          {selected && (
+                            <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-base font-extrabold text-slate-900 mt-1">{p.name}</div>
+                        <div className="text-xs text-slate-600 mt-1.5 font-semibold">
+                          {formatINR(p.monthlyPrice)}/mo • {p.maxStudents.toLocaleString('en-IN')} seats
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-1">
+                  {!isEditing && (
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Initial Status</label>
+                      <select
+                        value={form.status}
+                        onChange={(e) => setForm({ ...form, status: e.target.value as any })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      >
+                        <option value="TRIAL">14-Day Free Trial</option>
+                        <option value="ACTIVE">Active Paid</option>
+                      </select>
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Billing Cycle</label>
+                    <select
+                      value={form.billingCycle}
+                      onChange={(e) => setForm({ ...form, billingCycle: e.target.value as any })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    >
+                      <option value="MONTHLY">Monthly</option>
+                      <option value="ANNUAL">Annual</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Monthly Fee (₹)</label>
+                    <input
+                      type="number"
+                      value={form.monthlyFee}
+                      onChange={(e) => setForm({ ...form, monthlyFee: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Max Students</label>
+                    <input
+                      type="number"
+                      value={form.maxStudents}
+                      onChange={(e) => setForm({ ...form, maxStudents: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 3: Contact & Portal Access */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#EFF6FF] border-b border-blue-100 flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-white border border-blue-200 flex items-center justify-center text-indigo-600">
+                  <Phone className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">3. Primary Contact &amp; Portal Domain</h2>
+                  <p className="text-[11px] text-slate-500">School management contact details and optional subdomain</p>
+                </div>
+              </div>
+
+              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Principal / Contact Name</label>
+                  <input
+                    type="text"
+                    value={form.contactName}
+                    onChange={(e) => setForm({ ...form, contactName: e.target.value })}
+                    placeholder="e.g. Srinivas Rao"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Phone Number</label>
+                  <input
+                    type="text"
+                    value={form.contactPhone}
+                    onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Contact Email</label>
+                  <input
+                    type="email"
+                    value={form.contactEmail}
+                    onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
+                    placeholder="principal@school.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Custom Portal URL</label>
+                  <input
+                    type="text"
+                    value={form.customDomain}
+                    onChange={(e) => setForm({ ...form, customDomain: e.target.value })}
+                    placeholder="vikas.jyschool.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4: Auto-create Admin Account */}
+            {!isEditing && (
+              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-5 py-3.5 bg-[#EFF6FF] border-b border-blue-100 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-white border border-blue-200 flex items-center justify-center text-indigo-600">
+                      <KeyRound className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900">4. Tenant School Admin Credentials</h2>
+                      <p className="text-[11px] text-slate-500">Automatically provision primary ADMIN user for this school</p>
+                    </div>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-indigo-800 bg-white px-3 py-1.5 rounded-xl border border-blue-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.createAdminAccount}
+                      onChange={(e) => setForm({ ...form, createAdminAccount: e.target.checked })}
+                      className="rounded border-slate-300 text-indigo-600"
+                    />
+                    Auto-create Admin Login
+                  </label>
+                </div>
+
+                {form.createAdminAccount && (
+                  <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Admin Email</label>
+                      <input
+                        type="email"
+                        value={form.adminEmail}
+                        onChange={(e) => setForm({ ...form, adminEmail: e.target.value })}
+                        placeholder={
+                          form.schoolCode
+                            ? `admin.${form.schoolCode.toLowerCase()}@jyschool.com`
+                            : 'admin.school@jyschool.com'
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Initial Password</label>
+                      <div className="relative">
+                        <input
+                          type={showAdminPass ? 'text' : 'password'}
+                          value={form.adminPassword}
+                          onChange={(e) => setForm({ ...form, adminPassword: e.target.value })}
+                          placeholder={form.schoolCode ? `${form.schoolCode}@2026` : 'Auto-generated'}
+                          className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 bg-white text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAdminPass(!showAdminPass)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        >
+                          {showAdminPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Bottom Action Bar */}
+            <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                Tenant data stays isolated and existing school logins remain unaffected.
+              </p>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => navigate('/saas-admin')}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm disabled:opacity-60 flex items-center gap-2 transition cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{submitting ? 'Saving...' : isEditing ? 'Save School Changes' : 'Create School Tenant'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN — LIVE PORTAL PREVIEW & SUMMARY */}
+          <div className="xl:col-span-4 xl:sticky xl:top-5 space-y-4">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                  Live Tenant Portal Preview
+                </span>
+                {getStatusPill(form.status)}
+              </div>
+
+              <div className="p-5 space-y-4">
+                <div className="rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-sky-50 border border-indigo-200/80 p-4 text-center space-y-2.5">
+                  <div className="w-14 h-14 mx-auto rounded-2xl bg-white border border-indigo-200 shadow-xs flex items-center justify-center text-lg font-black text-indigo-800">
+                    {previewInitials}
+                  </div>
+                  <div>
+                    <div className="text-base font-black text-slate-900 leading-tight">
+                      {form.schoolName || 'New Client School'}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {form.tagline || form.boardType || 'School ERP & Academic Portal'}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-center gap-2 flex-wrap">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-indigo-100 text-indigo-800">
+                      CODE: {form.schoolCode || 'PENDING'}
+                    </span>
+                    {(form.city || form.state) && (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-600 font-medium">
+                        <MapPin className="w-3 h-3 text-slate-400" />
+                        {[form.city, form.state].filter(Boolean).join(', ')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">Selected Tier</span>
+                    {getPlanBadge(form.planCode)}
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">License Fee</span>
+                    <span className="font-bold text-slate-900">
+                      {formatINR(form.monthlyFee)}/mo • {form.billingCycle}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">Student Seat Limit</span>
+                    <span className="font-bold text-slate-900">{Number(form.maxStudents || 0).toLocaleString('en-IN')} seats</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-medium">Estimated ARR</span>
+                    <span className="font-bold text-emerald-700">{formatINR(Number(form.monthlyFee || 0) * 12)}/yr</span>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1">
+                    <Globe className="w-3.5 h-3.5" />
+                    Auto Branded Login Link
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-mono text-indigo-800 truncate">{brandedPortalUrl}</span>
+                    <button
+                      type="button"
+                      onClick={() => copyText(brandedPortalUrl, 'Branded Link')}
+                      className="p-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 shrink-0 cursor-pointer"
+                      title="Copy Branded Link"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {selectedPlan && (selectedPlan.features || []).length > 0 && (
+                  <div className="pt-2 border-t border-slate-100">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1">
+                      <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      Included Modules ({selectedPlan.name})
+                    </div>
+                    <ul className="space-y-1.5">
+                      {selectedPlan.features.slice(0, 5).map((f, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-xs text-slate-600">
+                          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default SaasSchoolFormPage;

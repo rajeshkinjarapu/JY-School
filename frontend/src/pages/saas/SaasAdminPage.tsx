@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   Ban,
@@ -13,8 +14,6 @@ import {
   CreditCard,
   Crown,
   Edit3,
-  Eye,
-  EyeOff,
   Globe,
   IndianRupee,
   KeyRound,
@@ -25,11 +24,10 @@ import {
   Phone,
   Plus,
   Printer,
-  Receipt,
   RefreshCw,
+  Receipt,
   Search,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Users,
   X,
@@ -38,162 +36,21 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
-
-interface SaasPlan {
-  id: string;
-  code: string;
-  name: string;
-  tagline: string;
-  monthlyPrice: number;
-  annualPrice: number;
-  maxStudents: number;
-  maxStaff: number;
-  features: string[];
-  accentColor: string;
-  isPopular: boolean;
-  isActive: boolean;
-}
-
-interface SaasSchool {
-  id: string;
-  schoolCode: string;
-  schoolName: string;
-  tagline: string;
-  boardType: string;
-  city: string;
-  state: string;
-  contactName: string;
-  contactPhone: string;
-  contactEmail: string;
-  customDomain: string;
-  logoUrl: string;
-  planCode: string;
-  status: 'ACTIVE' | 'TRIAL' | 'SUSPENDED';
-  maxStudents: number;
-  currentStudents: number;
-  monthlyFee: number;
-  billingCycle: 'MONTHLY' | 'ANNUAL';
-  trialEndsAt: string | null;
-  subscriptionEndsAt: string | null;
-  adminUserId: string | null;
-  adminEmail: string;
-  isPrimary: boolean;
-  daysRemaining?: number | null;
-  isExpired?: boolean;
-  isExpiringSoon?: boolean;
-  expiryDate?: string | null;
-  createdAt: string;
-}
-
-interface SaasInvoice {
-  id: string;
-  invoiceNo: string;
-  schoolId: string;
-  schoolName: string;
-  planCode: string;
-  amount: number;
-  billingCycle: string;
-  paymentMethod: string;
-  transactionRef: string;
-  status: 'PAID' | 'PENDING' | 'FAILED';
-  periodStart: string;
-  periodEnd: string;
-  notes: string;
-  createdAt: string;
-}
-
-interface SaasActivityLog {
-  id: string;
-  schoolId: string | null;
-  schoolName: string;
-  action: string;
-  details: string;
-  actorName: string;
-  createdAt: string;
-}
-
-interface SaasOverviewResponse {
-  stats: {
-    totalSchools: number;
-    activeSchools: number;
-    trialSchools: number;
-    suspendedSchools: number;
-    expiringSoonCount?: number;
-    mrr: number;
-    arr: number;
-    totalPaidRevenue: number;
-    totalAllocatedSeats: number;
-    totalActiveStudents: number;
-  };
-  plans: SaasPlan[];
-  schools: SaasSchool[];
-  invoices: SaasInvoice[];
-  activityLogs: SaasActivityLog[];
-}
+import {
+  SaasOverviewResponse,
+  SaasPlan,
+  SaasSchool,
+  formatDate,
+  formatINR,
+  getPlanBadge,
+  getStatusPill,
+  printSaasInvoiceReceipt,
+} from './saasTypes';
 
 type ActiveTab = 'schools' | 'plans' | 'invoices' | 'logs';
 
-function formatINR(val: number): string {
-  return `₹${Number(val || 0).toLocaleString('en-IN')}`;
-}
-
-function formatDate(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-function getStatusPill(status: string) {
-  if (status === 'ACTIVE') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-        Active Paid
-      </span>
-    );
-  }
-  if (status === 'TRIAL') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-        14-Day Trial
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-      <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-      Suspended
-    </span>
-  );
-}
-
-function getPlanBadge(code: string) {
-  const upper = (code || 'PRO').toUpperCase();
-  if (upper === 'AI') {
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200">
-        <Sparkles className="w-3 h-3" />
-        AI SUITE
-      </span>
-    );
-  }
-  if (upper === 'PRO') {
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-        GROWTH PRO
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
-      STARTER
-    </span>
-  );
-}
-
 export const SaasAdminPage: React.FC = () => {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState<SaasOverviewResponse | null>(null);
@@ -204,22 +61,7 @@ export const SaasAdminPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'TRIAL' | 'EXPIRING' | 'SUSPENDED'>('ALL');
   const [planFilter, setPlanFilter] = useState<string>('ALL');
 
-  // Modals
-  const [showSchoolModal, setShowSchoolModal] = useState(false);
-  const [editingSchool, setEditingSchool] = useState<SaasSchool | null>(null);
-  const [submittingSchool, setSubmittingSchool] = useState(false);
-  const [showAdminPass, setShowAdminPass] = useState(false);
-
-  const [createdCredentials, setCreatedCredentials] = useState<{
-    schoolName: string;
-    schoolCode: string;
-    email: string;
-    password: string;
-  } | null>(null);
-
-  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
-  const [submittingInvoice, setSubmittingInvoice] = useState(false);
-
+  // Quick Inline Dialog States
   const [editingPlan, setEditingPlan] = useState<SaasPlan | null>(null);
   const [submittingPlan, setSubmittingPlan] = useState(false);
 
@@ -230,43 +72,6 @@ export const SaasAdminPage: React.FC = () => {
   const [extendTrialSchool, setExtendTrialSchool] = useState<SaasSchool | null>(null);
   const [extendTrialDays, setExtendTrialDays] = useState<number>(14);
   const [submittingExtend, setSubmittingExtend] = useState(false);
-
-  // School Form State
-  const [schoolForm, setSchoolForm] = useState({
-    schoolCode: '',
-    schoolName: '',
-    tagline: '',
-    boardType: 'CBSE / State',
-    city: '',
-    state: 'Andhra Pradesh',
-    contactName: '',
-    contactPhone: '',
-    contactEmail: '',
-    customDomain: '',
-    planCode: 'PRO',
-    status: 'TRIAL' as 'ACTIVE' | 'TRIAL' | 'SUSPENDED',
-    billingCycle: 'MONTHLY' as 'MONTHLY' | 'ANNUAL',
-    trialDays: 14,
-    maxStudents: 1500,
-    monthlyFee: 3999,
-    createAdminAccount: true,
-    adminName: '',
-    adminEmail: '',
-    adminPassword: '',
-  });
-
-  // Invoice Form State
-  const [invoiceForm, setInvoiceForm] = useState({
-    schoolId: '',
-    planCode: 'PRO',
-    billingCycle: 'MONTHLY' as 'MONTHLY' | 'ANNUAL',
-    amount: 3999,
-    paymentMethod: 'UPI',
-    transactionRef: '',
-    status: 'PAID' as 'PAID' | 'PENDING',
-    extendDays: 30,
-    notes: '',
-  });
 
   // Plan Form State
   const [planForm, setPlanForm] = useState({
@@ -326,111 +131,6 @@ export const SaasAdminPage: React.FC = () => {
     });
   }, [schools, searchQuery, statusFilter, planFilter]);
 
-  const openOnboardModal = () => {
-    const defaultPlan = plans.find((p) => p.code === 'PRO') || plans[0];
-    setEditingSchool(null);
-    setSchoolForm({
-      schoolCode: '',
-      schoolName: '',
-      tagline: '',
-      boardType: 'CBSE / State',
-      city: '',
-      state: 'Andhra Pradesh',
-      contactName: '',
-      contactPhone: '',
-      contactEmail: '',
-      customDomain: '',
-      planCode: defaultPlan?.code || 'PRO',
-      status: 'TRIAL',
-      billingCycle: 'MONTHLY',
-      trialDays: 14,
-      maxStudents: defaultPlan?.maxStudents || 1500,
-      monthlyFee: defaultPlan?.monthlyPrice || 3999,
-      createAdminAccount: true,
-      adminName: '',
-      adminEmail: '',
-      adminPassword: '',
-    });
-    setShowSchoolModal(true);
-  };
-
-  const openEditSchoolModal = (school: SaasSchool) => {
-    setEditingSchool(school);
-    setSchoolForm({
-      schoolCode: school.schoolCode,
-      schoolName: school.schoolName,
-      tagline: school.tagline || '',
-      boardType: school.boardType || 'CBSE / State',
-      city: school.city || '',
-      state: school.state || '',
-      contactName: school.contactName || '',
-      contactPhone: school.contactPhone || '',
-      contactEmail: school.contactEmail || '',
-      customDomain: school.customDomain || '',
-      planCode: school.planCode || 'PRO',
-      status: school.status,
-      billingCycle: school.billingCycle || 'MONTHLY',
-      trialDays: 14,
-      maxStudents: school.maxStudents,
-      monthlyFee: school.monthlyFee,
-      createAdminAccount: false,
-      adminName: '',
-      adminEmail: school.adminEmail || '',
-      adminPassword: '',
-    });
-    setShowSchoolModal(true);
-  };
-
-  const handleSaveSchool = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!schoolForm.schoolName.trim()) {
-      toast.error('Please enter school name');
-      return;
-    }
-    if (!editingSchool && schoolForm.schoolCode.trim().length < 2) {
-      toast.error('Enter a short school code (e.g. VIKAS, SVPS)');
-      return;
-    }
-
-    try {
-      setSubmittingSchool(true);
-      if (editingSchool) {
-        await api.put(`/api/saas/schools/${editingSchool.id}`, {
-          schoolName: schoolForm.schoolName,
-          tagline: schoolForm.tagline,
-          boardType: schoolForm.boardType,
-          city: schoolForm.city,
-          state: schoolForm.state,
-          contactName: schoolForm.contactName,
-          contactPhone: schoolForm.contactPhone,
-          contactEmail: schoolForm.contactEmail,
-          customDomain: schoolForm.customDomain,
-          planCode: schoolForm.planCode,
-          billingCycle: schoolForm.billingCycle,
-          maxStudents: Number(schoolForm.maxStudents),
-          monthlyFee: Number(schoolForm.monthlyFee),
-        });
-        toast.success('School tenant updated');
-        setShowSchoolModal(false);
-      } else {
-        const res = await api.post('/api/saas/schools', schoolForm);
-        toast.success('New school onboarded successfully');
-        setShowSchoolModal(false);
-        if (res.data?.adminCredentials) {
-          setCreatedCredentials({
-            schoolName: schoolForm.schoolName,
-            ...res.data.adminCredentials,
-          });
-        }
-      }
-      await fetchOverview(true);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to save school');
-    } finally {
-      setSubmittingSchool(false);
-    }
-  };
-
   const handleToggleStatus = async (school: SaasSchool, nextStatus: 'ACTIVE' | 'TRIAL' | 'SUSPENDED') => {
     try {
       await api.patch(`/api/saas/schools/${school.id}/status`, { status: nextStatus });
@@ -455,42 +155,6 @@ export const SaasAdminPage: React.FC = () => {
       await fetchOverview(true);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to delete school');
-    }
-  };
-
-  const openInvoiceModal = (preselectedSchool?: SaasSchool) => {
-    const targetSchool = preselectedSchool || schools.find((s) => !s.isPrimary) || schools[0];
-    const matchedPlan = plans.find((p) => p.code === (targetSchool?.planCode || 'PRO'));
-    setInvoiceForm({
-      schoolId: targetSchool?.id || '',
-      planCode: targetSchool?.planCode || 'PRO',
-      billingCycle: targetSchool?.billingCycle || 'MONTHLY',
-      amount: targetSchool?.monthlyFee || matchedPlan?.monthlyPrice || 3999,
-      paymentMethod: 'UPI',
-      transactionRef: '',
-      status: 'PAID',
-      extendDays: targetSchool?.billingCycle === 'ANNUAL' ? 365 : 30,
-      notes: '',
-    });
-    setShowInvoiceModal(true);
-  };
-
-  const handleRecordInvoice = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!invoiceForm.schoolId) {
-      toast.error('Select a school tenant');
-      return;
-    }
-    try {
-      setSubmittingInvoice(true);
-      await api.post('/api/saas/invoices', invoiceForm);
-      toast.success('Subscription payment recorded');
-      setShowInvoiceModal(false);
-      await fetchOverview(true);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to record invoice');
-    } finally {
-      setSubmittingInvoice(false);
     }
   };
 
@@ -583,66 +247,6 @@ export const SaasAdminPage: React.FC = () => {
     toast.success(`${label} copied to clipboard`);
   };
 
-  const printInvoiceReceipt = (inv: SaasInvoice) => {
-    const win = window.open('', '_blank', 'width=760,height=680');
-    if (!win) {
-      toast.error('Please allow popups to print receipt');
-      return;
-    }
-    win.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>${inv.invoiceNo} - SaaS Subscription Receipt</title>
-          <style>
-            body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f8fafc; margin: 0; padding: 32px; color: #1e293b; }
-            .card { max-width: 640px; margin: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 32px; box-shadow: 0 4px 20px rgba(15,23,42,0.06); }
-            .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #eff6ff; padding-bottom: 20px; margin-bottom: 24px; }
-            .brand { font-size: 20px; font-weight: 800; color: #1e3a8a; }
-            .sub { font-size: 12px; color: #64748b; margin-top: 4px; }
-            .badge { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
-            .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; font-weight: 600; }
-            .val { font-size: 14px; font-weight: 600; color: #0f172a; margin-top: 3px; }
-            .amountBox { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 18px; display: flex; justify-content: space-between; align-items: center; }
-            .amount { font-size: 26px; font-weight: 800; color: #1d4ed8; }
-            .footer { margin-top: 28px; font-size: 12px; color: #64748b; text-align: center; border-top: 1px dashed #cbd5e1; padding-top: 16px; }
-            @media print { body { background: #fff; padding: 0; } .card { box-shadow: none; border: none; } }
-          </style>
-        </head>
-        <body>
-          <div class="card">
-            <div class="header">
-              <div>
-                <div class="brand">JY School ERP — SaaS Platform</div>
-                <div class="sub">Official Subscription & License Tax Receipt</div>
-              </div>
-              <span class="badge">${inv.status}</span>
-            </div>
-            <div class="grid">
-              <div><div class="label">Invoice Number</div><div class="val">${inv.invoiceNo}</div></div>
-              <div><div class="label">Issued Date</div><div class="val">${formatDate(inv.createdAt)}</div></div>
-              <div><div class="label">Institution Name</div><div class="val">${inv.schoolName}</div></div>
-              <div><div class="label">Subscription Tier</div><div class="val">${inv.planCode} (${inv.billingCycle})</div></div>
-              <div><div class="label">Payment Method</div><div class="val">${inv.paymentMethod} ${inv.transactionRef ? '• ' + inv.transactionRef : ''}</div></div>
-              <div><div class="label">Validity Period</div><div class="val">${formatDate(inv.periodStart)} — ${formatDate(inv.periodEnd)}</div></div>
-            </div>
-            <div class="amountBox">
-              <div>
-                <div class="label">Total Subscription Amount</div>
-                <div class="sub">${inv.notes || 'Cloud ERP License & Support'}</div>
-              </div>
-              <div class="amount">${formatINR(inv.amount)}</div>
-            </div>
-            <div class="footer">Thank you for partnering with JY School ERP Cloud Platform.</div>
-          </div>
-          <script>window.onload = function(){ window.print(); }</script>
-        </body>
-      </html>
-    `);
-    win.document.close();
-  };
-
   if (loading && !data) {
     return (
       <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
@@ -666,14 +270,14 @@ export const SaasAdminPage: React.FC = () => {
         action={
           <div className="flex items-center gap-2">
             <button
-              onClick={() => openInvoiceModal()}
+              onClick={() => navigate('/saas-admin/payments/new')}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition cursor-pointer"
             >
               <Receipt className="w-4 h-4" />
               <span className="hidden sm:inline">Record Payment</span>
             </button>
             <button
-              onClick={openOnboardModal}
+              onClick={() => navigate('/saas-admin/schools/new')}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -1142,7 +746,7 @@ export const SaasAdminPage: React.FC = () => {
                               )}
 
                               <button
-                                onClick={() => openInvoiceModal(s)}
+                                onClick={() => navigate(`/saas-admin/payments/new?schoolId=${s.id}`)}
                                 className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
                                 title={s.status === 'TRIAL' ? 'Convert Trial to Paid / Record Payment' : 'Record Payment / Renew'}
                               >
@@ -1163,7 +767,7 @@ export const SaasAdminPage: React.FC = () => {
                               )}
 
                               <button
-                                onClick={() => openEditSchoolModal(s)}
+                                onClick={() => navigate(`/saas-admin/schools/${s.id}/edit`)}
                                 className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
                                 title="Edit School"
                               >
@@ -1204,7 +808,7 @@ export const SaasAdminPage: React.FC = () => {
                   </span>
                   <button
                     type="button"
-                    onClick={openOnboardModal}
+                    onClick={() => navigate('/saas-admin/schools/new')}
                     className="inline-flex items-center gap-1 font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -1398,7 +1002,7 @@ export const SaasAdminPage: React.FC = () => {
                 </p>
               </div>
               <button
-                onClick={() => openInvoiceModal()}
+                onClick={() => navigate('/saas-admin/payments/new')}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
@@ -1449,7 +1053,7 @@ export const SaasAdminPage: React.FC = () => {
                         <td className="py-3.5 px-4 font-bold text-slate-900">{formatINR(inv.amount)}</td>
                         <td className="py-3.5 px-4 text-right">
                           <button
-                            onClick={() => printInvoiceReceipt(inv)}
+                            onClick={() => printSaasInvoiceReceipt(inv)}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
                           >
                             <Printer className="w-3.5 h-3.5" />
@@ -1459,138 +1063,8 @@ export const SaasAdminPage: React.FC = () => {
                       </tr>
                     ))
                   )}
-                  </tbody>
-                </table>
-              </div>
-              </div>
-
-              <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-                <div className="flex items-center gap-2 font-medium">
-                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>
-                    Showing <strong className="text-slate-900">{filteredSchools.length}</strong> of{' '}
-                    <strong className="text-slate-900">{schools.length}</strong> client institutions
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="hidden sm:inline text-slate-500">
-                    Share branded login links via <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700 font-mono text-[11px]">/login?school=CODE</code>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={openOnboardModal}
-                    className="inline-flex items-center gap-1 font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add New Client School
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Executive Overview Strip — Subscription Plans & Live Activity */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-              <div className="xl:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-                      <Layers className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">Active Subscription Plans</h3>
-                      <p className="text-[11px] text-slate-500">Live tiers &amp; tenant distribution</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('plans')}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl border border-indigo-200 transition cursor-pointer"
-                  >
-                    <span>Manage Plans</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {plans.map((p) => {
-                    const count = schools.filter((s) => s.planCode === p.code).length;
-                    return (
-                      <div
-                        key={p.id}
-                        className={`rounded-xl p-3.5 border transition ${
-                          p.isPopular
-                            ? 'bg-indigo-50/40 border-indigo-200'
-                            : 'bg-slate-50/70 border-slate-200/80'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1.5">
-                          {getPlanBadge(p.code)}
-                          <span className="text-[11px] font-bold text-slate-600">
-                            {count} {count === 1 ? 'school' : 'schools'}
-                          </span>
-                        </div>
-                        <div className="mt-2.5 flex items-baseline gap-1">
-                          <span className="text-lg font-extrabold text-slate-900">{formatINR(p.monthlyPrice)}</span>
-                          <span className="text-[11px] text-slate-500 font-medium">/ mo</span>
-                        </div>
-                        <div className="text-[11px] text-slate-600 mt-1 font-medium">
-                          {p.maxStudents.toLocaleString('en-IN')} students • {p.maxStaff} staff
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="xl:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600">
-                      <Activity className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">Recent Platform Activity</h3>
-                      <p className="text-[11px] text-slate-500">Latest SaaS owner control actions</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('logs')}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl border border-slate-200 transition cursor-pointer"
-                  >
-                    <span>Full Audit</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {logs.length === 0 ? (
-                  <div className="flex-1 flex items-center justify-center py-6 text-xs text-slate-500">
-                    No activity recorded yet.
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {logs.slice(0, 3).map((log) => (
-                      <div
-                        key={log.id}
-                        className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200/80"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-indigo-700 shrink-0">
-                              {log.action}
-                            </span>
-                            <span className="text-xs font-bold text-slate-900 truncate">{log.schoolName}</span>
-                          </div>
-                          <p className="text-[11px] text-slate-500 truncate mt-0.5">{log.details}</p>
-                        </div>
-                        <span className="text-[11px] font-medium text-slate-500 shrink-0">
-                          {formatDate(log.createdAt)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                </tbody>
+              </table>
             </div>
           </div>
         )}
@@ -1633,491 +1107,6 @@ export const SaasAdminPage: React.FC = () => {
           </div>
         )}
       </div>
-
-      {/* ONBOARD / EDIT SCHOOL MODAL */}
-      {showSchoolModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl overflow-hidden my-auto">
-            <div className="px-6 py-4 bg-[#EFF6FF] border-b border-blue-100 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <Building2 className="w-5 h-5 text-indigo-600" />
-                <h2 className="text-lg font-bold text-slate-900">
-                  {editingSchool ? `Edit ${editingSchool.schoolName}` : 'Onboard New Client School'}
-                </h2>
-              </div>
-              <button
-                onClick={() => setShowSchoolModal(false)}
-                className="p-1.5 rounded-lg hover:bg-blue-100 text-slate-500 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveSchool} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">School Code *</label>
-                  <input
-                    type="text"
-                    disabled={!!editingSchool}
-                    value={schoolForm.schoolCode}
-                    onChange={(e) =>
-                      setSchoolForm({
-                        ...schoolForm,
-                        schoolCode: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
-                      })
-                    }
-                    placeholder="e.g. VIKAS01"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold uppercase disabled:bg-slate-100"
-                    required
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">School Name *</label>
-                  <input
-                    type="text"
-                    value={schoolForm.schoolName}
-                    onChange={(e) => setSchoolForm({ ...schoolForm, schoolName: e.target.value })}
-                    placeholder="e.g. Vikas High School"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Board / Type</label>
-                  <input
-                    type="text"
-                    value={schoolForm.boardType}
-                    onChange={(e) => setSchoolForm({ ...schoolForm, boardType: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">City</label>
-                  <input
-                    type="text"
-                    value={schoolForm.city}
-                    onChange={(e) => setSchoolForm({ ...schoolForm, city: e.target.value })}
-                    placeholder="Visakhapatnam"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">State</label>
-                  <input
-                    type="text"
-                    value={schoolForm.state}
-                    onChange={(e) => setSchoolForm({ ...schoolForm, state: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-2">Subscription Plan</label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {plans.map((p) => {
-                    const selected = schoolForm.planCode === p.code;
-                    return (
-                      <button
-                        type="button"
-                        key={p.code}
-                        onClick={() =>
-                          setSchoolForm({
-                            ...schoolForm,
-                            planCode: p.code,
-                            maxStudents: p.maxStudents,
-                            monthlyFee: p.monthlyPrice,
-                          })
-                        }
-                        className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                          selected
-                            ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-500/20'
-                            : 'bg-white border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="text-xs font-bold text-indigo-700">{p.code}</div>
-                        <div className="text-sm font-bold text-slate-900">{p.name}</div>
-                        <div className="text-xs text-slate-600 mt-1">
-                          {formatINR(p.monthlyPrice)}/mo • {p.maxStudents} seats
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                {!editingSchool && (
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Initial Status</label>
-                    <select
-                      value={schoolForm.status}
-                      onChange={(e) => setSchoolForm({ ...schoolForm, status: e.target.value as any })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
-                    >
-                      <option value="TRIAL">14-Day Trial</option>
-                      <option value="ACTIVE">Active Paid</option>
-                    </select>
-                  </div>
-                )}
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Billing Cycle</label>
-                  <select
-                    value={schoolForm.billingCycle}
-                    onChange={(e) => setSchoolForm({ ...schoolForm, billingCycle: e.target.value as any })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
-                  >
-                    <option value="MONTHLY">Monthly</option>
-                    <option value="ANNUAL">Annual</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Monthly Fee (₹)</label>
-                  <input
-                    type="number"
-                    value={schoolForm.monthlyFee}
-                    onChange={(e) => setSchoolForm({ ...schoolForm, monthlyFee: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Max Students</label>
-                  <input
-                    type="number"
-                    value={schoolForm.maxStudents}
-                    onChange={(e) => setSchoolForm({ ...schoolForm, maxStudents: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Principal / Contact Name</label>
-                  <input
-                    type="text"
-                    value={schoolForm.contactName}
-                    onChange={(e) => setSchoolForm({ ...schoolForm, contactName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Phone Number</label>
-                  <input
-                    type="text"
-                    value={schoolForm.contactPhone}
-                    onChange={(e) => setSchoolForm({ ...schoolForm, contactPhone: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Custom Portal URL</label>
-                  <input
-                    type="text"
-                    value={schoolForm.customDomain}
-                    onChange={(e) => setSchoolForm({ ...schoolForm, customDomain: e.target.value })}
-                    placeholder="vikas.jyschool.com"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                  />
-                </div>
-              </div>
-
-              {!editingSchool && (
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                  <label className="flex items-center gap-2 text-sm font-bold text-slate-800 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={schoolForm.createAdminAccount}
-                      onChange={(e) => setSchoolForm({ ...schoolForm, createAdminAccount: e.target.checked })}
-                      className="rounded border-slate-300 text-indigo-600"
-                    />
-                    Auto-create Tenant School Admin Login
-                  </label>
-
-                  {schoolForm.createAdminAccount && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Admin Email</label>
-                        <input
-                          type="email"
-                          value={schoolForm.adminEmail}
-                          onChange={(e) => setSchoolForm({ ...schoolForm, adminEmail: e.target.value })}
-                          placeholder={
-                            schoolForm.schoolCode
-                              ? `admin.${schoolForm.schoolCode.toLowerCase()}@jyschool.com`
-                              : 'admin.school@jyschool.com'
-                          }
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Initial Password</label>
-                        <div className="relative">
-                          <input
-                            type={showAdminPass ? 'text' : 'password'}
-                            value={schoolForm.adminPassword}
-                            onChange={(e) => setSchoolForm({ ...schoolForm, adminPassword: e.target.value })}
-                            placeholder={schoolForm.schoolCode ? `${schoolForm.schoolCode}@2026` : 'Auto-generated'}
-                            className="w-full px-3 py-2 pr-9 rounded-xl border border-slate-200 bg-white text-sm"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowAdminPass(!showAdminPass)}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer"
-                          >
-                            {showAdminPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowSchoolModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingSchool}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm disabled:opacity-60 cursor-pointer"
-                >
-                  {submittingSchool ? 'Saving...' : editingSchool ? 'Save Changes' : 'Create School Tenant'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* CREATED CREDENTIALS MODAL */}
-      {createdCredentials && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-emerald-200 shadow-xl w-full max-w-md p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">School Tenant Ready!</h3>
-                <p className="text-xs text-slate-500">{createdCredentials.schoolName}</p>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-slate-500">School Code:</span>
-                <span className="font-mono font-bold text-slate-900">{createdCredentials.schoolCode}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Admin Email:</span>
-                <span className="font-semibold text-indigo-700">{createdCredentials.email}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Password:</span>
-                <span className="font-mono font-bold text-slate-900">{createdCredentials.password}</span>
-              </div>
-              <div className="pt-2 border-t border-slate-200">
-                <span className="text-xs text-slate-500 block">Branded Login Portal:</span>
-                <span className="text-xs font-semibold text-indigo-600 break-all">
-                  {`${window.location.origin}/login?school=${encodeURIComponent(createdCredentials.schoolCode)}`}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() =>
-                  copyText(
-                    `Welcome to ${createdCredentials.schoolName} ERP!\nPortal Link: ${window.location.origin}/login?school=${encodeURIComponent(createdCredentials.schoolCode)}\nSchool Code: ${createdCredentials.schoolCode}\nAdmin Login: ${createdCredentials.email}\nPassword: ${createdCredentials.password}`,
-                    'Welcome Credentials'
-                  )
-                }
-                className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Copy className="w-4 h-4" />
-                Copy Welcome Message
-              </button>
-              <button
-                onClick={() => setCreatedCredentials(null)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* RECORD INVOICE MODAL */}
-      {showInvoiceModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="px-6 py-4 bg-[#EFF6FF] border-b border-blue-100 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Receipt className="w-5 h-5 text-indigo-600" />
-                <h3 className="text-base font-bold text-slate-900">Record SaaS Subscription Payment</h3>
-              </div>
-              <button onClick={() => setShowInvoiceModal(false)} className="p-1 text-slate-500 cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleRecordInvoice} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Client School *</label>
-                <select
-                  value={invoiceForm.schoolId}
-                  onChange={(e) => {
-                    const sch = schools.find((s) => s.id === e.target.value);
-                    setInvoiceForm({
-                      ...invoiceForm,
-                      schoolId: e.target.value,
-                      planCode: sch?.planCode || invoiceForm.planCode,
-                      amount: sch?.monthlyFee || invoiceForm.amount,
-                    });
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"
-                  required
-                >
-                  {schools.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.schoolName} [{s.schoolCode}]
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Plan</label>
-                  <select
-                    value={invoiceForm.planCode}
-                    onChange={(e) => {
-                      const pl = plans.find((p) => p.code === e.target.value);
-                      const amt =
-                        invoiceForm.billingCycle === 'ANNUAL'
-                          ? pl?.annualPrice || invoiceForm.amount
-                          : pl?.monthlyPrice || invoiceForm.amount;
-                      setInvoiceForm({ ...invoiceForm, planCode: e.target.value, amount: amt });
-                    }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"
-                  >
-                    {plans.map((p) => (
-                      <option key={p.code} value={p.code}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Billing Cycle</label>
-                  <select
-                    value={invoiceForm.billingCycle}
-                    onChange={(e) => {
-                      const cyc = e.target.value as 'MONTHLY' | 'ANNUAL';
-                      const pl = plans.find((p) => p.code === invoiceForm.planCode);
-                      setInvoiceForm({
-                        ...invoiceForm,
-                        billingCycle: cyc,
-                        extendDays: cyc === 'ANNUAL' ? 365 : 30,
-                        amount: cyc === 'ANNUAL' ? pl?.annualPrice || invoiceForm.amount : pl?.monthlyPrice || invoiceForm.amount,
-                      });
-                    }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"
-                  >
-                    <option value="MONTHLY">Monthly (+30 Days)</option>
-                    <option value="ANNUAL">Annual (+365 Days)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Amount (₹)</label>
-                  <input
-                    type="number"
-                    value={invoiceForm.amount}
-                    onChange={(e) => setInvoiceForm({ ...invoiceForm, amount: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Method</label>
-                  <select
-                    value={invoiceForm.paymentMethod}
-                    onChange={(e) => setInvoiceForm({ ...invoiceForm, paymentMethod: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"
-                  >
-                    <option value="UPI">UPI / QR</option>
-                    <option value="BANK_TRANSFER">NEFT / IMPS</option>
-                    <option value="RAZORPAY">Razorpay</option>
-                    <option value="CASH">Cash</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Extend Days</label>
-                  <input
-                    type="number"
-                    value={invoiceForm.extendDays}
-                    onChange={(e) => setInvoiceForm({ ...invoiceForm, extendDays: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Transaction / UTR Reference</label>
-                <input
-                  type="text"
-                  value={invoiceForm.transactionRef}
-                  onChange={(e) => setInvoiceForm({ ...invoiceForm, transactionRef: e.target.value })}
-                  placeholder="UTR / Payment ID (optional)"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Notes</label>
-                <input
-                  type="text"
-                  value={invoiceForm.notes}
-                  onChange={(e) => setInvoiceForm({ ...invoiceForm, notes: e.target.value })}
-                  placeholder="e.g. Onboarding + 1st Month Subscription"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowInvoiceModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingInvoice}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold cursor-pointer"
-                >
-                  {submittingInvoice ? 'Recording...' : 'Save & Activate School'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* EDIT PLAN MODAL */}
       {editingPlan && (

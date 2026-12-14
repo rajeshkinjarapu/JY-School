@@ -4,6 +4,14 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - SaaS Onboard School & Record Payment ప్రత్యేక పూర్తి పేజీలు (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797258619480_d32d816a.jpg`, `media_1797258630531_a00d13f9.jpg`):** `Onboard School` మరియు `Record Payment` మోడల్స్‌కు బదులుగా ప్రత్యేకమైన, అందమైన, ప్రొఫెషనల్ UI తో ఇండివిడ్యువల్ పేజీలుగా నిర్మించాలని కోరారు.
+- **నిర్మించిన ఫైల్స్ & రూట్‌లు:**
+  - [saasTypes.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/saasTypes.tsx): షేర్డ్ SaaS ఇంటర్‌ఫేస్‌లు, `formatINR`, `formatDate`, `getPlanBadge`, `getStatusPill`, మరియు `printSaasInvoiceReceipt`.
+  - [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx) (`/saas-admin/schools/new` & `/saas-admin/schools/:id/edit`): 12-కాలమ్ ఫుల్-పేజీ స్ప్లిట్ స్టూడియో — ఎడమవైపు 4 కార్డుల ఫారమ్ + కుడివైపు **Live Tenant Portal Preview** మరియు క్రియేట్ తర్వాత పూర్తి **Tenant Ready & Welcome Message** స్క్రీన్.
+  - [SaasRecordPaymentPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasRecordPaymentPage.tsx) (`/saas-admin/payments/new?schoolId=...`): 12-కాలమ్ స్ప్లిట్ స్టూడియో — ఎడమవైపు పేమెంట్ & సైకిల్ సెలెక్టర్ + కుడివైపు **Live Official Subscription Receipt Preview** మరియు 1-క్లిక్ ప్రింట్ రసీదు.
+  - [SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx) & [router/index.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/router/index.tsx): పాత పాపప్ మోడల్స్ తొలగించి ప్రత్యేక రూట్లకు నావిగేషన్ కనెక్ట్ చేశాము (TAB 3 `invoices` లోపలి డూప్లికేట్ JSX ఎర్రర్ కూడా పూర్తిగా సరిదిద్దాము).
+
 ## చివరి సంభాషణ - SaaS Command Center (`/saas-admin`) ఫుల్-పేజ్ ప్రీమియం రీడిజైన్ (December 14, 2026)
 - **సమస్య (`media_1797258575463_5faa2cd3.jpg`):** `max-w-[1440px] mx-auto` వల్ల ఇరువైపులా ఖాళీ స్థలం మిగిలి, నేవిగేషన్ బ్యాడ్జ్ రెండో లైన్‌కి వచ్చి, స్కూల్స్ తక్కువగా ఉన్నప్పుడు పేజీ కింది భాగం ఖాళీగా కనిపిస్తోంది.
 - **పరిష్కారం ([SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx)):**

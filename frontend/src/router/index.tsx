@@ -122,6 +122,8 @@ const HRExitAndCertPage = lazy(routeImports['/hr/resignations']);
 const HRPerformancePage = lazy(routeImports['/hr/performance']);
 const HRCommunicationPage = lazy(routeImports['/hr/communication']);
 const SaasAdminPage = lazy(routeImports['/saas-admin']);
+const SaasSchoolFormPage = lazy(() => import('../pages/saas/SaasSchoolFormPage'));
+const SaasRecordPaymentPage = lazy(() => import('../pages/saas/SaasRecordPaymentPage'));
 const OfficeToolsDashboard = lazy(routeImports['/office-tools']);
 const SlipTestManualPage = lazy(() => import('../pages/office-tools/SlipTestManualPage'));
 const StudyCertificatePage = lazy(() => import('../pages/office-tools/StudyCertificatePage'));
@@ -1144,6 +1146,30 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'GROUP_CHAIRMAN']}>
             <SaasAdminPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'saas-admin/schools/new',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'GROUP_CHAIRMAN']}>
+            <SaasSchoolFormPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'saas-admin/schools/:id/edit',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'GROUP_CHAIRMAN']}>
+            <SaasSchoolFormPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'saas-admin/payments/new',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'GROUP_CHAIRMAN']}>
+            <SaasRecordPaymentPage />
           </ProtectedRoute>
         ),
       },
