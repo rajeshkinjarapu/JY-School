@@ -184,7 +184,8 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
   const isMatch = await bcrypt.compare(password, user.password);
   if (!isMatch) return next(createError('Invalid credentials', 401));
 
-  // SaaS Phase 2: Optional School Code verification + suspended tenant check (zero breaking change for existing apps)
+  // SaaS Phase 2 + Dedicated SaaS Owner Portal verification
+  const portalMode = req.body.portalMode === 'saas' ? 'saas' : 'school';
   const rawSchoolCode =
     typeof req.body.schoolCode === 'string'
       ? req.body.schoolCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '')
@@ -192,6 +193,21 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
 
   const { userSchoolId, tenant: linkedTenant } = await resolveUserTenant(user.id);
   let activeTenant = linkedTenant;
+
+  if (portalMode === 'saas') {
+    const roleUpper = String(user.role || '').toUpperCase();
+    const isAllowedSaasOwner =
+      (roleUpper === 'SUPER_ADMIN' || roleUpper === 'GROUP_CHAIRMAN') &&
+      (!userSchoolId || Boolean(linkedTenant?.isPrimary));
+    if (!isAllowedSaasOwner) {
+      return next(
+        createError(
+          'Access denied. Only authorized SaaS Platform Owners can sign in to the SaaS Control Plane.',
+          403
+        )
+      );
+    }
+  }
 
   if (rawSchoolCode) {
     await ensureSaasTables().catch(() => {});

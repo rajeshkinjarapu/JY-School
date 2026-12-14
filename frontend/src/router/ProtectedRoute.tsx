@@ -38,7 +38,19 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     if (location.pathname === '/admissions/register') {
       return <Navigate to="/apply" replace />;
     }
+    if (location.pathname.startsWith('/saas-admin')) {
+      return <Navigate to="/saas-login" state={{ from: location }} replace />;
+    }
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (location.pathname.startsWith('/saas-admin')) {
+    const isClientTenantUser = Boolean(user.tenant && !user.tenant.isPrimary);
+    const isOwnerRole = user.role === 'SUPER_ADMIN' || user.role === 'GROUP_CHAIRMAN';
+    if (!isOwnerRole || isClientTenantUser) {
+      return <Navigate to="/dashboard" replace />;
+    }
+    return children;
   }
 
   if (user.role === 'SUPER_ADMIN') {

@@ -6,7 +6,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (accessToken: string, refreshToken: string, user: User) => void;
+  login: (accessToken: string, refreshToken: string, user: User, isSaasPortal?: boolean) => void;
   logout: () => void;
   updateUser: (user: User) => void;
 }
@@ -67,13 +67,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     fetchUser();
   }, []);
 
-  const login = (accessToken: string, refreshToken: string, userData: User) => {
+  const login = (accessToken: string, refreshToken: string, userData: User, isSaasPortal = false) => {
     localStorage.setItem('accessToken', accessToken);
     localStorage.setItem('refreshToken', refreshToken);
+    if (isSaasPortal) {
+      localStorage.setItem('saas_portal_mode', 'true');
+    } else {
+      localStorage.removeItem('saas_portal_mode');
+    }
     const merged = mergeProfilePhoto(userData);
     setUser(merged);
     localStorage.setItem('user', JSON.stringify(merged));
-    if (merged?.tenant && !merged.tenant.isPrimary) {
+    if (!isSaasPortal && merged?.tenant && !merged.tenant.isPrimary) {
       localStorage.setItem('tenant_branding', JSON.stringify(merged.tenant));
     } else {
       localStorage.removeItem('tenant_branding');
@@ -82,11 +87,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     const activeTenant = user?.tenant;
+    const wasSaasPortal = localStorage.getItem('saas_portal_mode') === 'true';
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
     localStorage.removeItem('tenant_branding');
+    localStorage.removeItem('saas_portal_mode');
     setUser(null);
+    if (wasSaasPortal) {
+      window.location.href = '/saas-login';
+      return;
+    }
     if (activeTenant && !activeTenant.isPrimary && activeTenant.schoolCode) {
       window.location.href = `/login?school=${encodeURIComponent(activeTenant.schoolCode)}`;
       return;

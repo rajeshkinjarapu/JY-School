@@ -122,6 +122,8 @@ const HRExitAndCertPage = lazy(routeImports['/hr/resignations']);
 const HRPerformancePage = lazy(routeImports['/hr/performance']);
 const HRCommunicationPage = lazy(routeImports['/hr/communication']);
 const SaasAdminPage = lazy(routeImports['/saas-admin']);
+const SaasLoginPage = lazy(() => import('../pages/saas/SaasLoginPage'));
+const SaasOwnerLayout = lazy(() => import('../pages/saas/SaasOwnerLayout'));
 const SaasSchoolFormPage = lazy(() => import('../pages/saas/SaasSchoolFormPage'));
 const SaasRecordPaymentPage = lazy(() => import('../pages/saas/SaasRecordPaymentPage'));
 const OfficeToolsDashboard = lazy(routeImports['/office-tools']);
@@ -217,6 +219,10 @@ export const router = createBrowserRouter([
     element: withSuspense(<LoginPage />),
   },
   {
+    path: '/saas-login',
+    element: withSuspense(<SaasLoginPage />),
+  },
+  {
     path: '/forgot-password',
     element: withSuspense(<ForgotPasswordPage />),
   },
@@ -287,6 +293,32 @@ export const router = createBrowserRouter([
         {withSuspense(<ManageCompetitiveQuestions />)}
       </ProtectedRoute>
     ),
+  },
+  {
+    path: '/saas-admin',
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'GROUP_CHAIRMAN']}>
+        <SaasOwnerLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      {
+        index: true,
+        element: withSuspense(<SaasAdminPage />),
+      },
+      {
+        path: 'schools/new',
+        element: withSuspense(<SaasSchoolFormPage />),
+      },
+      {
+        path: 'schools/:id/edit',
+        element: withSuspense(<SaasSchoolFormPage />),
+      },
+      {
+        path: 'payments/new',
+        element: withSuspense(<SaasRecordPaymentPage />),
+      },
+    ],
   },
   {
     path: '/',
@@ -1138,38 +1170,6 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
             <HRCommunicationPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'saas-admin',
-        element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'GROUP_CHAIRMAN']}>
-            <SaasAdminPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'saas-admin/schools/new',
-        element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'GROUP_CHAIRMAN']}>
-            <SaasSchoolFormPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'saas-admin/schools/:id/edit',
-        element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'GROUP_CHAIRMAN']}>
-            <SaasSchoolFormPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'saas-admin/payments/new',
-        element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'GROUP_CHAIRMAN']}>
-            <SaasRecordPaymentPage />
           </ProtectedRoute>
         ),
       },
