@@ -5,14 +5,15 @@ import * as z from 'zod';
 import { useAuth } from '../../hooks/useAuth';
 import { login as loginApi } from '../../api/auth';
 import api from '../../api/axios';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Eye, EyeOff, Lock, User, LogIn, MessageCircle,
   GraduationCap, Users, CalendarCheck, Coins, ClipboardCheck, Megaphone,
   CalendarClock, Bus, Smartphone,
-  ShieldCheck, Database, Cloud,
+  ShieldCheck, Database, Cloud, Building2, CheckCircle2, X,
 } from 'lucide-react';
+import type { TenantBranding } from '../../types';
 import { SCHOOL_SHORT_NAME } from '../../config/branding';
 
 const loginSchema = z.object({
@@ -53,6 +54,7 @@ const SECURE_ITEMS = [
 export const LoginPage: React.FC = () => {
   const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -60,6 +62,70 @@ export const LoginPage: React.FC = () => {
     import.meta.env.VITE_DEMO_MODE === 'true' ||
     (typeof window !== 'undefined' &&
       (window.location.port === '19997' || window.location.hostname.toLowerCase().includes('demo')));
+
+  const [activeTenant, setActiveTenant] = useState<TenantBranding | null>(() => {
+    if (isDemoPortal) return null;
+    try {
+      const saved = localStorage.getItem('tenant_branding');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [showSchoolCodeBox, setShowSchoolCodeBox] = useState(false);
+  const [schoolCodeInput, setSchoolCodeInput] = useState('');
+  const [verifyingCode, setVerifyingCode] = useState(false);
+
+  const verifyAndApplySchoolCode = async (rawCode: string, silent = false) => {
+    const clean = rawCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (!clean) {
+      if (!silent) toast.error('Please enter a valid School Code');
+      return;
+    }
+    try {
+      setVerifyingCode(true);
+      const res: any = await api.get(`/api/saas/tenant-info/${encodeURIComponent(clean)}`);
+      const tenant: TenantBranding | undefined = res?.data?.tenant || res?.tenant;
+      if (!tenant) {
+        if (!silent) toast.error(`School code "${clean}" not found`);
+        return;
+      }
+      setActiveTenant(tenant);
+      localStorage.setItem('tenant_branding', JSON.stringify(tenant));
+      setSchoolCodeInput(tenant.schoolCode);
+      setShowSchoolCodeBox(false);
+      if (!silent) {
+        toast.success(`Switched to ${tenant.schoolName}`);
+      }
+    } catch (err: any) {
+      if (!silent) {
+        toast.error(err?.response?.data?.message || `School code "${clean}" not found`);
+      }
+    } finally {
+      setVerifyingCode(false);
+    }
+  };
+
+  const clearSelectedTenant = () => {
+    setActiveTenant(null);
+    setSchoolCodeInput('');
+    setShowSchoolCodeBox(false);
+    localStorage.removeItem('tenant_branding');
+    if (searchParams.get('school')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('school');
+      setSearchParams(next, { replace: true });
+    }
+    toast.success('Reset to default school portal');
+  };
+
+  useEffect(() => {
+    const urlSchool = searchParams.get('school');
+    if (urlSchool && urlSchool.trim()) {
+      setSchoolCodeInput(urlSchool.trim().toUpperCase());
+      verifyAndApplySchoolCode(urlSchool, true);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -89,7 +155,11 @@ export const LoginPage: React.FC = () => {
   const onSubmit = async (values: LoginFormValues) => {
     setIsSubmitting(true);
     try {
-      const response: any = await loginApi(values);
+      const payload = {
+        ...values,
+        ...(activeTenant?.schoolCode ? { schoolCode: activeTenant.schoolCode } : {}),
+      };
+      const response: any = await loginApi(payload);
       const accessToken =
         response?.accessToken ||
         response?.data?.accessToken ||
@@ -165,25 +235,58 @@ export const LoginPage: React.FC = () => {
 
         {/* Brand header */}
         <div className="relative z-10 flex items-center gap-5 mt-6">
-          <div className="w-24 h-24 rounded-full bg-white p-1.5 shrink-0 shadow-lg">
-            <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
+          <div className="w-24 h-24 rounded-full bg-white p-1.5 shrink-0 shadow-lg flex items-center justify-center overflow-hidden">
+            {activeTenant && !activeTenant.isPrimary ? (
+              activeTenant.logoUrl ? (
+                <img src={activeTenant.logoUrl} alt={activeTenant.schoolName} className="w-full h-full object-contain" />
+              ) : (
+                <span className="text-2xl font-black tracking-tight" style={{ color: NAVY }}>
+                  {(activeTenant.schoolCode || 'SC').slice(0, 4)}
+                </span>
+              )
+            ) : (
+              <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
+            )}
           </div>
           <div className="w-px h-20 bg-white/40" />
           <div>
-            <div className="text-white text-xl font-bold tracking-wide">
-              {isDemoPortal ? 'RAJESH' : 'SRI VENKATESWARA'}
-            </div>
-            <div
-              className={`${isDemoPortal ? 'text-2xl xl:text-3xl' : 'text-4xl'} font-black leading-tight tracking-tight`}
-              style={{ color: GOLD }}
-            >
-              {isDemoPortal ? 'INTERNATIONAL ACADEMY' : 'JY SCHOOL'}
-            </div>
-            <div className="flex items-center gap-3 text-white/85 text-sm mt-1.5">
-              <span className="w-7 h-px bg-white/60" />
-              School ERP &amp; Academic Portal
-              <span className="w-7 h-px bg-white/60" />
-            </div>
+            {activeTenant && !activeTenant.isPrimary ? (
+              <>
+                <div className="text-white/80 text-xs font-bold tracking-[0.2em] uppercase">
+                  INSTITUTION CODE: {activeTenant.schoolCode}
+                </div>
+                <div
+                  className="text-2xl xl:text-3xl font-black leading-tight tracking-tight mt-0.5"
+                  style={{ color: GOLD }}
+                >
+                  {activeTenant.schoolName}
+                </div>
+                <div className="flex items-center gap-3 text-white/85 text-sm mt-1.5">
+                  <span className="w-7 h-px bg-white/60" />
+                  {activeTenant.tagline ||
+                    [activeTenant.boardType, activeTenant.city].filter(Boolean).join(' • ') ||
+                    'School ERP & Academic Portal'}
+                  <span className="w-7 h-px bg-white/60" />
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-white text-xl font-bold tracking-wide">
+                  {isDemoPortal ? 'RAJESH' : 'SRI VENKATESWARA'}
+                </div>
+                <div
+                  className={`${isDemoPortal ? 'text-2xl xl:text-3xl' : 'text-4xl'} font-black leading-tight tracking-tight`}
+                  style={{ color: GOLD }}
+                >
+                  {isDemoPortal ? 'INTERNATIONAL ACADEMY' : 'JY SCHOOL'}
+                </div>
+                <div className="flex items-center gap-3 text-white/85 text-sm mt-1.5">
+                  <span className="w-7 h-px bg-white/60" />
+                  School ERP &amp; Academic Portal
+                  <span className="w-7 h-px bg-white/60" />
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -233,33 +336,155 @@ export const LoginPage: React.FC = () => {
 
             {/* Logo + School Name */}
             <div className="flex flex-col items-center">
-              <div className="w-20 h-20 rounded-full bg-white p-1 shadow ring-1 ring-slate-200">
-                <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
+              <div className="w-20 h-20 rounded-full bg-white p-1 shadow ring-1 ring-slate-200 flex items-center justify-center overflow-hidden">
+                {activeTenant && !activeTenant.isPrimary ? (
+                  activeTenant.logoUrl ? (
+                    <img src={activeTenant.logoUrl} alt={activeTenant.schoolName} className="w-full h-full object-contain" />
+                  ) : (
+                    <span className="text-lg font-black tracking-tight" style={{ color: NAVY }}>
+                      {(activeTenant.schoolCode || 'SC').slice(0, 4)}
+                    </span>
+                  )
+                ) : (
+                  <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
+                )}
               </div>
-              <div className="text-xl font-black tracking-wide mt-4" style={{ color: NAVY }}>
-                {isDemoPortal ? 'RAJESH' : 'SRI VENKATESWARA'}
-              </div>
-              <div
-                className={`${isDemoPortal ? 'text-2xl' : 'text-3xl'} font-black tracking-tight leading-tight text-center`}
-                style={{ color: NAVY }}
-              >
-                {isDemoPortal ? 'INTERNATIONAL ACADEMY' : 'JY SCHOOL'}
-              </div>
-              <div className="flex items-center gap-3 mt-2">
-                <span className="w-9 h-px" style={{ background: GOLD }} />
-                <span className="text-slate-500 text-sm">School ERP &amp; Academic Portal</span>
-                <span className="w-9 h-px" style={{ background: GOLD }} />
-              </div>
+
+              {activeTenant && !activeTenant.isPrimary ? (
+                <>
+                  <div
+                    className="text-xl sm:text-2xl font-black tracking-tight leading-tight text-center mt-4"
+                    style={{ color: NAVY }}
+                  >
+                    {activeTenant.schoolName}
+                  </div>
+                  <div className="flex items-center gap-2 mt-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      CODE: {activeTenant.schoolCode}
+                    </span>
+                    {activeTenant.city && (
+                      <span className="text-xs font-medium text-slate-500">{activeTenant.city}</span>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-xl font-black tracking-wide mt-4" style={{ color: NAVY }}>
+                    {isDemoPortal ? 'RAJESH' : 'SRI VENKATESWARA'}
+                  </div>
+                  <div
+                    className={`${isDemoPortal ? 'text-2xl' : 'text-3xl'} font-black tracking-tight leading-tight text-center`}
+                    style={{ color: NAVY }}
+                  >
+                    {isDemoPortal ? 'INTERNATIONAL ACADEMY' : 'JY SCHOOL'}
+                  </div>
+                  <div className="flex items-center gap-3 mt-2">
+                    <span className="w-9 h-px" style={{ background: GOLD }} />
+                    <span className="text-slate-500 text-sm">School ERP &amp; Academic Portal</span>
+                    <span className="w-9 h-px" style={{ background: GOLD }} />
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Welcome Back */}
-            <div className="text-center mt-7">
+            <div className="text-center mt-6">
               <h2 className="text-3xl font-black" style={{ color: NAVY }}>Welcome Back</h2>
               <p className="text-slate-500 text-sm mt-1">Sign in to access your school ERP dashboard</p>
             </div>
 
+            {/* SaaS School Code Selector */}
+            {!isDemoPortal && (
+              <div className="mt-5">
+                {activeTenant?.status === 'SUSPENDED' && (
+                  <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold text-center">
+                    This school portal ({activeTenant.schoolCode}) is currently suspended. Contact your School Admin.
+                  </div>
+                )}
+
+                {!showSchoolCodeBox ? (
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {activeTenant ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      ) : (
+                        <Building2 className="w-4 h-4 text-indigo-600 shrink-0" />
+                      )}
+                      <span className="text-xs font-semibold text-slate-700 truncate">
+                        {activeTenant
+                          ? `${activeTenant.schoolName} (${activeTenant.schoolCode})`
+                          : 'School Code (Optional)'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {activeTenant && (
+                        <button
+                          type="button"
+                          onClick={clearSelectedTenant}
+                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          title="Reset to default school"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSchoolCodeInput(activeTenant?.schoolCode || '');
+                          setShowSchoolCodeBox(true);
+                        }}
+                        className="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg border border-indigo-200 transition cursor-pointer"
+                      >
+                        {activeTenant ? 'Switch' : 'Enter Code'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+                        Verify Institution School Code
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowSchoolCodeBox(false)}
+                        className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={schoolCodeInput}
+                        onChange={(e) =>
+                          setSchoolCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            verifyAndApplySchoolCode(schoolCodeInput);
+                          }
+                        }}
+                        placeholder="e.g. VIKAS01 or SVJY"
+                        className="flex-1 px-3 py-2 rounded-lg border border-indigo-200 bg-white text-xs font-mono font-bold uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                      <button
+                        type="button"
+                        disabled={verifyingCode}
+                        onClick={() => verifyAndApplySchoolCode(schoolCodeInput)}
+                        className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition disabled:opacity-60 cursor-pointer"
+                      >
+                        {verifyingCode ? 'Checking...' : 'Apply'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Login Form */}
-            <form onSubmit={handleSubmit(onSubmit)} className="mt-7 space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4">
 
               {/* Username Field */}
               <div>

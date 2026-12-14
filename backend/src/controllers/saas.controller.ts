@@ -1,9 +1,9 @@
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../utils/prisma';
 import { AuthRequest } from '../middlewares/auth';
-import { ensureSaasTables } from '../utils/ensureSaasTables';
+import { ensureSaasTables, computeTenantLifecycle } from '../utils/ensureSaasTables';
 
 function parseFeatures(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map(String);
@@ -50,12 +50,16 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
       `SELECT * FROM "SaasSchool" ORDER BY "isPrimary" DESC, "createdAt" DESC`
     )) as any[];
 
-    const schools = rawSchools.map((s) => ({
-      ...s,
-      maxStudents: Number(s.maxStudents || 0),
-      currentStudents: Number(s.currentStudents || 0),
-      monthlyFee: Number(s.monthlyFee || 0),
-    }));
+    const schools = rawSchools.map((s) => {
+      const lifecycle = computeTenantLifecycle(s);
+      return {
+        ...s,
+        maxStudents: Number(s.maxStudents || 0),
+        currentStudents: Number(s.currentStudents || 0),
+        monthlyFee: Number(s.monthlyFee || 0),
+        ...lifecycle,
+      };
+    });
 
     const rawInvoices = (await prisma.$queryRawUnsafe(
       `SELECT * FROM "SaasInvoice" ORDER BY "createdAt" DESC LIMIT 100`
@@ -73,6 +77,7 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
     const activeSchools = schools.filter((s) => s.status === 'ACTIVE');
     const trialSchools = schools.filter((s) => s.status === 'TRIAL');
     const suspendedSchools = schools.filter((s) => s.status === 'SUSPENDED');
+    const expiringSoonSchools = schools.filter((s) => !s.isPrimary && (s.isExpiringSoon || s.isExpired));
 
     const mrr = activeSchools.reduce((sum, s) => {
       const fee = Number(s.monthlyFee || 0);
@@ -92,6 +97,7 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
         activeSchools: activeSchools.length,
         trialSchools: trialSchools.length,
         suspendedSchools: suspendedSchools.length,
+        expiringSoonCount: expiringSoonSchools.length,
         mrr,
         arr: mrr * 12,
         totalPaidRevenue,
@@ -739,5 +745,98 @@ export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) 
   } catch (error: any) {
     console.error('Reset school admin password error:', error);
     return res.status(500).json({ message: error?.message || 'Failed to reset admin password' });
+  }
+}
+
+export async function getPublicTenantByCode(req: Request, res: Response) {
+  try {
+    await ensureSaasTables();
+    const rawCode = String(req.params.code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '');
+
+    if (!rawCode) {
+      return res.status(400).json({ message: 'School code is required' });
+    }
+
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
+       FROM "SaasSchool"
+       WHERE UPPER("schoolCode") = $1
+       LIMIT 1`,
+      rawCode
+    )) as any[];
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: `School code "${rawCode}" not found. Please check with your administrator.` });
+    }
+
+    const row = rows[0];
+    const lifecycle = computeTenantLifecycle(row);
+    return res.json({ tenant: { ...row, ...lifecycle } });
+  } catch (error: any) {
+    console.error('Public tenant lookup error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to lookup school code' });
+  }
+}
+
+export async function extendSchoolTrial(req: AuthRequest, res: Response) {
+  try {
+    await ensureSaasTables();
+    const { id } = req.params;
+    const days = Math.min(90, Math.max(1, Number(req.body?.days || 14)));
+
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
+      id
+    )) as any[];
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'School tenant not found' });
+    }
+    const school = rows[0];
+    if (school.isPrimary) {
+      return res.status(400).json({ message: 'Primary flagship school does not require trial extension' });
+    }
+
+    const now = new Date();
+    const existingTrial = school.trialEndsAt ? new Date(school.trialEndsAt) : null;
+    const baseDate = existingTrial && existingTrial > now ? existingTrial : now;
+    const nextTrialEnd = new Date(baseDate);
+    nextTrialEnd.setDate(nextTrialEnd.getDate() + days);
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "SaasSchool"
+       SET "status" = 'TRIAL',
+           "trialEndsAt" = $1,
+           "updatedAt" = CURRENT_TIMESTAMP
+       WHERE id = $2`,
+      nextTrialEnd,
+      id
+    );
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "User" SET "isActive" = true WHERE "schoolId" = $1`,
+      id
+    );
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `log-${crypto.randomUUID().slice(0, 12)}`,
+      school.id,
+      school.schoolName,
+      'TRIAL_EXTENDED',
+      `Extended trial by +${days} days (until ${nextTrialEnd.toISOString().slice(0, 10)})`,
+      getActorName(req)
+    );
+
+    return res.json({
+      message: `Trial extended by ${days} days for ${school.schoolName}`,
+      trialEndsAt: nextTrialEnd,
+    });
+  } catch (error: any) {
+    console.error('Extend SaaS trial error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to extend trial' });
   }
 }

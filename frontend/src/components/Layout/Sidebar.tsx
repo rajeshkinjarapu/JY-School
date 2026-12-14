@@ -68,9 +68,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   }, []);
 
   useEffect(() => {
-    api.get('/api/settings').then((r: any) => {
-      if (r.data?.schoolName) setSchoolName(r.data.schoolName);
-    }).catch(() => {});
+    if (user?.tenant && !user.tenant.isPrimary && user.tenant.schoolName) {
+      setSchoolName(user.tenant.schoolName);
+    } else {
+      api.get('/api/settings').then((r: any) => {
+        if (r.data?.schoolName) setSchoolName(r.data.schoolName);
+      }).catch(() => {});
+    }
     syncRbacMatrixFromServer().then(setRbacMatrix).catch(() => {});
     const onMatrixChange = () => setRbacMatrix(getCachedRbacMatrix());
     window.addEventListener('rbacMatrixUpdated', onMatrixChange);
@@ -240,20 +244,39 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       <div className="px-3 pt-4 pb-3.5 border-b border-white/12 bg-white/5 backdrop-blur-xs">
         <div className="flex items-center gap-2.5 pr-6 lg:pr-0">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white overflow-hidden border-2 border-white/80 shadow-[0_6px_18px_rgba(4,12,40,0.45)]">
-            <img
-              src="/logo.png?v=1"
-              alt="School Logo"
-              className="w-full h-full object-contain p-1"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-                e.currentTarget.parentElement!.innerHTML = '<span class="text-[#0E2666] font-black text-sm">JY</span>';
-              }}
-            />
+            {user?.tenant && !user.tenant.isPrimary ? (
+              user.tenant.logoUrl ? (
+                <img
+                  src={user.tenant.logoUrl}
+                  alt={user.tenant.schoolName}
+                  className="w-full h-full object-contain p-1"
+                />
+              ) : (
+                <span className="text-[#0E2666] font-black text-xs">
+                  {(user.tenant.schoolCode || 'SC').slice(0, 4)}
+                </span>
+              )
+            ) : (
+              <img
+                src="/logo.png?v=1"
+                alt="School Logo"
+                className="w-full h-full object-contain p-1"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.parentElement!.innerHTML = '<span class="text-[#0E2666] font-black text-sm">JY</span>';
+                }}
+              />
+            )}
           </div>
           <div className="min-w-0 flex-1 flex flex-col justify-center">
             <h1 className="text-sm font-black text-white leading-tight truncate tracking-tight drop-shadow-2xs">
-              {schoolName || SCHOOL_SHORT_NAME}
+              {user?.tenant && !user.tenant.isPrimary ? user.tenant.schoolName : (schoolName || SCHOOL_SHORT_NAME)}
             </h1>
+            {user?.tenant && !user.tenant.isPrimary && (
+              <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold tracking-wide text-amber-300 truncate">
+                CODE: {user.tenant.schoolCode} • {user.tenant.planCode || 'PRO'}
+              </span>
+            )}
           </div>
         </div>
       </div>

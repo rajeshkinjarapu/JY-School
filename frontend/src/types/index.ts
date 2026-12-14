@@ -1,3 +1,17 @@
+export interface TenantBranding {
+  id: string;
+  schoolCode: string;
+  schoolName: string;
+  tagline?: string;
+  boardType?: string;
+  city?: string;
+  state?: string;
+  logoUrl?: string;
+  status?: 'ACTIVE' | 'TRIAL' | 'SUSPENDED' | string;
+  planCode?: string;
+  isPrimary?: boolean;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -9,6 +23,7 @@ export interface User {
   createdAt: string;
   student?: Student;
   teacher?: Teacher;
+  tenant?: TenantBranding | null;
 }
 
 export type Role = 'GROUP_CHAIRMAN' | 'SUPER_ADMIN' | 'ADMIN' | 'TEACHER' | 'STUDENT' | 'ACCOUNTANT' | 'TRANSPORT_MANAGER' | 'SECURITY';

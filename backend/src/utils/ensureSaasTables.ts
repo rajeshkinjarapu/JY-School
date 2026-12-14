@@ -223,3 +223,55 @@ export async function ensureSaasTables(): Promise<void> {
 
   saasTablesEnsured = true;
 }
+
+export interface TenantLifecycleInfo {
+  daysRemaining: number | null;
+  isExpired: boolean;
+  isExpiringSoon: boolean;
+  expiryDate: string | null;
+}
+
+export function computeTenantLifecycle(school: any): TenantLifecycleInfo {
+  if (!school || school.isPrimary) {
+    return {
+      daysRemaining: null,
+      isExpired: false,
+      isExpiringSoon: false,
+      expiryDate: school?.subscriptionEndsAt ? new Date(school.subscriptionEndsAt).toISOString() : null,
+    };
+  }
+
+  const status = String(school.status || 'ACTIVE').toUpperCase();
+  const rawDate = status === 'TRIAL' ? school.trialEndsAt : school.subscriptionEndsAt;
+
+  if (!rawDate) {
+    return {
+      daysRemaining: null,
+      isExpired: false,
+      isExpiringSoon: false,
+      expiryDate: null,
+    };
+  }
+
+  const endMs = new Date(rawDate).getTime();
+  if (Number.isNaN(endMs)) {
+    return {
+      daysRemaining: null,
+      isExpired: false,
+      isExpiringSoon: false,
+      expiryDate: null,
+    };
+  }
+
+  const diffMs = endMs - Date.now();
+  const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  const isExpired = diffMs <= 0;
+  const isExpiringSoon = !isExpired && daysRemaining <= 3;
+
+  return {
+    daysRemaining,
+    isExpired,
+    isExpiringSoon,
+    expiryDate: new Date(endMs).toISOString(),
+  };
+}

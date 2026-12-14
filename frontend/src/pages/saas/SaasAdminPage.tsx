@@ -17,6 +17,7 @@ import {
   IndianRupee,
   KeyRound,
   Layers,
+  Link2,
   Mail,
   MapPin,
   Phone,
@@ -273,7 +274,7 @@ export const SaasAdminPage: React.FC = () => {
     try {
       if (silent) setRefreshing(true);
       else setLoading(true);
-      const res = await api.get<SaasOverviewResponse>('/saas/overview');
+      const res = await api.get<SaasOverviewResponse>('/api/saas/overview');
       setData(res.data);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to load SaaS platform metrics');
@@ -379,7 +380,7 @@ export const SaasAdminPage: React.FC = () => {
     try {
       setSubmittingSchool(true);
       if (editingSchool) {
-        await api.put(`/saas/schools/${editingSchool.id}`, {
+        await api.put(`/api/saas/schools/${editingSchool.id}`, {
           schoolName: schoolForm.schoolName,
           tagline: schoolForm.tagline,
           boardType: schoolForm.boardType,
@@ -397,7 +398,7 @@ export const SaasAdminPage: React.FC = () => {
         toast.success('School tenant updated');
         setShowSchoolModal(false);
       } else {
-        const res = await api.post('/saas/schools', schoolForm);
+        const res = await api.post('/api/saas/schools', schoolForm);
         toast.success('New school onboarded successfully');
         setShowSchoolModal(false);
         if (res.data?.adminCredentials) {
@@ -417,7 +418,7 @@ export const SaasAdminPage: React.FC = () => {
 
   const handleToggleStatus = async (school: SaasSchool, nextStatus: 'ACTIVE' | 'TRIAL' | 'SUSPENDED') => {
     try {
-      await api.patch(`/saas/schools/${school.id}/status`, { status: nextStatus });
+      await api.patch(`/api/saas/schools/${school.id}/status`, { status: nextStatus });
       toast.success(`${school.schoolName} is now ${nextStatus}`);
       await fetchOverview(true);
     } catch (err: any) {
@@ -434,7 +435,7 @@ export const SaasAdminPage: React.FC = () => {
       return;
     }
     try {
-      await api.delete(`/saas/schools/${school.id}`);
+      await api.delete(`/api/saas/schools/${school.id}`);
       toast.success('School tenant removed');
       await fetchOverview(true);
     } catch (err: any) {
@@ -467,7 +468,7 @@ export const SaasAdminPage: React.FC = () => {
     }
     try {
       setSubmittingInvoice(true);
-      await api.post('/saas/invoices', invoiceForm);
+      await api.post('/api/saas/invoices', invoiceForm);
       toast.success('Subscription payment recorded');
       setShowInvoiceModal(false);
       await fetchOverview(true);
@@ -498,7 +499,7 @@ export const SaasAdminPage: React.FC = () => {
     if (!editingPlan) return;
     try {
       setSubmittingPlan(true);
-      await api.put(`/saas/plans/${editingPlan.id}`, {
+      await api.put(`/api/saas/plans/${editingPlan.id}`, {
         name: planForm.name,
         tagline: planForm.tagline,
         monthlyPrice: Number(planForm.monthlyPrice),
@@ -531,7 +532,7 @@ export const SaasAdminPage: React.FC = () => {
     }
     try {
       setSubmittingReset(true);
-      await api.post(`/saas/schools/${resetPassSchool.id}/reset-password`, {
+      await api.post(`/api/saas/schools/${resetPassSchool.id}/reset-password`, {
         password: newAdminPassword.trim(),
       });
       toast.success(`Admin password updated for ${resetPassSchool.schoolCode}`);
@@ -968,6 +969,19 @@ export const SaasAdminPage: React.FC = () => {
                                   Suspend
                                 </button>
                               ) : null}
+
+                              <button
+                                onClick={() =>
+                                  copyText(
+                                    `${window.location.origin}/login?school=${encodeURIComponent(s.schoolCode)}`,
+                                    'School Login URL'
+                                  )
+                                }
+                                className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer"
+                                title="Copy Branded School Login Link"
+                              >
+                                <Link2 className="w-4 h-4" />
+                              </button>
 
                               <button
                                 onClick={() => openInvoiceModal(s)}
@@ -1494,13 +1508,19 @@ export const SaasAdminPage: React.FC = () => {
                 <span className="text-slate-500">Password:</span>
                 <span className="font-mono font-bold text-slate-900">{createdCredentials.password}</span>
               </div>
+              <div className="pt-2 border-t border-slate-200">
+                <span className="text-xs text-slate-500 block">Branded Login Portal:</span>
+                <span className="text-xs font-semibold text-indigo-600 break-all">
+                  {`${window.location.origin}/login?school=${encodeURIComponent(createdCredentials.schoolCode)}`}
+                </span>
+              </div>
             </div>
 
             <div className="flex gap-2">
               <button
                 onClick={() =>
                   copyText(
-                    `Welcome to JY School ERP!\nSchool: ${createdCredentials.schoolName}\nSchool Code: ${createdCredentials.schoolCode}\nAdmin Login: ${createdCredentials.email}\nPassword: ${createdCredentials.password}`,
+                    `Welcome to ${createdCredentials.schoolName} ERP!\nPortal Link: ${window.location.origin}/login?school=${encodeURIComponent(createdCredentials.schoolCode)}\nSchool Code: ${createdCredentials.schoolCode}\nAdmin Login: ${createdCredentials.email}\nPassword: ${createdCredentials.password}`,
                     'Welcome Credentials'
                   )
                 }
