@@ -4,6 +4,10 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Vercel `vite build` JSX ఎర్రర్ ఫిక్స్ (`MCQPaperGeneratorPage` & `LiveLatexPreview` — December 14, 2026)
+- **సమస్య:** `MCQPaperGeneratorPage.tsx:2588` (`xl:col-span-4` closing `</div>` లోపం) మరియు `LiveLatexPreview.tsx:2106` (అదనపు `{showHeader && paperStyle === 'academic' && (`) వల్ల Vercel `vite build` ఫెయిల్ అయింది.
+- **పరిష్కారం ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx), [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** రెండు JSX ట్యాగ్ లోపాలను సరిచేశాము (`printPaper` & `/api/generated-papers/${paperId}` 100% సురక్షితం).
+
 ## చివరి సంభాషణ - `rajeshdemo.vercel.app` Demo Detection & 502 Fix (December 14, 2026)
 - **సమస్య (`media_1797230595786_439d0dfe.jpg`):** `rajeshdemo.vercel.app/login` లో (1) `Request failed with status code 502` (`demo_backend` `:19996` ఇంకా `npm install` + `build` + `seed:demo` కాలేదు), (2) డోమైన్ `demo` అని గుర్తించకపోవడంతో `SRI VENKATESWARA JY SCHOOL` అని వచ్చింది.
 - **పరిష్కారం ([branding.ts](file:///d:/JY%20School/JY-School-main/frontend/src/config/branding.ts), [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):** `window.location.hostname.toLowerCase().includes('demo')` జతచేసి `rajeshdemo.vercel.app` లో ఆటోమేటిక్‌గా **RAJESH INTERNATIONAL ACADEMY** మరియు **Demo Quick Login** బటన్లు కనిపించేలా అప్‌డేట్ చేశాము.

@@ -2102,9 +2102,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       `}</style>
       <div className={`pt-3 pb-3 ${resolvedPaddingXClass} lining-nums tabular-nums relative z-20`}>
 
-        {/* Header Section */}
-        {showHeader && paperStyle === 'academic' && (
-          {/* Custom Full-Width Banner Image Header */ }
+        {/* Custom Full-Width Banner Image Header */}
         {showHeader && headerMode === 'banner' && headerBannerBase64 && (
           <div data-mcq-block="true" className="paper-header mb-2.5 pb-1.5 border-b border-black/40 break-inside-avoid">
             <img

@@ -1851,7 +1851,7 @@ export const MCQPaperGeneratorPage = () => {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  <div className="space-y-4">
                     {/* Header Type Switcher: Standard Text+Logo vs Full-Width Banner Image */}
                     <div className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                       <div className="flex items-center gap-2">
@@ -2459,6 +2459,7 @@ export const MCQPaperGeneratorPage = () => {
                       </button>
                     </div>
                   </div>
+                </div>
                 </div>
 
                 {/* Bottom AI Configuration Card */}
