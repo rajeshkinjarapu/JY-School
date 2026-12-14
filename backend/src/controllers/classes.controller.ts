@@ -6,6 +6,13 @@ import { cache } from '../utils/cache';
 import { successResponse, paginatedResponse } from '../utils/response';
 import * as XLSX from 'xlsx';
 import { sortClasses } from '../utils/sortClasses';
+import { clearCache } from '../middlewares/cacheMiddleware';
+
+const invalidateClassesCache = async () => {
+  clearCache('/api/classes');
+  await cache.delPattern('classes:*');
+  await cache.delPattern('class:students:*');
+};
 
 export const getAll = async (req: AuthRequest, res: Response): Promise<void> => {
   const page = parseInt(req.query.page as string) || 1;
@@ -15,8 +22,11 @@ export const getAll = async (req: AuthRequest, res: Response): Promise<void> => 
   const skip = (page - 1) * limit;
 
   const cacheKey = `classes:list:${search}:${academicYear}:${page}:${limit}`;
-  const cached = await cache.get<any>(cacheKey);
-  if (cached) return res.json(cached) as any;
+  const bypassCache = req.query.refresh === 'true';
+  if (!bypassCache) {
+    const cached = await cache.get<any>(cacheKey);
+    if (cached) return res.json(cached) as any;
+  }
 
   const where: any = {};
   if (search) where.name = { contains: search };
@@ -83,6 +93,7 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
     await prisma.subject.createMany({ data: subjectsToCreate });
   }
 
+  await invalidateClassesCache();
   successResponse(res, cls, 'Class created', 201);
 };
 
@@ -97,6 +108,7 @@ export const update = async (req: AuthRequest, res: Response, next: NextFunction
     where: { id },
     data: { name, section: section !== undefined ? section || '' : undefined, academicYear, capacity, classTeacherId: classTeacherId !== undefined ? classTeacherId || null : undefined },
   });
+  await invalidateClassesCache();
   successResponse(res, cls, 'Class updated');
 };
 
@@ -226,6 +238,7 @@ export const deleteClass = async (req: AuthRequest, res: Response, next: NextFun
       timeout: 10000,
     });
 
+    await invalidateClassesCache();
     successResponse(res, null, 'Class deleted successfully');
   } catch (error) {
     next(error);
@@ -339,6 +352,7 @@ export const bulkImport = async (req: AuthRequest, res: Response, next: NextFunc
       console.error('Failed to delete uploaded file', e);
     }
 
+    await invalidateClassesCache();
     successResponse(res, { success, failed, total: results.length }, 'Bulk import completed');
   } catch (error) {
     next(createError('Failed to process file', 500));

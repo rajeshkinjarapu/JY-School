@@ -4,6 +4,14 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - `/classes` లో Classes `0` కనిపించిన క్రాస్-టెనంట్ క్యాష్ బగ్ ఫిక్స్ (December 14, 2026)
+- **యూజర్ సమస్య (`media_1797266773747_823b143c.jpg`):** `JY SCHOOL` డ్యాష్‌బోర్డ్‌లో 24 క్లాసులు ఉన్నప్పటికీ `/classes` పేజీ ఓపెన్ చేస్తే `TOTAL CLASSES: 0`, `No classes configured yet` అని వచ్చింది.
+- **మూల కారణం:** [cacheMiddleware.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/middlewares/cacheMiddleware.ts) లోని Express GET క్యాష్ కీ లో కేవలం URL మాత్రమే ఉండి `getCurrentDbKey()` లేదా `userId` లేకపోవడంతో, 0 క్లాసులు ఉన్న టెనంట్ (Kalyani) `/api/classes` క్యాష్ `JY SCHOOL` కు వచ్చింది.
+- **చర్యలు:**
+  - [cacheMiddleware.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/middlewares/cacheMiddleware.ts): క్యాష్ కీ ను `${dbKey}:${role}:${userId}:${url}` గా పూర్తిగా టెనంట్ + రోల్ + యూజర్ స్కోప్‌లోకి మార్చాము, `refresh=true` బైపాస్ & కేవలం `statusCode < 400` మాత్రమే క్యాష్ అయ్యేలా చేశాము.
+  - [classes.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/classes.controller.ts): `create`, `update`, `deleteClass`, `bulkImport` తర్వాత Node & Redis క్యాష్ వెంటనే క్లియర్ అయ్యేలా `invalidateClassesCache()` జోడించాము.
+  - [ClassManagementPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/classes/ClassManagementPage.tsx) & [AuthContext.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/contexts/AuthContext.tsx): `Refresh` నొక్కినప్పుడు `refresh: 'true'` పంపేలా, మరియు లాగిన్/లాగ్‌అవుట్‌లో `DataCache.invalidateAll()` జరిగేలా అప్‌డేట్ చేశాము.
+
 ## చివరి సంభాషణ - Mobile App Monitor (`/app-installs`) ప్రీమియం UI రీడిజైన్ (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797265514676_b0bebf6e.jpg`, `media_1797266630206_735e72f2.jpg`):** `/app-installs` (`Mobile App Monitor`) పేజీని Hero Banner లేకుండా పేజీకి ఫుల్-విడ్త్ ఫిట్ గా, మరింత అందంగా & కలర్‌ఫుల్‌గా రూపొందించాలని కోరారు.
 - **చర్యలు ([AppInstallsPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/dashboard/AppInstallsPage.tsx)):**

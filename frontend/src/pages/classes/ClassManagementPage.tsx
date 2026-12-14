@@ -104,7 +104,13 @@ export const ClassManagementPage: React.FC = () => {
     try {
       setLoading(true);
       const [resClasses, cachedTeachers] = await Promise.all([
-        api.get('/api/classes', { params: { academicYear: selectedYear, limit: 100 } }),
+        api.get('/api/classes', {
+          params: {
+            academicYear: selectedYear,
+            limit: 100,
+            ...(forceRefresh ? { refresh: 'true' } : {}),
+          },
+        }),
         DataCache.get('teachers', forceRefresh)
       ]);
       const classList = resClasses.data?.data || resClasses.data || [];

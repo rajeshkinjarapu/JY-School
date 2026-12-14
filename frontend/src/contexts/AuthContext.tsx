@@ -1,6 +1,7 @@
 import React, { createContext, useEffect, useState } from 'react';
 import type { User } from '../types';
 import { getMe } from '../api/auth';
+import { DataCache } from '../services/dataCache';
 
 interface AuthContextType {
   user: User | null;
@@ -69,6 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearDashboardCaches = () => {
     try {
+      DataCache.invalidateAll();
       Object.keys(localStorage).forEach((k) => {
         if (k.startsWith('jy_dashboard_cache_')) {
           localStorage.removeItem(k);

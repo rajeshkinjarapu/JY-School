@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { getCurrentDbKey } from '../utils/prisma';
 
 interface CacheEntry {
   data: any;
@@ -15,22 +16,31 @@ export const cacheMiddleware = (duration: number = CACHE_DURATION) => {
       return next();
     }
 
-    const key = `${req.originalUrl || req.url}`;
-    const cached = cache.get(key);
+    const dbKey = getCurrentDbKey();
+    const userId = (req as any).user?.id || 'anon';
+    const role = (req as any).user?.role || 'anon';
+    const url = req.originalUrl || req.url;
+    const key = `${dbKey}:${role}:${userId}:${url}`;
 
-    if (cached && Date.now() - cached.timestamp < duration) {
-      return res.json(cached.data);
+    const bypass = req.query?.refresh === 'true' || req.headers['x-bypass-cache'] === 'true';
+    if (!bypass) {
+      const cached = cache.get(key);
+      if (cached && Date.now() - cached.timestamp < duration) {
+        return res.json(cached.data);
+      }
     }
 
     // Store original json function
     const originalJson = res.json.bind(res);
 
-    // Override json function to cache response
+    // Override json function to cache successful responses only
     res.json = function (data: any) {
-      cache.set(key, {
-        data,
-        timestamp: Date.now(),
-      });
+      if (res.statusCode < 400 && data && data.success !== false) {
+        cache.set(key, {
+          data,
+          timestamp: Date.now(),
+        });
+      }
       return originalJson(data);
     };
 
