@@ -14,11 +14,14 @@ import {
   CreditCard,
   Crown,
   Edit3,
+  ExternalLink,
   Globe,
   KeyRound,
   Layers,
   LayoutDashboard,
+  LayoutGrid,
   Link2,
+  List,
   Mail,
   MapPin,
   Phone,
@@ -113,6 +116,7 @@ export const SaasAdminPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'TRIAL' | 'EXPIRING' | 'SUSPENDED'>('ALL');
   const [planFilter, setPlanFilter] = useState<string>('ALL');
+  const [schoolViewMode, setSchoolViewMode] = useState<'cards' | 'table'>('cards');
 
   // Quick Inline Dialog States
   const [editingPlan, setEditingPlan] = useState<SaasPlan | null>(null);
@@ -785,76 +789,480 @@ export const SaasAdminPage: React.FC = () => {
 
         {/* SECTION 2 & 3: ALL SCHOOLS DIRECTORY / TRIALS WATCHLIST */}
         {(activeSection === 'schools' || activeSection === 'trials') && (
-          <div className="flex-1 flex flex-col gap-4">
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex-1 flex flex-col justify-between">
-              <div>
-                <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#F8FAFF]">
-                  <div className="relative flex-1 max-w-lg">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search school name, code, city, phone or admin email..."
-                      className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0E2666]/15 focus:border-[#0E2666]"
-                    />
+          <div className="flex flex-col gap-5">
+            {/* Vibrant Colourful Summary Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="rounded-2xl bg-gradient-to-br from-blue-50 via-white to-indigo-50/60 border border-blue-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">Total Campuses</div>
+                  <div className="text-2xl font-black text-[#0B1F54] mt-1 tabular-nums">{schools.length}</div>
+                  <div className="text-xs text-blue-700/80 font-medium mt-0.5">
+                    {filteredSchools.length} matching filters
                   </div>
-
-                  {activeSection === 'schools' ? (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {(['ALL', 'ACTIVE', 'TRIAL', 'EXPIRING', 'SUSPENDED'] as const).map((st) => (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => setStatusFilter(st)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                            statusFilter === st
-                              ? 'bg-[#0E2666] text-white border-[#0E2666] shadow-xs'
-                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                          }`}
-                        >
-                          <span>{st === 'ALL' ? 'All Statuses' : st === 'EXPIRING' ? 'Expiring / Expired' : st}</span>
-                          {st === 'EXPIRING' && (stats?.expiringSoonCount ?? 0) > 0 && (
-                            <span
-                              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                                statusFilter === 'EXPIRING' ? 'bg-[#F5C542] text-[#08193A]' : 'bg-rose-100 text-rose-700'
-                              }`}
-                            >
-                              {stats?.expiringSoonCount}
-                            </span>
-                          )}
-                        </button>
-                      ))}
-
-                      <select
-                        value={planFilter}
-                        onChange={(e) => setPlanFilter(e.target.value)}
-                        className="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0E2666]/15"
-                      >
-                        <option value="ALL">All Plans</option>
-                        {plans.map((p) => (
-                          <option key={p.code} value={p.code}>
-                            {p.name} ({p.code})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <span className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">
-                        {filteredSchools.length} Trials / Expiring Schools
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => goToSection('schools')}
-                        className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                      >
-                        Show All Schools
-                      </button>
-                    </div>
-                  )}
                 </div>
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+                  <Building2 className="w-5 h-5" />
+                </div>
+              </div>
 
+              <div className="rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 border border-emerald-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Active Paid Plans</div>
+                  <div className="text-2xl font-black text-emerald-900 mt-1 tabular-nums">{stats?.activeSchools ?? 0}</div>
+                  <div className="text-xs text-emerald-700/80 font-medium mt-0.5">
+                    MRR {formatINR(stats?.mrr ?? 0)}
+                  </div>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-gradient-to-br from-amber-50 via-white to-orange-50/60 border border-amber-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">14-Day Free Trials</div>
+                  <div className="text-2xl font-black text-amber-900 mt-1 tabular-nums">{stats?.trialSchools ?? 0}</div>
+                  <div className="text-xs text-amber-700/80 font-medium mt-0.5">
+                    {trialWatchlist.length} needing attention
+                  </div>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/20 shrink-0">
+                  <Clock className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-gradient-to-br from-violet-50 via-white to-purple-50/60 border border-violet-200 p-4 shadow-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-violet-700">Allocated Seats</div>
+                    <div className="text-xl font-black text-violet-950 mt-0.5 tabular-nums">
+                      {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-md shadow-violet-500/20 shrink-0">
+                    <Users className="w-5 h-5" />
+                  </div>
+                </div>
+                <div className="mt-2.5 w-full h-2 rounded-full bg-violet-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500"
+                    style={{ width: `${Math.max(seatUtilPct, activeStudents > 0 ? 5 : 0)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Search, Colourful Filters & View Mode Switcher */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search school name, code, city, phone or email..."
+                  className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0E2666]/15 focus:border-[#0E2666]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {activeSection === 'schools' ? (
+                  <>
+                    {(
+                      [
+                        { key: 'ALL', label: 'All Schools', activeCls: 'bg-[#0E2666] text-white border-[#0E2666]' },
+                        { key: 'ACTIVE', label: 'Active', activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+                        { key: 'TRIAL', label: 'Trial', activeCls: 'bg-amber-500 text-white border-amber-500' },
+                        { key: 'EXPIRING', label: 'Expiring', activeCls: 'bg-orange-600 text-white border-orange-600' },
+                        { key: 'SUSPENDED', label: 'Suspended', activeCls: 'bg-rose-600 text-white border-rose-600' },
+                      ] as const
+                    ).map((st) => (
+                      <button
+                        key={st.key}
+                        type="button"
+                        onClick={() => setStatusFilter(st.key)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                          statusFilter === st.key
+                            ? `${st.activeCls} shadow-xs`
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span>{st.label}</span>
+                        {st.key === 'EXPIRING' && (stats?.expiringSoonCount ?? 0) > 0 && (
+                          <span
+                            className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                              statusFilter === 'EXPIRING' ? 'bg-white/25 text-white' : 'bg-rose-100 text-rose-700'
+                            }`}
+                          >
+                            {stats?.expiringSoonCount}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+
+                    <select
+                      value={planFilter}
+                      onChange={(e) => setPlanFilter(e.target.value)}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0E2666]/15"
+                    >
+                      <option value="ALL">All Plans</option>
+                      {plans.map((p) => (
+                        <option key={p.code} value={p.code}>
+                          {p.name} ({p.code})
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">
+                      {filteredSchools.length} Trials / Expiring Schools
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => goToSection('schools')}
+                      className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Show All Schools
+                    </button>
+                  </div>
+                )}
+
+                {/* View Mode Toggle */}
+                <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setSchoolViewMode('cards')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      schoolViewMode === 'cards'
+                        ? 'bg-[#0E2666] text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>Cards</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSchoolViewMode('table')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      schoolViewMode === 'table'
+                        ? 'bg-[#0E2666] text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    <span>Table</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {filteredSchools.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-2xl py-16 px-6 text-center text-slate-500 shadow-xs">
+                <Building2 className="w-12 h-12 mx-auto text-slate-300 mb-3" />
+                <p className="font-bold text-base text-slate-700">No matching schools found</p>
+                <p className="text-xs mt-1">Click &quot;Onboard School&quot; to register a new client institution.</p>
+              </div>
+            ) : schoolViewMode === 'cards' ? (
+              /* COLOURFUL CAMPUS CARDS VIEW */
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                {filteredSchools.map((s) => {
+                  const usagePct =
+                    s.maxStudents > 0 ? Math.min(100, Math.round((s.currentStudents / s.maxStudents) * 100)) : 0;
+                  const initials = s.schoolName
+                    .split(' ')
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join('')
+                    .toUpperCase();
+                  const portalPath = `/s/${encodeURIComponent(s.schoolCode)}`;
+                  const portalUrl = `${window.location.origin}${portalPath}`;
+
+                  const headerGradient = s.isPrimary
+                    ? 'from-[#08193A] via-[#0B2B5E] to-[#17469C]'
+                    : s.status === 'ACTIVE'
+                    ? 'from-emerald-700 via-teal-700 to-cyan-700'
+                    : s.status === 'SUSPENDED'
+                    ? 'from-rose-700 via-red-700 to-pink-700'
+                    : 'from-indigo-700 via-blue-700 to-sky-600';
+
+                  return (
+                    <div
+                      key={s.id}
+                      className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col justify-between"
+                    >
+                      {/* Vibrant Top Campus Banner */}
+                      <div>
+                        <div className={`bg-gradient-to-r ${headerGradient} p-5 text-white relative overflow-hidden`}>
+                          <div
+                            className="absolute -right-10 -top-10 w-36 h-36 rounded-full opacity-20 pointer-events-none"
+                            style={{ background: 'radial-gradient(circle, #f5c542 0%, transparent 70%)' }}
+                          />
+                          <div className="relative z-10 flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-3.5 min-w-0">
+                              <div
+                                className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-base shrink-0 shadow-md ${
+                                  s.isPrimary
+                                    ? 'bg-gradient-to-br from-[#F5C542] to-[#D99E12] text-[#08193A] ring-2 ring-white/40'
+                                    : 'bg-white text-[#0B1F54] ring-2 ring-white/30'
+                                }`}
+                              >
+                                {initials || 'SC'}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="text-base sm:text-lg font-black tracking-tight text-white truncate">
+                                    {s.schoolName}
+                                  </h3>
+                                  {s.isPrimary && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#F5C542] text-[#08193A] shadow-xs">
+                                      <Crown className="w-2.5 h-2.5" />
+                                      PRIMARY
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-white/85">
+                                  <button
+                                    type="button"
+                                    onClick={() => copyText(s.schoolCode, 'School Code')}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 text-white font-mono font-bold cursor-pointer"
+                                    title="Copy School Code"
+                                  >
+                                    {s.schoolCode}
+                                    <Copy className="w-2.5 h-2.5" />
+                                  </button>
+                                  <span>{s.boardType || 'CBSE / State'}</span>
+                                  {(s.city || s.state) && (
+                                    <span className="inline-flex items-center gap-1">
+                                      <MapPin className="w-3 h-3 text-[#F5C542]" />
+                                      {[s.city, s.state].filter(Boolean).join(', ')}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="shrink-0 flex flex-col items-end gap-1.5">
+                              {getStatusPill(s.status)}
+                              {!s.isPrimary && s.isExpired && s.status !== 'SUSPENDED' && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                  EXPIRED
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Card Details Body */}
+                        <div className="p-5 space-y-4">
+                          {/* Plan, Price & Seat Progress Bar */}
+                          <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#F8FAFF] via-white to-indigo-50/40 border border-slate-200/90 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                {getPlanBadge(s.planCode)}
+                                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold uppercase text-slate-600">
+                                  {s.billingCycle}
+                                </span>
+                              </div>
+                              <div className="text-base font-black text-[#0B1F54] tabular-nums">
+                                {formatINR(s.monthlyFee)}
+                                <span className="text-xs font-semibold text-slate-500">/mo</span>
+                              </div>
+                            </div>
+
+                            <div>
+                              <div className="flex justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Users className="w-3.5 h-3.5 text-indigo-600" />
+                                  <span>
+                                    <strong className="text-slate-900">{s.currentStudents.toLocaleString('en-IN')}</strong> /{' '}
+                                    {s.maxStudents.toLocaleString('en-IN')} Student Seats
+                                  </span>
+                                </span>
+                                <span className="font-extrabold text-[#0E2666]">{usagePct}% used</span>
+                              </div>
+                              <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full ${
+                                    usagePct > 90
+                                      ? 'bg-gradient-to-r from-rose-500 to-red-600'
+                                      : usagePct > 70
+                                      ? 'bg-gradient-to-r from-amber-500 to-orange-500'
+                                      : 'bg-gradient-to-r from-[#0E2666] via-indigo-600 to-sky-500'
+                                  }`}
+                                  style={{ width: `${Math.max(usagePct, s.currentStudents > 0 ? 4 : 0)}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Contact & Branded Portal Grid */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                                Management &amp; Admin Login
+                              </div>
+                              <div className="font-extrabold text-slate-900 truncate">{s.contactName || '—'}</div>
+                              {s.contactPhone && (
+                                <div className="text-slate-600 flex items-center gap-1.5">
+                                  <Phone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                  <span>{s.contactPhone}</span>
+                                </div>
+                              )}
+                              {s.adminEmail && (
+                                <button
+                                  type="button"
+                                  onClick={() => copyText(s.adminEmail, 'Admin Email')}
+                                  className="text-[#0E2666] hover:text-indigo-700 flex items-center gap-1.5 font-bold cursor-pointer max-w-full"
+                                  title="Click to copy Admin Login Email"
+                                >
+                                  <Mail className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="truncate">{s.adminEmail}</span>
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                                Validity &amp; Branded Portal
+                              </div>
+                              <div className="font-bold text-slate-800 flex items-center gap-1.5">
+                                <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                <span className="truncate">
+                                  {s.isPrimary
+                                    ? 'Lifetime Flagship'
+                                    : s.status === 'TRIAL'
+                                    ? `Trial ends ${formatDate(s.trialEndsAt)}${
+                                        typeof s.daysRemaining === 'number' && !s.isExpired
+                                          ? ` (${s.daysRemaining}d left)`
+                                          : ''
+                                      }`
+                                    : `Valid till ${formatDate(s.subscriptionEndsAt)}`}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 text-[#0E2666] font-mono text-[11px] font-bold">
+                                <Globe className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                <span className="truncate">{s.customDomain || portalPath}</span>
+                              </div>
+                              <div className="pt-0.5 flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => copyText(portalUrl, 'School Login URL')}
+                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:text-sky-900 cursor-pointer"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                  Copy URL
+                                </button>
+                                <span className="text-slate-300">•</span>
+                                <a
+                                  href={portalUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900"
+                                >
+                                  Open Login
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Colourful Labelled Action Bar */}
+                      <div className="px-5 py-3 bg-[#F8FAFF] border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {s.status !== 'ACTIVE' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStatus(s, 'ACTIVE')}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Activate
+                            </button>
+                          ) : !s.isPrimary ? (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStatus(s, 'SUSPENDED')}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer"
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                              Suspend
+                            </button>
+                          ) : null}
+
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/saas-admin/payments/new?schoolId=${s.id}`)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+                          >
+                            <CreditCard className="w-3.5 h-3.5" />
+                            <span>{s.status === 'TRIAL' ? 'Convert / Pay' : 'Payment'}</span>
+                          </button>
+
+                          {!s.isPrimary && (s.status === 'TRIAL' || s.isExpired) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExtendTrialSchool(s);
+                                setExtendTrialDays(14);
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition cursor-pointer"
+                            >
+                              <CalendarClock className="w-3.5 h-3.5" />
+                              <span>+Trial</span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {s.adminUserId && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setResetPassSchool(s);
+                                setNewAdminPassword(`${s.schoolCode}@2026`);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold transition cursor-pointer"
+                              title="Reset Tenant Admin Password"
+                            >
+                              <KeyRound className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Password</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/saas-admin/schools/${s.id}/edit`)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-[#0E2666] border border-slate-200 text-xs font-bold transition cursor-pointer"
+                            title="Edit School"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+
+                          {!s.isPrimary && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSchool(s)}
+                              className="p-1.5 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition cursor-pointer"
+                              title="Remove Tenant"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              /* COMPACT DIRECTORY TABLE VIEW */
+              <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
@@ -867,289 +1275,280 @@ export const SaasAdminPage: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-sm">
-                      {filteredSchools.length === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="py-12 text-center text-slate-500">
-                            <Building2 className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-                            <p className="font-semibold text-slate-700">No matching schools found</p>
-                            <p className="text-xs mt-1">Click &quot;Onboard School&quot; to register a new client institution.</p>
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredSchools.map((s) => {
-                          const usagePct =
-                            s.maxStudents > 0 ? Math.min(100, Math.round((s.currentStudents / s.maxStudents) * 100)) : 0;
-                          const initials = s.schoolName
-                            .split(' ')
-                            .filter(Boolean)
-                            .slice(0, 2)
-                            .map((w) => w[0])
-                            .join('')
-                            .toUpperCase();
+                      {filteredSchools.map((s) => {
+                        const usagePct =
+                          s.maxStudents > 0 ? Math.min(100, Math.round((s.currentStudents / s.maxStudents) * 100)) : 0;
+                        const initials = s.schoolName
+                          .split(' ')
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((w) => w[0])
+                          .join('')
+                          .toUpperCase();
 
-                          return (
-                            <tr key={s.id} className="hover:bg-blue-50/35 transition">
-                              <td className="py-3.5 px-4">
-                                <div className="flex items-start gap-3">
-                                  <div
-                                    className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 border ${
-                                      s.isPrimary
-                                        ? 'bg-gradient-to-br from-amber-100 to-amber-50 text-amber-800 border-amber-300'
-                                        : 'bg-[#EEF3FF] text-[#0E2666] border-blue-200'
-                                    }`}
-                                  >
-                                    {initials || 'SC'}
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="font-extrabold text-slate-900">{s.schoolName}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => copyText(s.schoolCode, 'School Code')}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-bold cursor-pointer"
-                                        title="Copy School Code"
-                                      >
-                                        {s.schoolCode}
-                                        <Copy className="w-2.5 h-2.5 text-slate-400" />
-                                      </button>
-                                      {s.isPrimary && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                          <Crown className="w-2.5 h-2.5" />
-                                          PRIMARY
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                                      <span>{s.boardType || 'CBSE / State'}</span>
-                                      {(s.city || s.state) && (
-                                        <span className="inline-flex items-center gap-1">
-                                          <MapPin className="w-3 h-3 text-slate-400" />
-                                          {[s.city, s.state].filter(Boolean).join(', ')}
-                                        </span>
-                                      )}
-                                      {s.customDomain && (
-                                        <span className="inline-flex items-center gap-1 text-[#0E2666] font-semibold">
-                                          <Globe className="w-3 h-3" />
-                                          {s.customDomain}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </div>
+                        return (
+                          <tr key={s.id} className="hover:bg-blue-50/40 transition">
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-start gap-3">
+                                <div
+                                  className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 border ${
+                                    s.isPrimary
+                                      ? 'bg-gradient-to-br from-amber-100 to-amber-50 text-amber-800 border-amber-300'
+                                      : 'bg-[#EEF3FF] text-[#0E2666] border-blue-200'
+                                  }`}
+                                >
+                                  {initials || 'SC'}
                                 </div>
-                              </td>
-
-                              <td className="py-3.5 px-4">
-                                <div className="space-y-1.5 min-w-[180px]">
-                                  <div className="flex items-center justify-between gap-2">
-                                    {getPlanBadge(s.planCode)}
-                                    <span className="text-xs font-extrabold text-slate-800 tabular-nums">
-                                      {formatINR(s.monthlyFee)}/mo
-                                    </span>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-extrabold text-slate-900">{s.schoolName}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => copyText(s.schoolCode, 'School Code')}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-bold cursor-pointer"
+                                      title="Copy School Code"
+                                    >
+                                      {s.schoolCode}
+                                      <Copy className="w-2.5 h-2.5 text-slate-400" />
+                                    </button>
+                                    {s.isPrimary && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                        <Crown className="w-2.5 h-2.5" />
+                                        PRIMARY
+                                      </span>
+                                    )}
                                   </div>
-                                  <div>
-                                    <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+                                  <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                    <span>{s.boardType || 'CBSE / State'}</span>
+                                    {(s.city || s.state) && (
                                       <span className="inline-flex items-center gap-1">
-                                        <Users className="w-3 h-3" />
-                                        {s.currentStudents} / {s.maxStudents} seats
-                                      </span>
-                                      <span className="font-semibold">{usagePct}%</span>
-                                    </div>
-                                    <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                                      <div
-                                        className={`h-full rounded-full ${
-                                          usagePct > 90
-                                            ? 'bg-rose-500'
-                                            : usagePct > 70
-                                            ? 'bg-amber-500'
-                                            : 'bg-[#0E2666]'
-                                        }`}
-                                        style={{ width: `${Math.max(usagePct, s.currentStudents > 0 ? 4 : 0)}%` }}
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                              </td>
-
-                              <td className="py-3.5 px-4">
-                                <div className="space-y-1.5">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    {getStatusPill(s.status)}
-                                    {!s.isPrimary && s.isExpired && s.status !== 'SUSPENDED' && (
-                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
-                                        EXPIRED
+                                        <MapPin className="w-3 h-3 text-slate-400" />
+                                        {[s.city, s.state].filter(Boolean).join(', ')}
                                       </span>
                                     )}
-                                    {!s.isPrimary && !s.isExpired && s.isExpiringSoon && (
-                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                        {s.daysRemaining === 0 ? 'Ends Today' : `${s.daysRemaining}d left`}
+                                    {s.customDomain && (
+                                      <span className="inline-flex items-center gap-1 text-[#0E2666] font-semibold">
+                                        <Globe className="w-3 h-3" />
+                                        {s.customDomain}
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-xs text-slate-500 flex items-center gap-1">
-                                    <Calendar className="w-3 h-3 text-slate-400" />
-                                    {s.isPrimary
-                                      ? 'Lifetime Flagship'
-                                      : s.status === 'TRIAL'
-                                      ? `Trial ends ${formatDate(s.trialEndsAt)}${
-                                          typeof s.daysRemaining === 'number' && !s.isExpired
-                                            ? ` (${s.daysRemaining}d left)`
-                                            : ''
-                                        }`
-                                      : `Valid till ${formatDate(s.subscriptionEndsAt)}`}
+                                </div>
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <div className="space-y-1.5 min-w-[200px]">
+                                <div className="flex items-center justify-between gap-2">
+                                  {getPlanBadge(s.planCode)}
+                                  <span className="text-xs font-extrabold text-slate-800 tabular-nums">
+                                    {formatINR(s.monthlyFee)}/mo
+                                  </span>
+                                </div>
+                                <div>
+                                  <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+                                    <span className="inline-flex items-center gap-1">
+                                      <Users className="w-3 h-3" />
+                                      {s.currentStudents} / {s.maxStudents} seats
+                                    </span>
+                                    <span className="font-semibold">{usagePct}%</span>
+                                  </div>
+                                  <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                    <div
+                                      className={`h-full rounded-full ${
+                                        usagePct > 90
+                                          ? 'bg-rose-500'
+                                          : usagePct > 70
+                                          ? 'bg-amber-500'
+                                          : 'bg-[#0E2666]'
+                                      }`}
+                                      style={{ width: `${Math.max(usagePct, s.currentStudents > 0 ? 4 : 0)}%` }}
+                                    />
                                   </div>
                                 </div>
-                              </td>
+                              </div>
+                            </td>
 
-                              <td className="py-3.5 px-4">
-                                <div className="space-y-1 text-xs">
-                                  <div className="font-bold text-slate-800">{s.contactName || '—'}</div>
-                                  {s.contactPhone && (
-                                    <div className="text-slate-600 flex items-center gap-1">
-                                      <Phone className="w-3 h-3 text-slate-400" />
-                                      {s.contactPhone}
-                                    </div>
+                            <td className="py-3.5 px-4">
+                              <div className="space-y-1.5">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  {getStatusPill(s.status)}
+                                  {!s.isPrimary && s.isExpired && s.status !== 'SUSPENDED' && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                      EXPIRED
+                                    </span>
                                   )}
-                                  {s.adminEmail && (
-                                    <button
-                                      type="button"
-                                      onClick={() => copyText(s.adminEmail, 'Admin Email')}
-                                      className="text-[#0E2666] hover:text-indigo-800 flex items-center gap-1 font-semibold cursor-pointer"
-                                      title="Click to copy Admin Login Email"
-                                    >
-                                      <Mail className="w-3 h-3" />
-                                      <span className="truncate max-w-[180px]">{s.adminEmail}</span>
-                                    </button>
+                                  {!s.isPrimary && !s.isExpired && s.isExpiringSoon && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                      {s.daysRemaining === 0 ? 'Ends Today' : `${s.daysRemaining}d left`}
+                                    </span>
                                   )}
                                 </div>
-                              </td>
-
-                              <td className="py-3.5 px-4">
-                                <div className="flex items-center justify-end gap-1.5">
-                                  {s.status !== 'ACTIVE' ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleToggleStatus(s, 'ACTIVE')}
-                                      className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer"
-                                      title="Activate Subscription"
-                                    >
-                                      Activate
-                                    </button>
-                                  ) : !s.isPrimary ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleToggleStatus(s, 'SUSPENDED')}
-                                      className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer"
-                                      title="Suspend School"
-                                    >
-                                      Suspend
-                                    </button>
-                                  ) : null}
-
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      copyText(
-                                        `${window.location.origin}/s/${encodeURIComponent(s.schoolCode)}`,
-                                        'School Login URL'
-                                      )
-                                    }
-                                    className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer"
-                                    title="Copy Branded School Login Link"
-                                  >
-                                    <Link2 className="w-4 h-4" />
-                                  </button>
-
-                                  {!s.isPrimary && (s.status === 'TRIAL' || s.isExpired) && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setExtendTrialSchool(s);
-                                        setExtendTrialDays(14);
-                                      }}
-                                      className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
-                                      title="Extend Free Trial Days"
-                                    >
-                                      <CalendarClock className="w-4 h-4" />
-                                    </button>
-                                  )}
-
-                                  <button
-                                    type="button"
-                                    onClick={() => navigate(`/saas-admin/payments/new?schoolId=${s.id}`)}
-                                    className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
-                                    title={s.status === 'TRIAL' ? 'Convert Trial to Paid / Record Payment' : 'Record Payment / Renew'}
-                                  >
-                                    <CreditCard className="w-4 h-4" />
-                                  </button>
-
-                                  {s.adminUserId && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setResetPassSchool(s);
-                                        setNewAdminPassword(`${s.schoolCode}@2026`);
-                                      }}
-                                      className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
-                                      title="Reset Tenant Admin Password"
-                                    >
-                                      <KeyRound className="w-4 h-4" />
-                                    </button>
-                                  )}
-
-                                  <button
-                                    type="button"
-                                    onClick={() => navigate(`/saas-admin/schools/${s.id}/edit`)}
-                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
-                                    title="Edit School"
-                                  >
-                                    <Edit3 className="w-4 h-4" />
-                                  </button>
-
-                                  {!s.isPrimary && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteSchool(s)}
-                                      className="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition cursor-pointer"
-                                      title="Remove Tenant"
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  )}
+                                <div className="text-xs text-slate-500 flex items-center gap-1">
+                                  <Calendar className="w-3 h-3 text-slate-400" />
+                                  {s.isPrimary
+                                    ? 'Lifetime Flagship'
+                                    : s.status === 'TRIAL'
+                                    ? `Trial ends ${formatDate(s.trialEndsAt)}${
+                                        typeof s.daysRemaining === 'number' && !s.isExpired
+                                          ? ` (${s.daysRemaining}d left)`
+                                          : ''
+                                      }`
+                                    : `Valid till ${formatDate(s.subscriptionEndsAt)}`}
                                 </div>
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <div className="space-y-1 text-xs">
+                                <div className="font-bold text-slate-800">{s.contactName || '—'}</div>
+                                {s.contactPhone && (
+                                  <div className="text-slate-600 flex items-center gap-1">
+                                    <Phone className="w-3 h-3 text-slate-400" />
+                                    {s.contactPhone}
+                                  </div>
+                                )}
+                                {s.adminEmail && (
+                                  <button
+                                    type="button"
+                                    onClick={() => copyText(s.adminEmail, 'Admin Email')}
+                                    className="text-[#0E2666] hover:text-indigo-800 flex items-center gap-1 font-semibold cursor-pointer"
+                                    title="Click to copy Admin Login Email"
+                                  >
+                                    <Mail className="w-3 h-3" />
+                                    <span className="truncate max-w-[180px]">{s.adminEmail}</span>
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center justify-end gap-1.5">
+                                {s.status !== 'ACTIVE' ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleStatus(s, 'ACTIVE')}
+                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer"
+                                    title="Activate Subscription"
+                                  >
+                                    Activate
+                                  </button>
+                                ) : !s.isPrimary ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleStatus(s, 'SUSPENDED')}
+                                    className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer"
+                                    title="Suspend School"
+                                  >
+                                    Suspend
+                                  </button>
+                                ) : null}
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    copyText(
+                                      `${window.location.origin}/s/${encodeURIComponent(s.schoolCode)}`,
+                                      'School Login URL'
+                                    )
+                                  }
+                                  className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer"
+                                  title="Copy Branded School Login Link"
+                                >
+                                  <Link2 className="w-4 h-4" />
+                                </button>
+
+                                {!s.isPrimary && (s.status === 'TRIAL' || s.isExpired) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setExtendTrialSchool(s);
+                                      setExtendTrialDays(14);
+                                    }}
+                                    className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
+                                    title="Extend Free Trial Days"
+                                  >
+                                    <CalendarClock className="w-4 h-4" />
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/saas-admin/payments/new?schoolId=${s.id}`)}
+                                  className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
+                                  title={s.status === 'TRIAL' ? 'Convert Trial to Paid / Record Payment' : 'Record Payment / Renew'}
+                                >
+                                  <CreditCard className="w-4 h-4" />
+                                </button>
+
+                                {s.adminUserId && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setResetPassSchool(s);
+                                      setNewAdminPassword(`${s.schoolCode}@2026`);
+                                    }}
+                                    className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
+                                    title="Reset Tenant Admin Password"
+                                  >
+                                    <KeyRound className="w-4 h-4" />
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/saas-admin/schools/${s.id}/edit`)}
+                                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
+                                  title="Edit School"
+                                >
+                                  <Edit3 className="w-4 h-4" />
+                                </button>
+
+                                {!s.isPrimary && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteSchool(s)}
+                                    className="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition cursor-pointer"
+                                    title="Remove Tenant"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               </div>
+            )}
 
-              <div className="px-5 py-3 border-t border-slate-100 bg-[#F8FAFF] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-                <div className="flex items-center gap-2 font-medium">
-                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>
-                    Showing <strong className="text-slate-900">{filteredSchools.length}</strong> of{' '}
-                    <strong className="text-slate-900">{schools.length}</strong> client institutions
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="hidden sm:inline text-slate-500">
-                    Share branded login links via{' '}
-                    <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[#0E2666] font-mono text-[11px]">
-                      /s/CODE
-                    </code>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/saas-admin/schools/new')}
-                    className="inline-flex items-center gap-1 font-bold text-[#0E2666] hover:text-indigo-700 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add New Client School
-                  </button>
-                </div>
+            {/* Compact Directory Footer */}
+            <div className="bg-white border border-slate-200 rounded-2xl px-5 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+              <div className="flex items-center gap-2 font-medium">
+                <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
+                <span>
+                  Showing <strong className="text-slate-900">{filteredSchools.length}</strong> of{' '}
+                  <strong className="text-slate-900">{schools.length}</strong> client institutions
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="hidden sm:inline text-slate-500">
+                  Share branded login links via{' '}
+                  <code className="px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-[#0E2666] font-mono text-[11px]">
+                    /s/CODE
+                  </code>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate('/saas-admin/schools/new')}
+                  className="inline-flex items-center gap-1 font-bold text-[#0E2666] hover:text-indigo-700 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add New Client School
+                </button>
               </div>
             </div>
           </div>

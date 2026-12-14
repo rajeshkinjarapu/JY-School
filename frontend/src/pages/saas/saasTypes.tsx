@@ -108,23 +108,23 @@ export function formatDate(iso: string | null | undefined): string {
 export function getStatusPill(status: string) {
   if (status === 'ACTIVE') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap bg-emerald-100 text-emerald-800 border border-emerald-300/80 shadow-2xs">
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
         Active Paid
       </span>
     );
   }
   if (status === 'TRIAL') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap bg-amber-100 text-amber-800 border border-amber-300/80 shadow-2xs">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
         14-Day Trial
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-      <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap bg-rose-100 text-rose-800 border border-rose-300/80 shadow-2xs">
+      <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
       Suspended
     </span>
   );
@@ -134,21 +134,21 @@ export function getPlanBadge(code: string) {
   const upper = (code || 'PRO').toUpperCase();
   if (upper === 'AI') {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200">
-        <Sparkles className="w-3 h-3" />
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-2xs">
+        <Sparkles className="w-3 h-3 text-amber-200" />
         AI SUITE
       </span>
     );
   }
   if (upper === 'PRO') {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-2xs">
         GROWTH PRO
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap bg-gradient-to-r from-sky-500 to-cyan-600 text-white shadow-2xs">
       STARTER
     </span>
   );
