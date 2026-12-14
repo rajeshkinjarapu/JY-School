@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { getPhotoUrl } from '../../utils/photo';
 import { compressImage } from '../../utils/imageCompressor';
 import { Badge } from '../../components/UI/Badge';
+import { PageHeader } from '../../components/UI/PageHeader';
 import toast from 'react-hot-toast';
 import { 
   ArrowLeft, Phone, Printer, User2, Calendar, 
@@ -545,37 +546,19 @@ export const StudentProfilePage: React.FC = () => {
   const isStudentActive = student.user?.isActive !== false;
 
   return (
-    <div className="flex flex-col min-h-full bg-[#F4F7FC] text-slate-800 print:hidden font-sans">
+    <div className="flex flex-col h-full bg-[#F4F7FC] text-slate-800 print:hidden font-sans overflow-hidden">
 
-      {/* Clean Light Top Breadcrumb & Action Bar */}
-      <div className="bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 lg:px-8 py-2.5 sticky top-0 z-20 shrink-0">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          {/* Left Breadcrumb */}
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 min-w-0">
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('toggleSidebar'))}
-              className="lg:hidden p-1.5 -ml-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer shrink-0"
-              aria-label="Open menu"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <Link to="/dashboard" className="p-1 rounded-md hover:bg-slate-100 text-slate-600 hover:text-blue-600 transition-colors shrink-0" title="Dashboard">
-              <Home className="w-4 h-4" />
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-            <Link to="/students" className="hover:text-blue-600 transition-colors shrink-0">Students</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-            <span className="font-extrabold text-slate-900 truncate">Student Profile</span>
-          </div>
-
-          {/* Right Action Buttons */}
+      {/* Unified Royal Indigo-Blue ERP Header (Matches All Project Pages) */}
+      <PageHeader
+        title="Student Profile"
+        icon={<User2 className="w-5 h-5" />}
+        action={
           <div className="flex items-center gap-2 flex-wrap justify-end">
             <Link
               to="/students"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold shadow-2xs transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition-all"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
+              <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Students</span>
             </Link>
             <button
@@ -584,15 +567,15 @@ export const StudentProfilePage: React.FC = () => {
                 setPrintPayment(null);
                 setTimeout(() => window.print(), 100);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold shadow-2xs transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition-all cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-slate-500" />
+              <Printer className="w-3.5 h-3.5" />
               <span>Print Profile</span>
             </button>
             {(isAdmin || canEdit) && (
               <Link
                 to={`/students/${student.id}/edit`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:brightness-105 text-white text-xs font-extrabold shadow-sm shadow-blue-600/20 transition-all"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-900 text-xs font-extrabold shadow-sm transition-all"
               >
                 <Edit2 className="w-3.5 h-3.5" />
                 <span>Edit Profile</span>
@@ -601,18 +584,18 @@ export const StudentProfilePage: React.FC = () => {
             {(isAdmin || user?.role === 'ACCOUNTANT') && (
               <Link
                 to={`/students/${student.id}/pay-fee`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#16A34A] to-[#15803D] hover:brightness-105 text-white text-xs font-extrabold shadow-sm shadow-emerald-600/20 transition-all"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-sm transition-all"
               >
                 <CreditCard className="w-3.5 h-3.5" />
                 <span>Pay Fee</span>
               </Link>
             )}
           </div>
-        </div>
-      </div>
+        }
+      />
 
-      {/* Main Centered Container */}
-      <div className="p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full space-y-4">
+      {/* Main Full-Width Responsive Container */}
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-6 w-full space-y-4">
 
         {/* ============================================================ */}
         {/* FULL-WIDTH TOP HERO IDENTITY BANNER CARD                     */}
@@ -845,7 +828,7 @@ export const StudentProfilePage: React.FC = () => {
         {/* TAB 1: PERSONAL DETAILS (EXACT 5/7 SPLIT FROM MOCKUP)        */}
         {/* ============================================================ */}
         {activeTab === 'personal' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start animate-fade-in">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-fade-in">
 
             {/* LEFT COLUMN (5/12): Personal Information + Gov Identifiers */}
             <div className="lg:col-span-5 space-y-4">

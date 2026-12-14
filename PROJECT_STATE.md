@@ -4,6 +4,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - యూనిఫైడ్ PageHeader & Student Profile Full-Fit లేఅవుట్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797236561117_9378a3ff.jpg`):** ప్రాజెక్ట్‌లోని ప్రతి పేజీ హెడర్ ఒకే కలర్‌లో ఉండాలి (తెలుపు/వేర్వేరు కలర్స్ వద్దు) మరియు `StudentProfilePage` కింద ఖాళీ స్థలం లేకుండా అన్ని స్క్రీన్లకు సరిపోయేలా ఫిట్‌గా ఉండాలని కోరారు.
+- **చర్యలు ([StudentProfilePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentProfilePage.tsx), [MarksEntryPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/MarksEntryPage.tsx#L338)):**
+  - `StudentProfilePage` లోని తెలుపు హెడర్ స్థానంలో ప్రాజెక్ట్ యూనిఫైడ్ `<PageHeader />` (`from-indigo-900 via-blue-800 to-indigo-900`) ను `Back`, `Print`, `Edit`, `Pay Fee` బటన్లతో జోడించాము; `max-w-7xl` తొలగించి `w-full` & `items-stretch` తో స్క్రీన్ ఫిట్ చేశాము.
+  - `MarksEntryPage` హెడర్ రంగును కూడా `from-indigo-900 via-blue-800 to-indigo-900` గా యూనిఫై చేశాము.
+
 ## చివరి సంభాషణ - Demo Login & Website లో `Rajesh International Academy` పూర్తి బ్రాండింగ్ (December 14, 2026)
 - **సమస్య:** డెమో పోర్టల్ లాగిన్ పేజీలో హార్డ్‌కోడ్ టెక్స్ట్ వల్ల, మరియు పబ్లిక్ వెబ్‌సైట్ లో `WebsiteSettings` సీడ్ కాకపోవడం వల్ల `SRI VENKATESWARA JY SCHOOL` వివరాలు కనిపిస్తున్నాయి.
 - **పరిష్కారం ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx#L173-L240), [branding.ts](file:///d:/JY%20School/JY-School-main/backend/src/config/branding.ts), [seed_demo.ts](file:///d:/JY%20School/JY-School-main/backend/prisma/seed_demo.ts)):** `isDemoPortal` లో `RAJESH / INTERNATIONAL ACADEMY`, బ్యాకెండ్‌లో `isDemoDb` ఆటో-డిటెక్షన్, మరియు `seed_demo.ts` లో `WebsiteSettings` (`id='1'`) ను `Rajesh International Academy` వివరాలతో సీడ్ అయ్యేలా మార్చాము.
