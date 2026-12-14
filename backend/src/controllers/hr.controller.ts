@@ -1058,3 +1058,390 @@ export const deleteResignation = async (req: AuthRequest, res: Response): Promis
     res.status(500).json({ success: false, message: 'Failed to delete resignation record' });
   }
 };
+
+// ═════════════════════════════════════════════════════════════════════════════
+// PHASE 3: STAFF PERFORMANCE, WORK REPORTS, TRAINING, STAFF NOTICES & COMPLAINTS
+// ═════════════════════════════════════════════════════════════════════════════
+
+export const getPerformanceOverview = async (_req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const [reviews, workReports, trainings, teachers, teacherAtt, subjectAssignments] = await Promise.all([
+      prisma.$queryRawUnsafe(`SELECT * FROM "HrPerformanceReview" ORDER BY "createdAt" DESC;`) as Promise<any[]>,
+      prisma.$queryRawUnsafe(`SELECT * FROM "HrWorkReport" ORDER BY "reportDate" DESC, "createdAt" DESC LIMIT 200;`) as Promise<any[]>,
+      prisma.$queryRawUnsafe(`SELECT * FROM "HrTrainingRecord" ORDER BY "trainingDate" DESC, "createdAt" DESC;`) as Promise<any[]>,
+      prisma.teacher.findMany({
+        where: { user: { isActive: true } },
+        include: { user: { select: { name: true } } },
+        orderBy: { employeeId: 'asc' },
+      }),
+      prisma.teacherAttendance.findMany({
+        select: { teacherId: true, status: true },
+      }),
+      prisma.classSubjectTeacher.findMany({
+        select: { teacherId: true, subjectId: true },
+      }),
+    ]);
+
+    const attByTeacher = new Map<string, { present: number; total: number }>();
+    for (const a of teacherAtt) {
+      const cur = attByTeacher.get(a.teacherId) || { present: 0, total: 0 };
+      cur.total += 1;
+      if (String(a.status || '').toUpperCase() === 'PRESENT') cur.present += 1;
+      attByTeacher.set(a.teacherId, cur);
+    }
+
+    const subjCountByTeacher = new Map<string, number>();
+    for (const sa of subjectAssignments) {
+      subjCountByTeacher.set(sa.teacherId, (subjCountByTeacher.get(sa.teacherId) || 0) + 1);
+    }
+
+    const teacherMetrics = teachers.map((t) => {
+      const att = attByTeacher.get(t.id) || { present: 0, total: 0 };
+      const attRate = att.total > 0 ? Math.round((att.present / att.total) * 100) : 100;
+      const myReviews = (reviews || []).filter((r) => r.staffId === t.id);
+      const avgReview =
+        myReviews.length > 0
+          ? Math.round(
+              myReviews.reduce((acc, r) => acc + Number(r.overallScore || 0), 0) / myReviews.length
+            )
+          : null;
+      const myTrainings = (trainings || []).filter((tr) => tr.staffId === t.id).length;
+      return {
+        teacherId: t.id,
+        employeeCode: t.employeeId,
+        name: t.user?.name || '-',
+        specialization: t.specialization || 'Academic',
+        subjectsAssigned: subjCountByTeacher.get(t.id) || 0,
+        attendanceRate: attRate,
+        markedDays: att.total,
+        avgReviewScore: avgReview,
+        trainingsCompleted: myTrainings,
+      };
+    });
+
+    res.json({
+      success: true,
+      data: { reviews, workReports, trainings, teacherMetrics },
+    });
+  } catch (err) {
+    console.error('getPerformanceOverview error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load performance overview' });
+  }
+};
+
+export const createPerformanceReview = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const staffId = String(req.body.staffId || '').trim();
+    const staffName = String(req.body.staffName || '').trim();
+    const reviewPeriod = String(req.body.reviewPeriod || '').trim();
+    if (!staffId || !staffName || !reviewPeriod) {
+      res.status(400).json({ success: false, message: 'Staff member and review period are required' });
+      return;
+    }
+
+    const pScore = Math.min(100, Math.max(0, Number(req.body.punctualityScore ?? 85)));
+    const qScore = Math.min(100, Math.max(0, Number(req.body.qualityScore ?? 85)));
+    const tScore = Math.min(100, Math.max(0, Number(req.body.teamworkScore ?? 85)));
+    const overallScore = Math.round(((pScore + qScore + tScore) / 3) * 10) / 10;
+    const rating =
+      overallScore >= 90
+        ? 'EXCELLENT'
+        : overallScore >= 75
+          ? 'GOOD'
+          : overallScore >= 60
+            ? 'SATISFACTORY'
+            : 'NEEDS_IMPROVEMENT';
+
+    const id = randomUUID();
+    const reviewer = String((req as any).user?.name || 'Principal / Admin').trim();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "HrPerformanceReview" (
+        "id", "staffType", "staffId", "employeeCode", "staffName", "reviewPeriod",
+        "punctualityScore", "qualityScore", "teamworkScore", "overallScore",
+        "rating", "appraisalPercent", "remarks", "reviewedBy"
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);`,
+      id,
+      String(req.body.staffType || 'TEACHER').toUpperCase(),
+      staffId,
+      String(req.body.employeeCode || '').trim(),
+      staffName,
+      reviewPeriod,
+      pScore,
+      qScore,
+      tScore,
+      overallScore,
+      rating,
+      Number(req.body.appraisalPercent || 0) || 0,
+      String(req.body.remarks || '').trim(),
+      reviewer
+    );
+    const created: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrPerformanceReview" WHERE "id" = $1 LIMIT 1;`,
+      id
+    );
+    res.status(201).json({ success: true, data: created[0], message: 'Performance evaluation & appraisal saved' });
+  } catch (err) {
+    console.error('createPerformanceReview error:', err);
+    res.status(500).json({ success: false, message: 'Failed to save performance evaluation' });
+  }
+};
+
+export const deletePerformanceReview = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    await prisma.$executeRawUnsafe(`DELETE FROM "HrPerformanceReview" WHERE "id" = $1;`, req.params.id);
+    res.json({ success: true, message: 'Evaluation deleted' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to delete evaluation' });
+  }
+};
+
+export const createWorkReport = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const staffId = String(req.body.staffId || '').trim();
+    const staffName = String(req.body.staffName || '').trim();
+    const taskTitle = String(req.body.taskTitle || '').trim();
+    if (!staffId || !staffName || !taskTitle) {
+      res.status(400).json({ success: false, message: 'Staff member and task title are required' });
+      return;
+    }
+
+    const id = randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "HrWorkReport" (
+        "id", "staffType", "staffId", "employeeCode", "staffName",
+        "reportDate", "taskTitle", "summary", "hoursSpent", "status"
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'SUBMITTED');`,
+      id,
+      String(req.body.staffType || 'TEACHER').toUpperCase(),
+      staffId,
+      String(req.body.employeeCode || '').trim(),
+      staffName,
+      String(req.body.reportDate || new Date().toISOString().slice(0, 10)).trim(),
+      taskTitle,
+      String(req.body.summary || '').trim(),
+      Number(req.body.hoursSpent || 1) || 1
+    );
+    const created: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrWorkReport" WHERE "id" = $1 LIMIT 1;`,
+      id
+    );
+    res.status(201).json({ success: true, data: created[0], message: 'Work report logged' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to save work report' });
+  }
+};
+
+export const updateWorkReportStatus = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const status = String(req.body.status || 'REVIEWED').toUpperCase();
+    const reviewerNote = String(req.body.reviewerNote || '').trim();
+    await prisma.$executeRawUnsafe(
+      `UPDATE "HrWorkReport" SET "status" = $1, "reviewerNote" = $2 WHERE "id" = $3;`,
+      status,
+      reviewerNote,
+      req.params.id
+    );
+    res.json({ success: true, message: `Work report marked ${status}` });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to update work report' });
+  }
+};
+
+export const deleteWorkReport = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    await prisma.$executeRawUnsafe(`DELETE FROM "HrWorkReport" WHERE "id" = $1;`, req.params.id);
+    res.json({ success: true, message: 'Work report deleted' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to delete work report' });
+  }
+};
+
+export const createTrainingRecord = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const staffId = String(req.body.staffId || '').trim();
+    const staffName = String(req.body.staffName || '').trim();
+    const programTitle = String(req.body.programTitle || '').trim();
+    if (!staffId || !staffName || !programTitle) {
+      res.status(400).json({ success: false, message: 'Staff member and training program title are required' });
+      return;
+    }
+
+    const id = randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "HrTrainingRecord" (
+        "id", "staffType", "staffId", "employeeCode", "staffName",
+        "programTitle", "organizer", "trainingDate", "hours", "certificateStatus", "remarks"
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);`,
+      id,
+      String(req.body.staffType || 'TEACHER').toUpperCase(),
+      staffId,
+      String(req.body.employeeCode || '').trim(),
+      staffName,
+      programTitle,
+      String(req.body.organizer || '').trim(),
+      String(req.body.trainingDate || new Date().toISOString().slice(0, 10)).trim(),
+      Number(req.body.hours || 4) || 4,
+      String(req.body.certificateStatus || 'COMPLETED').toUpperCase(),
+      String(req.body.remarks || '').trim()
+    );
+    const created: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrTrainingRecord" WHERE "id" = $1 LIMIT 1;`,
+      id
+    );
+    res.status(201).json({ success: true, data: created[0], message: 'Training record saved' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to save training record' });
+  }
+};
+
+export const deleteTrainingRecord = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    await prisma.$executeRawUnsafe(`DELETE FROM "HrTrainingRecord" WHERE "id" = $1;`, req.params.id);
+    res.json({ success: true, message: 'Training record deleted' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to delete training record' });
+  }
+};
+
+export const getStaffNotices = async (_req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const rows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrStaffNotice" ORDER BY "createdAt" DESC;`
+    );
+    res.json({ success: true, data: rows });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to load staff notices' });
+  }
+};
+
+export const createStaffNotice = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const title = String(req.body.title || '').trim();
+    const content = String(req.body.content || '').trim();
+    if (!title) {
+      res.status(400).json({ success: false, message: 'Notice title is required' });
+      return;
+    }
+
+    const id = randomUUID();
+    const postedBy = String((req as any).user?.name || 'Principal / HR').trim();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "HrStaffNotice" (
+        "id", "title", "content", "category", "priority", "targetCategory", "postedBy"
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7);`,
+      id,
+      title,
+      content,
+      String(req.body.category || 'CIRCULAR').toUpperCase(),
+      String(req.body.priority || 'NORMAL').toUpperCase(),
+      String(req.body.targetCategory || 'ALL').toUpperCase(),
+      postedBy
+    );
+    const created: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrStaffNotice" WHERE "id" = $1 LIMIT 1;`,
+      id
+    );
+    res.status(201).json({ success: true, data: created[0], message: 'Staff notice published' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to publish staff notice' });
+  }
+};
+
+export const deleteStaffNotice = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    await prisma.$executeRawUnsafe(`DELETE FROM "HrStaffNotice" WHERE "id" = $1;`, req.params.id);
+    res.json({ success: true, message: 'Staff notice deleted' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to delete staff notice' });
+  }
+};
+
+export const getStaffComplaints = async (_req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const rows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrStaffComplaint" ORDER BY "createdAt" DESC;`
+    );
+    res.json({ success: true, data: rows });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to load staff complaints' });
+  }
+};
+
+export const createStaffComplaint = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const staffName = String(req.body.staffName || '').trim();
+    const subject = String(req.body.subject || '').trim();
+    if (!staffName || !subject) {
+      res.status(400).json({ success: false, message: 'Staff name and complaint subject are required' });
+      return;
+    }
+
+    const id = randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "HrStaffComplaint" (
+        "id", "staffType", "staffId", "staffName", "category", "subject", "description", "priority", "status"
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'OPEN');`,
+      id,
+      String(req.body.staffType || 'TEACHER').toUpperCase(),
+      String(req.body.staffId || '').trim(),
+      staffName,
+      String(req.body.category || 'WORKPLACE').toUpperCase(),
+      subject,
+      String(req.body.description || '').trim(),
+      String(req.body.priority || 'MEDIUM').toUpperCase()
+    );
+    const created: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrStaffComplaint" WHERE "id" = $1 LIMIT 1;`,
+      id
+    );
+    res.status(201).json({ success: true, data: created[0], message: 'Complaint logged to HR grievance desk' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to log complaint' });
+  }
+};
+
+export const updateStaffComplaintStatus = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const status = String(req.body.status || 'RESOLVED').toUpperCase();
+    const resolutionNote = String(req.body.resolutionNote || '').trim();
+    const resolvedBy = String((req as any).user?.name || 'HR / Admin').trim();
+    const resolvedAt = status === 'RESOLVED' ? new Date().toISOString().slice(0, 10) : '';
+    await prisma.$executeRawUnsafe(
+      `UPDATE "HrStaffComplaint"
+       SET "status" = $1, "resolutionNote" = $2, "resolvedBy" = $3, "resolvedAt" = $4
+       WHERE "id" = $5;`,
+      status,
+      resolutionNote,
+      resolvedBy,
+      resolvedAt,
+      req.params.id
+    );
+    res.json({ success: true, message: `Complaint marked as ${status}` });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to update complaint status' });
+  }
+};
+
+export const deleteStaffComplaint = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    await prisma.$executeRawUnsafe(`DELETE FROM "HrStaffComplaint" WHERE "id" = $1;`, req.params.id);
+    res.json({ success: true, message: 'Complaint deleted' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to delete complaint' });
+  }
+};

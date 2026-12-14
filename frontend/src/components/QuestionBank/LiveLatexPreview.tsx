@@ -2103,7 +2103,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       <div className={`pt-3 pb-3 ${resolvedPaddingXClass} lining-nums tabular-nums relative z-20`}>
 
         {/* Header Section */}
-        {/* Custom Full-Width Banner Image Header */}
+        {showHeader && paperStyle === 'academic' && (
+          {/* Custom Full-Width Banner Image Header */ }
         {showHeader && headerMode === 'banner' && headerBannerBase64 && (
           <div data-mcq-block="true" className="paper-header mb-2.5 pb-1.5 border-b border-black/40 break-inside-avoid">
             <img
@@ -2221,54 +2222,55 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           </div>
         )}
 
-        {showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle !== 'academic' && (
-          <div data-mcq-block="true" className="paper-header mb-2 border-b-2 border-black pb-1.5 break-inside-avoid">
-            <div className="grid items-center" style={{ gridTemplateColumns: `${classicLogoPx + 4}px 1fr ${classicLogoPx + 4}px` }}>
-              <div>
-                <img
-                  src={logoBase64 || '/logo.png'}
-                  alt="Logo"
-                  className="object-contain" style={{ width: `${classicLogoPx}px`, height: `${classicLogoPx}px` }}
-                />
+        {showHeader && paperStyle !== 'academic' && (
+          { showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle !== 'academic' && (
+            <div data-mcq-block="true" className="paper-header mb-2 border-b-2 border-black pb-1.5 break-inside-avoid">
+              <div className="grid items-center" style={{ gridTemplateColumns: `${classicLogoPx + 4}px 1fr ${classicLogoPx + 4}px` }}>
+                <div>
+                  <img
+                    src={logoBase64 || '/logo.png'}
+                    alt="Logo"
+                    className="object-contain" style={{ width: `${classicLogoPx}px`, height: `${classicLogoPx}px` }}
+                  />
+                </div>
+                <div className="text-center">
+                  <h1 className="font-bold uppercase tracking-wider mb-0.5 whitespace-nowrap" style={{ fontSize: `${(24.8 * hScale).toFixed(1)}px` }}>
+                    {schoolName || SCHOOL_NAME}
+                  </h1>
+                  {schoolSubtitle && (
+                    <h2 className="font-semibold mb-0.5" style={{ fontSize: `${(14 * hScale).toFixed(1)}px` }}>{schoolSubtitle}</h2>
+                  )}
+                  {schoolAddress && (
+                    <p style={{ fontSize: `${(12 * hScale).toFixed(1)}px` }}>{schoolAddress}</p>
+                  )}
+                </div>
+                <div />
               </div>
-              <div className="text-center">
-                <h1 className="font-bold uppercase tracking-wider mb-0.5 whitespace-nowrap" style={{ fontSize: `${(24.8 * hScale).toFixed(1)}px` }}>
-                  {schoolName || SCHOOL_NAME}
-                </h1>
-                {schoolSubtitle && (
-                  <h2 className="font-semibold mb-0.5" style={{ fontSize: `${(14 * hScale).toFixed(1)}px` }}>{schoolSubtitle}</h2>
-                )}
-                {schoolAddress && (
-                  <p style={{ fontSize: `${(12 * hScale).toFixed(1)}px` }}>{schoolAddress}</p>
-                )}
-              </div>
-              <div />
-            </div>
 
-            <div className="text-center mt-1 mb-1">
-              <h3 className="font-bold uppercase" style={{ fontSize: `${(16 * hScale).toFixed(1)}px` }}>{examName || 'EXAMINATION'}</h3>
-            </div>
+              <div className="text-center mt-1 mb-1">
+                <h3 className="font-bold uppercase" style={{ fontSize: `${(16 * hScale).toFixed(1)}px` }}>{examName || 'EXAMINATION'}</h3>
+              </div>
 
-            <div className="flex flex-col text-[10.5pt] font-medium px-1 gap-0.5">
-              <div className="flex justify-between items-center">
-                <div><span className="font-bold">Class:</span> {examClass || examSubject || '_______________'}</div>
-                {(() => {
-                  const subjectText = hideHeaderSubjectIfEmpty
-                    ? (realSubject || '').trim()
-                    : (realSubject || (selectedSubjects?.length === 1 ? selectedSubjects[0] : (selectedSubjects && selectedSubjects.length > 1 ? selectedSubjects.join(', ') : '')) || examSubject || '_______________');
-                  return subjectText ? (
-                    <div><span className="font-bold">Subject:</span> {subjectText}</div>
-                  ) : null;
-                })()}
-                <div><span className="font-bold">Marks:</span> {maxMarks || '100'}</div>
-              </div>
-              <div className="flex justify-between items-center">
-                <div><span className="font-bold">Date:</span> {examDate || '___/___/20__'}</div>
-                {time && <div><span className="font-bold">Time:</span> {time}</div>}
+              <div className="flex flex-col text-[10.5pt] font-medium px-1 gap-0.5">
+                <div className="flex justify-between items-center">
+                  <div><span className="font-bold">Class:</span> {examClass || examSubject || '_______________'}</div>
+                  {(() => {
+                    const subjectText = hideHeaderSubjectIfEmpty
+                      ? (realSubject || '').trim()
+                      : (realSubject || (selectedSubjects?.length === 1 ? selectedSubjects[0] : (selectedSubjects && selectedSubjects.length > 1 ? selectedSubjects.join(', ') : '')) || examSubject || '_______________');
+                    return subjectText ? (
+                      <div><span className="font-bold">Subject:</span> {subjectText}</div>
+                    ) : null;
+                  })()}
+                  <div><span className="font-bold">Marks:</span> {maxMarks || '100'}</div>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div><span className="font-bold">Date:</span> {examDate || '___/___/20__'}</div>
+                  {time && <div><span className="font-bold">Time:</span> {time}</div>}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
         {/* Instructions Section */}
         {showHeader && showInstructionsBox && instructions.length > 0 && (

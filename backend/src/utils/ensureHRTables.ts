@@ -225,6 +225,93 @@ export async function ensureHRTables(): Promise<void> {
       `ALTER TABLE "TeacherAttendance" ADD COLUMN IF NOT EXISTS "lateMinutes" INTEGER DEFAULT 0;`
     ).catch(() => {});
 
+    // Phase 3 Tables: Performance Reviews/Appraisals, Work Reports, Training, Staff Notices & Complaints
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrPerformanceReview" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "staffType" TEXT NOT NULL DEFAULT 'TEACHER',
+        "staffId" TEXT NOT NULL,
+        "employeeCode" TEXT NOT NULL DEFAULT '',
+        "staffName" TEXT NOT NULL,
+        "reviewPeriod" TEXT NOT NULL,
+        "punctualityScore" INTEGER NOT NULL DEFAULT 80,
+        "qualityScore" INTEGER NOT NULL DEFAULT 80,
+        "teamworkScore" INTEGER NOT NULL DEFAULT 80,
+        "overallScore" DOUBLE PRECISION NOT NULL DEFAULT 80,
+        "rating" TEXT NOT NULL DEFAULT 'GOOD',
+        "appraisalPercent" DOUBLE PRECISION NOT NULL DEFAULT 0,
+        "remarks" TEXT DEFAULT '',
+        "reviewedBy" TEXT DEFAULT '',
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrWorkReport" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "staffType" TEXT NOT NULL DEFAULT 'TEACHER',
+        "staffId" TEXT NOT NULL,
+        "employeeCode" TEXT NOT NULL DEFAULT '',
+        "staffName" TEXT NOT NULL,
+        "reportDate" TEXT NOT NULL,
+        "taskTitle" TEXT NOT NULL,
+        "summary" TEXT DEFAULT '',
+        "hoursSpent" DOUBLE PRECISION NOT NULL DEFAULT 1,
+        "status" TEXT NOT NULL DEFAULT 'SUBMITTED',
+        "reviewerNote" TEXT DEFAULT '',
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrTrainingRecord" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "staffType" TEXT NOT NULL DEFAULT 'TEACHER',
+        "staffId" TEXT NOT NULL,
+        "employeeCode" TEXT NOT NULL DEFAULT '',
+        "staffName" TEXT NOT NULL,
+        "programTitle" TEXT NOT NULL,
+        "organizer" TEXT DEFAULT '',
+        "trainingDate" TEXT NOT NULL,
+        "hours" DOUBLE PRECISION NOT NULL DEFAULT 4,
+        "certificateStatus" TEXT NOT NULL DEFAULT 'COMPLETED',
+        "remarks" TEXT DEFAULT '',
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrStaffNotice" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "title" TEXT NOT NULL,
+        "content" TEXT NOT NULL DEFAULT '',
+        "category" TEXT NOT NULL DEFAULT 'CIRCULAR',
+        "priority" TEXT NOT NULL DEFAULT 'NORMAL',
+        "targetCategory" TEXT NOT NULL DEFAULT 'ALL',
+        "postedBy" TEXT DEFAULT '',
+        "isActive" BOOLEAN NOT NULL DEFAULT true,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrStaffComplaint" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "staffType" TEXT NOT NULL DEFAULT 'TEACHER',
+        "staffId" TEXT DEFAULT '',
+        "staffName" TEXT NOT NULL,
+        "category" TEXT NOT NULL DEFAULT 'WORKPLACE',
+        "subject" TEXT NOT NULL,
+        "description" TEXT NOT NULL DEFAULT '',
+        "priority" TEXT NOT NULL DEFAULT 'MEDIUM',
+        "status" TEXT NOT NULL DEFAULT 'OPEN',
+        "resolutionNote" TEXT DEFAULT '',
+        "resolvedBy" TEXT DEFAULT '',
+        "resolvedAt" TEXT DEFAULT '',
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
     hrTablesEnsured = true;
   } catch (err: any) {
     console.warn('ensureHRTables notice:', err?.message || err);

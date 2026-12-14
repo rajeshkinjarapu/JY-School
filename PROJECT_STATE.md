@@ -4,6 +4,10 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Demo బ్రాంచ్ & Demo Backend ఆటో-సింక్ వివరణ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** `main` లో చేసే ప్రతి కొత్త అప్‌డేట్ `demo` బ్రాంచ్ & `demo_backend` (`:19996`) లో కూడా వచ్చేలా sync కమాండ్లు అడిగారు.
+- **చర్యలు:** `main` push + `demo` branch rebase/reset (`frontend/vercel.json` `:19996` preserve చేస్తూ) + VPS లో `/root/JY-School` & `/root/JY-School-Demo` బిల్డ్ & `pm2 restart backend frontend demo_backend` కమాండ్లు అందించాము.
+
 ## చివరి సంభాషణ - Academic Bulk Import పేజీ Full-Fit & 2-Column ప్రీమియం లేఅవుట్ (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797229402718_6c2c71d2.jpg`):** `Bulk Import Questions` పేజీ స్క్రీన్‌కు పూర్తిగా ఫిట్ అయ్యేలా అందంగా డిజైన్ చేయాలని కోరారు.
 - **చర్యలు ([AcademicBulkImportPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/AcademicBulkImportPage.tsx)):**

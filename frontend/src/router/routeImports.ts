@@ -28,6 +28,8 @@ export const routeImports: Record<string, () => Promise<any>> = {
   '/hr/biometric': () => import('../pages/hr/HRBiometricPage'),
   '/hr/pf-esi': () => import('../pages/hr/HRStatutoryPfEsiPage'),
   '/hr/resignations': () => import('../pages/hr/HRExitAndCertPage'),
+  '/hr/performance': () => import('../pages/hr/HRPerformancePage'),
+  '/hr/communication': () => import('../pages/hr/HRCommunicationPage'),
   '/teacher-attendance': () => import('../pages/teacher-attendance/TeacherAttendancePage'),
   '/homework': () => import('../pages/homework/HomeworkPage'),
   '/office-tools': () => import('../pages/office-tools/OfficeToolsDashboard'),

@@ -7,7 +7,6 @@ import {
   MonitorSmartphone,
   RefreshCw,
   Search,
-  ShieldCheck,
   Smartphone,
   UserCheck,
   Users,
@@ -346,52 +345,10 @@ export const AppInstallsPage: React.FC = () => {
           </button>
         </div>
 
-        {/* 2. Main Data Card: Role Tabs + Search & Filters + Clean Table */}
+        {/* 2. Main Data Card: Single Clean Search & Filter Bar + Table */}
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
-          {/* Top Bar: Role Tabs + Count */}
-          <div className="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#EEF2FF]/60 via-white to-[#ECFDF5]/40 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { key: 'ALL' as RoleTab, label: 'All Users', count: stats.total, icon: Users },
-                { key: 'STUDENT' as RoleTab, label: 'Students', count: stats.students, icon: GraduationCap },
-                { key: 'TEACHER' as RoleTab, label: 'Teachers', count: stats.teachers, icon: UserCheck },
-                { key: 'ADMIN' as RoleTab, label: 'Admins', count: stats.admins, icon: ShieldCheck },
-              ].map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setActiveTab(tab.key)}
-                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer border ${
-                      isActive
-                        ? 'bg-[#0B63CE] text-white border-[#0B63CE] shadow-xs'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-[#0B63CE]'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{tab.label}</span>
-                    <span
-                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="text-xs font-bold text-slate-500">
-              Showing <span className="font-black text-[#0B63CE]">{filteredUsers.length}</span> of{' '}
-              {users.length} devices
-            </div>
-          </div>
-
-          {/* Filter Strip: Search + Version + Status */}
-          <div className="px-4 sm:px-5 py-3 bg-[#FAF9FF] border-b border-slate-200/70 flex flex-wrap items-center gap-2.5">
+          {/* Single Clean Filter Strip: Search + Role + Version + Status + Count */}
+          <div className="px-4 sm:px-5 py-3.5 bg-[#FAF9FF] border-b border-slate-200/70 flex flex-wrap items-center gap-2.5">
             <div className="relative flex-1 min-w-[220px]">
               <Search className="w-3.5 h-3.5 text-indigo-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -402,6 +359,17 @@ export const AppInstallsPage: React.FC = () => {
                 className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-indigo-400 shadow-2xs"
               />
             </div>
+
+            <select
+              value={activeTab}
+              onChange={(e) => setActiveTab(e.target.value as RoleTab)}
+              className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 cursor-pointer outline-none focus:border-indigo-400 shadow-2xs"
+            >
+              <option value="ALL">All Roles ({stats.total})</option>
+              <option value="STUDENT">Students ({stats.students})</option>
+              <option value="TEACHER">Teachers ({stats.teachers})</option>
+              <option value="ADMIN">Admins ({stats.admins})</option>
+            </select>
 
             <select
               value={versionFilter}

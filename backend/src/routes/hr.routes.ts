@@ -29,6 +29,21 @@ import {
   createResignation,
   updateResignationStatus,
   deleteResignation,
+  getPerformanceOverview,
+  createPerformanceReview,
+  deletePerformanceReview,
+  createWorkReport,
+  updateWorkReportStatus,
+  deleteWorkReport,
+  createTrainingRecord,
+  deleteTrainingRecord,
+  getStaffNotices,
+  createStaffNotice,
+  deleteStaffNotice,
+  getStaffComplaints,
+  createStaffComplaint,
+  updateStaffComplaintStatus,
+  deleteStaffComplaint,
 } from '../controllers/hr.controller';
 
 const router = Router();
@@ -72,5 +87,23 @@ router.get('/resignations', authorize(...HR_ROLES), getResignations);
 router.post('/resignations', authorize(...HR_ROLES), createResignation);
 router.patch('/resignations/:id', authorize(...HR_ROLES), updateResignationStatus);
 router.delete('/resignations/:id', authorize(...HR_ROLES), deleteResignation);
+
+router.get('/performance', authorize(...HR_ROLES), getPerformanceOverview);
+router.post('/performance/reviews', authorize(...HR_ROLES), createPerformanceReview);
+router.delete('/performance/reviews/:id', authorize(...HR_ROLES), deletePerformanceReview);
+router.post('/performance/work-reports', authorize(...HR_ROLES), createWorkReport);
+router.patch('/performance/work-reports/:id', authorize(...HR_ROLES), updateWorkReportStatus);
+router.delete('/performance/work-reports/:id', authorize(...HR_ROLES), deleteWorkReport);
+router.post('/performance/trainings', authorize(...HR_ROLES), createTrainingRecord);
+router.delete('/performance/trainings/:id', authorize(...HR_ROLES), deleteTrainingRecord);
+
+router.get('/notices', authorize(...HR_ROLES), getStaffNotices);
+router.post('/notices', authorize(...HR_ROLES), createStaffNotice);
+router.delete('/notices/:id', authorize(...HR_ROLES), deleteStaffNotice);
+
+router.get('/complaints', authorize(...HR_ROLES), getStaffComplaints);
+router.post('/complaints', authorize(...HR_ROLES), createStaffComplaint);
+router.patch('/complaints/:id', authorize(...HR_ROLES), updateStaffComplaintStatus);
+router.delete('/complaints/:id', authorize(...HR_ROLES), deleteStaffComplaint);
 
 export default router;
