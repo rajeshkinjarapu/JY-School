@@ -112,6 +112,16 @@ const HomeworkPage = lazy(routeImports['/homework']);
 const AssignHomeworkPage = lazy(() => import('../pages/homework/AssignHomeworkPage'));
 const TeacherAttendancePage = lazy(routeImports['/teacher-attendance']);
 const SalaryPage = lazy(routeImports['/hr/salary']);
+const HRHubPage = lazy(routeImports['/hr']);
+const HRStaffDirectoryPage = lazy(routeImports['/hr/staff']);
+const HRMasterSetupPage = lazy(routeImports['/hr/setup']);
+const HRReportsPage = lazy(routeImports['/hr/reports']);
+const HRBiometricPage = lazy(routeImports['/hr/biometric']);
+const HRStatutoryPfEsiPage = lazy(routeImports['/hr/pf-esi']);
+const HRExitAndCertPage = lazy(routeImports['/hr/resignations']);
+const HRPerformancePage = lazy(routeImports['/hr/performance']);
+const HRCommunicationPage = lazy(routeImports['/hr/communication']);
+const SaasAdminPage = lazy(routeImports['/saas-admin']);
 const OfficeToolsDashboard = lazy(routeImports['/office-tools']);
 const SlipTestManualPage = lazy(() => import('../pages/office-tools/SlipTestManualPage'));
 const StudyCertificatePage = lazy(() => import('../pages/office-tools/StudyCertificatePage'));
@@ -1054,6 +1064,86 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TRANSPORT_MANAGER']}>
             <TransportMaintenanceLogsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRHubPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/staff',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRStaffDirectoryPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/setup',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRMasterSetupPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/reports',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRReportsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/biometric',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRBiometricPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/pf-esi',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRStatutoryPfEsiPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/resignations',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRExitAndCertPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/performance',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRPerformancePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/communication',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRCommunicationPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'saas-admin',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'GROUP_CHAIRMAN']}>
+            <SaasAdminPage />
           </ProtectedRoute>
         ),
       },

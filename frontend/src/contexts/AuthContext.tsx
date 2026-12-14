@@ -73,13 +73,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const merged = mergeProfilePhoto(userData);
     setUser(merged);
     localStorage.setItem('user', JSON.stringify(merged));
+    if (merged?.tenant) {
+      localStorage.setItem('tenant_branding', JSON.stringify(merged.tenant));
+    }
   };
 
   const logout = () => {
+    const activeTenant = user?.tenant;
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
     setUser(null);
+    if (activeTenant && !activeTenant.isPrimary && activeTenant.schoolCode) {
+      window.location.href = `/login?school=${encodeURIComponent(activeTenant.schoolCode)}`;
+      return;
+    }
     window.location.href = 'https://jyschool.vercel.app/';
   };
 

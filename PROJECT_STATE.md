@@ -4,6 +4,224 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - SaaS Multi-School Platform Phase 3 (14-Day Free Trial & Subscription Expiry — December 14, 2026)
+- **యూజర్ అభ్యర్థన:** SaaS Phase 3 లో **14-Day Free Trial & Subscription Expiry** పూర్తి ఆటోమేషన్ నిర్మించాలని కోరారు.
+- **నిర్మించిన ఫీచర్లు (Flagship `SVJY` Exempt & Zero Regression on Existing Apps):**
+  - **Expiry Lifecycle Engine ([ensureSaasTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureSaasTables.ts)):** `computeTenantLifecycle()` ద్వారా `daysRemaining`, `isExpired`, `isExpiringSoon`, `expiryDate` లెక్కింపు.
+  - **Login Expiry Enforcement & Trial Extension ([auth.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/auth.controller.ts), [saas.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/saas.controller.ts), [saas.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/saas.routes.ts)):** ట్రయల్/సబ్‌స్క్రిప్షన్ గడువు ముగిసిన క్లయింట్ స్కూల్స్‌కు లాగిన్ వద్దే `403` బ్లాక్, మరియు SaaS Owner కోసం `POST /api/saas/schools/:id/extend-trial` (`+7/+14/+30` రోజులు) API.
+  - **In-App Trial Countdown & Lock Screen ([TenantSubscriptionGuard.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/TenantSubscriptionGuard.tsx), [DashboardLayout.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/DashboardLayout.tsx), [types/index.ts](file:///d:/JY%20School/JY-School-main/frontend/src/types/index.ts)):** ట్రయల్‌లో ఉన్న క్లయింట్ స్కూల్స్‌కు పైన **Trial Countdown Banner** (`Activate Paid Plan` మోడల్), మరియు గడువు ముగిస్తే Workspace లోపలే **Expired Lock Screen** (WhatsApp Renewal + Check Status + Logout).
+  - **Admin Alerts & Login Badges ([SaasAdminPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/saas/SaasAdminPage.tsx), [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):** `Expiring / Expired` ఫిల్టర్ పిల్, టేబుల్ లో లైవ్ కౌంట్‌డౌన్ బ్యాడ్జ్‌లు, `Extend Free Trial` మోడల్, మరియు Login Card లో ట్రయల్/ఎక్స్‌పైర్ అలర్ట్ బాక్స్.
+
+## చివరి సంభాషణ - SaaS Multi-School Platform Phase 2 (School Code తో Login & Tenant Branding — December 14, 2026)
+- **యూజర్ అభ్యర్థన:** Phase 2 లో School Code ద్వారా Login మరియు ప్రతి స్కూల్‌కు డైనమిక్ Tenant Branding నిర్మించాలని కోరారు.
+- **నిర్మించిన ఫీచర్లు (Zero Regression on Existing JY School & Mobile Apps):**
+  - **Public Tenant Lookup ([saas.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/saas.controller.ts), [saas.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/saas.routes.ts)):** లాగిన్ ముందు స్కూల్ లోగో/పేరు/ట్యాగ్‌లైన్/స్టేటస్ పొందడానికి `GET /api/saas/tenant-info/:code` పబ్లిక్ ఎండ్‌పాయింట్ జోడించాము.
+  - **Tenant Login Security ([auth.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/auth.controller.ts)):** ఆప్షనల్ `schoolCode` చెక్ (తప్పుడు స్కూల్ కోడ్ లేదా వేరే స్కూల్ అకౌంట్ లాగిన్ బ్లాక్), `SUSPENDED` టెనెంట్ బ్లాక్ (403), మరియు `login` / `getMe` రెస్పాన్స్‌లో `safeUser.tenant` రిటర్న్ అయ్యేలా అప్‌డేట్ చేశాము. `schoolCode` ఇవ్వని పాత వెబ్/Flutter యాప్ లాగిన్లు యథాతథంగా పనిచేస్తాయి.
+  - **Dynamic Branding UI ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx), [AuthContext.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/contexts/AuthContext.tsx), [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx), [types/index.ts](file:///d:/JY%20School/JY-School-main/frontend/src/types/index.ts)):** `/login?school=CODE` లేదా Login Card లోని `Enter Code` ద్వారా వెరిఫై చేసిన వెంటనే Left Showcase Panel, Login Card, మరియు లాగిన్ తర్వాత Sidebar Brand Header అన్నీ ఆ స్కూల్ పేరు, లోగో, మరియు `CODE` బ్యాడ్జ్‌తో కనిపిస్తాయి.
+  - **Branded Link Sharing ([SaasAdminPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/saas/SaasAdminPage.tsx)):** `/api/saas/*` రూట్ ఫిక్స్‌లతో పాటు ప్రతి స్కూల్ రో లో 1-క్లిక్ **Copy Branded School Login Link** బటన్ జోడించాము.
+
+## చివరి సంభాషణ - SaaS మోడల్‌లో Demo అవసరం పై స్పష్టత (December 14, 2026)
+- **యూజర్ సందేహం:** SaaS మోడల్ చేసినప్పుడు సెపరేట్ Demo చూపించాల్సిన అవసరం ఉంటుందా అని అడిగారు.
+- **నిర్ణయం / సూచన:** మొదటిసారి చూసే స్కూళ్లకు రెడీమేడ్ డేటాతో చూపించడానికి **Demo Portal** (Sales Preview), ఆ తర్వాత కొనే/ట్రయల్ వాడే స్కూళ్లకు **SaaS Command Center (`/saas-admin`)** లో **14-Day Trial / Active Paid** అకౌంట్ ఇవ్వడం ఉత్తమ విధానం. భవిష్యత్తులో SaaS Phase 2/3 పూర్తయ్యాక SaaS లోనే ఒక `DEMO` టెనెంట్ క్రియేట్ చేసి ప్రత్యేక `JY-School-Demo` ఇన్‌స్టాన్స్ అవసరం లేకుండా చేయవచ్చు.
+
+## చివరి సంభాషణ - SaaS Multi-School Platform Phase 1 (`/saas-admin` Command Center — December 14, 2026)
+- **యూజర్ అభ్యర్థన:** ప్రాజెక్ట్‌ను ఇతర స్కూళ్లకు విక్రయించడానికి **Option 2 (Safe Rollout SaaS Model)** లో భాగంగా **Phase 1 — SaaS Command Center** ను మోడర్న్ ప్రొఫెషనల్ డిజైన్‌లో నిర్మించాలని కోరారు (ప్రస్తుతం నడుస్తున్న `JY School` వెబ్/మొబైల్ యాప్స్ లాగిన్లలో ఎటువంటి మార్పు లేకుండా).
+- **నిర్మించిన ఫైల్స్ & ఫీచర్లు:**
+  - **Database Runtime DDL ([ensureSaasTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureSaasTables.ts)):** `SaasPlan`, `SaasSchool`, `SaasInvoice`, `SaasActivityLog` టేబుళ్లు మరియు `"User"."schoolId"` కాలమ్ auto-create అవుతాయి; బూట్ సమయంలో 3 డిఫాల్ట్ ప్లాన్లు (`BASIC` ₹1,999, `PRO` ₹3,999, `AI` ₹6,999) + ప్రైమరీ ఫ్లాగ్‌షిప్ `SVJY` స్కూల్ auto-seed అవుతాయి.
+  - **Backend APIs ([saas.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/saas.controller.ts), [saas.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/saas.routes.ts), [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts)):** `/api/saas/overview`, స్కూల్ ఆన్‌బోర్డింగ్ & ఆటో-అడ్మిన్ అకౌంట్ క్రియేషన్, స్టేటస్ (`ACTIVE` / `TRIAL` / `SUSPENDED`) టోగుల్, పాస్‌వర్డ్ రీసెట్, ప్లాన్ ప్రైసింగ్ అప్‌డేట్, మరియు ఇన్‌వాయిస్ రికార్డింగ్ (`INV-YYYY-...`). కేవలం `SUPER_ADMIN` మరియు `GROUP_CHAIRMAN` రోల్స్‌కు మాత్రమే యాక్సెస్ ఉంటుంది.
+  - **Frontend Designer UI ([SaasAdminPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/saas/SaasAdminPage.tsx), [routeImports.ts](file:///d:/JY%20School/JY-School-main/frontend/src/router/routeImports.ts), [index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx), [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx)):** లైట్-థీమ్ 5 పాస్టెల్ KPI కార్డులు (`Total Schools`, `Active Paid`, `14-Day Trials`, `Monthly Revenue (MRR)`, `Suspended`), **Schools Directory** (సీట్ యూసేజ్ బార్, `Copy Welcome Message`, `Activate/Suspend`, `Reset Password`), **Plans & Pricing** (ఎడిటబుల్ టైర్ కార్డులు), **Billing & Invoices** (ప్రింటబుల్ సబ్‌స్క్రిప్షన్ రిసీప్ట్), మరియు **Activity Audit** ట్యాబ్‌లతో `/saas-admin` పేజీని `SaaS Owner Hub` సైడ్‌బార్ లింక్‌తో సిద్ధం చేశాము.
+- **భద్రత:** ఇప్పటికే ఉన్న లాగిన్ ఫ్లో (`auth.controller.ts`) మరియు మొబైల్ యాప్స్ ఎక్కడా మార్చలేదు (Zero Regression).
+
+## చివరి సంభాషణ - Settings & Administration పూర్తి మోడర్న్ డిజైనర్ రీడిజైన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797244293737_b438a79e.jpg`):** Settings లో ప్రతి పేజీ వ్యూ మరియు డిజైన్ పూర్తిగా కొత్తగా, ప్రొఫెషనల్ డిజైనర్ చేసినట్టు ఎక్సలెంట్ లుక్‌లో కావాలని కోరారు.
+- **చర్యలు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx), [PaymentSettingsTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/PaymentSettingsTab.tsx), [DeleteRecordsTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/DeleteRecordsTab.tsx)):**
+  - ఎడమవైపు సైడ్-రైల్ తీసేసి పైన పూర్తి-వెడల్పు Horizontal Segmented Pill Bar పెట్టాము.
+  - **Branding & Session:** 2-Column (`8 + 4`) విత్ Live Institution Brand Card Preview.
+  - **Roles & User Access:** ఫుల్-విడ్త్ క్లీన్ `#EFF6FF` హెడర్ టేబుల్.
+  - **Payment & Bank Setup:** 2-Column (`7 + 5`) విత్ Live Payment QR & Bank Preview Card.
+  - **Danger Zone:** లైవ్ సెర్చ్ + 3-Column Card Grid (`Classes`, `Students`, `Teachers`).
+
+## చివరి సంభాషణ - Settings నుండి `Exams & Admit Rules` తొలగింపు (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** `Exams & Admit Rules` ను Settings నుండి తొలగించి Examination Settings లో ఉంచాలని కోరారు.
+- **చర్యలు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx), [ExamSettingsTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamSettingsTab.tsx)):** `ExamSettingsTab.tsx` లో ఇప్పటికే `Grading System`, `Default Pass Marks`, `Grace Marks`, `Default Timing`, మరియు `Admit Card Instructions` అన్నీ పూర్తిగా ఉన్నందున, `SettingsPage.tsx` నుండి డూప్లికేట్ `Exams & Admit Rules` ట్యాబ్‌ను తొలగించాము.
+
+## చివరి సంభాషణ - Sidebar లో `Mobile App Monitoring` & Settings సింప్లిఫికేషన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** `Mobile App Monitoring` పేజీని సైడ్‌బార్‌లో పెట్టి, Settings లోని `ERP Module Hub` ట్యాబ్‌ను తీసేసి Settings ను సింపుల్‌గా చేయాలని కోరారు.
+- **చర్యలు ([Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx#L216-L220), [SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):**
+  - `Sidebar.tsx` లో `App Controls` తర్వాత `Mobile App Monitoring` (`/app-installs`) జోడించాము (`SUPER_ADMIN`, `ADMIN`).
+  - `SettingsPage.tsx` నుండి `ERP Module Hub` (`modules` ట్యాబ్ & `erpControlModules`) తొలగించాము.
+
+## చివరి సంభాషణ - Settings → Exams & Admit Rules ఉపయోగపడని టోగుల్స్ తొలగింపు (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** ఆడిట్ తర్వాత ఉపయోగపడని 6 టోగుల్స్‌ను తొలగించి పేజీని క్లీన్‌గా ఉంచాలని కోరారు.
+- **చర్యలు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):** `Auto-Publish`, `Send Result SMS`, `Show Class Rank`, `Strict Marks Moderation`, `Show Grades on Admit Card`, `Print Student Photo on Admit Card` టోగుల్స్ UI నుండి తొలగించి, కేవలం `Grading System`, `Pass Marks`, `Grace Marks`, `Default Timing`, మరియు `Admit Card Instructions` తో క్లీన్‌గా ఉంచాము.
+
+## చివరి సంభాషణ - Settings పేజీ KPI కార్డుల తొలగింపు (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797242482789_61e3abe2.jpg`):** `/settings` పేజీలో KPI కార్డులు అవసరం లేదని చెప్పారు.
+- **చర్యలు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx#L439-L442)):** పైన ఉన్న 4 KPI కార్డులను తొలగించి, `w-full` తో నేరుగా Configuration Sections & ఫారమ్ క్లీన్‌గా కనిపించేలా అప్‌డేట్ చేశాము.
+
+## చివరి సంభాషణ - Events & Talent Test Main Dashboard లో `New Registration` ప్లేస్‌మెంట్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797242242541_e0d36796.jpg`, `media_1797242261801_c73d818d.jpg`):** `View / Manage` లోపల ఉన్న Walk-In Registration బటన్‌ను తీసి Main Dashboard లో `New Registration` గా పెట్టాలని కోరారు.
+- **చర్యలు ([RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx)):** `SETTINGS` స్క్రీన్ నుండి `Add Walk-In Student` బటన్‌ను తొలగించి, Main Dashboard Event Card & 6-Action Bar లో **`+ New Registration`** బటన్‌ను అమర్చాము.
+
+## చివరి సంభాషణ - Talent Test Registrations 50-Per-Page Pagination (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797240490010_667802a7.jpg`):** `Registered Candidates` జాబితాకు పేజీకి 50 మంది చొప్పున పేజినేషన్ ఇవ్వాలని కోరారు.
+- **పరిష్కారం ([EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx)):** `PAGE_SIZE = 50` తో పేజినేషన్ బార్ (`Previous`, పేజీ నంబర్లు, `Next`), `1–50 of 195` కౌంటర్, మరియు కొనసాగింపు S.No (`51, 52...`) జోడించాము; ఫిల్టర్/సెర్చ్ మార్చినప్పుడు ఆటోమేటిక్‌గా పేజీ `1` కు రీసెట్ అవుతుంది (Bulk PDF / Excel exports పూర్తి ఫిల్టర్డ్ జాబితాతోనే పనిచేస్తాయి).
+
+## చివరి సంభాషణ - Student Promotion పేజీ కలర్‌ఫుల్ & సింపుల్ రీడిజైన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797237223938_1e4d19ac.jpg`):** Student Promotion పేజీని రిఫరెన్స్ డిజైన్ ప్రకారం సింపుల్‌గా, అందంగా, కలర్‌ఫుల్‌గా మార్చాలని కోరారు.
+- **చర్యలు ([StudentPromotionPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentPromotionPage.tsx)):** 5 పాస్టెల్ KPI కార్డులు (`Total Students`, `Promoted`, `Pending`, `Detained`, `Graduated`), `Promote Students to Next Class` బార్ (`▶ Start Promotion`), నేవీ-హెడర్ `Class-wise Promotion Status` టేబుల్, `Quick Actions` (CSV `Export Report` తో), మరియు `Recent Promotions` టేబుల్ తో రీడిజైన్ చేశాము.
+
+## చివరి సంభాషణ - యూనిఫైడ్ PageHeader & Student Profile Full-Fit లేఅవుట్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797236561117_9378a3ff.jpg`):** ప్రాజెక్ట్‌లోని ప్రతి పేజీ హెడర్ ఒకే కలర్‌లో ఉండాలి (తెలుపు/వేర్వేరు కలర్స్ వద్దు) మరియు `StudentProfilePage` కింద ఖాళీ స్థలం లేకుండా అన్ని స్క్రీన్లకు సరిపోయేలా ఫిట్‌గా ఉండాలని కోరారు.
+- **చర్యలు ([StudentProfilePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentProfilePage.tsx), [MarksEntryPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/MarksEntryPage.tsx#L338)):**
+  - `StudentProfilePage` లోని తెలుపు హెడర్ స్థానంలో ప్రాజెక్ట్ యూనిఫైడ్ `<PageHeader />` (`from-indigo-900 via-blue-800 to-indigo-900`) ను `Back`, `Print`, `Edit`, `Pay Fee` బటన్లతో జోడించాము; `max-w-7xl` తొలగించి `w-full` & `flex-1 items-stretch` గ్రిడ్ తో పెద్ద/చిన్న స్క్రీన్లలో కింద ఖాళీ స్థలం లేకుండా పూర్తిగా ఫిట్ చేశాము.
+  - `MarksEntryPage` హెడర్ రంగును కూడా `from-indigo-900 via-blue-800 to-indigo-900` గా యూనిఫై చేశాము.
+
+## చివరి సంభాషణ - Demo Login & Website లో `Rajesh International Academy` పూర్తి బ్రాండింగ్ (December 14, 2026)
+- **సమస్య:** డెమో పోర్టల్ లాగిన్ పేజీలో హార్డ్‌కోడ్ టెక్స్ట్ వల్ల, మరియు పబ్లిక్ వెబ్‌సైట్ లో `WebsiteSettings` సీడ్ కాకపోవడం వల్ల `SRI VENKATESWARA JY SCHOOL` వివరాలు కనిపిస్తున్నాయి.
+- **పరిష్కారం ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx#L173-L240), [branding.ts](file:///d:/JY%20School/JY-School-main/backend/src/config/branding.ts), [seed_demo.ts](file:///d:/JY%20School/JY-School-main/backend/prisma/seed_demo.ts)):** `isDemoPortal` లో `RAJESH / INTERNATIONAL ACADEMY`, బ్యాకెండ్‌లో `isDemoDb` ఆటో-డిటెక్షన్, మరియు `seed_demo.ts` లో `WebsiteSettings` (`id='1'`) ను `Rajesh International Academy` వివరాలతో సీడ్ అయ్యేలా మార్చాము.
+
+## చివరి సంభాషణ - Marks Entry PDF Template లో Dark Crisp Row Borders (December 14, 2026)
+- **సమస్య (`media_1797236303465_7a455e37.jpg`):** `_Marks_Template.pdf` ప్రింట్ తీసినప్పుడు టేబుల్ రో/కాలమ్ గీతలు చాలా లేతగా ఉండటంతో సరిగ్గా కనిపించడం లేదు.
+- **పరిష్కారం ([ExamListPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamListPage.tsx#L469-L497)):** `autoTable` లో `lineColor: [0, 0, 0]`, `lineWidth: 0.75`, `textColor: [0, 0, 0]` (`styles` & `headStyles`) సెట్ చేసి ప్రింట్‌కు స్పష్టమైన డార్క్ బ్లాక్ గ్రిడ్ లైన్లు వచ్చేలా మార్చాము.
+
+## చివరి సంభాషణ - Vercel `vite build` JSX ఎర్రర్ ఫిక్స్ (`MCQPaperGeneratorPage` & `LiveLatexPreview` — December 14, 2026)
+- **సమస్య:** `MCQPaperGeneratorPage.tsx:2588` (`xl:col-span-4` closing `</div>` లోపం) మరియు `LiveLatexPreview.tsx:2106` (అదనపు `{showHeader && paperStyle === 'academic' && (`) వల్ల Vercel `vite build` ఫెయిల్ అయింది.
+- **పరిష్కారం ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx), [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** రెండు JSX ట్యాగ్ లోపాలను సరిచేశాము (`printPaper` & `/api/generated-papers/${paperId}` 100% సురక్షితం).
+
+## చివరి సంభాషణ - `rajeshdemo.vercel.app` Demo Detection & 502 Fix (December 14, 2026)
+- **సమస్య (`media_1797230595786_439d0dfe.jpg`):** `rajeshdemo.vercel.app/login` లో (1) `Request failed with status code 502` (`demo_backend` `:19996` ఇంకా `npm install` + `build` + `seed:demo` కాలేదు), (2) డోమైన్ `demo` అని గుర్తించకపోవడంతో `SRI VENKATESWARA JY SCHOOL` అని వచ్చింది.
+- **పరిష్కారం ([branding.ts](file:///d:/JY%20School/JY-School-main/frontend/src/config/branding.ts), [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):** `window.location.hostname.toLowerCase().includes('demo')` జతచేసి `rajeshdemo.vercel.app` లో ఆటోమేటిక్‌గా **RAJESH INTERNATIONAL ACADEMY** మరియు **Demo Quick Login** బటన్లు కనిపించేలా అప్‌డేట్ చేశాము.
+
+## చివరి సంభాషణ - Demo School పేరును `Rajesh International Academy` గా అప్‌డేట్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** డెమో పోర్టల్‌లో స్కూల్ పేరు `Rajesh International Academy` అని ఉండాలని కోరారు.
+- **చర్యలు ([seed_demo.ts](file:///d:/JY%20School/JY-School-main/backend/prisma/seed_demo.ts), [branding.ts](file:///d:/JY%20School/JY-School-main/frontend/src/config/branding.ts)):**
+  - `seed_demo.ts` లో `schoolName` (`Rajesh International Academy`), `email` (`demo@rajeshacademy.edu.in`), `upiId` (`rajeshacademy@upi`), MCQ శాంపిల్ హెడర్ & అనౌన్స్‌మెంట్‌లను అప్‌డేట్ చేశాము.
+  - `branding.ts` లో డెమో మోడ్ (`VITE_DEMO_MODE === 'true'` లేదా పోర్ట్ `19997`) లో `RAJESH INTERNATIONAL ACADEMY` / `RAJESH ACADEMY` చూపించేలా సెట్ చేశాము (ప్రొడక్షన్ `main` సైట్‌లో మార్పు లేదు).
+
+## చివరి సంభాషణ - Demo బ్రాంచ్ & Demo Backend ఆటో-సింక్ వివరణ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** `main` లో చేసే ప్రతి కొత్త అప్‌డేట్ `demo` బ్రాంచ్ & `demo_backend` (`:19996`) లో కూడా వచ్చేలా sync కమాండ్లు అడిగారు.
+- **చర్యలు:** `main` push + `demo` branch rebase/reset (`frontend/vercel.json` `:19996` preserve చేస్తూ) + VPS లో `/root/JY-School` & `/root/JY-School-Demo` బిల్డ్ & `pm2 restart backend frontend demo_backend` కమాండ్లు అందించాము.
+
+## చివరి సంభాషణ - Academic Bulk Import పేజీ Full-Fit & 2-Column ప్రీమియం లేఅవుట్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797229402718_6c2c71d2.jpg`):** `Bulk Import Questions` పేజీ స్క్రీన్‌కు పూర్తిగా ఫిట్ అయ్యేలా అందంగా డిజైన్ చేయాలని కోరారు.
+- **చర్యలు ([AcademicBulkImportPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/AcademicBulkImportPage.tsx)):**
+  - `max-w-[1200px]` పరిమితిని తొలగించి `w-full` పూర్తి-వెడల్పు లేఅవుట్ సెట్ చేశాము.
+  - Step 2 (`Add Questions`) లో `lg:grid-cols-12` (`lg:col-span-8` ఎడిటర్ + `lg:col-span-4` Quick Format Guide, 1-Click `Load Sample`, `Clear`, మరియు Parsed Queue కార్డు) తో స్క్రీన్‌కు పర్ఫెక్ట్‌గా ఫిట్ అయ్యేలా అప్‌డేట్ చేశాము.
+
+## చివరి సంభాషణ - Fee Heads / Fee Settings 2-Column ప్రీమియం లేఅవుట్ రీడిజైన్ (December 14, 2026)
+- **సమస్య (`media_1797229249637_cc9d0deb.jpg`):** `FeeSettingsTabs.tsx` లో `lg:grid-cols-[380px,1fr]` లో కామా ఉండటంతో CSS పనిచేయక ఫారమ్ మరియు టేబుల్ 1-కాలమ్‌గా కిందికి కనిపించాయి.
+- **పరిష్కారం ([FeeSettingsTabs.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/FeeSettingsTabs.tsx)):**
+  - పైన పాస్టెల్ KPI సారాంశ కార్డులు (`Total Fee Heads`, `Mandatory`, `Optional`, `Linked to Groups`) జోడించాము.
+  - `lg:grid-cols-12` తో అసలైన **2-Column Layout** (`lg:col-span-4` sticky Add ఫారమ్ + `lg:col-span-8` Search & All/Mandatory/Optional ఫిల్టర్‌లతో కూడిన List టేబుల్) Light Theme లో నిర్మించాము.
+
+## చివరి సంభాషణ - HR & Staff Management Phase 3 పూర్తి (Performance, Appraisals, Work Reports, Training, Staff Notices & Grievances — December 14, 2026)
+- **యూజర్ అభ్యర్థన (`start Phase 3`):** HR & Staff Management మాడ్యూల్‌లోని చివరి 2 భాగాలు (`05. Staff Performance` & `06. Staff Requests & Communication`) పూర్తి చేయాలని కోరారు.
+- **చర్యలు:**
+  1. **Backend Runtime DDL & APIs ([ensureHRTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureHRTables.ts), [hr.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hr.controller.ts), [hr.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/hr.routes.ts)):**
+     - `HrPerformanceReview`, `HrWorkReport`, `HrTrainingRecord`, `HrStaffNotice`, `HrStaffComplaint` టేబుళ్లను runtime `ensureHRTables()` లో జోడించాము (`prisma db push` లేకుండా జీరో డేటా లాస్).
+     - Performance Overview (Teacher Academic Metrics + Reviews + Work Reports + Training/FDP) & Staff Communication (Notices + Complaints/Grievances) కోసం 15 REST ఎండ్‌పాయింట్లు (`/api/hr/performance*`, `/api/hr/work-reports*`, `/api/hr/training*`, `/api/hr/notices*`, `/api/hr/complaints*`) సిద్ధం చేశాము.
+  2. **Frontend Light-Theme Pages ([HRPerformancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRPerformancePage.tsx), [HRCommunicationPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRCommunicationPage.tsx)):**
+     - **Staff Performance & Appraisals (`/hr/performance`):** 4 పాస్టెల్ KPI కార్డులు + 4 ట్యాబ్‌లు (`Teacher Academic Performance`, `Performance Evaluation & Appraisals`, `Work Reports`, `Training / FDP Records`).
+     - **Staff Requests & Communication (`/hr/communication`):** 4 పాస్టెల్ KPI కార్డులు + 2 ట్యాబ్‌లు (`Staff Notices`, `Staff Complaints / Grievance` విత్ Resolve & Admin Remark మోడల్).
+  3. **Routing & HR Hub Wiring ([HRHubPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRHubPage.tsx), [routeImports.ts](file:///d:/JY%20School/JY-School-main/frontend/src/router/routeImports.ts), [index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx)):**
+     - HR Hub లో Module `05` (`/hr/performance` — `Live`) & Module `06` (`/hr/communication`) లను లింక్ చేశాము; Router లో `/hr/performance` & `/hr/communication` (`SUPER_ADMIN`, `ADMIN`) రిజిస్టర్ చేశాము.
+- **తదుపరి దశ:** Git push చేసి VPS లో `backend` & `frontend` బిల్డ్ + PM2 restart చేయాలి.
+
+## చివరి సంభాషణ - MCQ Paper Settings లో Full-Width Header Banner Image అప్‌లోడ్ ఆప్షన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797222342311_53c76eaf.jpg`):** టెక్స్ట్ + లోగో బదులు హెడర్ స్థానంలో పూర్తి-వెడల్పు కస్టమ్ బ్యానర్ ఇమేజ్ (ఉదా: Ramanujan Talent Test బ్యానర్) అప్‌లోడ్ చేసుకునే ఆప్షన్ కావాలని కోరారు.
+- **చర్యలు ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx), [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
+  - `Standard Text + Logo` vs `Full Banner Image (Custom Design)` మోడ్ స్విచ్చర్ + 1400px హై-క్వాలిటీ ఆటో-కంప్రెషన్ అప్‌లోడర్ + `Show Class / Date / Marks Row Below Banner` ఆప్షన్ జోడించాము (`printPaper` & `/api/generated-papers/${paperId}` 100% సురక్షితం).
+
+## చివరి సంభాషణ - `hr.controller.ts` చివరి TS2740 బిల్డ్ ఫిక్స్ (December 14, 2026)
+- **VPS స్థితి:** Frontend (`3.80s` — HR Phase 1 & 2 + MCQ Header/Logo Size) 100% క్లీన్‌గా బిల్డ్ అయి లైవ్ అయింది ✅. Backend లో 33 లోపాలలో 32 క్లియర్ అయి కేవలం 1 లైన్ (`hr.controller.ts:902` — `.catch(() => []) as any[]`) మిగిలింది.
+- **పరిష్కారం:** `profileRows` టైప్ కాస్టింగ్ సరిచేసి `tsc` బిల్డ్ 100% పాస్ అయ్యేలా అప్‌డేట్ చేశాము.
+
+## చివరి సంభాషణ - Backend `hr.controller.ts` & `hr.routes.ts` TypeScript బిల్డ్ ఫిక్స్ (December 14, 2026)
+- **VPS `tsc` లోపాలు:** `Salary.paidDate`, `LeaveRequest.user`, `Teacher.basicSalary` మరియు `hr.routes.ts` లో `Role[]` టైప్ కారణంగా Backend TypeScript కంపైలేషన్ ఆగిపోయింది (Frontend `vite build` 4.01s లో క్లీన్‌గా పూర్తయింది).
+- **పరిష్కారం ([hr.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hr.controller.ts), [hr.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/hr.routes.ts)):** `Role` enum టైపింగ్, `LeaveRequest` -> `User` మ్యాపింగ్, మరియు `StaffSalaryProfile` నుండి `basicSalary` తీసుకునేలా అన్నీ 33 TypeScript లోపాలను ఫిక్స్ చేశాము.
+
+## చివరి సంభాషణ - MCQ Paper Settings లో Header Text Size & Logo Size కంట్రోల్స్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797220933196_7d243c46.jpg`):** Paper Settings లో Header లోని టెక్స్ట్ సైజు మరియు Logo సైజు పెంచుకునే/తగ్గించుకునే ఆప్షన్లు కావాలని కోరారు.
+- **చర్యలు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L104-L175), [MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx#L285-L295)):**
+  - **Header Text Size (`70%`–`150%`)** మరియు **Logo Size (`40px`–`130px`)** కోసం `-` / `+` బటన్లు & Slider జోడించాము (`printPaper` మరియు `/api/generated-papers/${paperId}` జీరో-రిగ్రెషన్ నియమంతో).
+  - ఇవి Mini Header Preview, Live Preview, మరియు A4 Print మూడింటిలోనూ వెంటనే పనిచేస్తాయి, మరియు `paperId` ఉన్నప్పుడు ఆ పేపర్‌కు మాత్రమే సేవ్ అవుతాయి.
+
+## చివరి సంభాషణ - HR & Staff Management Phase 2 పూర్తి నిర్మాణం (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** Phase 2 (Biometric / Late Entry + PF/ESI + Resignation & Experience Certificate PDF) నిర్మించమని కోరారు.
+- **చర్యలు:**
+  - **Backend ([ensureHRTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureHRTables.ts), [hr.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hr.controller.ts), [hr.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/hr.routes.ts)):** `HrAttendanceLog`, `HrStatutoryConfig`, `HrResignation` టేబుళ్లు + `biometric-logs`, `statutory-config`, `pf-esi-report`, `resignations` APIs జోడించాము.
+  - **Frontend ([HRBiometricPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRBiometricPage.tsx), [HRStatutoryPfEsiPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRStatutoryPfEsiPage.tsx), [HRExitAndCertPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRExitAndCertPage.tsx)):** Shift & Grace రూల్స్ + Bulk CSV Biometric Import + Late/Early Exit ట్రాకింగ్, PF/ESI Statutory Challan (PDF/Excel), మరియు 1-Click **Experience & Relieving Certificate PDF** జెనరేటర్ నిర్మించాము.
+
+## చివరి సంభాషణ - HR & Staff Management Phase 1 పూర్తి నిర్మాణం (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** Phase 1 ప్రారంభించి, ప్రతి పేజీని ఇతర ప్రీమియం పేజీల మాదిరిగా చాలా అందంగా Light Theme లో నిర్మించమని కోరారు.
+- **చర్యలు:**
+  - **Backend ([ensureHRTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureHRTables.ts), [hr.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hr.controller.ts), [hr.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/hr.routes.ts), [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts)):** `/api/hr/*` ఎండ్‌పాయింట్లు (`overview`, `departments`, `designations`, `staff`, `documents`, `reports`) + `HrDepartment`, `HrDesignation`, `HrStaffMember`, `HrStaffDocument` టేబుల్స్ జీరో-డేటా-లాస్‌తో సిద్ధం చేశాము.
+  - **Frontend ([HRHubPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRHubPage.tsx), [HRStaffDirectoryPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRStaffDirectoryPage.tsx), [HRMasterSetupPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRMasterSetupPage.tsx), [HRReportsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRReportsPage.tsx)):** `PageHeader`, 4 Pastel KPI కార్డులు, 7-మాడ్యూల్ కార్డులు (`01`→`07`), యూనిఫైడ్ Teaching & Non-Teaching స్టాఫ్ డైరెక్టరీ, Documents Vault, మరియు 6-in-1 HR Reports Center (Print A4 / PDF / Excel) నిర్మించాము.
+
+## చివరి సంభాషణ - HR & Staff Management 7-Module ఆర్కిటెక్చర్ ప్లాన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** 01. Staff Management నుండి 07. Reports వరకు పూర్తి 7-భాగాల **HR & Staff Management** మాడ్యూల్ నిర్మాణం కోసం ప్రొఫెషనల్ ప్లాన్ కోరారు.
+- **కోడ్ ఆడిట్ & ప్లాన్:** ఇప్పటికే ఉన్న `TeacherListPage` / `TeacherFormPage` / `TeacherAttendancePage` / `LeaveDashboardPage` / `SalaryPage` / `IdCardDashboard` లను ఏవీ చెడగొట్టకుండా ఒకే **`/hr` Unified HR & Staff Hub** కింద అనుసంధానించి, మిగిలిన కొత్త ఫీచర్లను (Non-Teaching Staff, Departments/Designations, Documents, Biometric/Late Entry, PF/ESI, Staff Performance, Resignation & Experience Certificate PDF, Centralized HR Reports) **3 దశల్లో (Phase 1 → 2 → 3)** నిర్మించే పూర్తి ప్రణాళిక అందించాము.
+
+## చివరి సంభాషణ - Mobile App Installs పేజీ (`AppInstallsPage.tsx`) ఆధునిక Light-Theme రీడిజైన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** `http://66.116.252.191:19999/app-installs` (`Mobile App Installs`) పేజీ ఇతర పేజీల మాదిరిగా అందంగా, ప్రొఫెషనల్‌గా లేదని రీడిజైన్ చేయమని కోరారు.
+- **చర్యలు ([AppInstallsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/AppInstallsPage.tsx#L1-L420)):**
+  - `PageHeader` (Royal Indigo-Blue బార్ + Export Excel + Refresh బటన్లు) జోడించాము.
+  - 4 Pastel Tap-to-Filter KPI కార్డులు (`Total App Installs`, `Students Installed`, `Teachers Installed`, `Active in Last 24h`) ఏర్పాటు చేశాము.
+  - డూప్లికేట్ ట్యాబ్ బార్‌ను తొలగించి, Search Bar లోనే కాంపాక్ట్ `All Roles` + App Version + Status ఫిల్టర్లు, Relative Time (`2h ago`), మరియు క్లీన్ `#EFF6FF` టేబుల్ హెడర్‌తో 100% Light Theme లో రీడిజైన్ చేశాము (`dark:` క్లాసులు పూర్తిగా తొలగించాము).
+
+## చివరి సంభాషణ - Website Control Studio: Professional Redesign (December 12, 2026)
+- **యూజర్ అభ్యర్థన:** "website control studio page andam ga design cheyu / professional look lo redesign cheyu". Confirm చేసిన scope = **Full page (అన్ని 10 tabs)**, style = **Indigo + white, clean & airy**.
+- **చేసిన పని:**
+  1. [WebsiteManagerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteManagerPage.tsx) — left nav rail (`rounded-2xl` white card + "Studio Sections / Live website editor" + Live badge + icon-tile active gradient), context header strip (left gradient accent + gradient icon tile + "Visual Blueprint" back button), అన్ని cards `rounded-2xl border-slate-200 shadow-sm` + card-header pattern (tinted icon tile + title + subtitle), 48 inputs unified (focus ring indigo), primary buttons indigo→violet gradient.
+  2. [WebsiteHeaderFooterEditor.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteHeaderFooterEditor.tsx) & [WebsiteHomeAndPagesEditor.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteHomeAndPagesEditor.tsx) — consistency pass (card containers/headers/inputs same design system).
+- **ముఖ్య గమనిక:** Visual-only — ఏ logic (state/hooks/handlers/API calls/validation/text) మార్చలేదు.
+- **Verification:** GetDiagnostics clean (0 errors) — మూడు ఫైళ్లలో. Deploy pending (VPS).
+
+## చివరి సంభాషణ - Login Page: Left Side 3 Extra Feature Boxes (December 12, 2026)
+- **యూజర్ అభ్యర్థన:** "inko 3 boxes add cheyu left side".
+- **చేసిన పని** ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)): left panel feature cards 6 → **9** (3×3) — కొత్తవి: Timetable & Scheduling, Transport Management, Mobile Apps (All Roles). Spacing సర్దుబాటు (`mt-8`, `gap-3.5`, `py-5`, `pb-28`).
+- **Verification:** GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+## చివరి సంభాషణ - Login Page: Navy & Gold Reference Design (December 12, 2026)
+- **యూజర్ అభ్యర్థన:** "ila kavalli" + navy/gold school ERP login reference image.
+- **చేసిన పని** ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):
+  1. **Left navy+gold panel:** deep navy gradient, gold ribbon, dotted grid, logo + "SRI VENKATESWARA / JY SCHOOL (gold)", "A Complete / School Management Solution (gold)" + gold swoosh, 6 feature cards (3×2), bottom wave.
+  2. **Right white card:** logo + navy school name, gold-dash tagline, "Welcome Back", fields, Remember me + Forgot Password, navy "Sign In to Dashboard", SECURE ACCESS (SSL Secured / Data Protected / Real-time Sync).
+  3. Demo quick login + WhatsApp footer యథాతథం; login logic మార్చలేదు.
+- **⚠️ Rule note:** dark navy background — "No Dark Theme" rule కి విరుద్ధం; user explicit request వల్ల చేశారు.
+- **Verification:** GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+## చివరి సంభాషణ - Login Page: Two-Layout Design (December 12, 2026)
+- **యూజర్ అభ్యర్థన:** "login two layouts lo undali, simple design undai but right side login undali, left side detail ki sambandichi andam ga undali".
+- **చేసిన పని** ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):
+  1. `grid lg:grid-cols-2` two-column layout.
+  2. **Left:** sky→blue→indigo gradient school-details panel (logo + name, campus image, hero heading, description, 3 highlight chips) — mobile లో hidden.
+  3. **Right:** simple white login card + WhatsApp footer (login logic అలాగే).
+  4. Simple గా ఉంచారు; మునుపటి overload (7 cards + stats) లేదు.
+- **Verification:** GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+## చివరి సంభాషణ - Login Page: Simple Clean Redesign (December 12, 2026)
+- **యూజర్ అభ్యర్థన:** "ee desgin poortiga remove chesi simple design pettu" — మునుపటి elaborate 2-column hero design (features/stats/campus image) పూర్తిగా తీసేసి simple clean login కావాలి.
+- **చేసిన పని** ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):
+  1. **Left panel మొత్తం తొలగింపు** (features/stats/campus image/hero/wave).
+  2. Simple centered white card (`max-w-md`, `rounded-2xl`, `shadow-xl`, `ring-slate-200`), light `slate-50` bg.
+  3. Card: logo + school name → "Welcome Back" → fields → Remember me + Forgot Password → purple "Sign In to Dashboard" button; క్రింద WhatsApp contact link.
+  4. Unused imports తొలగింపు; login logic అలాగే.
+- **Verification:** GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+## చివరి సంభాషణ - Login Page: Reference Image ప్రకారం Premium Redesign (December 12, 2026)
+- **యూజర్ అభ్యర్థన:** "naku ila kavali login dashboard cheyagalava" — యూజర్ పంపిన reference image (SRI VENKATESWARA JY SCHOOL 2-column School ERP login) లాగా web login page కావాలి. యూజర్ ఎంపిక: **Web app (frontend)** + **Image ను exact గా copy** + **Left panel brighter blue (rule-safe)**.
+- **చేసిన పని** ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):
+  1. **Left panel** deep-blue brand hero గా rebuild — `sky-500 → blue-600 → indigo-700` gradient (No-Dark-Theme rule ప్రకారం navy వదిలేశారు), soft light blobs + bottom wave.
+  2. **Header:** circular logo badge (amber ring) + "SRI VENKATESWARA" (amber) + **gold gradient "JY SCHOOL"** + "SCHOOL ERP & ACADEMIC PORTAL" divider lines.
+  3. **Hero heading:** "A Complete / **Digital Ecosystem** (gold) / for Modern Education".
+  4. **Campus showcase:** `/login-campus-showcase.svg` image panel.
+  5. **Features:** 7 uniform glassy white/10 cards (white icon tile + white text).
+  6. **Stats bar:** glassy white/10 bar + `divide-x` + amber icons.
+  7. **Right panel:** lavender gradient (`violet-100 → white → violet-50`), SECURE ACCESS double-divider, book watermark. Form logic మార్చలేదు.
+- **Verification:** GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
 ## చివరి సంభాషణ - Question Bank: Subject "Select Existing" Option (December 11, 2026)
 - **యూజర్ అభ్యర్థన:** "SUBJECT KUDA SELECT CHESUKONE OPTION IVVU" — Classes & Subjects panel లో కొత్త subject టైప్ చేసి Add చేయడమే కాకుండా, ఇప్పటికే ఉన్న subject ను **select చేసుకునే** option కూడా కావాలి.
 - **చేసిన పని** ([AcademicQuestionBankDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankDashboardPage.tsx)):

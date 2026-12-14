@@ -15,7 +15,7 @@ import { DeleteRecordsTab } from './DeleteRecordsTab';
 import { PaymentSettingsTab } from './PaymentSettingsTab';
 import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
-type SettingsSection = 'system' | 'exams' | 'users' | 'payments' | 'modules' | 'delete';
+type SettingsSection = 'system' | 'users' | 'payments' | 'delete';
 
 export const SettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SettingsSection>('system');
@@ -28,10 +28,8 @@ export const SettingsPage: React.FC = () => {
     if (setDynamicTitle) {
       const titles: Record<SettingsSection, string> = {
         system: 'School Branding & System Config',
-        exams: 'Examination & Admit Policies',
         users: 'Roles & User Access',
         payments: 'Payment & Bank Setup',
-        modules: 'ERP Modules Control Hub',
         delete: 'Danger Zone & Record Deletion',
       };
       setDynamicTitle(titles[activeTab]);
@@ -384,23 +382,10 @@ export const SettingsPage: React.FC = () => {
 
   const navItems = useMemo(() => [
     { id: 'system' as const, label: 'Branding & Session', desc: 'School identity, contact & assets', icon: SettingsIcon, badge: currentYear },
-    { id: 'exams' as const, label: 'Exams & Admit Rules', desc: 'Grading, pass marks & hall tickets', icon: ClipboardCheck, badge: `${examPassMarks}%` },
     { id: 'users' as const, label: 'Roles & User Access', desc: 'Accounts, logins & PDF passwords', icon: Users, badge: totalUsers ? `${totalUsers}` : null },
     { id: 'payments' as const, label: 'Payment & Bank Setup', desc: 'Bank details, UPI ID & QR code', icon: CreditCard, badge: null },
-    { id: 'modules' as const, label: 'ERP Module Hub', desc: 'Shortcuts to other system controls', icon: LayoutGrid, badge: '8' },
     { id: 'delete' as const, label: 'Danger Zone', desc: 'Permanent record cleanup', icon: Trash2, badge: null },
   ], [currentYear, examPassMarks, totalUsers]);
-
-  const erpControlModules = [
-    { title: 'Website Admin CMS', desc: 'Manage public website hero, stats, programs, news & reviews', to: '/settings/website', color: 'from-[#EBF3FF] to-[#D6E6FF] border-[#C5DBFF] text-blue-800', icon: Globe },
-    { title: 'Staff Roles & Access', desc: 'Configure teacher permissions & role privileges', to: '/staff-management', color: 'from-[#F1EDFF] to-[#DFD5FF] border-[#D0C2FF] text-violet-800', icon: ShieldAlert },
-    { title: 'Academic Promotion', desc: 'Promote students, clone classes & track audit history', to: '/students/promotion', color: 'from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] text-emerald-800', icon: Award },
-    { title: 'Finance & Fee Rules', desc: 'Fee structures, pending approvals & fee collections', to: '/finance', color: 'from-[#FFF4E0] to-[#FFE1B3] border-[#FAD496] text-amber-800', icon: CreditCard },
-    { title: 'Classes & Subjects', desc: 'Manage grades, sections, capacities & subject codes', to: '/classes', color: 'from-[#FCE7F3] to-[#FBCFE8] border-[#F9A8D4] text-pink-800', icon: School },
-    { title: 'Holiday Calendar', desc: 'Configure school holidays and academic calendar events', to: '/attendance/holidays', color: 'from-[#E0F2FE] to-[#BAE6FD] border-[#7DD3FC] text-sky-800', icon: CalendarDays },
-    { title: 'ID Cards & Print Studio', desc: 'Customize & bulk print student and staff ID cards', to: '/id-cards', color: 'from-[#F3E8FF] to-[#E9D5FF] border-[#D8B4FE] text-purple-800', icon: Users },
-    { title: 'Mobile App Monitoring', desc: 'Track Android/iOS app installs and login activity', to: '/app-installs', color: 'from-[#ECFDF5] to-[#D1FAE5] border-[#A7F3D0] text-teal-800', icon: CheckCircle2 },
-  ];
 
   if (loadingSettings) return <LoadingSpinner size="lg" className="h-[50vh]" />;
 
@@ -436,150 +421,64 @@ export const SettingsPage: React.FC = () => {
         }
       />
 
-      <div className="p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full space-y-5">
+      <div className="p-3 sm:p-5 lg:p-6 w-full space-y-5">
 
-        {/* ── 4 PASTEL KPI EXECUTIVE OVERVIEW CARDS ── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <button
-            type="button"
-            onClick={() => setActiveTab('system')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#EBF3FF] to-[#D6E6FF] border-[#C5DBFF] shadow-[0_6px_18px_-6px_rgba(37,99,235,0.14)] hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3"
-          >
-            <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-            <div className="relative z-10 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-blue-800">Active Institution</p>
-              <p className="text-base sm:text-lg font-black text-slate-900 truncate mt-0.5">{schoolName || SCHOOL_SHORT_NAME}</p>
-              <p className="text-[11px] font-bold text-blue-700 mt-0.5">Session: {currentYear}</p>
-            </div>
-            <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
-              <School className="w-5 h-5" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('exams')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#F1EDFF] to-[#DFD5FF] border-[#D0C2FF] shadow-[0_6px_18px_-6px_rgba(109,40,217,0.14)] hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3"
-          >
-            <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-            <div className="relative z-10 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-violet-800">Exam Policies</p>
-              <p className="text-base sm:text-lg font-black text-slate-900 truncate mt-0.5">Pass: {examPassMarks}%</p>
-              <p className="text-[11px] font-bold text-violet-700 mt-0.5">Grace: +{examGraceMarks} • {examGradingSystem}</p>
-            </div>
-            <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-sm shrink-0">
-              <Award className="w-5 h-5" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('payments')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] shadow-[0_6px_18px_-6px_rgba(16,185,129,0.14)] hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3"
-          >
-            <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-            <div className="relative z-10 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-emerald-800">Fee Gateway &amp; UPI</p>
-              <p className="text-base sm:text-lg font-black text-slate-900 truncate mt-0.5">{upiSummary ? 'Configured' : 'Setup Needed'}</p>
-              <p className="text-[11px] font-bold text-emerald-700 truncate mt-0.5">{upiSummary || 'Bank & QR Code'}</p>
-            </div>
-            <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
-              <CreditCard className="w-5 h-5" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('users')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#FFF4E0] to-[#FFE1B3] border-[#FAD496] shadow-[0_6px_18px_-6px_rgba(217,119,6,0.14)] hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3"
-          >
-            <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-            <div className="relative z-10 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-amber-800">System Users</p>
-              <p className="text-base sm:text-lg font-black text-slate-900 truncate mt-0.5">{totalUsers || users.length} Accounts</p>
-              <p className="text-[11px] font-bold text-amber-800 mt-0.5">Manage Roles &amp; Logins</p>
-            </div>
-            <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-sm shrink-0">
-              <Users className="w-5 h-5" />
-            </div>
-          </button>
+        {/* ── HORIZONTAL SEGMENTED NAVIGATION BAR (FULL-WIDTH MODERN DESIGN) ── */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-1.5 flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            const isDanger = item.id === 'delete';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`flex-1 min-w-fit px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? isDanger
+                      ? 'bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-sm'
+                      : 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-sm'
+                    : isDanger
+                    ? 'text-rose-700 hover:bg-rose-50'
+                    : 'text-slate-700 hover:bg-slate-50 hover:text-indigo-700'
+                }`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : isDanger ? 'text-rose-500' : 'text-indigo-600'}`} />
+                <span className="text-xs sm:text-sm font-extrabold">{item.label}</span>
+                {item.badge && (
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                    isActive ? 'bg-white/25 text-white' : 'bg-indigo-50 text-indigo-700 border border-indigo-200/70'
+                  }`}>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        {/* ── 2-COLUMN SETTINGS ARCHITECTURE ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* ── FULL-WIDTH SETTINGS WORKSPACE ── */}
+        <div className="w-full space-y-5">
 
-          {/* LEFT STICKY NAVIGATION RAIL */}
-          <div className="lg:col-span-3 lg:sticky lg:top-5 bg-white rounded-[24px] border border-indigo-100/90 shadow-sm p-2.5 space-y-1">
-            <div className="px-3 py-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Configuration Sections</p>
-            </div>
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              const isDanger = item.id === 'delete';
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full text-left p-3 rounded-2xl transition-all flex items-center justify-between gap-2.5 cursor-pointer ${
-                    isActive
-                      ? isDanger
-                        ? 'bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-sm'
-                        : 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
-                      : isDanger
-                      ? 'text-rose-700 hover:bg-rose-50'
-                      : 'text-slate-700 hover:bg-[#F4F6FD]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : isDanger
-                        ? 'bg-rose-50 text-rose-600'
-                        : 'bg-indigo-50 text-indigo-600'
-                    }`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold truncate">{item.label}</p>
-                      <p className={`text-[10px] truncate ${isActive ? 'text-white/80' : 'text-slate-400'}`}>
-                        {item.desc}
-                      </p>
-                    </div>
-                  </div>
-                  {item.badge && (
-                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-black shrink-0 ${
-                      isActive ? 'bg-white/25 text-white' : 'bg-indigo-50 text-indigo-700 border border-indigo-100'
-                    }`}>
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* RIGHT SETTINGS WORKSPACE */}
-          <div className="lg:col-span-9 min-w-0 space-y-5">
-
-            {/* ── TAB 1: BRANDING, CONTACT & ASSETS ── */}
+            {/* ── TAB 1: BRANDING, CONTACT & ASSETS (2-COLUMN STUDIO WITH LIVE PREVIEW) ── */}
             {activeTab === 'system' && (
               <form
                 onSubmit={(e) => handleSaveSettings(e, 'Branding & system settings saved!')}
-                className="space-y-5 animate-fade-in"
+                className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-fade-in"
               >
+                {/* LEFT 8 COLS: Forms */}
+                <div className="lg:col-span-8 space-y-5">
                 {/* School Branding & Session Card */}
-                <div className="bg-white rounded-[24px] border border-indigo-100/90 shadow-sm overflow-hidden">
-                  <div className="bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#FCE7F3] px-6 py-4 border-b border-indigo-100/80 flex items-center justify-between">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div className="bg-gradient-to-r from-indigo-50/90 via-blue-50/70 to-sky-50/60 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-xs">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-xs">
                         <School className="w-5 h-5" />
                       </div>
                       <div>
-                        <h2 className="text-base sm:text-lg font-black text-slate-900">School Identity &amp; Academic Session</h2>
-                        <p className="text-xs text-slate-500 font-medium">Appears across Report Cards, Admit Cards, Receipts &amp; Certificates</p>
+                        <h2 className="text-base font-black text-slate-900">School Identity &amp; Academic Session</h2>
+                        <p className="text-xs text-slate-500">Appears across Report Cards, Admit Cards, Receipts &amp; Certificates</p>
                       </div>
                     </div>
                   </div>
@@ -756,156 +655,62 @@ export const SettingsPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="inline-flex items-center gap-2 px-7 py-2.5 bg-gradient-to-r from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] hover:opacity-95 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-md shadow-indigo-500/20 transition-all cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-2 px-7 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:opacity-95 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-sm transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Save className="w-4 h-4" />
                       <span>{isSaving ? 'Saving...' : 'Save Branding & System Config'}</span>
                     </button>
                   </div>
                 </div>
-              </form>
-            )}
-
-            {/* ── TAB 2: EXAMINATION, GRADING & HALL TICKET POLICIES ── */}
-            {activeTab === 'exams' && (
-              <form
-                onSubmit={(e) => handleSaveSettings(e, 'Examination & admit card policies saved!')}
-                className="bg-white rounded-[24px] border border-indigo-100/90 shadow-sm overflow-hidden animate-fade-in"
-              >
-                <div className="bg-gradient-to-r from-[#F1EDFF] via-[#EEF2FF] to-[#FCE7F3] px-6 py-4 border-b border-indigo-100/80 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-xs">
-                      <Award className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-base sm:text-lg font-black text-slate-900">Examination, Grading &amp; Hall Ticket Rules</h2>
-                      <p className="text-xs text-slate-500 font-medium">Global evaluation defaults for exams, progress cards &amp; admit cards</p>
-                    </div>
-                  </div>
                 </div>
 
-                <div className="p-6 space-y-6">
-                  {/* Core Numeric & Grading Controls */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div>
-                      <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Grading System
-                      </label>
-                      <select
-                        value={examGradingSystem}
-                        onChange={(e) => setExamGradingSystem(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs sm:text-sm font-extrabold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
-                      >
-                        <option value="PERCENTAGE">Percentage (%)</option>
-                        <option value="GRADE">Letter Grades (A1–E)</option>
-                        <option value="CGPA">CGPA Scale (10.0)</option>
-                      </select>
+                {/* RIGHT 4 COLS: Live Institution Identity Card Preview */}
+                <div className="lg:col-span-4 lg:sticky lg:top-4 space-y-4">
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-600">Live Brand Card</span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">
+                        {currentYear}
+                      </span>
                     </div>
+                    <div className="p-5 space-y-4">
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                          <img
+                            src={logoUrl || '/logo.png'}
+                            alt="School Logo"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                            {schoolName || SCHOOL_NAME}
+                          </h3>
+                          <p className="text-[11px] font-semibold text-indigo-600 mt-0.5 truncate">
+                            {schoolSubtitle || 'Academic Excellence'}
+                          </p>
+                        </div>
+                      </div>
 
-                    <div>
-                      <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Default Pass Marks (%)
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={examPassMarks}
-                        onChange={(e) => setExamPassMarks(Number(e.target.value))}
-                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-black text-indigo-700 outline-none focus:ring-2 focus:ring-indigo-500/20"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Grace Marks Cap
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={25}
-                        value={examGraceMarks}
-                        onChange={(e) => setExamGraceMarks(Number(e.target.value))}
-                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-black text-emerald-700 outline-none focus:ring-2 focus:ring-indigo-500/20"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Default Exam Timing
-                      </label>
-                      <div className="relative">
-                        <Clock className="w-3.5 h-3.5 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          value={examDefaultTiming}
-                          onChange={(e) => setExamDefaultTiming(e.target.value)}
-                          placeholder="09:30 AM - 12:30 PM"
-                          className="w-full pl-8 pr-3 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20"
-                        />
+                      <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2 text-xs">
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <Phone className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span className="font-semibold truncate">{phone || 'Not configured'}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <Mail className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span className="font-semibold truncate">{email || 'Not configured'}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <Globe className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span className="font-semibold truncate">{realWebsite || 'Not configured'}</span>
+                        </div>
+                        <div className="flex items-start gap-2 text-slate-700">
+                          <MapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5" />
+                          <span className="font-medium leading-snug">{address || 'Campus address not set'}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-
-                  {/* Interactive Boolean Toggles */}
-                  <div>
-                    <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-3">
-                      Result Publication &amp; Admit Card Visibility Toggles
-                    </p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {[
-                        { label: 'Auto-Publish Exam Results', desc: 'Make results visible right after marks entry freeze', val: examAutoPublish, set: setExamAutoPublish },
-                        { label: 'Send Result SMS / Alerts', desc: 'Trigger parent alerts when progress cards publish', val: examSendSms, set: setExamSendSms },
-                        { label: 'Show Class Rank on Report Card', desc: 'Display computed rank badge on printed progress cards', val: examShowRank, set: setExamShowRank },
-                        { label: 'Strict Marks Moderation', desc: 'Require admin approval before editing locked marks', val: examStrictModeration, set: setExamStrictModeration },
-                        { label: 'Show Grades on Admit Card', desc: 'Display previous term grade indicator on hall ticket', val: examShowGradesOnAdmitCard, set: setExamShowGradesOnAdmitCard },
-                        { label: 'Print Student Photo on Admit Card', desc: 'Include verified student portrait on hall tickets', val: examShowStudentPhoto, set: setExamShowStudentPhoto },
-                      ].map((tog, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => tog.set(!tog.val)}
-                          className={`text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 cursor-pointer ${
-                            tog.val
-                              ? 'bg-[#F4F6FF] border-indigo-200 shadow-2xs'
-                              : 'bg-slate-50/70 border-slate-200/80 hover:bg-slate-50'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <p className="text-xs font-extrabold text-slate-900">{tog.label}</p>
-                            <p className="text-[11px] text-slate-500 font-medium mt-0.5">{tog.desc}</p>
-                          </div>
-                          <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${tog.val ? 'bg-indigo-600' : 'bg-slate-300'}`}>
-                            <div className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${tog.val ? 'translate-x-5' : 'translate-x-0'}`} />
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Admit Card Instructions */}
-                  <div>
-                    <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                      Admit Card / Hall Ticket Instructions
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="1. Bring your school ID card and hall ticket daily. 2. Report 15 minutes before exam start..."
-                      value={examAdmitCardInstructions}
-                      onChange={(e) => setExamAdmitCardInstructions(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                    />
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={isSaving}
-                      className="inline-flex items-center gap-2 px-7 py-2.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-md shadow-indigo-500/20 transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      <Save className="w-4 h-4" />
-                      <span>{isSaving ? 'Saving...' : 'Save Exam Policies'}</span>
-                    </button>
                   </div>
                 </div>
               </form>
@@ -975,7 +780,7 @@ export const SettingsPage: React.FC = () => {
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs sm:text-sm text-left border-collapse">
                         <thead>
-                          <tr className="bg-gradient-to-r from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] text-white font-extrabold text-[11px] uppercase tracking-wider">
+                          <tr className="bg-[#EFF6FF] border-b border-slate-200 text-[#1E293B] font-black text-[11px] uppercase tracking-wider">
                             <th className="px-5 py-3.5">Name</th>
                             <th className="px-5 py-3.5">Login Details</th>
                             <th className="px-5 py-3.5">Password</th>
@@ -1090,46 +895,7 @@ export const SettingsPage: React.FC = () => {
               </div>
             )}
 
-            {/* ── TAB 5: ERP MODULE CONTROL CENTER ── */}
-            {activeTab === 'modules' && (
-              <div className="bg-white rounded-[24px] border border-indigo-100/90 shadow-sm p-6 space-y-5 animate-fade-in">
-                <div className="pb-3.5 border-b border-slate-100">
-                  <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                    <LayoutGrid className="w-5 h-5 text-indigo-600" />
-                    <span>ERP Module Control Hub</span>
-                  </h2>
-                  <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    Quickly jump to specialized system configuration centers across the platform
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {erpControlModules.map((mod) => {
-                    const Icon = mod.icon;
-                    return (
-                      <Link
-                        key={mod.to}
-                        to={mod.to}
-                        className={`p-4 rounded-2xl border bg-gradient-to-br ${mod.color} hover:-translate-y-0.5 hover:shadow-md transition-all flex items-start justify-between gap-3 group`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-white/85 flex items-center justify-center shrink-0 shadow-2xs">
-                            <Icon className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="text-sm font-black text-slate-900">{mod.title}</h3>
-                            <p className="text-[11px] font-medium text-slate-700/85 mt-0.5">{mod.desc}</p>
-                          </div>
-                        </div>
-                        <ArrowUpRight className="w-4 h-4 shrink-0 opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* ── TAB 6: DANGER ZONE ── */}
+            {/* ── TAB 5: DANGER ZONE ── */}
             {activeTab === 'delete' && (
               <div className="animate-fade-in">
                 <DeleteRecordsTab />
@@ -1137,7 +903,6 @@ export const SettingsPage: React.FC = () => {
             )}
 
           </div>
-        </div>
       </div>
 
       {/* ── USER FORM MODAL (LIGHT THEME) ── */}

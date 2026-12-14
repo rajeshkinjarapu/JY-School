@@ -484,14 +484,14 @@ const AcademicBulkImportPage: React.FC = () => {
 
   // Compact reminder of the target the import will be applied to.
   const targetSummary = (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-xs">
       <Target className="w-4 h-4 text-indigo-600 shrink-0" />
       <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Importing into</span>
-      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{classNameSel}</span>
-      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">{subjectName}</span>
-      {chapter && <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-600">{chapter}</span>}
-      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-600">{difficulty}</span>
-      <button onClick={() => setStep(1)} className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer">
+      <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">{classNameSel}</span>
+      <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">{subjectName}</span>
+      {chapter && <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-600">{chapter}</span>}
+      <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">{difficulty}</span>
+      <button onClick={() => setStep(1)} className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer px-2 py-1 rounded-lg hover:bg-indigo-50 transition-colors">
         <Pencil className="w-3.5 h-3.5" /> Change
       </button>
     </div>
@@ -530,8 +530,8 @@ const AcademicBulkImportPage: React.FC = () => {
       <QuestionBankNav />
 
       {/* Stepper */}
-      <div className="shrink-0 w-full max-w-[1200px] mx-auto px-3 sm:px-6 pt-4">
-        <ol className="flex items-center gap-2 bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2.5">
+      <div className="shrink-0 w-full px-4 sm:px-6 pt-3">
+        <ol className="flex items-center gap-2 bg-white rounded-2xl border border-slate-200 shadow-xs px-4 py-2">
           {STEP_LABELS.map((label, i) => {
             const n = i + 1;
             const active = step === n;
@@ -563,7 +563,7 @@ const AcademicBulkImportPage: React.FC = () => {
         </ol>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto w-full max-w-[1200px] mx-auto px-3 sm:px-6 py-4">
+      <div className="flex-1 min-h-0 overflow-y-auto w-full px-4 sm:px-6 py-3.5">
         {/* STEP 1 — Target & Setup */}
         {step === 1 && (
           <div className="space-y-4">
@@ -648,49 +648,53 @@ const AcademicBulkImportPage: React.FC = () => {
 
         {/* STEP 2 — Add Questions */}
         {step === 2 && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {targetSummary}
 
-            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
-              <header className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
-                <span className="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-sm font-black text-slate-800">Add Questions</h2>
-                  <p className="text-[11px] text-slate-400">Paste text, upload a file, or generate with AI</p>
-                </div>
-              </header>
-              <div className="p-3 sm:p-4">
-                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 mb-4">
-                  <button
-                    onClick={() => setTab('paste')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'paste' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                  >
-                    <FileText className="w-4 h-4" /> Paste Text
-                  </button>
-                  <button
-                    onClick={() => setTab('file')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'file' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                  >
-                    <Upload className="w-4 h-4" /> Upload File
-                  </button>
-                  <button
-                    onClick={() => setTab('ai')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'ai' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                  >
-                    <Sparkles className="w-4 h-4" /> AI Generate
-                  </button>
-                </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              {/* LEFT: Main Input Workspace */}
+              <section className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <header className="flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-indigo-50/40 to-violet-50/40">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
+                      <Sparkles className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-black text-slate-800">Add Questions</h2>
+                      <p className="text-[11px] text-slate-400">Paste text, upload a file, or generate with AI</p>
+                    </div>
+                  </div>
+                </header>
+                <div className="p-3.5 sm:p-4">
+                  <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 mb-3.5">
+                    <button
+                      onClick={() => setTab('paste')}
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'paste' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                    >
+                      <FileText className="w-4 h-4" /> Paste Text
+                    </button>
+                    <button
+                      onClick={() => setTab('file')}
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'file' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                    >
+                      <Upload className="w-4 h-4" /> Upload File
+                    </button>
+                    <button
+                      onClick={() => setTab('ai')}
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${tab === 'ai' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                    >
+                      <Sparkles className="w-4 h-4" /> AI Generate
+                    </button>
+                  </div>
 
-                {tab === 'paste' && (
-                  <div className="space-y-3">
-                    <textarea
-                      rows={11}
-                      className={inputCls + ' font-mono text-[13px] leading-relaxed resize-y'}
-                      value={rawText}
-                      onChange={(e) => setRawText(e.target.value)}
-                      placeholder={`1. What is the capital of India? [MARKS:1]
+                  {tab === 'paste' && (
+                    <div className="space-y-3">
+                      <textarea
+                        rows={9}
+                        className={inputCls + ' font-mono text-[13px] leading-relaxed resize-y'}
+                        value={rawText}
+                        onChange={(e) => setRawText(e.target.value)}
+                        placeholder={`1. What is the capital of India? [MARKS:1]
 (A) Mumbai
 (B) New Delhi
 (C) Kolkata
@@ -704,123 +708,180 @@ Reason (R): It is made of H and O.
 (B) Both true, R not explanation
 (C) A true R false
 (D) A false R true`}
-                    />
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                      <p className="text-[11px] text-slate-500 sm:max-w-[65%]">
-                        Supports MCQ, Assertion-Reason, Match (pipe table), Fill-blanks, OR-choice and Descriptive. Marks via <code className="font-bold">[MARKS:x]</code>.
-                      </p>
-                      <button onClick={handleParse} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer shrink-0">
-                        <FileText className="w-4 h-4" /> Parse &amp; Review
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {tab === 'file' && (
-                  <div className="space-y-3">
-                    <div
-                      onClick={() => fileInputRef.current?.click()}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => { e.preventDefault(); handleFilePick(e.dataTransfer.files?.[0]); }}
-                      className="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50/70 hover:border-emerald-400 hover:bg-emerald-50/40 transition-all cursor-pointer px-4 py-7 text-center"
-                    >
-                      <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center mx-auto mb-3">
-                        {fileBusy ? <Loader2 className="w-5 h-5 text-emerald-600 animate-spin" /> : <Upload className="w-5 h-5 text-emerald-600" />}
-                      </div>
-                      <p className="text-sm font-bold text-slate-700">
-                        {fileBusy ? 'Reading file...' : fileName || 'Click to choose, or drag & drop a file'}
-                      </p>
-                      <p className="text-[11px] text-slate-500 mt-1">Word (.docx) · Excel (.xlsx, .xls, .csv)</p>
-                    </div>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".docx,.xlsx,.xls,.csv"
-                      className="hidden"
-                      onChange={(e) => {
-                        handleFilePick(e.target.files?.[0]);
-                        e.target.value = '';
-                      }}
-                    />
-
-                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-3 text-[11px] text-slate-600 leading-relaxed space-y-1.5">
-                      <p><span className="font-bold text-slate-700">Excel / CSV:</span> each row is one question — column A is the question, a numeric cell becomes marks, and the remaining cells become options (A, B, C, D).</p>
-                      <p><span className="font-bold text-slate-700">Word (.docx):</span> one question per paragraph — press <b>Shift+Enter</b> for lines inside a question (options, Reason, [OR]) and <b>Enter</b> between questions. Same markers as Paste Text (<code className="font-bold">[MARKS:x]</code>, (A)-(D), [OR]).</p>
-                      <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-200 mt-2.5">
-                        <span className="font-bold text-slate-700">Not sure about the format? Download a sample:</span>
-                        <button
-                          onClick={downloadSampleExcel}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white text-emerald-700 font-bold hover:bg-emerald-50 transition-all cursor-pointer"
-                        >
-                          <Download className="w-3.5 h-3.5" /> Excel sample
-                        </button>
-                        <button
-                          onClick={downloadSampleWord}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-200 bg-white text-blue-700 font-bold hover:bg-blue-50 transition-all cursor-pointer"
-                        >
-                          <Download className="w-3.5 h-3.5" /> Word sample
+                      />
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <p className="text-[11px] text-slate-500">
+                          Supports MCQ, Assertion-Reason, Match (pipe table), Fill-blanks, OR-choice and Descriptive.
+                        </p>
+                        <button onClick={handleParse} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer shrink-0">
+                          <FileText className="w-4 h-4" /> Parse &amp; Review
                         </button>
                       </div>
                     </div>
+                  )}
 
-                    {fileText && (
-                      <div className="space-y-3">
-                        <textarea
-                          rows={7}
-                          className={inputCls + ' font-mono text-[13px] leading-relaxed resize-y'}
-                          value={fileText}
-                          onChange={(e) => setFileText(e.target.value)}
-                          placeholder="Extracted text appears here"
-                        />
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                          <p className="text-[11px] text-slate-500">Text read from the file — fix it if needed, then parse again.</p>
+                  {tab === 'file' && (
+                    <div className="space-y-3">
+                      <div
+                        onClick={() => fileInputRef.current?.click()}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => { e.preventDefault(); handleFilePick(e.dataTransfer.files?.[0]); }}
+                        className="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50/70 hover:border-emerald-400 hover:bg-emerald-50/40 transition-all cursor-pointer px-4 py-6 text-center"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center mx-auto mb-2.5">
+                          {fileBusy ? <Loader2 className="w-5 h-5 text-emerald-600 animate-spin" /> : <Upload className="w-5 h-5 text-emerald-600" />}
+                        </div>
+                        <p className="text-sm font-bold text-slate-700">
+                          {fileBusy ? 'Reading file...' : fileName || 'Click to choose, or drag & drop a file'}
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-1">Word (.docx) · Excel (.xlsx, .xls, .csv)</p>
+                      </div>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".docx,.xlsx,.xls,.csv"
+                        className="hidden"
+                        onChange={(e) => {
+                          handleFilePick(e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-[11px] text-slate-600 leading-relaxed space-y-1.5">
+                        <p><span className="font-bold text-slate-700">Excel / CSV:</span> each row is one question — column A is the question, a numeric cell becomes marks, and the remaining cells become options (A, B, C, D).</p>
+                        <p><span className="font-bold text-slate-700">Word (.docx):</span> one question per paragraph — press <b>Shift+Enter</b> for lines inside a question and <b>Enter</b> between questions.</p>
+                        <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-200 mt-2">
+                          <span className="font-bold text-slate-700">Samples:</span>
                           <button
-                            onClick={() => {
-                              if (applyParsedText(fileText) > 0) setStep(3);
-                            }}
-                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer shrink-0"
+                            onClick={downloadSampleExcel}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-200 bg-white text-emerald-700 font-bold hover:bg-emerald-50 transition-all cursor-pointer"
                           >
-                            <FileText className="w-4 h-4" /> Parse &amp; Review
+                            <Download className="w-3.5 h-3.5" /> Excel sample
+                          </button>
+                          <button
+                            onClick={downloadSampleWord}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-blue-200 bg-white text-blue-700 font-bold hover:bg-blue-50 transition-all cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5" /> Word sample
                           </button>
                         </div>
                       </div>
-                    )}
-                  </div>
-                )}
 
-                {tab === 'ai' && (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className={labelCls}>Topic / Prompt <span className="text-rose-500">*</span></label>
-                        <textarea rows={4} className={inputCls + ' resize-none'} value={aiTopic} onChange={(e) => setAiTopic(e.target.value)} placeholder="e.g. Newton's laws of motion, force and acceleration" />
-                      </div>
-                      <div className="space-y-3">
-                        <div>
-                          <label className={labelCls}>Question Type</label>
-                          <select className={inputCls} value={aiType} onChange={(e) => setAiType(e.target.value)}>
-                            {QUESTION_TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                          </select>
+                      {fileText && (
+                        <div className="space-y-3">
+                          <textarea
+                            rows={6}
+                            className={inputCls + ' font-mono text-[13px] leading-relaxed resize-y'}
+                            value={fileText}
+                            onChange={(e) => setFileText(e.target.value)}
+                            placeholder="Extracted text appears here"
+                          />
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <p className="text-[11px] text-slate-500">Text read from the file — fix it if needed, then parse again.</p>
+                            <button
+                              onClick={() => {
+                                if (applyParsedText(fileText) > 0) setStep(3);
+                              }}
+                              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer shrink-0"
+                            >
+                              <FileText className="w-4 h-4" /> Parse &amp; Review
+                            </button>
+                          </div>
                         </div>
-                        <div>
-                          <label className={labelCls}>Number of Questions (max 50)</label>
-                          <input type="number" min={1} max={50} className={inputCls} value={aiCount} onChange={(e) => setAiCount(Math.min(50, Math.max(1, Number(e.target.value) || 1)))} />
-                        </div>
-                      </div>
+                      )}
                     </div>
-                    <button onClick={handleAIGenerate} disabled={aiGenerating} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-60 cursor-pointer">
-                      {aiGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
-                      {aiGenerating ? 'Generating...' : 'Generate Questions with AI'}
-                    </button>
-                    <p className="text-[11px] text-slate-500">
-                      Generated questions are appended to the review queue — edit or remove any before saving.
+                  )}
+
+                  {tab === 'ai' && (
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className={labelCls}>Topic / Prompt <span className="text-rose-500">*</span></label>
+                          <textarea rows={4} className={inputCls + ' resize-none'} value={aiTopic} onChange={(e) => setAiTopic(e.target.value)} placeholder="e.g. Newton's laws of motion, force and acceleration" />
+                        </div>
+                        <div className="space-y-3">
+                          <div>
+                            <label className={labelCls}>Question Type</label>
+                            <select className={inputCls} value={aiType} onChange={(e) => setAiType(e.target.value)}>
+                              {QUESTION_TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label className={labelCls}>Number of Questions (max 50)</label>
+                            <input type="number" min={1} max={50} className={inputCls} value={aiCount} onChange={(e) => setAiCount(Math.min(50, Math.max(1, Number(e.target.value) || 1)))} />
+                          </div>
+                        </div>
+                      </div>
+                      <button onClick={handleAIGenerate} disabled={aiGenerating} className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-60 cursor-pointer">
+                        {aiGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+                        {aiGenerating ? 'Generating...' : 'Generate Questions with AI'}
+                      </button>
+                      <p className="text-[11px] text-slate-500">
+                        Generated questions are appended to the review queue — edit or remove any before saving.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* RIGHT: Format Guide, Sample Loader & Queue Status */}
+              <aside className="lg:col-span-4 space-y-3.5">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-slate-100 bg-gradient-to-r from-blue-50/70 to-indigo-50/60 flex items-center justify-between">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">Quick Format Guide</h3>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTab('paste');
+                          setRawText(SAMPLE_PARAGRAPHS.map((p) => p.join('\n')).join('\n\n'));
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition-colors cursor-pointer"
+                      >
+                        Load Sample
+                      </button>
+                      {rawText && (
+                        <button
+                          type="button"
+                          onClick={() => setRawText('')}
+                          className="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-[11px] font-bold transition-colors cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="p-4 space-y-2.5 text-xs text-slate-600">
+                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+                      <span className="font-bold text-slate-800 block mb-0.5">Marks Tag</span>
+                      Add <code className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">[MARKS:2]</code> at the end of any question.
+                    </div>
+                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+                      <span className="font-bold text-slate-800 block mb-0.5">MCQ Options</span>
+                      Start each option on a new line with <code className="font-bold text-slate-800">(A)</code>, <code className="font-bold text-slate-800">(B)</code>, <code className="font-bold text-slate-800">(C)</code>, <code className="font-bold text-slate-800">(D)</code>.
+                    </div>
+                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+                      <span className="font-bold text-slate-800 block mb-0.5">Assertion / OR Choice</span>
+                      Use <code className="font-bold text-slate-800">Assertion (A):</code> + <code className="font-bold text-slate-800">Reason (R):</code> or <code className="font-bold text-slate-800">[OR]</code> between choice questions.
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 to-blue-50/70 p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Parsed Queue</p>
+                    <p className="text-lg font-black text-slate-900 mt-0.5">
+                      {parsed.length} Questions <span className="text-sm font-bold text-slate-500">· {totalMarks} Marks</span>
                     </p>
                   </div>
-                )}
-              </div>
-            </section>
+                  <div className="w-10 h-10 rounded-xl bg-white border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-2xs">
+                    <ClipboardList className="w-5 h-5" />
+                  </div>
+                </div>
+              </aside>
+            </div>
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between pt-1">
               <button onClick={() => setStep(1)} className={ghostBtnCls}>
                 <ArrowLeft className="w-4 h-4" /> Back
               </button>

@@ -91,19 +91,49 @@ async function main() {
   // 1. Sample School Profile
   await prisma.schoolSettings.create({
     data: {
-      schoolName: 'Horizon International Academy (Demo)',
+      schoolName: 'Rajesh International Academy',
       address: 'Knowledge Park Campus, Cyber Towers Road, Hyderabad',
       phone: '+91 90000 12345',
-      email: 'demo@horizonacademy.edu.in',
-      website: 'https://horizonacademy.edu.in',
+      email: 'demo@rajeshacademy.edu.in',
+      website: 'https://rajeshacademy.edu.in',
       currentYear: '2026-2027',
       examGradingSystem: 'CBSE Standard (A1-E2)',
       examAutoPublish: true,
       examSendSms: true,
       examShowGradesOnAdmitCard: true,
-      upiId: 'horizonacademy@upi',
+      upiId: 'rajeshacademy@upi',
     },
   });
+
+  // 1b. Seed WebsiteSettings for Public Website (if table exists)
+  await prisma
+    .$executeRawUnsafe(
+      `INSERT INTO "WebsiteSettings" (
+        "id", "heroTitle", "heroSubtitle", "heroDescription",
+        "contactPhone", "contactEmail", "contactAddress",
+        "headerConfigJson", "footerConfigJson", "updatedAt"
+      ) VALUES (
+        '1',
+        'Shaping Brilliant Minds, Building Futures',
+        'IIT / NEET / OLYMPIAD FOUNDATION',
+        'At Rajesh International Academy, we nurture young minds with knowledge, values, and skills to become responsible global citizens.',
+        '+91 90000 12345',
+        'demo@rajeshacademy.edu.in',
+        'Knowledge Park Campus, Cyber Towers Road, Hyderabad',
+        NULL,
+        NULL,
+        CURRENT_TIMESTAMP
+      )
+      ON CONFLICT ("id") DO UPDATE SET
+        "heroDescription" = EXCLUDED."heroDescription",
+        "contactPhone" = EXCLUDED."contactPhone",
+        "contactEmail" = EXCLUDED."contactEmail",
+        "contactAddress" = EXCLUDED."contactAddress",
+        "headerConfigJson" = NULL,
+        "footerConfigJson" = NULL,
+        "updatedAt" = CURRENT_TIMESTAMP`
+    )
+    .catch(() => {});
 
   // 2. Demo Login Accounts (All with password: Demo@123)
   const demoPasswordHash = await bcrypt.hash('Demo@123', 10);
@@ -535,7 +565,7 @@ async function main() {
             maxMarks: '100',
             time: '90 Mins',
             headerSubject: '',
-            schoolName: 'HORIZON INTERNATIONAL ACADEMY',
+            schoolName: 'RAJESH INTERNATIONAL ACADEMY',
             schoolSubtitle: '(Demo School ERP Showcase)',
             schoolAddress: 'Knowledge Park Campus, Hyderabad',
             logoBase64: '',
@@ -559,7 +589,7 @@ async function main() {
     data: {
       name: 'Route 01 - Knowledge Park Express',
       startPoint: 'City Central Circle',
-      endPoint: 'Horizon Academy Campus',
+      endPoint: 'Rajesh International Academy Campus',
       vehicleId: bus.id,
     },
   });
@@ -615,7 +645,7 @@ async function main() {
 
   await prisma.announcement.create({
     data: {
-      title: 'Welcome to Horizon Academy Demo ERP',
+      title: 'Welcome to Rajesh International Academy Demo ERP',
       content: 'Explore Attendance, Fee Receipts, CBSE Progress Cards, AI Paper Generator & CBT Online Exams.',
       targetRoles: 'ADMIN,TEACHER,STUDENT',
       priority: 'HIGH',

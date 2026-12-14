@@ -7,6 +7,8 @@ import {
   Eye,
   EyeOff,
   Layout,
+  Link2,
+  Menu,
   PanelBottom,
   Plus,
   RotateCcw,
@@ -140,7 +142,7 @@ export const WebsiteHeaderEditor: React.FC<HeaderEditorProps> = ({
   return (
     <div className="space-y-5 text-xs">
       {/* Row 1 Header Utility & Identity Controls */}
-      <div className="bg-white rounded-3xl border border-indigo-100 p-5 sm:p-6 shadow-xs space-y-5">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
@@ -183,44 +185,44 @@ export const WebsiteHeaderEditor: React.FC<HeaderEditorProps> = ({
         </div>
 
         {/* 3-line School Name Identity */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 p-4 rounded-2xl bg-[#F8FAFF] border border-indigo-100">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 p-4 rounded-2xl bg-slate-50/70 border border-slate-200">
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               Top Super Title
             </label>
             <input
               type="text"
               value={headerConfig.schoolSuperTitle}
               onChange={(e) => updateField('schoolSuperTitle', e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold outline-none focus:border-indigo-500"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               Main Highlight School Name
             </label>
             <input
               type="text"
               value={headerConfig.schoolMainTitle}
               onChange={(e) => updateField('schoolMainTitle', e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold outline-none focus:border-indigo-500"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               Campus Location Subtitle
             </label>
             <input
               type="text"
               value={headerConfig.schoolSubTitle}
               onChange={(e) => updateField('schoolSubTitle', e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold outline-none focus:border-indigo-500"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
         </div>
 
         {/* Center Tagline Pill & Toggle Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center p-4 rounded-2xl bg-[#FAF9FF] border border-indigo-100">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center p-4 rounded-2xl bg-slate-50/70 border border-slate-200">
           <div className="lg:col-span-3 space-y-2">
             <label className="inline-flex items-center gap-2 font-black text-slate-800 cursor-pointer">
               <input
@@ -252,25 +254,25 @@ export const WebsiteHeaderEditor: React.FC<HeaderEditorProps> = ({
           </div>
           <div className="lg:col-span-9 grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                 Tagline Pill Line 1
               </label>
               <input
                 type="text"
                 value={headerConfig.taglineTitle}
                 onChange={(e) => updateField('taglineTitle', e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold outline-none"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
               />
             </div>
             <div>
-              <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                 Tagline Pill Line 2
               </label>
               <input
                 type="text"
                 value={headerConfig.taglineSubtitle}
                 onChange={(e) => updateField('taglineSubtitle', e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold outline-none"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
               />
             </div>
           </div>
@@ -293,14 +295,14 @@ export const WebsiteHeaderEditor: React.FC<HeaderEditorProps> = ({
               placeholder="Button Label"
               value={headerConfig.payFeesLabel}
               onChange={(e) => updateField('payFeesLabel', e.target.value)}
-              className="w-full px-3 py-1.5 bg-white border border-emerald-200 rounded-xl font-bold outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
             <input
               type="text"
               placeholder="Route (e.g. /pay-fees)"
               value={headerConfig.payFeesRoute}
               onChange={(e) => updateField('payFeesRoute', e.target.value)}
-              className="w-full px-3 py-1.5 bg-white border border-emerald-200 rounded-xl font-mono text-[11px] outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
 
@@ -319,14 +321,14 @@ export const WebsiteHeaderEditor: React.FC<HeaderEditorProps> = ({
               placeholder="Button Label"
               value={headerConfig.applyNowLabel}
               onChange={(e) => updateField('applyNowLabel', e.target.value)}
-              className="w-full px-3 py-1.5 bg-white border border-amber-200 rounded-xl font-bold outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
             <input
               type="text"
               placeholder="Route (e.g. /admission/register)"
               value={headerConfig.applyNowRoute}
               onChange={(e) => updateField('applyNowRoute', e.target.value)}
-              className="w-full px-3 py-1.5 bg-white border border-amber-200 rounded-xl font-mono text-[11px] outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
 
@@ -345,29 +347,34 @@ export const WebsiteHeaderEditor: React.FC<HeaderEditorProps> = ({
               placeholder="Button Label"
               value={headerConfig.loginLabel}
               onChange={(e) => updateField('loginLabel', e.target.value)}
-              className="w-full px-3 py-1.5 bg-white border border-indigo-200 rounded-xl font-bold outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
             <input
               type="text"
               placeholder="URL (e.g. http://66.116.252.191:19999/login)"
               value={headerConfig.loginUrl}
               onChange={(e) => updateField('loginUrl', e.target.value)}
-              className="w-full px-3 py-1.5 bg-white border border-indigo-200 rounded-xl font-mono text-[11px] outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
         </div>
       </div>
 
       {/* Row 2: Complete Top Nav Bar Menus + Nested Sub-Menus */}
-      <div className="bg-white rounded-3xl border border-indigo-100 p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-          <div>
-            <h3 className="text-base font-black text-slate-900">
-              Main Navigation Menus &amp; Dropdown Sub-Options ({headerConfig.navItems.length})
-            </h3>
-            <p className="text-[11px] text-slate-500 font-medium">
-              Toggle the Eye icon to show/hide any menu or sub-item. Applies to Desktop Navbar &amp; Mobile Drawer.
-            </p>
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+              <Menu className="w-5 h-5" />
+            </span>
+            <div>
+              <h3 className="text-base font-black text-slate-900">
+                Main Navigation Menus &amp; Dropdown Sub-Options ({headerConfig.navItems.length})
+              </h3>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Toggle the Eye icon to show/hide any menu or sub-item. Applies to Desktop Navbar &amp; Mobile Drawer.
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -659,7 +666,7 @@ export const WebsiteFooterEditor: React.FC<FooterEditorProps> = ({
   return (
     <div className="space-y-5 text-xs">
       {/* Footer Identity & Contact Card Settings */}
-      <div className="bg-white rounded-3xl border border-indigo-100 p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
@@ -702,97 +709,97 @@ export const WebsiteFooterEditor: React.FC<FooterEditorProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               School Description / Tagline
             </label>
             <textarea
               rows={2}
               value={footerConfig.tagline}
               onChange={(e) => updateField('tagline', e.target.value)}
-              className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-medium outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               Campus Address (Shown in Footer)
             </label>
             <textarea
               rows={2}
               value={footerConfig.addressText}
               onChange={(e) => updateField('addressText', e.target.value)}
-              className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               Helpline Phone
             </label>
             <input
               type="text"
               value={footerConfig.phoneText}
               onChange={(e) => updateField('phoneText', e.target.value)}
-              className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               Official Email
             </label>
             <input
               type="text"
               value={footerConfig.emailText}
               onChange={(e) => updateField('emailText', e.target.value)}
-              className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               Office Hours
             </label>
             <input
               type="text"
               value={footerConfig.officeHoursText}
               onChange={(e) => updateField('officeHoursText', e.target.value)}
-              className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2 border-t border-slate-100">
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               Copyright Text
             </label>
             <input
               type="text"
               value={footerConfig.copyrightText}
               onChange={(e) => updateField('copyrightText', e.target.value)}
-              className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               Bottom Location Badge
             </label>
             <input
               type="text"
               value={footerConfig.locationBadgeText}
               onChange={(e) => updateField('locationBadgeText', e.target.value)}
-              className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               WhatsApp Helpdesk Button Text
             </label>
             <input
               type="text"
               value={footerConfig.whatsAppLabel}
               onChange={(e) => updateField('whatsAppLabel', e.target.value)}
-              className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
         </div>
@@ -829,15 +836,20 @@ export const WebsiteFooterEditor: React.FC<FooterEditorProps> = ({
       </div>
 
       {/* Footer Navigation Columns Full CRUD */}
-      <div className="bg-white rounded-3xl border border-indigo-100 p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div>
-            <h3 className="text-base font-black text-slate-900">
-              Footer Columns &amp; Links ({footerConfig.columns.length})
-            </h3>
-            <p className="text-[11px] text-slate-500 font-medium">
-              Rename columns, hide sections, or add/edit/remove any link inside any footer column.
-            </p>
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+              <Link2 className="w-5 h-5" />
+            </span>
+            <div>
+              <h3 className="text-base font-black text-slate-900">
+                Footer Columns &amp; Links ({footerConfig.columns.length})
+              </h3>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Rename columns, hide sections, or add/edit/remove any link inside any footer column.
+              </p>
+            </div>
           </div>
           <button
             type="button"

@@ -139,7 +139,7 @@ const config = {
       "value": "prisma-client-js"
     },
     "output": {
-      "value": "C:\\Users\\Admin\\Desktop\\JY School\\JY ERP\\JY-School\\backend\\prisma\\generated\\local-client",
+      "value": "D:\\JY School\\JY-School-main\\backend\\prisma\\generated\\local-client",
       "fromEnvVar": null
     },
     "config": {
@@ -161,7 +161,7 @@ const config = {
       }
     ],
     "previewFeatures": [],
-    "sourceFilePath": "C:\\Users\\Admin\\Desktop\\JY School\\JY ERP\\JY-School\\backend\\prisma\\schema_local.prisma",
+    "sourceFilePath": "D:\\JY School\\JY-School-main\\backend\\prisma\\schema_local.prisma",
     "isCustomOutput": true
   },
   "relativeEnvPaths": {

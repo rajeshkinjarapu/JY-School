@@ -1,5 +1,122 @@
 ﻿﻿# Progress Log
 
+## Website Control Studio — Professional Redesign (December 12, 2026)
+
+### యూజర్ అభ్యర్థన
+"website control studio page andam ga design cheyu / professional look lo redesign cheyu".
+Confirm చేసిన scope: **Full page — అన్ని 10 tabs**, style: **Indigo + white, clean & airy**.
+
+### చేసిన పని
+- [WebsiteManagerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteManagerPage.tsx):
+  1. **Left Studio Navigation Rail** — `rounded-2xl` white card, "Studio Sections / Live website editor" header + Live badge, ప్రతి nav item కి 7×7 icon tile, active = indigo→violet gradient.
+  2. **Context Header Strip** (non-overview tabs) — white card + left gradient accent bar + gradient icon tile + "Visual Blueprint" back button.
+  3. **All cards unified** — `bg-white rounded-2xl border border-slate-200 shadow-sm`; ప్రతి panel కి card-header pattern (soft-tinted icon tile + bold title + muted subtitle).
+  4. **Inputs/textareas/selects (48)** — `bg-white border-slate-200 rounded-xl focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20`; labels unified.
+  5. Primary buttons — indigo→violet gradient + shadow/transition; section accent colors (emerald/amber/violet) యథాతథం.
+- [WebsiteHeaderFooterEditor.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteHeaderFooterEditor.tsx) & [WebsiteHomeAndPagesEditor.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteHomeAndPagesEditor.tsx): consistency pass — card containers/headers/inputs అదే design system కి.
+
+### ముఖ్య గమనిక
+- **Visual-only change** — ఏ logic (state/hooks/handlers/API calls/validation/text) మార్చలేదు. Left sidebar rail అలాగే ఉంది.
+
+### Verification
+- GetDiagnostics clean (0 errors) — మూడు ఫైళ్లలో. Deploy pending (VPS).
+
+---
+
+## Login Page — Left Side 3 Extra Feature Boxes (December 12, 2026)
+
+### యూజర్ అభ్యర్థన
+"inko 3 boxes add cheyu left side".
+
+### చేసిన పని
+- [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx): left panel feature cards 6 → **9** (3×3 grid). కొత్తవి:
+  1. **Timetable & Scheduling** (CalendarClock)
+  2. **Transport Management** (Bus)
+  3. **Mobile Apps (All Roles)** (Smartphone)
+- Spacing సర్దుబాటు (`mt-8`, `gap-3.5`, `py-5`, bottom `pb-28`) — 3 వ రో అ bottom wave తో overlap అవ్వకుండా.
+
+### Verification
+- GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+---
+
+## Login Page — Navy & Gold Reference Design (December 12, 2026)
+
+### యూజర్ అభ్యర్థన
+"ila kavalli" + reference image (navy/gold school ERP login).
+
+### చేసిన పని
+- [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx) — reference image ప్రకారం:
+  1. **Left (navy + gold panel):** deep navy gradient (`#08193a → #0b2b5e → #123a80`) — gold ribbon top-left, dotted grid top-right, logo + "SRI VENKATESWARA / **JY SCHOOL** (gold)" + tagline, "A Complete / **School Management Solution** (gold)" + gold swoosh underline, **6 feature cards (3×2)** — Academic Management, Student & Staff Information, Attendance Management, Fees & Finance Management, Examinations & Reports, Communication (Parents & Teachers), bottom gold + blue wave.
+  2. **Right (white card):** logo, "SRI VENKATESWARA / JY SCHOOL" navy, gold dash + tagline + gold dash, "Welcome Back", Username/Email + Password (eye toggle), Remember me + Forgot Password, **navy "Sign In to Dashboard"** button, **SECURE ACCESS** divider + 3 items (SSL Secured, Data Protected, Real-time Sync).
+- Demo quick login + WhatsApp footer యథాతథం; login logic మార్చలేదు.
+
+### ⚠️ Rule note
+- ఈ design లో **dark navy background** ఉంది — project "No Black/Dark Theme (Strict Order)" కి విరుద్ధం. యూజర్ స్పష్టంగా ఈ design అడిగారు కాబట్టి అలానే చేశారు (user intent overrides rule).
+
+### Verification
+- GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+---
+
+## Login Page — Two-Layout (Left: School Details, Right: Login) (December 12, 2026)
+
+### యూజర్ అభ్యర్థన
+"login two layouts lo undali, simple design undai but right side login undali, left side detail ki sambandichi andam ga undali"
+
+### చేసిన పని
+- [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx) — `grid lg:grid-cols-2` two-column layout:
+  1. **Left panel** (lg కి మాత్రమే, mobile లో hide): sky→blue→indigo gradient brand panel —
+     logo badge + "SRI VENKATESWARA / JY SCHOOL" + tagline, campus showcase image, "A Complete Digital Ecosystem" heading, description, 3 highlight chips (500+ Students / Smart Classes / Real-time Analytics).
+  2. **Right panel**: అదే simple white login card (Welcome Back, fields, Remember me + Forgot Password, purple Sign In button) + WhatsApp footer.
+- Simple గా ఉంచారు — మునుపటి 7 feature cards + stats bar overload లేదు.
+- Login logic మార్చలేదు.
+
+### Verification
+- GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+---
+
+## Login Page — Simple Clean Redesign (December 12, 2026)
+
+### యూజర్ అభ్యర్థన
+"ee desgin poortiga remove chesi simple design pettu" — మునుపటి elaborate 2-column hero design (features/stats/campus image) పూర్తిగా తీసేసి, simple clean login design కావాలి.
+
+### చేసిన పని
+- [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx):
+  1. **Left panel మొత్తం తొలగించారు** — features grid, stats bar, campus showcase image, hero heading, wave అన్నీ తీసేశారు.
+  2. **Simple centered white card** (`max-w-md`, `rounded-2xl`, `shadow-xl`, `ring-slate-200`) — light `slate-50` background.
+  3. Card లో: logo + "SRI VENKATESWARA / JY SCHOOL / School ERP & Academic Portal" → "Welcome Back" → Username/Email + Password fields → Remember me + Forgot Password → purple **Sign In to Dashboard** button.
+  4. క్రింద: "Having trouble logging in? Contact Administrator (WhatsApp)".
+  5. Unused imports (GraduationCap, Users, Calendar, ... , SCHOOL_NAME) తొలగించారు.
+- Login logic (onSubmit, demo quick login, role redirect) మార్చలేదు.
+
+### Verification
+- GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+---
+
+## Login Page — Reference Image ప్రకారం Premium Redesign (December 12, 2026)
+
+### యూజర్ అభ్యర్థన
+"naku ila kavali login dashboard cheyagalava" — యూజర్ పంపిన reference image (SRI VENKATESWARA JY SCHOOL, 2-column School ERP login) ప్రకారం web login page రూపకల్పన. యూజర్ ఎంపిక: **Web app (frontend)** + **Image ను exact గా copy** + **Left panel brighter blue (rule-safe)**.
+
+### చేసిన పని
+- [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx):
+  1. **Left panel** ను deep-blue brand hero గా rebuild చేశారు — `sky-500 → blue-600 → indigo-700` gradient (No-Dark-Theme rule ప్రకారం navy వాడలేదు), soft light blobs, bottom wave decoration.
+  2. **Header:** circular white logo badge (amber ring) + "SRI VENKATESWARA" (amber) + **gold gradient "JY SCHOOL"** + "— SCHOOL ERP & ACADEMIC PORTAL —".
+  3. **Hero heading:** "A Complete / **Digital Ecosystem** (gold gradient) / for Modern Education".
+  4. **Campus showcase:** `/login-campus-showcase.svg` image panel (rounded, shadow).
+  5. **Features:** 7 uniform glassy white/10 cards (white icon in white/20 tile + white text) — పాత రంగురంగు gradient icons తీసేశారు.
+  6. **Stats bar:** white/10 glassy bar + `divide-x` separators + amber icons (500+ Students, 34+ Faculty, Smart Classes, Digital Learning, Real-time Analytics).
+  7. **Right panel:** bg ను lavender gradient (`violet-100 → white → violet-50`) కి tune; SECURE ACCESS heading కి double divider lines; bottom-right book watermark add.
+- Logic (login handler, demo quick login, WhatsApp footer) ఏమీ మార్చలేదు — UI redesign మాత్రమే.
+
+### Verification
+- GetDiagnostics clean (0 errors). Deploy pending (VPS).
+
+---
+
 ## Question Bank Dashboard — Subject "Select Existing" Option (December 11, 2026)
 
 ### యూజర్ అభ్యర్థన

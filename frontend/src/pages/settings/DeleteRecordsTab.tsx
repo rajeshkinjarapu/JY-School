@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import api from '../../api/axios';
-import { Trash2, AlertTriangle, School, Users, User, ShieldAlert } from 'lucide-react';
+import { Trash2, AlertTriangle, School, Users, User, ShieldAlert, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { DataCache } from '../../services/dataCache';
 
 export const DeleteRecordsTab: React.FC = () => {
   const [subTab, setSubTab] = useState<'classes' | 'students' | 'teachers'>('classes');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Classes state
   const [classes, setClasses] = useState<any[]>([]);
@@ -73,9 +74,9 @@ export const DeleteRecordsTab: React.FC = () => {
   const handleDeleteClass = async (classId: string, className: string, studentCount: number) => {
     const confirmation = window.confirm(
       `DANGER ZONE: Are you sure you want to permanently delete Class "${className}"?\n\n` +
-      `• ${studentCount} enrolled student(s) will be unassigned.\n` +
-      `• Timetable, subject mappings, and attendance records for this class will be permanently removed.\n\n` +
-      `This action CANNOT be undone. Proceed?`
+        `• ${studentCount} enrolled student(s) will be unassigned.\n` +
+        `• Timetable, subject mappings, and attendance records for this class will be permanently removed.\n\n` +
+        `This action CANNOT be undone. Proceed?`
     );
     if (!confirmation) return;
 
@@ -94,7 +95,7 @@ export const DeleteRecordsTab: React.FC = () => {
     try {
       await api.delete(`/api/students/${studentId}`);
       toast.success('Student deleted successfully');
-      setStudents(students.filter(s => s.id !== studentId));
+      setStudents((prev) => prev.filter((s) => s.id !== studentId));
       DataCache.invalidate('students');
     } catch (error: any) {
       toast.error(error?.response?.data?.message || error?.message || 'Failed to delete student');
@@ -106,264 +107,277 @@ export const DeleteRecordsTab: React.FC = () => {
     try {
       await api.delete(`/api/teachers/${teacherId}`);
       toast.success('Teacher deleted successfully');
-      setTeachers(teachers.filter(t => t.id !== teacherId));
+      setTeachers((prev) => prev.filter((t) => t.id !== teacherId));
       DataCache.invalidate('teachers');
     } catch (error: any) {
       toast.error(error.message || 'Failed to delete teacher');
     }
   };
 
+  const filteredClasses = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return classes;
+    return classes.filter(
+      (c) =>
+        `${c.name}-${c.section}`.toLowerCase().includes(q) ||
+        String(c.classTeacher?.user?.name || '').toLowerCase().includes(q)
+    );
+  }, [classes, searchQuery]);
+
+  const filteredStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter(
+      (s) =>
+        String(s.user?.name || '').toLowerCase().includes(q) ||
+        String(s.rollNo || '').toLowerCase().includes(q)
+    );
+  }, [students, searchQuery]);
+
+  const filteredTeachers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return teachers;
+    return teachers.filter(
+      (t) =>
+        String(t.user?.name || '').toLowerCase().includes(q) ||
+        String(t.employeeId || '').toLowerCase().includes(q) ||
+        String(t.user?.phone || '').toLowerCase().includes(q)
+    );
+  }, [teachers, searchQuery]);
+
   return (
-    <div className="bg-white border border-rose-200/80 rounded-[24px] shadow-sm overflow-hidden">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-[#FFF1F2] via-[#FFE4E6] to-[#FFF5F5] px-6 py-5 border-b border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+    <div className="space-y-4">
+      {/* Top Warning & Controls Bar */}
+      <div className="bg-white rounded-2xl border border-rose-200/80 shadow-xs p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
             <ShieldAlert className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-black text-rose-800">Danger Zone &amp; Record Deletion</h2>
-            <p className="text-xs text-rose-700/80 font-medium mt-0.5">
-              Permanently delete classes, students, or staff records. Actions taken here cannot be undone.
+            <h2 className="text-base font-black text-slate-900">Danger Zone &amp; Permanent Cleanup</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Actions taken here permanently remove records and cannot be undone.
             </p>
           </div>
         </div>
 
-        {/* Sub-Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-white/90 border border-rose-200/70 rounded-2xl shrink-0">
-          <button
-            type="button"
-            onClick={() => setSubTab('classes')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-              subTab === 'classes'
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-rose-600'
-            }`}
-          >
-            <School className="w-3.5 h-3.5" />
-            <span>Classes ({classes.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('students')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-              subTab === 'students'
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-rose-600'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Students</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('teachers')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-              subTab === 'teachers'
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-rose-600'
-            }`}
-          >
-            <User className="w-3.5 h-3.5" />
-            <span>Teachers ({teachers.length})</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <button
+              type="button"
+              onClick={() => { setSubTab('classes'); setSearchQuery(''); }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                subTab === 'classes' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-rose-600'
+              }`}
+            >
+              <School className="w-3.5 h-3.5" />
+              <span>Classes ({classes.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSubTab('students'); setSearchQuery(''); }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                subTab === 'students' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-rose-600'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>Students</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSubTab('teachers'); setSearchQuery(''); }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                subTab === 'teachers' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-rose-600'
+              }`}
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>Teachers ({teachers.length})</span>
+            </button>
+          </div>
+
+          <div className="relative w-full sm:w-56">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={`Search ${subTab}...`}
+              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-800 outline-none focus:border-rose-400"
+            />
+          </div>
         </div>
       </div>
 
-      <div className="p-6 space-y-5">
-        {/* Warning Notice */}
-        <div className="p-3.5 rounded-2xl bg-[#FFF8EB] border border-amber-200 flex items-start gap-3 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <div>
-            <span className="font-black">Administrative Security Notice: </span>
-            Class deletion is restricted to Danger Zone to prevent accidental data loss. Classes deleted here will unassign linked students and remove timetable/attendance mappings.
+      {/* Amber Safety Notice */}
+      <div className="px-4 py-3 rounded-xl bg-amber-50/90 border border-amber-200 flex items-center gap-2.5 text-xs text-amber-900">
+        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+        <span>
+          <strong>Administrative Notice:</strong> Deleting a class unassigns enrolled students and removes its timetable &amp; attendance mappings.
+        </span>
+      </div>
+
+      {/* SUB-TAB 1: CLASSES (3-COLUMN CARD GRID) */}
+      {subTab === 'classes' && (
+        loadingClasses ? (
+          <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center text-xs font-bold text-slate-400">
+            Loading classes directory...
           </div>
-        </div>
-
-        {/* SUB-TAB 1: DELETE CLASSES */}
-        {subTab === 'classes' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                <School className="w-4 h-4 text-rose-500" />
-                <span>Manage &amp; Delete Classes</span>
-              </h3>
-              <span className="text-xs text-slate-500 font-bold">{classes.length} Total Configured</span>
-            </div>
-
-            <div className="bg-rose-50/30 rounded-2xl border border-rose-100 overflow-hidden">
-              {loadingClasses ? (
-                <div className="text-center py-12 text-slate-400 text-xs font-bold">Loading classes directory...</div>
-              ) : classes.length === 0 ? (
-                <div className="text-center py-12 text-slate-400 text-xs font-bold">No classes available to delete.</div>
-              ) : (
-                <div className="divide-y divide-rose-100 max-h-[460px] overflow-y-auto">
-                  {classes.map((cls) => {
-                    const studentCount = cls._count?.students || 0;
-                    const teacherName = cls.classTeacher?.user?.name || 'No Teacher Assigned';
-                    return (
-                      <div
-                        key={cls.id}
-                        className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-rose-50/60 transition-colors bg-white"
-                      >
-                        <div className="flex items-center gap-3.5">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
-                            {cls.name}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <h4 className="font-black text-slate-800 text-sm">
-                                Class {cls.name}-{cls.section}
-                              </h4>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                                {cls.academicYear}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-500 mt-0.5 font-medium">
-                              {studentCount} Students • Teacher: {teacherName}
-                            </p>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteClass(cls.id, `${cls.name}-${cls.section}`, studentCount)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white text-xs font-black border border-rose-200 transition-all cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Delete Class</span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+        ) : filteredClasses.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center text-xs font-bold text-slate-400">
+            No matching classes found.
           </div>
-        )}
-
-        {/* SUB-TAB 2: DELETE STUDENTS */}
-        {subTab === 'students' && (
-          <div className="space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                <Users className="w-4 h-4 text-rose-500" />
-                <span>Delete Individual Students</span>
-              </h3>
-
-              <div className="w-full sm:w-64">
-                <select
-                  className="w-full px-3 py-2 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
-                  value={selectedClassId}
-                  onChange={(e) => setSelectedClassId(e.target.value)}
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {filteredClasses.map((cls) => {
+              const studentCount = cls._count?.students || 0;
+              const teacherName = cls.classTeacher?.user?.name || 'No Teacher Assigned';
+              return (
+                <div
+                  key={cls.id}
+                  className="bg-white rounded-2xl border border-slate-200 hover:border-rose-200 p-4 shadow-2xs hover:shadow-sm transition-all flex items-center justify-between gap-3"
                 >
-                  <option value="">Select a class to load students...</option>
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      Class {c.name}-{c.section} ({c._count?.students || 0} students)
-                    </option>
-                  ))}
-                </select>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
+                      {cls.name}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h4 className="font-black text-slate-900 text-sm truncate">
+                          Class {cls.name}-{cls.section}
+                        </h4>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">
+                          {cls.academicYear}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                        {studentCount} Students · {teacherName}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteClass(cls.id, `${cls.name}-${cls.section}`, studentCount)}
+                    className="p-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 transition-colors shrink-0 cursor-pointer"
+                    title="Delete Class"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )
+      )}
+
+      {/* SUB-TAB 2: STUDENTS */}
+      {subTab === 'students' && (
+        <div className="space-y-3.5">
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs font-extrabold text-slate-700">Select Class to View Students</span>
+            <select
+              className="w-full sm:w-72 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-rose-400 cursor-pointer"
+              value={selectedClassId}
+              onChange={(e) => setSelectedClassId(e.target.value)}
+            >
+              <option value="">Select a class...</option>
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  Class {c.name}-{c.section} ({c._count?.students || 0} students)
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {!selectedClassId ? (
+            <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center text-xs font-bold text-slate-400">
+              Please select a class above to manage its students.
+            </div>
+          ) : loadingStudents ? (
+            <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center text-xs font-bold text-slate-400">
+              Loading student records...
+            </div>
+          ) : filteredStudents.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center text-xs font-bold text-slate-400">
+              No students found.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {filteredStudents.map((student) => (
+                <div
+                  key={student.id}
+                  className="bg-white rounded-2xl border border-slate-200 hover:border-rose-200 p-3.5 shadow-2xs flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-black text-xs shrink-0">
+                      {(student.user?.name || 'S').charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-sm text-slate-900 truncate">
+                        {student.user?.name || 'Unknown Name'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 font-mono truncate">
+                        {student.rollNo} {student.aadharNo ? `· ****${student.aadharNo.slice(-4)}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteStudent(student.id, student.user?.name || student.rollNo)}
+                    className="p-2 text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 rounded-xl transition-colors shrink-0 cursor-pointer"
+                    title="Delete Student"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* SUB-TAB 3: TEACHERS (3-COLUMN CARD GRID) */}
+      {subTab === 'teachers' && (
+        loadingTeachers ? (
+          <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center text-xs font-bold text-slate-400">
+            Loading teacher records...
+          </div>
+        ) : filteredTeachers.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center text-xs font-bold text-slate-400">
+            No teachers found.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {filteredTeachers.map((teacher) => (
+              <div
+                key={teacher.id}
+                className="bg-white rounded-2xl border border-slate-200 hover:border-rose-200 p-3.5 shadow-2xs flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center font-black text-xs shrink-0">
+                    {(teacher.user?.name || 'T').charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-extrabold text-sm text-slate-900 truncate">
+                      {teacher.user?.name || 'Unknown'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 font-mono truncate">
+                      {teacher.employeeId} · {teacher.user?.phone || 'No phone'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteTeacher(teacher.id, teacher.user?.name || teacher.employeeId)}
+                  className="p-2 text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 rounded-xl transition-colors shrink-0 cursor-pointer"
+                  title="Delete Teacher"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
-            </div>
-
-            <div className="bg-rose-50/30 rounded-2xl border border-rose-100 overflow-hidden min-h-[280px]">
-              {!selectedClassId ? (
-                <div className="text-center py-16 text-slate-400 text-xs font-bold">
-                  Please select a class from the dropdown above to view and manage its students.
-                </div>
-              ) : loadingStudents ? (
-                <div className="text-center py-16 text-slate-400 text-xs font-bold">Loading student records...</div>
-              ) : students.length === 0 ? (
-                <div className="text-center py-16 text-slate-400 text-xs font-bold">No students found in this class.</div>
-              ) : (
-                <div className="divide-y divide-rose-100 max-h-[460px] overflow-y-auto">
-                  {students.map((student) => (
-                    <div
-                      key={student.id}
-                      className="p-3.5 flex items-center justify-between gap-3 hover:bg-rose-50/60 transition-colors bg-white"
-                    >
-                      <div className="flex items-center gap-3 overflow-hidden">
-                        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-xs shrink-0">
-                          {(student.user?.name || 'S').charAt(0).toUpperCase()}
-                        </div>
-                        <div className="overflow-hidden">
-                          <p className="font-extrabold text-sm text-slate-800 truncate">
-                            {student.user?.name || 'Unknown Name'}
-                          </p>
-                          <p className="text-xs text-slate-400 font-mono truncate">
-                            Roll: {student.rollNo} • Aadhaar: {student.aadharNo ? `**** ${student.aadharNo.slice(-4)}` : 'N/A'}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteStudent(student.id, student.user?.name || student.rollNo)}
-                        className="p-2 text-rose-500 hover:bg-rose-100 hover:text-rose-700 rounded-xl transition-colors shrink-0 cursor-pointer"
-                        title="Delete Student"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            ))}
           </div>
-        )}
-
-        {/* SUB-TAB 3: DELETE TEACHERS */}
-        {subTab === 'teachers' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                <User className="w-4 h-4 text-rose-500" />
-                <span>Delete Individual Teachers</span>
-              </h3>
-              <span className="text-xs text-slate-500 font-bold">{teachers.length} Active Staff</span>
-            </div>
-
-            <div className="bg-rose-50/30 rounded-2xl border border-rose-100 overflow-hidden">
-              {loadingTeachers ? (
-                <div className="text-center py-12 text-slate-400 text-xs font-bold">Loading teacher records...</div>
-              ) : teachers.length === 0 ? (
-                <div className="text-center py-12 text-slate-400 text-xs font-bold">No teachers found.</div>
-              ) : (
-                <div className="divide-y divide-rose-100 max-h-[460px] overflow-y-auto">
-                  {teachers.map((teacher) => (
-                    <div
-                      key={teacher.id}
-                      className="p-3.5 flex items-center justify-between gap-3 hover:bg-rose-50/60 transition-colors bg-white"
-                    >
-                      <div className="flex items-center gap-3 overflow-hidden">
-                        <div className="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center font-black text-xs shrink-0">
-                          {(teacher.user?.name || 'T').charAt(0).toUpperCase()}
-                        </div>
-                        <div className="overflow-hidden">
-                          <p className="font-extrabold text-sm text-slate-800 truncate">
-                            {teacher.user?.name || 'Unknown'}
-                          </p>
-                          <p className="text-xs text-slate-400 font-mono truncate">
-                            ID: {teacher.employeeId} • {teacher.user?.phone || 'No phone'}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteTeacher(teacher.id, teacher.user?.name || teacher.employeeId)}
-                        className="p-2 text-rose-500 hover:bg-rose-100 hover:text-rose-700 rounded-xl transition-colors shrink-0 cursor-pointer"
-                        title="Delete Teacher"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+        )
+      )}
     </div>
   );
 };

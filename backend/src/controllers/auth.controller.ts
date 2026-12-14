@@ -10,6 +10,76 @@ import { successResponse } from '../utils/response';
 import { generateRollNo, generateEmployeeId, generateOtp } from '../utils/helpers';
 import { Role } from '../types/enums';
 import { sendSMS } from '../utils/sms';
+import { ensureSaasTables, computeTenantLifecycle } from '../utils/ensureSaasTables';
+
+interface ResolvedTenantResult {
+  userSchoolId: string | null;
+  tenant: {
+    id: string;
+    schoolCode: string;
+    schoolName: string;
+    tagline: string;
+    boardType: string;
+    city: string;
+    state: string;
+    logoUrl: string;
+    status: string;
+    planCode: string;
+    isPrimary: boolean;
+    trialEndsAt: string | null;
+    subscriptionEndsAt: string | null;
+    daysRemaining: number | null;
+    isExpired: boolean;
+    isExpiringSoon: boolean;
+    expiryDate: string | null;
+  } | null;
+}
+
+function formatTenantPayload(row: any): ResolvedTenantResult['tenant'] {
+  if (!row || !row.id) return null;
+  const lifecycle = computeTenantLifecycle(row);
+  return {
+    id: row.id,
+    schoolCode: row.schoolCode,
+    schoolName: row.schoolName,
+    tagline: row.tagline || '',
+    boardType: row.boardType || '',
+    city: row.city || '',
+    state: row.state || '',
+    logoUrl: row.logoUrl || '',
+    status: row.status || 'ACTIVE',
+    planCode: row.planCode || 'PRO',
+    isPrimary: Boolean(row.isPrimary),
+    trialEndsAt: row.trialEndsAt ? new Date(row.trialEndsAt).toISOString() : null,
+    subscriptionEndsAt: row.subscriptionEndsAt ? new Date(row.subscriptionEndsAt).toISOString() : null,
+    ...lifecycle,
+  };
+}
+
+async function resolveUserTenant(userId: string): Promise<ResolvedTenantResult> {
+  try {
+    await ensureSaasTables();
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT u."schoolId" AS "userSchoolId",
+              s."id", s."schoolCode", s."schoolName", s."tagline", s."boardType",
+              s."city", s."state", s."logoUrl", s."status", s."planCode", s."isPrimary",
+              s."trialEndsAt", s."subscriptionEndsAt"
+       FROM "User" u
+       LEFT JOIN "SaasSchool" s ON s."id" = u."schoolId"
+       WHERE u.id = $1
+       LIMIT 1`,
+      userId
+    )) as any[];
+    const row = rows?.[0];
+    if (!row) return { userSchoolId: null, tenant: null };
+    return {
+      userSchoolId: row.userSchoolId || null,
+      tenant: formatTenantPayload(row),
+    };
+  } catch {
+    return { userSchoolId: null, tenant: null };
+  }
+}
 
 export const register = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const { name, email, password, role, phone, photoUrl, ...profileData } = req.body;
@@ -114,6 +184,88 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
   const isMatch = await bcrypt.compare(password, user.password);
   if (!isMatch) return next(createError('Invalid credentials', 401));
 
+  // SaaS Phase 2: Optional School Code verification + suspended tenant check (zero breaking change for existing apps)
+  const rawSchoolCode =
+    typeof req.body.schoolCode === 'string'
+      ? req.body.schoolCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '')
+      : '';
+
+  const { userSchoolId, tenant: linkedTenant } = await resolveUserTenant(user.id);
+  let activeTenant = linkedTenant;
+
+  if (rawSchoolCode) {
+    await ensureSaasTables().catch(() => {});
+    const schoolRows = (await prisma.$queryRawUnsafe(
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
+       FROM "SaasSchool"
+       WHERE UPPER("schoolCode") = $1
+       LIMIT 1`,
+      rawSchoolCode
+    )) as any[];
+
+    if (!schoolRows || schoolRows.length === 0) {
+      return next(createError(`Invalid School Code "${rawSchoolCode}". Please check with your administrator.`, 404));
+    }
+
+    const requestedSchool = schoolRows[0];
+    const requestedLifecycle = computeTenantLifecycle(requestedSchool);
+
+    if (requestedSchool.status === 'SUSPENDED' && !requestedSchool.isPrimary) {
+      return next(
+        createError(
+          `${requestedSchool.schoolName} subscription is currently suspended. Please contact your School Admin.`,
+          403
+        )
+      );
+    }
+
+    if (requestedLifecycle.isExpired && !requestedSchool.isPrimary) {
+      const expiredLabel = requestedSchool.status === 'TRIAL' ? '14-day free trial' : 'subscription';
+      return next(
+        createError(
+          `Your ${expiredLabel} for ${requestedSchool.schoolName} has expired. Please renew your plan to continue.`,
+          403
+        )
+      );
+    }
+
+    const roleUpper = String(user.role || '').toUpperCase();
+    const isGlobalPlatformOwner = (roleUpper === 'SUPER_ADMIN' || roleUpper === 'GROUP_CHAIRMAN') && !userSchoolId;
+
+    if (requestedSchool.isPrimary) {
+      if (userSchoolId && userSchoolId !== requestedSchool.id) {
+        return next(createError(`This account does not belong to ${requestedSchool.schoolName}.`, 403));
+      }
+    } else if (!isGlobalPlatformOwner && userSchoolId !== requestedSchool.id) {
+      return next(
+        createError(
+          `This account does not belong to ${requestedSchool.schoolName} (${requestedSchool.schoolCode}).`,
+          403
+        )
+      );
+    }
+
+    activeTenant = formatTenantPayload(requestedSchool);
+  } else if (linkedTenant && !linkedTenant.isPrimary) {
+    if (linkedTenant.status === 'SUSPENDED') {
+      return next(
+        createError(
+          `${linkedTenant.schoolName} subscription is currently suspended. Please contact your School Admin.`,
+          403
+        )
+      );
+    }
+    if (linkedTenant.isExpired) {
+      const expiredLabel = linkedTenant.status === 'TRIAL' ? '14-day free trial' : 'subscription';
+      return next(
+        createError(
+          `Your ${expiredLabel} for ${linkedTenant.schoolName} has expired. Please renew your plan to continue.`,
+          403
+        )
+      );
+    }
+  }
+
   // OTP section for SUPER_ADMIN is removed based on request
 
   const tokenPayload = { id: user.id, email: user.email, role: user.role as Role, name: user.name };
@@ -133,6 +285,9 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
   });
 
   const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = user as any;
+  if (activeTenant) {
+    safeUser.tenant = activeTenant;
+  }
   successResponse(res, { accessToken, refreshToken, user: safeUser }, 'Login successful');
 };
 
@@ -214,6 +369,10 @@ export const getMe = async (req: AuthRequest, res: Response, next: NextFunction)
   if (!user) return next(createError('User not found', 404));
 
   const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = user as any;
+  const { tenant } = await resolveUserTenant(user.id);
+  if (tenant) {
+    safeUser.tenant = tenant;
+  }
   successResponse(res, safeUser, 'Profile fetched');
 };
 

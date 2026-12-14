@@ -1035,6 +1035,14 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 <div className="flex flex-wrap items-center sm:justify-end gap-2">
                   <button
                     type="button"
+                    onClick={() => setShowWalkInModal(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 text-white text-xs sm:text-sm font-black shadow-xs transition cursor-pointer whitespace-nowrap"
+                  >
+                    <Plus className="w-4 h-4" />
+                    New Registration
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setShowEnrollSchoolModal(true)}
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-xs transition cursor-pointer whitespace-nowrap"
                   >
@@ -1052,8 +1060,17 @@ export const RamanujanTalentTestPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 3. Horizontal 5-Action Navigation Strip */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
+            {/* 3. Horizontal 6-Action Navigation Strip */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs grid grid-cols-2 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowWalkInModal(true)}
+                className="py-4 px-3 flex flex-col items-center justify-center gap-2 hover:bg-indigo-50/70 transition cursor-pointer group"
+              >
+                <Plus className="w-6 h-6 text-indigo-600 group-hover:scale-110 transition-transform" />
+                <span className="text-xs sm:text-sm font-bold text-indigo-900">New Registration</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() =>
@@ -1145,7 +1162,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   <Users className="w-8 h-8 text-slate-300 mx-auto" />
                   <p className="text-sm font-bold text-slate-600">No registrations yet</p>
                   <p className="text-xs text-slate-400">
-                    Share your event link or add a walk-in registration from View / Manage.
+                    Share your event link or click &ldquo;New Registration&rdquo; above to add a candidate.
                   </p>
                 </div>
               ) : (
@@ -2176,19 +2193,11 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   Back to Overview
                 </button>
                 <span className="text-xs sm:text-sm font-black text-slate-900">
-                  Manage Event, Public Link &amp; Walk-In Entry
+                  Manage Event &amp; Public Link
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowWalkInModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0B63CE] hover:bg-[#0952AD] text-white text-xs font-black cursor-pointer shadow-2xs"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Walk-In Student
-                </button>
                 <div className="flex items-center gap-1.5 bg-indigo-50/70 border border-indigo-200 rounded-xl px-2.5 py-1">
                   <Globe className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                   <span className="text-[11px] font-mono font-bold text-slate-700 truncate max-w-[190px]">

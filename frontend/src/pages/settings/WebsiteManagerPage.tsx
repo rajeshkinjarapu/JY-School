@@ -676,71 +676,88 @@ export const WebsiteManagerPage: React.FC = () => {
       {/* CLEAN 2-COLUMN CMS WORKSPACE (Zero Wasted KPI Cards!) */}
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-5 flex flex-col lg:flex-row gap-5 items-start">
         {/* LEFT STUDIO NAVIGATION RAIL */}
-        <aside className="w-full lg:w-64 xl:w-72 shrink-0 bg-white rounded-3xl border border-indigo-100/90 shadow-[0_10px_28px_-10px_rgba(79,70,229,0.12)] p-3.5 space-y-4 lg:sticky lg:top-4">
-          <div className="px-2.5 py-2 rounded-2xl bg-gradient-to-r from-[#EEF2FF] via-[#F8FAFF] to-[#ECFDF5] border border-indigo-100 flex items-center justify-between">
-            <div className="text-[11px] font-black text-indigo-900 uppercase tracking-wider">
-              Website Sections
+        <aside className="w-full lg:w-72 shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden lg:sticky lg:top-4">
+          <div className="px-4 py-3.5 bg-gradient-to-r from-indigo-50 via-white to-emerald-50 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                <LayoutDashboard className="w-4 h-4" />
+              </span>
+              <div className="leading-tight min-w-0">
+                <div className="text-[11px] font-black text-slate-900 uppercase tracking-wider truncate">
+                  Studio Sections
+                </div>
+                <div className="text-[10px] font-semibold text-slate-500">Live website editor</div>
+              </div>
             </div>
-            <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">
-              <CheckCircle2 className="w-3 h-3" /> Synced
+            <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+              <CheckCircle2 className="w-3 h-3" /> Live
             </span>
           </div>
 
-          {navGroups.map((grp) => (
-            <div key={grp.groupTitle} className="space-y-1">
-              <div className="px-2.5 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                {grp.groupTitle}
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1">
-                {grp.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActiveTab(item.id)}
-                      className={`w-full px-3 py-2.5 rounded-2xl text-xs font-extrabold flex items-center justify-between gap-2 transition-all cursor-pointer text-left ${
-                        active
-                          ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
-                          : 'text-slate-700 hover:bg-indigo-50/80 hover:text-indigo-800'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : item.tone}`} />
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      {item.badge ? (
+          <nav className="p-2.5 space-y-3.5 max-h-[calc(100vh-180px)] overflow-y-auto">
+            {navGroups.map((grp) => (
+              <div key={grp.groupTitle}>
+                <div className="px-2 pb-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  {grp.groupTitle}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1">
+                  {grp.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveTab(item.id)}
+                        className={`w-full pl-2 pr-2.5 py-2 rounded-xl text-[11.5px] font-bold flex items-center gap-2.5 transition-all cursor-pointer text-left ${
+                          active
+                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
+                            : 'text-slate-600 hover:bg-slate-50 hover:text-indigo-700'
+                        }`}
+                      >
                         <span
-                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
-                            active ? 'bg-white/25 text-white' : 'bg-indigo-50 text-indigo-700'
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
+                            active ? 'bg-white/20 border-white/25' : 'bg-slate-50 border-slate-200'
                           }`}
                         >
-                          {item.badge}
+                          <Icon className={`w-4 h-4 ${active ? 'text-white' : item.tone}`} />
                         </span>
-                      ) : active ? (
-                        <ChevronRight className="w-3.5 h-3.5 text-white/90 shrink-0" />
-                      ) : null}
-                    </button>
-                  );
-                })}
+                        <span className="truncate flex-1">{item.label}</span>
+                        {item.badge ? (
+                          <span
+                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
+                              active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        ) : active ? (
+                          <ChevronRight className="w-3.5 h-3.5 text-white/80 shrink-0" />
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </nav>
         </aside>
 
         {/* RIGHT ACTIVE SECTION EDITOR CANVAS */}
         <main className="flex-1 min-w-0 w-full space-y-4">
           {/* Active Workspace Context Header Strip */}
           {activeTab !== 'overview' && activeNavMeta && (
-            <div className="bg-white rounded-2xl border border-indigo-100 px-5 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                  <activeNavMeta.icon className="w-4 h-4" />
+            <div className="relative overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-sm py-3.5 pl-6 pr-5 flex flex-wrap items-center justify-between gap-3">
+              <span className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-indigo-600 to-violet-600" />
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/30 shrink-0">
+                  <activeNavMeta.icon className="w-5 h-5" />
                 </span>
-                <div>
-                  <h2 className="text-sm font-black text-slate-900">{activeNavMeta.label}</h2>
-                  <p className="text-[11px] font-medium text-slate-500">
+                <div className="min-w-0">
+                  <h2 className="text-sm font-black text-slate-900 leading-tight truncate">
+                    {activeNavMeta.label}
+                  </h2>
+                  <p className="text-[11px] font-semibold text-slate-500 truncate">
                     Every edit updates the live school website immediately after saving.
                   </p>
                 </div>
@@ -748,9 +765,9 @@ export const WebsiteManagerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('overview')}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold cursor-pointer"
+                className="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[11px] font-extrabold text-slate-700 inline-flex items-center gap-1.5 px-3 py-2 cursor-pointer transition"
               >
-                ← Visual Blueprint
+                <LayoutDashboard className="w-3.5 h-3.5" /> Visual Blueprint
               </button>
             </div>
           )}
@@ -759,7 +776,7 @@ export const WebsiteManagerPage: React.FC = () => {
           {activeTab === 'overview' && (
             <div className="space-y-4">
               {/* Interactive Live Website Visual Skeleton Map */}
-              <div className="bg-white rounded-3xl border border-indigo-100 p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-base font-black text-slate-900">
@@ -772,7 +789,7 @@ export const WebsiteManagerPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab('header')}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white text-xs font-black cursor-pointer shadow-xs"
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-black cursor-pointer shadow-sm hover:shadow-md hover:shadow-indigo-500/25 transition"
                   >
                     Customize Header &amp; Menus →
                   </button>
@@ -782,7 +799,7 @@ export const WebsiteManagerPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('header')}
-                  className="w-full text-left rounded-2xl border-2 border-indigo-200 hover:border-indigo-500 bg-gradient-to-b from-white to-[#F5F7FF] p-4 transition cursor-pointer group space-y-2.5"
+                  className="w-full text-left rounded-2xl border-2 border-indigo-200 hover:border-indigo-500 bg-gradient-to-b from-white to-[#F5F7FF] p-4 transition hover:shadow-md cursor-pointer group space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
@@ -825,7 +842,7 @@ export const WebsiteManagerPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('home_studio')}
-                  className="w-full text-left rounded-2xl border-2 border-amber-200 hover:border-amber-500 bg-gradient-to-br from-[#F0F7FF] via-[#FFFDF7] to-[#FEF3C7]/40 p-4 transition cursor-pointer group space-y-3"
+                  className="w-full text-left rounded-2xl border-2 border-amber-200 hover:border-amber-500 bg-gradient-to-br from-[#F0F7FF] via-[#FFFDF7] to-[#FEF3C7]/40 p-4 transition hover:shadow-md cursor-pointer group space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
@@ -861,7 +878,7 @@ export const WebsiteManagerPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab('builtin_pages')}
-                    className="text-left rounded-2xl border-2 border-emerald-200 hover:border-emerald-500 bg-gradient-to-br from-white to-[#ECFDF5]/60 p-4 transition cursor-pointer group space-y-1.5"
+                    className="text-left rounded-2xl border-2 border-emerald-200 hover:border-emerald-500 bg-gradient-to-br from-white to-[#ECFDF5]/60 p-4 transition hover:shadow-md cursor-pointer group space-y-1.5"
                   >
                     <div className="flex items-center justify-between">
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase">
@@ -879,7 +896,7 @@ export const WebsiteManagerPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab('footer')}
-                    className="text-left rounded-2xl border-2 border-sky-200 hover:border-sky-500 bg-gradient-to-br from-white to-[#EFF6FF]/70 p-4 transition cursor-pointer group space-y-1.5"
+                    className="text-left rounded-2xl border-2 border-sky-200 hover:border-sky-500 bg-gradient-to-br from-white to-[#EFF6FF]/70 p-4 transition hover:shadow-md cursor-pointer group space-y-1.5"
                   >
                     <div className="flex items-center justify-between">
                       <span className="px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black uppercase">
@@ -897,16 +914,16 @@ export const WebsiteManagerPage: React.FC = () => {
               </div>
 
               {/* Site URL & Floating WhatsApp Config */}
-              <div className="bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-4 items-end text-xs">
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-end text-xs">
                 <div className="md:col-span-5">
-                  <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                     Public Website URL (Live Link)
                   </label>
                   <input
                     type="text"
                     value={themeConfig.publicSiteUrl}
                     onChange={(e) => setThemeConfig({ ...themeConfig, publicSiteUrl: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-mono text-[11px] outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
                 <div className="md:col-span-5 space-y-1">
@@ -926,7 +943,7 @@ export const WebsiteManagerPage: React.FC = () => {
                     placeholder="Default WhatsApp greeting..."
                     value={themeConfig.whatsAppGreeting}
                     onChange={(e) => setThemeConfig({ ...themeConfig, whatsAppGreeting: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-emerald-200 rounded-xl font-semibold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -934,7 +951,7 @@ export const WebsiteManagerPage: React.FC = () => {
                     type="button"
                     onClick={() => persistAllSettings({}, 'Website theme settings saved!')}
                     disabled={savingSettings}
-                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-black cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-black cursor-pointer shadow-sm hover:shadow-md hover:shadow-indigo-500/25 transition flex items-center justify-center gap-1.5"
                   >
                     <Save className="w-4 h-4" /> Save
                   </button>
@@ -961,19 +978,26 @@ export const WebsiteManagerPage: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 text-xs">
                 <form
                   onSubmit={handleAddNavLink}
-                  className="bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-3"
+                  className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
                 >
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                    <Link2 className="w-4 h-4 text-indigo-600" />
-                    Quick Extra Published Links
-                  </h3>
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                      <Link2 className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Quick Extra Published Links
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
                   <input
                     required
                     type="text"
                     placeholder="Label (e.g. Science Fair 2026)"
                     value={navForm.label}
                     onChange={(e) => setNavForm({ ...navForm, label: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <input
                     required
@@ -981,12 +1005,12 @@ export const WebsiteManagerPage: React.FC = () => {
                     placeholder="URL (e.g. #page/curriculum or #/events/...)"
                     value={navForm.url}
                     onChange={(e) => setNavForm({ ...navForm, url: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <select
                     value={navForm.group}
                     onChange={(e) => setNavForm({ ...navForm, group: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   >
                     <option value="HEADER">Student Portal &amp; Navbar</option>
                     <option value="ACADEMICS">Academics Dropdown</option>
@@ -994,16 +1018,25 @@ export const WebsiteManagerPage: React.FC = () => {
                   </select>
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-black cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
                   >
                     Add Extra Link
                   </button>
+                  </div>
                 </form>
 
-                <div className="lg:col-span-2 bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-2.5">
-                  <h3 className="text-sm font-black text-slate-900">
-                    Published Event / Quick Links ({navLinks.length})
-                  </h3>
+                <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                      <Link2 className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Published Event / Quick Links ({navLinks.length})
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-2.5">
                   {navLinks.length === 0 ? (
                     <p className="text-slate-400 italic">No extra quick links added yet.</p>
                   ) : (
@@ -1031,6 +1064,7 @@ export const WebsiteManagerPage: React.FC = () => {
                       ))}
                     </div>
                   )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1072,14 +1106,22 @@ export const WebsiteManagerPage: React.FC = () => {
                   e.preventDefault();
                   persistAllSettings({}, 'Hero Banner, Campus Film & Principal settings saved!');
                 }}
-                className="bg-white rounded-3xl border border-indigo-100 p-6 shadow-xs space-y-4 text-xs"
+                className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden text-xs"
               >
-                <h3 className="text-base font-black text-slate-900 border-b border-slate-100 pb-3">
-                  Principal Desk, Campus Video &amp; Default Hero Settings
-                </h3>
+                <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                  <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                      Principal Desk, Campus Video &amp; Default Hero Settings
+                    </h3>
+                  </div>
+                </div>
+                <div className="p-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+                    <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                       Admissions Banner Heading
                     </label>
                     <input
@@ -1088,25 +1130,25 @@ export const WebsiteManagerPage: React.FC = () => {
                       onChange={(e) =>
                         setSettings({ ...settings, admissionsBannerTitle: e.target.value })
                       }
-                      className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                   </div>
                   <div>
-                    <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+                    <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                       Admissions Session Year
                     </label>
                     <input
                       type="text"
                       value={settings.admissionsYear}
                       onChange={(e) => setSettings({ ...settings, admissionsYear: e.target.value })}
-                      className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+                    <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                       Campus Film YouTube URL (Watch Campus Film button)
                     </label>
                     <input
@@ -1114,11 +1156,11 @@ export const WebsiteManagerPage: React.FC = () => {
                       value={settings.heroVideoUrl}
                       onChange={(e) => setSettings({ ...settings, heroVideoUrl: e.target.value })}
                       placeholder="https://youtube.com/watch?v=..."
-                      className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                   </div>
                   <div>
-                    <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+                    <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                       Default Hero Campus Image
                     </label>
                     <div className="flex gap-2">
@@ -1127,7 +1169,7 @@ export const WebsiteManagerPage: React.FC = () => {
                         value={settings.heroImageUrl}
                         onChange={(e) => setSettings({ ...settings, heroImageUrl: e.target.value })}
                         placeholder="Uploaded image path or URL"
-                        className="flex-1 px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                        className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                       />
                       <label className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-indigo-600 text-white font-black cursor-pointer">
                         <Upload className="w-3.5 h-3.5" />
@@ -1152,18 +1194,18 @@ export const WebsiteManagerPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
                   <div>
-                    <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+                    <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                       Principal Name
                     </label>
                     <input
                       type="text"
                       value={settings.principalName}
                       onChange={(e) => setSettings({ ...settings, principalName: e.target.value })}
-                      className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                   </div>
                   <div>
-                    <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+                    <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                       Principal Photo (Upload or URL)
                     </label>
                     <div className="flex gap-2">
@@ -1173,7 +1215,7 @@ export const WebsiteManagerPage: React.FC = () => {
                         onChange={(e) =>
                           setSettings({ ...settings, principalPhotoUrl: e.target.value })
                         }
-                        className="flex-1 px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                        className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                       />
                       <label className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-indigo-600 text-white font-black cursor-pointer">
                         <Upload className="w-3.5 h-3.5" />
@@ -1207,25 +1249,26 @@ export const WebsiteManagerPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                     Principal&apos;s Desk Message
                   </label>
                   <textarea
                     rows={2}
                     value={settings.principalMessage}
                     onChange={(e) => setSettings({ ...settings, principalMessage: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-medium outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-black cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-black cursor-pointer shadow-sm hover:shadow-md hover:shadow-indigo-500/25 transition"
                 >
                   <Save className="w-4 h-4" />
                   Save Principal &amp; Banner Settings
                 </button>
+                </div>
               </form>
             </div>
           )}
@@ -1257,39 +1300,47 @@ export const WebsiteManagerPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
               <form
                 onSubmit={handleSaveCustomPage}
-                className="bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-3"
+                className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
               >
-                <h3 className="text-sm font-black text-slate-900">
-                  {pageForm.id ? 'Edit Custom Page' : 'Create Any Custom Website Page'}
-                </h3>
+                <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                  <span className="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                    <FileText className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                      {pageForm.id ? 'Edit Custom Page' : 'Create Any Custom Website Page'}
+                    </h3>
+                  </div>
+                </div>
+                <div className="p-5 space-y-3">
                 <input
                   required
                   type="text"
                   placeholder="Page Title (e.g. Scholarship Policy 2027)"
                   value={pageForm.title}
                   onChange={(e) => setPageForm({ ...pageForm, title: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
                 <input
                   type="text"
                   placeholder="URL Slug (auto-generated if empty)"
                   value={pageForm.slug}
                   onChange={(e) => setPageForm({ ...pageForm, slug: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-mono outline-none"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
                 <input
                   type="text"
                   placeholder="Subtitle"
                   value={pageForm.subtitle}
                   onChange={(e) => setPageForm({ ...pageForm, subtitle: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
                 <input
                   type="text"
                   placeholder="Category (Academics / Policies / Facilities)"
                   value={pageForm.category}
                   onChange={(e) => setPageForm({ ...pageForm, category: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
                 <textarea
                   required
@@ -1297,7 +1348,7 @@ export const WebsiteManagerPage: React.FC = () => {
                   placeholder="Full page content..."
                   value={pageForm.content}
                   onChange={(e) => setPageForm({ ...pageForm, content: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-medium outline-none"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
                 <div className="flex gap-2">
                   <input
@@ -1305,7 +1356,7 @@ export const WebsiteManagerPage: React.FC = () => {
                     placeholder="Optional PDF Brochure URL"
                     value={pageForm.pdfUrl}
                     onChange={(e) => setPageForm({ ...pageForm, pdfUrl: e.target.value })}
-                    className="flex-1 px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <label className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-black cursor-pointer">
                     <Upload className="w-3.5 h-3.5" /> PDF
@@ -1323,7 +1374,7 @@ export const WebsiteManagerPage: React.FC = () => {
                   </label>
                 </div>
                 <div>
-                  <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                     Auto-Add Link to Website Menu?
                   </label>
                   <select
@@ -1331,7 +1382,7 @@ export const WebsiteManagerPage: React.FC = () => {
                     onChange={(e) =>
                       setPageForm({ ...pageForm, addToMenuGroup: e.target.value as any })
                     }
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   >
                     <option value="NONE">Do Not Auto-Link (Publish to Policies Grid)</option>
                     <option value="HEADER">Publish + Add to Header / Student Portal Menu</option>
@@ -1362,17 +1413,26 @@ export const WebsiteManagerPage: React.FC = () => {
                   )}
                   <button
                     type="submit"
-                    className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-black cursor-pointer"
+                    className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
                   >
                     Save &amp; Publish Page
                   </button>
                 </div>
+                </div>
               </form>
 
-              <div className="lg:col-span-2 bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-3">
-                <h3 className="text-sm font-black text-slate-900">
-                  Published Custom Pages ({customPages.length})
-                </h3>
+              <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                  <span className="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                    <FileText className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                      Published Custom Pages ({customPages.length})
+                    </h3>
+                  </div>
+                </div>
+                <div className="p-5 space-y-3">
                 <div className="space-y-2.5">
                   {customPages.map((pg) => (
                     <div
@@ -1420,6 +1480,7 @@ export const WebsiteManagerPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
+                </div>
               </div>
             </div>
           )}
@@ -1427,14 +1488,19 @@ export const WebsiteManagerPage: React.FC = () => {
           {/* TAB 7: RESULTS, HALL TICKETS & TOPPERS */}
           {activeTab === 'results' && (
             <div className="space-y-6">
-              <div className="bg-white rounded-3xl border border-indigo-100 shadow-xs overflow-hidden">
-                <div className="px-6 py-4 bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#ECFDF5] border-b border-indigo-100">
-                  <h3 className="text-base font-black text-slate-900">
-                    Public Exam Results &amp; Hall Ticket Controls
-                  </h3>
-                  <p className="text-xs font-medium text-slate-600">
-                    Toggle which ERP examinations students/parents can verify via Roll No + DOB on the public school website.
-                  </p>
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                  <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <Award className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                      Public Exam Results &amp; Hall Ticket Controls
+                    </h3>
+                    <p className="text-[11px] font-semibold text-slate-500 truncate">
+                      Toggle which ERP examinations students/parents can verify via Roll No + DOB on the public school website.
+                    </p>
+                  </div>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="custom-report-table w-full text-left text-xs border-collapse">
@@ -1511,18 +1577,26 @@ export const WebsiteManagerPage: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
                 <form
                   onSubmit={handleAddTopper}
-                  className="bg-white rounded-3xl border border-amber-100 p-5 shadow-xs space-y-3"
+                  className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
                 >
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                    <Trophy className="w-4 h-4 text-amber-500" /> Add School Topper
-                  </h3>
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                      <Trophy className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Add School Topper
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
                   <input
                     required
                     type="text"
                     placeholder="Student Name"
                     value={topperForm.studentName}
                     onChange={(e) => setTopperForm({ ...topperForm, studentName: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-slate-200 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <input
                     required
@@ -1530,7 +1604,7 @@ export const WebsiteManagerPage: React.FC = () => {
                     placeholder="Class (e.g. Class 10)"
                     value={topperForm.className}
                     onChange={(e) => setTopperForm({ ...topperForm, className: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-slate-200 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <input
                     required
@@ -1538,14 +1612,14 @@ export const WebsiteManagerPage: React.FC = () => {
                     placeholder="Score / Rank (e.g. 592/600 • Rank #1)"
                     value={topperForm.scoreOrRank}
                     onChange={(e) => setTopperForm({ ...topperForm, scoreOrRank: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-slate-200 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <input
                     type="text"
                     placeholder="Exam Title"
                     value={topperForm.examTitle}
                     onChange={(e) => setTopperForm({ ...topperForm, examTitle: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-slate-200 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <div className="flex gap-2">
                     <input
@@ -1553,7 +1627,7 @@ export const WebsiteManagerPage: React.FC = () => {
                       placeholder="Photo URL or Upload"
                       value={topperForm.photoUrl}
                       onChange={(e) => setTopperForm({ ...topperForm, photoUrl: e.target.value })}
-                      className="flex-1 px-3 py-2 bg-[#F8FAFF] border border-slate-200 rounded-xl font-bold outline-none"
+                      className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                     <label className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-100 text-amber-900 font-black cursor-pointer">
                       <Upload className="w-3.5 h-3.5" />
@@ -1572,16 +1646,25 @@ export const WebsiteManagerPage: React.FC = () => {
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl bg-amber-500 text-white font-black cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-amber-500 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
                   >
                     Add Topper
                   </button>
+                  </div>
                 </form>
 
-                <div className="lg:col-span-2 bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-3">
-                  <h3 className="text-sm font-black text-slate-900">
-                    Published Toppers &amp; Rank Holders ({toppers.length})
-                  </h3>
+                <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                      <Trophy className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Published Toppers &amp; Rank Holders ({toppers.length})
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {toppers.map((tp) => (
                       <div
@@ -1605,6 +1688,7 @@ export const WebsiteManagerPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1616,15 +1700,23 @@ export const WebsiteManagerPage: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <form
                   onSubmit={handleAddMedia}
-                  className="bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-3"
+                  className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
                 >
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                    <Video className="w-4 h-4 text-violet-600" /> Add Campus Photo or Video
-                  </h3>
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                      <Video className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Add Campus Photo or Video
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
                   <select
                     value={mediaForm.mediaType}
                     onChange={(e) => setMediaForm({ ...mediaForm, mediaType: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   >
                     <option value="PHOTO">Photo (Upload Image or URL)</option>
                     <option value="VIDEO">Video (YouTube / MP4 Link)</option>
@@ -1635,14 +1727,14 @@ export const WebsiteManagerPage: React.FC = () => {
                     placeholder="Title (e.g. Science Fair / Annual Day)"
                     value={mediaForm.title}
                     onChange={(e) => setMediaForm({ ...mediaForm, title: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <input
                     type="text"
                     placeholder="Category (Campus Tour / Annual Day / Sports)"
                     value={mediaForm.category}
                     onChange={(e) => setMediaForm({ ...mediaForm, category: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <div className="flex gap-2">
                     <input
@@ -1651,7 +1743,7 @@ export const WebsiteManagerPage: React.FC = () => {
                       placeholder="Image/Video URL or Upload"
                       value={mediaForm.url}
                       onChange={(e) => setMediaForm({ ...mediaForm, url: e.target.value })}
-                      className="flex-1 px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                      className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                     {mediaForm.mediaType === 'PHOTO' && (
                       <label className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-violet-600 text-white font-black cursor-pointer">
@@ -1672,16 +1764,25 @@ export const WebsiteManagerPage: React.FC = () => {
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl bg-violet-600 text-white font-black cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-violet-600 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
                   >
                     Publish to Gallery
                   </button>
+                  </div>
                 </form>
 
-                <div className="lg:col-span-2 bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-3">
-                  <h3 className="text-sm font-black text-slate-900">
-                    Campus Photos &amp; Videos ({media.length})
-                  </h3>
+                <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                      <Video className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Campus Photos &amp; Videos ({media.length})
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {media.map((m) => (
                       <div
@@ -1713,29 +1814,38 @@ export const WebsiteManagerPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
+                  </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <form
                   onSubmit={handleAddDownload}
-                  className="bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-3"
+                  className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
                 >
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                    <Download className="w-4 h-4 text-emerald-600" /> Add Circular PDF / Ticker
-                  </h3>
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                      <Download className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Add Circular PDF / Ticker
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
                   <input
                     required
                     type="text"
                     placeholder="Title (e.g. SA-2 Exam Time Table)"
                     value={downloadForm.title}
                     onChange={(e) => setDownloadForm({ ...downloadForm, title: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <select
                     value={downloadForm.category}
                     onChange={(e) => setDownloadForm({ ...downloadForm, category: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   >
                     <option value="CIRCULAR">Official Circular</option>
                     <option value="SYLLABUS">Academic Syllabus</option>
@@ -1750,7 +1860,7 @@ export const WebsiteManagerPage: React.FC = () => {
                       placeholder="PDF / Link URL or Upload"
                       value={downloadForm.fileUrl}
                       onChange={(e) => setDownloadForm({ ...downloadForm, fileUrl: e.target.value })}
-                      className="flex-1 px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                      className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                     <label className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-600 text-white font-black cursor-pointer">
                       <Upload className="w-3.5 h-3.5" /> PDF
@@ -1777,16 +1887,25 @@ export const WebsiteManagerPage: React.FC = () => {
                   </label>
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-black cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
                   >
                     Publish Circular
                   </button>
+                  </div>
                 </form>
 
-                <div className="lg:col-span-2 bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-2.5">
-                  <h3 className="text-sm font-black text-slate-900">
-                    Published Circulars &amp; Downloads ({downloads.length})
-                  </h3>
+                <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                      <Download className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Published Circulars &amp; Downloads ({downloads.length})
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-2.5">
                   {downloads.map((d) => (
                     <div
                       key={d.id}
@@ -1809,6 +1928,7 @@ export const WebsiteManagerPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
+                </div>
               </div>
             </div>
           )}
@@ -1819,19 +1939,26 @@ export const WebsiteManagerPage: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                 <form
                   onSubmit={handleSaveProgram}
-                  className="bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-3"
+                  className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
                 >
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                    <BookOpen className="w-4 h-4 text-indigo-600" />
-                    {editingProgramId ? 'Edit Academic Program' : 'Add Academic Program'}
-                  </h3>
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                      <BookOpen className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        {editingProgramId ? 'Edit Academic Program' : 'Add Academic Program'}
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
                   <input
                     required
                     type="text"
                     placeholder="Title (e.g. IIT-JEE / NEET Wing)"
                     value={programForm.title}
                     onChange={(e) => setProgramForm({ ...programForm, title: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <textarea
                     required
@@ -1839,12 +1966,12 @@ export const WebsiteManagerPage: React.FC = () => {
                     placeholder="Description"
                     value={programForm.description}
                     onChange={(e) => setProgramForm({ ...programForm, description: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-medium outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                   <select
                     value={programForm.icon}
                     onChange={(e) => setProgramForm({ ...programForm, icon: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   >
                     {PROGRAM_ICON_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -1854,15 +1981,24 @@ export const WebsiteManagerPage: React.FC = () => {
                   </select>
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-black cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
                   >
                     {editingProgramId ? 'Update Program' : 'Add Program'}
                   </button>
+                  </div>
                 </form>
-                <div className="lg:col-span-2 bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-2.5">
-                  <h3 className="text-sm font-black text-slate-900">
-                    Academic Programs ({programs.length})
-                  </h3>
+                <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                      <BookOpen className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Academic Programs ({programs.length})
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-2.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {programs.map((p) => (
                       <div
@@ -1895,15 +2031,23 @@ export const WebsiteManagerPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
+                  </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div className="bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-3">
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                    <Newspaper className="w-4 h-4 text-emerald-600" />
-                    Announcements &amp; News ({news.length})
-                  </h3>
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                      <Newspaper className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Announcements &amp; News ({news.length})
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
                   <form onSubmit={handleSaveNews} className="space-y-2.5 border-b border-slate-100 pb-3">
                     <input
                       required
@@ -1911,7 +2055,7 @@ export const WebsiteManagerPage: React.FC = () => {
                       placeholder="News Headline"
                       value={newsForm.title}
                       onChange={(e) => setNewsForm({ ...newsForm, title: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                     <textarea
                       required
@@ -1919,14 +2063,14 @@ export const WebsiteManagerPage: React.FC = () => {
                       placeholder="Details"
                       value={newsForm.description}
                       onChange={(e) => setNewsForm({ ...newsForm, description: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-medium outline-none"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="text"
                         value={newsForm.tag}
                         onChange={(e) => setNewsForm({ ...newsForm, tag: e.target.value })}
-                        className="px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                        className="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                       />
                       <button
                         type="submit"
@@ -1956,13 +2100,21 @@ export const WebsiteManagerPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
+                  </div>
                 </div>
 
-                <div className="bg-white rounded-3xl border border-indigo-100 p-5 shadow-xs space-y-3">
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                    <MessageSquareQuote className="w-4 h-4 text-amber-500" />
-                    Parent Reviews ({testimonials.length})
-                  </h3>
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                    <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                      <MessageSquareQuote className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                        Parent Reviews ({testimonials.length})
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="p-5 space-y-3">
                   <form
                     onSubmit={handleSaveTestimonial}
                     className="space-y-2.5 border-b border-slate-100 pb-3"
@@ -1976,7 +2128,7 @@ export const WebsiteManagerPage: React.FC = () => {
                         onChange={(e) =>
                           setTestimonialForm({ ...testimonialForm, name: e.target.value })
                         }
-                        className="px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                        className="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                       />
                       <input
                         required
@@ -1986,7 +2138,7 @@ export const WebsiteManagerPage: React.FC = () => {
                         onChange={(e) =>
                           setTestimonialForm({ ...testimonialForm, role: e.target.value })
                         }
-                        className="px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                        className="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                       />
                     </div>
                     <textarea
@@ -1997,11 +2149,11 @@ export const WebsiteManagerPage: React.FC = () => {
                       onChange={(e) =>
                         setTestimonialForm({ ...testimonialForm, text: e.target.value })
                       }
-                      className="w-full px-3 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-medium outline-none"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                     />
                     <button
                       type="submit"
-                      className="w-full py-2 rounded-xl bg-amber-500 text-white font-black cursor-pointer"
+                      className="w-full py-2 rounded-xl bg-amber-500 text-white font-black cursor-pointer shadow-sm hover:shadow-md transition"
                     >
                       {editingTestimonialId ? 'Update Review' : 'Save Review'}
                     </button>
@@ -2031,6 +2183,7 @@ export const WebsiteManagerPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2043,53 +2196,61 @@ export const WebsiteManagerPage: React.FC = () => {
                 e.preventDefault();
                 persistAllSettings({}, 'Contact, Google Map & Social links saved live!');
               }}
-              className="bg-white rounded-3xl border border-indigo-100 p-6 shadow-xs space-y-4 text-xs"
+              className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden text-xs"
             >
-              <h3 className="text-base font-black text-slate-900 border-b border-slate-100 pb-3">
-                Contact Info, WhatsApp, Google Maps &amp; Social Links
-              </h3>
+              <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-slate-100">
+                <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <Phone className="w-5 h-5" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                    Contact Info, WhatsApp, Google Maps &amp; Social Links
+                  </h3>
+                </div>
+              </div>
+              <div className="p-6 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-black text-slate-500 uppercase mb-1">Public Phone</label>
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">Public Phone</label>
                   <input
                     type="text"
                     value={settings.contactPhone}
                     onChange={(e) => setSettings({ ...settings, contactPhone: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
                 <div>
-                  <label className="block font-black text-slate-500 uppercase mb-1">Public Email</label>
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">Public Email</label>
                   <input
                     type="email"
                     value={settings.contactEmail}
                     onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
                 <div>
-                  <label className="block font-black text-slate-500 uppercase mb-1">
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                     WhatsApp Helpline (e.g. 919502924437)
                   </label>
                   <input
                     type="text"
                     value={settings.whatsappNumber}
                     onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
               </div>
               <div>
-                <label className="block font-black text-slate-500 uppercase mb-1">Campus Address</label>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">Campus Address</label>
                 <textarea
                   rows={2}
                   value={settings.contactAddress}
                   onChange={(e) => setSettings({ ...settings, contactAddress: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
               </div>
               <div>
-                <label className="block font-black text-slate-500 uppercase mb-1">
+                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                   Google Maps Embed URL
                 </label>
                 <input
@@ -2097,48 +2258,49 @@ export const WebsiteManagerPage: React.FC = () => {
                   value={settings.googleMapEmbedUrl}
                   onChange={(e) => setSettings({ ...settings, googleMapEmbedUrl: e.target.value })}
                   placeholder="https://www.google.com/maps/embed?..."
-                  className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                 />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-black text-slate-500 uppercase mb-1">Facebook URL</label>
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">Facebook URL</label>
                   <input
                     type="url"
                     value={settings.facebookUrl}
                     onChange={(e) => setSettings({ ...settings, facebookUrl: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
                 <div>
-                  <label className="block font-black text-slate-500 uppercase mb-1">Instagram URL</label>
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">Instagram URL</label>
                   <input
                     type="url"
                     value={settings.instagramUrl}
                     onChange={(e) => setSettings({ ...settings, instagramUrl: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
                 <div>
-                  <label className="block font-black text-slate-500 uppercase mb-1">
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                     YouTube Channel URL
                   </label>
                   <input
                     type="url"
                     value={settings.youtubeUrl}
                     onChange={(e) => setSettings({ ...settings, youtubeUrl: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
               </div>
               <button
                 type="submit"
                 disabled={savingSettings}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-black flex items-center gap-2 cursor-pointer"
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-black flex items-center gap-2 cursor-pointer shadow-sm hover:shadow-md hover:shadow-indigo-500/25 transition"
               >
                 <Save className="w-4 h-4" />
                 <span>{savingSettings ? 'Saving...' : 'Save Contact, Map & Socials'}</span>
               </button>
+              </div>
             </form>
           )}
         </main>

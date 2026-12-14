@@ -99,7 +99,7 @@ export const WebsiteHomeEditor: React.FC<HomeEditorProps> = ({
   return (
     <div className="space-y-5 text-xs">
       {/* Carousel Slides Studio */}
-      <div className="bg-white rounded-3xl border border-indigo-100 p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -154,7 +154,7 @@ export const WebsiteHomeEditor: React.FC<HomeEditorProps> = ({
             <div
               key={sl.id}
               className={`rounded-2xl border p-4 space-y-2.5 ${
-                sl.visible !== false ? 'bg-[#FAF9FF] border-indigo-200' : 'bg-slate-50 border-slate-200 opacity-65'
+                sl.visible !== false ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-200 opacity-65'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -270,7 +270,7 @@ export const WebsiteHomeEditor: React.FC<HomeEditorProps> = ({
       </div>
 
       {/* Floating 6+ Shortcut Dock Cards Studio */}
-      <div className="bg-white rounded-3xl border border-indigo-100 p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
@@ -312,7 +312,7 @@ export const WebsiteHomeEditor: React.FC<HomeEditorProps> = ({
             <div
               key={card.id}
               className={`rounded-2xl border p-3.5 space-y-2 ${
-                card.visible !== false ? 'bg-[#FAF9FF] border-slate-200' : 'bg-slate-50 border-slate-200 opacity-60'
+                card.visible !== false ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-200 opacity-60'
               }`}
             >
               <div className="flex items-center gap-1.5">
@@ -454,15 +454,20 @@ export const WebsiteBuiltInPagesEditor: React.FC<BuiltInPagesEditorProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-indigo-100 p-5 sm:p-6 shadow-xs space-y-5 text-xs">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-        <div>
-          <h3 className="text-base font-black text-slate-900">
-            Built-In Website Pages Editor (Vision, History, Fee Structure, FAQs &amp; Privacy)
-          </h3>
-          <p className="text-[11px] font-medium text-slate-500">
-            Edit any built-in page section without touching website source code.
-          </p>
+        <div className="flex items-center gap-2.5">
+          <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+            <BookOpen className="w-5 h-5" />
+          </span>
+          <div>
+            <h3 className="text-base font-black text-slate-900">
+              Built-In Website Pages Editor (Vision, History, Fee Structure, FAQs &amp; Privacy)
+            </h3>
+            <p className="text-[11px] font-medium text-slate-500">
+              Edit any built-in page section without touching website source code.
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -509,7 +514,7 @@ export const WebsiteBuiltInPagesEditor: React.FC<BuiltInPagesEditorProps> = ({
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-extrabold border cursor-pointer transition ${
                 active
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                  : 'bg-[#F8FAFF] text-slate-700 border-indigo-100 hover:bg-indigo-50'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -523,32 +528,32 @@ export const WebsiteBuiltInPagesEditor: React.FC<BuiltInPagesEditorProps> = ({
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                 School Vision Statement
               </label>
               <textarea
                 rows={3}
                 value={pagesConfig.visionText}
                 onChange={(e) => setPagesConfig({ ...pagesConfig, visionText: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-medium outline-none"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
               />
             </div>
             <div>
-              <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
                 School Mission Statement
               </label>
               <textarea
                 rows={3}
                 value={pagesConfig.missionText}
                 onChange={(e) => setPagesConfig({ ...pagesConfig, missionText: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-medium outline-none"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {pagesConfig.pillars.map((pil, idx) => (
-              <div key={pil.id} className="p-3.5 rounded-2xl bg-[#FAF9FF] border border-indigo-100 space-y-2">
+              <div key={pil.id} className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-2">
                 <div className="font-black text-indigo-700 text-[10.5px]">Institutional Pillar #{idx + 1}</div>
                 <input
                   type="text"
@@ -595,7 +600,7 @@ export const WebsiteBuiltInPagesEditor: React.FC<BuiltInPagesEditorProps> = ({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {pagesConfig.feeCards.map((fc) => (
-              <div key={fc.id} className="p-4 rounded-2xl bg-[#FAF9FF] border border-indigo-100 space-y-2">
+              <div key={fc.id} className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <input
                     type="text"
@@ -689,7 +694,7 @@ export const WebsiteBuiltInPagesEditor: React.FC<BuiltInPagesEditorProps> = ({
           </div>
           <div className="space-y-3">
             {pagesConfig.faqs.map((faq) => (
-              <div key={faq.id} className="p-4 rounded-2xl bg-[#FAF9FF] border border-indigo-100 space-y-2">
+              <div key={faq.id} className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={faq.category}
@@ -741,36 +746,36 @@ export const WebsiteBuiltInPagesEditor: React.FC<BuiltInPagesEditorProps> = ({
       {subTab === 'HISTORY' && (
         <div className="space-y-4">
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               School History Heading
             </label>
             <input
               type="text"
               value={pagesConfig.historyHeading}
               onChange={(e) => setPagesConfig({ ...pagesConfig, historyHeading: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-black outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               School History Narrative
             </label>
             <textarea
               rows={4}
               value={pagesConfig.historyText}
               onChange={(e) => setPagesConfig({ ...pagesConfig, historyText: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-medium outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
           <div>
-            <label className="block font-black text-slate-500 uppercase text-[10px] mb-1">
+            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
               Privacy Policy Text (Website #/privacy Page)
             </label>
             <textarea
               rows={4}
               value={pagesConfig.privacyPolicyText}
               onChange={(e) => setPagesConfig({ ...pagesConfig, privacyPolicyText: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-medium outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
             />
           </div>
         </div>
