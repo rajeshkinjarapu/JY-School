@@ -5,10 +5,10 @@
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
 ## చివరి సంభాషణ - Mobile App Monitor (`/app-installs`) ప్రీమియం UI రీడిజైన్ (December 14, 2026)
-- **యూజర్ అభ్యర్థన (`media_1797265514676_b0bebf6e.jpg`):** `/app-installs` (`Mobile App Monitor`) పేజీని సూపర్ ప్రొఫెషనల్, అందమైన, కలర్‌ఫుల్ లుక్‌లో రూపొందించాలని కోరారు.
+- **యూజర్ అభ్యర్థన (`media_1797265514676_b0bebf6e.jpg`, `media_1797266630206_735e72f2.jpg`):** `/app-installs` (`Mobile App Monitor`) పేజీని Hero Banner లేకుండా పేజీకి ఫుల్-విడ్త్ ఫిట్ గా, మరింత అందంగా & కలర్‌ఫుల్‌గా రూపొందించాలని కోరారు.
 - **చర్యలు ([AppInstallsPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/dashboard/AppInstallsPage.tsx)):**
-  - **Royal Navy & Gold Telemetry Hero Banner:** లైవ్ 24h Pulse %, Latest App Build, మరియు రికార్డ్ అయిన Device Brands కౌంట్‌లతో ప్రీమియం బ్యానర్.
-  - **4 Border-Top Gradient KPI కార్డులు & Live Insights Strip:** క్లిక్-టు-ఫిల్టర్ KPI కార్డులు, `vivo` / `realme` / `OPPO` / `POCO` / `Samsung` లాంటి Device Brands + App Versions క్లిక్-ఫిల్టర్ పిల్స్, మరియు `Students` / `Teachers` / `Admins` కలర్‌ఫుల్ Adoption Progress Bar.
+  - **Full-Width Fit & Clean Header:** `max-w-[1440px]` బదులు `w-full px-3 sm:px-5 py-3.5 sm:py-4`, పెద్ద Hero Banner ను తొలగించి `PageHeader` లోనే లైవ్ `24h Pulse %` & `Build v...` పిల్స్ అమర్చాము (దీనితో మొదటి స్క్రీన్‌లోనే KPIs, Insights & Table కనిపిస్తాయి).
+  - **4 Border-Top Gradient KPI కార్డులు & Live Insights Strip:** క్లిక్-టు-ఫిల్టర్ కాంపాక్ట్ KPI కార్డులు (`100%`, `%` పిల్స్‌తో), `vivo` / `realme` / `OPPO` / `POCO` / `Samsung` లాంటి బ్రాండ్-కలర్ పిల్స్ + App Versions, మరియు `Students` / `Teachers` / `Admins` కలర్‌ఫుల్ Adoption Progress Bar.
   - **Dual View (`Table` + `Device Cards`) & Smart Actions:** `Royal Navy (#0B2B5E)` టేబుల్ హెడర్, సింగిల్-లైన్ `Recently Active` / `Offline` బ్యాడ్జ్‌లు, వన్-క్లిక్ ఫోన్/ఈమెయిల్ కాపీ, `?limit=500` తో పూర్తి ఇన్‌స్టాల్స్ లోడింగ్, మరియు 3-కాలమ్ `Device Cards` గ్రిడ్ వ్యూ యాడ్ చేశాము.
 
 ## చివరి సంభాషణ - School ERP Sidebar వెడల్పు & టెక్స్ట్ సైజ్ అప్‌గ్రేడ్ (December 14, 2026)

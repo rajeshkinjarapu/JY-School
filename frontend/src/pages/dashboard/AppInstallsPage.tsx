@@ -16,7 +16,6 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   TrendingUp,
   UserCheck,
   Users,
@@ -362,7 +361,16 @@ export const AppInstallsPage: React.FC = () => {
         title="Mobile App Monitor"
         icon={<Smartphone className="w-5 h-5" />}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-extrabold text-emerald-300">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              24h Pulse: {stats.activeRate}%
+            </span>
+            {latestVersion !== 'N/A' && (
+              <span className="hidden md:inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-extrabold text-amber-300">
+                Build v{latestVersion}
+              </span>
+            )}
             <button
               type="button"
               onClick={handleExportExcel}
@@ -384,89 +392,31 @@ export const AppInstallsPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-[1440px] mx-auto p-4 sm:p-6 space-y-5">
-        {/* 1. Executive Royal Navy & Gold Hero Banner */}
-        <div
-          className="rounded-3xl p-5 sm:p-6 text-white relative overflow-hidden shadow-lg"
-          style={{ background: 'linear-gradient(135deg, #08193A 0%, #0E2B6B 55%, #1D4ED8 100%)' }}
-        >
-          <div
-            className="absolute -right-12 -top-12 w-56 h-56 rounded-full opacity-25 pointer-events-none"
-            style={{ background: 'radial-gradient(circle, #F5C542 0%, transparent 70%)' }}
-          />
-          <div
-            className="absolute left-1/3 -bottom-16 w-64 h-40 rounded-full opacity-20 pointer-events-none"
-            style={{ background: 'radial-gradient(circle, #38BDF8 0%, transparent 70%)' }}
-          />
-
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#F5C542] to-[#D99E12] text-[#08193A] flex items-center justify-center shrink-0 shadow-lg ring-2 ring-white/25">
-                <Smartphone className="w-7 h-7" />
-              </div>
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold text-amber-300 tracking-wide uppercase">
-                  <Sparkles className="w-3 h-3" />
-                  Live Mobile Device Telemetry
-                </div>
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight mt-1">
-                  Android &amp; Student-Teacher App Adoption
-                </h2>
-                <p className="text-xs sm:text-sm text-blue-100/85 mt-0.5">
-                  Track verified app installations, active 24-hour device sessions, hardware models &amp; build versions
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-              <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs px-3.5 py-2.5 text-center">
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-blue-200">24h Pulse</div>
-                <div className="text-lg sm:text-xl font-black text-emerald-300 tabular-nums mt-0.5">
-                  {stats.activeRate}%
-                </div>
-              </div>
-              <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs px-3.5 py-2.5 text-center">
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-blue-200">Latest Build</div>
-                <div className="text-lg sm:text-xl font-black text-amber-300 tabular-nums mt-0.5">
-                  {latestVersion !== 'N/A' ? `v${latestVersion}` : 'N/A'}
-                </div>
-              </div>
-              <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs px-3.5 py-2.5 text-center">
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-blue-200">Brands</div>
-                <div className="text-lg sm:text-xl font-black text-sky-200 tabular-nums mt-0.5">
-                  {brandBreakdown.length}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 2. 4 Colourful Tap-to-Filter KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="w-full px-3 sm:px-5 py-3.5 sm:py-4 space-y-3.5">
+        {/* 1. 4 Compact Vibrant Tap-to-Filter KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <button
             type="button"
             onClick={() => {
               setActiveTab('ALL');
               setStatusFilter('ALL');
             }}
-            className={`text-left p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#EAF3FF] to-white border-t-4 border-t-[#0B63CE] border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer ${
+            className={`text-left px-4 py-3.5 rounded-2xl bg-gradient-to-br from-[#E6F0FF] via-[#F2F7FF] to-white border-t-4 border-t-[#0B63CE] border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3 ${
               activeTab === 'ALL' && statusFilter === 'ALL'
-                ? 'border-[#0B63CE] ring-2 ring-blue-200'
+                ? 'border-[#0B63CE] ring-2 ring-blue-200/80'
                 : 'border-blue-200/80'
             }`}
           >
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">Total Installs</div>
-                <div className="text-3xl font-black text-[#0F172A] tabular-nums mt-1">{stats.total}</div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">Total Installs</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-blue-100 text-[#0B63CE] text-[10px] font-black">100%</span>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-[#0B63CE] text-white flex items-center justify-center shadow-md shrink-0">
-                <Users className="w-6 h-6" />
-              </div>
+              <div className="text-2xl sm:text-[26px] font-black text-[#0F172A] tabular-nums leading-tight mt-0.5">{stats.total}</div>
+              <div className="text-[11px] font-semibold text-blue-700/80 truncate mt-0.5">All verified app devices</div>
             </div>
-            <div className="mt-3 pt-2.5 border-t border-blue-100 flex items-center justify-between text-[11px] font-bold text-blue-800">
-              <span>All registered mobile users</span>
-              <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">100%</span>
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0B63CE] to-[#1D4ED8] text-white flex items-center justify-center shadow-sm shrink-0">
+              <Users className="w-5 h-5" />
             </div>
           </button>
 
@@ -476,24 +426,22 @@ export const AppInstallsPage: React.FC = () => {
               setActiveTab(activeTab === 'STUDENT' ? 'ALL' : 'STUDENT');
               setStatusFilter('ALL');
             }}
-            className={`text-left p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#EEF2FF] to-white border-t-4 border-t-indigo-600 border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer ${
+            className={`text-left px-4 py-3.5 rounded-2xl bg-gradient-to-br from-[#ECEFFF] via-[#F5F7FF] to-white border-t-4 border-t-indigo-600 border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3 ${
               activeTab === 'STUDENT'
-                ? 'border-indigo-500 ring-2 ring-indigo-200'
+                ? 'border-indigo-500 ring-2 ring-indigo-200/80'
                 : 'border-indigo-200/80'
             }`}
           >
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-900">Students App</div>
-                <div className="text-3xl font-black text-[#0F172A] tabular-nums mt-1">{stats.students}</div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">Students App</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-black">{stats.studentPct}%</span>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
-                <GraduationCap className="w-6 h-6" />
-              </div>
+              <div className="text-2xl sm:text-[26px] font-black text-[#0F172A] tabular-nums leading-tight mt-0.5">{stats.students}</div>
+              <div className="text-[11px] font-semibold text-indigo-700/80 truncate mt-0.5">Parents &amp; Students</div>
             </div>
-            <div className="mt-3 pt-2.5 border-t border-indigo-100 flex items-center justify-between text-[11px] font-bold text-indigo-800">
-              <span>Parents &amp; Students share</span>
-              <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">{stats.studentPct}%</span>
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <GraduationCap className="w-5 h-5" />
             </div>
           </button>
 
@@ -503,24 +451,22 @@ export const AppInstallsPage: React.FC = () => {
               setActiveTab(activeTab === 'TEACHER' ? 'ALL' : 'TEACHER');
               setStatusFilter('ALL');
             }}
-            className={`text-left p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#FEF6DC] to-white border-t-4 border-t-amber-500 border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer ${
+            className={`text-left px-4 py-3.5 rounded-2xl bg-gradient-to-br from-[#FEF4D6] via-[#FFF9E8] to-white border-t-4 border-t-amber-500 border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3 ${
               activeTab === 'TEACHER'
-                ? 'border-amber-500 ring-2 ring-amber-200'
+                ? 'border-amber-500 ring-2 ring-amber-200/80'
                 : 'border-amber-200/80'
             }`}
           >
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-amber-900">Teachers App</div>
-                <div className="text-3xl font-black text-[#0F172A] tabular-nums mt-1">{stats.teachers}</div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">Teachers App</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">{stats.teacherPct}%</span>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-md shrink-0">
-                <UserCheck className="w-6 h-6" />
-              </div>
+              <div className="text-2xl sm:text-[26px] font-black text-[#0F172A] tabular-nums leading-tight mt-0.5">{stats.teachers}</div>
+              <div className="text-[11px] font-semibold text-amber-800/80 truncate mt-0.5">Faculty &amp; Staff devices</div>
             </div>
-            <div className="mt-3 pt-2.5 border-t border-amber-100 flex items-center justify-between text-[11px] font-bold text-amber-900">
-              <span>Faculty &amp; Staff devices</span>
-              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">{stats.teacherPct}%</span>
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-sm shrink-0">
+              <UserCheck className="w-5 h-5" />
             </div>
           </button>
 
@@ -530,73 +476,89 @@ export const AppInstallsPage: React.FC = () => {
               setActiveTab('ALL');
               setStatusFilter(statusFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE');
             }}
-            className={`text-left p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#E7F9EE] to-white border-t-4 border-t-emerald-600 border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer ${
+            className={`text-left px-4 py-3.5 rounded-2xl bg-gradient-to-br from-[#E2F9EC] via-[#F0FDF6] to-white border-t-4 border-t-emerald-600 border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3 ${
               statusFilter === 'ACTIVE'
-                ? 'border-emerald-500 ring-2 ring-emerald-200'
+                ? 'border-emerald-500 ring-2 ring-emerald-200/80'
                 : 'border-emerald-200/80'
             }`}
           >
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Active (Last 24h)</div>
-                <div className="text-3xl font-black text-[#0F172A] tabular-nums mt-1">{stats.active24h}</div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">Active (24h)</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">{stats.activeRate}% Live</span>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shrink-0">
-                <Activity className="w-6 h-6" />
-              </div>
+              <div className="text-2xl sm:text-[26px] font-black text-[#0F172A] tabular-nums leading-tight mt-0.5">{stats.active24h}</div>
+              <div className="text-[11px] font-semibold text-emerald-800/80 truncate mt-0.5">Offline: {stats.offline} devices</div>
             </div>
-            <div className="mt-3 pt-2.5 border-t border-emerald-100 flex items-center justify-between text-[11px] font-bold text-emerald-800">
-              <span>Offline: {stats.offline} devices</span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">{stats.activeRate}% Live</span>
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <Activity className="w-5 h-5" />
             </div>
           </button>
         </div>
 
-        {/* 3. Interactive Insights Strip: Device Brands & Versions + Adoption Mix */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between gap-2">
+        {/* 2. Compact Colourful Insights Strip: Brand Pills + User Engagement */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 px-4 py-3.5 shadow-xs flex flex-col justify-between gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 flex items-center justify-center">
-                  <Cpu className="w-4 h-4" />
+                <div className="w-7 h-7 rounded-lg bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center">
+                  <Cpu className="w-3.5 h-3.5" />
                 </div>
-                <div>
-                  <h3 className="text-sm font-black text-slate-900">Device Brands &amp; App Builds</h3>
-                  <p className="text-[11px] text-slate-500">Click any brand or version pill to filter list</p>
-                </div>
+                <h3 className="text-xs sm:text-sm font-black text-slate-900">Device Brands &amp; Builds</h3>
               </div>
-              {brandFilter !== 'ALL' && (
-                <button
-                  type="button"
-                  onClick={() => setBrandFilter('ALL')}
-                  className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
-                >
-                  Clear brand
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {versionBreakdown.map(({ version, count }) => {
+                  const selected = versionFilter === version;
+                  return (
+                    <button
+                      key={version}
+                      type="button"
+                      onClick={() => setVersionFilter(selected ? 'ALL' : version)}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                        selected
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                          : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
+                      }`}
+                    >
+                      <span>{version === 'N/A' ? 'Unknown' : `v${version}`}</span>
+                      <span className="opacity-80">({count})</span>
+                    </button>
+                  );
+                })}
+                {brandFilter !== 'ALL' && (
+                  <button
+                    type="button"
+                    onClick={() => setBrandFilter('ALL')}
+                    className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer ml-1"
+                  >
+                    Clear brand
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {brandBreakdown.length === 0 ? (
                 <span className="text-xs text-slate-400">No device models recorded yet</span>
               ) : (
                 brandBreakdown.map(({ brand, count }) => {
                   const selected = brandFilter === brand;
+                  const meta = getDeviceBrandMeta(brand);
                   return (
                     <button
                       key={brand}
                       type="button"
                       onClick={() => setBrandFilter(selected ? 'ALL' : brand)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
                         selected
                           ? 'bg-[#0E2666] text-white border-[#0E2666] shadow-xs'
-                          : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'
+                          : `${meta.pillClass} hover:opacity-90`
                       }`}
                     >
                       <span>{brand}</span>
                       <span
                         className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
-                          selected ? 'bg-white/20 text-white' : 'bg-white text-slate-800 border border-slate-200'
+                          selected ? 'bg-white/20 text-white' : 'bg-white/90 text-slate-900'
                         }`}
                       >
                         {count}
@@ -606,51 +568,24 @@ export const AppInstallsPage: React.FC = () => {
                 })
               )}
             </div>
-
-            {versionBreakdown.length > 0 && (
-              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Builds:</span>
-                {versionBreakdown.map(({ version, count }) => {
-                  const selected = versionFilter === version;
-                  return (
-                    <button
-                      key={version}
-                      type="button"
-                      onClick={() => setVersionFilter(selected ? 'ALL' : version)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                        selected
-                          ? 'bg-indigo-600 text-white border-indigo-600'
-                          : 'bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
-                      }`}
-                    >
-                      <span>{version === 'N/A' ? 'Unknown' : `v${version}`}</span>
-                      <span className="opacity-80">({count})</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 px-4 py-3.5 shadow-xs flex flex-col justify-between gap-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
-                  <TrendingUp className="w-4 h-4" />
+                <div className="w-7 h-7 rounded-lg bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+                  <TrendingUp className="w-3.5 h-3.5" />
                 </div>
-                <div>
-                  <h3 className="text-sm font-black text-slate-900">User Distribution &amp; 24h Engagement</h3>
-                  <p className="text-[11px] text-slate-500">Live breakdown across Students, Teachers &amp; Admins</p>
-                </div>
+                <h3 className="text-xs sm:text-sm font-black text-slate-900">Adoption &amp; Live Pulse</h3>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 {stats.active24h} Online
               </span>
             </div>
 
             <div>
-              <div className="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden flex shadow-inner">
+              <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden flex shadow-inner">
                 {stats.studentPct > 0 && (
                   <div
                     style={{ width: `${stats.studentPct}%` }}
@@ -674,31 +609,29 @@ export const AppInstallsPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-center gap-1.5 text-slate-700">
-                    <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />
+                  <span className="inline-flex items-center gap-1 text-slate-700">
+                    <span className="w-2 h-2 rounded-full bg-indigo-600" />
                     Students ({stats.students})
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-slate-700">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                  <span className="inline-flex items-center gap-1 text-slate-700">
+                    <span className="w-2 h-2 rounded-full bg-amber-500" />
                     Teachers ({stats.teachers})
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-slate-700">
-                    <span className="w-2.5 h-2.5 rounded-full bg-violet-600" />
+                  <span className="inline-flex items-center gap-1 text-slate-700">
+                    <span className="w-2 h-2 rounded-full bg-violet-600" />
                     Admins ({stats.admins})
                   </span>
                 </div>
-                <span className="text-[11px] text-slate-500">
-                  {stats.active24h} Active • {stats.offline} Offline
-                </span>
+                <span className="text-slate-500">Offline: {stats.offline}</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* 4. Main Data Card: Filter Toolbar + Table / Cards View */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
+        {/* 3. Main Data Card: Filter Toolbar + Table / Cards View */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
           <div className="px-4 sm:px-5 py-4 bg-gradient-to-r from-[#F8FAFF] via-[#FAF9FF] to-[#F5F8FF] border-b border-slate-200/80 space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative flex-1 min-w-[230px]">
