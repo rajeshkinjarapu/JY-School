@@ -919,6 +919,40 @@ export const EventRegistrationsPage: React.FC = () => {
                     Showing <span className="font-black text-slate-900">{filteredRegistrations.length === 0 ? 0 : groupBy === 'NONE' ? `${pageStartIndex + 1}–${Math.min(pageStartIndex + PAGE_SIZE, filteredRegistrations.length)}` : filteredRegistrations.length}</span> of{' '}
                     <span className="font-black text-slate-900">{filteredRegistrations.length}</span> candidates
                   </span>
+                  {groupBy === 'NONE' && filteredRegistrations.length > PAGE_SIZE && (
+                    <div className="inline-flex items-center gap-1 ml-1">
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        className="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 text-[11px] font-extrabold text-slate-700 cursor-pointer"
+                      >
+                        Prev
+                      </button>
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                        <button
+                          key={pageNum}
+                          type="button"
+                          onClick={() => setCurrentPage(pageNum)}
+                          className={`w-6 h-6 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                            pageNum === safePage
+                              ? 'bg-indigo-600 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50'
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                        className="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 text-[11px] font-extrabold text-slate-700 cursor-pointer"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
