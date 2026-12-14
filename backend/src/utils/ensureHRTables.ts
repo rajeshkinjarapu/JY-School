@@ -135,6 +135,96 @@ export async function ensureHRTables(): Promise<void> {
       }
     }
 
+    // Phase 2 Tables: Biometric/Late Logs, Statutory PF/ESI Config, Resignations & Experience Certs
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrAttendanceLog" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "staffType" TEXT NOT NULL DEFAULT 'TEACHER',
+        "staffId" TEXT NOT NULL,
+        "employeeCode" TEXT NOT NULL DEFAULT '',
+        "staffName" TEXT NOT NULL,
+        "logDate" TEXT NOT NULL,
+        "checkInTime" TEXT DEFAULT '',
+        "checkOutTime" TEXT DEFAULT '',
+        "source" TEXT NOT NULL DEFAULT 'MANUAL',
+        "isLate" BOOLEAN NOT NULL DEFAULT false,
+        "lateMinutes" INTEGER NOT NULL DEFAULT 0,
+        "isEarlyExit" BOOLEAN NOT NULL DEFAULT false,
+        "earlyMinutes" INTEGER NOT NULL DEFAULT 0,
+        "remarks" TEXT DEFAULT '',
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    await prisma.$executeRawUnsafe(
+      `CREATE UNIQUE INDEX IF NOT EXISTS "HrAttendanceLog_staff_date_key" ON "HrAttendanceLog"("staffId", "logDate");`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "HrAttendanceLog_date_idx" ON "HrAttendanceLog"("logDate");`
+    );
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrStatutoryConfig" (
+        "id" TEXT NOT NULL PRIMARY KEY DEFAULT '1',
+        "pfEnabled" BOOLEAN NOT NULL DEFAULT true,
+        "pfEmployeePercent" DOUBLE PRECISION NOT NULL DEFAULT 12,
+        "pfEmployerPercent" DOUBLE PRECISION NOT NULL DEFAULT 12,
+        "esiEnabled" BOOLEAN NOT NULL DEFAULT true,
+        "esiEmployeePercent" DOUBLE PRECISION NOT NULL DEFAULT 0.75,
+        "esiEmployerPercent" DOUBLE PRECISION NOT NULL DEFAULT 3.25,
+        "esiWageCeiling" DOUBLE PRECISION NOT NULL DEFAULT 21000,
+        "shiftStartTime" TEXT NOT NULL DEFAULT '09:00',
+        "graceMinutes" INTEGER NOT NULL DEFAULT 15,
+        "shiftEndTime" TEXT NOT NULL DEFAULT '16:00',
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "HrStatutoryConfig" ("id") VALUES ('1') ON CONFLICT ("id") DO NOTHING;`
+    );
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrResignation" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "staffType" TEXT NOT NULL DEFAULT 'TEACHER',
+        "staffId" TEXT NOT NULL,
+        "employeeCode" TEXT NOT NULL DEFAULT '',
+        "staffName" TEXT NOT NULL,
+        "designation" TEXT DEFAULT '',
+        "department" TEXT DEFAULT '',
+        "joiningDate" TEXT DEFAULT '',
+        "resignationDate" TEXT NOT NULL,
+        "lastWorkingDay" TEXT NOT NULL,
+        "reason" TEXT NOT NULL DEFAULT '',
+        "noticePeriodDays" INTEGER NOT NULL DEFAULT 30,
+        "status" TEXT NOT NULL DEFAULT 'PENDING',
+        "exitClearanceNote" TEXT DEFAULT '',
+        "certificateNo" TEXT DEFAULT '',
+        "issuedAt" TEXT DEFAULT '',
+        "approvedBy" TEXT DEFAULT '',
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "StaffSalaryProfile" ADD COLUMN IF NOT EXISTS "esiDeduction" DOUBLE PRECISION DEFAULT 0;`
+    ).catch(() => {});
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Salary" ADD COLUMN IF NOT EXISTS "esiDeduction" DOUBLE PRECISION DEFAULT 0;`
+    ).catch(() => {});
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TeacherAttendance" ADD COLUMN IF NOT EXISTS "checkInTime" TEXT;`
+    ).catch(() => {});
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TeacherAttendance" ADD COLUMN IF NOT EXISTS "checkOutTime" TEXT;`
+    ).catch(() => {});
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TeacherAttendance" ADD COLUMN IF NOT EXISTS "isLate" BOOLEAN DEFAULT false;`
+    ).catch(() => {});
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "TeacherAttendance" ADD COLUMN IF NOT EXISTS "lateMinutes" INTEGER DEFAULT 0;`
+    ).catch(() => {});
+
     hrTablesEnsured = true;
   } catch (err: any) {
     console.warn('ensureHRTables notice:', err?.message || err);

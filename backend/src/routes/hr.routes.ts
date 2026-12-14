@@ -18,6 +18,16 @@ import {
   verifyStaffDocument,
   deleteStaffDocument,
   getHRReports,
+  getStatutoryConfig,
+  updateStatutoryConfig,
+  getBiometricLogs,
+  saveBiometricLogs,
+  deleteBiometricLog,
+  getPfEsiReport,
+  getResignations,
+  createResignation,
+  updateResignationStatus,
+  deleteResignation,
 } from '../controllers/hr.controller';
 
 const router = Router();
@@ -47,5 +57,19 @@ router.patch('/documents/:id/verify', authorize(...HR_ROLES), verifyStaffDocumen
 router.delete('/documents/:id', authorize(...HR_ROLES), deleteStaffDocument);
 
 router.get('/reports', authorize(...HR_ROLES), getHRReports);
+
+router.get('/statutory-config', authorize(...HR_ROLES), getStatutoryConfig);
+router.put('/statutory-config', authorize(...HR_ROLES), updateStatutoryConfig);
+
+router.get('/biometric-logs', authorize(...HR_ROLES), getBiometricLogs);
+router.post('/biometric-logs', authorize(...HR_ROLES), saveBiometricLogs);
+router.delete('/biometric-logs/:id', authorize(...HR_ROLES), deleteBiometricLog);
+
+router.get('/pf-esi-report', authorize(...HR_ROLES), getPfEsiReport);
+
+router.get('/resignations', authorize(...HR_ROLES), getResignations);
+router.post('/resignations', authorize(...HR_ROLES), createResignation);
+router.patch('/resignations/:id', authorize(...HR_ROLES), updateResignationStatus);
+router.delete('/resignations/:id', authorize(...HR_ROLES), deleteResignation);
 
 export default router;

@@ -120,6 +120,7 @@ export const HRHubPage: React.FC = () => {
       primaryPath: '/teacher-attendance',
       links: [
         { label: 'Daily Attendance', path: '/teacher-attendance' },
+        { label: 'Biometric & Late Entry', path: '/hr/biometric' },
         { label: 'Monthly Matrix', path: '/teacher-attendance' },
         { label: 'Attendance Report', path: '/hr/reports?type=ATTENDANCE' },
       ],
@@ -154,6 +155,7 @@ export const HRHubPage: React.FC = () => {
       links: [
         { label: 'Monthly Payroll', path: '/hr/salary' },
         { label: 'Salary Structure', path: '/hr/salary' },
+        { label: 'PF / ESI Challan', path: '/hr/pf-esi' },
         { label: 'Salary Report', path: '/hr/reports?type=SALARY' },
       ],
     },
@@ -183,6 +185,7 @@ export const HRHubPage: React.FC = () => {
       badge: 'Active',
       primaryPath: '/announcements',
       links: [
+        { label: 'Resignations & Exp. Cert', path: '/hr/resignations' },
         { label: 'Staff Notices', path: '/announcements' },
         { label: 'Staff Messages', path: '/messages' },
         { label: 'Gate Pass Requests', path: '/leave/gate-pass' },

@@ -116,6 +116,9 @@ const HRHubPage = lazy(routeImports['/hr']);
 const HRStaffDirectoryPage = lazy(routeImports['/hr/staff']);
 const HRMasterSetupPage = lazy(routeImports['/hr/setup']);
 const HRReportsPage = lazy(routeImports['/hr/reports']);
+const HRBiometricPage = lazy(routeImports['/hr/biometric']);
+const HRStatutoryPfEsiPage = lazy(routeImports['/hr/pf-esi']);
+const HRExitAndCertPage = lazy(routeImports['/hr/resignations']);
 const OfficeToolsDashboard = lazy(routeImports['/office-tools']);
 const SlipTestManualPage = lazy(() => import('../pages/office-tools/SlipTestManualPage'));
 const StudyCertificatePage = lazy(() => import('../pages/office-tools/StudyCertificatePage'));
@@ -1090,6 +1093,30 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
             <HRReportsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/biometric',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRBiometricPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/pf-esi',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRStatutoryPfEsiPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/resignations',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HRExitAndCertPage />
           </ProtectedRoute>
         ),
       },

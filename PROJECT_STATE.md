@@ -4,6 +4,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - HR & Staff Management Phase 2 పూర్తి నిర్మాణం (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** Phase 2 (Biometric / Late Entry + PF/ESI + Resignation & Experience Certificate PDF) నిర్మించమని కోరారు.
+- **చర్యలు:**
+  - **Backend ([ensureHRTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureHRTables.ts), [hr.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hr.controller.ts), [hr.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/hr.routes.ts)):** `HrAttendanceLog`, `HrStatutoryConfig`, `HrResignation` టేబుళ్లు + `biometric-logs`, `statutory-config`, `pf-esi-report`, `resignations` APIs జోడించాము.
+  - **Frontend ([HRBiometricPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRBiometricPage.tsx), [HRStatutoryPfEsiPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRStatutoryPfEsiPage.tsx), [HRExitAndCertPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRExitAndCertPage.tsx)):** Shift & Grace రూల్స్ + Bulk CSV Biometric Import + Late/Early Exit ట్రాకింగ్, PF/ESI Statutory Challan (PDF/Excel), మరియు 1-Click **Experience & Relieving Certificate PDF** జెనరేటర్ నిర్మించాము.
+
 ## చివరి సంభాషణ - HR & Staff Management Phase 1 పూర్తి నిర్మాణం (December 14, 2026)
 - **యూజర్ అభ్యర్థన:** Phase 1 ప్రారంభించి, ప్రతి పేజీని ఇతర ప్రీమియం పేజీల మాదిరిగా చాలా అందంగా Light Theme లో నిర్మించమని కోరారు.
 - **చర్యలు:**

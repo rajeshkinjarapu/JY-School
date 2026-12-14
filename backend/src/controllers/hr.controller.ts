@@ -665,3 +665,376 @@ export const getHRReports = async (req: AuthRequest, res: Response): Promise<voi
     res.status(500).json({ success: false, message: 'Failed to generate HR report' });
   }
 };
+
+// ═════════════════════════════════════════════════════════════════════════════
+// PHASE 2: BIOMETRIC / LATE ENTRY + PF / ESI STATUTORY + RESIGNATION & CERT
+// ═════════════════════════════════════════════════════════════════════════════
+
+function parseTimeToMinutes(hhmm?: string | null): number | null {
+  const m = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+  return h * 60 + min;
+}
+
+export const getStatutoryConfig = async (_req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const rows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrStatutoryConfig" WHERE "id" = '1' LIMIT 1;`
+    );
+    res.json({ success: true, data: rows?.[0] || null });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to load statutory config' });
+  }
+};
+
+export const updateStatutoryConfig = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const {
+      pfEnabled = true,
+      pfEmployeePercent = 12,
+      pfEmployerPercent = 12,
+      esiEnabled = true,
+      esiEmployeePercent = 0.75,
+      esiEmployerPercent = 3.25,
+      esiWageCeiling = 21000,
+      shiftStartTime = '09:00',
+      graceMinutes = 15,
+      shiftEndTime = '16:00',
+    } = req.body;
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "HrStatutoryConfig"
+       SET "pfEnabled" = $1, "pfEmployeePercent" = $2, "pfEmployerPercent" = $3,
+           "esiEnabled" = $4, "esiEmployeePercent" = $5, "esiEmployerPercent" = $6,
+           "esiWageCeiling" = $7, "shiftStartTime" = $8, "graceMinutes" = $9,
+           "shiftEndTime" = $10, "updatedAt" = CURRENT_TIMESTAMP
+       WHERE "id" = '1';`,
+      Boolean(pfEnabled),
+      Number(pfEmployeePercent) || 0,
+      Number(pfEmployerPercent) || 0,
+      Boolean(esiEnabled),
+      Number(esiEmployeePercent) || 0,
+      Number(esiEmployerPercent) || 0,
+      Number(esiWageCeiling) || 21000,
+      String(shiftStartTime || '09:00').trim(),
+      Math.max(0, parseInt(String(graceMinutes || '15'), 10) || 0),
+      String(shiftEndTime || '16:00').trim()
+    );
+    const updated: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrStatutoryConfig" WHERE "id" = '1' LIMIT 1;`
+    );
+    res.json({ success: true, data: updated[0], message: 'HR rules & statutory config saved' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to update statutory config' });
+  }
+};
+
+export const getBiometricLogs = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const dateFilter = String(req.query.date || '').trim();
+    const monthPrefix = String(req.query.monthPrefix || '').trim();
+
+    let rows: any[] = [];
+    if (dateFilter) {
+      rows = await prisma.$queryRawUnsafe(
+        `SELECT * FROM "HrAttendanceLog" WHERE "logDate" = $1 ORDER BY "isLate" DESC, "checkInTime" ASC;`,
+        dateFilter
+      );
+    } else if (monthPrefix) {
+      rows = await prisma.$queryRawUnsafe(
+        `SELECT * FROM "HrAttendanceLog" WHERE "logDate" LIKE $1 ORDER BY "logDate" DESC, "checkInTime" ASC;`,
+        `${monthPrefix}%`
+      );
+    } else {
+      rows = await prisma.$queryRawUnsafe(
+        `SELECT * FROM "HrAttendanceLog" ORDER BY "logDate" DESC, "createdAt" DESC LIMIT 250;`
+      );
+    }
+    res.json({ success: true, data: rows });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to load biometric & punch logs' });
+  }
+};
+
+export const saveBiometricLogs = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const entries = Array.isArray(req.body.entries) ? req.body.entries : [req.body];
+    if (entries.length === 0) {
+      res.status(400).json({ success: false, message: 'No attendance punch entries provided' });
+      return;
+    }
+
+    const cfgRows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrStatutoryConfig" WHERE "id" = '1' LIMIT 1;`
+    );
+    const cfg = cfgRows?.[0] || {
+      shiftStartTime: '09:00',
+      graceMinutes: 15,
+      shiftEndTime: '16:00',
+    };
+
+    const startMins = (parseTimeToMinutes(cfg.shiftStartTime) ?? 540) + Number(cfg.graceMinutes ?? 15);
+    const endMins = parseTimeToMinutes(cfg.shiftEndTime) ?? 960;
+
+    let savedCount = 0;
+    for (const item of entries) {
+      const staffId = String(item.staffId || '').trim();
+      const staffName = String(item.staffName || '').trim();
+      const logDate = String(item.logDate || '').trim();
+      if (!staffId || !staffName || !logDate) continue;
+
+      const checkInTime = String(item.checkInTime || '').trim();
+      const checkOutTime = String(item.checkOutTime || '').trim();
+      const inMins = parseTimeToMinutes(checkInTime);
+      const outMins = parseTimeToMinutes(checkOutTime);
+
+      const isLate = inMins !== null && inMins > startMins;
+      const lateMinutes = isLate && inMins !== null ? inMins - startMins : 0;
+      const isEarlyExit = outMins !== null && outMins < endMins;
+      const earlyMinutes = isEarlyExit && outMins !== null ? endMins - outMins : 0;
+
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO "HrAttendanceLog" (
+          "id", "staffType", "staffId", "employeeCode", "staffName", "logDate",
+          "checkInTime", "checkOutTime", "source", "isLate", "lateMinutes",
+          "isEarlyExit", "earlyMinutes", "remarks"
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        ON CONFLICT ("staffId", "logDate") DO UPDATE SET
+          "checkInTime" = EXCLUDED."checkInTime",
+          "checkOutTime" = EXCLUDED."checkOutTime",
+          "source" = EXCLUDED."source",
+          "isLate" = EXCLUDED."isLate",
+          "lateMinutes" = EXCLUDED."lateMinutes",
+          "isEarlyExit" = EXCLUDED."isEarlyExit",
+          "earlyMinutes" = EXCLUDED."earlyMinutes",
+          "remarks" = EXCLUDED."remarks";`,
+        randomUUID(),
+        String(item.staffType || 'TEACHER').toUpperCase(),
+        staffId,
+        String(item.employeeCode || '').trim(),
+        staffName,
+        logDate,
+        checkInTime,
+        checkOutTime,
+        String(item.source || 'BIOMETRIC').toUpperCase(),
+        isLate,
+        lateMinutes,
+        isEarlyExit,
+        earlyMinutes,
+        String(item.remarks || '').trim()
+      );
+      savedCount++;
+    }
+
+    res.status(201).json({
+      success: true,
+      message: `${savedCount} biometric/punch record(s) processed`,
+    });
+  } catch (err) {
+    console.error('saveBiometricLogs error:', err);
+    res.status(500).json({ success: false, message: 'Failed to save biometric punch logs' });
+  }
+};
+
+export const deleteBiometricLog = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    await prisma.$executeRawUnsafe(`DELETE FROM "HrAttendanceLog" WHERE "id" = $1;`, req.params.id);
+    res.json({ success: true, message: 'Punch log deleted' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to delete punch log' });
+  }
+};
+
+export const getPfEsiReport = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const now = getTodayUtcBounds();
+    const month = parseInt(String(req.query.month || now.month), 10) || now.month;
+    const year = parseInt(String(req.query.year || now.year), 10) || now.year;
+
+    const [cfgRows, teachers, salaries] = await Promise.all([
+      prisma.$queryRawUnsafe(`SELECT * FROM "HrStatutoryConfig" WHERE "id" = '1' LIMIT 1;`) as Promise<any[]>,
+      prisma.teacher.findMany({
+        where: { user: { isActive: true } },
+        include: { user: { select: { name: true } } },
+        orderBy: { employeeId: 'asc' },
+      }),
+      prisma.salary.findMany({
+        where: { month, year },
+      }),
+    ]);
+
+    const cfg = cfgRows?.[0] || {
+      pfEnabled: true,
+      pfEmployeePercent: 12,
+      pfEmployerPercent: 12,
+      esiEnabled: true,
+      esiEmployeePercent: 0.75,
+      esiEmployerPercent: 3.25,
+      esiWageCeiling: 21000,
+    };
+
+    const salaryMap = new Map<string, any>();
+    salaries.forEach((s) => salaryMap.set(s.teacherId, s));
+
+    const rows = teachers.map((t) => {
+      const sal = salaryMap.get(t.id);
+      const basic = Number(sal?.basicSalary ?? t.basicSalary ?? 0);
+      const gross = basic + Number(sal?.allowances ?? 0);
+
+      const pfEmployee = cfg.pfEnabled ? Math.round((basic * Number(cfg.pfEmployeePercent)) / 100) : 0;
+      const pfEmployer = cfg.pfEnabled ? Math.round((basic * Number(cfg.pfEmployerPercent)) / 100) : 0;
+
+      const esiEligible = cfg.esiEnabled && gross > 0 && gross <= Number(cfg.esiWageCeiling || 21000);
+      const esiEmployee = esiEligible ? Math.round((gross * Number(cfg.esiEmployeePercent)) / 100) : 0;
+      const esiEmployer = esiEligible ? Math.round((gross * Number(cfg.esiEmployerPercent)) / 100) : 0;
+
+      return {
+        teacherId: t.id,
+        employeeCode: t.employeeId,
+        name: t.user?.name || '-',
+        basicSalary: basic,
+        grossSalary: gross,
+        pfEmployee,
+        pfEmployer,
+        totalPf: pfEmployee + pfEmployer,
+        esiEligible,
+        esiEmployee,
+        esiEmployer,
+        totalEsi: esiEmployee + esiEmployer,
+        totalStatutory: pfEmployee + pfEmployer + esiEmployee + esiEmployer,
+      };
+    });
+
+    res.json({ success: true, data: { config: cfg, month, year, rows } });
+  } catch (err) {
+    console.error('getPfEsiReport error:', err);
+    res.status(500).json({ success: false, message: 'Failed to compute PF/ESI report' });
+  }
+};
+
+export const getResignations = async (_req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const rows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrResignation" ORDER BY "createdAt" DESC;`
+    );
+    res.json({ success: true, data: rows });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to load resignation requests' });
+  }
+};
+
+export const createResignation = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const staffId = String(req.body.staffId || '').trim();
+    const staffName = String(req.body.staffName || '').trim();
+    const resignationDate = String(req.body.resignationDate || '').trim();
+    const lastWorkingDay = String(req.body.lastWorkingDay || '').trim();
+
+    if (!staffId || !staffName || !resignationDate || !lastWorkingDay) {
+      res.status(400).json({
+        success: false,
+        message: 'Staff member, resignation date, and last working day are required',
+      });
+      return;
+    }
+
+    const id = randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "HrResignation" (
+        "id", "staffType", "staffId", "employeeCode", "staffName", "designation", "department",
+        "joiningDate", "resignationDate", "lastWorkingDay", "reason", "noticePeriodDays", "status", "updatedAt"
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'PENDING', CURRENT_TIMESTAMP);`,
+      id,
+      String(req.body.staffType || 'TEACHER').toUpperCase(),
+      staffId,
+      String(req.body.employeeCode || '').trim(),
+      staffName,
+      String(req.body.designation || '').trim(),
+      String(req.body.department || '').trim(),
+      String(req.body.joiningDate || '').trim(),
+      resignationDate,
+      lastWorkingDay,
+      String(req.body.reason || '').trim(),
+      Math.max(0, parseInt(String(req.body.noticePeriodDays || '30'), 10) || 30)
+    );
+    const created: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrResignation" WHERE "id" = $1 LIMIT 1;`,
+      id
+    );
+    res.status(201).json({ success: true, data: created[0], message: 'Resignation request recorded' });
+  } catch (err) {
+    console.error('createResignation error:', err);
+    res.status(500).json({ success: false, message: 'Failed to submit resignation request' });
+  }
+};
+
+export const updateResignationStatus = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    const { id } = req.params;
+    const status = String(req.body.status || 'APPROVED').toUpperCase();
+    const exitClearanceNote = String(req.body.exitClearanceNote || '').trim();
+    const approver = String((req as any).user?.name || 'Principal / Admin').trim();
+
+    const existingRows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrResignation" WHERE "id" = $1 LIMIT 1;`,
+      id
+    );
+    if (!existingRows[0]) {
+      res.status(404).json({ success: false, message: 'Resignation record not found' });
+      return;
+    }
+
+    let certificateNo = String(existingRows[0].certificateNo || '').trim();
+    let issuedAt = String(existingRows[0].issuedAt || '').trim();
+    if ((status === 'APPROVED' || status === 'COMPLETED') && !certificateNo) {
+      const cntRows: any[] = await prisma.$queryRawUnsafe(
+        `SELECT COUNT(*)::int AS cnt FROM "HrResignation" WHERE "certificateNo" <> '';`
+      );
+      const nextNum = Number(cntRows?.[0]?.cnt ?? 0) + 1;
+      certificateNo = `EXP-${new Date().getFullYear()}-${String(nextNum).padStart(3, '0')}`;
+      issuedAt = new Date().toISOString().slice(0, 10);
+    }
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "HrResignation"
+       SET "status" = $1, "exitClearanceNote" = $2, "certificateNo" = $3,
+           "issuedAt" = $4, "approvedBy" = $5, "updatedAt" = CURRENT_TIMESTAMP
+       WHERE "id" = $6;`,
+      status,
+      exitClearanceNote,
+      certificateNo,
+      issuedAt,
+      approver,
+      id
+    );
+    const updated: any[] = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "HrResignation" WHERE "id" = $1 LIMIT 1;`,
+      id
+    );
+    res.json({ success: true, data: updated[0], message: `Resignation marked as ${status}` });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to update resignation status' });
+  }
+};
+
+export const deleteResignation = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await ensureHRTables();
+    await prisma.$executeRawUnsafe(`DELETE FROM "HrResignation" WHERE "id" = $1;`, req.params.id);
+    res.json({ success: true, message: 'Resignation record deleted' });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to delete resignation record' });
+  }
+};
