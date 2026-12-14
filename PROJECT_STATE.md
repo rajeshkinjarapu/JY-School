@@ -4,6 +4,13 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Mobile App Monitor (`/app-installs`) ప్రీమియం UI రీడిజైన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797265514676_b0bebf6e.jpg`):** `/app-installs` (`Mobile App Monitor`) పేజీని సూపర్ ప్రొఫెషనల్, అందమైన, కలర్‌ఫుల్ లుక్‌లో రూపొందించాలని కోరారు.
+- **చర్యలు ([AppInstallsPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/dashboard/AppInstallsPage.tsx)):**
+  - **Royal Navy & Gold Telemetry Hero Banner:** లైవ్ 24h Pulse %, Latest App Build, మరియు రికార్డ్ అయిన Device Brands కౌంట్‌లతో ప్రీమియం బ్యానర్.
+  - **4 Border-Top Gradient KPI కార్డులు & Live Insights Strip:** క్లిక్-టు-ఫిల్టర్ KPI కార్డులు, `vivo` / `realme` / `OPPO` / `POCO` / `Samsung` లాంటి Device Brands + App Versions క్లిక్-ఫిల్టర్ పిల్స్, మరియు `Students` / `Teachers` / `Admins` కలర్‌ఫుల్ Adoption Progress Bar.
+  - **Dual View (`Table` + `Device Cards`) & Smart Actions:** `Royal Navy (#0B2B5E)` టేబుల్ హెడర్, సింగిల్-లైన్ `Recently Active` / `Offline` బ్యాడ్జ్‌లు, వన్-క్లిక్ ఫోన్/ఈమెయిల్ కాపీ, `?limit=500` తో పూర్తి ఇన్‌స్టాల్స్ లోడింగ్, మరియు 3-కాలమ్ `Device Cards` గ్రిడ్ వ్యూ యాడ్ చేశాము.
+
 ## చివరి సంభాషణ - School ERP Sidebar వెడల్పు & టెక్స్ట్ సైజ్ అప్‌గ్రేడ్ (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797265355772_62281dda.jpg`):** School ERP సైడ్‌బార్ లోని టెక్స్ట్ సైజ్ మరియు వెడల్పు కొంచెం పెంచమని కోరారు.
 - **చర్యలు ([Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx)):**
