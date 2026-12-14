@@ -4,6 +4,17 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - School ERP Sidebar వెడల్పు & టెక్స్ట్ సైజ్ అప్‌గ్రేడ్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797265355772_62281dda.jpg`):** School ERP సైడ్‌బార్ లోని టెక్స్ట్ సైజ్ మరియు వెడల్పు కొంచెం పెంచమని కోరారు.
+- **చర్యలు ([Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx)):**
+  - సైడ్‌బార్ వెడల్పును `224px` నుండి **`260px`** కు పెంచాము (`Search menu... (Ctrl+K)` మరియు పొడవైన పేర్లు కట్ అవ్వకుండా కనిపిస్తాయి).
+  - మెనూ ఐటమ్స్ టెక్స్ట్‌ను `12.5px` → **`14.5px`** (ఐకాన్లు `16px` → `18px`, బాక్స్ `w-7 h-7` → `w-8 h-8`), స్కూల్ పేరు `15.5px`, సెర్చ్ బాక్స్ `13.5px`, మరియు కింద ప్రొఫైల్ పేరు `11px` → **`13px`** కు పెంచాము.
+
+## చివరి సంభాషణ - PostgreSQL `42501: permission denied to create database` పరిష్కారం (December 14, 2026)
+- **యూజర్ స్క్రీన్‌షాట్ & టెర్మినల్ (`media_1797265145318_ff66f7e6.jpg`):** `/s/RK0305` పోర్టల్ లో Kalyani High School లోగో & బ్రాండింగ్ సరిగ్గా లోడ్ అయ్యాయి, కానీ `admin.rk0305@jyschool.com` తో లాగిన్ అయినప్పుడు `Raw query failed. Code: 42501. Message: 'ERROR: permission denied to create database'` ఎర్రర్ వచ్చింది.
+- **మూల కారణం:** [tenantDbProvisioner.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/tenantDbProvisioner.ts) ద్వారా ప్రతీ స్కూల్‌కు ప్రత్యేక `jy_tenant_*` డేటాబేస్ (`CREATE DATABASE`) క్రియేట్ చేయడానికి VPS లోని PostgreSQL యూజర్ **`jy_admin`** కు `CREATEDB` అనుమతి లేదు (మొదటి కమాండ్ లో `dotenv` tip banner stdout లోకి రావడం వల్ల `$DB_USER` టెక్స్ట్ కలుషితమై `ALTER USER` ఫెయిల్ అయింది).
+- **పరిష్కారం:** నేరుగా `sudo -u postgres psql -c "ALTER USER jy_admin WITH CREATEDB;"` రన్ చేసి `pm2 restart all` చేయాలి. ఇది PostgreSQL రోల్-లెవెల్ **One-Time సెటప్** మాత్రమే — ఒక్కసారి రన్ చేస్తే ఇకపై క్రియేట్ చేసే అన్ని కొత్త స్కూళ్లకు (`Onboard School`) బ్యాకెండ్ ఆటోమేటిక్‌గా టెనంట్ DB ను క్రియేట్ చేస్తుంది.
+
 ## చివరి సంభాషణ - Per-School Logo అప్‌లోడ్ & అన్ని చోట్లా డిస్‌ప్లే అమలు పూర్తి (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797264469042_2835f6e4.jpg`):** ప్రతీ స్కూల్ యొక్క సొంత లోగో `SaasAdminPage`, Login Page, మరియు Dashboard Sidebar లో కనిపించేలా పూర్తి Logo Upload & Two-Way Sync ఫీచర్‌ను అమలు చేశాము.
 - **అమలు చేసిన మార్పులు:**

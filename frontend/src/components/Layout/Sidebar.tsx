@@ -239,9 +239,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   const renderContent = () => (
     <div className="flex flex-col h-full bg-gradient-to-b from-[#0E2666] via-[#0B1F54] to-[#081742] text-white">
       {/* Brand Header */}
-      <div className="px-3 pt-4 pb-3.5 border-b border-white/12 bg-white/5 backdrop-blur-xs">
-        <div className="flex items-center gap-2.5 pr-6 lg:pr-0">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white overflow-hidden border-2 border-white/80 shadow-[0_6px_18px_rgba(4,12,40,0.45)]">
+      <div className="px-3.5 pt-4 pb-3.5 border-b border-white/12 bg-white/5 backdrop-blur-xs">
+        <div className="flex items-center gap-3 pr-6 lg:pr-0">
+          <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-white overflow-hidden border-2 border-white/80 shadow-[0_6px_18px_rgba(4,12,40,0.45)]">
             {user?.tenant && !user.tenant.isPrimary ? (
               getPhotoUrl(user.tenant.logoUrl) ? (
                 <img
@@ -267,11 +267,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
             )}
           </div>
           <div className="min-w-0 flex-1 flex flex-col justify-center">
-            <h1 className="text-sm font-black text-white leading-tight truncate tracking-tight drop-shadow-2xs">
+            <h1 className="text-[15.5px] font-black text-white leading-tight truncate tracking-tight drop-shadow-2xs">
               {user?.tenant && !user.tenant.isPrimary ? user.tenant.schoolName : (schoolName || SCHOOL_SHORT_NAME)}
             </h1>
             {user?.tenant && !user.tenant.isPrimary && (
-              <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold tracking-wide text-amber-300 truncate">
+              <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold tracking-wide text-amber-300 truncate">
                 CODE: {user.tenant.schoolCode} • {user.tenant.planCode || 'PRO'}
               </span>
             )}
@@ -280,9 +280,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       </div>
 
       {/* Sidebar Quick Search */}
-      <div className="px-2.5 pt-2.5 pb-1">
+      <div className="px-3 pt-3 pb-1.5">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-white/60 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-white/60 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             ref={searchInputRef}
             type="text"
@@ -297,25 +297,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
               }
             }}
             placeholder="Search menu... (Ctrl+K)"
-            className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/55 focus:outline-none focus:bg-white/15 focus:border-white/35 transition"
+            className="w-full pl-9 pr-8 py-2 rounded-xl bg-white/10 border border-white/15 text-[13.5px] text-white placeholder:text-white/55 focus:outline-none focus:bg-white/15 focus:border-white/35 transition"
           />
           {menuSearch && (
             <button
               type="button"
               onClick={() => setMenuSearch('')}
               aria-label="Clear menu search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-white/65 hover:text-white"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/65 hover:text-white"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
       </div>
 
-      {/* Navigation Links (Compact & crisp contrast on Dark Blue) */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-2 space-y-1">
+      {/* Navigation Links (Comfortable, high-legibility typography on Royal Navy) */}
+      <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-1.5">
         {filteredLinks.length === 0 ? (
-          <div className="px-3 py-6 text-center text-xs text-white/55 font-medium">
+          <div className="px-3 py-6 text-center text-[13px] text-white/55 font-medium">
             No matching menu found
           </div>
         ) : (
@@ -348,16 +348,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
               onMouseLeave={() => {
                 if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
               }}
-              className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-bold transition-all duration-200 cursor-pointer select-none group border ${
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14.5px] font-bold transition-all duration-200 cursor-pointer select-none group border ${
                 isActive
                   ? (role === 'STUDENT' || role === 'TEACHER' || role === 'ACCOUNTANT'
                       ? 'bg-[#0EA5E9] text-white border-[#38BDF8]/60 shadow-[0_6px_18px_rgba(14,165,233,0.42)]'
                       : 'bg-white text-[#0B1F54] border-white shadow-[0_8px_20px_-4px_rgba(4,12,40,0.5)]')
-                  : 'bg-transparent border-transparent text-blue-100/90 hover:text-white hover:bg-white/10 hover:border-white/15'
+                  : 'bg-transparent border-transparent text-blue-100/95 hover:text-white hover:bg-white/10 hover:border-white/15'
               }`}
             >
               <span
-                className={`flex items-center justify-center w-7 h-7 rounded-lg shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                className={`flex items-center justify-center w-8 h-8 rounded-lg shrink-0 transition-transform duration-200 group-hover:scale-105 ${
                   isActive
                     ? (role === 'STUDENT' || role === 'TEACHER' || role === 'ACCOUNTANT'
                         ? 'bg-white/20 text-white'
@@ -365,13 +365,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                     : 'bg-white/12 text-blue-100 group-hover:bg-white/20 group-hover:text-white'
                 }`}
               >
-                <Icon className="w-4 h-4" strokeWidth={isActive ? 2.4 : 2} />
+                <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.4 : 2} />
               </span>
               <span className="flex-1 leading-snug truncate tracking-tight">
                 {label}
               </span>
               {isActive && (
-                <span className={`w-1 h-3.5 rounded-full shrink-0 ${role === 'STUDENT' || role === 'TEACHER' || role === 'ACCOUNTANT' ? 'bg-white' : 'bg-[#143D99]'}`} />
+                <span className={`w-1.5 h-4 rounded-full shrink-0 ${role === 'STUDENT' || role === 'TEACHER' || role === 'ACCOUNTANT' ? 'bg-white' : 'bg-[#143D99]'}`} />
               )}
             </NavLink>
           );
@@ -379,28 +379,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       </nav>
 
       {/* Bottom Footer: Profile */}
-      <div className="px-2.5 pb-3 pt-2.5 border-t border-white/12 bg-[#07143A]/45 backdrop-blur-xs space-y-2">
-        <div className="flex items-center gap-2 p-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm shadow-sm">
+      <div className="px-3 pb-3.5 pt-2.5 border-t border-white/12 bg-[#07143A]/45 backdrop-blur-xs space-y-2">
+        <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm shadow-sm">
           <NavLink
             to="/profile"
             onClick={() => setIsOpen(false)}
-            className="flex flex-1 items-center gap-2 min-w-0 group cursor-pointer"
+            className="flex flex-1 items-center gap-2.5 min-w-0 group cursor-pointer"
             title="Update Profile"
           >
             {user.photoUrl ? (
-              <div className="w-8 h-8 rounded-lg shrink-0 overflow-hidden border border-white/70 group-hover:border-white transition-colors">
+              <div className="w-9 h-9 rounded-lg shrink-0 overflow-hidden border border-white/70 group-hover:border-white transition-colors">
                 <img src={getPhotoUrl(user.photoUrl)} alt={user.name} className="w-full h-full object-cover" />
               </div>
             ) : (
-              <div className="w-8 h-8 rounded-lg shrink-0 bg-white text-[#0E2666] font-black text-xs flex items-center justify-center border border-white/80">
+              <div className="w-9 h-9 rounded-lg shrink-0 bg-white text-[#0E2666] font-black text-sm flex items-center justify-center border border-white/80">
                 {(user.name || 'U').charAt(0).toUpperCase()}
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-sky-200 transition-colors">
+              <p className="text-[13px] font-extrabold text-white truncate leading-snug group-hover:text-sky-200 transition-colors">
                 {user.name}
               </p>
-              <span className="inline-block mt-0.5 text-[9.5px] font-bold text-blue-100 bg-white/15 border border-white/20 px-1.5 py-0.5 rounded-full">
+              <span className="inline-block mt-0.5 text-[10.5px] font-bold text-blue-100 bg-white/15 border border-white/20 px-2 py-0.5 rounded-full">
                 {roleLabels[user.role] || user.role}
               </span>
             </div>
@@ -408,9 +408,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
           <button
             onClick={logout}
             title="Logout"
-            className="p-1.5 rounded-lg text-blue-100 hover:text-white hover:bg-rose-500/80 transition-all cursor-pointer shrink-0"
+            className="p-2 rounded-lg text-blue-100 hover:text-white hover:bg-rose-500/80 transition-all cursor-pointer shrink-0"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -426,7 +426,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         />
       )}
       <aside
-        className={`print:hidden fixed inset-y-0 left-0 z-50 w-[224px] shrink-0 bg-[#0B1F54] border-r border-blue-900/50 shadow-[4px_0_24px_rgba(8,23,66,0.22)] transform transition-transform duration-300 ease-out ${forceDesktopCollapse ? 'lg:hidden lg:absolute' : 'lg:relative lg:translate-x-0'} ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`print:hidden fixed inset-y-0 left-0 z-50 w-[260px] shrink-0 bg-[#0B1F54] border-r border-blue-900/50 shadow-[4px_0_24px_rgba(8,23,66,0.22)] transform transition-transform duration-300 ease-out ${forceDesktopCollapse ? 'lg:hidden lg:absolute' : 'lg:relative lg:translate-x-0'} ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <button
           onClick={() => setIsOpen(false)}
