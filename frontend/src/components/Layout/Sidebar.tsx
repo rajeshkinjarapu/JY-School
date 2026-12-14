@@ -175,6 +175,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
 
     if (canAccessModule('hrSalary')) {
       items.push(
+        ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
+          ? [{ to: '/hr', label: 'HR & Staff Hub', icon: Briefcase }]
+          : []),
         { to: '/leave', label: 'Leave', icon: UserCheck },
         ...(role === 'TEACHER'
           ? [{ to: '/salary', label: 'My Salary', icon: CreditCard }]

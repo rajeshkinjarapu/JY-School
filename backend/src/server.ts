@@ -48,6 +48,7 @@ import homeworkRoutes from './routes/homework';
 import teacherAttendanceRoutes from './routes/teacherAttendance';
 import salaryRoutes from './routes/salary';
 import leaveRoutes from './routes/leave';
+import hrRoutes from './routes/hr.routes';
 import questionBankRoutes from './routes/questionBank';
 import generatedPapersRoutes from './routes/generatedPapers';
 import transportRoutes from './routes/transport.routes';
@@ -162,6 +163,7 @@ app.use('/api/homework', homeworkRoutes);
 app.use('/api/teacher-attendance', teacherAttendanceRoutes);
 app.use('/api/salary', salaryRoutes);
 app.use('/api/leave', leaveRoutes);
+app.use('/api/hr', hrRoutes);
 app.use('/api', questionBankRoutes);
 app.use('/api/generated-papers', generatedPapersRoutes);
 app.use('/api/transport', transportRoutes);
@@ -202,6 +204,7 @@ import { ensureMasterQuestionSchema } from './controllers/masterQuestions.contro
 import { ensureTalentTestTables } from './controllers/talentTest.controller';
 import { ensureAcademicQuestionBankTables } from './utils/ensureAcademicQuestionBankTables';
 import { ensureHostelTables } from './utils/ensureHostelTables';
+import { ensureHRTables } from './utils/ensureHRTables';
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
 if (!process.env.VERCEL) {
@@ -242,6 +245,7 @@ if (!process.env.VERCEL) {
     ensureTalentTestTables().catch(err => console.log('Auto-sync TalentTest notice:', err?.message));
     ensureAcademicQuestionBankTables().catch(err => console.log('Auto-sync Academic Question Bank notice:', err?.message));
     ensureHostelTables().catch(err => console.log('Auto-sync Hostel notice:', err?.message));
+    ensureHRTables().catch(err => console.log('Auto-sync HR notice:', err?.message));
 
     // Ensure dedicated Group Chairman user account exists
     ensureChairmanUser().catch(err => {

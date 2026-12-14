@@ -1,0 +1,142 @@
+import { randomUUID } from 'crypto';
+import { prisma } from './prisma';
+
+let hrTablesEnsured = false;
+
+export async function ensureHRTables(): Promise<void> {
+  if (hrTablesEnsured) return;
+  try {
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrDepartment" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "name" TEXT NOT NULL UNIQUE,
+        "code" TEXT NOT NULL DEFAULT '',
+        "headName" TEXT DEFAULT '',
+        "description" TEXT DEFAULT '',
+        "isActive" BOOLEAN NOT NULL DEFAULT true,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrDesignation" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "name" TEXT NOT NULL UNIQUE,
+        "category" TEXT NOT NULL DEFAULT 'TEACHING',
+        "levelOrder" INTEGER NOT NULL DEFAULT 1,
+        "isActive" BOOLEAN NOT NULL DEFAULT true,
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrStaffMember" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "employeeCode" TEXT NOT NULL UNIQUE,
+        "fullName" TEXT NOT NULL,
+        "phone" TEXT DEFAULT '',
+        "email" TEXT DEFAULT '',
+        "category" TEXT NOT NULL DEFAULT 'NON_TEACHING',
+        "departmentId" TEXT,
+        "departmentName" TEXT DEFAULT '',
+        "designationId" TEXT,
+        "designationName" TEXT DEFAULT '',
+        "gender" TEXT DEFAULT 'MALE',
+        "joiningDate" TEXT DEFAULT '',
+        "basicSalary" DOUBLE PRECISION NOT NULL DEFAULT 0,
+        "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+        "address" TEXT DEFAULT '',
+        "photoUrl" TEXT,
+        "notes" TEXT DEFAULT '',
+        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "HrStaffMember_category_idx" ON "HrStaffMember"("category");`
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "HrStaffMember_status_idx" ON "HrStaffMember"("status");`
+    );
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "HrStaffDocument" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "staffType" TEXT NOT NULL DEFAULT 'TEACHER',
+        "staffId" TEXT NOT NULL,
+        "staffName" TEXT NOT NULL,
+        "docType" TEXT NOT NULL DEFAULT 'OTHER',
+        "docTitle" TEXT NOT NULL DEFAULT '',
+        "docNumber" TEXT DEFAULT '',
+        "fileUrl" TEXT NOT NULL,
+        "isVerified" BOOLEAN NOT NULL DEFAULT false,
+        "verifiedBy" TEXT DEFAULT '',
+        "remarks" TEXT DEFAULT '',
+        "uploadedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "HrStaffDocument_staff_idx" ON "HrStaffDocument"("staffType", "staffId");`
+    );
+
+    // Seed default Departments once if empty
+    const deptCnt: any[] = await prisma.$queryRawUnsafe(
+      `SELECT COUNT(*)::int AS cnt FROM "HrDepartment";`
+    );
+    if (Number(deptCnt?.[0]?.cnt ?? 0) === 0) {
+      const defaults = [
+        ['Mathematics & Foundation', 'MATH', 'Academic Wing'],
+        ['Science & Laboratories', 'SCI', 'Physics, Chemistry & Biology'],
+        ['Languages & Humanities', 'LANG', 'English, Telugu, Hindi & Social'],
+        ['Primary & Pre-Primary Wing', 'PRIM', 'Nursery to Class 5'],
+        ['Administration & Accounts', 'ADMIN', 'Office, Admissions & Finance'],
+        ['Transport & Campus Security', 'OPS', 'Bus Fleet, Drivers & Gate Security'],
+      ];
+      for (const [name, code, desc] of defaults) {
+        await prisma.$executeRawUnsafe(
+          `INSERT INTO "HrDepartment" ("id", "name", "code", "description")
+           VALUES ($1, $2, $3, $4) ON CONFLICT ("name") DO NOTHING;`,
+          randomUUID(),
+          name,
+          code,
+          desc
+        );
+      }
+    }
+
+    // Seed default Designations once if empty
+    const desigCnt: any[] = await prisma.$queryRawUnsafe(
+      `SELECT COUNT(*)::int AS cnt FROM "HrDesignation";`
+    );
+    if (Number(desigCnt?.[0]?.cnt ?? 0) === 0) {
+      const defaults: Array<[string, string, number]> = [
+        ['Principal', 'ADMIN', 1],
+        ['Vice Principal', 'ADMIN', 2],
+        ['Senior Lecturer (PGT)', 'TEACHING', 3],
+        ['High School Teacher (TGT)', 'TEACHING', 4],
+        ['Primary Teacher (PRT)', 'TEACHING', 5],
+        ['Accountant', 'NON_TEACHING', 6],
+        ['Office Clerk / Coordinator', 'NON_TEACHING', 7],
+        ['Lab Assistant', 'SUPPORT', 8],
+        ['Bus Driver', 'TRANSPORT', 9],
+        ['Security Officer', 'SUPPORT', 10],
+      ];
+      for (const [name, category, levelOrder] of defaults) {
+        await prisma.$executeRawUnsafe(
+          `INSERT INTO "HrDesignation" ("id", "name", "category", "levelOrder")
+           VALUES ($1, $2, $3, $4) ON CONFLICT ("name") DO NOTHING;`,
+          randomUUID(),
+          name,
+          category,
+          levelOrder
+        );
+      }
+    }
+
+    hrTablesEnsured = true;
+  } catch (err: any) {
+    console.warn('ensureHRTables notice:', err?.message || err);
+  }
+}

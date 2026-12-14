@@ -4,12 +4,22 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - HR & Staff Management Phase 1 పూర్తి నిర్మాణం (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** Phase 1 ప్రారంభించి, ప్రతి పేజీని ఇతర ప్రీమియం పేజీల మాదిరిగా చాలా అందంగా Light Theme లో నిర్మించమని కోరారు.
+- **చర్యలు:**
+  - **Backend ([ensureHRTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureHRTables.ts), [hr.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hr.controller.ts), [hr.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/hr.routes.ts), [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts)):** `/api/hr/*` ఎండ్‌పాయింట్లు (`overview`, `departments`, `designations`, `staff`, `documents`, `reports`) + `HrDepartment`, `HrDesignation`, `HrStaffMember`, `HrStaffDocument` టేబుల్స్ జీరో-డేటా-లాస్‌తో సిద్ధం చేశాము.
+  - **Frontend ([HRHubPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRHubPage.tsx), [HRStaffDirectoryPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRStaffDirectoryPage.tsx), [HRMasterSetupPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRMasterSetupPage.tsx), [HRReportsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRReportsPage.tsx)):** `PageHeader`, 4 Pastel KPI కార్డులు, 7-మాడ్యూల్ కార్డులు (`01`→`07`), యూనిఫైడ్ Teaching & Non-Teaching స్టాఫ్ డైరెక్టరీ, Documents Vault, మరియు 6-in-1 HR Reports Center (Print A4 / PDF / Excel) నిర్మించాము.
+
+## చివరి సంభాషణ - HR & Staff Management 7-Module ఆర్కిటెక్చర్ ప్లాన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** 01. Staff Management నుండి 07. Reports వరకు పూర్తి 7-భాగాల **HR & Staff Management** మాడ్యూల్ నిర్మాణం కోసం ప్రొఫెషనల్ ప్లాన్ కోరారు.
+- **కోడ్ ఆడిట్ & ప్లాన్:** ఇప్పటికే ఉన్న `TeacherListPage` / `TeacherFormPage` / `TeacherAttendancePage` / `LeaveDashboardPage` / `SalaryPage` / `IdCardDashboard` లను ఏవీ చెడగొట్టకుండా ఒకే **`/hr` Unified HR & Staff Hub** కింద అనుసంధానించి, మిగిలిన కొత్త ఫీచర్లను (Non-Teaching Staff, Departments/Designations, Documents, Biometric/Late Entry, PF/ESI, Staff Performance, Resignation & Experience Certificate PDF, Centralized HR Reports) **3 దశల్లో (Phase 1 → 2 → 3)** నిర్మించే పూర్తి ప్రణాళిక అందించాము.
+
 ## చివరి సంభాషణ - Mobile App Installs పేజీ (`AppInstallsPage.tsx`) ఆధునిక Light-Theme రీడిజైన్ (December 14, 2026)
 - **యూజర్ అభ్యర్థన:** `http://66.116.252.191:19999/app-installs` (`Mobile App Installs`) పేజీ ఇతర పేజీల మాదిరిగా అందంగా, ప్రొఫెషనల్‌గా లేదని రీడిజైన్ చేయమని కోరారు.
 - **చర్యలు ([AppInstallsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/AppInstallsPage.tsx#L1-L420)):**
   - `PageHeader` (Royal Indigo-Blue బార్ + Export Excel + Refresh బటన్లు) జోడించాము.
   - 4 Pastel Tap-to-Filter KPI కార్డులు (`Total App Installs`, `Students Installed`, `Teachers Installed`, `Active in Last 24h`) ఏర్పాటు చేశాము.
-  - Role Tabs పై లైవ్ కౌంట్ బ్యాడ్జ్‌లు, Search Bar (పేరు/ఫోన్/క్లాస్/డివైస్), App Version & Status ఫిల్టర్లు, Relative Time (`2h ago`), మరియు క్లీన్ `#EFF6FF` టేబుల్ హెడర్‌తో 100% Light Theme లో రీడిజైన్ చేశాము (`dark:` క్లాసులు పూర్తిగా తొలగించాము).
+  - డూప్లికేట్ ట్యాబ్ బార్‌ను తొలగించి, Search Bar లోనే కాంపాక్ట్ `All Roles` + App Version + Status ఫిల్టర్లు, Relative Time (`2h ago`), మరియు క్లీన్ `#EFF6FF` టేబుల్ హెడర్‌తో 100% Light Theme లో రీడిజైన్ చేశాము (`dark:` క్లాసులు పూర్తిగా తొలగించాము).
 
 ## చివరి సంభాషణ - Website Control Studio: Professional Redesign (December 12, 2026)
 - **యూజర్ అభ్యర్థన:** "website control studio page andam ga design cheyu / professional look lo redesign cheyu". Confirm చేసిన scope = **Full page (అన్ని 10 tabs)**, style = **Indigo + white, clean & airy**.
