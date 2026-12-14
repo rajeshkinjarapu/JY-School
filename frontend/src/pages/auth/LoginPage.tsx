@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { TenantBranding } from '../../types';
 import { SCHOOL_SHORT_NAME } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Username or Email is required'),
@@ -265,15 +266,23 @@ export const LoginPage: React.FC = () => {
         <div className="relative z-10 flex items-center gap-4 xl:gap-5">
           <div className="w-16 h-16 xl:w-20 xl:h-20 rounded-full bg-white p-1.5 shrink-0 shadow-lg flex items-center justify-center overflow-hidden">
             {activeTenant && !activeTenant.isPrimary ? (
-              activeTenant.logoUrl ? (
-                <img src={activeTenant.logoUrl} alt={activeTenant.schoolName} className="w-full h-full object-contain" />
+              getPhotoUrl(activeTenant.logoUrl) ? (
+                <img
+                  src={getPhotoUrl(activeTenant.logoUrl)}
+                  alt={activeTenant.schoolName}
+                  className="w-full h-full object-contain"
+                />
               ) : (
                 <span className="text-xl xl:text-2xl font-black tracking-tight" style={{ color: NAVY }}>
                   {(activeTenant.schoolCode || 'SC').slice(0, 4)}
                 </span>
               )
             ) : (
-              <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
+              <img
+                src={getPhotoUrl(activeTenant?.logoUrl) || '/logo.png'}
+                alt={SCHOOL_SHORT_NAME}
+                className="w-full h-full object-contain"
+              />
             )}
           </div>
           <div className="w-px h-14 xl:h-16 bg-white/40" />
@@ -365,15 +374,23 @@ export const LoginPage: React.FC = () => {
           <div className="flex flex-col items-center text-center pt-1">
             <div className="w-14 h-14 xl:w-16 xl:h-16 rounded-full bg-white p-1 shadow ring-1 ring-slate-200 flex items-center justify-center overflow-hidden">
               {activeTenant && !activeTenant.isPrimary ? (
-                activeTenant.logoUrl ? (
-                  <img src={activeTenant.logoUrl} alt={activeTenant.schoolName} className="w-full h-full object-contain" />
+                getPhotoUrl(activeTenant.logoUrl) ? (
+                  <img
+                    src={getPhotoUrl(activeTenant.logoUrl)}
+                    alt={activeTenant.schoolName}
+                    className="w-full h-full object-contain"
+                  />
                 ) : (
                   <span className="text-base font-black tracking-tight" style={{ color: NAVY }}>
                     {(activeTenant.schoolCode || 'SC').slice(0, 4)}
                   </span>
                 )
               ) : (
-                <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
+                <img
+                  src={getPhotoUrl(activeTenant?.logoUrl) || '/logo.png'}
+                  alt={SCHOOL_SHORT_NAME}
+                  className="w-full h-full object-contain"
+                />
               )}
             </div>
 

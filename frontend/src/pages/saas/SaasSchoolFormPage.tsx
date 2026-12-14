@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   Globe,
+  Image as ImageIcon,
   KeyRound,
   Layers,
   MapPin,
@@ -18,10 +19,13 @@ import {
   Save,
   ShieldCheck,
   Sparkles,
+  Trash2,
+  Upload,
   UserCheck,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getPhotoUrl } from '../../utils/photo';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import type {
   SaasOverviewResponse,
@@ -44,6 +48,7 @@ export const SaasSchoolFormPage: React.FC = () => {
   const [plans, setPlans] = useState<SaasPlan[]>([]);
   const [editingSchool, setEditingSchool] = useState<SaasSchool | null>(null);
   const [showAdminPass, setShowAdminPass] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
 
   const [createdResult, setCreatedResult] = useState<{
     schoolId?: string;
@@ -64,6 +69,7 @@ export const SaasSchoolFormPage: React.FC = () => {
     contactPhone: '',
     contactEmail: '',
     customDomain: '',
+    logoUrl: '',
     planCode: 'PRO',
     status: 'TRIAL' as 'ACTIVE' | 'TRIAL' | 'SUSPENDED',
     billingCycle: 'MONTHLY' as 'MONTHLY' | 'ANNUAL',
@@ -104,6 +110,7 @@ export const SaasSchoolFormPage: React.FC = () => {
             contactPhone: found.contactPhone || '',
             contactEmail: found.contactEmail || '',
             customDomain: found.customDomain || '',
+            logoUrl: found.logoUrl || '',
             planCode: found.planCode || 'PRO',
             status: found.status,
             billingCycle: found.billingCycle || 'MONTHLY',
@@ -157,6 +164,39 @@ export const SaasSchoolFormPage: React.FC = () => {
     toast.success(`${label} copied to clipboard`);
   };
 
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select a valid PNG, JPG, or WebP logo image');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Logo image must be under 5 MB');
+      return;
+    }
+    try {
+      setUploadingLogo(true);
+      const fd = new FormData();
+      fd.append('file', file);
+      const res: any = await api.post('/api/uploads/share', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const uploadedUrl = res?.data?.url || res?.url || '';
+      if (!uploadedUrl) {
+        toast.error('Upload did not return a logo URL');
+        return;
+      }
+      setForm((prev) => ({ ...prev, logoUrl: uploadedUrl }));
+      toast.success('School logo uploaded');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to upload school logo');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.schoolName.trim()) {
@@ -181,6 +221,7 @@ export const SaasSchoolFormPage: React.FC = () => {
           contactPhone: form.contactPhone,
           contactEmail: form.contactEmail,
           customDomain: form.customDomain,
+          logoUrl: form.logoUrl,
           planCode: form.planCode,
           billingCycle: form.billingCycle,
           maxStudents: Number(form.maxStudents),
@@ -504,6 +545,68 @@ export const SaasSchoolFormPage: React.FC = () => {
                     />
                   </div>
                 </div>
+
+                {/* School Logo Upload & URL */}
+                <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-blue-200/80 flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="w-16 h-16 rounded-2xl bg-white border-2 border-blue-200 shadow-xs flex items-center justify-center overflow-hidden shrink-0">
+                    {form.logoUrl || (isEditing && editingSchool?.isPrimary) ? (
+                      <img
+                        src={getPhotoUrl(form.logoUrl) || '/logo.png'}
+                        alt="School Logo"
+                        className="w-full h-full object-contain p-1"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <ImageIcon className="w-7 h-7 text-slate-300" />
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-extrabold uppercase tracking-wider text-[#0B1F54]">
+                          School Emblem / Logo (PNG, JPG)
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          Shown across Login Portal, Left Sidebar, Progress Cards, Admit Cards &amp; SaaS Cards
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0E2666] hover:bg-[#0B1F54] text-white text-xs font-bold shadow-2xs cursor-pointer transition">
+                          <Upload className="w-3.5 h-3.5 text-[#F5C542]" />
+                          <span>{uploadingLogo ? 'Uploading...' : 'Upload Logo'}</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            onChange={handleLogoFileChange}
+                            disabled={uploadingLogo}
+                            className="hidden"
+                          />
+                        </label>
+                        {form.logoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setForm({ ...form, logoUrl: '' })}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Clear</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={form.logoUrl}
+                      onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
+                      placeholder="Or paste logo image URL (e.g. /uploads/logo.png or https://...)"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -789,8 +892,16 @@ export const SaasSchoolFormPage: React.FC = () => {
 
               <div className="p-5 space-y-4">
                 <div className="rounded-2xl bg-gradient-to-br from-[#08193A] via-[#0B2B5E] to-[#133D87] text-white p-5 text-center space-y-2.5 shadow-md">
-                  <div className="w-14 h-14 mx-auto rounded-2xl bg-white border-2 border-[#F5C542] shadow-md flex items-center justify-center text-lg font-black text-[#0B2B5E]">
-                    {previewInitials}
+                  <div className="w-14 h-14 mx-auto rounded-2xl bg-white border-2 border-[#F5C542] shadow-md flex items-center justify-center text-lg font-black text-[#0B2B5E] overflow-hidden">
+                    {form.logoUrl || (isEditing && editingSchool?.isPrimary) ? (
+                      <img
+                        src={getPhotoUrl(form.logoUrl) || '/logo.png'}
+                        alt={form.schoolName || 'School Logo'}
+                        className="w-full h-full object-contain p-1"
+                      />
+                    ) : (
+                      previewInitials
+                    )}
                   </div>
                   <div>
                     <div className="text-base font-black text-white leading-tight">

@@ -4,6 +4,22 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Per-School Logo అప్‌లోడ్ & అన్ని చోట్లా డిస్‌ప్లే అమలు పూర్తి (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797264469042_2835f6e4.jpg`):** ప్రతీ స్కూల్ యొక్క సొంత లోగో `SaasAdminPage`, Login Page, మరియు Dashboard Sidebar లో కనిపించేలా పూర్తి Logo Upload & Two-Way Sync ఫీచర్‌ను అమలు చేశాము.
+- **అమలు చేసిన మార్పులు:**
+  - **Backend Two-Way Sync:**
+    - [tenantDbProvisioner.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/tenantDbProvisioner.ts): కొత్త స్కూల్ ప్రొవిజనింగ్ & `ensureNonPrimaryTenantDb()` సమయంలో `logoUrl` ను టెనంట్ DB లోని `SchoolSettings` లో సీడ్ చేసేలా అప్‌డేట్ చేశాము.
+    - [saas.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/saas.controller.ts): `createSchool` & `updateSchool` లలో `logoUrl` ను సేవ్ చేసి, నాన్-ప్రైమరీ (`jy_tenant_*`) మరియు ప్రైమరీ (`jy_school_db`) రెండింటిలోని `SchoolSettings.logoUrl` కు ఆటో-సింక్ చేశాము.
+    - [settings.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/settings.controller.ts): ఏదైనా స్కూల్ తన సొంత `Settings` పేజీ నుండి లోగో అప్‌లోడ్ చేసినప్పుడు `masterPrisma` లోని `"SaasSchool"."logoUrl"` కూడా తిరిగి అప్‌డేట్ అయ్యి `invalidateTenantRoutingCache()` జరిగేలా ద్విముఖ సింక్ జతచేశాము.
+  - **Frontend Logo Uploader & Display:**
+    - [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx): `Onboard School` / `Edit School` లో `/api/uploads/share` ద్వారా డైరెక్ట్ Logo Upload బటన్, Remove/Clear, URL ఇన్‌పుట్, మరియు కుడివైపు `Live Tenant Portal Preview` లో తక్షణ లోగో ప్రివ్యూ అమర్చాము.
+    - [SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx): `SchoolLogoAvatar` కాంపోనెంట్ ద్వారా `Executive Overview`, `All Client Schools` (`Cards` & `Table`), మరియు `Trials Watchlist` లలో `getPhotoUrl(s.logoUrl)` తో స్కూల్ లోగో (లేదా `PRIMARY` కోసం `/logo.png`, లోగో లేకపోతే initials) రెండర్ చేశాము.
+    - [LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx) & [Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx): `getPhotoUrl(...)` ద్వారా `/uploads/...` లోగోలు అన్నీ పోర్టల్ కార్డు, లాగిన్ బ్రాండ్, మరియు ఎడమవైపు సైడ్‌బార్‌లో కచ్చితంగా కనిపించేలా అప్‌డేట్ చేశాము.
+
+## చివరి సంభాషణ - Per-School Logo అప్‌లోడ్ & డిస్‌ప్లే ప్లాన్ (December 14, 2026)
+- **యూజర్ ప్రశ్న (`media_1797264469042_2835f6e4.jpg`):** ప్రతీ స్కూల్ యొక్క లోగో (`SaasAdminPage`, Login Page, Sidebar, Reports) అన్నీ చోట్లా రావాలంటే ఏమి చేయాలో అడిగారు.
+- **విశ్లేషణ:** [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx) లో Logo Upload (`/api/uploads/image`) ఫీల్డ్ యాడ్ చేయడం, [saas.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/saas.controller.ts) `updateSchool` లో `logoUrl` & `SchoolSettings.logoUrl` సింక్ చేయడం, మరియు [SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx) / [LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx) / [Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx) లో `getPhotoUrl(logoUrl)` ద్వారా రెండర్ చేసే పూర్తి ప్లాన్ వివరించి ఆమోదం కోరాము.
+
 ## చివరి సంభాషణ - Kalyani High School డ్యాష్‌బోర్డ్‌లో `JY School` డేటా రాకుండా పూర్తి ఐసోలేషన్ ఫిక్స్ (December 14, 2026)
 - **యూజర్ సమస్య (`media_1797264340404_1e505b24.jpg`):** `KALYANI HIGH SCHOOL` (`RK0305`) అకౌంట్‌లోకి లాగిన్ అయినా డ్యాష్‌బోర్డ్‌లో `JY School` డేటా (529 Students, 33 Teachers, ₹1,23,98,750, మరియు `JY SCHOOL - Admin` బ్యాడ్జ్) కనిపిస్తోందని తెలిపారు.
 - **మూల కారణాలు & చేసిన ఫిక్స్‌లు:**
@@ -2107,122 +2123,4 @@
 - **యూజర్ అభ్యర్థన:** [FinancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/FinancePage.tsx) లోని `Student Fee Details` మరియు `Class Wise Fee Report` మాదిరిగానే **Class Teacher Wise Student Fee Report** కోసం ఒక ప్రొఫెషనల్ డెవలపర్ స్థాయి ప్లాన్ అడిగారు.
 - **కోడ్‌బేస్ పరిశీలన:**
   - [schema.prisma](file:///d:/JY%20School/JY-School-main/backend/prisma/schema.prisma) లో `Class.classTeacherId` -> `Teacher` (`user.name`, `user.phone`, `employeeId`) మరియు `homeRoomClass` రిలేషన్ సిద్ధంగా ఉంది.
-  - [classes.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/classes.controller.ts) లో `GET /api/classes` ఇప్పటికే `classTeacher` (`user.name`, `user.phone`) ను రిటర్న్ చేస్తోంది (`employeeId`, `photoUrl` జోడిస్తే సరిపోతుంది).
-  - [FinancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/FinancePage.tsx), [StudentFeeDetailsTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/StudentFeeDetailsTab.tsx), మరియు [ClassWiseFeeReportTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/ClassWiseFeeReportTab.tsx) డేటా ఫ్లో & PDF/Excel/WhatsApp ఫీచర్లను పరిశీలించాము.
-- **స్టేటస్:** పూర్తి ఆర్కిటెక్చరల్ & UI ప్లాన్ (2-Level Drill-Down: Class Teacher Summary -> Teacher's Student Fee Ledger, Percentage/Status ఫిల్టర్లు, PDF/Excel/WhatsApp ఎక్స్‌పోర్ట్, Unassigned క్లాసుల హ్యాండ్లింగ్, Role-based యాక్సెస్) యూజర్ ఆమోదం కోసం తెలుగులో వివరించాము (కోడింగ్ ఇంకా ప్రారంభించలేదు).
-
-## చివరి సంభాషణ - Git Updates Pull & `PROJECT_STATE.md` Conflict పరిష్కారం (December 01, 2026)
-
-- **యూజర్ అభ్యర్థన:** `git pull --rebase --autostash origin main` ద్వారా లోకల్ PC లోకి 21 ఫైళ్ల తాజా అప్‌డేట్స్ (`594b152e..c2c4f45b`) డౌన్‌లోడ్ అయ్యాయి; కేవలం `PROJECT_STATE.md` వద్ద autostash అప్లై చేసేటప్పుడు conflict markers వచ్చాయి.
-- **పరిష్కారం:** [PROJECT_STATE.md](file:///d:/JY%20School/JY-School-main/PROJECT_STATE.md) లోని conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) అన్నీ శుభ్రంగా పరిష్కరించి అప్‌స్ట్రీమ్ & లోకల్ అప్‌డేట్లను సింక్ చేశాము (బిల్డ్ చేయడానికి `git stash drop` + `npm run build` కమాండ్లను అందించాము).
-
-## చివరి సంభాషణ - Fix `/login` Blank White Page Risk (`CalendarX2` -> `AlertCircle` Compatibility & VPS Deploy Guide) (December 01, 2026)
-
-- **సమస్య:** VPS అప్‌డేట్ తర్వాత `/login` వద్ద ఖాళీ తెల్లని స్క్రీన్ కనిపించింది (`aagipoyindi chudu`).
-- **పరిష్కారం:** [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx), [AttendanceNavTabs.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/attendance/AttendanceNavTabs.tsx), మరియు [AttendanceMissingDatesPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/attendance/AttendanceMissingDatesPage.tsx) లలో `lucide-react` v1.23.0 తో సమస్య రాకుండా `CalendarX2` స్థానే అన్ని వెర్షన్లలో పనిచేసే `AlertCircle` ఐకాన్‌ను అమర్చాము (`vite build` & `pm2 restart all` + Hard Refresh `Ctrl + Shift + R` సూచనలతో).
-
-## చివరి సంభాషణ - Custom Flexible Question Paper Generation (No Forced 80M/100M) & Zero-Addition Exact Photo/Text Copy (December 01, 2026)
-
-- **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్:** `Generate 80M` / `100M` లాంటి ఫిక్స్‌డ్ టెంప్లేట్ నిర్బంధాలు ఉండకూడదు — తర్వాత నచ్చినట్టు మార్కులు వేసుకుంటాము; అలాగే అప్‌లోడ్ చేసిన 3 స్క్రీన్‌షాట్లు / పేస్ట్ చేసిన ప్రశ్నలలో ఒక్క అదనపు పదం లేదా కొత్త ప్రశ్న యాడ్ చేయకుండా అచ్చం అలాగే జనరేట్ కావాలని కోరారు.
-- **చేసిన పూర్తి మార్పులు:**
-  1. **[NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx) ([QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx)):**
-     - Settings లోని `⚡ 80M Board`, `⚡ 100M Grand`, `⚡ 50M Unit` ఫోర్స్‌డ్ ప్రీసెట్ బటన్లను తొలగించాము; మెయిన్ బటన్‌ను `Build 80M Paper with AI` నుండి **`Generate Question Paper`** (లేదా ఫోటోలు ఉంటే **`Generate Exact Paper (3 Files)`**) గా మార్చాము.
-     - `Full Paper` ట్యాబ్‌లో స్క్రీన్‌షాట్లు/PDFలు అటాచ్ చేసినా లేదా ప్రశ్నలు పేస్ట్ చేసినా AI 80M బ్లూప్రింట్‌లోకి వెళ్ళకుండా ఆటోమేటిక్‌గా `runParsePastedOrUploaded` (**Exact Copy Mode**) లోకే వెళ్లేలా చేశాము; అలాగే టైప్ చేసిన కస్టమ్ ప్రాంప్ట్ ఉన్నప్పుడు `Default Fallback Types` ఆ ప్రాంప్ట్‌ను ఓవర్‌రైట్ చేయకుండా `PRIMARY TEACHER INSTRUCTIONS` కు పూర్తి ప్రాధాన్యత ఇచ్చాము.
-  2. **[import.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/question-bank/import.controller.ts#L678-L884):** `parse-pasted-paper` లో `ULTRA-STRICT ZERO-ADDITION VERBATIM RULE` జతచేశాము — అప్‌లోడ్ చేసిన `#1, #2, #3` ఫోటోలలో ఉన్న ప్రశ్నలను మాత్రమే (సాధారణ "create paper" నోట్స్‌ను పట్టించుకోకుండా & కల్పిత `[MARKS:X]` యాడ్ చేయకుండా) అచ్చం అలాగే ట్రాన్స్‌క్రైబ్ చేస్తుంది; `plan-blueprint` లోనూ 80M/100M నిర్బంధం లేకుండా యూజర్ కోరినట్టే ఫ్లెక్సిబుల్‌గా ఉండేలా అప్‌డేట్ చేశాము (`MCQPaperGeneratorPage.tsx` 100% సురక్షితం).
-
-## చివరి సంభాషణ - Rename Question Paper Generator (Remove "Navodaya") & Fix `attachedFileName` Error (December 01, 2026)
-
-- **యూజర్ అభ్యర్థన & స్క్రీన్‌షాట్:** `Navodaya Paper Generator` పేరు & URL ఎక్కడా ఉండకూడదు — అంతా **`Question Paper Generator`** గా రావాలని, అలాగే స్క్రీన్‌షాట్‌లో కనిపించిన `ReferenceError: attachedFileName is not defined` పూర్తిగా లేకుండా సరిదిద్దాలని కోరారు.
-- **చేసిన పూర్తి మార్పులు:**
-  1. **`attachedFileName` ReferenceError క్లియర్:** అన్ని పాత `attachedFileName` / `aiImageBase64` / `aiImageMimeType` రిఫరెన్స్‌లు లేకుండా పూర్తిగా కొత్త `aiAttachments` ట్రే తో క్లీన్ చేశాము; అలాగే [router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx#L695-L705) లో `withSuspense(<QuestionPaperGeneratorPage />)` జతచేశాము.
-  2. **పూర్తి Rename (`/question-bank/question-paper-generator`):**
-     - కొత్త [QuestionPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionPaperGeneratorPage.tsx) & `QuestionPaperGeneratorPage` కంపోనెంట్ ఏర్పాటు చేశాము (`CLASS_OPTIONS` నుండి `'Navodaya'` తొలగించాము).
-     - [QuestionBankDashboard.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/QuestionBankDashboard.tsx#L28-L35), [SavedPapersPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/SavedPapersPage.tsx#L94-L99), [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx#L39-L47), [academicPaperPresets.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/academicPaperPresets.ts#L374-L380), మరియు [router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx#L695-L705) లలో అన్ని `Navodaya` పేర్లు & రూట్లను `/question-bank/question-paper-generator` & **`Question Paper Generator`** గా మార్చాము (పాత బుక్‌మార్క్‌లు క్రాష్ కాకుండా `/question-bank/navodaya-generator` నుండి ఆటోమేటిక్ రీడైరెక్ట్ ఉంచాము; [MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx) 100% సురక్షితం).
-
-## చివరి సంభాషణ - Dedicated Missing Attendance & Holiday Audit Page (`/attendance/missing-dates`) (December 01, 2026)
-
-- **యూజర్ అభ్యర్థన:** ఏయే రోజులు అటెండెన్స్ వేయలేదో స్పష్టంగా తెలియడానికి ఒక **ప్రత్యేకమైన Dedicated Page** కావాలి.
-- **చేసిన పూర్తి మార్పులు:**
-  1. **Backend Student Audit Endpoint ([attendance.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/attendance.controller.ts#L426-L510), [attendance.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/attendance.ts#L1-L18)):** `GET /api/attendance/month-audit` ద్వారా ప్రతీ తేదీకి ఎన్ని క్లాసుల అటెండెన్స్ మార్క్ అయిందో & సేవ్ అయిన నెలలు (`recordedMonths`) వేగంగా అందిస్తుంది.
-  2. **Dedicated Full-Screen Page ([AttendanceMissingDatesPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/attendance/AttendanceMissingDatesPage.tsx)):**
-     - **Staff Attendance Audit & Student Attendance Audit** మధ్య 1-క్లిక్ స్విచ్, Month/Year నావిగేషన్ & `Saved Months in DB` క్విక్ చిప్స్.
-     - **4 KPI కార్డులు (`Attendance Marked`, `Attendance Not Marked`, `Holidays With Reason`, `Sundays`)** మరియు పూర్తి **Monthly Visual Calendar**.
-     - **Attendance Not Marked Dates** జాబితాలో ప్రతీ మిస్ అయిన తేదీ పక్కనే నేరుగా **`Mark Attendance →`** (`?date=YYYY-MM-DD` డీప్-లింక్) మరియు **`+ Holiday Reason`** (Shared `/api/events` మోడల్) బటన్లు, అలాగే **Audit PDF** డౌన్‌లోడ్ సౌకర్యం.
-  3. **Navigation Integration ([router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx#L477-L488), [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx#L121-L132), [AttendanceNavTabs.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/attendance/AttendanceNavTabs.tsx), [TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx), [AttendanceMarkingPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/attendance/AttendanceMarkingPage.tsx)):** Sidebar లో `Attendance Audit`, Staff Attendance హెడర్‌లో `Missing Dates & Holidays`, Student Attendance ట్యాబ్స్‌లో `Unmarked Dates`, మరియు మిస్ అయిన తేదీ నుండి నేరుగా ఆ తేదీ రిజిస్టర్ ఓపెన్ అయ్యే `?date=` డీప్-లింకింగ్ అమర్చాము.
-
-## చివరి సంభాషణ - Question Paper Studio: Multi-Screenshot / Multi-File Attachment Gallery & Thumbnails (December 01, 2026)
-
-- **సమస్య:** యూజర్ 3 స్క్రీన్‌షాట్‌లు కాపీ/అప్‌లోడ్ చేసినప్పుడు పాత కోడ్‌లో కేవలం ఒక్క `aiImageBase64` మాత్రమే ఉండటం వల్ల మునుపటి ఫోటోలు ఓవర్‌రైట్ అయ్యేవి, `<input type="file">` లో `multiple` లేదు, మరియు కనీసం థంబ్‌నెయిల్ ప్రివ్యూ గానీ ఎన్ని అటాచ్ అయ్యాయో కౌంట్ గానీ కనిపించలేదు (కేవలం `Pasted Screenshot` టెక్స్ట్ మాత్రమే వచ్చేది).
-- **చేసిన పూర్తి మార్పులు:**
-  1. **[NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx):**
-     - `aiAttachments: PromptAttachment[]` తో గరిష్టంగా 10 స్క్రీన్‌షాట్‌లు / ఫోటోలు / PDF లను ఒకేసారి సపోర్ట్ చేసేలా అప్‌డేట్ చేశాము.
-     - `multiple` ఫైల్ పికర్, వరుసగా `Ctrl+V` పేస్ట్ (ప్రతి పేస్ట్ యాడ్ అవుతుంది, ఓవర్‌రైట్ కాదు), మరియు **Drag & Drop** సపోర్ట్ ఇచ్చాము.
-     - **`{N} Files Attached Ready` Thumbnail Preview ట్రే:** అప్‌లోడ్/పేస్ట్ చేసిన ప్రతీ ఫోటో యొక్క నిజమైన చిన్న ప్రివ్యూ + `#1, #2, #3` నంబర్ బ్యాడ్జ్ + క్లిక్ చేస్తే పెద్ద Lightbox ప్రివ్యూ + ఒక్కొక్కటి డిలీట్ చేసే `×` & `Clear All` బటన్లు జోడించాము.
-  2. **[import.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/question-bank/import.controller.ts):** `invokeAcademicLLM` మరియు `generateAcademicPaperWithGemini` లలో `attachments` array (`base64`, `mimeType`) సపోర్ట్ జోడించి అన్ని ఫోటోలు/PDFలు AI కి వెళ్ళేలా చేశాము (`McqPaperGeneratorPage.tsx` 100% సురక్షితం).
-
-## చివరి సంభాషణ - Question Paper Studio: Unstyled Print Preview Race Condition Fix (`NavodayaPaperGeneratorPage.tsx`) (December 01, 2026)
-
-- **సమస్య:** యూజర్ పంపిన స్క్రీన్‌షాట్ ప్రకారం కొన్నిసార్లు **Print A4** నొక్కినప్పుడు వెంటనే లోగో పెద్దగా, Edit/Delete బటన్లు & Page-Break లైన్ కనిపిస్తూ అన్‌స్టైల్డ్ ప్రివ్యూ వస్తోంది; కొద్దిసేపటి తర్వాత మళ్ళీ నొక్కితే సరిగ్గా వస్తోంది. కారణం: `handlePrintElement` లోని హిడెన్ `<iframe>` లో Tailwind `<link rel="stylesheet">` పూర్తిగా లోడ్ కాకముందే 500ms వద్ద `print()` ఫైర్ కావడం.
-- **చేసిన పరిష్కారం ([NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L1909-L2120)):**
-  1. ప్రింట్ క్లోన్ (`cloneEl`) నుండి అన్ని `.print:hidden` ఎలిమెంట్లను (Edit/Swap/Delete, +Type, Page-Break guides) ప్రింట్‌కు ముందే నేరుగా తొలగించాము.
-  2. `<link rel="stylesheet">` ఎలిమెంట్లను డైనమిక్‌గా `onload`/`onerror` లిజనర్లతో (`srcLink.sheet.cssRules` fallback సహా) జతచేసి, అన్ని స్టైల్‌షీట్లు + అన్ని `<img>` ఇమేజ్‌లు (`complete`/`decode`) + `fonts.ready` + 2 animation frames పూర్తిగా పూర్తయిన తర్వాత మాత్రమే `print()` ఓపెన్ అయ్యేలా అప్‌డేట్ చేశాము ([McqPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/McqPaperGeneratorPage.tsx) 100% సురక్షితం).
-
-## చివరి సంభాషణ - Staff Attendance: Day-by-Day Missing Attendance Audit & Holiday Reason Logger (Screen + PDF) (December 01, 2026)
-
-- **యూజర్ అభ్యర్థన:** ఏ ఏ తేదీలలో అటెండెన్స్ వేయలేదో స్పష్టంగా తెలియాలి, అలాగే ఏదైనా రోజు సెలవు ఇస్తే ఎందుకు సెలవు ఇచ్చారో కారణం రాసి ప్రొఫెషనల్‌గా చూపాలి.
-- **చేసిన పూర్తి మార్పులు ([TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx), `/api/events` ఇంటిగ్రేషన్):**
-  1. **`Day-by-Day Attendance Audit & Holiday Reasons` కార్డ్:** Monthly Report లో 1..31 రోజుల విజువల్ స్టేటస్ గ్రిడ్ (`Marked`, `Declared Holiday`, `Sunday`, `Not Marked`), మరియు రెండు ప్యానెళ్లు — (1) **Attendance Not Marked Dates** (`Mark Attendance` / `+ Holiday Reason` 1-క్లిక్ బటన్లతో), (2) **Holidays & Reasons** (Edit / Remove సదుపాయంతో).
-  2. **Holiday Reason Modal (Light Theme) & Daily Banner:** పండుగ/వర్షం/పబ్లిక్ హాలిడే ప్రీసెట్‌లతో నేరుగా `/api/events` లో సెలవు కారణాన్ని సేవ్ చేసే మోడల్, Daily Attendance పేజీలో **`Mark Holiday`** బటన్ + సెలవు రోజున అంబర్ రీజన్ బ్యానర్.
-  3. **Summary PDF & 31-Day Matrix Integration:** Summary PDF లో 7-కాలమ్ టేబుల్ కిందనే `Attendance Not Marked Dates` మరియు `Declared Holidays & Reasons` టేబుల్ చేర్చాము; 31-Day Matrix లో `HL` కోడ్ & రీజన్ టూల్‌టిప్ ఇచ్చాము.
-
-## చివరి సంభాషణ - Staff Attendance: `Overall (Till Date)`, `recorded-months` Discovery & `Saved in DB` Status Badge (December 01, 2026)
-
-- **సమస్య:** November 2026 Monthly Report PDF లో `0 Days` వచ్చింది — డేటాబేస్‌లో ఆ నెలలో రికార్డులు లేకపోవడం (లేదా వేరే నెలలో ఉండటం / Daily Register లో డిఫాల్ట్ ఆకుపచ్చ `Present` చూసి `Save Staff Attendance` నొక్కకపోవడం) దీనికి కారణం; పైగా ఇప్పటివరకు సేవ్ అయిన మొత్తం అటెండెన్స్ (`Overall`) చూసే ఆప్షన్ లేదు.
-- **చేసిన పూర్తి మార్పులు ([teacherAttendance.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/teacherAttendance.controller.ts), [teacherAttendance.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/teacherAttendance.ts), [TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx)):**
-  1. బ్యాకెండ్‌లో `month=ALL` సపోర్ట్ & కొత్త `GET /api/teacher-attendance/recorded-months` ఎండ్‌పాయింట్ జోడించాము.
-  2. Monthly Report లో **`This Month | Overall (Till Date)`** టోగుల్, మరియు selected month లో 0 రికార్డులు ఉన్నప్పుడు డేటాబేస్‌లో ఏ నెలల్లో అటెండెన్స్ సేవ్ అయిందో క్లిక్ చేయగల చిప్స్ + 1-క్లిక్ `View All` బ్యానర్ ఇచ్చాము.
-  3. Daily Register లో **`Saved in DB`** (Green) vs **`Not Saved Yet — Click "Save Staff Attendance"`** (Amber) స్టేటస్ పిల్ జోడించాము.
-
-## చివరి సంభాషణ - Staff Attendance Manager: Monthly Summary Table UI & Executive A4 Portrait PDF (`TeacherAttendancePage.tsx`) (December 01, 2026)
-
-- **యూజర్ అభ్యర్థన:** `/teacher-attendance` లో Monthly Report కోసం `S.No`, `Teacher Name`, `Teacher ID`, `Total Working Days`, `No. of Present`, `No. of Absent`, `Percentage` కాలమ్‌లతో ప్రొఫెషనల్ టేబుల్ ఫార్మాట్ PDF మరియు స్క్రీన్ వ్యూ కావాలని కోరారు.
-- **చేసిన పూర్తి మార్పులు ([TeacherAttendancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx)):**
-  1. **`Summary Table` + `31-Day Matrix` స్విచ్:** Monthly Report లో డీఫాల్ట్‌గా 7 కాలమ్‌ల క్లీన్ ERP టేబుల్ (అవతార్, పర్పుల్ Teacher ID పిల్, కలర్-కోడెడ్ పర్సంటేజ్ బ్యాడ్జ్, మరియు Total / Overall Average ఫుటర్ Row) చూపిస్తుంది; అవసరమైతే 1-క్లిక్‌తో `31-Day Matrix` కి మారవచ్చు.
-  2. **Executive A4 Portrait Summary PDF (`handleDownloadMonthlySummaryPdf`):** స్కూల్ సెట్టింగ్స్ (`/api/settings`) నుండి హెడర్ లోడ్ చేసి, 4 KPI సమ్మరీ కార్డులు + ఖచ్చితమైన 7-కాలమ్ టేబుల్ + టోటల్స్ రో + కలర్-కోడెడ్ `%` + Principal Signature ఫుటర్‌తో హై-క్వాలిటీ PDF డౌన్‌లోడ్ అయ్యేలా రూపొందించాము (పాత `31-Day Matrix PDF` ను సెకండరీ బటన్‌గా ఉంచాము), మరియు `monthlyMatrix` బగ్/dependency అప్‌డేట్ చేశాము.
-
-## చివరి సంభాషణ - Backend TypeScript Build Fix (`gemini.ts`) (December 01, 2026)
-
-- **సమస్య:** VPS `npm run build` లో `src/utils/gemini.ts:201`, `src/controllers/question-bank/import.controller.ts` (8 చోట్ల `response.text`), మరియు `src/utils/gemini_omr.ts` (2 చోట్ల `response.text`) వద్ద `tsc` ఎర్రర్లు వచ్చాయి.
-- **పరిష్కారం ([gemini.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/gemini.ts)):** `generateGeminiContentWithFallback` & `runModelsOnSingleClient` లకు స్పష్టమైన `Promise<any>` రిటర్న్ టైప్ మరియు `typeof clientOrCustomKey === 'string'` type guard ఇవ్వడం ద్వారా మొత్తం 11 టైప్‌స్క్రిప్ట్ ఎర్రర్లను ఒకే చోట పరిష్కరించాము.
-
-## చివరి సంభాషణ - Question Paper Studio: 1-Click `+ Type / Paste Question #N` Right on A4 Sheet & Section Append UX (December 01, 2026)
-
-- **సమస్య:** పేపర్‌లో Q.1–Q.4 ఉన్న తర్వాత Q.5 టైప్ చేయడానికి ఎక్కడ క్లిక్ చేయాలో తెలియక యూజర్ గందరగోళానికి గురయ్యారు (`Add To` డీఫాల్ట్ `+ New SECTION - B` లో ఉండటం, మరియు పేపర్ పైనే నేరుగా `+ Add Question` బటన్ లేకపోవడం).
-- **చేసిన పూర్తి మార్పులు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx), [NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx)):**
-  1. **పేపర్ పైనే 1-క్లిక్ `+ Type / Paste Question #5` బటన్ (`onAddQuestionToSection`):** ప్రతి సెక్షన్ చివరన (`print:hidden` — ప్రింట్‌లో రాదు) స్పష్టమైన బటన్ ఇచ్చాము; క్లిక్ చేయగానే `5. ` ప్రీ-ఫిల్ అయి టైప్/పేస్ట్ ఎడిటర్ ఓపెన్ అవుతుంది, సేవ్ చేయగానే ఆటోమేటిక్‌గా Q.5 యాడ్ అయి `A (5Q · 20M)` అప్‌డేట్ అవుతుంది.
-  2. **క్లిక్ చేయగల `Active: A (4Q · 16M)` చిప్:** `+ Section` లో `A (4Q · 16M)` చిప్‌ను క్లిక్ చేస్తే వెంటనే `Append to SECTION - A` సెలెక్ట్ అయి `Use Exact Text (No AI)` ద్వారా Q.5 యాడ్ చేయవచ్చు.
-
-## చివరి సంభాషణ - Question Paper Studio: Strict Exact Copy-Paste (`Use Exact Text (No AI)`), Zero Auto-Diagram & Zero AI Rewrite Protection (December 01, 2026)
-
-- **సమస్య:** టీచర్ తమ స్వంత ప్రశ్నలను కాపీ చేసి `+ Section` లేదా `Paste` లో ఇచ్చినప్పుడు AI వాటిని అనవసరంగా పెద్దగా విస్తరించి (enhance), అదనపు `(A)-(D)` / `(a)-(d)` ఉప-ప్రశ్నలు & `[SVG]` డయాగ్రమ్‌లు జతచేస్తోంది; యూజర్ తాను ఇచ్చిన టెక్స్ట్ మాత్రమే అచ్చం అలాగే రావాలని కోరారు.
-- **చేసిన పూర్తి మార్పులు:**
-  1. **[NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx):**
-     - `+ Section` లో **`Use Exact Text (No AI)`** బటన్ (`applyExactTextToSection`) జోడించాము — కాపీ-పేస్ట్ చేసిన ప్రశ్నలను AI కి పంపకుండా 100% అచ్చం అలాగే సెక్షన్‌లోకి (పైప్ టేబుల్స్, `(i)-(iv)`, `[OR]` సహా) జతచేస్తుంది.
-     - `+ Section` AI బటన్‌లోనూ పేస్ట్ చేసిన ప్రశ్నలను స్వయంచాలకంగా గుర్తించి `verbatimOnly: true` & `includeSvgDiagrams: false` పంపుతుంది (డీఫాల్ట్ `selectedQuestionTypes` నుండి `SVG Diagram Questions` తీసివేశాము, కేవలం `Diagram` సెక్షన్ లేదా యూజర్ కోరినప్పుడే వస్తుంది).
-     - `Paste` (`Extract Verbatim (AI)` & `Apply Exact Text (No AI)`), `AI Edit`, `Swap AI` లలో అనవసర `includeSvgDiagrams: true` హార్డ్‌కోడింగ్ తొలగించాము (`McqPaperGeneratorPage.tsx` & `printPaper` 100% సురక్షితం).
-  2. **[import.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/question-bank/import.controller.ts):**
-     - `includeSvgDiagrams` డిఫాల్ట్ `false` చేశాము, `STRICT NO-DIAGRAM RULE` & `verbatimOnly` సపోర్ట్ జతచేశాము, మరియు `parse-pasted-paper` లో `STRICT VERBATIM FIDELITY RULE` ద్వారా AI ఎట్టి పరిస్థితుల్లోనూ ప్రశ్నలను మార్చకుండా / డయాగ్రమ్‌లు సృష్టించకుండా లాక్ చేశాము.
-
-## చివరి సంభాషణ - Question Paper Studio: Textbook-Grade Data Tables, Empty-Cell Write Boxes & Fill-in Table Questions (December 01, 2026)
-
-- **యూజర్ అభ్యర్థన:** Q.6 (ఖాళీ రైట్ సెల్స్ ఉన్న `Lens / mirror | Object to be placed at` టేబుల్), Q.7 (బహుళ-కాలమ్ సైన్స్ అబ్జర్వేషన్ టేబుల్ + `(Note: ...)` + `(i)–(iv)`), మరియు Q.8 (బ్లాంక్స్ ఉన్న 4-కాలమ్ `Position of the object ...` టేబుల్) వంటి ప్రశ్నలు అచ్చం అలాగే రావాలని కోరారు.
-- **చేసిన పూర్తి మార్పులు:**
-  1. **[LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx):**
-     - `splitPipeCellsOutsideMath` లో ఖాళీ సెల్స్ ఉన్న పైప్ వరుసలను (`Concave mirror | `) విడిచిపెట్టకుండా ఫిక్స్ చేశాము (`nonEmptyCount < 1`, కరెక్ట్ `trim` సరిహద్దులు).
-     - ఖాళీ / `_____` బ్లాంక్ సెల్స్ ఉన్న 2-కాలమ్ టేబుల్‌ను `isMatchTable` (`[ ]`) నుండి వేరుచేసి, పూర్తి బ్లాక్ బోర్డర్లు (`border-black`), బోల్డ్ హెడర్ Row (`firstRowLooksLikeHeader`), ఓపెన్ రైట్-కాలమ్ రైటింగ్ బాక్స్ (`isEmptyRightWriteTable`), మరియు టేబుల్ కింద `(Note: ...)` & `(i)–(iv)` సబ్-ప్రశ్నలతో బోర్డు పరీక్ష ఫార్మాట్‌లో రెండర్ చేశాము.
-  2. **[import.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/question-bank/import.controller.ts):** AI జనరేషన్ (`formattingRules`) & Photo/PDF ఎక్స్‌ట్రాక్షన్ (`parse-pasted-paper`) ప్రాంప్ట్‌లలో డేటా టేబుల్స్, ఖాళీ రైట్ సెల్స్, `_____` ఫిల్-ఇన్ టేబుల్స్, మరియు టేబుల్ కింది `(i)–(iv)` ఉప-ప్రశ్నలను యథాతథంగా ఉంచే నియమాలు జోడించాము.
-  3. **[NavodayaPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx):** Direct Question Editor లో **`+ Data Table`** బటన్ జోడించాము (`McqPaperGeneratorPage.tsx` & `printPaper` 100% సురక్షితం).
-
-## చివరి సంభాషణ - Result Card (`ProgressCardTemplate.tsx`): Candidate Details Single-Column One-by-One Layout (December 01, 2026)
-
 ... [truncated for diff preview]

@@ -243,9 +243,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         <div className="flex items-center gap-2.5 pr-6 lg:pr-0">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white overflow-hidden border-2 border-white/80 shadow-[0_6px_18px_rgba(4,12,40,0.45)]">
             {user?.tenant && !user.tenant.isPrimary ? (
-              user.tenant.logoUrl ? (
+              getPhotoUrl(user.tenant.logoUrl) ? (
                 <img
-                  src={user.tenant.logoUrl}
+                  src={getPhotoUrl(user.tenant.logoUrl)}
                   alt={user.tenant.schoolName}
                   className="w-full h-full object-contain p-1"
                 />
@@ -256,8 +256,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
               )
             ) : (
               <img
-                src="/logo.png?v=1"
-                alt="School Logo"
+                src={getPhotoUrl(user?.tenant?.logoUrl) || '/logo.png?v=1'}
+                alt={user?.tenant?.schoolName || 'School Logo'}
                 className="w-full h-full object-contain p-1"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';

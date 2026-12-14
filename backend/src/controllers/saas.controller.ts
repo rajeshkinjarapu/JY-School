@@ -251,6 +251,7 @@ export async function createSchool(req: AuthRequest, res: Response) {
       state: String(state || '').trim(),
       contactPhone: String(contactPhone || '').trim(),
       contactEmail: String(contactEmail || finalAdminEmail || '').trim(),
+      logoUrl: String(logoUrl || '').trim(),
     });
 
     // Step 2: Create initial Tenant ADMIN user strictly inside that school's isolated DB
@@ -375,6 +376,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       contactPhone = existing.contactPhone,
       contactEmail = existing.contactEmail,
       customDomain = existing.customDomain,
+      logoUrl = existing.logoUrl,
       planCode = existing.planCode,
       billingCycle = existing.billingCycle,
       maxStudents,
@@ -398,6 +400,8 @@ export async function updateSchool(req: AuthRequest, res: Response) {
 
     const nextSubEnd = subscriptionEndsAt ? new Date(subscriptionEndsAt) : existing.subscriptionEndsAt;
 
+    const cleanLogoUrl = String(logoUrl || '').trim();
+
     await masterPrisma.$executeRawUnsafe(
       `UPDATE "SaasSchool" SET
         "schoolName" = $1,
@@ -409,13 +413,14 @@ export async function updateSchool(req: AuthRequest, res: Response) {
         "contactPhone" = $7,
         "contactEmail" = $8,
         "customDomain" = $9,
-        "planCode" = $10,
-        "billingCycle" = $11,
-        "maxStudents" = $12,
-        "monthlyFee" = $13,
-        "subscriptionEndsAt" = $14,
+        "logoUrl" = $10,
+        "planCode" = $11,
+        "billingCycle" = $12,
+        "maxStudents" = $13,
+        "monthlyFee" = $14,
+        "subscriptionEndsAt" = $15,
         "updatedAt" = CURRENT_TIMESTAMP
-      WHERE id = $15`,
+      WHERE id = $16`,
       String(schoolName).trim(),
       String(tagline || '').trim(),
       String(boardType || 'CBSE / State').trim(),
@@ -425,6 +430,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       String(contactPhone || '').trim(),
       String(contactEmail || '').trim(),
       String(customDomain || '').trim(),
+      cleanLogoUrl,
       String(planCode).toUpperCase(),
       billingCycle === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY',
       nextMaxStudents,
@@ -433,9 +439,10 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       id
     );
 
-    if (!existing.isPrimary && existing.dbName) {
+    const targetSyncDb = existing.isPrimary ? null : existing.dbName || null;
+    if (existing.isPrimary || targetSyncDb) {
       await runWithTenantDb(
-        existing.dbName,
+        targetSyncDb,
         async () => {
           const settings = await prisma.schoolSettings.findFirst();
           if (settings) {
@@ -446,6 +453,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
                 address: [city, state].filter(Boolean).join(', ') || settings.address,
                 phone: String(contactPhone || '').trim() || settings.phone,
                 email: String(contactEmail || '').trim() || settings.email,
+                ...(logoUrl !== undefined ? { logoUrl: cleanLogoUrl || null } : {}),
               },
             });
           }

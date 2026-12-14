@@ -39,6 +39,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import { getPhotoUrl } from '../../utils/photo';
 import type {
   SaasOverviewResponse,
   SaasPlan,
@@ -53,6 +54,44 @@ import {
 } from './saasTypes';
 
 type SaasSection = 'overview' | 'schools' | 'trials' | 'plans' | 'invoices' | 'logs';
+
+function SchoolLogoAvatar({
+  school,
+  fallbackText,
+  boxClass,
+  fallbackClass,
+}: {
+  school: Pick<SaasSchool, 'schoolName' | 'logoUrl' | 'isPrimary'>;
+  fallbackText: string;
+  boxClass: string;
+  fallbackClass: string;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const resolvedSrc = getPhotoUrl(school.logoUrl) || (school.isPrimary ? '/logo.png' : undefined);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [school.logoUrl]);
+
+  if (resolvedSrc && !imgFailed) {
+    return (
+      <div className={`${boxClass} bg-white overflow-hidden p-1 flex items-center justify-center shrink-0`}>
+        <img
+          src={resolvedSrc}
+          alt={school.schoolName}
+          className="w-full h-full object-contain"
+          onError={() => setImgFailed(true)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className={`${boxClass} ${fallbackClass} flex items-center justify-center font-black shrink-0`}>
+      {fallbackText}
+    </div>
+  );
+}
 
 const SECTION_META: Record<
   SaasSection,
@@ -599,15 +638,16 @@ export const SaasAdminPage: React.FC = () => {
                           className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/90 transition"
                         >
                           <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <div
-                              className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0 border ${
+                            <SchoolLogoAvatar
+                              school={s}
+                              fallbackText={s.schoolCode.slice(0, 4)}
+                              boxClass="w-10 h-10 rounded-xl text-xs border"
+                              fallbackClass={
                                 s.isPrimary
                                   ? 'bg-gradient-to-br from-amber-100 to-amber-50 text-amber-800 border-amber-300'
                                   : 'bg-[#EEF3FF] text-[#0E2666] border-blue-200'
-                              }`}
-                            >
-                              {s.schoolCode.slice(0, 4)}
-                            </div>
+                              }
+                            />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-extrabold text-sm text-slate-900 truncate">{s.schoolName}</span>
@@ -1065,15 +1105,16 @@ export const SaasAdminPage: React.FC = () => {
                           />
                           <div className="relative z-10 flex items-start justify-between gap-3">
                             <div className="flex items-start gap-3.5 min-w-0">
-                              <div
-                                className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-base shrink-0 shadow-md ${
+                              <SchoolLogoAvatar
+                                school={s}
+                                fallbackText={initials || 'SC'}
+                                boxClass="w-12 h-12 rounded-2xl text-base shadow-md ring-2 ring-white/40"
+                                fallbackClass={
                                   s.isPrimary
-                                    ? 'bg-gradient-to-br from-[#F5C542] to-[#D99E12] text-[#08193A] ring-2 ring-white/40'
-                                    : 'bg-white text-[#0B1F54] ring-2 ring-white/30'
-                                }`}
-                              >
-                                {initials || 'SC'}
-                              </div>
+                                    ? 'bg-gradient-to-br from-[#F5C542] to-[#D99E12] text-[#08193A]'
+                                    : 'bg-white text-[#0B1F54]'
+                                }
+                              />
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <h3 className="text-base sm:text-lg font-black tracking-tight text-white truncate">
@@ -1383,15 +1424,16 @@ export const SaasAdminPage: React.FC = () => {
                           <tr key={s.id} className="hover:bg-blue-50/40 transition">
                             <td className="py-3.5 px-4">
                               <div className="flex items-start gap-3">
-                                <div
-                                  className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 border ${
+                                <SchoolLogoAvatar
+                                  school={s}
+                                  fallbackText={initials || 'SC'}
+                                  boxClass="w-10 h-10 rounded-xl text-sm border"
+                                  fallbackClass={
                                     s.isPrimary
                                       ? 'bg-gradient-to-br from-amber-100 to-amber-50 text-amber-800 border-amber-300'
                                       : 'bg-[#EEF3FF] text-[#0E2666] border-blue-200'
-                                  }`}
-                                >
-                                  {initials || 'SC'}
-                                </div>
+                                  }
+                                />
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className="font-extrabold text-slate-900">{s.schoolName}</span>

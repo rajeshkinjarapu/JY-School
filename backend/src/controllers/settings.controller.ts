@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
-import { prisma } from '../utils/prisma';
+import { masterPrisma, prisma } from '../utils/prisma';
+import { invalidateTenantRoutingCache } from '../middlewares/tenantContext';
 import { successResponse } from '../utils/response';
 import { SCHOOL_NAME } from '../config/branding';
 
@@ -116,6 +117,17 @@ export const updateSettings = async (req: AuthRequest, res: Response, next: Next
         where: { id: settings.id },
         data: dataPayload
       });
+    }
+
+    if (req.user?.schoolId && logoUrl !== undefined) {
+      await masterPrisma
+        .$executeRawUnsafe(
+          `UPDATE "SaasSchool" SET "logoUrl" = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $2`,
+          String(logoUrl || '').trim(),
+          req.user.schoolId
+        )
+        .catch(() => {});
+      invalidateTenantRoutingCache();
     }
 
     const responseData = {

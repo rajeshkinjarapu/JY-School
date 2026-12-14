@@ -30,6 +30,7 @@ export interface ProvisionTenantParams {
   state?: string;
   contactPhone?: string;
   contactEmail?: string;
+  logoUrl?: string;
   dbName?: string | null;
 }
 
@@ -197,6 +198,7 @@ export async function provisionTenantDatabase(params: ProvisionTenantParams): Pr
             address,
             phone: (params.contactPhone || '').trim() || null,
             email: (params.contactEmail || '').trim() || null,
+            logoUrl: (params.logoUrl || '').trim() || null,
             website: JSON.stringify({ schoolSubtitle: subtitle }),
             currentYear: '2026-2027',
           },
@@ -254,6 +256,7 @@ export async function ensureNonPrimaryTenantDb(s: any): Promise<string> {
     state: s.state,
     contactPhone: s.contactPhone,
     contactEmail: s.contactEmail,
+    logoUrl: s.logoUrl,
   });
 
   // Migrate existing linked admin user(s) from Master DB into this isolated Tenant DB
