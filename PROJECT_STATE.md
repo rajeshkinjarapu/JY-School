@@ -4,6 +4,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Demo School పేరును `Rajesh International Academy` గా అప్‌డేట్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** డెమో పోర్టల్‌లో స్కూల్ పేరు `Rajesh International Academy` అని ఉండాలని కోరారు.
+- **చర్యలు ([seed_demo.ts](file:///d:/JY%20School/JY-School-main/backend/prisma/seed_demo.ts), [branding.ts](file:///d:/JY%20School/JY-School-main/frontend/src/config/branding.ts)):**
+  - `seed_demo.ts` లో `schoolName` (`Rajesh International Academy`), `email` (`demo@rajeshacademy.edu.in`), `upiId` (`rajeshacademy@upi`), MCQ శాంపిల్ హెడర్ & అనౌన్స్‌మెంట్‌లను అప్‌డేట్ చేశాము.
+  - `branding.ts` లో డెమో మోడ్ (`VITE_DEMO_MODE === 'true'` లేదా పోర్ట్ `19997`) లో `RAJESH INTERNATIONAL ACADEMY` / `RAJESH ACADEMY` చూపించేలా సెట్ చేశాము (ప్రొడక్షన్ `main` సైట్‌లో మార్పు లేదు).
+
 ## చివరి సంభాషణ - Demo బ్రాంచ్ & Demo Backend ఆటో-సింక్ వివరణ (December 14, 2026)
 - **యూజర్ అభ్యర్థన:** `main` లో చేసే ప్రతి కొత్త అప్‌డేట్ `demo` బ్రాంచ్ & `demo_backend` (`:19996`) లో కూడా వచ్చేలా sync కమాండ్లు అడిగారు.
 - **చర్యలు:** `main` push + `demo` branch rebase/reset (`frontend/vercel.json` `:19996` preserve చేస్తూ) + VPS లో `/root/JY-School` & `/root/JY-School-Demo` బిల్డ్ & `pm2 restart backend frontend demo_backend` కమాండ్లు అందించాము.
