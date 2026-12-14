@@ -4,6 +4,10 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - `CUSTOM_DOMAIN_DNS_GUIDE.md` ప్రాజెక్ట్‌లో సేవ్ చేయడం (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** Step 1 డొమైన్ DNS కనెక్షన్ గైడ్‌ను ప్రాజెక్ట్‌లో శాశ్వతంగా సేవ్ చేయాలని కోరారు.
+- **చర్యలు:** రూట్ ఫోల్డర్‌లో [CUSTOM_DOMAIN_DNS_GUIDE.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/CUSTOM_DOMAIN_DNS_GUIDE.md) ఫైల్‌ను పూర్తి Step 1 DNS వివరాలు, GoDaddy/Hostinger/Cloudflare గైడ్, జాగ్రత్తలు, మరియు తదుపరి స్టెప్పులతో క్రియేట్ చేశాము.
+
 ## చివరి సంభాషణ - School Login (`/login` & `/s/:schoolSlug`) 65/35 Layout & 10-Card Grid (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797261228939_26a42cda.jpg`):** మెయిన్ స్కూల్ లాగిన్ పేజీని కూడా 65% బ్లూ డిజైన్ (10 కార్డులు, 5×2) & 35% ఫుల్-హైట్ వైట్ కార్డుతో పైన-కింద ఖాళీ స్థలం లేకుండా అప్‌డేట్ చేయాలని కోరారు.
 - **చర్యలు ([LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx)):** `lg:grid-cols-[minmax(0,65fr)_minmax(380px,35fr)]`, `5×2` ఫీచర్ కార్డ్ గ్రిడ్ (`Homework & Study Portal` సహా 10 కార్డులు), మరియు కుడివైపు `flex-1` ఫుల్-హైట్ వైట్ కార్డు (`p-3 sm:p-4`, `justify-between`) అమర్చాము.
