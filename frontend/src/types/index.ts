@@ -10,6 +10,12 @@ export interface TenantBranding {
   status?: 'ACTIVE' | 'TRIAL' | 'SUSPENDED' | string;
   planCode?: string;
   isPrimary?: boolean;
+  trialEndsAt?: string | null;
+  subscriptionEndsAt?: string | null;
+  daysRemaining?: number | null;
+  isExpired?: boolean;
+  isExpiringSoon?: boolean;
+  expiryDate?: string | null;
 }
 
 export interface User {

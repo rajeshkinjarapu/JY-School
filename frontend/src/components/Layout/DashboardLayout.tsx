@@ -6,6 +6,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { MobileNotificationToast } from '../UI/MobileNotificationToast';
 import { registerPushNotifications } from '../../utils/pushNotifications';
 import { PullToRefresh } from '../UI/PullToRefresh';
+import { TenantSubscriptionBanner, TenantSubscriptionLockScreen } from './TenantSubscriptionGuard';
 
 export const DashboardLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -130,13 +131,16 @@ export const DashboardLayout: React.FC = () => {
         <MobileNotificationToast />
         <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
         <Header onMenuClick={() => setSidebarOpen(true)} title={getPageTitle(location.pathname)} />
+        <TenantSubscriptionBanner />
         <main className="pb-4 print:overflow-visible print:h-auto print:block" style={{ flex: 1, overflow: 'hidden' }}>
           <PullToRefresh onRefresh={async () => {
             await new Promise(r => setTimeout(r, 600));
             window.location.reload();
           }}>
             <div key={location.pathname} className="animate-slide-in h-full print:h-auto print:animate-none print:transform-none">
-              <Outlet context={{ setDynamicTitle }} />
+              <TenantSubscriptionLockScreen>
+                <Outlet context={{ setDynamicTitle }} />
+              </TenantSubscriptionLockScreen>
             </div>
           </PullToRefresh>
         </main>
@@ -153,6 +157,7 @@ export const DashboardLayout: React.FC = () => {
       <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
       <div className="flex flex-col flex-1 overflow-hidden min-w-0 print:overflow-visible print:block">
         <Header onMenuClick={() => setSidebarOpen(true)} title={getPageTitle(location.pathname)} />
+        <TenantSubscriptionBanner />
         <main
           className="flex-1 overflow-hidden print:overflow-visible print:h-auto print:bg-white print:block"
         >
@@ -161,7 +166,9 @@ export const DashboardLayout: React.FC = () => {
             window.location.reload();
           }}>
             <div key={location.pathname} className="animate-slide-in h-full print:h-auto print:animate-none print:transform-none">
-              <Outlet context={{ setDynamicTitle }} />
+              <TenantSubscriptionLockScreen>
+                <Outlet context={{ setDynamicTitle }} />
+              </TenantSubscriptionLockScreen>
             </div>
           </PullToRefresh>
         </main>

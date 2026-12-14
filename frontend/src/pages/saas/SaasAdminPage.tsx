@@ -4,6 +4,7 @@ import {
   Ban,
   Building2,
   Calendar,
+  CalendarClock,
   Check,
   CheckCircle2,
   Clock,
@@ -76,6 +77,10 @@ interface SaasSchool {
   adminUserId: string | null;
   adminEmail: string;
   isPrimary: boolean;
+  daysRemaining?: number | null;
+  isExpired?: boolean;
+  isExpiringSoon?: boolean;
+  expiryDate?: string | null;
   createdAt: string;
 }
 
@@ -112,6 +117,7 @@ interface SaasOverviewResponse {
     activeSchools: number;
     trialSchools: number;
     suspendedSchools: number;
+    expiringSoonCount?: number;
     mrr: number;
     arr: number;
     totalPaidRevenue: number;
@@ -194,7 +200,7 @@ export const SaasAdminPage: React.FC = () => {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'TRIAL' | 'SUSPENDED'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'TRIAL' | 'EXPIRING' | 'SUSPENDED'>('ALL');
   const [planFilter, setPlanFilter] = useState<string>('ALL');
 
   // Modals
@@ -219,6 +225,10 @@ export const SaasAdminPage: React.FC = () => {
   const [resetPassSchool, setResetPassSchool] = useState<SaasSchool | null>(null);
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [submittingReset, setSubmittingReset] = useState(false);
+
+  const [extendTrialSchool, setExtendTrialSchool] = useState<SaasSchool | null>(null);
+  const [extendTrialDays, setExtendTrialDays] = useState<number>(14);
+  const [submittingExtend, setSubmittingExtend] = useState(false);
 
   // School Form State
   const [schoolForm, setSchoolForm] = useState({
@@ -297,7 +307,11 @@ export const SaasAdminPage: React.FC = () => {
   const filteredSchools = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return schools.filter((s) => {
-      if (statusFilter !== 'ALL' && s.status !== statusFilter) return false;
+      if (statusFilter === 'EXPIRING') {
+        if (s.isPrimary || (!s.isExpiringSoon && !s.isExpired)) return false;
+      } else if (statusFilter !== 'ALL' && s.status !== statusFilter) {
+        return false;
+      }
       if (planFilter !== 'ALL' && s.planCode !== planFilter) return false;
       if (!q) return true;
       return (
@@ -545,6 +559,24 @@ export const SaasAdminPage: React.FC = () => {
     }
   };
 
+  const handleExtendTrial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!extendTrialSchool) return;
+    try {
+      setSubmittingExtend(true);
+      await api.post(`/api/saas/schools/${extendTrialSchool.id}/extend-trial`, {
+        days: Number(extendTrialDays || 14),
+      });
+      toast.success(`Extended trial by +${extendTrialDays} days for ${extendTrialSchool.schoolCode}`);
+      setExtendTrialSchool(null);
+      await fetchOverview(true);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to extend trial');
+    } finally {
+      setSubmittingExtend(false);
+    }
+  };
+
   const copyText = (text: string, label = 'Copied') => {
     navigator.clipboard.writeText(text);
     toast.success(`${label} copied to clipboard`);
@@ -754,7 +786,7 @@ export const SaasAdminPage: React.FC = () => {
 
           <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">
             <ShieldCheck className="w-4 h-4" />
-            <span>Phase 1 Safe Mode: Zero impact on existing JY School logins & mobile apps</span>
+            <span>Trial &amp; Expiry Enforcement Active • Flagship SVJY Exempt</span>
           </div>
         </div>
 
@@ -774,17 +806,26 @@ export const SaasAdminPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                {(['ALL', 'ACTIVE', 'TRIAL', 'SUSPENDED'] as const).map((st) => (
+                {(['ALL', 'ACTIVE', 'TRIAL', 'EXPIRING', 'SUSPENDED'] as const).map((st) => (
                   <button
                     key={st}
                     onClick={() => setStatusFilter(st)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                       statusFilter === st
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    {st === 'ALL' ? 'All Statuses' : st}
+                    <span>{st === 'ALL' ? 'All Statuses' : st === 'EXPIRING' ? 'Expiring / Expired' : st}</span>
+                    {st === 'EXPIRING' && (stats?.expiringSoonCount ?? 0) > 0 && (
+                      <span
+                        className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                          statusFilter === 'EXPIRING' ? 'bg-white/25 text-white' : 'bg-rose-100 text-rose-700'
+                        }`}
+                      >
+                        {stats?.expiringSoonCount}
+                      </span>
+                    )}
                   </button>
                 ))}
 
@@ -918,11 +959,29 @@ export const SaasAdminPage: React.FC = () => {
 
                           <td className="py-3.5 px-4">
                             <div className="space-y-1.5">
-                              {getStatusPill(s.status)}
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {getStatusPill(s.status)}
+                                {!s.isPrimary && s.isExpired && s.status !== 'SUSPENDED' && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                    EXPIRED
+                                  </span>
+                                )}
+                                {!s.isPrimary && !s.isExpired && s.isExpiringSoon && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                    {s.daysRemaining === 0 ? 'Ends Today' : `${s.daysRemaining}d left`}
+                                  </span>
+                                )}
+                              </div>
                               <div className="text-xs text-slate-500 flex items-center gap-1">
                                 <Calendar className="w-3 h-3 text-slate-400" />
-                                {s.status === 'TRIAL'
-                                  ? `Trial ends ${formatDate(s.trialEndsAt)}`
+                                {s.isPrimary
+                                  ? 'Lifetime Flagship'
+                                  : s.status === 'TRIAL'
+                                  ? `Trial ends ${formatDate(s.trialEndsAt)}${
+                                      typeof s.daysRemaining === 'number' && !s.isExpired
+                                        ? ` (${s.daysRemaining}d left)`
+                                        : ''
+                                    }`
                                   : `Valid till ${formatDate(s.subscriptionEndsAt)}`}
                               </div>
                             </div>
@@ -983,10 +1042,23 @@ export const SaasAdminPage: React.FC = () => {
                                 <Link2 className="w-4 h-4" />
                               </button>
 
+                              {!s.isPrimary && (s.status === 'TRIAL' || s.isExpired) && (
+                                <button
+                                  onClick={() => {
+                                    setExtendTrialSchool(s);
+                                    setExtendTrialDays(14);
+                                  }}
+                                  className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
+                                  title="Extend Free Trial Days"
+                                >
+                                  <CalendarClock className="w-4 h-4" />
+                                </button>
+                              )}
+
                               <button
                                 onClick={() => openInvoiceModal(s)}
                                 className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
-                                title="Record Payment / Renew"
+                                title={s.status === 'TRIAL' ? 'Convert Trial to Paid / Record Payment' : 'Record Payment / Renew'}
                               >
                                 <CreditCard className="w-4 h-4" />
                               </button>
@@ -1848,6 +1920,72 @@ export const SaasAdminPage: React.FC = () => {
                   className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold cursor-pointer"
                 >
                   {submittingReset ? 'Updating...' : 'Update Password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EXTEND TRIAL MODAL */}
+      {extendTrialSchool && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CalendarClock className="w-5 h-5 text-amber-600" />
+                <h3 className="text-base font-bold text-slate-900">Extend Free Trial</h3>
+              </div>
+              <button onClick={() => setExtendTrialSchool(null)} className="p-1 text-slate-500 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600">
+              Add trial days for <strong>{extendTrialSchool.schoolName}</strong> ({extendTrialSchool.schoolCode}).
+            </p>
+            <form onSubmit={handleExtendTrial} className="space-y-4">
+              <div className="grid grid-cols-3 gap-2">
+                {[7, 14, 30].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setExtendTrialDays(d)}
+                    className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                      extendTrialDays === d
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    +{d} Days
+                  </button>
+                ))}
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Custom Days</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={extendTrialDays}
+                  onChange={(e) => setExtendTrialDays(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setExtendTrialSchool(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingExtend}
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold cursor-pointer"
+                >
+                  {submittingExtend ? 'Extending...' : `Extend +${extendTrialDays}d`}
                 </button>
               </div>
             </form>

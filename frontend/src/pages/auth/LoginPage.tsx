@@ -397,10 +397,44 @@ export const LoginPage: React.FC = () => {
             {!isDemoPortal && (
               <div className="mt-5">
                 {activeTenant?.status === 'SUSPENDED' && (
-                  <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold text-center">
-                    This school portal ({activeTenant.schoolCode}) is currently suspended. Contact your School Admin.
+                  <div className="mb-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold text-center space-y-1.5">
+                    <div>
+                      This school portal ({activeTenant.schoolCode}) is currently suspended. Contact your School Admin.
+                    </div>
                   </div>
                 )}
+
+                {activeTenant && activeTenant.status !== 'SUSPENDED' && activeTenant.isExpired && !activeTenant.isPrimary && (
+                  <div className="mb-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold text-center space-y-2">
+                    <div>
+                      {activeTenant.status === 'TRIAL' ? '14-Day Free Trial' : 'Subscription'} for{' '}
+                      <strong>{activeTenant.schoolName}</strong> expired. Please renew to log in.
+                    </div>
+                    <a
+                      href={ADMIN_WHATSAPP_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      Renew via WhatsApp
+                    </a>
+                  </div>
+                )}
+
+                {activeTenant &&
+                  activeTenant.status === 'TRIAL' &&
+                  !activeTenant.isExpired &&
+                  !activeTenant.isPrimary && (
+                    <div className="mb-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">
+                      14-Day Free Trial Active •{' '}
+                      <strong>
+                        {(activeTenant.daysRemaining ?? 0) <= 0
+                          ? 'Ends today'
+                          : `${activeTenant.daysRemaining} day${activeTenant.daysRemaining === 1 ? '' : 's'} remaining`}
+                      </strong>
+                    </div>
+                  )}
 
                 {!showSchoolCodeBox ? (
                   <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
