@@ -1,0 +1,743 @@
+import { Response } from 'express';
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
+import { prisma } from '../utils/prisma';
+import { AuthRequest } from '../middlewares/auth';
+import { ensureSaasTables } from '../utils/ensureSaasTables';
+
+function parseFeatures(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw.map(String);
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function getActorName(req: AuthRequest): string {
+  return req.user?.email || req.user?.role || 'SaaS Owner';
+}
+
+export async function getSaasOverview(req: AuthRequest, res: Response) {
+  try {
+    await ensureSaasTables();
+
+    // Keep live student count synced on the flagship primary school
+    const livePrimaryStudents = await prisma.student.count().catch(() => 0);
+    await prisma.$executeRawUnsafe(
+      `UPDATE "SaasSchool" SET "currentStudents" = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE "isPrimary" = true`,
+      livePrimaryStudents
+    );
+
+    const rawPlans = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasPlan" ORDER BY "monthlyPrice" ASC`
+    )) as any[];
+
+    const plans = rawPlans.map((p) => ({
+      ...p,
+      monthlyPrice: Number(p.monthlyPrice || 0),
+      annualPrice: Number(p.annualPrice || 0),
+      maxStudents: Number(p.maxStudents || 0),
+      maxStaff: Number(p.maxStaff || 0),
+      features: parseFeatures(p.featuresJson),
+    }));
+
+    const rawSchools = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" ORDER BY "isPrimary" DESC, "createdAt" DESC`
+    )) as any[];
+
+    const schools = rawSchools.map((s) => ({
+      ...s,
+      maxStudents: Number(s.maxStudents || 0),
+      currentStudents: Number(s.currentStudents || 0),
+      monthlyFee: Number(s.monthlyFee || 0),
+    }));
+
+    const rawInvoices = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasInvoice" ORDER BY "createdAt" DESC LIMIT 100`
+    )) as any[];
+
+    const invoices = rawInvoices.map((inv) => ({
+      ...inv,
+      amount: Number(inv.amount || 0),
+    }));
+
+    const activityLogs = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasActivityLog" ORDER BY "createdAt" DESC LIMIT 60`
+    )) as any[];
+
+    const activeSchools = schools.filter((s) => s.status === 'ACTIVE');
+    const trialSchools = schools.filter((s) => s.status === 'TRIAL');
+    const suspendedSchools = schools.filter((s) => s.status === 'SUSPENDED');
+
+    const mrr = activeSchools.reduce((sum, s) => {
+      const fee = Number(s.monthlyFee || 0);
+      return sum + fee;
+    }, 0);
+
+    const totalPaidRevenue = invoices
+      .filter((i) => i.status === 'PAID')
+      .reduce((sum, i) => sum + Number(i.amount || 0), 0);
+
+    const totalAllocatedSeats = schools.reduce((sum, s) => sum + Number(s.maxStudents || 0), 0);
+    const totalActiveStudents = schools.reduce((sum, s) => sum + Number(s.currentStudents || 0), 0);
+
+    return res.json({
+      stats: {
+        totalSchools: schools.length,
+        activeSchools: activeSchools.length,
+        trialSchools: trialSchools.length,
+        suspendedSchools: suspendedSchools.length,
+        mrr,
+        arr: mrr * 12,
+        totalPaidRevenue,
+        totalAllocatedSeats,
+        totalActiveStudents,
+      },
+      plans,
+      schools,
+      invoices,
+      activityLogs,
+    });
+  } catch (error: any) {
+    console.error('SaaS overview error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to load SaaS overview' });
+  }
+}
+
+export async function createSchool(req: AuthRequest, res: Response) {
+  try {
+    await ensureSaasTables();
+
+    const {
+      schoolCode: rawCode,
+      schoolName,
+      tagline = '',
+      boardType = 'CBSE / State',
+      city = '',
+      state = '',
+      contactName = '',
+      contactPhone = '',
+      contactEmail = '',
+      customDomain = '',
+      logoUrl = '',
+      planCode = 'PRO',
+      status = 'TRIAL',
+      billingCycle = 'MONTHLY',
+      trialDays = 14,
+      createAdminAccount = true,
+      adminName,
+      adminEmail,
+      adminPassword,
+    } = req.body || {};
+
+    const schoolCode = String(rawCode || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '');
+
+    if (!schoolCode || schoolCode.length < 2) {
+      return res.status(400).json({ message: 'Valid school code (2-16 letters/numbers) is required' });
+    }
+    if (!schoolName || !String(schoolName).trim()) {
+      return res.status(400).json({ message: 'School name is required' });
+    }
+
+    const existing = (await prisma.$queryRawUnsafe(
+      `SELECT id FROM "SaasSchool" WHERE "schoolCode" = $1 LIMIT 1`,
+      schoolCode
+    )) as any[];
+    if (existing.length > 0) {
+      return res.status(400).json({ message: `School code "${schoolCode}" is already registered` });
+    }
+
+    const planRows = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasPlan" WHERE "code" = $1 LIMIT 1`,
+      String(planCode).toUpperCase()
+    )) as any[];
+    const plan = planRows[0] || {
+      code: 'PRO',
+      monthlyPrice: 3999,
+      maxStudents: 1500,
+    };
+
+    const schoolId = `sch-${crypto.randomUUID().slice(0, 12)}`;
+    const normalizedStatus = ['ACTIVE', 'TRIAL', 'SUSPENDED'].includes(String(status).toUpperCase())
+      ? String(status).toUpperCase()
+      : 'TRIAL';
+    const normalizedCycle = billingCycle === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY';
+
+    const now = new Date();
+    let trialEndsAt: Date | null = null;
+    let subscriptionEndsAt: Date | null = null;
+
+    if (normalizedStatus === 'TRIAL') {
+      trialEndsAt = new Date(now);
+      trialEndsAt.setDate(trialEndsAt.getDate() + Math.max(1, Number(trialDays || 14)));
+    } else if (normalizedStatus === 'ACTIVE') {
+      subscriptionEndsAt = new Date(now);
+      if (normalizedCycle === 'ANNUAL') {
+        subscriptionEndsAt.setFullYear(subscriptionEndsAt.getFullYear() + 1);
+      } else {
+        subscriptionEndsAt.setMonth(subscriptionEndsAt.getMonth() + 1);
+      }
+    }
+
+    let createdAdminUserId: string | null = null;
+    let finalAdminEmail = String(adminEmail || contactEmail || '').trim().toLowerCase();
+    let finalPassword = String(adminPassword || '').trim();
+
+    if (createAdminAccount) {
+      if (!finalAdminEmail) {
+        finalAdminEmail = `admin.${schoolCode.toLowerCase()}@jyschool.com`;
+      }
+      if (!finalPassword) {
+        finalPassword = `${schoolCode}@2026`;
+      }
+
+      const existingUser = await prisma.user.findUnique({ where: { email: finalAdminEmail } });
+      if (existingUser) {
+        return res.status(400).json({
+          message: `Admin email "${finalAdminEmail}" already exists. Use a unique email for this school.`,
+        });
+      }
+
+      const hashedPassword = await bcrypt.hash(finalPassword, 12);
+      const user = await prisma.user.create({
+        data: {
+          name: String(adminName || contactName || `${String(schoolName).trim()} Admin`).trim(),
+          email: finalAdminEmail,
+          password: hashedPassword,
+          plainPassword: finalPassword,
+          role: 'ADMIN',
+          phone: contactPhone ? String(contactPhone).trim() : null,
+          isActive: normalizedStatus !== 'SUSPENDED',
+        },
+      });
+      createdAdminUserId = user.id;
+
+      await prisma.$executeRawUnsafe(
+        `UPDATE "User" SET "schoolId" = $1 WHERE id = $2`,
+        schoolId,
+        user.id
+      );
+    }
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SaasSchool" (
+        "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state",
+        "contactName", "contactPhone", "contactEmail", "customDomain", "logoUrl",
+        "planCode", "status", "maxStudents", "currentStudents", "monthlyFee", "billingCycle",
+        "trialEndsAt", "subscriptionEndsAt", "adminUserId", "adminEmail", "isPrimary"
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10, $11, $12,
+        $13, $14, $15, 0, $16, $17,
+        $18, $19, $20, $21, false
+      )`,
+      schoolId,
+      schoolCode,
+      String(schoolName).trim(),
+      String(tagline || '').trim(),
+      String(boardType || 'CBSE / State').trim(),
+      String(city || '').trim(),
+      String(state || '').trim(),
+      String(contactName || '').trim(),
+      String(contactPhone || '').trim(),
+      String(contactEmail || finalAdminEmail || '').trim(),
+      String(customDomain || '').trim(),
+      String(logoUrl || '').trim(),
+      plan.code,
+      normalizedStatus,
+      Number(plan.maxStudents || 1000),
+      Number(plan.monthlyPrice || 3999),
+      normalizedCycle,
+      trialEndsAt,
+      subscriptionEndsAt,
+      createdAdminUserId,
+      finalAdminEmail
+    );
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `log-${crypto.randomUUID().slice(0, 12)}`,
+      schoolId,
+      String(schoolName).trim(),
+      'SCHOOL_ONBOARDED',
+      `Onboarded [${schoolCode}] on ${plan.code} plan (${normalizedStatus})`,
+      getActorName(req)
+    );
+
+    const createdRows = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
+      schoolId
+    )) as any[];
+
+    return res.status(201).json({
+      message: 'School tenant onboarded successfully',
+      school: createdRows[0],
+      adminCredentials: createAdminAccount
+        ? {
+            email: finalAdminEmail,
+            password: finalPassword,
+            schoolCode,
+          }
+        : null,
+    });
+  } catch (error: any) {
+    console.error('Create SaaS school error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to onboard school' });
+  }
+}
+
+export async function updateSchool(req: AuthRequest, res: Response) {
+  try {
+    await ensureSaasTables();
+    const { id } = req.params;
+
+    const existingRows = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
+      id
+    )) as any[];
+    if (existingRows.length === 0) {
+      return res.status(404).json({ message: 'School tenant not found' });
+    }
+    const existing = existingRows[0];
+
+    const {
+      schoolName = existing.schoolName,
+      tagline = existing.tagline,
+      boardType = existing.boardType,
+      city = existing.city,
+      state = existing.state,
+      contactName = existing.contactName,
+      contactPhone = existing.contactPhone,
+      contactEmail = existing.contactEmail,
+      customDomain = existing.customDomain,
+      planCode = existing.planCode,
+      billingCycle = existing.billingCycle,
+      maxStudents,
+      monthlyFee,
+      subscriptionEndsAt,
+    } = req.body || {};
+
+    let nextMaxStudents = maxStudents !== undefined ? Number(maxStudents) : Number(existing.maxStudents);
+    let nextMonthlyFee = monthlyFee !== undefined ? Number(monthlyFee) : Number(existing.monthlyFee);
+
+    if (planCode && planCode !== existing.planCode) {
+      const planRows = (await prisma.$queryRawUnsafe(
+        `SELECT * FROM "SaasPlan" WHERE "code" = $1 LIMIT 1`,
+        String(planCode).toUpperCase()
+      )) as any[];
+      if (planRows[0]) {
+        if (maxStudents === undefined) nextMaxStudents = Number(planRows[0].maxStudents);
+        if (monthlyFee === undefined) nextMonthlyFee = Number(planRows[0].monthlyPrice);
+      }
+    }
+
+    const nextSubEnd = subscriptionEndsAt ? new Date(subscriptionEndsAt) : existing.subscriptionEndsAt;
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "SaasSchool" SET
+        "schoolName" = $1,
+        "tagline" = $2,
+        "boardType" = $3,
+        "city" = $4,
+        "state" = $5,
+        "contactName" = $6,
+        "contactPhone" = $7,
+        "contactEmail" = $8,
+        "customDomain" = $9,
+        "planCode" = $10,
+        "billingCycle" = $11,
+        "maxStudents" = $12,
+        "monthlyFee" = $13,
+        "subscriptionEndsAt" = $14,
+        "updatedAt" = CURRENT_TIMESTAMP
+      WHERE id = $15`,
+      String(schoolName).trim(),
+      String(tagline || '').trim(),
+      String(boardType || 'CBSE / State').trim(),
+      String(city || '').trim(),
+      String(state || '').trim(),
+      String(contactName || '').trim(),
+      String(contactPhone || '').trim(),
+      String(contactEmail || '').trim(),
+      String(customDomain || '').trim(),
+      String(planCode).toUpperCase(),
+      billingCycle === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY',
+      nextMaxStudents,
+      nextMonthlyFee,
+      nextSubEnd,
+      id
+    );
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `log-${crypto.randomUUID().slice(0, 12)}`,
+      id,
+      String(schoolName).trim(),
+      'SCHOOL_UPDATED',
+      `Updated profile/plan (${String(planCode).toUpperCase()}, ₹${nextMonthlyFee}/mo)`,
+      getActorName(req)
+    );
+
+    return res.json({ message: 'School tenant updated successfully' });
+  } catch (error: any) {
+    console.error('Update SaaS school error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to update school' });
+  }
+}
+
+export async function updateSchoolStatus(req: AuthRequest, res: Response) {
+  try {
+    await ensureSaasTables();
+    const { id } = req.params;
+    const status = String(req.body?.status || '').toUpperCase();
+
+    if (!['ACTIVE', 'TRIAL', 'SUSPENDED'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid status. Must be ACTIVE, TRIAL, or SUSPENDED.' });
+    }
+
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
+      id
+    )) as any[];
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'School tenant not found' });
+    }
+    const school = rows[0];
+
+    if (school.isPrimary && status === 'SUSPENDED') {
+      return res.status(400).json({ message: 'Primary flagship institution cannot be suspended.' });
+    }
+
+    let nextTrialEnd = school.trialEndsAt;
+    let nextSubEnd = school.subscriptionEndsAt;
+
+    if (status === 'TRIAL' && !nextTrialEnd) {
+      const d = new Date();
+      d.setDate(d.getDate() + 14);
+      nextTrialEnd = d;
+    } else if (status === 'ACTIVE' && (!nextSubEnd || new Date(nextSubEnd) < new Date())) {
+      const d = new Date();
+      if (school.billingCycle === 'ANNUAL') d.setFullYear(d.getFullYear() + 1);
+      else d.setMonth(d.getMonth() + 1);
+      nextSubEnd = d;
+    }
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "SaasSchool" SET "status" = $1, "trialEndsAt" = $2, "subscriptionEndsAt" = $3, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $4`,
+      status,
+      nextTrialEnd,
+      nextSubEnd,
+      id
+    );
+
+    if (!school.isPrimary) {
+      await prisma.$executeRawUnsafe(
+        `UPDATE "User" SET "isActive" = $1 WHERE "schoolId" = $2`,
+        status !== 'SUSPENDED',
+        id
+      );
+    }
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `log-${crypto.randomUUID().slice(0, 12)}`,
+      id,
+      school.schoolName,
+      'STATUS_CHANGED',
+      `Status switched from ${school.status} to ${status}`,
+      getActorName(req)
+    );
+
+    return res.json({ message: `School status updated to ${status}` });
+  } catch (error: any) {
+    console.error('Update SaaS school status error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to update status' });
+  }
+}
+
+export async function deleteSchool(req: AuthRequest, res: Response) {
+  try {
+    await ensureSaasTables();
+    const { id } = req.params;
+
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
+      id
+    )) as any[];
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'School tenant not found' });
+    }
+    const school = rows[0];
+
+    if (school.isPrimary) {
+      return res.status(400).json({ message: 'Primary flagship institution cannot be deleted.' });
+    }
+
+    await prisma.$executeRawUnsafe(`UPDATE "User" SET "schoolId" = NULL, "isActive" = false WHERE "schoolId" = $1`, id);
+    await prisma.$executeRawUnsafe(`DELETE FROM "SaasInvoice" WHERE "schoolId" = $1`, id);
+    await prisma.$executeRawUnsafe(`DELETE FROM "SaasSchool" WHERE id = $1`, id);
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `log-${crypto.randomUUID().slice(0, 12)}`,
+      null,
+      school.schoolName,
+      'SCHOOL_REMOVED',
+      `Removed tenant [${school.schoolCode}] and deactivated linked accounts`,
+      getActorName(req)
+    );
+
+    return res.json({ message: 'School tenant removed successfully' });
+  } catch (error: any) {
+    console.error('Delete SaaS school error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to delete school' });
+  }
+}
+
+export async function updatePlan(req: AuthRequest, res: Response) {
+  try {
+    await ensureSaasTables();
+    const { id } = req.params;
+
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasPlan" WHERE id = $1 LIMIT 1`,
+      id
+    )) as any[];
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'Plan not found' });
+    }
+    const existing = rows[0];
+
+    const {
+      name = existing.name,
+      tagline = existing.tagline,
+      monthlyPrice = existing.monthlyPrice,
+      annualPrice = existing.annualPrice,
+      maxStudents = existing.maxStudents,
+      maxStaff = existing.maxStaff,
+      features,
+      isPopular = existing.isPopular,
+      isActive = existing.isActive,
+    } = req.body || {};
+
+    const featuresJson = Array.isArray(features)
+      ? JSON.stringify(features.map((f: any) => String(f).trim()).filter(Boolean))
+      : existing.featuresJson;
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "SaasPlan" SET
+        "name" = $1,
+        "tagline" = $2,
+        "monthlyPrice" = $3,
+        "annualPrice" = $4,
+        "maxStudents" = $5,
+        "maxStaff" = $6,
+        "featuresJson" = $7,
+        "isPopular" = $8,
+        "isActive" = $9,
+        "updatedAt" = CURRENT_TIMESTAMP
+      WHERE id = $10`,
+      String(name).trim(),
+      String(tagline || '').trim(),
+      Number(monthlyPrice || 0),
+      Number(annualPrice || 0),
+      Number(maxStudents || 500),
+      Number(maxStaff || 40),
+      featuresJson,
+      Boolean(isPopular),
+      Boolean(isActive),
+      id
+    );
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
+       VALUES ($1, NULL, $2, $3, $4, $5)`,
+      `log-${crypto.randomUUID().slice(0, 12)}`,
+      'Platform Catalog',
+      'PLAN_UPDATED',
+      `Updated ${existing.code} (${String(name).trim()}) pricing to ₹${Number(monthlyPrice || 0)}/mo`,
+      getActorName(req)
+    );
+
+    return res.json({ message: 'Subscription plan updated successfully' });
+  } catch (error: any) {
+    console.error('Update SaaS plan error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to update plan' });
+  }
+}
+
+export async function createInvoice(req: AuthRequest, res: Response) {
+  try {
+    await ensureSaasTables();
+
+    const {
+      schoolId,
+      planCode,
+      amount,
+      billingCycle = 'MONTHLY',
+      paymentMethod = 'UPI',
+      transactionRef = '',
+      status = 'PAID',
+      extendDays,
+      notes = '',
+    } = req.body || {};
+
+    if (!schoolId) {
+      return res.status(400).json({ message: 'Please select a school tenant' });
+    }
+
+    const schoolRows = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
+      schoolId
+    )) as any[];
+    if (schoolRows.length === 0) {
+      return res.status(404).json({ message: 'School tenant not found' });
+    }
+    const school = schoolRows[0];
+
+    const finalPlanCode = String(planCode || school.planCode || 'PRO').toUpperCase();
+    const finalCycle = billingCycle === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY';
+    const daysToExtend = Number(extendDays || (finalCycle === 'ANNUAL' ? 365 : 30));
+
+    const periodStart = new Date();
+    const baseEnd =
+      school.subscriptionEndsAt && new Date(school.subscriptionEndsAt) > periodStart
+        ? new Date(school.subscriptionEndsAt)
+        : new Date(periodStart);
+    const periodEnd = new Date(baseEnd);
+    periodEnd.setDate(periodEnd.getDate() + Math.max(1, daysToExtend));
+
+    const invoiceId = `inv-${crypto.randomUUID().slice(0, 12)}`;
+    const invoiceNo = `INV-${periodStart.getFullYear()}-${String(Math.floor(100000 + Math.random() * 900000))}`;
+    const finalStatus = ['PAID', 'PENDING', 'FAILED'].includes(String(status).toUpperCase())
+      ? String(status).toUpperCase()
+      : 'PAID';
+    const finalAmount = Number(amount ?? school.monthlyFee ?? 0);
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SaasInvoice" (
+        "id", "invoiceNo", "schoolId", "schoolName", "planCode",
+        "amount", "billingCycle", "paymentMethod", "transactionRef",
+        "status", "periodStart", "periodEnd", "notes"
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+      invoiceId,
+      invoiceNo,
+      school.id,
+      school.schoolName,
+      finalPlanCode,
+      finalAmount,
+      finalCycle,
+      String(paymentMethod || 'UPI').trim(),
+      String(transactionRef || '').trim(),
+      finalStatus,
+      periodStart,
+      periodEnd,
+      String(notes || '').trim()
+    );
+
+    if (finalStatus === 'PAID') {
+      await prisma.$executeRawUnsafe(
+        `UPDATE "SaasSchool" SET
+          "status" = 'ACTIVE',
+          "planCode" = $1,
+          "billingCycle" = $2,
+          "subscriptionEndsAt" = $3,
+          "updatedAt" = CURRENT_TIMESTAMP
+        WHERE id = $4`,
+        finalPlanCode,
+        finalCycle,
+        periodEnd,
+        school.id
+      );
+
+      if (!school.isPrimary) {
+        await prisma.$executeRawUnsafe(
+          `UPDATE "User" SET "isActive" = true WHERE "schoolId" = $1`,
+          school.id
+        );
+      }
+    }
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `log-${crypto.randomUUID().slice(0, 12)}`,
+      school.id,
+      school.schoolName,
+      'INVOICE_RECORDED',
+      `Generated ${invoiceNo} for ₹${finalAmount.toLocaleString('en-IN')} (${finalStatus})`,
+      getActorName(req)
+    );
+
+    const createdRows = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasInvoice" WHERE id = $1 LIMIT 1`,
+      invoiceId
+    )) as any[];
+
+    return res.status(201).json({
+      message: `Invoice ${invoiceNo} recorded successfully`,
+      invoice: createdRows[0],
+    });
+  } catch (error: any) {
+    console.error('Create SaaS invoice error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to record invoice' });
+  }
+}
+
+export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) {
+  try {
+    await ensureSaasTables();
+    const { id } = req.params;
+    const newPassword = String(req.body?.password || '').trim();
+
+    if (!newPassword || newPassword.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    }
+
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
+      id
+    )) as any[];
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'School tenant not found' });
+    }
+    const school = rows[0];
+    if (!school.adminUserId) {
+      return res.status(400).json({ message: 'No linked tenant admin user found for this school' });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+    await prisma.user.update({
+      where: { id: school.adminUserId },
+      data: { password: hashedPassword, plainPassword: newPassword },
+    });
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `log-${crypto.randomUUID().slice(0, 12)}`,
+      school.id,
+      school.schoolName,
+      'ADMIN_PASSWORD_RESET',
+      `Reset tenant admin password for ${school.adminEmail || school.schoolCode}`,
+      getActorName(req)
+    );
+
+    return res.json({ message: 'Tenant admin password updated successfully' });
+  } catch (error: any) {
+    console.error('Reset school admin password error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to reset admin password' });
+  }
+}

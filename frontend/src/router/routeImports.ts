@@ -45,4 +45,5 @@ export const routeImports: Record<string, () => Promise<any>> = {
   '/student-feedback/admin': () => import('../pages/student-feedback/StudentFeedbackAdminPage'),
   '/student-feedback/teacher': () => import('../pages/student-feedback/StudentFeedbackTeacherPage'),
   '/chairman': () => import('../pages/chairman/ChairmanDashboardPage'),
+  '/saas-admin': () => import('../pages/saas/SaasAdminPage'),
 };

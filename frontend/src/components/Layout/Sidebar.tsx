@@ -92,6 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     ];
     if (role === 'GROUP_CHAIRMAN') return [
       { to: '/chairman', label: 'Executive Dashboard', icon: Crown },
+      { to: '/saas-admin', label: 'SaaS Owner Hub', icon: Crown },
       { to: '/finance', label: 'Consolidated Finance', icon: CreditCard },
       { to: '/reports', label: 'Group Analytics', icon: BarChart3 },
       { to: '/teachers', label: 'Faculty Directory', icon: GraduationCap },
@@ -211,6 +212,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     if (canAccessModule('settings')) {
       items.push(
         ...(role === 'SUPER_ADMIN' ? [{ to: '/office-tools', label: 'Office Tools', icon: Briefcase }] : []),
+        ...(role === 'SUPER_ADMIN' ? [{ to: '/saas-admin', label: 'SaaS Owner Hub', icon: Crown }] : []),
         { to: '/id-cards', label: 'ID Cards', icon: IdCard },
         { to: '/staff-management', label: 'Staff Roles', icon: Shield },
         { to: '/settings/app-permissions', label: 'App Controls', icon: Shield },

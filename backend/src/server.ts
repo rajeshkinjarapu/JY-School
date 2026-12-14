@@ -43,6 +43,7 @@ import eventRoutes from './routes/events';
 import examsExtendedRoutes from './routes/examsExtended';
 import latexRoutes from './routes/latex';
 import gatePassRoutes from './routes/gatePass';
+import saasRoutes from './routes/saas.routes';
 import notificationRoutes from './routes/notification.routes';
 import homeworkRoutes from './routes/homework';
 import teacherAttendanceRoutes from './routes/teacherAttendance';
@@ -183,6 +184,7 @@ app.use('/api/app-permissions', appPermissionsRoutes);
 app.use('/api/visitors', visitorRoutes);
 app.use('/api/incidents', incidentRoutes);
 app.use('/api/academic-question-bank', academicQuestionBankRoutes);
+app.use('/api/saas', saasRoutes);
 app.get('/api/birthdays/today-poster', getTodayBirthdayPosters);
 
 // Health check
@@ -205,6 +207,7 @@ import { ensureTalentTestTables } from './controllers/talentTest.controller';
 import { ensureAcademicQuestionBankTables } from './utils/ensureAcademicQuestionBankTables';
 import { ensureHostelTables } from './utils/ensureHostelTables';
 import { ensureHRTables } from './utils/ensureHRTables';
+import { ensureSaasTables } from './utils/ensureSaasTables';
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
 if (!process.env.VERCEL) {
@@ -246,6 +249,7 @@ if (!process.env.VERCEL) {
     ensureAcademicQuestionBankTables().catch(err => console.log('Auto-sync Academic Question Bank notice:', err?.message));
     ensureHostelTables().catch(err => console.log('Auto-sync Hostel notice:', err?.message));
     ensureHRTables().catch(err => console.log('Auto-sync HR notice:', err?.message));
+ensureSaasTables().catch(err => console.log('Auto-sync SaaS notice:', err?.message));
 
     // Ensure dedicated Group Chairman user account exists
     ensureChairmanUser().catch(err => {
