@@ -214,6 +214,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         { to: '/id-cards', label: 'ID Cards', icon: IdCard },
         { to: '/staff-management', label: 'Staff Roles', icon: Shield },
         { to: '/settings/app-permissions', label: 'App Controls', icon: Shield },
+        ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
+          ? [{ to: '/app-installs', label: 'Mobile App Monitoring', icon: Smartphone }]
+          : []),
         { to: '/settings/website', label: 'Website Admin', icon: Target },
         { to: '/settings', label: 'Settings', icon: Settings },
       );

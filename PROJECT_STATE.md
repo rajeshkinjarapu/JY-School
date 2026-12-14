@@ -4,6 +4,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Sidebar లో `Mobile App Monitoring` & Settings సింప్లిఫికేషన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** `Mobile App Monitoring` పేజీని సైడ్‌బార్‌లో పెట్టి, Settings లోని `ERP Module Hub` ట్యాబ్‌ను తీసేసి Settings ను సింపుల్‌గా చేయాలని కోరారు.
+- **చర్యలు ([Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx#L216-L220), [SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):**
+  - `Sidebar.tsx` లో `App Controls` తర్వాత `Mobile App Monitoring` (`/app-installs`) జోడించాము (`SUPER_ADMIN`, `ADMIN`).
+  - `SettingsPage.tsx` నుండి `ERP Module Hub` (`modules` ట్యాబ్ & `erpControlModules`) తొలగించాము.
+
 ## చివరి సంభాషణ - Settings → Exams & Admit Rules ఉపయోగపడని టోగుల్స్ తొలగింపు (December 14, 2026)
 - **యూజర్ అభ్యర్థన:** ఆడిట్ తర్వాత ఉపయోగపడని 6 టోగుల్స్‌ను తొలగించి పేజీని క్లీన్‌గా ఉంచాలని కోరారు.
 - **చర్యలు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):** `Auto-Publish`, `Send Result SMS`, `Show Class Rank`, `Strict Marks Moderation`, `Show Grades on Admit Card`, `Print Student Photo on Admit Card` టోగుల్స్ UI నుండి తొలగించి, కేవలం `Grading System`, `Pass Marks`, `Grace Marks`, `Default Timing`, మరియు `Admit Card Instructions` తో క్లీన్‌గా ఉంచాము.

@@ -15,7 +15,7 @@ import { DeleteRecordsTab } from './DeleteRecordsTab';
 import { PaymentSettingsTab } from './PaymentSettingsTab';
 import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
-type SettingsSection = 'system' | 'exams' | 'users' | 'payments' | 'modules' | 'delete';
+type SettingsSection = 'system' | 'exams' | 'users' | 'payments' | 'delete';
 
 export const SettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SettingsSection>('system');
@@ -31,7 +31,6 @@ export const SettingsPage: React.FC = () => {
         exams: 'Examination & Admit Policies',
         users: 'Roles & User Access',
         payments: 'Payment & Bank Setup',
-        modules: 'ERP Modules Control Hub',
         delete: 'Danger Zone & Record Deletion',
       };
       setDynamicTitle(titles[activeTab]);
@@ -387,20 +386,8 @@ export const SettingsPage: React.FC = () => {
     { id: 'exams' as const, label: 'Exams & Admit Rules', desc: 'Grading, pass marks & hall tickets', icon: ClipboardCheck, badge: `${examPassMarks}%` },
     { id: 'users' as const, label: 'Roles & User Access', desc: 'Accounts, logins & PDF passwords', icon: Users, badge: totalUsers ? `${totalUsers}` : null },
     { id: 'payments' as const, label: 'Payment & Bank Setup', desc: 'Bank details, UPI ID & QR code', icon: CreditCard, badge: null },
-    { id: 'modules' as const, label: 'ERP Module Hub', desc: 'Shortcuts to other system controls', icon: LayoutGrid, badge: '8' },
     { id: 'delete' as const, label: 'Danger Zone', desc: 'Permanent record cleanup', icon: Trash2, badge: null },
   ], [currentYear, examPassMarks, totalUsers]);
-
-  const erpControlModules = [
-    { title: 'Website Admin CMS', desc: 'Manage public website hero, stats, programs, news & reviews', to: '/settings/website', color: 'from-[#EBF3FF] to-[#D6E6FF] border-[#C5DBFF] text-blue-800', icon: Globe },
-    { title: 'Staff Roles & Access', desc: 'Configure teacher permissions & role privileges', to: '/staff-management', color: 'from-[#F1EDFF] to-[#DFD5FF] border-[#D0C2FF] text-violet-800', icon: ShieldAlert },
-    { title: 'Academic Promotion', desc: 'Promote students, clone classes & track audit history', to: '/students/promotion', color: 'from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] text-emerald-800', icon: Award },
-    { title: 'Finance & Fee Rules', desc: 'Fee structures, pending approvals & fee collections', to: '/finance', color: 'from-[#FFF4E0] to-[#FFE1B3] border-[#FAD496] text-amber-800', icon: CreditCard },
-    { title: 'Classes & Subjects', desc: 'Manage grades, sections, capacities & subject codes', to: '/classes', color: 'from-[#FCE7F3] to-[#FBCFE8] border-[#F9A8D4] text-pink-800', icon: School },
-    { title: 'Holiday Calendar', desc: 'Configure school holidays and academic calendar events', to: '/attendance/holidays', color: 'from-[#E0F2FE] to-[#BAE6FD] border-[#7DD3FC] text-sky-800', icon: CalendarDays },
-    { title: 'ID Cards & Print Studio', desc: 'Customize & bulk print student and staff ID cards', to: '/id-cards', color: 'from-[#F3E8FF] to-[#E9D5FF] border-[#D8B4FE] text-purple-800', icon: Users },
-    { title: 'Mobile App Monitoring', desc: 'Track Android/iOS app installs and login activity', to: '/app-installs', color: 'from-[#ECFDF5] to-[#D1FAE5] border-[#A7F3D0] text-teal-800', icon: CheckCircle2 },
-  ];
 
   if (loadingSettings) return <LoadingSpinner size="lg" className="h-[50vh]" />;
 
@@ -1057,46 +1044,7 @@ export const SettingsPage: React.FC = () => {
               </div>
             )}
 
-            {/* ── TAB 5: ERP MODULE CONTROL CENTER ── */}
-            {activeTab === 'modules' && (
-              <div className="bg-white rounded-[24px] border border-indigo-100/90 shadow-sm p-6 space-y-5 animate-fade-in">
-                <div className="pb-3.5 border-b border-slate-100">
-                  <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                    <LayoutGrid className="w-5 h-5 text-indigo-600" />
-                    <span>ERP Module Control Hub</span>
-                  </h2>
-                  <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    Quickly jump to specialized system configuration centers across the platform
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {erpControlModules.map((mod) => {
-                    const Icon = mod.icon;
-                    return (
-                      <Link
-                        key={mod.to}
-                        to={mod.to}
-                        className={`p-4 rounded-2xl border bg-gradient-to-br ${mod.color} hover:-translate-y-0.5 hover:shadow-md transition-all flex items-start justify-between gap-3 group`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-white/85 flex items-center justify-center shrink-0 shadow-2xs">
-                            <Icon className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="text-sm font-black text-slate-900">{mod.title}</h3>
-                            <p className="text-[11px] font-medium text-slate-700/85 mt-0.5">{mod.desc}</p>
-                          </div>
-                        </div>
-                        <ArrowUpRight className="w-4 h-4 shrink-0 opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* ── TAB 6: DANGER ZONE ── */}
+            {/* ── TAB 5: DANGER ZONE ── */}
             {activeTab === 'delete' && (
               <div className="animate-fade-in">
                 <DeleteRecordsTab />
