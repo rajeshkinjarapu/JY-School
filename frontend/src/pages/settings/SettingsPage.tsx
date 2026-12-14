@@ -436,9 +436,10 @@ export const SettingsPage: React.FC = () => {
         }
       />
 
-      <div className="p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full space-y-5">
+      <div className="p-3 sm:p-5 lg:p-6 w-full space-y-5">
 
         {/* ── 4 PASTEL KPI EXECUTIVE OVERVIEW CARDS ── */}
+        {false && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <button
             type="button"
@@ -504,6 +505,8 @@ export const SettingsPage: React.FC = () => {
             </div>
           </button>
         </div>
+
+        )}
 
         {/* ── 2-COLUMN SETTINGS ARCHITECTURE ── */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

@@ -4,6 +4,10 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Settings పేజీ KPI కార్డుల తొలగింపు (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797242482789_61e3abe2.jpg`):** `/settings` పేజీలో KPI కార్డులు అవసరం లేదని చెప్పారు.
+- **చర్యలు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx#L439-L442)):** పైన ఉన్న 4 KPI కార్డులను తొలగించి, `w-full` తో నేరుగా Configuration Sections & ఫారమ్ క్లీన్‌గా కనిపించేలా అప్‌డేట్ చేశాము.
+
 ## చివరి సంభాషణ - Events & Talent Test Main Dashboard లో `New Registration` ప్లేస్‌మెంట్ (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797242242541_e0d36796.jpg`, `media_1797242261801_c73d818d.jpg`):** `View / Manage` లోపల ఉన్న Walk-In Registration బటన్‌ను తీసి Main Dashboard లో `New Registration` గా పెట్టాలని కోరారు.
 - **చర్యలు ([RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx)):** `SETTINGS` స్క్రీన్ నుండి `Add Walk-In Student` బటన్‌ను తొలగించి, Main Dashboard Event Card & 6-Action Bar లో **`+ New Registration`** బటన్‌ను అమర్చాము.
