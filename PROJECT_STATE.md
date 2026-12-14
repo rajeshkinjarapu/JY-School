@@ -4,6 +4,13 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Mobile App Installs పేజీ (`AppInstallsPage.tsx`) ఆధునిక Light-Theme రీడిజైన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** `http://66.116.252.191:19999/app-installs` (`Mobile App Installs`) పేజీ ఇతర పేజీల మాదిరిగా అందంగా, ప్రొఫెషనల్‌గా లేదని రీడిజైన్ చేయమని కోరారు.
+- **చర్యలు ([AppInstallsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/AppInstallsPage.tsx#L1-L420)):**
+  - `PageHeader` (Royal Indigo-Blue బార్ + Export Excel + Refresh బటన్లు) జోడించాము.
+  - 4 Pastel Tap-to-Filter KPI కార్డులు (`Total App Installs`, `Students Installed`, `Teachers Installed`, `Active in Last 24h`) ఏర్పాటు చేశాము.
+  - Role Tabs పై లైవ్ కౌంట్ బ్యాడ్జ్‌లు, Search Bar (పేరు/ఫోన్/క్లాస్/డివైస్), App Version & Status ఫిల్టర్లు, Relative Time (`2h ago`), మరియు క్లీన్ `#EFF6FF` టేబుల్ హెడర్‌తో 100% Light Theme లో రీడిజైన్ చేశాము (`dark:` క్లాసులు పూర్తిగా తొలగించాము).
+
 ## చివరి సంభాషణ - Website Control Studio: Professional Redesign (December 12, 2026)
 - **యూజర్ అభ్యర్థన:** "website control studio page andam ga design cheyu / professional look lo redesign cheyu". Confirm చేసిన scope = **Full page (అన్ని 10 tabs)**, style = **Indigo + white, clean & airy**.
 - **చేసిన పని:**
