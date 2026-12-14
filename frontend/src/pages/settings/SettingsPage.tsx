@@ -15,7 +15,7 @@ import { DeleteRecordsTab } from './DeleteRecordsTab';
 import { PaymentSettingsTab } from './PaymentSettingsTab';
 import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
-type SettingsSection = 'system' | 'exams' | 'users' | 'payments' | 'delete';
+type SettingsSection = 'system' | 'users' | 'payments' | 'delete';
 
 export const SettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SettingsSection>('system');
@@ -28,7 +28,6 @@ export const SettingsPage: React.FC = () => {
     if (setDynamicTitle) {
       const titles: Record<SettingsSection, string> = {
         system: 'School Branding & System Config',
-        exams: 'Examination & Admit Policies',
         users: 'Roles & User Access',
         payments: 'Payment & Bank Setup',
         delete: 'Danger Zone & Record Deletion',
@@ -383,7 +382,6 @@ export const SettingsPage: React.FC = () => {
 
   const navItems = useMemo(() => [
     { id: 'system' as const, label: 'Branding & Session', desc: 'School identity, contact & assets', icon: SettingsIcon, badge: currentYear },
-    { id: 'exams' as const, label: 'Exams & Admit Rules', desc: 'Grading, pass marks & hall tickets', icon: ClipboardCheck, badge: `${examPassMarks}%` },
     { id: 'users' as const, label: 'Roles & User Access', desc: 'Accounts, logins & PDF passwords', icon: Users, badge: totalUsers ? `${totalUsers}` : null },
     { id: 'payments' as const, label: 'Payment & Bank Setup', desc: 'Bank details, UPI ID & QR code', icon: CreditCard, badge: null },
     { id: 'delete' as const, label: 'Danger Zone', desc: 'Permanent record cleanup', icon: Trash2, badge: null },
@@ -750,115 +748,6 @@ export const SettingsPage: React.FC = () => {
                     >
                       <Save className="w-4 h-4" />
                       <span>{isSaving ? 'Saving...' : 'Save Branding & System Config'}</span>
-                    </button>
-                  </div>
-                </div>
-              </form>
-            )}
-
-            {/* ── TAB 2: EXAMINATION, GRADING & HALL TICKET POLICIES ── */}
-            {activeTab === 'exams' && (
-              <form
-                onSubmit={(e) => handleSaveSettings(e, 'Examination & admit card policies saved!')}
-                className="bg-white rounded-[24px] border border-indigo-100/90 shadow-sm overflow-hidden animate-fade-in"
-              >
-                <div className="bg-gradient-to-r from-[#F1EDFF] via-[#EEF2FF] to-[#FCE7F3] px-6 py-4 border-b border-indigo-100/80 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-xs">
-                      <Award className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-base sm:text-lg font-black text-slate-900">Examination, Grading &amp; Hall Ticket Rules</h2>
-                      <p className="text-xs text-slate-500 font-medium">Global evaluation defaults for exams, progress cards &amp; admit cards</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-6 space-y-6">
-                  {/* Core Numeric & Grading Controls */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div>
-                      <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Grading System
-                      </label>
-                      <select
-                        value={examGradingSystem}
-                        onChange={(e) => setExamGradingSystem(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs sm:text-sm font-extrabold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
-                      >
-                        <option value="PERCENTAGE">Percentage (%)</option>
-                        <option value="GRADE">Letter Grades (A1–E)</option>
-                        <option value="CGPA">CGPA Scale (10.0)</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Default Pass Marks (%)
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={examPassMarks}
-                        onChange={(e) => setExamPassMarks(Number(e.target.value))}
-                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-black text-indigo-700 outline-none focus:ring-2 focus:ring-indigo-500/20"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Grace Marks Cap
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={25}
-                        value={examGraceMarks}
-                        onChange={(e) => setExamGraceMarks(Number(e.target.value))}
-                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-black text-emerald-700 outline-none focus:ring-2 focus:ring-indigo-500/20"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Default Exam Timing
-                      </label>
-                      <div className="relative">
-                        <Clock className="w-3.5 h-3.5 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          value={examDefaultTiming}
-                          onChange={(e) => setExamDefaultTiming(e.target.value)}
-                          placeholder="09:30 AM - 12:30 PM"
-                          className="w-full pl-8 pr-3 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Admit Card Instructions */}
-                  <div>
-                    <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                      Admit Card / Hall Ticket Instructions
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="1. Bring your school ID card and hall ticket daily. 2. Report 15 minutes before exam start..."
-                      value={examAdmitCardInstructions}
-                      onChange={(e) => setExamAdmitCardInstructions(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                    />
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={isSaving}
-                      className="inline-flex items-center gap-2 px-7 py-2.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-md shadow-indigo-500/20 transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      <Save className="w-4 h-4" />
-                      <span>{isSaving ? 'Saving...' : 'Save Exam Policies'}</span>
                     </button>
                   </div>
                 </div>
