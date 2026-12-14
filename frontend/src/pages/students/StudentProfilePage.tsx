@@ -595,7 +595,7 @@ export const StudentProfilePage: React.FC = () => {
       />
 
       {/* Main Full-Width Responsive Container */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-6 w-full space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-6 w-full flex flex-col gap-4">
 
         {/* ============================================================ */}
         {/* FULL-WIDTH TOP HERO IDENTITY BANNER CARD                     */}
@@ -828,13 +828,13 @@ export const StudentProfilePage: React.FC = () => {
         {/* TAB 1: PERSONAL DETAILS (EXACT 5/7 SPLIT FROM MOCKUP)        */}
         {/* ============================================================ */}
         {activeTab === 'personal' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-fade-in">
+          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-fade-in">
 
             {/* LEFT COLUMN (5/12): Personal Information + Gov Identifiers */}
-            <div className="lg:col-span-5 space-y-4">
+            <div className="lg:col-span-5 flex flex-col gap-4">
 
               {/* Card 1: Personal Information */}
-              <div className="bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
+              <div className="flex-1 flex flex-col bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
                 <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <User2 className="w-4 h-4 text-[#2563EB]" />
@@ -852,7 +852,7 @@ export const StudentProfilePage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="px-5 py-4 space-y-3 text-xs">
+                <div className="flex-1 flex flex-col justify-between px-5 py-4 space-y-3 text-xs">
                   <div className="grid grid-cols-12 items-center gap-2">
                     <span className="col-span-5 text-slate-500 font-semibold">Full Name</span>
                     <div className="col-span-7 flex items-center gap-2 min-w-0">
@@ -942,13 +942,13 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Card 2: Government & Education Identifiers */}
-              <div className="bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
+              <div className="flex-1 flex flex-col bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
                 <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-[#2563EB]" />
                   <h3 className="text-sm font-black text-slate-900">Government &amp; Education Identifiers</h3>
                 </div>
 
-                <div className="px-5 py-4 space-y-3 text-xs">
+                <div className="flex-1 flex flex-col justify-between px-5 py-4 space-y-3 text-xs">
                   <div className="grid grid-cols-12 items-center gap-2">
                     <span className="col-span-6 text-slate-500 font-semibold leading-snug">
                       Permanent Education Number (PEN)
@@ -1033,10 +1033,10 @@ export const StudentProfilePage: React.FC = () => {
             </div>
 
             {/* RIGHT COLUMN (7/12): 4 Pastel Fee KPIs + Enrollment Status + Profile Completeness */}
-            <div className="lg:col-span-7 space-y-4">
+            <div className="lg:col-span-7 flex flex-col gap-4">
 
               {/* Row 1: 4 Pastel Fee Summary Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
                 {/* Total Fee */}
                 <button
                   type="button"
@@ -1118,7 +1118,7 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Row 2: Institutional Enrollment Status */}
-              <div className="bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
+              <div className="flex-1 flex flex-col justify-between bg-white rounded-2xl border border-slate-200/85 shadow-2xs overflow-hidden">
                 <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <GraduationCap className="w-4 h-4 text-[#2563EB]" />
@@ -1194,7 +1194,7 @@ export const StudentProfilePage: React.FC = () => {
               </div>
 
               {/* Row 3: Profile Completeness Horizontal Bar Card */}
-              <div className="bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-4 sm:px-5 flex items-center gap-4">
+              <div className="flex-1 bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-4 sm:px-5 flex items-center gap-4">
                 <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] border border-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
                   <ClipboardCheck className="w-5 h-5" />
                 </div>
