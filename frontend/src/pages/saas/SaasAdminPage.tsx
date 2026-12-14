@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Activity,
   Ban,
@@ -17,7 +17,6 @@ import {
   Globe,
   IndianRupee,
   KeyRound,
-  Layers,
   Link2,
   Mail,
   MapPin,
@@ -27,14 +26,12 @@ import {
   RefreshCw,
   Receipt,
   Search,
-  ShieldCheck,
   Trash2,
   Users,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
-import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import type {
   SaasOverviewResponse,
@@ -49,14 +46,56 @@ import {
   printSaasInvoiceReceipt,
 } from './saasTypes';
 
-type ActiveTab = 'schools' | 'plans' | 'invoices' | 'logs';
+type SaasSection = 'overview' | 'schools' | 'trials' | 'plans' | 'invoices' | 'logs';
+
+const SECTION_META: Record<SaasSection, { title: string; subtitle: string }> = {
+  overview: {
+    title: 'Executive Overview',
+    subtitle: 'Platform health, MRR growth, active tenants & trial conversion metrics',
+  },
+  schools: {
+    title: 'All Client Schools',
+    subtitle: 'Manage onboarded institutions, quotas, branded URLs & access status',
+  },
+  trials: {
+    title: 'Trials & Expiry Watchlist',
+    subtitle: 'Monitor 14-day evaluations, extend trials & convert to paid plans',
+  },
+  plans: {
+    title: 'Plans & Pricing',
+    subtitle: 'Configure subscription tiers, monthly/annual rates & student seat caps',
+  },
+  invoices: {
+    title: 'Billing & Invoices',
+    subtitle: 'Verified subscription ledger and printable tax receipts',
+  },
+  logs: {
+    title: 'Control Plane Audit Log',
+    subtitle: 'Complete timeline of SaaS owner & tenant lifecycle events',
+  },
+};
 
 export const SaasAdminPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawSection = searchParams.get('section') || 'overview';
+  const activeSection: SaasSection = (
+    ['overview', 'schools', 'trials', 'plans', 'invoices', 'logs'].includes(rawSection)
+      ? rawSection
+      : 'overview'
+  ) as SaasSection;
+
+  const goToSection = (sec: SaasSection) => {
+    if (sec === 'overview') {
+      setSearchParams({}, { replace: false });
+    } else {
+      setSearchParams({ section: sec }, { replace: false });
+    }
+  };
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState<SaasOverviewResponse | null>(null);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('schools');
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -115,7 +154,10 @@ export const SaasAdminPage: React.FC = () => {
   const filteredSchools = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return schools.filter((s) => {
-      if (statusFilter === 'EXPIRING') {
+      if (activeSection === 'trials') {
+        if (s.isPrimary) return false;
+        if (s.status !== 'TRIAL' && !s.isExpiringSoon && !s.isExpired) return false;
+      } else if (statusFilter === 'EXPIRING') {
         if (s.isPrimary || (!s.isExpiringSoon && !s.isExpired)) return false;
       } else if (statusFilter !== 'ALL' && s.status !== statusFilter) {
         return false;
@@ -131,7 +173,7 @@ export const SaasAdminPage: React.FC = () => {
         (s.adminEmail || '').toLowerCase().includes(q)
       );
     });
-  }, [schools, searchQuery, statusFilter, planFilter]);
+  }, [schools, searchQuery, statusFilter, planFilter, activeSection]);
 
   const handleToggleStatus = async (school: SaasSchool, nextStatus: 'ACTIVE' | 'TRIAL' | 'SUSPENDED') => {
     try {
@@ -249,11 +291,19 @@ export const SaasAdminPage: React.FC = () => {
     toast.success(`${label} copied to clipboard`);
   };
 
+  const trialWatchlist = useMemo(
+    () => schools.filter((s) => !s.isPrimary && (s.status === 'TRIAL' || s.isExpiringSoon || s.isExpired)),
+    [schools]
+  );
+
   if (loading && !data) {
     return (
-      <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
-        <PageHeader title="SaaS Command Center" icon={<Crown className="w-5 h-5 text-amber-300" />} />
-        <div className="flex-1 flex items-center justify-center">
+      <div className="flex-1 flex flex-col bg-slate-50">
+        <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-4">
+          <h1 className="text-lg font-black text-slate-900">{SECTION_META[activeSection].title}</h1>
+          <p className="text-xs text-slate-500 mt-0.5">{SECTION_META[activeSection].subtitle}</p>
+        </div>
+        <div className="flex-1 flex items-center justify-center py-20">
           <LoadingSpinner />
         </div>
       </div>
@@ -263,225 +313,347 @@ export const SaasAdminPage: React.FC = () => {
   const totalSeats = stats?.totalAllocatedSeats ?? 0;
   const activeStudents = stats?.totalActiveStudents ?? 0;
   const seatUtilPct = totalSeats > 0 ? Math.min(100, Math.round((activeStudents / totalSeats) * 100)) : 0;
+  const sectionMeta = SECTION_META[activeSection];
 
   return (
-    <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
-      <PageHeader
-        title="SaaS Command Center"
-        icon={<Crown className="w-5 h-5 text-amber-300" />}
-        action={
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => navigate('/saas-admin/payments/new')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition cursor-pointer"
-            >
-              <Receipt className="w-4 h-4" />
-              <span className="hidden sm:inline">Record Payment</span>
-            </button>
-            <button
-              onClick={() => navigate('/saas-admin/schools/new')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Onboard School</span>
-            </button>
-            <button
-              onClick={() => fetchOverview(true)}
-              disabled={refreshing}
-              className="inline-flex items-center justify-center p-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/20 transition cursor-pointer"
-              title="Refresh Data"
-            >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-        }
-      />
+    <div className="flex-1 bg-slate-50 flex flex-col">
+      {/* Single Clean Light-Theme SaaS Workspace Header */}
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div>
+          <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">{sectionMeta.title}</h1>
+          <p className="text-xs text-slate-500 mt-0.5">{sectionMeta.subtitle}</p>
+        </div>
 
-      <div className="flex-1 w-full px-3 sm:px-8 py-4 sm:py-5 flex flex-col gap-4">
-        {/* Interactive Pastel KPI Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div className="flex items-center gap-2">
           <button
-            type="button"
-            onClick={() => {
-              setActiveTab('schools');
-              setStatusFilter('ALL');
-            }}
-            className={`text-left rounded-2xl bg-gradient-to-br from-sky-50 via-white to-sky-50/40 border p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer ${
-              activeTab === 'schools' && statusFilter === 'ALL'
-                ? 'border-sky-300 ring-2 ring-sky-200/70'
-                : 'border-sky-200'
-            }`}
+            onClick={() => navigate('/saas-admin/payments/new')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700">Total Schools</span>
-              <div className="w-9 h-9 rounded-xl bg-white border border-sky-200 flex items-center justify-center text-sky-600 shadow-xs">
-                <Building2 className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-extrabold text-slate-900">{stats?.totalSchools ?? 0}</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100/80 text-sky-800">
-                {seatUtilPct}% capacity
-              </span>
-            </div>
-            <p className="text-xs text-sky-800/80 mt-1 font-medium">
-              {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')} student seats
-            </p>
+            <Receipt className="w-4 h-4 text-indigo-600" />
+            <span className="hidden sm:inline">Record Payment</span>
           </button>
-
           <button
-            type="button"
-            onClick={() => {
-              setActiveTab('schools');
-              setStatusFilter('ACTIVE');
-            }}
-            className={`text-left rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-emerald-50/40 border p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer ${
-              activeTab === 'schools' && statusFilter === 'ACTIVE'
-                ? 'border-emerald-400 ring-2 ring-emerald-200/70'
-                : 'border-emerald-200'
-            }`}
+            onClick={() => navigate('/saas-admin/schools/new')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Active Paid</span>
-              <div className="w-9 h-9 rounded-xl bg-white border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-xs">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-extrabold text-slate-900">{stats?.activeSchools ?? 0}</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/80 text-emerald-800">
-                Verified
-              </span>
-            </div>
-            <p className="text-xs text-emerald-800/80 mt-1 font-medium">Live paying institutions</p>
+            <Plus className="w-4 h-4" />
+            <span>Onboard School</span>
           </button>
-
           <button
-            type="button"
-            onClick={() => {
-              setActiveTab('schools');
-              setStatusFilter('TRIAL');
-            }}
-            className={`text-left rounded-2xl bg-gradient-to-br from-amber-50 via-white to-amber-50/40 border p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer ${
-              activeTab === 'schools' && statusFilter === 'TRIAL'
-                ? 'border-amber-400 ring-2 ring-amber-200/70'
-                : 'border-amber-200'
-            }`}
+            onClick={() => fetchOverview(true)}
+            disabled={refreshing}
+            className="inline-flex items-center justify-center p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 transition cursor-pointer"
+            title="Refresh Data"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">14-Day Trials</span>
-              <div className="w-9 h-9 rounded-xl bg-white border border-amber-200 flex items-center justify-center text-amber-600 shadow-xs">
-                <Clock className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-extrabold text-slate-900">{stats?.trialSchools ?? 0}</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100/80 text-amber-800">
-                Pipeline
-              </span>
-            </div>
-            <p className="text-xs text-amber-800/80 mt-1 font-medium">Evaluation pipeline</p>
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
+        </div>
+      </div>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('invoices')}
-            className={`text-left rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-indigo-50/40 border p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer ${
-              activeTab === 'invoices'
-                ? 'border-indigo-400 ring-2 ring-indigo-200/70'
-                : 'border-indigo-200'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Monthly Revenue</span>
-              <div className="w-9 h-9 rounded-xl bg-white border border-indigo-200 flex items-center justify-center text-indigo-600 shadow-xs">
-                <IndianRupee className="w-4 h-4" />
+      <div className="flex-1 w-full px-4 sm:px-8 py-5 flex flex-col gap-5">
+        {/* SECTION 1: EXECUTIVE OVERVIEW */}
+        {activeSection === 'overview' && (
+          <>
+            {/* Interactive Pastel KPI Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('ALL');
+                  goToSection('schools');
+                }}
+                className="text-left rounded-2xl bg-gradient-to-br from-sky-50 via-white to-sky-50/40 border border-sky-200 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700">Total Schools</span>
+                  <div className="w-9 h-9 rounded-xl bg-white border border-sky-200 flex items-center justify-center text-sky-600 shadow-xs">
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold text-slate-900">{stats?.totalSchools ?? 0}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100/80 text-sky-800">
+                    {seatUtilPct}% capacity
+                  </span>
+                </div>
+                <p className="text-xs text-sky-800/80 mt-1 font-medium">
+                  {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')} student seats
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('ACTIVE');
+                  goToSection('schools');
+                }}
+                className="text-left rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-emerald-50/40 border border-emerald-200 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Active Paid</span>
+                  <div className="w-9 h-9 rounded-xl bg-white border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-xs">
+                    <CheckCircle2 className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold text-slate-900">{stats?.activeSchools ?? 0}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/80 text-emerald-800">
+                    Verified
+                  </span>
+                </div>
+                <p className="text-xs text-emerald-800/80 mt-1 font-medium">Live paying institutions</p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => goToSection('trials')}
+                className="text-left rounded-2xl bg-gradient-to-br from-amber-50 via-white to-amber-50/40 border border-amber-200 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">14-Day Trials</span>
+                  <div className="w-9 h-9 rounded-xl bg-white border border-amber-200 flex items-center justify-center text-amber-600 shadow-xs">
+                    <Clock className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold text-slate-900">{stats?.trialSchools ?? 0}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100/80 text-amber-800">
+                    Pipeline
+                  </span>
+                </div>
+                <p className="text-xs text-amber-800/80 mt-1 font-medium">Evaluation pipeline</p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => goToSection('invoices')}
+                className="text-left rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-indigo-50/40 border border-indigo-200 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Monthly Revenue</span>
+                  <div className="w-9 h-9 rounded-xl bg-white border border-indigo-200 flex items-center justify-center text-indigo-600 shadow-xs">
+                    <IndianRupee className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold text-slate-900">{formatINR(stats?.mrr ?? 0)}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100/80 text-indigo-800">
+                    MRR
+                  </span>
+                </div>
+                <p className="text-xs text-indigo-800/80 mt-1 font-medium truncate">
+                  ARR {formatINR(stats?.arr ?? 0)} • Collected {formatINR(stats?.totalPaidRevenue ?? 0)}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('SUSPENDED');
+                  goToSection('schools');
+                }}
+                className="text-left rounded-2xl bg-gradient-to-br from-rose-50 via-white to-rose-50/40 border border-rose-200 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700">Suspended</span>
+                  <div className="w-9 h-9 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-rose-600 shadow-xs">
+                    <Ban className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold text-slate-900">{stats?.suspendedSchools ?? 0}</span>
+                  {(stats?.expiringSoonCount ?? 0) > 0 && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
+                      {stats?.expiringSoonCount} alert
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-rose-800/80 mt-1 font-medium">Locked / expired tenants</p>
+              </button>
+            </div>
+
+            {/* Row 2: Client Schools Snapshot & Capacity/Revenue Metrics */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+              {/* Client Schools Snapshot */}
+              <div className="xl:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
+                    <div className="flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-indigo-600" />
+                      <h3 className="text-sm font-bold text-slate-900">Onboarded School Tenants</h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => goToSection('schools')}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+                    >
+                      <span>View All ({schools.length})</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="divide-y divide-slate-100">
+                    {schools.slice(0, 5).map((s) => (
+                      <div key={s.id} className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/80 transition">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border ${
+                              s.isPrimary
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                            }`}
+                          >
+                            {s.schoolCode.slice(0, 4)}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-sm text-slate-900 truncate">{s.schoolName}</span>
+                              {s.isPrimary && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                  PRIMARY
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              {s.currentStudents} / {s.maxStudents} seats • {formatINR(s.monthlyFee)}/mo
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {getStatusPill(s.status)}
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/saas-admin/schools/${s.id}/edit`)}
+                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                            title="Edit School"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-500">
+                    Trials needing attention: <strong className="text-amber-700">{trialWatchlist.length}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => goToSection('trials')}
+                    className="font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+                  >
+                    Open Trials Watchlist →
+                  </button>
+                </div>
+              </div>
+
+              {/* Seat Utilization & Plan Distribution */}
+              <div className="xl:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">Seat Capacity &amp; Tier Mix</h3>
+                      <p className="text-[11px] text-slate-500">Aggregate licensing across all schools</p>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      {seatUtilPct}% Used
+                    </span>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <div className="flex justify-between text-xs font-semibold text-slate-700">
+                      <span>Active Student Seats</span>
+                      <span>
+                        {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-blue-500"
+                        style={{ width: `${Math.max(seatUtilPct, activeStudents > 0 ? 4 : 0)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Subscription Tiers</span>
+                    <button
+                      type="button"
+                      onClick={() => goToSection('plans')}
+                      className="text-xs font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+                    >
+                      Configure Plans →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {plans.map((p) => {
+                      const count = schools.filter((s) => s.planCode === p.code).length;
+                      return (
+                        <div
+                          key={p.id}
+                          className={`rounded-xl p-3 border ${
+                            p.isPopular ? 'bg-indigo-50/40 border-indigo-200' : 'bg-slate-50/70 border-slate-200'
+                          }`}
+                        >
+                          {getPlanBadge(p.code)}
+                          <div className="mt-2 text-base font-extrabold text-slate-900">{formatINR(p.monthlyPrice)}</div>
+                          <div className="text-[11px] text-slate-500 font-medium">
+                            {count} {count === 1 ? 'school' : 'schools'}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-extrabold text-slate-900">{formatINR(stats?.mrr ?? 0)}</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100/80 text-indigo-800">
-                MRR
-              </span>
-            </div>
-            <p className="text-xs text-indigo-800/80 mt-1 font-medium truncate">
-              ARR {formatINR(stats?.arr ?? 0)} • Collected {formatINR(stats?.totalPaidRevenue ?? 0)}
-            </p>
-          </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('schools');
-              setStatusFilter('SUSPENDED');
-            }}
-            className={`text-left rounded-2xl bg-gradient-to-br from-rose-50 via-white to-rose-50/40 border p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer ${
-              activeTab === 'schools' && statusFilter === 'SUSPENDED'
-                ? 'border-rose-400 ring-2 ring-rose-200/70'
-                : 'border-rose-200'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700">Suspended</span>
-              <div className="w-9 h-9 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-rose-600 shadow-xs">
-                <Ban className="w-4 h-4" />
+            {/* Row 3: Recent Platform Activity */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-sky-600" />
+                  <h3 className="text-sm font-bold text-slate-900">Recent Control Plane Activity</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => goToSection('logs')}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-slate-900 cursor-pointer"
+                >
+                  <span>Full Audit Log</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
               </div>
-            </div>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-extrabold text-slate-900">{stats?.suspendedSchools ?? 0}</span>
-              {(stats?.expiringSoonCount ?? 0) > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
-                  {stats?.expiringSoonCount} alert
-                </span>
+
+              {logs.length === 0 ? (
+                <p className="text-xs text-slate-500 py-4 text-center">No activity logged yet.</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {logs.slice(0, 3).map((log) => (
+                    <div key={log.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-indigo-700">
+                          {log.action}
+                        </span>
+                        <span className="text-[11px] text-slate-500">{formatDate(log.createdAt)}</span>
+                      </div>
+                      <div className="text-xs font-bold text-slate-900 truncate pt-1">{log.schoolName}</div>
+                      <p className="text-[11px] text-slate-600 line-clamp-2">{log.details}</p>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
-            <p className="text-xs text-rose-800/80 mt-1 font-medium">Locked / expired tenants</p>
-          </button>
-        </div>
+          </>
+        )}
 
-        {/* Navigation Segmented Pills (Single-Row Desktop Layout) */}
-        <div className="bg-white border border-slate-200 rounded-2xl px-2.5 py-2 shadow-sm flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: 'schools', label: 'Schools Directory', count: schools.length, icon: Building2 },
-              { id: 'plans', label: 'Plans & Pricing', count: plans.length, icon: Layers },
-              { id: 'invoices', label: 'Billing & Invoices', count: invoices.length, icon: Receipt },
-              { id: 'logs', label: 'Activity Audit', count: logs.length, icon: Activity },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as ActiveTab)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700 whitespace-nowrap shrink-0">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span>Trial &amp; Expiry Enforcement Active • Flagship SVJY Exempt</span>
-          </div>
-        </div>
-
-        {/* TAB 1: SCHOOLS DIRECTORY */}
-        {activeTab === 'schools' && (
+        {/* SECTION 2 & 3: ALL SCHOOLS DIRECTORY / TRIALS WATCHLIST */}
+        {(activeSection === 'schools' || activeSection === 'trials') && (
           <div className="flex-1 flex flex-col gap-4">
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex-1 flex flex-col justify-between">
               <div>
@@ -497,43 +669,58 @@ export const SaasAdminPage: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(['ALL', 'ACTIVE', 'TRIAL', 'EXPIRING', 'SUSPENDED'] as const).map((st) => (
-                      <button
-                        key={st}
-                        onClick={() => setStatusFilter(st)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                          statusFilter === st
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        <span>{st === 'ALL' ? 'All Statuses' : st === 'EXPIRING' ? 'Expiring / Expired' : st}</span>
-                        {st === 'EXPIRING' && (stats?.expiringSoonCount ?? 0) > 0 && (
-                          <span
-                            className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                              statusFilter === 'EXPIRING' ? 'bg-white/25 text-white' : 'bg-rose-100 text-rose-700'
-                            }`}
-                          >
-                            {stats?.expiringSoonCount}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-
-                    <select
-                      value={planFilter}
-                      onChange={(e) => setPlanFilter(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                    >
-                      <option value="ALL">All Plans</option>
-                      {plans.map((p) => (
-                        <option key={p.code} value={p.code}>
-                          {p.name} ({p.code})
-                        </option>
+                  {activeSection === 'schools' ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(['ALL', 'ACTIVE', 'TRIAL', 'EXPIRING', 'SUSPENDED'] as const).map((st) => (
+                        <button
+                          key={st}
+                          onClick={() => setStatusFilter(st)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                            statusFilter === st
+                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span>{st === 'ALL' ? 'All Statuses' : st === 'EXPIRING' ? 'Expiring / Expired' : st}</span>
+                          {st === 'EXPIRING' && (stats?.expiringSoonCount ?? 0) > 0 && (
+                            <span
+                              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                                statusFilter === 'EXPIRING' ? 'bg-white/25 text-white' : 'bg-rose-100 text-rose-700'
+                              }`}
+                            >
+                              {stats?.expiringSoonCount}
+                            </span>
+                          )}
+                        </button>
                       ))}
-                    </select>
-                  </div>
+
+                      <select
+                        value={planFilter}
+                        onChange={(e) => setPlanFilter(e.target.value)}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      >
+                        <option value="ALL">All Plans</option>
+                        {plans.map((p) => (
+                          <option key={p.code} value={p.code}>
+                            {p.name} ({p.code})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <span className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">
+                        {filteredSchools.length} Trials / Expiring Schools
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => goToSection('schools')}
+                        className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        Show All Schools
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="overflow-x-auto">
@@ -819,116 +1006,11 @@ export const SaasAdminPage: React.FC = () => {
                 </div>
               </div>
             </div>
-
-            {/* Bottom Executive Overview Strip — Subscription Plans & Live Activity */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-              <div className="xl:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-                      <Layers className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">Active Subscription Plans</h3>
-                      <p className="text-[11px] text-slate-500">Live tiers &amp; tenant distribution</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('plans')}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl border border-indigo-200 transition cursor-pointer"
-                  >
-                    <span>Manage Plans</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {plans.map((p) => {
-                    const count = schools.filter((s) => s.planCode === p.code).length;
-                    return (
-                      <div
-                        key={p.id}
-                        className={`rounded-xl p-3.5 border transition ${
-                          p.isPopular
-                            ? 'bg-indigo-50/40 border-indigo-200'
-                            : 'bg-slate-50/70 border-slate-200/80'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1.5">
-                          {getPlanBadge(p.code)}
-                          <span className="text-[11px] font-bold text-slate-600">
-                            {count} {count === 1 ? 'school' : 'schools'}
-                          </span>
-                        </div>
-                        <div className="mt-2.5 flex items-baseline gap-1">
-                          <span className="text-lg font-extrabold text-slate-900">{formatINR(p.monthlyPrice)}</span>
-                          <span className="text-[11px] text-slate-500 font-medium">/ mo</span>
-                        </div>
-                        <div className="text-[11px] text-slate-600 mt-1 font-medium">
-                          {p.maxStudents.toLocaleString('en-IN')} students • {p.maxStaff} staff
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="xl:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600">
-                      <Activity className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">Recent Platform Activity</h3>
-                      <p className="text-[11px] text-slate-500">Latest SaaS owner control actions</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('logs')}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl border border-slate-200 transition cursor-pointer"
-                  >
-                    <span>Full Audit</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {logs.length === 0 ? (
-                  <div className="flex-1 flex items-center justify-center py-6 text-xs text-slate-500">
-                    No activity recorded yet.
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {logs.slice(0, 3).map((log) => (
-                      <div
-                        key={log.id}
-                        className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200/80"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-indigo-700 shrink-0">
-                              {log.action}
-                            </span>
-                            <span className="text-xs font-bold text-slate-900 truncate">{log.schoolName}</span>
-                          </div>
-                          <p className="text-[11px] text-slate-500 truncate mt-0.5">{log.details}</p>
-                        </div>
-                        <span className="text-[11px] font-medium text-slate-500 shrink-0">
-                          {formatDate(log.createdAt)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
           </div>
         )}
 
-        {/* TAB 2: PLANS & PRICING */}
-        {activeTab === 'plans' && (
+        {/* SECTION 4: PLANS & PRICING */}
+        {activeSection === 'plans' && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {plans.map((plan) => {
               const subscriberCount = schools.filter((s) => s.planCode === plan.code).length;
@@ -993,8 +1075,8 @@ export const SaasAdminPage: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 3: BILLING & INVOICES */}
-        {activeTab === 'invoices' && (
+        {/* SECTION 5: BILLING & INVOICES */}
+        {activeSection === 'invoices' && (
           <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex-1 flex flex-col">
             <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
               <div>
@@ -1071,8 +1153,8 @@ export const SaasAdminPage: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 4: ACTIVITY AUDIT */}
-        {activeTab === 'logs' && (
+        {/* SECTION 6: ACTIVITY AUDIT */}
+        {activeSection === 'logs' && (
           <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 flex-1">
             <h3 className="text-base font-bold text-slate-900 mb-4">SaaS Control Plane Audit Log</h3>
             {logs.length === 0 ? (

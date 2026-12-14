@@ -22,7 +22,6 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
-import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import type {
   SaasOverviewResponse,
@@ -212,10 +211,12 @@ export const SaasSchoolFormPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
-        <PageHeader
-          title={isEditing ? 'Edit Client School' : 'Onboard New Client School'}
-          icon={<Building2 className="w-5 h-5 text-amber-300" />}
-        />
+        <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5">
+          <h1 className="text-lg sm:text-xl font-black text-slate-900">
+            {isEditing ? 'Edit Client School' : 'Onboard New Client School'}
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">Configure institution identity, plan limits &amp; admin portal</p>
+        </div>
         <div className="flex-1 flex items-center justify-center">
           <LoadingSpinner />
         </div>
@@ -229,20 +230,20 @@ export const SaasSchoolFormPage: React.FC = () => {
 
     return (
       <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
-        <PageHeader
-          title="Client School Ready"
-          icon={<CheckCircle2 className="w-5 h-5 text-emerald-300" />}
-          action={
-            <button
-              type="button"
-              onClick={() => navigate('/saas-admin')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to Command Center
-            </button>
-          }
-        />
+        <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-lg sm:text-xl font-black text-slate-900">Client School Ready</h1>
+            <p className="text-xs text-slate-500 mt-0.5">Tenant provisioned &amp; credentials generated</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/saas-admin?section=schools')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Schools</span>
+          </button>
+        </div>
 
         <div className="flex-1 w-full px-4 sm:px-8 py-8 flex items-center justify-center">
           <div className="w-full max-w-2xl bg-white rounded-3xl border border-emerald-200 shadow-lg overflow-hidden">
@@ -359,31 +360,35 @@ export const SaasSchoolFormPage: React.FC = () => {
 
   return (
     <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
-      <PageHeader
-        title={isEditing ? `Edit Tenant: ${editingSchool?.schoolName || ''}` : 'Onboard New Client School'}
-        icon={<Building2 className="w-5 h-5 text-amber-300" />}
-        action={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/saas-admin')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back</span>
-            </button>
-            <button
-              type="submit"
-              form="saas-school-form"
-              disabled={submitting}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs sm:text-sm font-bold shadow-sm disabled:opacity-60 transition cursor-pointer"
-            >
-              <Save className="w-4 h-4" />
-              <span>{submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create School Tenant'}</span>
-            </button>
-          </div>
-        }
-      />
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg sm:text-xl font-black text-slate-900">
+            {isEditing ? `Edit Tenant: ${editingSchool?.schoolName || ''}` : 'Onboard New Client School'}
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Provision tenant branding, seat limits &amp; school administrator access
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/saas-admin?section=schools')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+          <button
+            type="submit"
+            form="saas-school-form"
+            disabled={submitting}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs disabled:opacity-60 transition cursor-pointer"
+          >
+            <Save className="w-4 h-4" />
+            <span>{submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create School Tenant'}</span>
+          </button>
+        </div>
+      </div>
 
       <div className="flex-1 w-full px-3 sm:px-8 py-5">
         <form id="saas-school-form" onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">

@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
-import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import type {
   SaasInvoice,
@@ -198,10 +197,10 @@ export const SaasRecordPaymentPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
-        <PageHeader
-          title="Record SaaS Subscription Payment"
-          icon={<Receipt className="w-5 h-5 text-amber-300" />}
-        />
+        <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5">
+          <h1 className="text-lg sm:text-xl font-black text-slate-900">Record SaaS Subscription Payment</h1>
+          <p className="text-xs text-slate-500 mt-0.5">Select tenant school, plan tier &amp; generate receipt</p>
+        </div>
         <div className="flex-1 flex items-center justify-center">
           <LoadingSpinner />
         </div>
@@ -212,20 +211,20 @@ export const SaasRecordPaymentPage: React.FC = () => {
   if (recordedInvoice) {
     return (
       <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
-        <PageHeader
-          title="Payment Recorded & Verified"
-          icon={<CheckCircle2 className="w-5 h-5 text-emerald-300" />}
-          action={
-            <button
-              type="button"
-              onClick={() => navigate('/saas-admin')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to Command Center
-            </button>
-          }
-        />
+        <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-lg sm:text-xl font-black text-slate-900">Payment Recorded &amp; Verified</h1>
+            <p className="text-xs text-slate-500 mt-0.5">Official subscription invoice generated</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/saas-admin?section=invoices')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Billing</span>
+          </button>
+        </div>
 
         <div className="flex-1 w-full px-4 sm:px-8 py-8 flex items-center justify-center">
           <div className="w-full max-w-xl bg-white rounded-3xl border border-emerald-200 shadow-lg overflow-hidden">
@@ -305,31 +304,33 @@ export const SaasRecordPaymentPage: React.FC = () => {
 
   return (
     <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
-      <PageHeader
-        title="Record SaaS Subscription Payment"
-        icon={<Receipt className="w-5 h-5 text-amber-300" />}
-        action={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/saas-admin')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back</span>
-            </button>
-            <button
-              type="submit"
-              form="saas-payment-form"
-              disabled={submitting}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs sm:text-sm font-bold shadow-sm disabled:opacity-60 transition cursor-pointer"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{submitting ? 'Recording...' : 'Save & Activate School'}</span>
-            </button>
-          </div>
-        }
-      />
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg sm:text-xl font-black text-slate-900">Record SaaS Subscription Payment</h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Record renewal/onboarding payment &amp; activate tenant validity immediately
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/saas-admin?section=invoices')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+          <button
+            type="submit"
+            form="saas-payment-form"
+            disabled={submitting}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs disabled:opacity-60 transition cursor-pointer"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>{submitting ? 'Recording...' : 'Save & Activate School'}</span>
+          </button>
+        </div>
+      </div>
 
       <div className="flex-1 w-full px-3 sm:px-8 py-5">
         <form id="saas-payment-form" onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">

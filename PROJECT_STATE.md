@@ -4,6 +4,17 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Real SaaS Left Sidebar & Single-Header Executive Dashboard (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`yes start cheyi`):** డబుల్ హెడర్ & ట్యాబ్ క్లటర్ తొలగించి, ప్రొఫెషనల్ Light-Theme SaaS Left Sidebar + Executive Dashboard నిర్మించాలని కోరారు.
+- **నిర్మించిన మార్పులు:**
+  - [SaasOwnerLayout.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasOwnerLayout.tsx): క్లీన్ వైట్ SaaS Left Sidebar (`Platform`, `School Tenants`, `Monetization`, `Security & Audit` + మొబైల్ స్లైడ్-ఓవర్ డ్రాయర్ + బాటమ్ Founder కార్డు & `Logout`).
+  - [SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx): డబుల్ హెడర్ & మధ్య ట్యాబ్ బార్ తొలగించి `?section=` (`overview`, `schools`, `trials`, `plans`, `invoices`, `logs`) ద్వారా ప్రత్యేక ఫుల్-స్క్రీన్ సెక్షన్లు + `Executive Overview` (KPIs, Schools Snapshot, Seat Utilization Bar, Tier Mix, Recent Activity).
+  - [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx) & [SaasRecordPaymentPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasRecordPaymentPage.tsx): డబుల్ హెడర్ తొలగించి ఏకీకృత Light-Theme సింగిల్ హెడర్‌కు మార్చాము.
+
+## చివరి సంభాషణ - Real SaaS Market Benchmarks & Dedicated Sidebar Architecture (December 14, 2026)
+- **యూజర్ ప్రశ్న (`media_1797259888709_bf83d9b2.jpg`):** బయట మార్కెట్‌లో ఒక రియల్ SaaS Owner Portal & Login లో ఏమేం ఉంటాయి, మరియు `JY SaaS Cloud` ను డబుల్ హెడర్ లేకుండా ప్రొఫెషనల్ Left Sidebar తో నిజమైన SaaS Dashboard లాగా ఎలా డిజైన్ చేయాలో ముందుగా వివరించమని అడిగారు.
+- **వివరించిన ప్లాన్ (ఆమోదం కోసం వేచి ఉంది):** మార్కెట్ SaaS ప్రమాణాలు (Overview Analytics, Tenant 360 & Onboarding, Feature Gates/Plans, Billing/GST Receipts, Support/Broadcasts, Audit & Security) మరియు `SaasOwnerLayout` కోసం క్లీన్ Light-Theme SaaS Left Sidebar + సింగిల్ టాప్ హెడర్ ప్రణాళిక.
+
 ## చివరి సంభాషణ - Dedicated SaaS Owner Login (`/saas-login`) & Isolated SaaS Workspace (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`ok start`):** SaaS మాడ్యూల్‌ను స్కూల్ ERP సైడ్‌బార్ నుండి వేరు చేసి ప్రత్యేక లాగిన్ & ప్రత్యేక వర్క్‌స్పేస్ నిర్మించాలని ఆమోదించారు.
 - **నిర్మించిన ఫైల్స్ & మార్పులు:**
