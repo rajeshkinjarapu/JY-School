@@ -423,151 +423,62 @@ export const SettingsPage: React.FC = () => {
 
       <div className="p-3 sm:p-5 lg:p-6 w-full space-y-5">
 
-        {/* ── 4 PASTEL KPI EXECUTIVE OVERVIEW CARDS ── */}
-        {false && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <button
-            type="button"
-            onClick={() => setActiveTab('system')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#EBF3FF] to-[#D6E6FF] border-[#C5DBFF] shadow-[0_6px_18px_-6px_rgba(37,99,235,0.14)] hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3"
-          >
-            <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-            <div className="relative z-10 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-blue-800">Active Institution</p>
-              <p className="text-base sm:text-lg font-black text-slate-900 truncate mt-0.5">{schoolName || SCHOOL_SHORT_NAME}</p>
-              <p className="text-[11px] font-bold text-blue-700 mt-0.5">Session: {currentYear}</p>
-            </div>
-            <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
-              <School className="w-5 h-5" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('exams')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#F1EDFF] to-[#DFD5FF] border-[#D0C2FF] shadow-[0_6px_18px_-6px_rgba(109,40,217,0.14)] hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3"
-          >
-            <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-            <div className="relative z-10 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-violet-800">Exam Policies</p>
-              <p className="text-base sm:text-lg font-black text-slate-900 truncate mt-0.5">Pass: {examPassMarks}%</p>
-              <p className="text-[11px] font-bold text-violet-700 mt-0.5">Grace: +{examGraceMarks} • {examGradingSystem}</p>
-            </div>
-            <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-sm shrink-0">
-              <Award className="w-5 h-5" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('payments')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] shadow-[0_6px_18px_-6px_rgba(16,185,129,0.14)] hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3"
-          >
-            <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-            <div className="relative z-10 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-emerald-800">Fee Gateway &amp; UPI</p>
-              <p className="text-base sm:text-lg font-black text-slate-900 truncate mt-0.5">{upiSummary ? 'Configured' : 'Setup Needed'}</p>
-              <p className="text-[11px] font-bold text-emerald-700 truncate mt-0.5">{upiSummary || 'Bank & QR Code'}</p>
-            </div>
-            <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
-              <CreditCard className="w-5 h-5" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('users')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#FFF4E0] to-[#FFE1B3] border-[#FAD496] shadow-[0_6px_18px_-6px_rgba(217,119,6,0.14)] hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-between gap-3"
-          >
-            <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-            <div className="relative z-10 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-amber-800">System Users</p>
-              <p className="text-base sm:text-lg font-black text-slate-900 truncate mt-0.5">{totalUsers || users.length} Accounts</p>
-              <p className="text-[11px] font-bold text-amber-800 mt-0.5">Manage Roles &amp; Logins</p>
-            </div>
-            <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-sm shrink-0">
-              <Users className="w-5 h-5" />
-            </div>
-          </button>
+        {/* ── HORIZONTAL SEGMENTED NAVIGATION BAR (FULL-WIDTH MODERN DESIGN) ── */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-1.5 flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            const isDanger = item.id === 'delete';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`flex-1 min-w-fit px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? isDanger
+                      ? 'bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-sm'
+                      : 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-sm'
+                    : isDanger
+                    ? 'text-rose-700 hover:bg-rose-50'
+                    : 'text-slate-700 hover:bg-slate-50 hover:text-indigo-700'
+                }`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : isDanger ? 'text-rose-500' : 'text-indigo-600'}`} />
+                <span className="text-xs sm:text-sm font-extrabold">{item.label}</span>
+                {item.badge && (
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                    isActive ? 'bg-white/25 text-white' : 'bg-indigo-50 text-indigo-700 border border-indigo-200/70'
+                  }`}>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        )}
+        {/* ── FULL-WIDTH SETTINGS WORKSPACE ── */}
+        <div className="w-full space-y-5">
 
-        {/* ── 2-COLUMN SETTINGS ARCHITECTURE ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-          {/* LEFT STICKY NAVIGATION RAIL */}
-          <div className="lg:col-span-3 lg:sticky lg:top-5 bg-white rounded-[24px] border border-indigo-100/90 shadow-sm p-2.5 space-y-1">
-            <div className="px-3 py-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Configuration Sections</p>
-            </div>
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              const isDanger = item.id === 'delete';
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full text-left p-3 rounded-2xl transition-all flex items-center justify-between gap-2.5 cursor-pointer ${
-                    isActive
-                      ? isDanger
-                        ? 'bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-sm'
-                        : 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
-                      : isDanger
-                      ? 'text-rose-700 hover:bg-rose-50'
-                      : 'text-slate-700 hover:bg-[#F4F6FD]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : isDanger
-                        ? 'bg-rose-50 text-rose-600'
-                        : 'bg-indigo-50 text-indigo-600'
-                    }`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold truncate">{item.label}</p>
-                      <p className={`text-[10px] truncate ${isActive ? 'text-white/80' : 'text-slate-400'}`}>
-                        {item.desc}
-                      </p>
-                    </div>
-                  </div>
-                  {item.badge && (
-                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-black shrink-0 ${
-                      isActive ? 'bg-white/25 text-white' : 'bg-indigo-50 text-indigo-700 border border-indigo-100'
-                    }`}>
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* RIGHT SETTINGS WORKSPACE */}
-          <div className="lg:col-span-9 min-w-0 space-y-5">
-
-            {/* ── TAB 1: BRANDING, CONTACT & ASSETS ── */}
+            {/* ── TAB 1: BRANDING, CONTACT & ASSETS (2-COLUMN STUDIO WITH LIVE PREVIEW) ── */}
             {activeTab === 'system' && (
               <form
                 onSubmit={(e) => handleSaveSettings(e, 'Branding & system settings saved!')}
-                className="space-y-5 animate-fade-in"
+                className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-fade-in"
               >
+                {/* LEFT 8 COLS: Forms */}
+                <div className="lg:col-span-8 space-y-5">
                 {/* School Branding & Session Card */}
-                <div className="bg-white rounded-[24px] border border-indigo-100/90 shadow-sm overflow-hidden">
-                  <div className="bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#FCE7F3] px-6 py-4 border-b border-indigo-100/80 flex items-center justify-between">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div className="bg-gradient-to-r from-indigo-50/90 via-blue-50/70 to-sky-50/60 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-xs">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-xs">
                         <School className="w-5 h-5" />
                       </div>
                       <div>
-                        <h2 className="text-base sm:text-lg font-black text-slate-900">School Identity &amp; Academic Session</h2>
-                        <p className="text-xs text-slate-500 font-medium">Appears across Report Cards, Admit Cards, Receipts &amp; Certificates</p>
+                        <h2 className="text-base font-black text-slate-900">School Identity &amp; Academic Session</h2>
+                        <p className="text-xs text-slate-500">Appears across Report Cards, Admit Cards, Receipts &amp; Certificates</p>
                       </div>
                     </div>
                   </div>
@@ -744,11 +655,62 @@ export const SettingsPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="inline-flex items-center gap-2 px-7 py-2.5 bg-gradient-to-r from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] hover:opacity-95 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-md shadow-indigo-500/20 transition-all cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-2 px-7 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:opacity-95 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-sm transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Save className="w-4 h-4" />
                       <span>{isSaving ? 'Saving...' : 'Save Branding & System Config'}</span>
                     </button>
+                  </div>
+                </div>
+                </div>
+
+                {/* RIGHT 4 COLS: Live Institution Identity Card Preview */}
+                <div className="lg:col-span-4 lg:sticky lg:top-4 space-y-4">
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-600">Live Brand Card</span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">
+                        {currentYear}
+                      </span>
+                    </div>
+                    <div className="p-5 space-y-4">
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                          <img
+                            src={logoUrl || '/logo.png'}
+                            alt="School Logo"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-black text-slate-900 leading-tight truncate">
+                            {schoolName || SCHOOL_NAME}
+                          </h3>
+                          <p className="text-[11px] font-semibold text-indigo-600 mt-0.5 truncate">
+                            {schoolSubtitle || 'Academic Excellence'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2 text-xs">
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <Phone className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span className="font-semibold truncate">{phone || 'Not configured'}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <Mail className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span className="font-semibold truncate">{email || 'Not configured'}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <Globe className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span className="font-semibold truncate">{realWebsite || 'Not configured'}</span>
+                        </div>
+                        <div className="flex items-start gap-2 text-slate-700">
+                          <MapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5" />
+                          <span className="font-medium leading-snug">{address || 'Campus address not set'}</span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </form>
@@ -818,7 +780,7 @@ export const SettingsPage: React.FC = () => {
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs sm:text-sm text-left border-collapse">
                         <thead>
-                          <tr className="bg-gradient-to-r from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] text-white font-extrabold text-[11px] uppercase tracking-wider">
+                          <tr className="bg-[#EFF6FF] border-b border-slate-200 text-[#1E293B] font-black text-[11px] uppercase tracking-wider">
                             <th className="px-5 py-3.5">Name</th>
                             <th className="px-5 py-3.5">Login Details</th>
                             <th className="px-5 py-3.5">Password</th>
@@ -941,7 +903,6 @@ export const SettingsPage: React.FC = () => {
             )}
 
           </div>
-        </div>
       </div>
 
       {/* ── USER FORM MODAL (LIGHT THEME) ── */}

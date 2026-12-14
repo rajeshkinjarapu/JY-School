@@ -4,6 +4,15 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Settings & Administration పూర్తి మోడర్న్ డిజైనర్ రీడిజైన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797244293737_b438a79e.jpg`):** Settings లో ప్రతి పేజీ వ్యూ మరియు డిజైన్ పూర్తిగా కొత్తగా, ప్రొఫెషనల్ డిజైనర్ చేసినట్టు ఎక్సలెంట్ లుక్‌లో కావాలని కోరారు.
+- **చర్యలు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx), [PaymentSettingsTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/PaymentSettingsTab.tsx), [DeleteRecordsTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/DeleteRecordsTab.tsx)):**
+  - ఎడమవైపు సైడ్-రైల్ తీసేసి పైన పూర్తి-వెడల్పు Horizontal Segmented Pill Bar పెట్టాము.
+  - **Branding & Session:** 2-Column (`8 + 4`) విత్ Live Institution Brand Card Preview.
+  - **Roles & User Access:** ఫుల్-విడ్త్ క్లీన్ `#EFF6FF` హెడర్ టేబుల్.
+  - **Payment & Bank Setup:** 2-Column (`7 + 5`) విత్ Live Payment QR & Bank Preview Card.
+  - **Danger Zone:** లైవ్ సెర్చ్ + 3-Column Card Grid (`Classes`, `Students`, `Teachers`).
+
 ## చివరి సంభాషణ - Settings నుండి `Exams & Admit Rules` తొలగింపు (December 14, 2026)
 - **యూజర్ అభ్యర్థన:** `Exams & Admit Rules` ను Settings నుండి తొలగించి Examination Settings లో ఉంచాలని కోరారు.
 - **చర్యలు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx), [ExamSettingsTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamSettingsTab.tsx)):** `ExamSettingsTab.tsx` లో ఇప్పటికే `Grading System`, `Default Pass Marks`, `Grace Marks`, `Default Timing`, మరియు `Admit Card Instructions` అన్నీ పూర్తిగా ఉన్నందున, `SettingsPage.tsx` నుండి డూప్లికేట్ `Exams & Admit Rules` ట్యాబ్‌ను తొలగించాము.
