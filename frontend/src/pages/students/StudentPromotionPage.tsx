@@ -23,7 +23,11 @@ import {
   ArrowUpRight,
   ShieldCheck,
   Clock,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Play,
+  Download,
+  Zap,
+  UserX
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
@@ -497,7 +501,7 @@ export const StudentPromotionPage: React.FC = () => {
         }
       />
 
-      <div className="p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full space-y-5">
+      <div className="p-3 sm:p-5 lg:p-6 w-full space-y-4">
 
         {/* ── SUB-HEADER: NAVIGATION TABS + QUICK SESSION SWITCHER ── */}
         <div className="bg-white rounded-[22px] p-2.5 sm:p-3 shadow-[0_8px_24px_-6px_rgba(79,70,229,0.08)] border border-indigo-100/90 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -616,386 +620,426 @@ export const StudentPromotionPage: React.FC = () => {
         </div>
 
         {/* ════════════════════════════════════════════════════════════════ */}
-        {/* VIEW 1: DEDICATED PROMOTION DASHBOARD (WITH PASTEL KPI CARDS)    */}
+        {/* VIEW 1: COLORFUL EXECUTIVE PROMOTION DASHBOARD                   */}
         {/* ════════════════════════════════════════════════════════════════ */}
         {activeView === 'dashboard' && (
-          <div className="space-y-5 animate-fade-in">
+          <div className="space-y-4 animate-fade-in">
 
-            {/* 5 Glossy Pastel KPI Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5">
-
-              {/* KPI 1: Total Session Students */}
-              <div className="relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#EBF3FF] to-[#D6E6FF] border-[#C5DBFF] shadow-[0_6px_18px_-6px_rgba(37,99,235,0.16)] flex flex-col justify-between gap-3">
-                <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-                <div className="relative z-10 flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-blue-800">Session Students</span>
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm">
-                    <Users className="w-4 h-4" />
-                  </div>
+            {/* 5 Colorful Pastel KPI Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+              {/* 1. Total Students */}
+              <div className="relative overflow-hidden rounded-2xl p-4 border bg-gradient-to-br from-[#EBF4FF] to-[#D6E9FF] border-[#BDD9FF] shadow-xs flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Users className="w-5 h-5" />
                 </div>
-                <div className="relative z-10">
-                  <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    {dashboardStats.totalSessionStudents}
-                  </p>
-                  <p className="text-[11px] font-bold text-blue-700 mt-0.5">
-                    Across {dashboardStats.activeClassesCount} active classes ({fromYear})
+                <div className="min-w-0 relative z-10">
+                  <p className="text-xs font-bold text-slate-700 truncate">Total Students</p>
+                  <p className="text-2xl sm:text-3xl font-black text-blue-900 leading-tight tabular-nums">
+                    {dashboardStats.totalSessionStudents + dashboardStats.promotedHistoryCount}
                   </p>
                 </div>
+                <Users className="w-12 h-12 text-blue-400/20 absolute -right-1 -bottom-1 pointer-events-none" />
               </div>
 
-              {/* KPI 2: Target Session Readiness */}
-              <div className="relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] shadow-[0_6px_18px_-6px_rgba(16,185,129,0.16)] flex flex-col justify-between gap-3">
-                <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-                <div className="relative z-10 flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800">Target Classes</span>
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm">
-                    <Layers className="w-4 h-4" />
-                  </div>
+              {/* 2. Promoted */}
+              <button
+                type="button"
+                onClick={() => { setActiveView('history'); fetchPromotionHistory(false); }}
+                className="text-left relative overflow-hidden rounded-2xl p-4 border bg-gradient-to-br from-[#EAFBF0] to-[#CEF5DC] border-[#A7EBC3] shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5 cursor-pointer"
+              >
+                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-500 to-green-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <GraduationCap className="w-5 h-5" />
                 </div>
-                <div className="relative z-10">
-                  <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    {dashboardStats.totalTargetClasses}
-                  </p>
-                  <p className="text-[11px] font-bold text-emerald-800 mt-0.5">
-                    {toClasses.length > 0 ? `${dashboardStats.readinessScore}% structure ready (${toYear})` : `Setup needed for ${toYear}`}
+                <div className="min-w-0 relative z-10">
+                  <p className="text-xs font-bold text-emerald-900 truncate">Promoted</p>
+                  <p className="text-2xl sm:text-3xl font-black text-emerald-800 leading-tight tabular-nums">
+                    {dashboardStats.promotedHistoryCount}
                   </p>
                 </div>
-              </div>
+                <CheckCircle2 className="w-12 h-12 text-emerald-500/20 absolute -right-1 -bottom-1 pointer-events-none" />
+              </button>
 
-              {/* KPI 3: Selected Batch Queue */}
+              {/* 3. Pending */}
               <button
                 type="button"
                 onClick={() => setActiveView('workspace')}
-                className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#F1EDFF] to-[#DFD5FF] border-[#D0C2FF] shadow-[0_6px_18px_-6px_rgba(109,40,217,0.16)] hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-3 cursor-pointer group"
+                className="text-left relative overflow-hidden rounded-2xl p-4 border bg-gradient-to-br from-[#FFF7E2] to-[#FDE8B9] border-[#FCD68A] shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5 cursor-pointer"
               >
-                <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-                <div className="relative z-10 flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-violet-800">Selected Class Queue</span>
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-                    <BookOpen className="w-4 h-4" />
-                  </div>
+                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Clock className="w-5 h-5" />
                 </div>
-                <div className="relative z-10">
-                  <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    {metrics.total}
-                  </p>
-                  <p className="text-[11px] font-bold text-violet-800 mt-0.5 flex items-center justify-between">
-                    <span>{selectedFromClassObj ? `${selectedFromClassObj.name} ${selectedFromClassObj.section || ''}` : 'Choose a class'}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
+                <div className="min-w-0 relative z-10">
+                  <p className="text-xs font-bold text-amber-900 truncate">Pending</p>
+                  <p className="text-2xl sm:text-3xl font-black text-amber-800 leading-tight tabular-nums">
+                    {dashboardStats.totalSessionStudents}
                   </p>
                 </div>
+                <Clock className="w-12 h-12 text-amber-500/20 absolute -right-1 -bottom-1 pointer-events-none" />
               </button>
 
-              {/* KPI 4: Completed Promotions (Audit) */}
+              {/* 4. Detained */}
               <button
                 type="button"
-                onClick={() => {
-                  setActiveView('history');
-                  fetchPromotionHistory(false);
-                }}
-                className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#FFF4E0] to-[#FFE1B3] border-[#FAD496] shadow-[0_6px_18px_-6px_rgba(217,119,6,0.16)] hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-3 cursor-pointer group"
+                onClick={() => { setActiveView('history'); fetchPromotionHistory(false); }}
+                className="text-left relative overflow-hidden rounded-2xl p-4 border bg-gradient-to-br from-[#FFEBEB] to-[#FFD5D5] border-[#FEB8B8] shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5 cursor-pointer"
               >
-                <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-                <div className="relative z-10 flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-800">Promoted (Logs)</span>
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-                    <Award className="w-4 h-4" />
-                  </div>
+                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <UserX className="w-5 h-5" />
                 </div>
-                <div className="relative z-10">
-                  <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    {dashboardStats.promotedHistoryCount}
-                  </p>
-                  <p className="text-[11px] font-bold text-amber-800 mt-0.5">
-                    {dashboardStats.detainedHistoryCount} Detained in history
+                <div className="min-w-0 relative z-10">
+                  <p className="text-xs font-bold text-rose-900 truncate">Detained</p>
+                  <p className="text-2xl sm:text-3xl font-black text-rose-800 leading-tight tabular-nums">
+                    {dashboardStats.detainedHistoryCount}
                   </p>
                 </div>
+                <AlertTriangle className="w-12 h-12 text-rose-500/20 absolute -right-1 -bottom-1 pointer-events-none" />
               </button>
 
-              {/* KPI 5: Alumni & TC Transitions */}
-              <div className="col-span-2 md:col-span-1 relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#FCE7F3] to-[#FBCFE8] border-[#F9A8D4] shadow-[0_6px_18px_-6px_rgba(219,39,119,0.16)] flex flex-col justify-between gap-3">
-                <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[22px]" />
-                <div className="relative z-10 flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-pink-800">Alumni &amp; TC Exit</span>
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-pink-500 to-rose-600 text-white flex items-center justify-center shadow-sm">
-                    <GraduationCap className="w-4 h-4" />
-                  </div>
+              {/* 5. Graduated */}
+              <button
+                type="button"
+                onClick={() => { setActiveView('history'); fetchPromotionHistory(false); }}
+                className="col-span-2 sm:col-span-1 text-left relative overflow-hidden rounded-2xl p-4 border bg-gradient-to-br from-[#F3EEFF] to-[#E2D6FF] border-[#CBB8FE] shadow-xs hover:shadow-sm transition-all flex items-center gap-3.5 cursor-pointer"
+              >
+                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Award className="w-5 h-5" />
                 </div>
-                <div className="relative z-10">
-                  <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                <div className="min-w-0 relative z-10">
+                  <p className="text-xs font-bold text-purple-900 truncate">Graduated</p>
+                  <p className="text-2xl sm:text-3xl font-black text-purple-800 leading-tight tabular-nums">
                     {dashboardStats.archivedHistoryCount}
                   </p>
-                  <p className="text-[11px] font-bold text-pink-800 mt-0.5">
-                    Graduated &amp; TC records
-                  </p>
                 </div>
-              </div>
-
+                <Award className="w-12 h-12 text-purple-500/20 absolute -right-1 -bottom-1 pointer-events-none" />
+              </button>
             </div>
 
-            {/* Session Readiness Banner Card (Pure Light Pastel) */}
-            <div className="bg-white rounded-[24px] border border-indigo-100/90 shadow-sm overflow-hidden">
-              <div className="bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#ECFDF5] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-indigo-200/80 text-[11px] font-black text-indigo-700 shadow-2xs">
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>ACADEMIC ROLLOVER PIPELINE</span>
+            {/* Promote Students to Next Class Action Bar */}
+            <div className="bg-white rounded-2xl border border-amber-200/90 shadow-sm p-4 sm:p-5 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5 text-indigo-700" />
+                  <span>Promote Students to Next Class</span>
+                </h2>
+                {toClasses.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={handleCloneClasses}
+                    disabled={cloning}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold cursor-pointer transition-colors"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{cloning ? 'Cloning...' : `Clone ${fromYear} → ${toYear} Classes`}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <div className="lg:col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Current Academic Year</label>
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
+                    <select
+                      value={fromYear}
+                      disabled={loadingYears}
+                      onChange={e => { setFromYear(e.target.value); setSelectedFromClassId(''); }}
+                      className="w-full bg-transparent text-xs font-extrabold text-slate-800 outline-none cursor-pointer"
+                    >
+                      {academicYears.map(yr => <option key={yr} value={yr}>{yr}</option>)}
+                    </select>
                   </div>
-                  <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-                    Transitioning <span className="text-indigo-700">{fromYear}</span> Classes to{' '}
-                    <span className="text-emerald-700">{toYear}</span>
-                  </h2>
-                  <p className="text-xs font-semibold text-slate-600 max-w-2xl">
-                    Review class-by-class enrollment below. Click any class card to verify exam averages, assign promote/detain/alumni actions, and commit promotions safely with full audit history.
-                  </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                  {toClasses.length === 0 && (
-                    <button
-                      type="button"
-                      onClick={handleCloneClasses}
-                      disabled={cloning}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-black shadow-md shadow-amber-500/20 transition-all cursor-pointer"
+                <div className="lg:col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Next Academic Year</label>
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <select
+                      value={toYear}
+                      disabled={loadingYears}
+                      onChange={e => { setToYear(e.target.value); setDefaultTargetClassId(''); }}
+                      className="w-full bg-transparent text-xs font-extrabold text-slate-800 outline-none cursor-pointer"
                     >
-                      <Copy className="w-4 h-4" />
-                      <span>{cloning ? 'Cloning Structure...' : `1-Click Clone ${fromYear} → ${toYear}`}</span>
-                    </button>
-                  )}
+                      {academicYears.map(yr => <option key={yr} value={yr}>{yr}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-3">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">From Class</label>
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <Layers className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <select
+                      value={selectedFromClassId}
+                      onChange={e => setSelectedFromClassId(e.target.value)}
+                      className="w-full bg-transparent text-xs font-extrabold text-slate-800 outline-none cursor-pointer"
+                    >
+                      <option value="">Select Class</option>
+                      {fromClasses.map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} {c.section ? `- ${c.section}` : ''} ({c._count?.students || 0})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-3">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">To Class</label>
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <Layers className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <select
+                      value={defaultTargetClassId}
+                      onChange={e => setDefaultTargetClassId(e.target.value)}
+                      className="w-full bg-transparent text-xs font-extrabold text-slate-800 outline-none cursor-pointer"
+                    >
+                      <option value="">Select Class (Auto / Alumni)</option>
+                      {toClasses.map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} {c.section ? `- ${c.section}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-2">
                   <button
                     type="button"
                     onClick={() => setActiveView('workspace')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-700 hover:opacity-95 text-white text-xs font-black shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-900 font-black text-xs shadow-sm hover:shadow flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                   >
-                    <UserCheck className="w-4 h-4" />
-                    <span>Open Rollover Workspace</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <Play className="w-3.5 h-3.5 fill-slate-900" />
+                    <span>Start Promotion</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* 2-Column Executive Dashboard Body */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* 2-Column Bottom Section: Left Status Table (7 cols) + Right Quick Actions & Recent (5 cols) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-              {/* LEFT: Class-by-Class Rollover Readiness Matrix */}
-              <div className="lg:col-span-8 bg-white rounded-[24px] border border-slate-200/80 shadow-sm p-5 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
-                  <div>
-                    <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-indigo-600" />
-                      <span>Class Rollover Matrix ({fromYear})</span>
-                    </h3>
-                    <p className="text-[11px] font-medium text-slate-500 mt-0.5">
-                      Select any class below to inspect students and execute promotions
-                    </p>
-                  </div>
-                  <div className="relative w-full sm:w-56">
+              {/* LEFT: Class-wise Promotion Status Table */}
+              <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                    <Users className="w-4 h-4 text-indigo-700" />
+                    <span>Class-wise Promotion Status</span>
+                  </h3>
+                  <div className="relative w-full sm:w-52">
                     <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
                       type="text"
                       value={dashboardClassSearch}
                       onChange={e => setDashboardClassSearch(e.target.value)}
                       placeholder="Filter classes..."
-                      className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#F8FAFF] border border-indigo-100 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-400"
                     />
                   </div>
                 </div>
 
-                {filteredDashboardClasses.length === 0 ? (
-                  <div className="py-12 text-center bg-[#F8FAFF] rounded-2xl border border-dashed border-indigo-200">
-                    <GraduationCap className="w-10 h-10 text-indigo-300 mx-auto mb-2" />
-                    <p className="text-sm font-extrabold text-slate-700">No classes found in {fromYear}</p>
-                    <p className="text-xs text-slate-500 mt-1">Switch the source academic year above or create classes first.</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {filteredDashboardClasses.map(cls => {
-                      const count = cls._count?.students || 0;
-                      const isTenth = `${cls.name} ${cls.section || ''}`.toLowerCase().includes('10');
-                      const autoTargetId = isTenth ? '' : suggestNextClass(`${cls.name} ${cls.section || ''}`, toClasses);
-                      const autoTargetCls = toClasses.find(t => t.id === autoTargetId);
-                      const isSelected = cls.id === selectedFromClassId;
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="bg-[#102A5C] text-white">
+                      <tr>
+                        <th className="py-3 px-4 text-left font-bold">Class</th>
+                        <th className="py-3 px-3 text-center font-bold">Total Students</th>
+                        <th className="py-3 px-3 text-center font-bold">Promoted</th>
+                        <th className="py-3 px-3 text-center font-bold">Pending</th>
+                        <th className="py-3 px-3 text-center font-bold">Detained</th>
+                        <th className="py-3 px-4 text-center font-bold">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredDashboardClasses.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-10 text-center text-slate-400 font-semibold">
+                            No classes found in {fromYear}.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredDashboardClasses.map(cls => {
+                          const pendingCount = cls._count?.students || 0;
+                          const clsFull = `${cls.name}${cls.section ? ` - ${cls.section}` : ''}`;
+                          const clsHistory = historyLogs.filter(h =>
+                            (h.fromClassId === cls.id) ||
+                            String(h.fromClassName || '').toLowerCase() === `${cls.name} ${cls.section || ''}`.trim().toLowerCase()
+                          );
+                          const promotedCount = clsHistory.filter(h => h.action === 'PROMOTE').length;
+                          const detainedCount = clsHistory.filter(h => h.action === 'DETAIN').length;
+                          const totalCount = pendingCount + promotedCount;
 
-                      return (
-                        <div
-                          key={cls.id}
-                          onClick={() => openClassInWorkspace(cls.id)}
-                          className={`p-4 rounded-2xl border transition-all cursor-pointer group flex flex-col justify-between gap-3 ${
-                            isSelected
-                              ? 'bg-gradient-to-br from-[#EEF2FF] to-[#F8FAFF] border-indigo-300 shadow-sm'
-                              : 'bg-[#FAFBFD] hover:bg-white border-slate-200/80 hover:border-indigo-200 hover:shadow-sm'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-black text-slate-900">
-                                  {cls.name} {cls.section ? `- ${cls.section}` : ''}
+                          return (
+                            <tr key={cls.id} className="hover:bg-slate-50/80 transition-colors">
+                              <td className="py-2.5 px-4 font-extrabold text-slate-900 whitespace-nowrap">{clsFull}</td>
+                              <td className="py-2.5 px-3 text-center font-bold text-slate-800">{totalCount}</td>
+                              <td className="py-2.5 px-3 text-center">
+                                <span className="inline-block min-w-[44px] px-2.5 py-0.5 rounded-md bg-emerald-100/80 text-emerald-800 font-extrabold">
+                                  {promotedCount}
                                 </span>
-                                {isSelected && (
-                                  <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-indigo-600 text-white">
-                                    Active
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                                Teacher: {cls.classTeacher?.user?.name || 'Not Assigned'}
-                              </p>
-                            </div>
-
-                            <span className={`px-2.5 py-1 rounded-xl text-xs font-black shrink-0 ${
-                              count > 0
-                                ? 'bg-indigo-100/80 text-indigo-800 border border-indigo-200'
-                                : 'bg-slate-100 text-slate-500 border border-slate-200'
-                            }`}>
-                              {count} {count === 1 ? 'Student' : 'Students'}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center justify-between pt-2.5 border-t border-slate-200/70 text-[11px]">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <ArrowRight className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              {isTenth ? (
-                                <span className="font-extrabold text-purple-700 truncate">Graduating Batch (Alumni)</span>
-                              ) : autoTargetCls ? (
-                                <span className="font-extrabold text-emerald-700 truncate">
-                                  Target: {autoTargetCls.name} {autoTargetCls.section || ''}
+                              </td>
+                              <td className="py-2.5 px-3 text-center">
+                                <span className="inline-block min-w-[44px] px-2.5 py-0.5 rounded-md bg-amber-100/80 text-amber-800 font-extrabold">
+                                  {pendingCount}
                                 </span>
-                              ) : (
-                                <span className="font-bold text-amber-700 truncate">No target class in {toYear}</span>
-                              )}
-                            </div>
-                            <span className="inline-flex items-center gap-1 font-extrabold text-indigo-600 group-hover:translate-x-0.5 transition-transform shrink-0">
-                              <span>Promote</span>
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                              </td>
+                              <td className="py-2.5 px-3 text-center">
+                                <span className="inline-block min-w-[44px] px-2.5 py-0.5 rounded-md bg-rose-100/80 text-rose-800 font-extrabold">
+                                  {detainedCount}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-4 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => openClassInWorkspace(cls.id)}
+                                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-slate-300 bg-white hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-slate-800 font-extrabold text-[11px] transition-all cursor-pointer"
+                                >
+                                  <span>Promote</span>
+                                  <ArrowRight className="w-3 h-3" />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
-              {/* RIGHT: Pre-Flight Checklist & Recent Activity Feed */}
-              <div className="lg:col-span-4 space-y-4">
+              {/* RIGHT: Quick Actions + Recent Promotions */}
+              <div className="lg:col-span-5 space-y-4">
 
-                {/* Pre-Flight Checklist Card */}
-                <div className="bg-white rounded-[24px] border border-slate-200/80 shadow-sm p-5 space-y-3.5">
-                  <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-                    <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-                      <ShieldCheck className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-black text-slate-900">Rollover Readiness</h3>
-                      <p className="text-[11px] text-slate-400 font-medium">Zero data loss transition checks</p>
-                    </div>
-                  </div>
+                {/* Quick Actions Card */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+                      <Zap className="w-3.5 h-3.5 fill-amber-500" />
+                    </span>
+                    <span>Quick Actions</span>
+                  </h3>
 
-                  <div className="space-y-2.5">
-                    {[
-                      {
-                        label: `Source Classes Loaded (${fromYear})`,
-                        done: fromClasses.length > 0,
-                        meta: `${fromClasses.length} classes`
-                      },
-                      {
-                        label: `Target Classes Ready (${toYear})`,
-                        done: toClasses.length > 0,
-                        meta: toClasses.length > 0 ? `${toClasses.length} classes` : 'Needs Clone'
-                      },
-                      {
-                        label: 'Batch Selected for Review',
-                        done: Boolean(selectedFromClassId),
-                        meta: selectedFromClassObj ? `${selectedFromClassObj.name} ${selectedFromClassObj.section || ''}` : 'Pending'
-                      },
-                      {
-                        label: 'Target Mapping Verified',
-                        done: metrics.total === 0 || students.every(s => s.action !== 'PROMOTE' || Boolean(s.targetClassId)),
-                        meta: metrics.total > 0 ? `${metrics.promote} mapped` : 'Waiting'
-                      }
-                    ].map((step, i) => (
-                      <div
-                        key={i}
-                        className={`p-3 rounded-2xl border flex items-center justify-between gap-2 text-xs ${
-                          step.done
-                            ? 'bg-[#ECFDF5] border-emerald-200/80 text-emerald-900'
-                            : 'bg-[#FFF8EB] border-amber-200/80 text-amber-900'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          {step.done ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                          ) : (
-                            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                          )}
-                          <span className="font-bold truncate">{step.label}</span>
-                        </div>
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-white/80 shrink-0">
-                          {step.meta}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveView('workspace')}
+                      className="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 flex flex-col items-center text-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <UserCheck className="w-5 h-5 text-emerald-600" />
+                      <span className="text-[11px] font-extrabold text-slate-800 leading-tight">Class-wise Promotion</span>
+                    </button>
 
-                {/* Recent Promotion Activity Card */}
-                <div className="bg-white rounded-[24px] border border-slate-200/80 shadow-sm p-5 space-y-3.5">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
-                        <Activity className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-black text-slate-900">Recent Transitions</h3>
-                        <p className="text-[11px] text-slate-400 font-medium">Latest audit trail entries</p>
-                      </div>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setActionFilter('PROMOTE'); setActiveView('workspace'); }}
+                      className="p-3 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200/80 flex flex-col items-center text-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <Users className="w-5 h-5 text-blue-600" />
+                      <span className="text-[11px] font-extrabold text-slate-800 leading-tight">Pending Students</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => { setActiveView('history'); fetchPromotionHistory(false); }}
+                      className="p-3 rounded-xl bg-purple-50 hover:bg-purple-100/80 border border-purple-200/80 flex flex-col items-center text-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <History className="w-5 h-5 text-purple-600" />
+                      <span className="text-[11px] font-extrabold text-slate-800 leading-tight">Promotion History</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => {
-                        setActiveView('history');
-                        fetchPromotionHistory(false);
+                        const headers = ['Class', 'Pending', 'From Year', 'To Year'];
+                        const rows = fromClasses.map(c => [
+                          `"${c.name} ${c.section || ''}"`,
+                          c._count?.students || 0,
+                          fromYear,
+                          toYear,
+                        ].join(','));
+                        const csv = [headers.join(','), ...rows].join('\n');
+                        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `promotion_status_${fromYear}.csv`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        toast.success('Promotion status report exported!');
                       }}
-                      className="text-[11px] font-extrabold text-indigo-600 hover:underline cursor-pointer"
+                      className="p-3 rounded-xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200/80 flex flex-col items-center text-center gap-1.5 cursor-pointer transition-all"
                     >
-                      View All
+                      <Download className="w-5 h-5 text-rose-600" />
+                      <span className="text-[11px] font-extrabold text-slate-800 leading-tight">Export Report</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Recent Promotions Table Card */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <History className="w-4 h-4 text-amber-600" />
+                      <span>Recent Promotions</span>
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => { setActiveView('history'); fetchPromotionHistory(false); }}
+                      className="text-xs font-extrabold text-indigo-700 hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>View All</span>
+                      <ArrowRight className="w-3 h-3" />
                     </button>
                   </div>
 
-                  {historyLogs.length === 0 ? (
-                    <div className="py-8 text-center text-slate-400 bg-slate-50 rounded-2xl border border-slate-100">
-                      <Clock className="w-7 h-7 mx-auto mb-1.5 text-slate-300" />
-                      <p className="text-xs font-bold text-slate-500">No promotion logs yet</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {historyLogs.slice(0, 5).map(log => (
-                        <div key={log.id} className="p-3 rounded-2xl bg-[#F8FAFF] border border-indigo-100/80 flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-xs font-extrabold text-slate-900 truncate">
-                              {log.student?.user?.name || 'Student'}
-                            </p>
-                            <p className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">
-                              {log.fromClassName} → {log.toClassName || log.action}
-                            </p>
-                          </div>
-                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-black shrink-0 ${
-                            log.action === 'PROMOTE'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : log.action === 'DETAIN'
-                              ? 'bg-amber-100 text-amber-800'
-                              : log.action === 'GRADUATE'
-                              ? 'bg-purple-100 text-purple-800'
-                              : 'bg-rose-100 text-rose-800'
-                          }`}>
-                            {log.action}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead className="bg-[#102A5C] text-white">
+                        <tr>
+                          <th className="py-2.5 px-3 text-left font-bold">Date</th>
+                          <th className="py-2.5 px-3 text-left font-bold">From</th>
+                          <th className="py-2.5 px-3 text-left font-bold">To</th>
+                          <th className="py-2.5 px-3 text-center font-bold">Student</th>
+                          <th className="py-2.5 px-3 text-center font-bold">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {historyLogs.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="py-8 text-center text-slate-400 font-semibold">
+                              No promotion records yet.
+                            </td>
+                          </tr>
+                        ) : (
+                          historyLogs.slice(0, 6).map(log => (
+                            <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
+                              <td className="py-2.5 px-3 font-semibold text-slate-600 whitespace-nowrap">
+                                {log.createdAt
+                                  ? new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                                  : '—'}
+                              </td>
+                              <td className="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">{log.fromClassName || '—'}</td>
+                              <td className="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">{log.toClassName || log.action}</td>
+                              <td className="py-2.5 px-3 text-center font-bold text-slate-700 truncate max-w-[110px]" title={log.student?.user?.name || ''}>
+                                {log.student?.user?.name || '1'}
+                              </td>
+                              <td className="py-2.5 px-3 text-center">
+                                <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
+                                  log.action === 'PROMOTE'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : log.action === 'DETAIN'
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-purple-100 text-purple-800'
+                                }`}>
+                                  {log.action === 'PROMOTE' ? 'Completed' : log.action}
+                                </span>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
 
               </div>

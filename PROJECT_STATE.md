@@ -4,6 +4,10 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Student Promotion పేజీ కలర్‌ఫుల్ & సింపుల్ రీడిజైన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797237223938_1e4d19ac.jpg`):** Student Promotion పేజీని రిఫరెన్స్ డిజైన్ ప్రకారం సింపుల్‌గా, అందంగా, కలర్‌ఫుల్‌గా మార్చాలని కోరారు.
+- **చర్యలు ([StudentPromotionPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentPromotionPage.tsx)):** 5 పాస్టెల్ KPI కార్డులు (`Total Students`, `Promoted`, `Pending`, `Detained`, `Graduated`), `Promote Students to Next Class` బార్ (`▶ Start Promotion`), నేవీ-హెడర్ `Class-wise Promotion Status` టేబుల్, `Quick Actions` (CSV `Export Report` తో), మరియు `Recent Promotions` టేబుల్ తో రీడిజైన్ చేశాము.
+
 ## చివరి సంభాషణ - యూనిఫైడ్ PageHeader & Student Profile Full-Fit లేఅవుట్ (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797236561117_9378a3ff.jpg`):** ప్రాజెక్ట్‌లోని ప్రతి పేజీ హెడర్ ఒకే కలర్‌లో ఉండాలి (తెలుపు/వేర్వేరు కలర్స్ వద్దు) మరియు `StudentProfilePage` కింద ఖాళీ స్థలం లేకుండా అన్ని స్క్రీన్లకు సరిపోయేలా ఫిట్‌గా ఉండాలని కోరారు.
 - **చర్యలు ([StudentProfilePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentProfilePage.tsx), [MarksEntryPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/MarksEntryPage.tsx#L338)):**
