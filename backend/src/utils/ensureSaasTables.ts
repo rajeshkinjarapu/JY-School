@@ -1,4 +1,4 @@
-import { prisma } from './prisma';
+import { masterPrisma } from './prisma';
 import { SCHOOL_NAME } from '../config/branding';
 
 let saasTablesEnsured = false;
@@ -76,6 +76,7 @@ export async function ensureSaasTables(): Promise<void> {
       "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`,
     `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "schoolId" TEXT`,
+    `ALTER TABLE "SaasSchool" ADD COLUMN IF NOT EXISTS "dbName" TEXT`,
     `CREATE INDEX IF NOT EXISTS "SaasSchool_code_idx" ON "SaasSchool"("schoolCode")`,
     `CREATE INDEX IF NOT EXISTS "SaasSchool_status_idx" ON "SaasSchool"("status")`,
     `CREATE INDEX IF NOT EXISTS "SaasInvoice_school_idx" ON "SaasInvoice"("schoolId")`,
@@ -83,14 +84,14 @@ export async function ensureSaasTables(): Promise<void> {
   ];
 
   for (const sql of statements) {
-    await prisma.$executeRawUnsafe(sql).catch((err) => {
+    await masterPrisma.$executeRawUnsafe(sql).catch((err) => {
       console.warn('SaaS DDL notice:', err?.message);
     });
   }
 
   // Seed default plans if empty
   try {
-    const existingPlans = (await prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS cnt FROM "SaasPlan"`)) as any[];
+    const existingPlans = (await masterPrisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS cnt FROM "SaasPlan"`)) as any[];
     if (Number(existingPlans?.[0]?.cnt || 0) === 0) {
       const defaultPlans = [
         {
@@ -153,7 +154,7 @@ export async function ensureSaasTables(): Promise<void> {
       ];
 
       for (const p of defaultPlans) {
-        await prisma.$executeRawUnsafe(
+        await masterPrisma.$executeRawUnsafe(
           `INSERT INTO "SaasPlan" ("id", "code", "name", "tagline", "monthlyPrice", "annualPrice", "maxStudents", "maxStaff", "featuresJson", "accentColor", "isPopular")
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
            ON CONFLICT ("code") DO NOTHING`,
@@ -173,13 +174,13 @@ export async function ensureSaasTables(): Promise<void> {
     }
 
     // Ensure primary flagship tenant exists
-    const existingSchools = (await prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS cnt FROM "SaasSchool"`)) as any[];
+    const existingSchools = (await masterPrisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS cnt FROM "SaasSchool"`)) as any[];
     if (Number(existingSchools?.[0]?.cnt || 0) === 0) {
-      const studentCount = await prisma.student.count().catch(() => 0);
+      const studentCount = await masterPrisma.student.count().catch(() => 0);
       const endsAt = new Date();
       endsAt.setFullYear(endsAt.getFullYear() + 5);
 
-      await prisma.$executeRawUnsafe(
+      await masterPrisma.$executeRawUnsafe(
         `INSERT INTO "SaasSchool" (
           "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state",
           "contactName", "contactPhone", "contactEmail", "planCode", "status",
@@ -206,7 +207,7 @@ export async function ensureSaasTables(): Promise<void> {
         endsAt
       );
 
-      await prisma.$executeRawUnsafe(
+      await masterPrisma.$executeRawUnsafe(
         `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
          VALUES ($1, $2, $3, $4, $5, $6)`,
         'log-init-svjy',

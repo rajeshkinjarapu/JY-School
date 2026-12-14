@@ -1,12 +1,12 @@
 import { Request, Response } from 'express';
 import { randomUUID } from 'crypto';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { AuthRequest } from '../middlewares/auth';
 import { SCHOOL_NAME } from '../config/branding';
 
 const db = prisma as any;
 
-let talentTablesEnsured = false;
+const talentEnsuredDbs = new Set<string>();
 
 const DEFAULT_CLASS_OPTIONS = [
   'Class 3',
@@ -117,7 +117,8 @@ async function ensureUniqueSlug(desired: string, excludeId?: string): Promise<st
 }
 
 export async function ensureTalentTestTables(): Promise<void> {
-  if (talentTablesEnsured) return;
+  const dbKey = getCurrentDbKey();
+  if (talentEnsuredDbs.has(dbKey)) return;
   try {
     // 1. Legacy single-row config table (kept intact for zero-downtime compatibility)
     await prisma.$executeRawUnsafe(`
@@ -343,7 +344,7 @@ export async function ensureTalentTestTables(): Promise<void> {
       `UPDATE "TalentTestEvent" SET "hallTicketPrefix" = 'SRMT-' WHERE "id" = '1' AND "hallTicketPrefix" = 'SRMT-2026-';`
     );
 
-    talentTablesEnsured = true;
+    talentEnsuredDbs.add(dbKey);
   } catch (err: any) {
     console.warn('TalentTest schema ensure notice:', err?.message || err);
   }

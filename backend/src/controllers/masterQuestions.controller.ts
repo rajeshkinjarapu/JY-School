@@ -1,16 +1,18 @@
 import { Request, Response } from 'express';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { generateQuizQuestions, parseRawExamTextToMCQs } from '../utils/gemini';
 
 // ==========================================
 // MASTER QUESTION BANK (PERMANENT DB STORAGE)
 // ==========================================
 
-let schemaSyncedPromise: Promise<void> | null = null;
+const masterQuestionSyncedDbs = new Map<string, Promise<void>>();
 
 export const ensureMasterQuestionSchema = async (): Promise<void> => {
-  if (!schemaSyncedPromise) {
-    schemaSyncedPromise = (async () => {
+  const dbKey = getCurrentDbKey();
+  let syncPromise = masterQuestionSyncedDbs.get(dbKey);
+  if (!syncPromise) {
+    syncPromise = (async () => {
       const statements = [
         `CREATE TABLE IF NOT EXISTS "MasterQuestion" (
           "id" TEXT NOT NULL,
@@ -53,8 +55,9 @@ export const ensureMasterQuestionSchema = async (): Promise<void> => {
         });
       }
     })();
+    masterQuestionSyncedDbs.set(dbKey, syncPromise);
   }
-  return schemaSyncedPromise;
+  return syncPromise;
 };
 
 function normalizeMasterSubjectLabel(raw: string = ''): string {

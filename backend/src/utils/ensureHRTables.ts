@@ -1,10 +1,11 @@
 import { randomUUID } from 'crypto';
-import { prisma } from './prisma';
+import { prisma, getCurrentDbKey } from './prisma';
 
-let hrTablesEnsured = false;
+const hrReadyDbs = new Set<string>();
 
 export async function ensureHRTables(): Promise<void> {
-  if (hrTablesEnsured) return;
+  const dbKey = getCurrentDbKey();
+  if (hrReadyDbs.has(dbKey)) return;
   try {
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "HrDepartment" (
@@ -312,7 +313,7 @@ export async function ensureHRTables(): Promise<void> {
       );
     `);
 
-    hrTablesEnsured = true;
+    hrReadyDbs.add(dbKey);
   } catch (err: any) {
     console.warn('ensureHRTables notice:', err?.message || err);
   }

@@ -1,11 +1,13 @@
 import jwt from 'jsonwebtoken';
 import { Role } from '../types/enums';
 
-interface TokenPayload {
+export interface TokenPayload {
   id: string;
   email: string;
   role: Role;
   name: string;
+  schoolId?: string | null;
+  dbName?: string | null;
 }
 
 export const generateAccessToken = (payload: TokenPayload): string => {

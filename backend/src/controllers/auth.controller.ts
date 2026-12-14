@@ -2,14 +2,13 @@ import { Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { prisma } from '../utils/prisma';
+import { masterPrisma, prisma, runWithTenantDb } from '../utils/prisma';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
-import { sendOtpEmail, sendWelcomeEmail, sendResetLinkEmail } from '../utils/email';
+import { sendWelcomeEmail, sendResetLinkEmail } from '../utils/email';
 import crypto from 'crypto';
 import { successResponse } from '../utils/response';
-import { generateRollNo, generateEmployeeId, generateOtp } from '../utils/helpers';
+import { generateRollNo, generateEmployeeId } from '../utils/helpers';
 import { Role } from '../types/enums';
-import { sendSMS } from '../utils/sms';
 import { ensureSaasTables, computeTenantLifecycle } from '../utils/ensureSaasTables';
 
 interface ResolvedTenantResult {
@@ -27,6 +26,7 @@ interface ResolvedTenantResult {
     status: string;
     planCode: string;
     isPrimary: boolean;
+    dbName: string | null;
     trialEndsAt: string | null;
     subscriptionEndsAt: string | null;
     daysRemaining: number | null;
@@ -52,19 +52,52 @@ function formatTenantPayload(row: any): ResolvedTenantResult['tenant'] {
     status: row.status || 'ACTIVE',
     planCode: row.planCode || 'PRO',
     isPrimary: Boolean(row.isPrimary),
+    dbName: row.isPrimary ? null : row.dbName || null,
     trialEndsAt: row.trialEndsAt ? new Date(row.trialEndsAt).toISOString() : null,
     subscriptionEndsAt: row.subscriptionEndsAt ? new Date(row.subscriptionEndsAt).toISOString() : null,
     ...lifecycle,
   };
 }
 
-async function resolveUserTenant(userId: string): Promise<ResolvedTenantResult> {
+function normalizeHostHeader(raw?: string | string[]): string {
+  const val = Array.isArray(raw) ? raw[0] : raw || '';
+  return String(val)
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .split('/')[0]
+    .split(':')[0]
+    .replace(/^www\./, '');
+}
+
+async function resolveUserTenant(
+  userId: string,
+  schoolIdHint?: string | null
+): Promise<ResolvedTenantResult> {
   try {
     await ensureSaasTables();
-    const rows = (await prisma.$queryRawUnsafe(
+    if (schoolIdHint) {
+      const schoolRows = (await masterPrisma.$queryRawUnsafe(
+        `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType",
+                "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName",
+                "trialEndsAt", "subscriptionEndsAt"
+         FROM "SaasSchool"
+         WHERE "id" = $1
+         LIMIT 1`,
+        schoolIdHint
+      )) as any[];
+      if (schoolRows?.[0]) {
+        return {
+          userSchoolId: schoolRows[0].id,
+          tenant: formatTenantPayload(schoolRows[0]),
+        };
+      }
+    }
+
+    const rows = (await masterPrisma.$queryRawUnsafe(
       `SELECT u."schoolId" AS "userSchoolId",
               s."id", s."schoolCode", s."schoolName", s."tagline", s."boardType",
-              s."city", s."state", s."logoUrl", s."customDomain", s."status", s."planCode", s."isPrimary",
+              s."city", s."state", s."logoUrl", s."customDomain", s."status", s."planCode", s."isPrimary", s."dbName",
               s."trialEndsAt", s."subscriptionEndsAt"
        FROM "User" u
        LEFT JOIN "SaasSchool" s ON s."id" = u."schoolId"
@@ -81,6 +114,90 @@ async function resolveUserTenant(userId: string): Promise<ResolvedTenantResult> 
   } catch {
     return { userSchoolId: null, tenant: null };
   }
+}
+
+async function findSchoolRecordByCodeOrDomain(rawCode: string, rawHost: string): Promise<any | null> {
+  await ensureSaasTables().catch(() => {});
+
+  if (rawCode) {
+    const rows = (await masterPrisma.$queryRawUnsafe(
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "trialEndsAt", "subscriptionEndsAt"
+       FROM "SaasSchool"
+       WHERE UPPER("schoolCode") = $1
+       LIMIT 1`,
+      rawCode
+    )) as any[];
+    return rows?.[0] || null;
+  }
+
+  const host = normalizeHostHeader(rawHost);
+  if (host && host !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    const byDomain = (await masterPrisma.$queryRawUnsafe(
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "trialEndsAt", "subscriptionEndsAt"
+       FROM "SaasSchool"
+       WHERE LOWER(REGEXP_REPLACE(REGEXP_REPLACE(COALESCE("customDomain", ''), '^https?://', ''), '^www\\.', '')) = $1
+       LIMIT 1`,
+      host
+    )) as any[];
+    if (byDomain?.[0]) return byDomain[0];
+
+    if (!host.endsWith('.vercel.app')) {
+      const parts = host.split('.').filter(Boolean);
+      if (parts.length >= 3 && !['www', 'app', 'erp', 'portal', 'api', 'admin'].includes(parts[0])) {
+        const subCode = parts[0].toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (subCode.length >= 2) {
+          const bySub = (await masterPrisma.$queryRawUnsafe(
+            `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "trialEndsAt", "subscriptionEndsAt"
+             FROM "SaasSchool"
+             WHERE UPPER("schoolCode") = $1
+             LIMIT 1`,
+            subCode
+          )) as any[];
+          if (bySub?.[0]) return bySub[0];
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+async function findUserInCurrentDb(searchTerm: string) {
+  let user = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { email: searchTerm },
+        { student: { rollNo: searchTerm } },
+        { teacher: { employeeId: searchTerm } },
+      ],
+    },
+    include: {
+      student: { include: { class: true } },
+      teacher: { include: { homeRoomClass: true } },
+    },
+  });
+
+  if (!user) {
+    user = await prisma.user.findFirst({
+      where: { phone: searchTerm, role: { not: 'STUDENT' } },
+      include: {
+        student: { include: { class: true } },
+        teacher: { include: { homeRoomClass: true } },
+      },
+    });
+  }
+
+  if (!user) {
+    user = await prisma.user.findFirst({
+      where: { phone: searchTerm },
+      include: {
+        student: { include: { class: true } },
+        teacher: { include: { homeRoomClass: true } },
+      },
+    });
+  }
+
+  return user;
 }
 
 export const register = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
@@ -122,7 +239,14 @@ export const register = async (req: AuthRequest, res: Response, next: NextFuncti
     });
   }
 
-  const tokenPayload = { id: user.id, email: user.email, role: user.role as Role, name: user.name };
+  const tokenPayload = {
+    id: user.id,
+    email: user.email,
+    role: user.role as Role,
+    name: user.name,
+    schoolId: req.user?.schoolId || null,
+    dbName: req.user?.dbName || null,
+  };
   const accessToken = generateAccessToken(tokenPayload);
   const refreshToken = generateRefreshToken(tokenPayload);
 
@@ -137,70 +261,47 @@ export const register = async (req: AuthRequest, res: Response, next: NextFuncti
   const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = user as any;
   successResponse(res, { accessToken, refreshToken, user: safeUser }, 'User registered successfully', 201);
 };
+
 export const login = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const emailOrId = req.body.email?.trim();
   const password = req.body.password?.trim();
   console.log('Login attempt:', { emailOrId, passwordLength: password ? password.length : 0 });
 
-  if (!emailOrId || !password) return next(createError('Email / mobile / Student ID and password are required', 400));
-
-  const searchTerm = emailOrId;
-  let user = await prisma.user.findFirst({
-    where: {
-      OR: [
-        { email: searchTerm },
-        { student: { rollNo: searchTerm } },
-        { teacher: { employeeId: searchTerm } },
-      ],
-    },
-    include: {
-      student: { include: { class: true } },
-      teacher: { include: { homeRoomClass: true } },
-    },
-  });
-
-  // If not found by email or ID, try phone, prioritizing TEACHER/ADMIN over STUDENT
-  if (!user) {
-    user = await prisma.user.findFirst({
-      where: { phone: searchTerm, role: { not: 'STUDENT' } },
-      include: {
-        student: { include: { class: true } },
-        teacher: { include: { homeRoomClass: true } },
-      },
-    });
+  if (!emailOrId || !password) {
+    return next(createError('Email / mobile / Student ID and password are required', 400));
   }
 
-  // Fallback to any user with that phone
-  if (!user) {
-    user = await prisma.user.findFirst({
-      where: { phone: searchTerm },
-      include: {
-        student: { include: { class: true } },
-        teacher: { include: { homeRoomClass: true } },
-      },
-    });
-  }
-
-  if (!user || !user.isActive) return next(createError('Invalid credentials', 401));
-
-  const isMatch = await bcrypt.compare(password, user.password);
-  if (!isMatch) return next(createError('Invalid credentials', 401));
-
-  // SaaS Phase 2 + Dedicated SaaS Owner Portal verification
   const portalMode = req.body.portalMode === 'saas' ? 'saas' : 'school';
-  const rawSchoolCode =
-    typeof req.body.schoolCode === 'string'
-      ? req.body.schoolCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '')
-      : '';
+  const rawSchoolCode = String(
+    req.body.schoolCode || req.headers['x-tenant-code'] || ''
+  )
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '');
+  const rawHost = String(req.headers['x-tenant-host'] || req.headers.origin || req.headers.host || '');
+  const client = req.body.client;
+  const isMobile = client === 'mobile';
 
-  const { userSchoolId, tenant: linkedTenant } = await resolveUserTenant(user.id);
-  let activeTenant = linkedTenant;
-
+  // CASE 1: Dedicated SaaS Control Plane Login (always on Master DB)
   if (portalMode === 'saas') {
-    const roleUpper = String(user.role || '').toUpperCase();
+    const masterMatch = await runWithTenantDb(null, async () => {
+      const user = await findUserInCurrentDb(emailOrId);
+      if (!user || !user.isActive) return null;
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) return null;
+      return user;
+    });
+
+    if (!masterMatch) {
+      return next(createError('Invalid credentials', 401));
+    }
+
+    const { userSchoolId, tenant: linkedTenant } = await resolveUserTenant(masterMatch.id);
+    const roleUpper = String(masterMatch.role || '').toUpperCase();
     const isAllowedSaasOwner =
       (roleUpper === 'SUPER_ADMIN' || roleUpper === 'GROUP_CHAIRMAN') &&
       (!userSchoolId || Boolean(linkedTenant?.isPrimary));
+
     if (!isAllowedSaasOwner) {
       return next(
         createError(
@@ -209,142 +310,327 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
         )
       );
     }
+
+    const tokenPayload = {
+      id: masterMatch.id,
+      email: masterMatch.email,
+      role: masterMatch.role as Role,
+      name: masterMatch.name,
+      schoolId: linkedTenant?.id || null,
+      dbName: null,
+    };
+    const accessToken = generateAccessToken(tokenPayload);
+    const refreshToken = generateRefreshToken(tokenPayload);
+
+    await masterPrisma.user.update({
+      where: { id: masterMatch.id },
+      data: { refreshToken },
+    });
+
+    const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = masterMatch as any;
+    if (linkedTenant) safeUser.tenant = linkedTenant;
+    successResponse(res, { accessToken, refreshToken, user: safeUser }, 'Login successful');
+    return;
   }
 
+  // CASE 2: Explicit School Code or Branded Custom Domain / Subdomain
+  let explicitTenant: any = null;
   if (rawSchoolCode) {
-    await ensureSaasTables().catch(() => {});
-    const schoolRows = (await prisma.$queryRawUnsafe(
-      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
-       FROM "SaasSchool"
-       WHERE UPPER("schoolCode") = $1
-       LIMIT 1`,
-      rawSchoolCode
-    )) as any[];
-
-    if (!schoolRows || schoolRows.length === 0) {
+    explicitTenant = await findSchoolRecordByCodeOrDomain(rawSchoolCode, '');
+    if (!explicitTenant) {
       return next(createError(`Invalid School Code "${rawSchoolCode}". Please check with your administrator.`, 404));
     }
-
-    const requestedSchool = schoolRows[0];
-    const requestedLifecycle = computeTenantLifecycle(requestedSchool);
-
-    if (requestedSchool.status === 'SUSPENDED' && !requestedSchool.isPrimary) {
-      return next(
-        createError(
-          `${requestedSchool.schoolName} subscription is currently suspended. Please contact your School Admin.`,
-          403
-        )
-      );
-    }
-
-    if (requestedLifecycle.isExpired && !requestedSchool.isPrimary) {
-      const expiredLabel = requestedSchool.status === 'TRIAL' ? '14-day free trial' : 'subscription';
-      return next(
-        createError(
-          `Your ${expiredLabel} for ${requestedSchool.schoolName} has expired. Please renew your plan to continue.`,
-          403
-        )
-      );
-    }
-
-    const roleUpper = String(user.role || '').toUpperCase();
-    const isGlobalPlatformOwner = (roleUpper === 'SUPER_ADMIN' || roleUpper === 'GROUP_CHAIRMAN') && !userSchoolId;
-
-    if (requestedSchool.isPrimary) {
-      if (userSchoolId && userSchoolId !== requestedSchool.id) {
-        return next(createError(`This account does not belong to ${requestedSchool.schoolName}.`, 403));
-      }
-    } else if (!isGlobalPlatformOwner && userSchoolId !== requestedSchool.id) {
-      return next(
-        createError(
-          `This account does not belong to ${requestedSchool.schoolName} (${requestedSchool.schoolCode}).`,
-          403
-        )
-      );
-    }
-
-    activeTenant = formatTenantPayload(requestedSchool);
-  } else if (linkedTenant && !linkedTenant.isPrimary) {
-    if (linkedTenant.status === 'SUSPENDED') {
-      return next(
-        createError(
-          `${linkedTenant.schoolName} subscription is currently suspended. Please contact your School Admin.`,
-          403
-        )
-      );
-    }
-    if (linkedTenant.isExpired) {
-      const expiredLabel = linkedTenant.status === 'TRIAL' ? '14-day free trial' : 'subscription';
-      return next(
-        createError(
-          `Your ${expiredLabel} for ${linkedTenant.schoolName} has expired. Please renew your plan to continue.`,
-          403
-        )
-      );
-    }
+  } else {
+    explicitTenant = await findSchoolRecordByCodeOrDomain('', rawHost);
   }
 
-  // OTP section for SUPER_ADMIN is removed based on request
+  if (explicitTenant) {
+    const requestedLifecycle = computeTenantLifecycle(explicitTenant);
+    if (explicitTenant.status === 'SUSPENDED' && !explicitTenant.isPrimary) {
+      return next(
+        createError(
+          `${explicitTenant.schoolName} subscription is currently suspended. Please contact your School Admin.`,
+          403
+        )
+      );
+    }
+    if (requestedLifecycle.isExpired && !explicitTenant.isPrimary) {
+      const expiredLabel = explicitTenant.status === 'TRIAL' ? '14-day free trial' : 'subscription';
+      return next(
+        createError(
+          `Your ${expiredLabel} for ${explicitTenant.schoolName} has expired. Please renew your plan to continue.`,
+          403
+        )
+      );
+    }
 
-  const tokenPayload = { id: user.id, email: user.email, role: user.role as Role, name: user.name };
+    const targetDbName = explicitTenant.isPrimary ? null : explicitTenant.dbName || null;
+
+    const matchedUser = await runWithTenantDb(
+      targetDbName,
+      async () => {
+        const user = await findUserInCurrentDb(emailOrId);
+        if (!user || !user.isActive) return null;
+        const ok = await bcrypt.compare(password, user.password);
+        if (!ok) return null;
+        return user;
+      },
+      explicitTenant.id
+    );
+
+    if (!matchedUser) {
+      return next(createError('Invalid credentials', 401));
+    }
+
+    // For primary school on Master DB, block legacy non-primary accounts bound to another schoolId
+    if (explicitTenant.isPrimary) {
+      const { userSchoolId } = await resolveUserTenant(matchedUser.id);
+      if (userSchoolId && userSchoolId !== explicitTenant.id) {
+        return next(createError(`This account does not belong to ${explicitTenant.schoolName}.`, 403));
+      }
+    }
+
+    const activeTenant = formatTenantPayload(explicitTenant);
+    const tokenPayload = {
+      id: matchedUser.id,
+      email: matchedUser.email,
+      role: matchedUser.role as Role,
+      name: matchedUser.name,
+      schoolId: explicitTenant.id,
+      dbName: targetDbName,
+    };
+    const accessToken = generateAccessToken(tokenPayload);
+    const refreshToken = generateRefreshToken(tokenPayload);
+
+    await runWithTenantDb(
+      targetDbName,
+      async () => {
+        await prisma.user.update({
+          where: { id: matchedUser.id },
+          data: {
+            refreshToken,
+            ...(isMobile ? { isAppInstalled: true, lastAppLoginAt: new Date() } : {}),
+          },
+        });
+      },
+      explicitTenant.id
+    );
+
+    const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = matchedUser as any;
+    safeUser.tenant = activeTenant;
+    successResponse(res, { accessToken, refreshToken, user: safeUser }, 'Login successful');
+    return;
+  }
+
+  // CASE 3: Generic /login or Mobile App without schoolCode -> check Master DB first, then active Tenant DBs
+  const masterUser = await runWithTenantDb(null, async () => {
+    const u = await findUserInCurrentDb(emailOrId);
+    if (!u || !u.isActive) return null;
+    const ok = await bcrypt.compare(password, u.password);
+    return ok ? u : null;
+  });
+
+  if (masterUser) {
+    const { tenant: linkedTenant } = await resolveUserTenant(masterUser.id);
+    if (linkedTenant && !linkedTenant.isPrimary) {
+      if (linkedTenant.status === 'SUSPENDED') {
+        return next(
+          createError(
+            `${linkedTenant.schoolName} subscription is currently suspended. Please contact your School Admin.`,
+            403
+          )
+        );
+      }
+      if (linkedTenant.isExpired) {
+        const expiredLabel = linkedTenant.status === 'TRIAL' ? '14-day free trial' : 'subscription';
+        return next(
+          createError(
+            `Your ${expiredLabel} for ${linkedTenant.schoolName} has expired. Please renew your plan to continue.`,
+            403
+          )
+        );
+      }
+    }
+
+    const targetDbName = linkedTenant && !linkedTenant.isPrimary ? linkedTenant.dbName || null : null;
+    const tokenPayload = {
+      id: masterUser.id,
+      email: masterUser.email,
+      role: masterUser.role as Role,
+      name: masterUser.name,
+      schoolId: linkedTenant?.id || 'school-primary-svjy',
+      dbName: targetDbName,
+    };
+    const accessToken = generateAccessToken(tokenPayload);
+    const refreshToken = generateRefreshToken(tokenPayload);
+
+    await masterPrisma.user.update({
+      where: { id: masterUser.id },
+      data: {
+        refreshToken,
+        ...(isMobile ? { isAppInstalled: true, lastAppLoginAt: new Date() } : {}),
+      },
+    });
+
+    const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = masterUser as any;
+    if (linkedTenant) safeUser.tenant = linkedTenant;
+    successResponse(res, { accessToken, refreshToken, user: safeUser }, 'Login successful');
+    return;
+  }
+
+  // Search across provisioned isolated tenant databases
+  await ensureSaasTables().catch(() => {});
+  const tenantSchools = (await masterPrisma.$queryRawUnsafe(
+    `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "trialEndsAt", "subscriptionEndsAt"
+     FROM "SaasSchool"
+     WHERE "isPrimary" = false AND "dbName" IS NOT NULL AND "dbName" <> ''`
+  )) as any[];
+
+  let matchedTenantPair: { user: any; school: any } | null = null;
+  if (tenantSchools.length > 0) {
+    const results = await Promise.all(
+      tenantSchools.map(async (sch) => {
+        try {
+          const u = await runWithTenantDb(
+            sch.dbName,
+            async () => {
+              const found = await findUserInCurrentDb(emailOrId);
+              if (!found || !found.isActive) return null;
+              const ok = await bcrypt.compare(password, found.password);
+              return ok ? found : null;
+            },
+            sch.id
+          );
+          return u ? { user: u, school: sch } : null;
+        } catch {
+          return null;
+        }
+      })
+    );
+    matchedTenantPair = results.find(Boolean) || null;
+  }
+
+  if (!matchedTenantPair) {
+    return next(createError('Invalid credentials', 401));
+  }
+
+  const { user: tenantUser, school: matchedSchool } = matchedTenantPair;
+  const matchedLifecycle = computeTenantLifecycle(matchedSchool);
+
+  if (matchedSchool.status === 'SUSPENDED') {
+    return next(
+      createError(
+        `${matchedSchool.schoolName} subscription is currently suspended. Please contact your School Admin.`,
+        403
+      )
+    );
+  }
+  if (matchedLifecycle.isExpired) {
+    const expiredLabel = matchedSchool.status === 'TRIAL' ? '14-day free trial' : 'subscription';
+    return next(
+      createError(
+        `Your ${expiredLabel} for ${matchedSchool.schoolName} has expired. Please renew your plan to continue.`,
+        403
+      )
+    );
+  }
+
+  const activeTenant = formatTenantPayload(matchedSchool);
+  const tokenPayload = {
+    id: tenantUser.id,
+    email: tenantUser.email,
+    role: tenantUser.role as Role,
+    name: tenantUser.name,
+    schoolId: matchedSchool.id,
+    dbName: matchedSchool.dbName,
+  };
   const accessToken = generateAccessToken(tokenPayload);
   const refreshToken = generateRefreshToken(tokenPayload);
 
-  // Check if login is from mobile app
-  const client = req.body.client;
-  const isMobile = client === 'mobile';
-
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      refreshToken,
-      ...(isMobile ? { isAppInstalled: true, lastAppLoginAt: new Date() } : {})
+  await runWithTenantDb(
+    matchedSchool.dbName,
+    async () => {
+      await prisma.user.update({
+        where: { id: tenantUser.id },
+        data: {
+          refreshToken,
+          ...(isMobile ? { isAppInstalled: true, lastAppLoginAt: new Date() } : {}),
+        },
+      });
     },
-  });
+    matchedSchool.id
+  );
 
-  const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = user as any;
-  if (activeTenant) {
-    safeUser.tenant = activeTenant;
-  }
+  const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = tenantUser as any;
+  safeUser.tenant = activeTenant;
   successResponse(res, { accessToken, refreshToken, user: safeUser }, 'Login successful');
 };
-
-
 
 export const refreshToken = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const { refreshToken: token } = req.body;
   if (!token) return next(createError('Refresh token required', 400));
 
-  let decoded: { id: string; email: string; role: Role; name: string };
+  let decoded: { id: string; email: string; role: Role; name: string; schoolId?: string | null; dbName?: string | null };
   try {
     decoded = verifyRefreshToken(token);
   } catch {
     return next(createError('Invalid refresh token', 401));
   }
 
-  const user = await prisma.user.findUnique({ where: { id: decoded.id } });
+  const user = await runWithTenantDb(
+    decoded.dbName || null,
+    () => prisma.user.findUnique({ where: { id: decoded.id } }),
+    decoded.schoolId || null
+  );
   if (!user || user.refreshToken !== token) return next(createError('Invalid refresh token', 401));
 
-  const accessToken = generateAccessToken({ id: user.id, email: user.email, role: user.role as Role, name: user.name });
+  const accessToken = generateAccessToken({
+    id: user.id,
+    email: user.email,
+    role: user.role as Role,
+    name: user.name,
+    schoolId: decoded.schoolId || null,
+    dbName: decoded.dbName || null,
+  });
   successResponse(res, { accessToken }, 'Token refreshed');
 };
 
 export const logout = async (req: AuthRequest, res: Response): Promise<void> => {
   if (req.user?.id) {
-    await prisma.user.update({ where: { id: req.user.id }, data: { refreshToken: null } });
+    await prisma.user.update({ where: { id: req.user.id }, data: { refreshToken: null } }).catch(() => {});
   }
   successResponse(res, null, 'Logged out successfully');
 };
 
 export const forgotPassword = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const { email } = req.body;
-  const user = await prisma.user.findUnique({ where: { email } });
+  let targetDbName: string | null = null;
+  let user = await prisma.user.findUnique({ where: { email } });
+
+  if (!user) {
+    const tenantSchools = (await masterPrisma
+      .$queryRawUnsafe(
+        `SELECT "id", "dbName" FROM "SaasSchool" WHERE "isPrimary" = false AND "dbName" IS NOT NULL AND "dbName" <> ''`
+      )
+      .catch(() => [])) as any[];
+    for (const sch of tenantSchools) {
+      const found = await runWithTenantDb(sch.dbName, () => prisma.user.findUnique({ where: { email } })).catch(() => null);
+      if (found) {
+        user = found;
+        targetDbName = sch.dbName;
+        break;
+      }
+    }
+  }
+
   if (!user) return next(createError('No user found with this email', 404));
 
   const token = crypto.randomBytes(32).toString('hex');
   const resetOtpExp = new Date(Date.now() + 10 * 60 * 1000);
 
-  await prisma.user.update({ where: { id: user.id }, data: { resetOtp: token, resetOtpExp } });
+  await runWithTenantDb(targetDbName, async () => {
+    await prisma.user.update({ where: { id: user!.id }, data: { resetOtp: token, resetOtpExp } });
+  });
 
   const clientUrl = process.env.CLIENT_URL || req.headers.origin || 'http://localhost:5173';
   const resetLink = `${clientUrl}/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
@@ -360,17 +646,36 @@ export const forgotPassword = async (req: AuthRequest, res: Response, next: Next
 
 export const resetPassword = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const { email, token, newPassword } = req.body;
+  let targetDbName: string | null = null;
+  let user = await prisma.user.findUnique({ where: { email } });
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) {
+    const tenantSchools = (await masterPrisma
+      .$queryRawUnsafe(
+        `SELECT "id", "dbName" FROM "SaasSchool" WHERE "isPrimary" = false AND "dbName" IS NOT NULL AND "dbName" <> ''`
+      )
+      .catch(() => [])) as any[];
+    for (const sch of tenantSchools) {
+      const found = await runWithTenantDb(sch.dbName, () => prisma.user.findUnique({ where: { email } })).catch(() => null);
+      if (found) {
+        user = found;
+        targetDbName = sch.dbName;
+        break;
+      }
+    }
+  }
+
   if (!user || !user.resetOtp || !user.resetOtpExp) return next(createError('Invalid password reset request', 400));
 
   if (user.resetOtp !== token) return next(createError('Invalid or expired token', 400));
   if (user.resetOtpExp < new Date()) return next(createError('Token has expired', 400));
 
   const hashedPassword = await bcrypt.hash(newPassword, 12);
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { password: hashedPassword, resetOtp: null, resetOtpExp: null },
+  await runWithTenantDb(targetDbName, async () => {
+    await prisma.user.update({
+      where: { id: user!.id },
+      data: { password: hashedPassword, resetOtp: null, resetOtpExp: null },
+    });
   });
 
   successResponse(res, null, 'Password reset successful');
@@ -387,7 +692,7 @@ export const getMe = async (req: AuthRequest, res: Response, next: NextFunction)
   if (!user) return next(createError('User not found', 404));
 
   const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = user as any;
-  const { tenant } = await resolveUserTenant(user.id);
+  const { tenant } = await resolveUserTenant(user.id, req.user?.schoolId);
   if (tenant) {
     safeUser.tenant = tenant;
   }

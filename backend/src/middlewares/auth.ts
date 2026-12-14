@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { createError } from './errorHandler';
 import { Role } from '../types/enums';
 import { getRbacMatrix, resolveModuleFromBaseUrl, RbacRole } from '../utils/rbac';
+import { tenantStorage } from '../utils/prisma';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -10,6 +11,8 @@ export interface AuthRequest extends Request {
     email: string;
     role: Role;
     name: string;
+    schoolId?: string | null;
+    dbName?: string | null;
   };
 }
 
@@ -36,11 +39,31 @@ export const authenticate = (
       email: string;
       role: Role;
       name: string;
+      schoolId?: string | null;
+      dbName?: string | null;
     };
 
+    const resolvedDbName = decoded.dbName || null;
+    const resolvedSchoolId = decoded.schoolId || null;
+
     // JWT token itself is trusted — no extra DB round-trip per request
-    req.user = { id: decoded.id, email: decoded.email, role: decoded.role, name: decoded.name };
-    next();
+    req.user = {
+      id: decoded.id,
+      email: decoded.email,
+      role: decoded.role,
+      name: decoded.name,
+      schoolId: resolvedSchoolId,
+      dbName: resolvedDbName,
+    };
+
+    const activeStore = tenantStorage.getStore();
+    if (activeStore) {
+      activeStore.dbName = resolvedDbName;
+      activeStore.schoolId = resolvedSchoolId;
+      next();
+    } else {
+      tenantStorage.run({ dbName: resolvedDbName, schoolId: resolvedSchoolId }, () => next());
+    }
   } catch {
     return next(createError('Invalid or expired token', 401));
   }

@@ -1,4 +1,4 @@
-import { prisma } from './prisma';
+import { prisma, getCurrentDbKey } from './prisma';
 
 export type AccessLevel = 'Full' | 'Manage' | 'View' | 'None';
 export type RbacRole = 'SUPER_ADMIN' | 'ADMIN' | 'ACCOUNTANT' | 'TEACHER' | 'TRANSPORT_MANAGER' | 'SECURITY';
@@ -48,11 +48,12 @@ const EDITABLE_ROLES: RbacRole[] = ['ADMIN', 'ACCOUNTANT', 'TEACHER', 'TRANSPORT
 const cloneDefaults = (): RbacMatrixMap =>
   JSON.parse(JSON.stringify(DEFAULT_RBAC_MATRIX)) as RbacMatrixMap;
 
-let rbacTableReady = false;
-let cachedMatrix: RbacMatrixMap | null = null;
+const rbacReadyDbs = new Set<string>();
+const cachedMatrixByDb = new Map<string, RbacMatrixMap>();
 
 export const ensureRbacTableExists = async () => {
-  if (rbacTableReady) return;
+  const dbKey = getCurrentDbKey();
+  if (rbacReadyDbs.has(dbKey)) return;
   try {
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "RolePermission" (
@@ -66,14 +67,16 @@ export const ensureRbacTableExists = async () => {
     await prisma.$executeRawUnsafe(`
       CREATE UNIQUE INDEX IF NOT EXISTS "RolePermission_role_moduleKey_key" ON "RolePermission"("role", "moduleKey")
     `);
-    rbacTableReady = true;
+    rbacReadyDbs.add(dbKey);
   } catch (err: any) {
     console.warn('Notice ensuring RolePermission table:', err?.message);
   }
 };
 
 export const getRbacMatrix = async (): Promise<RbacMatrixMap> => {
-  if (cachedMatrix) return cachedMatrix;
+  const dbKey = getCurrentDbKey();
+  const cached = cachedMatrixByDb.get(dbKey);
+  if (cached) return cached;
   await ensureRbacTableExists();
 
   const matrix = cloneDefaults();
@@ -93,11 +96,12 @@ export const getRbacMatrix = async (): Promise<RbacMatrixMap> => {
     console.warn('Failed reading RolePermission overrides, using defaults:', err?.message);
   }
 
-  cachedMatrix = matrix;
+  cachedMatrixByDb.set(dbKey, matrix);
   return matrix;
 };
 
 export const saveRbacMatrix = async (incoming: Partial<RbacMatrixMap>): Promise<RbacMatrixMap> => {
+  const dbKey = getCurrentDbKey();
   await ensureRbacTableExists();
   const base = await getRbacMatrix();
 
@@ -127,17 +131,19 @@ export const saveRbacMatrix = async (incoming: Partial<RbacMatrixMap>): Promise<
     base[modDef.key].SUPER_ADMIN = 'Full';
   }
 
-  cachedMatrix = base;
+  cachedMatrixByDb.set(dbKey, base);
   return base;
 };
 
 export const resetRbacMatrix = async (): Promise<RbacMatrixMap> => {
+  const dbKey = getCurrentDbKey();
   await ensureRbacTableExists();
   try {
     await prisma.$executeRawUnsafe(`DELETE FROM "RolePermission"`);
   } catch {}
-  cachedMatrix = cloneDefaults();
-  return cachedMatrix;
+  const fresh = cloneDefaults();
+  cachedMatrixByDb.set(dbKey, fresh);
+  return fresh;
 };
 
 export const resolveModuleFromBaseUrl = (baseUrl: string): RbacModuleKey | null => {

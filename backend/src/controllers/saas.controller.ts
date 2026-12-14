@@ -1,9 +1,11 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { prisma } from '../utils/prisma';
+import { masterPrisma, prisma, runWithTenantDb } from '../utils/prisma';
 import { AuthRequest } from '../middlewares/auth';
 import { ensureSaasTables, computeTenantLifecycle } from '../utils/ensureSaasTables';
+import { provisionTenantDatabase, dropTenantDatabase } from '../utils/tenantDbProvisioner';
+import { invalidateTenantRoutingCache } from '../middlewares/tenantContext';
 
 function parseFeatures(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map(String);
@@ -27,13 +29,13 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
     await ensureSaasTables();
 
     // Keep live student count synced on the flagship primary school
-    const livePrimaryStudents = await prisma.student.count().catch(() => 0);
-    await prisma.$executeRawUnsafe(
+    const livePrimaryStudents = await masterPrisma.student.count().catch(() => 0);
+    await masterPrisma.$executeRawUnsafe(
       `UPDATE "SaasSchool" SET "currentStudents" = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE "isPrimary" = true`,
       livePrimaryStudents
     );
 
-    const rawPlans = (await prisma.$queryRawUnsafe(
+    const rawPlans = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasPlan" ORDER BY "monthlyPrice" ASC`
     )) as any[];
 
@@ -46,9 +48,32 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
       features: parseFeatures(p.featuresJson),
     }));
 
-    const rawSchools = (await prisma.$queryRawUnsafe(
+    const rawSchools = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasSchool" ORDER BY "isPrimary" DESC, "createdAt" DESC`
     )) as any[];
+
+    // Sync live student counts from each isolated tenant DB in parallel
+    await Promise.all(
+      rawSchools
+        .filter((s) => !s.isPrimary && s.dbName)
+        .map(async (s) => {
+          try {
+            const count = await runWithTenantDb(s.dbName, () => prisma.student.count(), s.id);
+            if (Number(count) !== Number(s.currentStudents || 0)) {
+              s.currentStudents = count;
+              await masterPrisma
+                .$executeRawUnsafe(
+                  `UPDATE "SaasSchool" SET "currentStudents" = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $2`,
+                  count,
+                  s.id
+                )
+                .catch(() => {});
+            }
+          } catch {
+            // Keep stored count if tenant DB is temporarily unreachable
+          }
+        })
+    );
 
     const schools = rawSchools.map((s) => {
       const lifecycle = computeTenantLifecycle(s);
@@ -61,7 +86,7 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
       };
     });
 
-    const rawInvoices = (await prisma.$queryRawUnsafe(
+    const rawInvoices = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasInvoice" ORDER BY "createdAt" DESC LIMIT 100`
     )) as any[];
 
@@ -70,7 +95,7 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
       amount: Number(inv.amount || 0),
     }));
 
-    const activityLogs = (await prisma.$queryRawUnsafe(
+    const activityLogs = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasActivityLog" ORDER BY "createdAt" DESC LIMIT 60`
     )) as any[];
 
@@ -116,6 +141,7 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
 }
 
 export async function createSchool(req: AuthRequest, res: Response) {
+  let provisionedDbName: string | null = null;
   try {
     await ensureSaasTables();
 
@@ -135,6 +161,8 @@ export async function createSchool(req: AuthRequest, res: Response) {
       status = 'TRIAL',
       billingCycle = 'MONTHLY',
       trialDays = 14,
+      maxStudents: reqMaxStudents,
+      monthlyFee: reqMonthlyFee,
       createAdminAccount = true,
       adminName,
       adminEmail,
@@ -153,7 +181,7 @@ export async function createSchool(req: AuthRequest, res: Response) {
       return res.status(400).json({ message: 'School name is required' });
     }
 
-    const existing = (await prisma.$queryRawUnsafe(
+    const existing = (await masterPrisma.$queryRawUnsafe(
       `SELECT id FROM "SaasSchool" WHERE "schoolCode" = $1 LIMIT 1`,
       schoolCode
     )) as any[];
@@ -161,7 +189,7 @@ export async function createSchool(req: AuthRequest, res: Response) {
       return res.status(400).json({ message: `School code "${schoolCode}" is already registered` });
     }
 
-    const planRows = (await prisma.$queryRawUnsafe(
+    const planRows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasPlan" WHERE "code" = $1 LIMIT 1`,
       String(planCode).toUpperCase()
     )) as any[];
@@ -193,7 +221,6 @@ export async function createSchool(req: AuthRequest, res: Response) {
       }
     }
 
-    let createdAdminUserId: string | null = null;
     let finalAdminEmail = String(adminEmail || contactEmail || '').trim().toLowerCase();
     let finalPassword = String(adminPassword || '').trim();
 
@@ -205,45 +232,62 @@ export async function createSchool(req: AuthRequest, res: Response) {
         finalPassword = `${schoolCode}@2026`;
       }
 
-      const existingUser = await prisma.user.findUnique({ where: { email: finalAdminEmail } });
-      if (existingUser) {
+      const existingMasterUser = await masterPrisma.user.findUnique({ where: { email: finalAdminEmail } });
+      if (existingMasterUser) {
         return res.status(400).json({
-          message: `Admin email "${finalAdminEmail}" already exists. Use a unique email for this school.`,
+          message: `Admin email "${finalAdminEmail}" is already in use on the flagship portal. Use a unique email for this school.`,
         });
       }
-
-      const hashedPassword = await bcrypt.hash(finalPassword, 12);
-      const user = await prisma.user.create({
-        data: {
-          name: String(adminName || contactName || `${String(schoolName).trim()} Admin`).trim(),
-          email: finalAdminEmail,
-          password: hashedPassword,
-          plainPassword: finalPassword,
-          role: 'ADMIN',
-          phone: contactPhone ? String(contactPhone).trim() : null,
-          isActive: normalizedStatus !== 'SUSPENDED',
-        },
-      });
-      createdAdminUserId = user.id;
-
-      await prisma.$executeRawUnsafe(
-        `UPDATE "User" SET "schoolId" = $1 WHERE id = $2`,
-        schoolId,
-        user.id
-      );
     }
 
-    await prisma.$executeRawUnsafe(
+    // Step 1: Provision a dedicated isolated PostgreSQL database for this school
+    provisionedDbName = await provisionTenantDatabase({
+      schoolId,
+      schoolCode,
+      schoolName: String(schoolName).trim(),
+      tagline: String(tagline || '').trim(),
+      boardType: String(boardType || 'CBSE / State').trim(),
+      city: String(city || '').trim(),
+      state: String(state || '').trim(),
+      contactPhone: String(contactPhone || '').trim(),
+      contactEmail: String(contactEmail || finalAdminEmail || '').trim(),
+    });
+
+    // Step 2: Create initial Tenant ADMIN user strictly inside that school's isolated DB
+    let createdAdminUserId: string | null = null;
+    if (createAdminAccount) {
+      const hashedPassword = await bcrypt.hash(finalPassword, 12);
+      const user = await runWithTenantDb(
+        provisionedDbName,
+        async () =>
+          prisma.user.create({
+            data: {
+              name: String(adminName || contactName || `${String(schoolName).trim()} Admin`).trim(),
+              email: finalAdminEmail,
+              password: hashedPassword,
+              plainPassword: finalPassword,
+              role: 'ADMIN',
+              phone: contactPhone ? String(contactPhone).trim() : null,
+              isActive: normalizedStatus !== 'SUSPENDED',
+            },
+          }),
+        schoolId
+      );
+      createdAdminUserId = user.id;
+    }
+
+    // Step 3: Register tenant metadata & dbName in Master Control Plane
+    await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasSchool" (
         "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state",
         "contactName", "contactPhone", "contactEmail", "customDomain", "logoUrl",
         "planCode", "status", "maxStudents", "currentStudents", "monthlyFee", "billingCycle",
-        "trialEndsAt", "subscriptionEndsAt", "adminUserId", "adminEmail", "isPrimary"
+        "trialEndsAt", "subscriptionEndsAt", "adminUserId", "adminEmail", "dbName", "isPrimary"
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12,
         $13, $14, $15, 0, $16, $17,
-        $18, $19, $20, $21, false
+        $18, $19, $20, $21, $22, false
       )`,
       schoolId,
       schoolCode,
@@ -259,33 +303,36 @@ export async function createSchool(req: AuthRequest, res: Response) {
       String(logoUrl || '').trim(),
       plan.code,
       normalizedStatus,
-      Number(plan.maxStudents || 1000),
-      Number(plan.monthlyPrice || 3999),
+      Number(reqMaxStudents ?? plan.maxStudents ?? 1000),
+      Number(reqMonthlyFee ?? plan.monthlyPrice ?? 3999),
       normalizedCycle,
       trialEndsAt,
       subscriptionEndsAt,
       createdAdminUserId,
-      finalAdminEmail
+      finalAdminEmail,
+      provisionedDbName
     );
 
-    await prisma.$executeRawUnsafe(
+    await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
        VALUES ($1, $2, $3, $4, $5, $6)`,
       `log-${crypto.randomUUID().slice(0, 12)}`,
       schoolId,
       String(schoolName).trim(),
       'SCHOOL_ONBOARDED',
-      `Onboarded [${schoolCode}] on ${plan.code} plan (${normalizedStatus})`,
+      `Onboarded [${schoolCode}] on ${plan.code} plan (${normalizedStatus}) with isolated DB ${provisionedDbName}`,
       getActorName(req)
     );
 
-    const createdRows = (await prisma.$queryRawUnsafe(
+    invalidateTenantRoutingCache();
+
+    const createdRows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
       schoolId
     )) as any[];
 
     return res.status(201).json({
-      message: 'School tenant onboarded successfully',
+      message: 'School tenant & isolated database onboarded successfully',
       school: createdRows[0],
       adminCredentials: createAdminAccount
         ? {
@@ -296,6 +343,9 @@ export async function createSchool(req: AuthRequest, res: Response) {
         : null,
     });
   } catch (error: any) {
+    if (provisionedDbName) {
+      await dropTenantDatabase(provisionedDbName).catch(() => {});
+    }
     console.error('Create SaaS school error:', error);
     return res.status(500).json({ message: error?.message || 'Failed to onboard school' });
   }
@@ -306,7 +356,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
     await ensureSaasTables();
     const { id } = req.params;
 
-    const existingRows = (await prisma.$queryRawUnsafe(
+    const existingRows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
       id
     )) as any[];
@@ -336,7 +386,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
     let nextMonthlyFee = monthlyFee !== undefined ? Number(monthlyFee) : Number(existing.monthlyFee);
 
     if (planCode && planCode !== existing.planCode) {
-      const planRows = (await prisma.$queryRawUnsafe(
+      const planRows = (await masterPrisma.$queryRawUnsafe(
         `SELECT * FROM "SaasPlan" WHERE "code" = $1 LIMIT 1`,
         String(planCode).toUpperCase()
       )) as any[];
@@ -348,7 +398,7 @@ export async function updateSchool(req: AuthRequest, res: Response) {
 
     const nextSubEnd = subscriptionEndsAt ? new Date(subscriptionEndsAt) : existing.subscriptionEndsAt;
 
-    await prisma.$executeRawUnsafe(
+    await masterPrisma.$executeRawUnsafe(
       `UPDATE "SaasSchool" SET
         "schoolName" = $1,
         "tagline" = $2,
@@ -383,7 +433,28 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       id
     );
 
-    await prisma.$executeRawUnsafe(
+    if (!existing.isPrimary && existing.dbName) {
+      await runWithTenantDb(
+        existing.dbName,
+        async () => {
+          const settings = await prisma.schoolSettings.findFirst();
+          if (settings) {
+            await prisma.schoolSettings.update({
+              where: { id: settings.id },
+              data: {
+                schoolName: String(schoolName).trim(),
+                address: [city, state].filter(Boolean).join(', ') || settings.address,
+                phone: String(contactPhone || '').trim() || settings.phone,
+                email: String(contactEmail || '').trim() || settings.email,
+              },
+            });
+          }
+        },
+        existing.id
+      ).catch(() => {});
+    }
+
+    await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
        VALUES ($1, $2, $3, $4, $5, $6)`,
       `log-${crypto.randomUUID().slice(0, 12)}`,
@@ -393,6 +464,8 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       `Updated profile/plan (${String(planCode).toUpperCase()}, ₹${nextMonthlyFee}/mo)`,
       getActorName(req)
     );
+
+    invalidateTenantRoutingCache();
 
     return res.json({ message: 'School tenant updated successfully' });
   } catch (error: any) {
@@ -411,7 +484,7 @@ export async function updateSchoolStatus(req: AuthRequest, res: Response) {
       return res.status(400).json({ message: 'Invalid status. Must be ACTIVE, TRIAL, or SUSPENDED.' });
     }
 
-    const rows = (await prisma.$queryRawUnsafe(
+    const rows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
       id
     )) as any[];
@@ -438,7 +511,7 @@ export async function updateSchoolStatus(req: AuthRequest, res: Response) {
       nextSubEnd = d;
     }
 
-    await prisma.$executeRawUnsafe(
+    await masterPrisma.$executeRawUnsafe(
       `UPDATE "SaasSchool" SET "status" = $1, "trialEndsAt" = $2, "subscriptionEndsAt" = $3, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $4`,
       status,
       nextTrialEnd,
@@ -447,14 +520,24 @@ export async function updateSchoolStatus(req: AuthRequest, res: Response) {
     );
 
     if (!school.isPrimary) {
-      await prisma.$executeRawUnsafe(
-        `UPDATE "User" SET "isActive" = $1 WHERE "schoolId" = $2`,
-        status !== 'SUSPENDED',
-        id
-      );
+      if (school.dbName) {
+        await runWithTenantDb(
+          school.dbName,
+          async () => {
+            await prisma.user.updateMany({ data: { isActive: status !== 'SUSPENDED' } });
+          },
+          school.id
+        ).catch(() => {});
+      } else {
+        await masterPrisma.$executeRawUnsafe(
+          `UPDATE "User" SET "isActive" = $1 WHERE "schoolId" = $2`,
+          status !== 'SUSPENDED',
+          id
+        );
+      }
     }
 
-    await prisma.$executeRawUnsafe(
+    await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
        VALUES ($1, $2, $3, $4, $5, $6)`,
       `log-${crypto.randomUUID().slice(0, 12)}`,
@@ -464,6 +547,8 @@ export async function updateSchoolStatus(req: AuthRequest, res: Response) {
       `Status switched from ${school.status} to ${status}`,
       getActorName(req)
     );
+
+    invalidateTenantRoutingCache();
 
     return res.json({ message: `School status updated to ${status}` });
   } catch (error: any) {
@@ -477,7 +562,7 @@ export async function deleteSchool(req: AuthRequest, res: Response) {
     await ensureSaasTables();
     const { id } = req.params;
 
-    const rows = (await prisma.$queryRawUnsafe(
+    const rows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
       id
     )) as any[];
@@ -490,22 +575,30 @@ export async function deleteSchool(req: AuthRequest, res: Response) {
       return res.status(400).json({ message: 'Primary flagship institution cannot be deleted.' });
     }
 
-    await prisma.$executeRawUnsafe(`UPDATE "User" SET "schoolId" = NULL, "isActive" = false WHERE "schoolId" = $1`, id);
-    await prisma.$executeRawUnsafe(`DELETE FROM "SaasInvoice" WHERE "schoolId" = $1`, id);
-    await prisma.$executeRawUnsafe(`DELETE FROM "SaasSchool" WHERE id = $1`, id);
+    await masterPrisma.$executeRawUnsafe(`UPDATE "User" SET "schoolId" = NULL, "isActive" = false WHERE "schoolId" = $1`, id);
+    await masterPrisma.$executeRawUnsafe(`DELETE FROM "SaasInvoice" WHERE "schoolId" = $1`, id);
+    await masterPrisma.$executeRawUnsafe(`DELETE FROM "SaasSchool" WHERE id = $1`, id);
 
-    await prisma.$executeRawUnsafe(
+    if (school.dbName) {
+      await dropTenantDatabase(school.dbName).catch((err) => {
+        console.warn('Drop tenant DB notice:', err?.message);
+      });
+    }
+
+    await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
        VALUES ($1, $2, $3, $4, $5, $6)`,
       `log-${crypto.randomUUID().slice(0, 12)}`,
       null,
       school.schoolName,
       'SCHOOL_REMOVED',
-      `Removed tenant [${school.schoolCode}] and deactivated linked accounts`,
+      `Removed tenant [${school.schoolCode}] and dropped isolated database`,
       getActorName(req)
     );
 
-    return res.json({ message: 'School tenant removed successfully' });
+    invalidateTenantRoutingCache();
+
+    return res.json({ message: 'School tenant and isolated database removed successfully' });
   } catch (error: any) {
     console.error('Delete SaaS school error:', error);
     return res.status(500).json({ message: error?.message || 'Failed to delete school' });
@@ -517,7 +610,7 @@ export async function updatePlan(req: AuthRequest, res: Response) {
     await ensureSaasTables();
     const { id } = req.params;
 
-    const rows = (await prisma.$queryRawUnsafe(
+    const rows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasPlan" WHERE id = $1 LIMIT 1`,
       id
     )) as any[];
@@ -542,7 +635,7 @@ export async function updatePlan(req: AuthRequest, res: Response) {
       ? JSON.stringify(features.map((f: any) => String(f).trim()).filter(Boolean))
       : existing.featuresJson;
 
-    await prisma.$executeRawUnsafe(
+    await masterPrisma.$executeRawUnsafe(
       `UPDATE "SaasPlan" SET
         "name" = $1,
         "tagline" = $2,
@@ -567,7 +660,7 @@ export async function updatePlan(req: AuthRequest, res: Response) {
       id
     );
 
-    await prisma.$executeRawUnsafe(
+    await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
        VALUES ($1, NULL, $2, $3, $4, $5)`,
       `log-${crypto.randomUUID().slice(0, 12)}`,
@@ -604,7 +697,7 @@ export async function createInvoice(req: AuthRequest, res: Response) {
       return res.status(400).json({ message: 'Please select a school tenant' });
     }
 
-    const schoolRows = (await prisma.$queryRawUnsafe(
+    const schoolRows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
       schoolId
     )) as any[];
@@ -632,7 +725,7 @@ export async function createInvoice(req: AuthRequest, res: Response) {
       : 'PAID';
     const finalAmount = Number(amount ?? school.monthlyFee ?? 0);
 
-    await prisma.$executeRawUnsafe(
+    await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasInvoice" (
         "id", "invoiceNo", "schoolId", "schoolName", "planCode",
         "amount", "billingCycle", "paymentMethod", "transactionRef",
@@ -654,7 +747,7 @@ export async function createInvoice(req: AuthRequest, res: Response) {
     );
 
     if (finalStatus === 'PAID') {
-      await prisma.$executeRawUnsafe(
+      await masterPrisma.$executeRawUnsafe(
         `UPDATE "SaasSchool" SET
           "status" = 'ACTIVE',
           "planCode" = $1,
@@ -669,14 +762,24 @@ export async function createInvoice(req: AuthRequest, res: Response) {
       );
 
       if (!school.isPrimary) {
-        await prisma.$executeRawUnsafe(
-          `UPDATE "User" SET "isActive" = true WHERE "schoolId" = $1`,
-          school.id
-        );
+        if (school.dbName) {
+          await runWithTenantDb(
+            school.dbName,
+            async () => {
+              await prisma.user.updateMany({ data: { isActive: true } });
+            },
+            school.id
+          ).catch(() => {});
+        } else {
+          await masterPrisma.$executeRawUnsafe(
+            `UPDATE "User" SET "isActive" = true WHERE "schoolId" = $1`,
+            school.id
+          );
+        }
       }
     }
 
-    await prisma.$executeRawUnsafe(
+    await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
        VALUES ($1, $2, $3, $4, $5, $6)`,
       `log-${crypto.randomUUID().slice(0, 12)}`,
@@ -687,7 +790,9 @@ export async function createInvoice(req: AuthRequest, res: Response) {
       getActorName(req)
     );
 
-    const createdRows = (await prisma.$queryRawUnsafe(
+    invalidateTenantRoutingCache();
+
+    const createdRows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasInvoice" WHERE id = $1 LIMIT 1`,
       invoiceId
     )) as any[];
@@ -712,7 +817,7 @@ export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) 
       return res.status(400).json({ message: 'Password must be at least 6 characters' });
     }
 
-    const rows = (await prisma.$queryRawUnsafe(
+    const rows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
       id
     )) as any[];
@@ -720,17 +825,42 @@ export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) 
       return res.status(404).json({ message: 'School tenant not found' });
     }
     const school = rows[0];
-    if (!school.adminUserId) {
+    if (!school.adminUserId && !school.adminEmail) {
       return res.status(400).json({ message: 'No linked tenant admin user found for this school' });
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
-    await prisma.user.update({
-      where: { id: school.adminUserId },
-      data: { password: hashedPassword, plainPassword: newPassword },
-    });
+    const targetDbName = school.isPrimary ? null : school.dbName || null;
 
-    await prisma.$executeRawUnsafe(
+    await runWithTenantDb(
+      targetDbName,
+      async () => {
+        const targetUser = school.adminUserId
+          ? await prisma.user.findUnique({ where: { id: school.adminUserId } })
+          : await prisma.user.findUnique({ where: { email: school.adminEmail } });
+
+        if (!targetUser && school.adminEmail) {
+          const byEmail = await prisma.user.findUnique({ where: { email: school.adminEmail } });
+          if (byEmail) {
+            await prisma.user.update({
+              where: { id: byEmail.id },
+              data: { password: hashedPassword, plainPassword: newPassword },
+            });
+            return;
+          }
+        }
+
+        if (targetUser) {
+          await prisma.user.update({
+            where: { id: targetUser.id },
+            data: { password: hashedPassword, plainPassword: newPassword },
+          });
+        }
+      },
+      school.id
+    );
+
+    await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
        VALUES ($1, $2, $3, $4, $5, $6)`,
       `log-${crypto.randomUUID().slice(0, 12)}`,
@@ -760,7 +890,7 @@ export async function getPublicTenantByCode(req: Request, res: Response) {
       return res.status(400).json({ message: 'School code is required' });
     }
 
-    const rows = (await prisma.$queryRawUnsafe(
+    const rows = (await masterPrisma.$queryRawUnsafe(
       `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
        FROM "SaasSchool"
        WHERE UPPER("schoolCode") = $1
@@ -797,7 +927,7 @@ export async function getPublicTenantByHost(req: Request, res: Response) {
     }
 
     // 1. Exact customDomain match (e.g. vikas.jyschool.com or portal.kalyanihighschool.com)
-    let rows = (await prisma.$queryRawUnsafe(
+    let rows = (await masterPrisma.$queryRawUnsafe(
       `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
        FROM "SaasSchool"
        WHERE LOWER(REGEXP_REPLACE(REGEXP_REPLACE(COALESCE("customDomain", ''), '^https?://', ''), '^www\\.', '')) = $1
@@ -811,7 +941,7 @@ export async function getPublicTenantByHost(req: Request, res: Response) {
       if (parts.length >= 3 && !['www', 'app', 'erp', 'portal', 'api', 'admin'].includes(parts[0])) {
         const subCode = parts[0].toUpperCase().replace(/[^A-Z0-9_-]/g, '');
         if (subCode.length >= 2) {
-          rows = (await prisma.$queryRawUnsafe(
+          rows = (await masterPrisma.$queryRawUnsafe(
             `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
              FROM "SaasSchool"
              WHERE UPPER("schoolCode") = $1
@@ -841,7 +971,7 @@ export async function extendSchoolTrial(req: AuthRequest, res: Response) {
     const { id } = req.params;
     const days = Math.min(90, Math.max(1, Number(req.body?.days || 14)));
 
-    const rows = (await prisma.$queryRawUnsafe(
+    const rows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
       id
     )) as any[];
@@ -859,7 +989,7 @@ export async function extendSchoolTrial(req: AuthRequest, res: Response) {
     const nextTrialEnd = new Date(baseDate);
     nextTrialEnd.setDate(nextTrialEnd.getDate() + days);
 
-    await prisma.$executeRawUnsafe(
+    await masterPrisma.$executeRawUnsafe(
       `UPDATE "SaasSchool"
        SET "status" = 'TRIAL',
            "trialEndsAt" = $1,
@@ -869,12 +999,22 @@ export async function extendSchoolTrial(req: AuthRequest, res: Response) {
       id
     );
 
-    await prisma.$executeRawUnsafe(
-      `UPDATE "User" SET "isActive" = true WHERE "schoolId" = $1`,
-      id
-    );
+    if (school.dbName) {
+      await runWithTenantDb(
+        school.dbName,
+        async () => {
+          await prisma.user.updateMany({ data: { isActive: true } });
+        },
+        school.id
+      ).catch(() => {});
+    } else {
+      await masterPrisma.$executeRawUnsafe(
+        `UPDATE "User" SET "isActive" = true WHERE "schoolId" = $1`,
+        id
+      );
+    }
 
-    await prisma.$executeRawUnsafe(
+    await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName")
        VALUES ($1, $2, $3, $4, $5, $6)`,
       `log-${crypto.randomUUID().slice(0, 12)}`,
@@ -884,6 +1024,8 @@ export async function extendSchoolTrial(req: AuthRequest, res: Response) {
       `Extended trial by +${days} days (until ${nextTrialEnd.toISOString().slice(0, 10)})`,
       getActorName(req)
     );
+
+    invalidateTenantRoutingCache();
 
     return res.json({
       message: `Trial extended by ${days} days for ${school.schoolName}`,

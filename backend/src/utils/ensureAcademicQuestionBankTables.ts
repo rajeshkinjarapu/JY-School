@@ -1,4 +1,4 @@
-import { prisma } from './prisma';
+import { prisma, getCurrentDbKey } from './prisma';
 
 /**
  * Ensures Academic Question Bank tables (AcademicQuestion, AcademicPaper,
@@ -11,7 +11,7 @@ import { prisma } from './prisma';
  * statement ("cannot insert multiple commands into a prepared statement"),
  * so every DDL statement MUST be executed on its own.
  */
-let academicTablesReady = false;
+const academicReadyDbs = new Set<string>();
 
 const ACADEMIC_DDL: string[] = [
   `CREATE TABLE IF NOT EXISTS "AcademicQuestion" (
@@ -92,7 +92,8 @@ const ACADEMIC_DDL: string[] = [
 ];
 
 export const ensureAcademicQuestionBankTables = async (): Promise<void> => {
-  if (academicTablesReady) return;
+  const dbKey = getCurrentDbKey();
+  if (academicReadyDbs.has(dbKey)) return;
 
   for (const statement of ACADEMIC_DDL) {
     try {
@@ -102,5 +103,5 @@ export const ensureAcademicQuestionBankTables = async (): Promise<void> => {
     }
   }
 
-  academicTablesReady = true;
+  academicReadyDbs.add(dbKey);
 };

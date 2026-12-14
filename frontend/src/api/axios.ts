@@ -50,6 +50,15 @@ api.interceptors.request.use(
     const token = localStorage.getItem('accessToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    } else if (typeof window !== 'undefined') {
+      const match = window.location.pathname.match(/^\/s\/([^/?#]+)/i);
+      const slug = match?.[1] ? decodeURIComponent(match[1]).toUpperCase() : '';
+      if (slug) {
+        config.headers['X-Tenant-Code'] = slug;
+      }
+      if (window.location.hostname) {
+        config.headers['X-Tenant-Host'] = window.location.hostname;
+      }
     }
     return config;
   },

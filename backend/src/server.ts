@@ -15,6 +15,7 @@ import { prisma } from './utils/prisma';
 import { initSocket } from './socket';
 import { errorHandler } from './middlewares/errorHandler';
 import { rateLimiter } from './middlewares/rateLimiter';
+import { tenantContextMiddleware } from './middlewares/tenantContext';
 import { SCHOOL_SHORT_NAME } from './config/branding';
 // Removed auditNotificationMiddleware import
 
@@ -84,7 +85,7 @@ app.use(cors({
   origin: true,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'ngrok-skip-browser-warning'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'ngrok-skip-browser-warning', 'X-Tenant-Code', 'X-Tenant-Host'],
 }));
 app.options('*', cors() as any);
 
@@ -133,6 +134,7 @@ app.use(express.static(path.join(__dirname, '../public')));
 
 // Rate limiter applied ONLY to API endpoints (not static files)
 app.use('/api', rateLimiter);
+app.use('/api', tenantContextMiddleware);
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -208,6 +210,7 @@ import { ensureAcademicQuestionBankTables } from './utils/ensureAcademicQuestion
 import { ensureHostelTables } from './utils/ensureHostelTables';
 import { ensureHRTables } from './utils/ensureHRTables';
 import { ensureSaasTables } from './utils/ensureSaasTables';
+import { syncExistingNonPrimaryTenants } from './utils/tenantDbProvisioner';
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
 if (!process.env.VERCEL) {
@@ -249,7 +252,9 @@ if (!process.env.VERCEL) {
     ensureAcademicQuestionBankTables().catch(err => console.log('Auto-sync Academic Question Bank notice:', err?.message));
     ensureHostelTables().catch(err => console.log('Auto-sync Hostel notice:', err?.message));
     ensureHRTables().catch(err => console.log('Auto-sync HR notice:', err?.message));
-ensureSaasTables().catch(err => console.log('Auto-sync SaaS notice:', err?.message));
+ensureSaasTables()
+      .then(() => syncExistingNonPrimaryTenants())
+      .catch(err => console.log('Auto-sync SaaS notice:', err?.message));
 
     // Ensure dedicated Group Chairman user account exists
     ensureChairmanUser().catch(err => {

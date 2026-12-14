@@ -1,6 +1,6 @@
-import { prisma } from './prisma';
+import { prisma, getCurrentDbKey } from './prisma';
 
-let hostelTablesEnsured = false;
+const hostelReadyDbs = new Set<string>();
 
 // Boot-time, idempotent DDL for the Hostel Management module.
 // NOTE: `prisma db push` / migrate is never used in this project — every table
@@ -292,7 +292,8 @@ const HOSTEL_DDL_STATEMENTS = [
 ];
 
 export const ensureHostelTables = async (): Promise<void> => {
-  if (hostelTablesEnsured) return;
+  const dbKey = getCurrentDbKey();
+  if (hostelReadyDbs.has(dbKey)) return;
   let allOk = true;
   for (const sql of HOSTEL_DDL_STATEMENTS) {
     try {
@@ -302,5 +303,5 @@ export const ensureHostelTables = async (): Promise<void> => {
       console.warn('Notice ensuring Hostel DDL:', err?.message);
     }
   }
-  if (allOk) hostelTablesEnsured = true;
+  if (allOk) hostelReadyDbs.add(dbKey);
 };
