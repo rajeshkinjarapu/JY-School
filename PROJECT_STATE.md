@@ -4,6 +4,13 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Main `/login` Tenant Branding Hijack Bug Fix & Data Isolation Explanation (December 14, 2026)
+- **సమస్య (`media_1797259261229_a60581ff.jpg`):** SaaS లో `KALYANI HIGH SCHOOL (RK0305)` యాడ్ చేసి దానితో టెస్ట్ లాగిన్/కోడ్ ఎంటర్ చేసిన తర్వాత, మెయిన్ `66.116.252.191:19999/login` ఓపెన్ చేసినా **JY SCHOOL** కు బదులు **KALYANI HIGH SCHOOL** కనిపించింది.
+- **కారణం & పరిష్కారం ([LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx#L66-L132), [AuthContext.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/contexts/AuthContext.tsx#L70-L95)):**
+  - `localStorage.getItem('tenant_branding')` మెయిన్ `/login` లో కూడా రన్ అయి పాత క్లయింట్ స్కూల్ బ్రాండింగ్‌ను ఓవర్‌రైట్ చేసింది (మరియు `logout()` లో క్లియర్ కాలేదు).
+  - ఇప్పుడు URL లో `?school=CODE` ఉన్నప్పుడు మాత్రమే ఆ క్లయింట్ స్కూల్ బ్రాండింగ్ లోడ్ అవుతుంది; సాధారణ `/login` ఓపెన్ చేస్తే ఎప్పుడూ **SRI VENKATESWARA JY SCHOOL** మాత్రమే వస్తుంది, మరియు `logout()` లో `tenant_branding` క్లియర్ అవుతుంది.
+  - **SaaS Architecture Status:** `saas.controller.ts` డేటాబేస్‌లోని `SVJY` / `SchoolSettings` డేటాను మార్చదు. అయితే ప్రస్తుత Phase 1–3 కేవలం Login/Sidebar Branding & Expiry Lock మాత్రమే — Students/Teachers/Settings కోసం పూర్తిగా వేరు డేటా కావాలంటే **Phase 4 (Multi-Tenant Data Isolation)** చేయాలి.
+
 ## చివరి సంభాషణ - SaaS Onboard School & Record Payment ప్రత్యేక పూర్తి పేజీలు (December 14, 2026)
 
 - **యూజర్ అభ్యర్థన (`media_1797258619480_d32d816a.jpg`, `media_1797258630531_a00d13f9.jpg`):** `Onboard School` మరియు `Record Payment` మోడల్స్‌కు బదులుగా ప్రత్యేకమైన, అందమైన, ప్రొఫెషనల్ UI తో ఇండివిడ్యువల్ పేజీలుగా నిర్మించాలని కోరారు.

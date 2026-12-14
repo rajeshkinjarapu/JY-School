@@ -63,20 +63,12 @@ export const LoginPage: React.FC = () => {
     (typeof window !== 'undefined' &&
       (window.location.port === '19997' || window.location.hostname.toLowerCase().includes('demo')));
 
-  const [activeTenant, setActiveTenant] = useState<TenantBranding | null>(() => {
-    if (isDemoPortal) return null;
-    try {
-      const saved = localStorage.getItem('tenant_branding');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [activeTenant, setActiveTenant] = useState<TenantBranding | null>(null);
   const [showSchoolCodeBox, setShowSchoolCodeBox] = useState(false);
   const [schoolCodeInput, setSchoolCodeInput] = useState('');
   const [verifyingCode, setVerifyingCode] = useState(false);
 
-  const verifyAndApplySchoolCode = async (rawCode: string, silent = false) => {
+  const verifyAndApplySchoolCode = async (rawCode: string, silent = false, syncUrl = true) => {
     const clean = rawCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     if (!clean) {
       if (!silent) toast.error('Please enter a valid School Code');
@@ -91,9 +83,13 @@ export const LoginPage: React.FC = () => {
         return;
       }
       setActiveTenant(tenant);
-      localStorage.setItem('tenant_branding', JSON.stringify(tenant));
       setSchoolCodeInput(tenant.schoolCode);
       setShowSchoolCodeBox(false);
+      if (syncUrl && !isDemoPortal) {
+        const next = new URLSearchParams(searchParams);
+        next.set('school', tenant.schoolCode);
+        setSearchParams(next, { replace: true });
+      }
       if (!silent) {
         toast.success(`Switched to ${tenant.schoolName}`);
       }
@@ -120,12 +116,20 @@ export const LoginPage: React.FC = () => {
   };
 
   useEffect(() => {
+    if (isDemoPortal) {
+      setActiveTenant(null);
+      return;
+    }
     const urlSchool = searchParams.get('school');
     if (urlSchool && urlSchool.trim()) {
       setSchoolCodeInput(urlSchool.trim().toUpperCase());
-      verifyAndApplySchoolCode(urlSchool, true);
+      verifyAndApplySchoolCode(urlSchool, true, false);
+    } else {
+      // Never hijack main /login URL with another school's cached branding
+      setActiveTenant(null);
+      localStorage.removeItem('tenant_branding');
     }
-  }, [searchParams]);
+  }, [searchParams, isDemoPortal]);
 
   useEffect(() => {
     if (isAuthenticated) {

@@ -73,8 +73,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const merged = mergeProfilePhoto(userData);
     setUser(merged);
     localStorage.setItem('user', JSON.stringify(merged));
-    if (merged?.tenant) {
+    if (merged?.tenant && !merged.tenant.isPrimary) {
       localStorage.setItem('tenant_branding', JSON.stringify(merged.tenant));
+    } else {
+      localStorage.removeItem('tenant_branding');
     }
   };
 
@@ -83,6 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
+    localStorage.removeItem('tenant_branding');
     setUser(null);
     if (activeTenant && !activeTenant.isPrimary && activeTenant.schoolCode) {
       window.location.href = `/login?school=${encodeURIComponent(activeTenant.schoolCode)}`;
