@@ -4,14 +4,16 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
-## చివరి సంభాషణ - Option 2 అమలు: Clean Branded URL (`/s/:schoolSlug`) & Subdomain Auto-Detect (December 14, 2026)
-- **యూజర్ అభ్యర్థన (`Option 2: Subdomain లేదా Clean Branded URL`):** లాగిన్ కార్డుపై `School Code (Optional) -> Enter Code` బాక్స్ తొలగించి, క్లీన్ URL & సబ్‌డొమైన్ ఆటో-డిటెక్ట్ అమలు చేయమని కోరారు.
-- **అమలు చేసిన మార్పులు:**
-  - **Clean `/login` ([LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx)):** `School Code (Optional) / Enter Code` UI పూర్తిగా తొలగించాము; `/login` లో ఎప్పుడూ స్వచ్ఛమైన **JY SCHOOL** మాత్రమే ఉంటుంది.
-  - **Clean Tenant Path (`/s/:schoolSlug`) ([router/index.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/router/index.tsx#L217-L227), [AuthContext.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/contexts/AuthContext.tsx), [SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx), [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx)):** ప్రతి క్లయింట్ స్కూల్‌కు `/s/CODE` లింక్ వస్తుంది; క్లయింట్ స్కూల్ Logout చేసినప్పుడు తిరిగి `/s/CODE` (లేదా వారి కస్టమ్ డొమైన్) కే వెళ్తుంది.
-  - **Subdomain / Custom Domain Auto-Detect ([saas.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/saas.controller.ts#L784-L840), [saas.routes.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/saas.routes.ts)):** `GET /api/saas/tenant-by-host` ద్వారా కస్టమ్ డొమైన్ / సబ్‌డొమైన్ ఆటోమేటిక్‌గా గుర్తించి ఆ స్కూల్ బ్రాండింగ్ లోడ్ చేస్తుంది.
+## చివరి సంభాషణ - School Code లేకుండా SaaS Login కోసం ఉత్తమ ఆర్కిటెక్చర్ ప్లాన్ (December 14, 2026)
+
+- **యూజర్ అభ్యర్థన (`media_1797260049138_32b9aa88.jpg`):** `/login` స్క్రీన్ మీద `School Code (Optional) -> Enter Code` బాక్స్ ఉండకూడదని, దానికంటే మెరుగైన ప్రొఫెషనల్ ప్లాన్ చెప్పాలని అడిగారు.
+- **సూచించిన ప్రణాళిక (ఆమోదం కోసం వేచి ఉంది):**
+  1. `/login` నుండి `School Code (Optional) / Enter Code` బాక్స్‌ను పూర్తిగా తొలగించడం (JY School లాగిన్ 100% స్వచ్ఛంగా ఉంటుంది).
+  2. **Email / ID Auto-Detect:** ఏ స్కూల్ యూజర్ అయినా తమ Email/ID + Password ఇస్తే బ్యాకెండ్ ఆటోమేటిక్‌గా `"User"."schoolId"` ద్వారా వారి స్కూల్‌ను గుర్తిస్తుంది (కోడ్ టైప్ చేయాల్సిన అవసరం లేదు).
+  3. **Clean URL Path (`/s/:code`) + Subdomain/Domain Auto-Detect (`customDomain`):** కోడ్ ఎంట్రీ బాక్స్ లేకుండానే, ప్రతి స్కూల్‌కు ప్రత్యేక లింక్ (`/s/kalyani` లేదా భవిష్యత్తులో `kalyani.yourdomain.com`) ద్వారా ఆటోమేటిక్ బ్రాండింగ్ చూపించే పద్ధతి.
 
 ## చివరి సంభాషణ - Real SaaS Left Sidebar & Single-Header Executive Dashboard (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`yes start cheyi`):** డబుల్ హెడర్ & ట్యాబ్ క్లటర్ తొలగించి, ప్రొఫెషనల్ Light-Theme SaaS Left Sidebar + Executive Dashboard నిర్మించాలని కోరారు.
 - **నిర్మించిన మార్పులు:**
   - [SaasOwnerLayout.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasOwnerLayout.tsx): క్లీన్ వైట్ SaaS Left Sidebar (`Platform`, `School Tenants`, `Monetization`, `Security & Audit` + మొబైల్ స్లైడ్-ఓవర్ డ్రాయర్ + బాటమ్ Founder కార్డు & `Logout`).
@@ -19,10 +21,12 @@
   - [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx) & [SaasRecordPaymentPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasRecordPaymentPage.tsx): డబుల్ హెడర్ తొలగించి ఏకీకృత Light-Theme సింగిల్ హెడర్‌కు మార్చాము.
 
 ## చివరి సంభాషణ - Real SaaS Market Benchmarks & Dedicated Sidebar Architecture (December 14, 2026)
+
 - **యూజర్ ప్రశ్న (`media_1797259888709_bf83d9b2.jpg`):** బయట మార్కెట్‌లో ఒక రియల్ SaaS Owner Portal & Login లో ఏమేం ఉంటాయి, మరియు `JY SaaS Cloud` ను డబుల్ హెడర్ లేకుండా ప్రొఫెషనల్ Left Sidebar తో నిజమైన SaaS Dashboard లాగా ఎలా డిజైన్ చేయాలో ముందుగా వివరించమని అడిగారు.
 - **వివరించిన ప్లాన్ (ఆమోదం కోసం వేచి ఉంది):** మార్కెట్ SaaS ప్రమాణాలు (Overview Analytics, Tenant 360 & Onboarding, Feature Gates/Plans, Billing/GST Receipts, Support/Broadcasts, Audit & Security) మరియు `SaasOwnerLayout` కోసం క్లీన్ Light-Theme SaaS Left Sidebar + సింగిల్ టాప్ హెడర్ ప్రణాళిక.
 
 ## చివరి సంభాషణ - Dedicated SaaS Owner Login (`/saas-login`) & Isolated SaaS Workspace (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`ok start`):** SaaS మాడ్యూల్‌ను స్కూల్ ERP సైడ్‌బార్ నుండి వేరు చేసి ప్రత్యేక లాగిన్ & ప్రత్యేక వర్క్‌స్పేస్ నిర్మించాలని ఆమోదించారు.
 - **నిర్మించిన ఫైల్స్ & మార్పులు:**
   - **Signature SaaS Founder Login ([SaasLoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasLoginPage.tsx)):** ముందున్న ప్రియమైన Navy & Gold సిగ్నేచర్ లుక్‌తో పాటు `SaaS Infrastructure Online` బ్యాడ్జ్, 3×2 SaaS Control Plane గ్రిడ్, మరియు `SECURE SAAS ACCESS` కార్డు ఫుటర్‌తో `/saas-login` ను మెరుగుపరిచాము (`100vh` ఫిట్).
@@ -31,6 +35,7 @@
   - **Routing & Sidebar Cleanup ([Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx), [router/index.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/router/index.tsx), [ProtectedRoute.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/router/ProtectedRoute.tsx), [AuthContext.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/contexts/AuthContext.tsx)):** స్కూల్ సైడ్‌బార్ నుండి `SaaS Owner Hub` తీసేశాము; `/saas-admin*` ను `SaasOwnerLayout` కిందకు మార్చాము; `logout()` లో `saas_portal_mode` ఉంటే `/saas-login` కు వెళ్ళేలా సెట్ చేశాము.
 
 ## చివరి సంభాషణ - Main `/login` Tenant Branding Hijack Bug Fix & Data Isolation Explanation (December 14, 2026)
+
 - **సమస్య (`media_1797259261229_a60581ff.jpg`):** SaaS లో `KALYANI HIGH SCHOOL (RK0305)` యాడ్ చేసి దానితో టెస్ట్ లాగిన్/కోడ్ ఎంటర్ చేసిన తర్వాత, మెయిన్ `66.116.252.191:19999/login` ఓపెన్ చేసినా **JY SCHOOL** కు బదులు **KALYANI HIGH SCHOOL** కనిపించింది.
 - **కారణం & పరిష్కారం ([LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx#L66-L132), [AuthContext.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/contexts/AuthContext.tsx#L70-L95)):**
   - `localStorage.getItem('tenant_branding')` మెయిన్ `/login` లో కూడా రన్ అయి పాత క్లయింట్ స్కూల్ బ్రాండింగ్‌ను ఓవర్‌రైట్ చేసింది (మరియు `logout()` లో క్లియర్ కాలేదు).

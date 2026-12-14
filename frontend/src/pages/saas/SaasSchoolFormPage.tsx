@@ -637,7 +637,7 @@ export const SaasSchoolFormPage: React.FC = () => {
                     type="text"
                     value={form.customDomain}
                     onChange={(e) => setForm({ ...form, customDomain: e.target.value })}
-                    placeholder="vikas.jyschool.com"
+                    placeholder="vikas.rajeshcloud.in"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                   />
                 </div>
@@ -678,8 +678,8 @@ export const SaasSchoolFormPage: React.FC = () => {
                         onChange={(e) => setForm({ ...form, adminEmail: e.target.value })}
                         placeholder={
                           form.schoolCode
-                            ? `admin.${form.schoolCode.toLowerCase()}@jyschool.com`
-                            : 'admin.school@jyschool.com'
+                            ? `admin.${form.schoolCode.toLowerCase()}@rajeshcloud.in`
+                            : 'admin.school@rajeshcloud.in'
                         }
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                       />

@@ -188,7 +188,7 @@ export function printSaasInvoiceReceipt(inv: SaasInvoice) {
         <div class="card">
           <div class="header">
             <div>
-              <div class="brand">JY School ERP — SaaS Platform</div>
+              <div class="brand">Rajesh SaaS Cloud</div>
               <div class="sub">Official Subscription & License Tax Receipt</div>
             </div>
             <span class="badge">${inv.status}</span>
@@ -208,7 +208,7 @@ export function printSaasInvoiceReceipt(inv: SaasInvoice) {
             </div>
             <div class="amount">${formatINR(inv.amount)}</div>
           </div>
-          <div class="footer">Thank you for partnering with JY School ERP Cloud Platform.</div>
+          <div class="footer">Thank you for partnering with Rajesh SaaS Cloud Platform.</div>
         </div>
         <script>window.onload = function(){ window.print(); }</script>
       </body>

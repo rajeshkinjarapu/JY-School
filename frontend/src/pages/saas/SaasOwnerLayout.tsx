@@ -128,7 +128,7 @@ export const SaasOwnerLayout: React.FC = () => {
           </div>
           <div className="min-w-0">
             <div className="text-sm font-black text-slate-900 tracking-tight flex items-center gap-1.5">
-              <span className="truncate">JY SaaS Cloud</span>
+              <span className="truncate">Rajesh SaaS Cloud</span>
             </div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">
               Control Plane
@@ -255,7 +255,7 @@ export const SaasOwnerLayout: React.FC = () => {
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white">
               <Cloud className="w-4 h-4" />
             </div>
-            <span className="text-sm font-black text-slate-900">JY SaaS Cloud</span>
+            <span className="text-sm font-black text-slate-900">Rajesh SaaS Cloud</span>
           </div>
         </div>
 

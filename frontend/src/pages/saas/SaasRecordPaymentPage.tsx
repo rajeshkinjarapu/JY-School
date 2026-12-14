@@ -590,7 +590,7 @@ export const SaasRecordPaymentPage: React.FC = () => {
               <div className="p-5 space-y-5">
                 <div className="flex items-start justify-between pb-4 border-b border-slate-100">
                   <div>
-                    <div className="text-base font-black text-indigo-900">JY School ERP — SaaS Platform</div>
+                    <div className="text-base font-black text-indigo-900">Rajesh SaaS Cloud</div>
                     <div className="text-xs text-slate-500 mt-0.5">Official Subscription &amp; License Receipt</div>
                   </div>
                   <div className="text-right">

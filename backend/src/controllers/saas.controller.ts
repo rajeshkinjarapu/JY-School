@@ -199,7 +199,7 @@ export async function createSchool(req: AuthRequest, res: Response) {
 
     if (createAdminAccount) {
       if (!finalAdminEmail) {
-        finalAdminEmail = `admin.${schoolCode.toLowerCase()}@jyschool.com`;
+        finalAdminEmail = `admin.${schoolCode.toLowerCase()}@rajeshcloud.in`;
       }
       if (!finalPassword) {
         finalPassword = `${schoolCode}@2026`;

@@ -84,7 +84,7 @@ export const SaasLoginPage: React.FC = () => {
       } as any);
       const { accessToken, refreshToken, user: loggedUser } = response.data || response;
       login(accessToken, refreshToken, loggedUser, true);
-      toast.success('Welcome to JY SaaS Cloud');
+      toast.success('Welcome to Rajesh SaaS Cloud');
       navigate('/saas-admin', { replace: true });
     } catch (err: any) {
       const msg =
@@ -98,12 +98,12 @@ export const SaasLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen w-full grid grid-cols-1 lg:grid-cols-2 font-sans bg-slate-50 lg:overflow-hidden">
+    <div className="min-h-screen lg:h-screen w-full grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(350px,3fr)] font-sans bg-slate-50 lg:overflow-hidden">
       {/* ══════════════════════════════════════════════════════
-          LEFT PANEL — Navy & Gold SaaS Control Plane Brand
+          LEFT PANEL (70%) — Navy & Gold SaaS Control Plane Brand
       ══════════════════════════════════════════════════════ */}
       <div
-        className="flex flex-col justify-center relative overflow-hidden px-6 sm:px-10 xl:px-14 py-8 lg:py-6 pb-20 lg:pb-24 text-white order-2 lg:order-1 lg:h-full"
+        className="flex flex-col justify-center relative overflow-hidden px-6 sm:px-10 xl:px-16 py-8 lg:py-6 pb-20 lg:pb-24 text-white order-2 lg:order-1 lg:h-full"
         style={{ background: `linear-gradient(135deg, #08193a 0%, ${NAVY} 45%, ${NAVY_LIGHT} 100%)` }}
       >
         {/* Gold & Blue Ribbon Accents */}
@@ -134,7 +134,7 @@ export const SaasLoginPage: React.FC = () => {
                 PLATFORM CONTROL PLANE
               </div>
               <div className="text-2xl xl:text-4xl font-black tracking-tight leading-tight" style={{ color: GOLD }}>
-                JY SAAS CLOUD
+                RAJESH SAAS CLOUD
               </div>
               <div className="flex items-center gap-2 text-white/85 text-xs xl:text-sm mt-1">
                 <span className="w-6 h-px bg-white/60" />
@@ -187,23 +187,23 @@ export const SaasLoginPage: React.FC = () => {
       </div>
 
       {/* ══════════════════════════════════════════════════════
-          RIGHT PANEL — Founder Sign In Card
+          RIGHT PANEL (30%) — Founder Sign In Card
       ══════════════════════════════════════════════════════ */}
-      <div className="flex items-center justify-center bg-[#eef2fb] px-4 py-5 lg:py-4 order-1 lg:order-2 lg:h-full lg:overflow-y-auto">
-        <div className="w-full max-w-md xl:max-w-lg my-auto">
-          <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-6 sm:px-9 py-6 xl:py-8">
+      <div className="flex items-center justify-center bg-[#eef2fb] px-4 sm:px-5 py-5 lg:py-4 order-1 lg:order-2 lg:h-full lg:overflow-y-auto">
+        <div className="w-full max-w-sm xl:max-w-md my-auto">
+          <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-5 sm:px-6 xl:px-7 py-5 xl:py-6">
             <div className="flex flex-col items-center text-center">
-              <div className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shadow-xs">
-                <Crown className="w-8 h-8" style={{ color: NAVY }} />
+              <div className="w-13 h-13 xl:w-14 xl:h-14 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shadow-xs">
+                <Crown className="w-7 h-7" style={{ color: NAVY }} />
               </div>
-              <span className="mt-3 px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
+              <span className="mt-2.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
                 SaaS Founder Access
               </span>
-              <h2 className="text-2xl xl:text-[28px] font-black mt-2 leading-tight" style={{ color: NAVY }}>
+              <h2 className="text-xl xl:text-2xl font-black mt-1.5 leading-tight" style={{ color: NAVY }}>
                 Platform Owner Sign In
               </h2>
-              <p className="text-xs xl:text-sm text-slate-500 mt-1">
-                Sign in to manage onboarded schools, subscriptions &amp; billing
+              <p className="text-xs text-slate-500 mt-1">
+                Manage onboarded schools, plans &amp; billing
               </p>
             </div>
 
@@ -239,7 +239,7 @@ export const SaasLoginPage: React.FC = () => {
                     type="text"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="founder@jyschool.com"
+                    placeholder="founder@rajeshcloud.in"
                     className="w-full pl-10 xl:pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 bg-white outline-none focus:border-[#0b2b5e] focus:ring-4 focus:ring-[#0b2b5e]/10 transition-all"
                     required
                   />
@@ -290,11 +290,11 @@ export const SaasLoginPage: React.FC = () => {
                 <span className="text-[10px] font-bold tracking-[0.22em] text-slate-400">SECURE SAAS ACCESS</span>
                 <span className="flex-1 h-px bg-slate-200" />
               </div>
-              <div className="grid grid-cols-3 mt-3.5 divide-x divide-slate-200">
+              <div className="grid grid-cols-3 mt-3 divide-x divide-slate-200">
                 {SAAS_SECURITY_ITEMS.map((item) => (
-                  <div key={item.label} className="flex flex-col items-center gap-1 px-2">
-                    <item.icon className="w-5 h-5 xl:w-6 xl:h-6" strokeWidth={1.7} style={{ color: NAVY }} />
-                    <span className="text-[11px] xl:text-xs font-bold text-center" style={{ color: NAVY }}>
+                  <div key={item.label} className="flex flex-col items-center gap-1 px-1.5">
+                    <item.icon className="w-4 h-4 xl:w-5 xl:h-5" strokeWidth={1.7} style={{ color: NAVY }} />
+                    <span className="text-[10px] xl:text-[11px] font-bold text-center leading-tight" style={{ color: NAVY }}>
                       {item.label}
                     </span>
                   </div>
