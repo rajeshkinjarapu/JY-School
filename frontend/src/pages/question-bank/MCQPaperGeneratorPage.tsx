@@ -293,7 +293,61 @@ export const MCQPaperGeneratorPage = () => {
   }, []);
   const [headerTextScale, setHeaderTextScale] = useState<number>(() => !paperId ? (Number(localStorage.getItem('mcq_draft_header_text_scale')) || 100) : 100);
   const [headerLogoSize, setHeaderLogoSize] = useState<number>(() => !paperId ? (Number(localStorage.getItem('mcq_draft_header_logo_size')) || 78) : 78);
+  const [headerMode, setHeaderMode] = useState<'standard' | 'banner'>(() => !paperId && localStorage.getItem('mcq_draft_header_mode') === 'banner' ? 'banner' : 'standard');
+  const [headerBannerBase64, setHeaderBannerBase64] = useState<string>(() => !paperId ? (localStorage.getItem('mcq_draft_header_banner') || '') : '');
+  const [bannerShowMetaRow, setBannerShowMetaRow] = useState<boolean>(() => !paperId ? localStorage.getItem('mcq_draft_banner_meta') === 'true' : false);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
   const schoolLogoInputRef = useRef<HTMLInputElement>(null);
+
+  const handleHeaderBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload a valid banner image (PNG, JPG, WebP, or SVG).');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error('Banner image must be under 8MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) return;
+      if (file.type === 'image/svg+xml') {
+        setHeaderBannerBase64(result);
+        setHeaderMode('banner');
+        if (!paperId) {
+          localStorage.setItem('mcq_draft_header_banner', result);
+          localStorage.setItem('mcq_draft_header_mode', 'banner');
+        }
+        toast.success('Full-width header banner uploaded!');
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1400;
+        const scale = Math.min(1, maxW / (img.width || maxW));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        const out = ctx
+          ? (ctx.fillStyle = '#FFFFFF', ctx.fillRect(0, 0, canvas.width, canvas.height), ctx.drawImage(img, 0, 0, canvas.width, canvas.height), canvas.toDataURL('image/jpeg', 0.9))
+          : result;
+        setHeaderBannerBase64(out);
+        setHeaderMode('banner');
+        if (!paperId) {
+          localStorage.setItem('mcq_draft_header_banner', out);
+          localStorage.setItem('mcq_draft_header_mode', 'banner');
+        }
+        toast.success(paperId ? 'Banner set for this paper. Click Save to keep.' : 'Full-width header banner uploaded!');
+      };
+      img.src = result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
 
   const handleSchoolLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1024,6 +1078,9 @@ export const MCQPaperGeneratorPage = () => {
         logoBase64,
         headerTextScale,
         headerLogoSize,
+        headerMode,
+        headerBannerBase64,
+        bannerShowMetaRow,
       }
     };
     return "<!--MCQ_DATA_V2-->\n" + JSON.stringify(data);
@@ -1400,6 +1457,9 @@ export const MCQPaperGeneratorPage = () => {
       setLogoBase64(localStorage.getItem('jy_school_logo') || '');
       setHeaderTextScale(Number(localStorage.getItem('mcq_draft_header_text_scale')) || 100);
       setHeaderLogoSize(Number(localStorage.getItem('mcq_draft_header_logo_size')) || 78);
+      setHeaderMode(localStorage.getItem('mcq_draft_header_mode') === 'banner' ? 'banner' : 'standard');
+      setHeaderBannerBase64(localStorage.getItem('mcq_draft_header_banner') || '');
+      setBannerShowMetaRow(localStorage.getItem('mcq_draft_banner_meta') === 'true');
       setSubjectContents({
         [firstSubj]: '1. What is 25% of 200?\n(A) 25\n(B) 50\n(C) 75\n(D) 100\n\n2. Solve for x: $2x + 5 = 15$\n(A) 2\n(B) 4\n(C) 5\n(D) 10\n\n3. The perimeter of a rectangle is 40 cm. If its length is 12 cm, what is its breadth?\n(A) 8 cm\n(B) 10 cm\n(C) 12 cm\n(D) 16 cm'
       });
@@ -1472,6 +1532,9 @@ export const MCQPaperGeneratorPage = () => {
           setLogoBase64(settings.logoBase64 !== undefined ? settings.logoBase64 : '');
           setHeaderTextScale(Number(settings.headerTextScale) || 100);
           setHeaderLogoSize(Number(settings.headerLogoSize) || 78);
+          setHeaderMode(settings.headerMode === 'banner' ? 'banner' : 'standard');
+          setHeaderBannerBase64(settings.headerBannerBase64 || '');
+          setBannerShowMetaRow(Boolean(settings.bannerShowMetaRow));
         } else {
           setFontSize('medium');
           setQuestionSpacing('normal');
@@ -1483,6 +1546,9 @@ export const MCQPaperGeneratorPage = () => {
           setLogoBase64('');
           setHeaderTextScale(100);
           setHeaderLogoSize(78);
+          setHeaderMode('standard');
+          setHeaderBannerBase64('');
+          setBannerShowMetaRow(false);
         }
 
         setInlineImages(images);
@@ -1638,6 +1704,10 @@ export const MCQPaperGeneratorPage = () => {
       localStorage.setItem('mcq_draft_school_address_v2', schoolAddress);
       localStorage.setItem('mcq_draft_header_text_scale', String(headerTextScale));
       localStorage.setItem('mcq_draft_header_logo_size', String(headerLogoSize));
+      localStorage.setItem('mcq_draft_header_mode', headerMode);
+      localStorage.setItem('mcq_draft_banner_meta', bannerShowMetaRow ? 'true' : 'false');
+      if (headerBannerBase64) localStorage.setItem('mcq_draft_header_banner', headerBannerBase64);
+      else localStorage.removeItem('mcq_draft_header_banner');
       if (logoBase64) {
         localStorage.setItem('jy_school_logo', logoBase64);
       } else {
@@ -1692,8 +1762,11 @@ export const MCQPaperGeneratorPage = () => {
               schoolSubtitle,
               schoolAddress,
               logoBase64,
-        headerTextScale,
-        headerLogoSize,
+              headerTextScale,
+              headerLogoSize,
+        headerMode,
+        headerBannerBase64,
+        bannerShowMetaRow,
             },
           });
 
@@ -1778,7 +1851,108 @@ export const MCQPaperGeneratorPage = () => {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  {/* Header Type Switcher: Standard Text+Logo vs Full-Width Banner Image */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setHeaderMode('standard')}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                          headerMode === 'standard'
+                            ? 'bg-indigo-600 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50'
+                        }`}
+                      >
+                        Standard Text + Logo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHeaderMode('banner')}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                          headerMode === 'banner'
+                            ? 'bg-indigo-600 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50'
+                        }`}
+                      >
+                        Full Banner Image (Custom Design)
+                      </button>
+                    </div>
+                    {headerMode === 'banner' && (
+                      <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={bannerShowMetaRow}
+                          onChange={(e) => setBannerShowMetaRow(e.target.checked)}
+                          className="rounded border-slate-300 text-indigo-600"
+                        />
+                        Show Class / Date / Marks Row Below Banner
+                      </label>
+                    )}
+                  </div>
+
+                  {headerMode === 'banner' && (
+                    <div className="p-4 rounded-2xl bg-indigo-50/40 border border-dashed border-indigo-300 space-y-3">
+                      <input
+                        ref={bannerInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleHeaderBannerUpload}
+                        className="hidden"
+                      />
+                      {headerBannerBase64 ? (
+                        <div className="space-y-2.5">
+                          <div className="bg-white rounded-xl border border-slate-200 p-2 overflow-hidden shadow-2xs">
+                            <img
+                              src={headerBannerBase64}
+                              alt="Full Header Banner Preview"
+                              className="w-full h-auto max-h-44 object-contain mx-auto"
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-emerald-700">
+                              Full-Width Banner Active (Prints crisp on A4 Header)
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => bannerInputRef.current?.click()}
+                                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <Upload className="w-3.5 h-3.5" />
+                                Change Banner Image
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setHeaderBannerBase64('');
+                                  setHeaderMode('standard');
+                                }}
+                                className="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold cursor-pointer"
+                              >
+                                Remove Banner
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => bannerInputRef.current?.click()}
+                          className="py-8 text-center cursor-pointer space-y-2"
+                        >
+                          <Upload className="w-8 h-8 text-indigo-500 mx-auto" />
+                          <div className="text-sm font-black text-slate-800">
+                            Click to Upload Full-Width Header Banner Image
+                          </div>
+                          <p className="text-xs font-medium text-slate-500">
+                            Recommended: Wide horizontal banner (PNG/JPG, e.g., 1400×320px). Replaces entire header text &amp; logo.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {headerMode === 'standard' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     {/* Logo Upload Box */}
                     <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 flex flex-col items-center text-center gap-2.5">
                       <div className="w-20 h-20 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center overflow-hidden shadow-2xs">
@@ -1860,6 +2034,7 @@ export const MCQPaperGeneratorPage = () => {
                       </div>
                     </div>
                   </div>
+                  )}
                 </div>
 
                 {/* Header Text Size & Logo Size Controls */}
@@ -2136,6 +2311,22 @@ export const MCQPaperGeneratorPage = () => {
                   </h3>
 
                   {showPaperHeader ? (
+                    headerMode === 'banner' && headerBannerBase64 ? (
+                      <div className="bg-white border border-slate-300 rounded-xl p-2 space-y-1.5">
+                        <img
+                          src={headerBannerBase64}
+                          alt="Banner Header Preview"
+                          className="w-full h-auto max-h-28 object-contain rounded-lg"
+                        />
+                        {bannerShowMetaRow && (
+                          <div className="flex justify-between items-center text-[10px] font-semibold px-1 pt-1 border-t border-slate-300">
+                            <span><strong>Class:</strong> {examClass || '___'}</span>
+                            <span><strong>Marks:</strong> {maxMarks || '100'}</span>
+                            <span><strong>Date:</strong> {examDate || '___'}</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
                     <div className="bg-white border border-slate-300 rounded-xl p-3 text-black space-y-1.5">
                       <div className="flex items-center gap-2.5 border-b border-black pb-1.5">
                         <img
@@ -2171,6 +2362,7 @@ export const MCQPaperGeneratorPage = () => {
                         </div>
                       </div>
                     </div>
+                    )
                   ) : (
                     <div className="p-4 text-center text-xs font-semibold text-slate-400 bg-white rounded-xl border border-slate-200">
                       Header is OFF
@@ -2928,6 +3120,9 @@ export const MCQPaperGeneratorPage = () => {
                     schoolAddress={schoolAddress}
                     headerTextScale={headerTextScale}
                     headerLogoSize={headerLogoSize}
+                    headerMode={headerMode}
+                    headerBannerBase64={headerBannerBase64}
+                    bannerShowMetaRow={bannerShowMetaRow}
                     maxMarks={maxMarks}
                     time={time}
                     instructions={instructions.split('\n').filter(i => i.trim() !== '')}

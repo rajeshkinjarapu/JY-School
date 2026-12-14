@@ -105,6 +105,9 @@ export interface LiveLatexPreviewProps {
   instructionsFontSize?: 'small' | 'medium' | 'large' | 'xlarge';
   headerTextScale?: number;
   headerLogoSize?: number;
+  headerMode?: 'standard' | 'banner';
+  headerBannerBase64?: string;
+  bannerShowMetaRow?: boolean;
 }
 
 export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
@@ -172,6 +175,9 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   instructionsFontSize = 'medium',
   headerTextScale = 100,
   headerLogoSize = 78,
+  headerMode = 'standard',
+  headerBannerBase64 = '',
+  bannerShowMetaRow = false,
 }) => {
   const hScale = Math.min(1.6, Math.max(0.65, Number(headerTextScale || 100) / 100));
   const classicLogoPx = Math.min(140, Math.max(36, Number(headerLogoSize || 78)));
@@ -1328,9 +1334,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                         </span>
                       </div>
                       <div
-                        className={`min-w-0 whitespace-pre-wrap leading-[1.52] text-slate-900 ${
-                          isDoubleColumn ? 'text-left' : 'text-justify'
-                        }`}
+                        className={`min-w-0 whitespace-pre-wrap leading-[1.52] text-slate-900 ${isDoubleColumn ? 'text-left' : 'text-justify'
+                          }`}
                       >
                         {renderRichQuestionBody(passageBody)}
                       </div>
@@ -1469,40 +1474,40 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               const singleLineLimit = isDoubleColumn
                 ? 3
                 : hasTallMath
-                ? 4
-                : fontSize === 'small'
-                ? 10
-                : fontSize === 'large'
-                ? 7
-                : fontSize === 'xlarge'
-                ? 6
-                : 8;
+                  ? 4
+                  : fontSize === 'small'
+                    ? 10
+                    : fontSize === 'large'
+                      ? 7
+                      : fontSize === 'xlarge'
+                        ? 6
+                        : 8;
               const singleLine3Limit = isDoubleColumn
                 ? 5
                 : hasTallMath
-                ? 6
-                : fontSize === 'small'
-                ? 16
-                : fontSize === 'large'
-                ? 11
-                : fontSize === 'xlarge'
-                ? 9
-                : 14;
+                  ? 6
+                  : fontSize === 'small'
+                    ? 16
+                    : fontSize === 'large'
+                      ? 11
+                      : fontSize === 'xlarge'
+                        ? 9
+                        : 14;
               const twoByTwoLimit = isDoubleColumn
                 ? fontSize === 'small'
                   ? 18
                   : 15
                 : hasTallMath
-                ? fontSize === 'large' || fontSize === 'xlarge'
-                  ? 20
-                  : 24
-                : fontSize === 'small'
-                ? 48
-                : fontSize === 'large'
-                ? 38
-                : fontSize === 'xlarge'
-                ? 32
-                : 44;
+                  ? fontSize === 'large' || fontSize === 'xlarge'
+                    ? 20
+                    : 24
+                  : fontSize === 'small'
+                    ? 48
+                    : fontSize === 'large'
+                      ? 38
+                      : fontSize === 'xlarge'
+                        ? 32
+                        : 44;
 
               let optionsLayout = '';
               if (forcedLayout === '1x4' || forcedLayout === '1x3') {
@@ -1565,11 +1570,10 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         <div
           key={`${subject}-block-${i}`}
           data-mcq-block="true"
-          className={`question-block w-full break-inside-avoid relative ${
-            interactiveMode && sectionId
-              ? 'group rounded-md px-1 -mx-1 transition-all hover:bg-indigo-50/45 hover:ring-1 hover:ring-indigo-300/70'
-              : ''
-          }`}
+          className={`question-block w-full break-inside-avoid relative ${interactiveMode && sectionId
+            ? 'group rounded-md px-1 -mx-1 transition-all hover:bg-indigo-50/45 hover:ring-1 hover:ring-indigo-300/70'
+            : ''
+            }`}
           style={{ marginBottom }}
         >
           {interactiveMode && sectionId && (
@@ -1701,9 +1705,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             {paperStyle === 'academic' ? (
               <div
                 data-mcq-block="true"
-                className={`section-header w-full mt-3.5 mb-2 break-inside-avoid relative ${
-                  interactiveMode && onEditSectionHeader ? 'group rounded-md transition-colors hover:bg-indigo-50/35' : ''
-                }`}
+                className={`section-header w-full mt-3.5 mb-2 break-inside-avoid relative ${interactiveMode && onEditSectionHeader ? 'group rounded-md transition-colors hover:bg-indigo-50/35' : ''
+                  }`}
               >
                 {interactiveMode && onEditSectionHeader && (
                   <button
@@ -1720,9 +1723,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                     <div className="border-y border-black/80 bg-slate-50/80 px-2 py-0.5 flex items-center justify-between gap-2">
                       <div className="w-20 hidden sm:block" />
                       <h3
-                        className={`font-bold uppercase flex-1 text-center ${
-                          hasIndicScript(displaySectionTitle) ? 'tracking-normal' : 'tracking-widest'
-                        }`}
+                        className={`font-bold uppercase flex-1 text-center ${hasIndicScript(displaySectionTitle) ? 'tracking-normal' : 'tracking-widest'
+                          }`}
                         style={{ fontSize: `${sectionHeadingPt}pt` }}
                       >
                         {displaySectionTitle}
@@ -1737,9 +1739,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   ) : (
                     <div className="flex items-center justify-center gap-2 relative">
                       <h3
-                        className={`inline-block font-bold uppercase underline underline-offset-4 decoration-2 text-center ${
-                          hasIndicScript(displaySectionTitle) ? 'tracking-normal' : 'tracking-wider'
-                        }`}
+                        className={`inline-block font-bold uppercase underline underline-offset-4 decoration-2 text-center ${hasIndicScript(displaySectionTitle) ? 'tracking-normal' : 'tracking-wider'
+                          }`}
                         style={{ fontSize: `${sectionHeadingPt}pt` }}
                       >
                         {displaySectionTitle}
@@ -2102,16 +2103,41 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
       <div className={`pt-3 pb-3 ${resolvedPaddingXClass} lining-nums tabular-nums relative z-20`}>
 
         {/* Header Section */}
-        {showHeader && paperStyle === 'academic' && (
+        {/* Custom Full-Width Banner Image Header */}
+        {showHeader && headerMode === 'banner' && headerBannerBase64 && (
+          <div data-mcq-block="true" className="paper-header mb-2.5 pb-1.5 border-b border-black/40 break-inside-avoid">
+            <img
+              src={headerBannerBase64}
+              alt="Paper Header Banner"
+              className="w-full h-auto block object-contain"
+            />
+            {bannerShowMetaRow && (
+              <div className="flex justify-between items-center text-[10.5pt] font-medium px-1 pt-1.5 mt-1 border-t border-black/30">
+                <div><span className="font-bold">Class:</span> {examClass || examSubject || '_______________'}</div>
+                {(() => {
+                  const subjectText = hideHeaderSubjectIfEmpty
+                    ? (realSubject || '').trim()
+                    : (realSubject || (selectedSubjects?.length === 1 ? selectedSubjects[0] : (selectedSubjects && selectedSubjects.length > 1 ? selectedSubjects.join(', ') : '')) || examSubject || '');
+                  return subjectText ? <div><span className="font-bold">Subject:</span> {subjectText}</div> : null;
+                })()}
+                <div><span className="font-bold">Marks:</span> {maxMarks || '100'}</div>
+                <div><span className="font-bold">Date:</span> {examDate || '___/___/20__'}</div>
+                {time && <div><span className="font-bold">Time:</span> {time}</div>}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Header Section */}
+        {showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle === 'academic' && (
           <div
             data-mcq-block="true"
-            className={`paper-header mb-2.5 overflow-hidden break-inside-avoid ${
-              academicThemeVariant === 'classic-rule'
-                ? 'border-b-2 border-black pb-1.5'
-                : academicThemeVariant === 'minimal'
-                  ? 'border-b border-slate-300 pb-2'
-                  : 'border-[1.5px] border-black rounded-md'
-            }`}
+            className={`paper-header mb-2.5 overflow-hidden break-inside-avoid ${academicThemeVariant === 'classic-rule'
+              ? 'border-b-2 border-black pb-1.5'
+              : academicThemeVariant === 'minimal'
+                ? 'border-b border-slate-300 pb-2'
+                : 'border-[1.5px] border-black rounded-md'
+              }`}
           >
             <div className="grid items-center gap-2 px-3 py-2 bg-white" style={{ gridTemplateColumns: `${academicLogoPx + 4}px 1fr ${academicLogoPx + 4}px` }}>
               <div className="flex items-center justify-center">
@@ -2123,9 +2149,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
               </div>
               <div className="text-center min-w-0">
                 <h1
-                  className={`font-extrabold uppercase leading-tight whitespace-nowrap ${
-                    hasIndicScript(schoolName) ? 'tracking-normal' : 'tracking-wide'
-                  }`}
+                  className={`font-extrabold uppercase leading-tight whitespace-nowrap ${hasIndicScript(schoolName) ? 'tracking-normal' : 'tracking-wide'
+                    }`}
                   style={{ fontSize: `${(headerSizeSpec.schoolPt * hScale).toFixed(1)}pt` }}
                 >
                   {schoolName}
@@ -2151,16 +2176,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
             </div>
 
             <div
-              className={`py-1 text-center ${
-                academicThemeVariant === 'boxed'
-                  ? 'bg-slate-100 border-y border-black'
-                  : 'border-t border-black/40'
-              }`}
+              className={`py-1 text-center ${academicThemeVariant === 'boxed'
+                ? 'bg-slate-100 border-y border-black'
+                : 'border-t border-black/40'
+                }`}
             >
               <h3
-                className={`font-extrabold uppercase ${
-                  hasIndicScript(examName) ? 'tracking-normal' : 'tracking-wider'
-                }`}
+                className={`font-extrabold uppercase ${hasIndicScript(examName) ? 'tracking-normal' : 'tracking-wider'
+                  }`}
                 style={{ fontSize: `${(headerSizeSpec.examPt * hScale).toFixed(1)}pt` }}
               >
                 {examName || 'EXAMINATION'}
@@ -2198,7 +2221,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           </div>
         )}
 
-        {showHeader && paperStyle !== 'academic' && (
+        {showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle !== 'academic' && (
           <div data-mcq-block="true" className="paper-header mb-2 border-b-2 border-black pb-1.5 break-inside-avoid">
             <div className="grid items-center" style={{ gridTemplateColumns: `${classicLogoPx + 4}px 1fr ${classicLogoPx + 4}px` }}>
               <div>
@@ -2251,17 +2274,15 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
         {showHeader && showInstructionsBox && instructions.length > 0 && (
           <div
             data-mcq-block="true"
-            className={`paper-instructions mb-3 leading-snug break-inside-avoid ${
-              paperStyle === 'academic'
-                ? 'bg-slate-50/70 border border-slate-400 rounded px-3 py-2'
-                : 'text-[10pt] border-b border-black pb-2'
-            }`}
+            className={`paper-instructions mb-3 leading-snug break-inside-avoid ${paperStyle === 'academic'
+              ? 'bg-slate-50/70 border border-slate-400 rounded px-3 py-2'
+              : 'text-[10pt] border-b border-black pb-2'
+              }`}
             style={paperStyle === 'academic' ? { fontSize: `${instructionsPt}pt` } : undefined}
           >
             <h3
-              className={`font-bold mb-1 uppercase underline underline-offset-2 ${
-                paperStyle !== 'academic' ? 'text-[9.5pt]' : ''
-              }`}
+              className={`font-bold mb-1 uppercase underline underline-offset-2 ${paperStyle !== 'academic' ? 'text-[9.5pt]' : ''
+                }`}
             >
               General Instructions:
             </h3>
@@ -2280,9 +2301,8 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
         {paperStyle === 'academic' && showFooterMessage && (
           <div
-            className={`mt-5 pt-2 border-t border-dashed border-black/60 text-center font-bold uppercase break-inside-avoid ${
-              hasIndicScript(footerText) ? 'tracking-normal' : 'tracking-widest'
-            }`}
+            className={`mt-5 pt-2 border-t border-dashed border-black/60 text-center font-bold uppercase break-inside-avoid ${hasIndicScript(footerText) ? 'tracking-normal' : 'tracking-widest'
+              }`}
             style={{ fontSize: `${footerPt}pt` }}
           >
             {footerText || '*** ALL THE BEST ***'}

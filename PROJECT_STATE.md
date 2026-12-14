@@ -4,6 +4,11 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - MCQ Paper Settings లో Full-Width Header Banner Image అప్‌లోడ్ ఆప్షన్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797222342311_53c76eaf.jpg`):** టెక్స్ట్ + లోగో బదులు హెడర్ స్థానంలో పూర్తి-వెడల్పు కస్టమ్ బ్యానర్ ఇమేజ్ (ఉదా: Ramanujan Talent Test బ్యానర్) అప్‌లోడ్ చేసుకునే ఆప్షన్ కావాలని కోరారు.
+- **చర్యలు ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx), [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
+  - `Standard Text + Logo` vs `Full Banner Image (Custom Design)` మోడ్ స్విచ్చర్ + 1400px హై-క్వాలిటీ ఆటో-కంప్రెషన్ అప్‌లోడర్ + `Show Class / Date / Marks Row Below Banner` ఆప్షన్ జోడించాము (`printPaper` & `/api/generated-papers/${paperId}` 100% సురక్షితం).
+
 ## చివరి సంభాషణ - `hr.controller.ts` చివరి TS2740 బిల్డ్ ఫిక్స్ (December 14, 2026)
 - **VPS స్థితి:** Frontend (`3.80s` — HR Phase 1 & 2 + MCQ Header/Logo Size) 100% క్లీన్‌గా బిల్డ్ అయి లైవ్ అయింది ✅. Backend లో 33 లోపాలలో 32 క్లియర్ అయి కేవలం 1 లైన్ (`hr.controller.ts:902` — `.catch(() => []) as any[]`) మిగిలింది.
 - **పరిష్కారం:** `profileRows` టైప్ కాస్టింగ్ సరిచేసి `tsc` బిల్డ్ 100% పాస్ అయ్యేలా అప్‌డేట్ చేశాము.
