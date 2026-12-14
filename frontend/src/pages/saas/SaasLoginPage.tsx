@@ -11,9 +11,13 @@ import {
   EyeOff,
   Globe,
   IndianRupee,
+  KeyRound,
   Layers,
+  Link2,
   Lock,
   LogIn,
+  Receipt,
+  Server,
   ShieldCheck,
   User,
 } from 'lucide-react';
@@ -31,6 +35,10 @@ const SAAS_MODULES = [
   { icon: IndianRupee, label: 'Billing, MRR\n& Invoices' },
   { icon: Layers, label: 'Plans & Seat\nQuotas' },
   { icon: Globe, label: 'Branded School\nPortals' },
+  { icon: Link2, label: 'Custom Domain\nRouting' },
+  { icon: KeyRound, label: 'Tenant Access\nControls' },
+  { icon: Receipt, label: 'Official Tax\nReceipts PDF' },
+  { icon: Server, label: 'Cloud Server\nMonitoring' },
   { icon: Activity, label: 'Control Plane\nAudit Log' },
 ];
 
@@ -98,12 +106,12 @@ export const SaasLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen w-full grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(350px,3fr)] font-sans bg-slate-50 lg:overflow-hidden">
+    <div className="min-h-screen lg:h-screen w-full grid grid-cols-1 lg:grid-cols-[minmax(0,65fr)_minmax(380px,35fr)] font-sans bg-slate-50 lg:overflow-hidden">
       {/* ══════════════════════════════════════════════════════
-          LEFT PANEL (70%) — Navy & Gold SaaS Control Plane Brand
+          LEFT PANEL (65%) — Navy & Gold SaaS Control Plane Brand
       ══════════════════════════════════════════════════════ */}
       <div
-        className="flex flex-col justify-center relative overflow-hidden px-6 sm:px-10 xl:px-16 py-8 lg:py-6 pb-20 lg:pb-24 text-white order-2 lg:order-1 lg:h-full"
+        className="flex flex-col justify-center relative overflow-hidden px-6 sm:px-8 xl:px-12 py-8 lg:py-6 pb-20 lg:pb-24 text-white order-2 lg:order-1 lg:h-full"
         style={{ background: `linear-gradient(135deg, #08193a 0%, ${NAVY} 45%, ${NAVY_LIGHT} 100%)` }}
       >
         {/* Gold & Blue Ribbon Accents */}
@@ -160,17 +168,17 @@ export const SaasLoginPage: React.FC = () => {
           </svg>
         </div>
 
-        {/* 3×2 SaaS Capability Cards (Crisp Frosted Glass Grid) */}
-        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-2.5 xl:gap-3.5 mt-5 xl:mt-7">
+        {/* 5×2 SaaS Capability Cards (10 Cards — 5 per line) */}
+        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 xl:gap-3 mt-5 xl:mt-7">
           {SAAS_MODULES.map((item) => (
             <div
               key={item.label}
-              className="bg-white/10 border border-white/15 rounded-2xl px-3 py-4 xl:py-5 flex flex-col items-center justify-center text-center gap-2 backdrop-blur-sm hover:bg-white/15 transition-colors"
+              className="bg-white/10 border border-white/15 rounded-2xl px-2.5 py-3.5 xl:py-5 flex flex-col items-center justify-center text-center gap-2 backdrop-blur-sm hover:bg-white/15 transition-colors"
             >
-              <div className="w-10 h-10 xl:w-11 xl:h-11 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
-                <item.icon className="w-5 h-5 xl:w-6 xl:h-6" style={{ color: GOLD }} strokeWidth={1.8} />
+              <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
+                <item.icon className="w-4 h-4 xl:w-5 xl:h-5" style={{ color: GOLD }} strokeWidth={1.8} />
               </div>
-              <span className="text-xs xl:text-sm font-bold leading-snug whitespace-pre-line">{item.label}</span>
+              <span className="text-[11px] xl:text-xs font-bold leading-snug whitespace-pre-line">{item.label}</span>
             </div>
           ))}
         </div>
@@ -187,28 +195,30 @@ export const SaasLoginPage: React.FC = () => {
       </div>
 
       {/* ══════════════════════════════════════════════════════
-          RIGHT PANEL (30%) — Founder Sign In Card
+          RIGHT PANEL (35%) — Full-Height Founder Sign In Card
       ══════════════════════════════════════════════════════ */}
-      <div className="flex items-center justify-center bg-[#eef2fb] px-4 sm:px-5 py-5 lg:py-4 order-1 lg:order-2 lg:h-full lg:overflow-y-auto">
-        <div className="w-full max-w-sm xl:max-w-md my-auto">
-          <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-5 sm:px-6 xl:px-7 py-5 xl:py-6">
-            <div className="flex flex-col items-center text-center">
-              <div className="w-13 h-13 xl:w-14 xl:h-14 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shadow-xs">
-                <Crown className="w-7 h-7" style={{ color: NAVY }} />
-              </div>
-              <span className="mt-2.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
-                SaaS Founder Access
-              </span>
-              <h2 className="text-xl xl:text-2xl font-black mt-1.5 leading-tight" style={{ color: NAVY }}>
-                Platform Owner Sign In
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Manage onboarded schools, plans &amp; billing
-              </p>
+      <div className="bg-[#eef2fb] p-3 sm:p-4 order-1 lg:order-2 lg:h-full flex flex-col">
+        <div className="w-full flex-1 bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-6 sm:px-8 py-5 xl:py-7 flex flex-col justify-between overflow-y-auto">
+          {/* Top Brand Crest */}
+          <div className="flex flex-col items-center text-center pt-1">
+            <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shadow-xs">
+              <Crown className="w-7 h-7" style={{ color: NAVY }} />
             </div>
+            <span className="mt-2.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
+              SaaS Founder Access
+            </span>
+            <h2 className="text-xl xl:text-2xl font-black mt-2 leading-tight" style={{ color: NAVY }}>
+              Platform Owner Sign In
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Manage onboarded schools, plans &amp; billing
+            </p>
+          </div>
 
+          {/* Center Form Block */}
+          <div className="my-auto py-4 w-full max-w-md mx-auto">
             {isEligibleOwner && (
-              <div className="mt-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
+              <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold uppercase text-emerald-700">Active Founder Session</div>
                   <div className="text-xs font-semibold text-slate-800 truncate">
@@ -226,7 +236,7 @@ export const SaasLoginPage: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                   Founder Email or Username
@@ -282,35 +292,34 @@ export const SaasLoginPage: React.FC = () => {
                 <span>{isSubmitting ? 'Verifying Founder...' : 'Sign In to SaaS Command Center'}</span>
               </button>
             </form>
-
-            {/* SECURE SAAS ACCESS */}
-            <div className="mt-5">
-              <div className="flex items-center gap-3">
-                <span className="flex-1 h-px bg-slate-200" />
-                <span className="text-[10px] font-bold tracking-[0.22em] text-slate-400">SECURE SAAS ACCESS</span>
-                <span className="flex-1 h-px bg-slate-200" />
-              </div>
-              <div className="grid grid-cols-3 mt-3 divide-x divide-slate-200">
-                {SAAS_SECURITY_ITEMS.map((item) => (
-                  <div key={item.label} className="flex flex-col items-center gap-1 px-1.5">
-                    <item.icon className="w-4 h-4 xl:w-5 xl:h-5" strokeWidth={1.7} style={{ color: NAVY }} />
-                    <span className="text-[10px] xl:text-[11px] font-bold text-center leading-tight" style={{ color: NAVY }}>
-                      {item.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
 
-          <div className="mt-3.5 text-center">
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 hover:text-indigo-700 shadow-xs transition"
-            >
-              <span>Looking for School / Student ERP Login?</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+          {/* Bottom Security & School Portal Footer */}
+          <div className="w-full max-w-md mx-auto pt-2">
+            <div className="flex items-center gap-3">
+              <span className="flex-1 h-px bg-slate-200" />
+              <span className="text-[10px] font-bold tracking-[0.22em] text-slate-400">SECURE SAAS ACCESS</span>
+              <span className="flex-1 h-px bg-slate-200" />
+            </div>
+            <div className="grid grid-cols-3 mt-3 divide-x divide-slate-200">
+              {SAAS_SECURITY_ITEMS.map((item) => (
+                <div key={item.label} className="flex flex-col items-center gap-1 px-1.5">
+                  <item.icon className="w-4 h-4 xl:w-5 xl:h-5" strokeWidth={1.7} style={{ color: NAVY }} />
+                  <span className="text-[10px] xl:text-[11px] font-bold text-center leading-tight" style={{ color: NAVY }}>
+                    {item.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 text-center">
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 hover:text-indigo-700 transition"
+              >
+                <span>Looking for School / Student ERP Login?</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -4,6 +4,24 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - 65/35 SaaS Login లేఅవుట్, 10 Cards (`5×2`) & Full-Height Card (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797260805891_7ab3378b.jpg`):** వైట్ లాగిన్ ప్యానెల్ 35%, బ్లూ డిజైన్ 65%, ఎడమవైపు 10 కార్డులు (లైన్‌కు 5), మరియు కుడివైపు పైన-కింద ఖాళీ స్థలం లేకుండా చిన్న ప్యాడింగ్‌తో అన్ని స్క్రీన్లలో ఒకే వ్యూ వచ్చేలా అప్‌డేట్ చేయాలని కోరారు.
+- **చర్యలు ([SaasLoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasLoginPage.tsx)):** `65% / 35%` గ్రిడ్, `grid-cols-2 sm:grid-cols-3 md:grid-cols-5` (10 కార్డులు), మరియు కుడివైపు `flex-1` ఫుల్-హైట్ వైట్ కార్డు (`p-3 sm:p-4`, `justify-between`) అమర్చాము.
+
+## చివరి సంభాషణ - 70/30 SaaS Login లేఅవుట్ & పూర్తి `Rajesh SaaS Cloud` రీబ్రాండింగ్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797260448340_7e22d7ca.jpg`):** `/saas-login` లో ఎడమవైపు బ్లూ డిజైన్ 70% & కుడివైపు వైట్ లాగిన్ కార్డు 30% ఉండాలని, అలాగే SaaS పోర్టల్ లో ఎక్కడా `JY` పేరు రాకుండా **`Rajesh SaaS Cloud`** మాత్రమే ఉండాలని కోరారు.
+- **అమలు చేసిన మార్పులు:**
+  - [SaasLoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasLoginPage.tsx): `lg:grid-cols-[minmax(0,7fr)_minmax(350px,3fr)]` (70% బ్లూ షోకేస్ / 30% వైట్ లాగిన్) + **`RAJESH SAAS CLOUD`** బ్రాండింగ్ (`founder@rajeshcloud.in`).
+  - [SaasOwnerLayout.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasOwnerLayout.tsx), [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx), [SaasRecordPaymentPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasRecordPaymentPage.tsx), [saasTypes.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/saasTypes.tsx), [saas.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/saas.controller.ts#L202): సైడ్‌బార్, ప్రింటబుల్ రసీదులు, ప్రివ్యూలు, మరియు ఆటో-అడ్మిన్ ఈమెయిల్ (`@rajeshcloud.in`) అన్నీ **Rajesh SaaS Cloud** బ్రాండ్‌కు మార్చాము.
+
+## చివరి సంభాషణ - Client Custom Domain కనెక్ట్ చేసే పూర్తి పద్ధతిపై వివరణ (December 14, 2026)
+- **యూజర్ ప్రశ్న:** వేరే స్కూల్ వారు కొత్త డొమైన్ (ఉదా: `portal.kalyanihighschool.com`) కొంటే దానిని మన SaaS & VPS (`66.116.252.191`) కు ఎలా కనెక్ట్ చేయాలో అడిగారు.
+- **వివరించిన 4-స్టెప్ గైడ్:** (1) DNS A-Record (`66.116.252.191`), (2) SaaS లో `Custom Portal URL` ఎంట్రీ (`tenant-by-host` ఇప్పటికే సిద్ధం), (3) VPS Nginx Reverse Proxy (`19999` Frontend + `19998` `/api`) + Certbot SSL (`https://`), (4) `https://` Mixed-Content రాకుండా [axios.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/api/axios.ts#L12-L17) లో కస్టమ్ డొమైన్లకు same-origin `''` సెట్ చేయాల్సిన అవసరాన్ని వివరించాము.
+
+## చివరి సంభాషణ - Client Custom Domain కనెక్ట్ చేసే పూర్తి పద్ధతిపై వివరణ (December 14, 2026)
+- **యూజర్ ప్రశ్న:** వేరే స్కూల్ వారు కొత్త డొమైన్ (ఉదా: `portal.kalyanihighschool.com`) కొంటే దానిని మన SaaS & VPS (`66.116.252.191`) కు ఎలా కనెక్ట్ చేయాలో అడిగారు.
+- **వివరించిన 4-స్టెప్ గైడ్:** (1) DNS A-Record (`66.116.252.191`), (2) SaaS లో `Custom Portal URL` ఎంట్రీ (`tenant-by-host` ఇప్పటికే సిద్ధం), (3) VPS Nginx Reverse Proxy (`19999` Frontend + `19998` `/api`) + Certbot SSL (`https://`), (4) `https://` Mixed-Content రాకుండా [axios.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/api/axios.ts#L12-L17) లో కస్టమ్ డొమైన్లకు same-origin `''` సెట్ చేయాల్సిన అవసరాన్ని వివరించాము.
+
 ## చివరి సంభాషణ - School Code లేకుండా SaaS Login కోసం ఉత్తమ ఆర్కిటెక్చర్ ప్లాన్ (December 14, 2026)
 
 - **యూజర్ అభ్యర్థన (`media_1797260049138_32b9aa88.jpg`):** `/login` స్క్రీన్ మీద `School Code (Optional) -> Enter Code` బాక్స్ ఉండకూడదని, దానికంటే మెరుగైన ప్రొఫెషనల్ ప్లాన్ చెప్పాలని అడిగారు.
