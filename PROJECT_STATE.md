@@ -4,6 +4,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Academic Bulk Import పేజీ Full-Fit & 2-Column ప్రీమియం లేఅవుట్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797229402718_6c2c71d2.jpg`):** `Bulk Import Questions` పేజీ స్క్రీన్‌కు పూర్తిగా ఫిట్ అయ్యేలా అందంగా డిజైన్ చేయాలని కోరారు.
+- **చర్యలు ([AcademicBulkImportPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/AcademicBulkImportPage.tsx)):**
+  - `max-w-[1200px]` పరిమితిని తొలగించి `w-full` పూర్తి-వెడల్పు లేఅవుట్ సెట్ చేశాము.
+  - Step 2 (`Add Questions`) లో `lg:grid-cols-12` (`lg:col-span-8` ఎడిటర్ + `lg:col-span-4` Quick Format Guide, 1-Click `Load Sample`, `Clear`, మరియు Parsed Queue కార్డు) తో స్క్రీన్‌కు పర్ఫెక్ట్‌గా ఫిట్ అయ్యేలా అప్‌డేట్ చేశాము.
+
 ## చివరి సంభాషణ - Fee Heads / Fee Settings 2-Column ప్రీమియం లేఅవుట్ రీడిజైన్ (December 14, 2026)
 - **సమస్య (`media_1797229249637_cc9d0deb.jpg`):** `FeeSettingsTabs.tsx` లో `lg:grid-cols-[380px,1fr]` లో కామా ఉండటంతో CSS పనిచేయక ఫారమ్ మరియు టేబుల్ 1-కాలమ్‌గా కిందికి కనిపించాయి.
 - **పరిష్కారం ([FeeSettingsTabs.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/FeeSettingsTabs.tsx)):**
