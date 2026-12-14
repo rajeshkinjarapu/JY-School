@@ -2220,8 +2220,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
           </div>
         )}
 
-        {showHeader && paperStyle !== 'academic' && (
-          { showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle !== 'academic' && (
+        {showHeader && !(headerMode === 'banner' && headerBannerBase64) && paperStyle !== 'academic' && (
             <div data-mcq-block="true" className="paper-header mb-2 border-b-2 border-black pb-1.5 break-inside-avoid">
               <div className="grid items-center" style={{ gridTemplateColumns: `${classicLogoPx + 4}px 1fr ${classicLogoPx + 4}px` }}>
                 <div>
