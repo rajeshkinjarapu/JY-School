@@ -4,6 +4,10 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - School Login (`/login` & `/s/:schoolSlug`) 65/35 Layout & 10-Card Grid (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797261228939_26a42cda.jpg`):** మెయిన్ స్కూల్ లాగిన్ పేజీని కూడా 65% బ్లూ డిజైన్ (10 కార్డులు, 5×2) & 35% ఫుల్-హైట్ వైట్ కార్డుతో పైన-కింద ఖాళీ స్థలం లేకుండా అప్‌డేట్ చేయాలని కోరారు.
+- **చర్యలు ([LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx)):** `lg:grid-cols-[minmax(0,65fr)_minmax(380px,35fr)]`, `5×2` ఫీచర్ కార్డ్ గ్రిడ్ (`Homework & Study Portal` సహా 10 కార్డులు), మరియు కుడివైపు `flex-1` ఫుల్-హైట్ వైట్ కార్డు (`p-3 sm:p-4`, `justify-between`) అమర్చాము.
+
 ## చివరి సంభాషణ - 65/35 SaaS Login లేఅవుట్, 10 Cards (`5×2`) & Full-Height Card (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797260805891_7ab3378b.jpg`):** వైట్ లాగిన్ ప్యానెల్ 35%, బ్లూ డిజైన్ 65%, ఎడమవైపు 10 కార్డులు (లైన్‌కు 5), మరియు కుడివైపు పైన-కింద ఖాళీ స్థలం లేకుండా చిన్న ప్యాడింగ్‌తో అన్ని స్క్రీన్లలో ఒకే వ్యూ వచ్చేలా అప్‌డేట్ చేయాలని కోరారు.
 - **చర్యలు ([SaasLoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasLoginPage.tsx)):** `65% / 35%` గ్రిడ్, `grid-cols-2 sm:grid-cols-3 md:grid-cols-5` (10 కార్డులు), మరియు కుడివైపు `flex-1` ఫుల్-హైట్ వైట్ కార్డు (`p-3 sm:p-4`, `justify-between`) అమర్చాము.

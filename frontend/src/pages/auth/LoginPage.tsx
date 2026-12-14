@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 import {
   Eye, EyeOff, Lock, User, LogIn, MessageCircle,
   GraduationCap, Users, CalendarCheck, Coins, ClipboardCheck, Megaphone,
-  CalendarClock, Bus, Smartphone,
+  CalendarClock, Bus, Smartphone, BookOpen,
   ShieldCheck, Database, Cloud,
 } from 'lucide-react';
 import type { TenantBranding } from '../../types';
@@ -42,6 +42,7 @@ const FEATURES = [
   { icon: Megaphone, label: 'Communication\n(Parents & Teachers)' },
   { icon: CalendarClock, label: 'Timetable\n& Scheduling' },
   { icon: Bus, label: 'Transport\nManagement' },
+  { icon: BookOpen, label: 'Homework &\nStudy Portal' },
   { icon: Smartphone, label: 'Mobile Apps\n(All Roles)' },
 ];
 
@@ -215,13 +216,13 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen w-full grid grid-cols-1 lg:grid-cols-2 font-sans bg-slate-50 lg:overflow-hidden">
+    <div className="min-h-screen lg:h-screen w-full grid grid-cols-1 lg:grid-cols-[minmax(0,65fr)_minmax(380px,35fr)] font-sans bg-slate-50 lg:overflow-hidden">
 
       {/* ══════════════════════════════════════════════════════
-          LEFT PANEL — Navy & Gold Brand / School Management
+          LEFT PANEL (65%) — Navy & Gold Brand / School Management
       ══════════════════════════════════════════════════════ */}
       <div
-        className="flex flex-col justify-center relative overflow-hidden px-6 sm:px-10 xl:px-14 py-8 lg:py-6 pb-20 lg:pb-24 text-white order-2 lg:order-1 lg:h-full"
+        className="flex flex-col justify-center relative overflow-hidden px-6 sm:px-8 xl:px-12 py-8 lg:py-6 pb-20 lg:pb-24 text-white order-2 lg:order-1 lg:h-full"
         style={{ background: `linear-gradient(135deg, #08193a 0%, ${NAVY} 45%, ${NAVY_LIGHT} 100%)` }}
       >
         {/* Gold ribbon accents */}
@@ -308,15 +309,17 @@ export const LoginPage: React.FC = () => {
           </svg>
         </div>
 
-        {/* Feature cards */}
-        <div className="relative z-10 grid grid-cols-3 gap-2.5 xl:gap-3.5 mt-4 xl:mt-6">
+        {/* 5×2 Feature cards (10 Cards — 5 per line) */}
+        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 xl:gap-3 mt-5 xl:mt-7">
           {FEATURES.map((item) => (
             <div
               key={item.label}
-              className="bg-white/10 border border-white/15 rounded-xl xl:rounded-2xl px-2.5 py-3 xl:px-3 xl:py-4 flex flex-col items-center justify-center text-center gap-1.5 xl:gap-2 backdrop-blur-sm hover:bg-white/15 transition-colors"
+              className="bg-white/10 border border-white/15 rounded-2xl px-2.5 py-3.5 xl:py-5 flex flex-col items-center justify-center text-center gap-2 backdrop-blur-sm hover:bg-white/15 transition-colors"
             >
-              <item.icon className="w-6 h-6 xl:w-8 xl:h-8 text-white" strokeWidth={1.6} />
-              <span className="text-[11px] sm:text-xs xl:text-sm font-bold leading-snug whitespace-pre-line">{item.label}</span>
+              <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
+                <item.icon className="w-4 h-4 xl:w-5 xl:h-5" style={{ color: GOLD }} strokeWidth={1.8} />
+              </div>
+              <span className="text-[11px] xl:text-xs font-bold leading-snug whitespace-pre-line">{item.label}</span>
             </div>
           ))}
         </div>
@@ -333,76 +336,74 @@ export const LoginPage: React.FC = () => {
       </div>
 
       {/* ══════════════════════════════════════════════════════
-          RIGHT PANEL — Login Form
+          RIGHT PANEL (35%) — Full-Height Login Card
       ══════════════════════════════════════════════════════ */}
-      <div className="flex items-center justify-center bg-[#eef2fb] px-4 py-5 lg:py-4 order-1 lg:order-2 lg:h-full lg:overflow-y-auto">
-        <div className="w-full max-w-md xl:max-w-lg my-auto">
+      <div className="bg-[#eef2fb] p-3 sm:p-4 order-1 lg:order-2 lg:h-full flex flex-col">
+        <div className="w-full flex-1 bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-6 sm:px-8 py-5 xl:py-6 flex flex-col justify-between overflow-y-auto">
 
-          {/* Login Card */}
-          <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-6 sm:px-9 py-5 xl:py-7">
-
-            {/* Logo + School Name */}
-            <div className="flex flex-col items-center">
-              <div className="w-14 h-14 xl:w-16 xl:h-16 rounded-full bg-white p-1 shadow ring-1 ring-slate-200 flex items-center justify-center overflow-hidden">
-                {activeTenant && !activeTenant.isPrimary ? (
-                  activeTenant.logoUrl ? (
-                    <img src={activeTenant.logoUrl} alt={activeTenant.schoolName} className="w-full h-full object-contain" />
-                  ) : (
-                    <span className="text-base font-black tracking-tight" style={{ color: NAVY }}>
-                      {(activeTenant.schoolCode || 'SC').slice(0, 4)}
-                    </span>
-                  )
-                ) : (
-                  <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
-                )}
-              </div>
-
+          {/* Top Logo + School Name + Welcome */}
+          <div className="flex flex-col items-center text-center pt-1">
+            <div className="w-14 h-14 xl:w-16 xl:h-16 rounded-full bg-white p-1 shadow ring-1 ring-slate-200 flex items-center justify-center overflow-hidden">
               {activeTenant && !activeTenant.isPrimary ? (
-                <>
-                  <div
-                    className="text-lg sm:text-xl font-black tracking-tight leading-tight text-center mt-2.5"
-                    style={{ color: NAVY }}
-                  >
-                    {activeTenant.schoolName}
-                  </div>
-                  <div className="flex items-center gap-2 mt-1.5">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                      CODE: {activeTenant.schoolCode}
-                    </span>
-                    {activeTenant.city && (
-                      <span className="text-xs font-medium text-slate-500">{activeTenant.city}</span>
-                    )}
-                  </div>
-                </>
+                activeTenant.logoUrl ? (
+                  <img src={activeTenant.logoUrl} alt={activeTenant.schoolName} className="w-full h-full object-contain" />
+                ) : (
+                  <span className="text-base font-black tracking-tight" style={{ color: NAVY }}>
+                    {(activeTenant.schoolCode || 'SC').slice(0, 4)}
+                  </span>
+                )
               ) : (
-                <>
-                  <div className="text-sm xl:text-base font-black tracking-wide mt-2" style={{ color: NAVY }}>
-                    {isDemoPortal ? 'RAJESH' : 'SRI VENKATESWARA'}
-                  </div>
-                  <div
-                    className={`${isDemoPortal ? 'text-xl xl:text-2xl' : 'text-2xl xl:text-[26px]'} font-black tracking-tight leading-tight text-center`}
-                    style={{ color: NAVY }}
-                  >
-                    {isDemoPortal ? 'INTERNATIONAL ACADEMY' : 'JY SCHOOL'}
-                  </div>
-                  <div className="flex items-center gap-2.5 mt-1">
-                    <span className="w-7 h-px" style={{ background: GOLD }} />
-                    <span className="text-slate-500 text-xs">School ERP &amp; Academic Portal</span>
-                    <span className="w-7 h-px" style={{ background: GOLD }} />
-                  </div>
-                </>
+                <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
               )}
             </div>
 
-            {/* Welcome Back */}
-            <div className="text-center mt-3 xl:mt-4">
-              <h2 className="text-2xl xl:text-[26px] font-black leading-tight" style={{ color: NAVY }}>Welcome Back</h2>
-              <p className="text-slate-500 text-xs xl:text-sm mt-0.5">Sign in to access your school ERP dashboard</p>
-            </div>
+            {activeTenant && !activeTenant.isPrimary ? (
+              <>
+                <div
+                  className="text-lg sm:text-xl font-black tracking-tight leading-tight text-center mt-2.5"
+                  style={{ color: NAVY }}
+                >
+                  {activeTenant.schoolName}
+                </div>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    CODE: {activeTenant.schoolCode}
+                  </span>
+                  {activeTenant.city && (
+                    <span className="text-xs font-medium text-slate-500">{activeTenant.city}</span>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-sm xl:text-base font-black tracking-wide mt-2" style={{ color: NAVY }}>
+                  {isDemoPortal ? 'RAJESH' : 'SRI VENKATESWARA'}
+                </div>
+                <div
+                  className={`${isDemoPortal ? 'text-xl xl:text-2xl' : 'text-2xl xl:text-[26px]'} font-black tracking-tight leading-tight text-center`}
+                  style={{ color: NAVY }}
+                >
+                  {isDemoPortal ? 'INTERNATIONAL ACADEMY' : 'JY SCHOOL'}
+                </div>
+                <div className="flex items-center gap-2.5 mt-1">
+                  <span className="w-7 h-px" style={{ background: GOLD }} />
+                  <span className="text-slate-500 text-xs">School ERP &amp; Academic Portal</span>
+                  <span className="w-7 h-px" style={{ background: GOLD }} />
+                </div>
+              </>
+            )}
 
+            <div className="mt-3">
+              <h2 className="text-xl xl:text-2xl font-black leading-tight" style={{ color: NAVY }}>Welcome Back</h2>
+              <p className="text-slate-500 text-xs mt-0.5">Sign in to access your school ERP dashboard</p>
+            </div>
+          </div>
+
+          {/* Center Form Block */}
+          <div className="my-auto py-3 w-full max-w-md mx-auto">
             {/* Client Tenant Lifecycle Status Banner (only shown on branded school URLs/subdomains) */}
             {!isDemoPortal && activeTenant && !activeTenant.isPrimary && (
-              <div className="mt-3 xl:mt-4">
+              <div className="mb-3">
                 {activeTenant.status === 'SUSPENDED' && (
                   <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold text-center">
                     This school portal ({activeTenant.schoolCode}) is currently suspended. Contact your School Admin.
@@ -441,7 +442,7 @@ export const LoginPage: React.FC = () => {
             )}
 
             {/* Login Form */}
-            <form onSubmit={handleSubmit(onSubmit)} className="mt-3 xl:mt-4 space-y-2.5 xl:space-y-3">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
 
               {/* Username Field */}
               <div>
@@ -521,7 +522,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-2.5 xl:py-3 px-6 rounded-xl text-white font-bold text-sm xl:text-base flex items-center justify-center gap-2 shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full py-3 px-6 rounded-xl text-white font-bold text-sm xl:text-base flex items-center justify-center gap-2 shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed"
                 style={{ background: NAVY }}
               >
                 {isSubmitting ? (
@@ -541,29 +542,12 @@ export const LoginPage: React.FC = () => {
               </button>
             </form>
 
-            {/* SECURE ACCESS */}
-            <div className="mt-4 xl:mt-5">
-              <div className="flex items-center gap-3">
-                <span className="flex-1 h-px bg-slate-200" />
-                <span className="text-[10px] font-bold tracking-[0.22em] text-slate-400">SECURE ACCESS</span>
-                <span className="flex-1 h-px bg-slate-200" />
-              </div>
-              <div className="grid grid-cols-3 mt-3 divide-x divide-slate-200">
-                {SECURE_ITEMS.map((item) => (
-                  <div key={item.label} className="flex flex-col items-center gap-1 px-2">
-                    <item.icon className="w-5 h-5 xl:w-6 xl:h-6" strokeWidth={1.7} style={{ color: NAVY }} />
-                    <span className="text-[11px] xl:text-xs font-bold text-center" style={{ color: NAVY }}>{item.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             {/* Demo Portal Quick Login */}
             {isDemoPortal && (
-              <div className="mt-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-2.5">
+              <div className="mt-3 p-3 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase text-slate-700">Demo Quick Login</span>
-                  <span className="text-xs font-bold text-slate-600 bg-white px-2 py-1 rounded-full border border-slate-200">Pass: Demo@123</span>
+                  <span className="text-xs font-bold text-slate-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">Pass: Demo@123</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {[
@@ -577,7 +561,7 @@ export const LoginPage: React.FC = () => {
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => handleQuickDemoLogin(acc.email)}
-                      className={`px-3 py-2 rounded-lg text-xs font-extrabold transition ${acc.cls} disabled:opacity-50`}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${acc.cls} disabled:opacity-50`}
                     >
                       {acc.label}
                     </button>
@@ -587,18 +571,34 @@ export const LoginPage: React.FC = () => {
             )}
           </div>
 
-          {/* Footer */}
-          <div className="mt-3 text-center flex items-center justify-center gap-2.5 flex-wrap">
-            <span className="text-xs text-slate-500">Having trouble logging in?</span>
-            <a
-              href={ADMIN_WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 text-xs font-bold transition-all"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              Contact Administrator (WhatsApp)
-            </a>
+          {/* Bottom Security & WhatsApp Support Footer */}
+          <div className="w-full max-w-md mx-auto pt-2">
+            <div className="flex items-center gap-3">
+              <span className="flex-1 h-px bg-slate-200" />
+              <span className="text-[10px] font-bold tracking-[0.22em] text-slate-400">SECURE ACCESS</span>
+              <span className="flex-1 h-px bg-slate-200" />
+            </div>
+            <div className="grid grid-cols-3 mt-3 divide-x divide-slate-200">
+              {SECURE_ITEMS.map((item) => (
+                <div key={item.label} className="flex flex-col items-center gap-1 px-1.5">
+                  <item.icon className="w-4 h-4 xl:w-5 xl:h-5" strokeWidth={1.7} style={{ color: NAVY }} />
+                  <span className="text-[10px] xl:text-[11px] font-bold text-center leading-tight" style={{ color: NAVY }}>{item.label}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-3.5 pt-3 border-t border-slate-100 text-center flex items-center justify-center gap-2 flex-wrap">
+              <span className="text-xs text-slate-500">Having trouble logging in?</span>
+              <a
+                href={ADMIN_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 text-xs font-bold transition-all"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Contact Administrator (WhatsApp)
+              </a>
+            </div>
           </div>
         </div>
       </div>
