@@ -4,6 +4,10 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Talent Test Registrations 50-Per-Page Pagination (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797240490010_667802a7.jpg`):** `Registered Candidates` జాబితాకు పేజీకి 50 మంది చొప్పున పేజినేషన్ ఇవ్వాలని కోరారు.
+- **పరిష్కారం ([EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx)):** `PAGE_SIZE = 50` తో పేజినేషన్ బార్ (`Previous`, పేజీ నంబర్లు, `Next`), `1–50 of 195` కౌంటర్, మరియు కొనసాగింపు S.No (`51, 52...`) జోడించాము; ఫిల్టర్/సెర్చ్ మార్చినప్పుడు ఆటోమేటిక్‌గా పేజీ `1` కు రీసెట్ అవుతుంది (Bulk PDF / Excel exports పూర్తి ఫిల్టర్డ్ జాబితాతోనే పనిచేస్తాయి).
+
 ## చివరి సంభాషణ - Student Promotion పేజీ కలర్‌ఫుల్ & సింపుల్ రీడిజైన్ (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797237223938_1e4d19ac.jpg`):** Student Promotion పేజీని రిఫరెన్స్ డిజైన్ ప్రకారం సింపుల్‌గా, అందంగా, కలర్‌ఫుల్‌గా మార్చాలని కోరారు.
 - **చర్యలు ([StudentPromotionPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentPromotionPage.tsx)):** 5 పాస్టెల్ KPI కార్డులు (`Total Students`, `Promoted`, `Pending`, `Detained`, `Graduated`), `Promote Students to Next Class` బార్ (`▶ Start Promotion`), నేవీ-హెడర్ `Class-wise Promotion Status` టేబుల్, `Quick Actions` (CSV `Export Report` తో), మరియు `Recent Promotions` టేబుల్ తో రీడిజైన్ చేశాము.

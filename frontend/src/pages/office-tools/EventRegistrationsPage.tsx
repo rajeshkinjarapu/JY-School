@@ -116,6 +116,8 @@ export const EventRegistrationsPage: React.FC = () => {
   const [paymentStatusFilter, setPaymentStatusFilter] = useState(initialFilter);
   const [sortBy, setSortBy] = useState<RegistrationSortField>('HALL_TICKET');
   const [groupBy, setGroupBy] = useState<RegistrationGroupMode>('NONE');
+  const PAGE_SIZE = 50;
+  const [currentPage, setCurrentPage] = useState(1);
   const [proofModalReg, setProofModalReg] = useState<TalentTestRegistrationData | null>(null);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const [showEnrollSchoolModal, setShowEnrollSchoolModal] = useState(false);
@@ -205,9 +207,21 @@ export const EventRegistrationsPage: React.FC = () => {
     [registrations, searchTerm, classFilter, villageFilter, teacherFilter, paymentStatusFilter, sortBy]
   );
 
+  const totalPages = useMemo(() => Math.max(1, Math.ceil(filteredRegistrations.length / PAGE_SIZE)), [filteredRegistrations.length]);
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStartIndex = (safePage - 1) * PAGE_SIZE;
+  const paginatedRegistrations = useMemo(
+    () => (groupBy === 'NONE' ? filteredRegistrations.slice(pageStartIndex, pageStartIndex + PAGE_SIZE) : filteredRegistrations),
+    [filteredRegistrations, groupBy, pageStartIndex]
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, classFilter, villageFilter, teacherFilter, paymentStatusFilter, sortBy, groupBy, selectedEventId]);
+
   const groupedBuckets = useMemo(
-    () => groupRegistrationsByMode(filteredRegistrations, groupBy, Number(config.registrationFee || 0)),
-    [filteredRegistrations, groupBy, config.registrationFee]
+    () => groupRegistrationsByMode(paginatedRegistrations, groupBy, Number(config.registrationFee || 0)),
+    [paginatedRegistrations, groupBy, config.registrationFee]
   );
 
   const filterSummaryText = useMemo(
@@ -902,8 +916,8 @@ export const EventRegistrationsPage: React.FC = () => {
                     </span>
                   )}
                   <span>
-                    Showing <span className="font-black text-slate-900">{filteredRegistrations.length}</span> of{' '}
-                    <span className="font-black text-slate-900">{registrations.length}</span> candidates
+                    Showing <span className="font-black text-slate-900">{filteredRegistrations.length === 0 ? 0 : groupBy === 'NONE' ? `${pageStartIndex + 1}–${Math.min(pageStartIndex + PAGE_SIZE, filteredRegistrations.length)}` : filteredRegistrations.length}</span> of{' '}
+                    <span className="font-black text-slate-900">{filteredRegistrations.length}</span> candidates
                   </span>
                 </div>
               </div>
@@ -1060,7 +1074,7 @@ export const EventRegistrationsPage: React.FC = () => {
 
                           return (
                             <tr key={reg.id} className="hover:bg-indigo-50/40 transition-colors">
-                              <td className="py-3 px-4 font-bold text-slate-400">{idx + 1}</td>
+                              <td className="py-3 px-4 font-bold text-slate-400">{groupBy === 'NONE' ? pageStartIndex + idx + 1 : idx + 1}</td>
                               <td className="py-3 px-4">
                                 <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200/80 text-indigo-800 font-black font-mono text-[11px]">
                                   {reg.hallTicketNo}
@@ -1248,6 +1262,54 @@ export const EventRegistrationsPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Pagination Bar (50 per page in Standard List) */}
+      {groupBy === 'NONE' && filteredRegistrations.length > PAGE_SIZE && (
+        <div className="px-4 sm:px-6 pb-6 -mt-2">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="text-xs font-bold text-slate-600">
+              Page <span className="font-black text-slate-900">{safePage}</span> of{' '}
+              <span className="font-black text-slate-900">{totalPages}</span> · Showing{' '}
+              <span className="font-black text-indigo-700">
+                {pageStartIndex + 1}–{Math.min(pageStartIndex + PAGE_SIZE, filteredRegistrations.length)}
+              </span>{' '}
+              of <span className="font-black text-slate-900">{filteredRegistrations.length}</span> candidates
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap justify-center">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-extrabold text-slate-700 cursor-pointer transition"
+              >
+                Previous
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`w-8 h-8 rounded-xl text-xs font-black transition cursor-pointer ${
+                    pageNum === safePage
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700'
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-extrabold text-slate-700 cursor-pointer transition"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Full-Screen Payment Proof Viewer */}
       <PaymentProofLightboxModal
