@@ -4,6 +4,27 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Rajesh SaaS Cloud Royal Navy & Gold UI రీడిజైన్ పూర్తి (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** వైట్ సైడ్‌బార్ & ఫ్లాట్ SaaS పేజీలకు బదులు, అత్యంత ప్రొఫెషనల్ SaaS Control Plane లుక్ కావాలని కోరారు.
+- **చర్యలు:**
+  - [SaasOwnerLayout.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasOwnerLayout.tsx): మీ School ERP సైడ్‌బార్ శైలిలో **Royal Navy (`#0E2666` → `#081742`) + Gold (`#F5C542`)** బ్రాండ్ సైడ్‌బార్, పెద్ద `RAJESH SAAS / CLOUD CONTROL PLANE` క్రౌన్ లోగో, `Trial & Expiry Guard ON` బ్యాడ్జ్, మరియు లైవ్ టెనంట్/ట్రయల్/ఇన్‌వాయిస్ కౌంట్ బ్యాడ్జ్‌లతో రీడిజైన్ చేశాము (`saasOverviewUpdated` ఈవెంట్ సింక్ తో).
+  - [SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx): Executive Navy-Gold Hero Telemetry Strip, High-Contrast `border-t-4` KPI కార్డులు, `Royal Navy (#0B2B5E)` టేబుల్ హెడర్లు (`All Client Schools`, `Trials Watchlist`, `Billing & Invoices`), `Most Popular` Navy+Gold Pricing కార్డ్, Audit Timeline, మరియు Royal Navy Modal హెడర్లతో అప్‌గ్రేడ్ చేశాము.
+  - [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx) & [SaasRecordPaymentPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasRecordPaymentPage.tsx): Royal Navy సెక్షన్ హెడర్లు, Navy+Gold సెలెక్టెడ్ ప్లాన్ కార్డులు, మరియు లైవ్ పోర్టల్/రసీదు ప్రివ్యూలను పూర్తిగా పాలిష్ చేశాము.
+
+## చివరి సంభాషణ - `No Black / Dark Theme Design Rule` తొలగింపు (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** [AGENTS.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.agents/AGENTS.md) లో ఉన్న `No Black / Dark Theme Design Rule` ని తొలగించాలని కోరారు.
+- **చర్యలు:** `.agents/AGENTS.md` నుండి `No Black / Dark Theme Design Rule` ని పూర్తిగా తొలగించాము.
+
+## చివరి సంభాషణ - SaaS Sidebar & లోపలి పేజీల UI/UX సమీక్ష (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797261630192_13ec9fc4.jpg`):** `saas-admin` స్క్రీన్‌షాట్ చూపించి: (1) సైడ్‌బార్ వైట్ లో ఎందుకు పెట్టావో వివరించమని, (2) టాప్-లెఫ్ట్ `Rajesh SaaS Cloud` లోగో సహా లోపలి ఏ పేజీ కూడా అందంగా, ప్రొఫెషనల్‌గా లేదని తెలిపారు.
+- **విశ్లేషణ:** [SaasOwnerLayout.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasOwnerLayout.tsx) లో `No Black / Dark Theme` రూల్ పాటించడం వల్ల ప్లెయిన్ `bg-white` వాడామని, దాని వల్ల లో-కాంట్రాస్ట్ & ఫ్లాట్ లుక్ వచ్చిందని యూజర్‌కు వివరించి — Royal Blue బ్రాండ్ సైడ్‌బార్ (మీ School ERP లాగా) లేదా ప్రీమియం Light-Tinted సైడ్‌బార్ + పూర్తి Dashboard/Sub-pages రీడిజైన్ కోసం ఆమోదం కోరాము.
+
+## చివరి సంభాషణ - Phase 4: Per-School Database / Data Isolation వివరణ (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** SaaS లో Phase 4 (`Per-School Database/Data Isolation`) అంటే ఏమిటి, అది ఎందుకు అవసరం, మరియు ఎలా పనిచేస్తుందో పూర్తిగా వివరించమని కోరారు.
+- **చర్యలు & విశ్లేషణ:** ప్రస్తుతం [ensureSaasTables.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY ERP/JY-School/backend/src/utils/ensureSaasTables.ts), [saas.controller.ts](file:///c:/Users/Admin/Desktop/JY School/JY ERP/JY-School/backend/src/controllers/saas.controller.ts), [auth.controller.ts](file:///c:/Users/Admin/Desktop/JY School/JY ERP/JY-School/backend/src/controllers/auth.controller.ts), [prisma.ts](file:///c:/Users/Admin/Desktop/JY School/JY ERP/JY-School/backend/src/utils/prisma.ts), మరియు [auth.ts](file:///c:/Users/Admin/Desktop/JY School/JY ERP/JY-School/backend/src/middlewares/auth.ts) లను పరిశీలించి:
+  - ప్రస్తుతం కేవలం `User.schoolId`, `SaasSchool`, `SaasPlan`, `SaasInvoice` & Login/Branding మాత్రమే school-wise వేరుగా ఉన్నాయని, మిగిలిన ERP డేటా (Students, Fees, Marks, Staff, Settings) అన్నీ ఒకే `jy_school_db` లో షేర్ అవుతున్నాయని గుర్తించాము.
+  - Phase 4 అమలు కోసం 2 ప్రధాన మార్గాలు — **Option 1: Shared DB + `schoolId` Row Isolation** vs **Option 2: Separate Database per School (`jy_school_<code_slug>`) + `AsyncLocalStorage` Dynamic Prisma Router** — యూజర్ కు వివరించి, వారి ఆమోదం కోరడం జరిగింది.
+
 ## చివరి సంభాషణ - `CUSTOM_DOMAIN_DNS_GUIDE.md` ప్రాజెక్ట్‌లో సేవ్ చేయడం (December 14, 2026)
 - **యూజర్ అభ్యర్థన:** Step 1 డొమైన్ DNS కనెక్షన్ గైడ్‌ను ప్రాజెక్ట్‌లో శాశ్వతంగా సేవ్ చేయాలని కోరారు.
 - **చర్యలు:** రూట్ ఫోల్డర్‌లో [CUSTOM_DOMAIN_DNS_GUIDE.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/CUSTOM_DOMAIN_DNS_GUIDE.md) ఫైల్‌ను పూర్తి Step 1 DNS వివరాలు, GoDaddy/Hostinger/Cloudflare గైడ్, జాగ్రత్తలు, మరియు తదుపరి స్టెప్పులతో క్రియేట్ చేశాము.

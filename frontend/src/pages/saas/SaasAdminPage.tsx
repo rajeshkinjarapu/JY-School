@@ -15,8 +15,9 @@ import {
   Crown,
   Edit3,
   Globe,
-  IndianRupee,
   KeyRound,
+  Layers,
+  LayoutDashboard,
   Link2,
   Mail,
   MapPin,
@@ -26,7 +27,9 @@ import {
   RefreshCw,
   Receipt,
   Search,
+  ShieldCheck,
   Trash2,
+  TrendingUp,
   Users,
   X,
 } from 'lucide-react';
@@ -48,30 +51,39 @@ import {
 
 type SaasSection = 'overview' | 'schools' | 'trials' | 'plans' | 'invoices' | 'logs';
 
-const SECTION_META: Record<SaasSection, { title: string; subtitle: string }> = {
+const SECTION_META: Record<
+  SaasSection,
+  { title: string; subtitle: string; icon: React.ComponentType<{ className?: string }> }
+> = {
   overview: {
     title: 'Executive Overview',
-    subtitle: 'Platform health, MRR growth, active tenants & trial conversion metrics',
+    subtitle: 'Platform health, MRR telemetry, active tenants & trial conversion metrics',
+    icon: LayoutDashboard,
   },
   schools: {
     title: 'All Client Schools',
-    subtitle: 'Manage onboarded institutions, quotas, branded URLs & access status',
+    subtitle: 'Manage onboarded institutions, seat quotas, custom domains & access control',
+    icon: Building2,
   },
   trials: {
     title: 'Trials & Expiry Watchlist',
-    subtitle: 'Monitor 14-day evaluations, extend trials & convert to paid plans',
+    subtitle: 'Monitor 14-day evaluations, extend trial windows & convert to paid plans',
+    icon: Clock,
   },
   plans: {
     title: 'Plans & Pricing',
-    subtitle: 'Configure subscription tiers, monthly/annual rates & student seat caps',
+    subtitle: 'Configure subscription tiers, monthly/annual pricing & student seat caps',
+    icon: Layers,
   },
   invoices: {
     title: 'Billing & Invoices',
-    subtitle: 'Verified subscription ledger and printable tax receipts',
+    subtitle: 'Verified subscription ledger and printable official tax receipts',
+    icon: Receipt,
   },
   logs: {
     title: 'Control Plane Audit Log',
-    subtitle: 'Complete timeline of SaaS owner & tenant lifecycle events',
+    subtitle: 'Immutable timeline of SaaS owner & tenant lifecycle actions',
+    icon: Activity,
   },
 };
 
@@ -133,6 +145,7 @@ export const SaasAdminPage: React.FC = () => {
       else setLoading(true);
       const res = await api.get<SaasOverviewResponse>('/api/saas/overview');
       setData(res.data);
+      window.dispatchEvent(new Event('saasOverviewUpdated'));
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to load SaaS platform metrics');
     } finally {
@@ -296,12 +309,20 @@ export const SaasAdminPage: React.FC = () => {
     [schools]
   );
 
+  const sectionMeta = SECTION_META[activeSection];
+  const SectionIcon = sectionMeta.icon;
+
   if (loading && !data) {
     return (
-      <div className="flex-1 flex flex-col bg-slate-50">
-        <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-4">
-          <h1 className="text-lg font-black text-slate-900">{SECTION_META[activeSection].title}</h1>
-          <p className="text-xs text-slate-500 mt-0.5">{SECTION_META[activeSection].subtitle}</p>
+      <div className="flex-1 flex flex-col bg-[#F4F7FC]">
+        <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#0E2666] text-[#F5C542] flex items-center justify-center shadow-xs">
+            <SectionIcon className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-lg font-black text-slate-900">{sectionMeta.title}</h1>
+            <p className="text-xs text-slate-500 mt-0.5">{sectionMeta.subtitle}</p>
+          </div>
         </div>
         <div className="flex-1 flex items-center justify-center py-20">
           <LoadingSpinner />
@@ -313,33 +334,48 @@ export const SaasAdminPage: React.FC = () => {
   const totalSeats = stats?.totalAllocatedSeats ?? 0;
   const activeStudents = stats?.totalActiveStudents ?? 0;
   const seatUtilPct = totalSeats > 0 ? Math.min(100, Math.round((activeStudents / totalSeats) * 100)) : 0;
-  const sectionMeta = SECTION_META[activeSection];
 
   return (
-    <div className="flex-1 bg-slate-50 flex flex-col">
-      {/* Single Clean Light-Theme SaaS Workspace Header */}
-      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div>
-          <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">{sectionMeta.title}</h1>
-          <p className="text-xs text-slate-500 mt-0.5">{sectionMeta.subtitle}</p>
+    <div className="flex-1 bg-[#F4F7FC] flex flex-col">
+      {/* Executive Top Bar */}
+      <header className="bg-white border-b border-slate-200/90 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-[0_1px_3px_rgba(11,31,84,0.04)]">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0E2666] to-[#143A8C] text-[#F5C542] flex items-center justify-center shadow-sm shrink-0">
+            <SectionIcon className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-lg sm:text-xl font-black text-[#0B1F54] tracking-tight truncate">
+                {sectionMeta.title}
+              </h1>
+              <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EEF3FF] text-[#0E2666] border border-blue-200">
+                <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                {schools.length} Tenants
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 truncate mt-0.5">{sectionMeta.subtitle}</p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => navigate('/saas-admin/payments/new')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0B1F54] text-xs sm:text-sm font-bold border border-slate-200 shadow-2xs transition cursor-pointer"
           >
             <Receipt className="w-4 h-4 text-indigo-600" />
             <span className="hidden sm:inline">Record Payment</span>
           </button>
           <button
+            type="button"
             onClick={() => navigate('/saas-admin/schools/new')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0E2666] to-[#153C92] hover:from-[#0B1F54] hover:to-[#0E2666] text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 text-[#F5C542]" />
             <span>Onboard School</span>
           </button>
           <button
+            type="button"
             onClick={() => fetchOverview(true)}
             disabled={refreshing}
             className="inline-flex items-center justify-center p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 transition cursor-pointer"
@@ -348,13 +384,56 @@ export const SaasAdminPage: React.FC = () => {
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
         </div>
-      </div>
+      </header>
 
       <div className="flex-1 w-full px-4 sm:px-8 py-5 flex flex-col gap-5">
         {/* SECTION 1: EXECUTIVE OVERVIEW */}
         {activeSection === 'overview' && (
           <>
-            {/* Interactive Pastel KPI Strip */}
+            {/* Executive Royal Navy Command Hero */}
+            <div className="rounded-2xl bg-gradient-to-r from-[#08193A] via-[#0B2B5E] to-[#153E8C] text-white p-5 sm:p-6 shadow-md relative overflow-hidden">
+              <div
+                className="absolute -right-12 -top-12 w-56 h-56 rounded-full opacity-20 pointer-events-none"
+                style={{ background: 'radial-gradient(circle, #f5c542 0%, transparent 70%)' }}
+              />
+              <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-[#F5C542]">
+                    <Crown className="w-3.5 h-3.5" />
+                    <span>RAJESH SAAS CLOUD • EXECUTIVE TELEMETRY</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                    Multi-School Platform Command Center
+                  </h2>
+                  <p className="text-xs sm:text-sm text-blue-100/80 max-w-2xl">
+                    Real-time visibility across client institutions, 14-day evaluation guardrails, seat licensing, and recurring SaaS revenue.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
+                  <div className="px-3.5 py-3 rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Monthly MRR</div>
+                    <div className="text-lg sm:text-xl font-black text-[#F5C542] mt-0.5 tabular-nums">
+                      {formatINR(stats?.mrr ?? 0)}
+                    </div>
+                  </div>
+                  <div className="px-3.5 py-3 rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Annual ARR</div>
+                    <div className="text-lg sm:text-xl font-black text-white mt-0.5 tabular-nums">
+                      {formatINR(stats?.arr ?? 0)}
+                    </div>
+                  </div>
+                  <div className="px-3.5 py-3 rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Collected</div>
+                    <div className="text-lg sm:text-xl font-black text-emerald-300 mt-0.5 tabular-nums">
+                      {formatINR(stats?.totalPaidRevenue ?? 0)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Interactive High-Contrast KPI Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
               <button
                 type="button"
@@ -362,21 +441,21 @@ export const SaasAdminPage: React.FC = () => {
                   setStatusFilter('ALL');
                   goToSection('schools');
                 }}
-                className="text-left rounded-2xl bg-gradient-to-br from-sky-50 via-white to-sky-50/40 border border-sky-200 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+                className="text-left rounded-2xl bg-white border border-slate-200 border-t-4 border-t-[#0E2666] p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700">Total Schools</span>
-                  <div className="w-9 h-9 rounded-xl bg-white border border-sky-200 flex items-center justify-center text-sky-600 shadow-xs">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Schools</span>
+                  <div className="w-9 h-9 rounded-xl bg-[#EEF3FF] border border-blue-200 flex items-center justify-center text-[#0E2666]">
                     <Building2 className="w-4 h-4" />
                   </div>
                 </div>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-extrabold text-slate-900">{stats?.totalSchools ?? 0}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100/80 text-sky-800">
+                <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-black text-slate-900 tabular-nums">{stats?.totalSchools ?? 0}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EEF3FF] text-[#0E2666]">
                     {seatUtilPct}% capacity
                   </span>
                 </div>
-                <p className="text-xs text-sky-800/80 mt-1 font-medium">
+                <p className="text-xs text-slate-500 mt-1 font-medium">
                   {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')} student seats
                 </p>
               </button>
@@ -387,62 +466,62 @@ export const SaasAdminPage: React.FC = () => {
                   setStatusFilter('ACTIVE');
                   goToSection('schools');
                 }}
-                className="text-left rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-emerald-50/40 border border-emerald-200 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+                className="text-left rounded-2xl bg-white border border-slate-200 border-t-4 border-t-emerald-500 p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Active Paid</span>
-                  <div className="w-9 h-9 rounded-xl bg-white border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-xs">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Active Paid</span>
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
                     <CheckCircle2 className="w-4 h-4" />
                   </div>
                 </div>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-extrabold text-slate-900">{stats?.activeSchools ?? 0}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/80 text-emerald-800">
+                <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-black text-slate-900 tabular-nums">{stats?.activeSchools ?? 0}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
                     Verified
                   </span>
                 </div>
-                <p className="text-xs text-emerald-800/80 mt-1 font-medium">Live paying institutions</p>
+                <p className="text-xs text-slate-500 mt-1 font-medium">Live paying institutions</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => goToSection('trials')}
-                className="text-left rounded-2xl bg-gradient-to-br from-amber-50 via-white to-amber-50/40 border border-amber-200 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+                className="text-left rounded-2xl bg-white border border-slate-200 border-t-4 border-t-amber-500 p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">14-Day Trials</span>
-                  <div className="w-9 h-9 rounded-xl bg-white border border-amber-200 flex items-center justify-center text-amber-600 shadow-xs">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">14-Day Trials</span>
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
                     <Clock className="w-4 h-4" />
                   </div>
                 </div>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-extrabold text-slate-900">{stats?.trialSchools ?? 0}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100/80 text-amber-800">
+                <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-black text-slate-900 tabular-nums">{stats?.trialSchools ?? 0}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
                     Pipeline
                   </span>
                 </div>
-                <p className="text-xs text-amber-800/80 mt-1 font-medium">Evaluation pipeline</p>
+                <p className="text-xs text-slate-500 mt-1 font-medium">Active trial evaluations</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => goToSection('invoices')}
-                className="text-left rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-indigo-50/40 border border-indigo-200 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+                className="text-left rounded-2xl bg-white border border-slate-200 border-t-4 border-t-indigo-600 p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Monthly Revenue</span>
-                  <div className="w-9 h-9 rounded-xl bg-white border border-indigo-200 flex items-center justify-center text-indigo-600 shadow-xs">
-                    <IndianRupee className="w-4 h-4" />
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Monthly Revenue</span>
+                  <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+                    <TrendingUp className="w-4 h-4" />
                   </div>
                 </div>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-extrabold text-slate-900">{formatINR(stats?.mrr ?? 0)}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100/80 text-indigo-800">
+                <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-black text-slate-900 tabular-nums">{formatINR(stats?.mrr ?? 0)}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">
                     MRR
                   </span>
                 </div>
-                <p className="text-xs text-indigo-800/80 mt-1 font-medium truncate">
-                  ARR {formatINR(stats?.arr ?? 0)} • Collected {formatINR(stats?.totalPaidRevenue ?? 0)}
+                <p className="text-xs text-slate-500 mt-1 font-medium truncate">
+                  ARR {formatINR(stats?.arr ?? 0)} • {invoices.length} invoices
                 </p>
               </button>
 
@@ -452,98 +531,133 @@ export const SaasAdminPage: React.FC = () => {
                   setStatusFilter('SUSPENDED');
                   goToSection('schools');
                 }}
-                className="text-left rounded-2xl bg-gradient-to-br from-rose-50 via-white to-rose-50/40 border border-rose-200 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+                className="text-left rounded-2xl bg-white border border-slate-200 border-t-4 border-t-rose-500 p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700">Suspended</span>
-                  <div className="w-9 h-9 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-rose-600 shadow-xs">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Suspended</span>
+                  <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
                     <Ban className="w-4 h-4" />
                   </div>
                 </div>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-extrabold text-slate-900">{stats?.suspendedSchools ?? 0}</span>
-                  {(stats?.expiringSoonCount ?? 0) > 0 && (
+                <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-black text-slate-900 tabular-nums">{stats?.suspendedSchools ?? 0}</span>
+                  {(stats?.expiringSoonCount ?? 0) > 0 ? (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
                       {stats?.expiringSoonCount} alert
                     </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                      Clear
+                    </span>
                   )}
                 </div>
-                <p className="text-xs text-rose-800/80 mt-1 font-medium">Locked / expired tenants</p>
+                <p className="text-xs text-slate-500 mt-1 font-medium">Locked / expired tenants</p>
               </button>
             </div>
 
-            {/* Row 2: Client Schools Snapshot & Capacity/Revenue Metrics */}
+            {/* Row 2: Client Schools Snapshot & Capacity/Tier Mix */}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
               {/* Client Schools Snapshot */}
-              <div className="xl:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col justify-between">
+              <div className="xl:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex flex-col justify-between">
                 <div>
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
-                    <div className="flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-indigo-600" />
-                      <h3 className="text-sm font-bold text-slate-900">Onboarded School Tenants</h3>
+                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-[#F8FAFF]">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-[#0E2666] text-[#F5C542] flex items-center justify-center">
+                        <Building2 className="w-4 h-4" />
+                      </div>
+                      <h3 className="text-sm font-extrabold text-[#0B1F54]">Onboarded School Tenants</h3>
                     </div>
                     <button
                       type="button"
                       onClick={() => goToSection('schools')}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#0E2666] hover:text-indigo-700 cursor-pointer"
                     >
-                      <span>View All ({schools.length})</span>
+                      <span>View Directory ({schools.length})</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
                   <div className="divide-y divide-slate-100">
-                    {schools.slice(0, 5).map((s) => (
-                      <div key={s.id} className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/80 transition">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border ${
-                              s.isPrimary
-                                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                            }`}
-                          >
-                            {s.schoolCode.slice(0, 4)}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-sm text-slate-900 truncate">{s.schoolName}</span>
-                              {s.isPrimary && (
-                                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                                  PRIMARY
+                    {schools.slice(0, 5).map((s) => {
+                      const usagePct =
+                        s.maxStudents > 0 ? Math.min(100, Math.round((s.currentStudents / s.maxStudents) * 100)) : 0;
+                      return (
+                        <div
+                          key={s.id}
+                          className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/90 transition"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div
+                              className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0 border ${
+                                s.isPrimary
+                                  ? 'bg-gradient-to-br from-amber-100 to-amber-50 text-amber-800 border-amber-300'
+                                  : 'bg-[#EEF3FF] text-[#0E2666] border-blue-200'
+                              }`}
+                            >
+                              {s.schoolCode.slice(0, 4)}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-extrabold text-sm text-slate-900 truncate">{s.schoolName}</span>
+                                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-mono font-bold">
+                                  {s.schoolCode}
                                 </span>
-                              )}
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              {s.currentStudents} / {s.maxStudents} seats • {formatINR(s.monthlyFee)}/mo
+                                {s.isPrimary && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                    <Crown className="w-2.5 h-2.5" />
+                                    PRIMARY
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-3 mt-1 text-xs text-slate-500">
+                                <span>
+                                  {s.currentStudents} / {s.maxStudents} seats ({usagePct}%)
+                                </span>
+                                <span>•</span>
+                                <span className="font-semibold text-slate-700">{formatINR(s.monthlyFee)}/mo</span>
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          {getStatusPill(s.status)}
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/saas-admin/schools/${s.id}/edit`)}
-                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
-                            title="Edit School"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {getStatusPill(s.status)}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyText(
+                                  `${window.location.origin}/s/${encodeURIComponent(s.schoolCode)}`,
+                                  'School Login URL'
+                                )
+                              }
+                              className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 cursor-pointer"
+                              title="Copy Branded Portal Link"
+                            >
+                              <Link2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/saas-admin/schools/${s.id}/edit`)}
+                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer"
+                              title="Edit School"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
-                <div className="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">
-                    Trials needing attention: <strong className="text-amber-700">{trialWatchlist.length}</strong>
+                <div className="px-5 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-600 font-medium">
+                    Trials needing attention:{' '}
+                    <strong className="text-amber-700">{trialWatchlist.length}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={() => goToSection('trials')}
-                    className="font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+                    className="font-bold text-[#0E2666] hover:text-indigo-700 cursor-pointer"
                   >
                     Open Trials Watchlist →
                   </button>
@@ -551,28 +665,28 @@ export const SaasAdminPage: React.FC = () => {
               </div>
 
               {/* Seat Utilization & Plan Distribution */}
-              <div className="xl:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+              <div className="xl:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">Seat Capacity &amp; Tier Mix</h3>
-                      <p className="text-[11px] text-slate-500">Aggregate licensing across all schools</p>
+                      <h3 className="text-sm font-extrabold text-[#0B1F54]">Seat Capacity &amp; Tier Mix</h3>
+                      <p className="text-[11px] text-slate-500">Aggregate licensing across all client campuses</p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#EEF3FF] text-[#0E2666] border border-blue-200">
                       {seatUtilPct}% Used
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-                    <div className="flex justify-between text-xs font-semibold text-slate-700">
+                  <div className="p-4 rounded-xl bg-gradient-to-br from-[#F8FAFF] to-slate-50 border border-slate-200 space-y-2.5">
+                    <div className="flex justify-between text-xs font-bold text-slate-700">
                       <span>Active Student Seats</span>
-                      <span>
+                      <span className="text-[#0B1F54] tabular-nums">
                         {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')}
                       </span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                    <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-blue-500"
+                        className="h-full rounded-full bg-gradient-to-r from-[#0E2666] via-indigo-600 to-sky-500"
                         style={{ width: `${Math.max(seatUtilPct, activeStudents > 0 ? 4 : 0)}%` }}
                       />
                     </div>
@@ -581,11 +695,13 @@ export const SaasAdminPage: React.FC = () => {
 
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Subscription Tiers</span>
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                      Subscription Tiers
+                    </span>
                     <button
                       type="button"
                       onClick={() => goToSection('plans')}
-                      className="text-xs font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+                      className="text-xs font-bold text-[#0E2666] hover:text-indigo-700 cursor-pointer"
                     >
                       Configure Plans →
                     </button>
@@ -596,13 +712,23 @@ export const SaasAdminPage: React.FC = () => {
                       return (
                         <div
                           key={p.id}
-                          className={`rounded-xl p-3 border ${
-                            p.isPopular ? 'bg-indigo-50/40 border-indigo-200' : 'bg-slate-50/70 border-slate-200'
+                          className={`rounded-xl p-3 border transition ${
+                            p.isPopular
+                              ? 'bg-gradient-to-br from-[#0B2B5E] to-[#133D87] text-white border-[#0B2B5E] shadow-sm'
+                              : 'bg-slate-50/80 border-slate-200 text-slate-900'
                           }`}
                         >
-                          {getPlanBadge(p.code)}
-                          <div className="mt-2 text-base font-extrabold text-slate-900">{formatINR(p.monthlyPrice)}</div>
-                          <div className="text-[11px] text-slate-500 font-medium">
+                          {p.isPopular ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#F5C542] text-[#08193A]">
+                              {p.code}
+                            </span>
+                          ) : (
+                            getPlanBadge(p.code)
+                          )}
+                          <div className={`mt-2 text-base font-black tabular-nums ${p.isPopular ? 'text-white' : 'text-slate-900'}`}>
+                            {formatINR(p.monthlyPrice)}
+                          </div>
+                          <div className={`text-[11px] font-medium ${p.isPopular ? 'text-blue-200' : 'text-slate-500'}`}>
                             {count} {count === 1 ? 'school' : 'schools'}
                           </div>
                         </div>
@@ -614,16 +740,18 @@ export const SaasAdminPage: React.FC = () => {
             </div>
 
             {/* Row 3: Recent Platform Activity */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-sky-600" />
-                  <h3 className="text-sm font-bold text-slate-900">Recent Control Plane Activity</h3>
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <div className="flex items-center justify-between gap-2 mb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 flex items-center justify-center">
+                    <Activity className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-extrabold text-[#0B1F54]">Recent Control Plane Activity</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => goToSection('logs')}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-slate-900 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#0E2666] hover:text-indigo-700 cursor-pointer"
                 >
                   <span>Full Audit Log</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -635,15 +763,18 @@ export const SaasAdminPage: React.FC = () => {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   {logs.slice(0, 3).map((log) => (
-                    <div key={log.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <div
+                      key={log.id}
+                      className="p-3.5 rounded-xl bg-[#F8FAFF] border border-slate-200/90 space-y-1.5 hover:border-blue-300 transition"
+                    >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-indigo-700">
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-blue-200 text-[10px] font-extrabold text-[#0E2666]">
                           {log.action}
                         </span>
-                        <span className="text-[11px] text-slate-500">{formatDate(log.createdAt)}</span>
+                        <span className="text-[11px] font-medium text-slate-500">{formatDate(log.createdAt)}</span>
                       </div>
-                      <div className="text-xs font-bold text-slate-900 truncate pt-1">{log.schoolName}</div>
-                      <p className="text-[11px] text-slate-600 line-clamp-2">{log.details}</p>
+                      <div className="text-xs font-extrabold text-slate-900 truncate pt-0.5">{log.schoolName}</div>
+                      <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed">{log.details}</p>
                     </div>
                   ))}
                 </div>
@@ -655,9 +786,9 @@ export const SaasAdminPage: React.FC = () => {
         {/* SECTION 2 & 3: ALL SCHOOLS DIRECTORY / TRIALS WATCHLIST */}
         {(activeSection === 'schools' || activeSection === 'trials') && (
           <div className="flex-1 flex flex-col gap-4">
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex-1 flex flex-col justify-between">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex-1 flex flex-col justify-between">
               <div>
-                <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/70">
+                <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#F8FAFF]">
                   <div className="relative flex-1 max-w-lg">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
@@ -665,7 +796,7 @@ export const SaasAdminPage: React.FC = () => {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search school name, code, city, phone or admin email..."
-                      className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0E2666]/15 focus:border-[#0E2666]"
                     />
                   </div>
 
@@ -674,10 +805,11 @@ export const SaasAdminPage: React.FC = () => {
                       {(['ALL', 'ACTIVE', 'TRIAL', 'EXPIRING', 'SUSPENDED'] as const).map((st) => (
                         <button
                           key={st}
+                          type="button"
                           onClick={() => setStatusFilter(st)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                             statusFilter === st
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                              ? 'bg-[#0E2666] text-white border-[#0E2666] shadow-xs'
                               : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                           }`}
                         >
@@ -685,7 +817,7 @@ export const SaasAdminPage: React.FC = () => {
                           {st === 'EXPIRING' && (stats?.expiringSoonCount ?? 0) > 0 && (
                             <span
                               className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                                statusFilter === 'EXPIRING' ? 'bg-white/25 text-white' : 'bg-rose-100 text-rose-700'
+                                statusFilter === 'EXPIRING' ? 'bg-[#F5C542] text-[#08193A]' : 'bg-rose-100 text-rose-700'
                               }`}
                             >
                               {stats?.expiringSoonCount}
@@ -697,7 +829,7 @@ export const SaasAdminPage: React.FC = () => {
                       <select
                         value={planFilter}
                         onChange={(e) => setPlanFilter(e.target.value)}
-                        className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0E2666]/15"
                       >
                         <option value="ALL">All Plans</option>
                         {plans.map((p) => (
@@ -715,7 +847,7 @@ export const SaasAdminPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => goToSection('schools')}
-                        className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                       >
                         Show All Schools
                       </button>
@@ -726,264 +858,275 @@ export const SaasAdminPage: React.FC = () => {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#EFF6FF] border-b border-blue-100 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    <th className="py-3.5 px-4">Institution & Code</th>
-                    <th className="py-3.5 px-4">Plan & Seat Usage</th>
-                    <th className="py-3.5 px-4">Status & Validity</th>
-                    <th className="py-3.5 px-4">Contact & Tenant Login</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
-                  {filteredSchools.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-12 text-center text-slate-500">
-                        <Building2 className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-                        <p className="font-semibold text-slate-700">No matching schools found</p>
-                        <p className="text-xs mt-1">Click &quot;Onboard School&quot; to register a new client institution.</p>
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredSchools.map((s) => {
-                      const usagePct = s.maxStudents > 0 ? Math.min(100, Math.round((s.currentStudents / s.maxStudents) * 100)) : 0;
-                      const initials = s.schoolName
-                        .split(' ')
-                        .filter(Boolean)
-                        .slice(0, 2)
-                        .map((w) => w[0])
-                        .join('')
-                        .toUpperCase();
-
-                      return (
-                        <tr key={s.id} className="hover:bg-slate-50/80 transition">
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-start gap-3">
-                              <div
-                                className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border ${
-                                  s.isPrimary
-                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                }`}
-                              >
-                                {initials || 'SC'}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-bold text-slate-900">{s.schoolName}</span>
-                                  <button
-                                    onClick={() => copyText(s.schoolCode, 'School Code')}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-bold cursor-pointer"
-                                    title="Copy School Code"
-                                  >
-                                    {s.schoolCode}
-                                    <Copy className="w-2.5 h-2.5 text-slate-400" />
-                                  </button>
-                                  {s.isPrimary && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                      <Crown className="w-2.5 h-2.5" />
-                                      PRIMARY
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                                  <span>{s.boardType || 'CBSE / State'}</span>
-                                  {(s.city || s.state) && (
-                                    <span className="inline-flex items-center gap-1">
-                                      <MapPin className="w-3 h-3 text-slate-400" />
-                                      {[s.city, s.state].filter(Boolean).join(', ')}
-                                    </span>
-                                  )}
-                                  {s.customDomain && (
-                                    <span className="inline-flex items-center gap-1 text-indigo-600 font-medium">
-                                      <Globe className="w-3 h-3" />
-                                      {s.customDomain}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="py-3.5 px-4">
-                            <div className="space-y-1.5 min-w-[180px]">
-                              <div className="flex items-center justify-between gap-2">
-                                {getPlanBadge(s.planCode)}
-                                <span className="text-xs font-bold text-slate-800">
-                                  {formatINR(s.monthlyFee)}/mo
-                                </span>
-                              </div>
-                              <div>
-                                <div className="flex justify-between text-[11px] text-slate-500 mb-1">
-                                  <span className="inline-flex items-center gap-1">
-                                    <Users className="w-3 h-3" />
-                                    {s.currentStudents} / {s.maxStudents} seats
-                                  </span>
-                                  <span>{usagePct}%</span>
-                                </div>
-                                <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                                  <div
-                                    className={`h-full rounded-full ${
-                                      usagePct > 90
-                                        ? 'bg-rose-500'
-                                        : usagePct > 70
-                                        ? 'bg-amber-500'
-                                        : 'bg-indigo-500'
-                                    }`}
-                                    style={{ width: `${Math.max(usagePct, s.currentStudents > 0 ? 4 : 0)}%` }}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="py-3.5 px-4">
-                            <div className="space-y-1.5">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                {getStatusPill(s.status)}
-                                {!s.isPrimary && s.isExpired && s.status !== 'SUSPENDED' && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
-                                    EXPIRED
-                                  </span>
-                                )}
-                                {!s.isPrimary && !s.isExpired && s.isExpiringSoon && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                    {s.daysRemaining === 0 ? 'Ends Today' : `${s.daysRemaining}d left`}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-xs text-slate-500 flex items-center gap-1">
-                                <Calendar className="w-3 h-3 text-slate-400" />
-                                {s.isPrimary
-                                  ? 'Lifetime Flagship'
-                                  : s.status === 'TRIAL'
-                                  ? `Trial ends ${formatDate(s.trialEndsAt)}${
-                                      typeof s.daysRemaining === 'number' && !s.isExpired
-                                        ? ` (${s.daysRemaining}d left)`
-                                        : ''
-                                    }`
-                                  : `Valid till ${formatDate(s.subscriptionEndsAt)}`}
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="py-3.5 px-4">
-                            <div className="space-y-1 text-xs">
-                              <div className="font-semibold text-slate-800">{s.contactName || '—'}</div>
-                              {s.contactPhone && (
-                                <div className="text-slate-600 flex items-center gap-1">
-                                  <Phone className="w-3 h-3 text-slate-400" />
-                                  {s.contactPhone}
-                                </div>
-                              )}
-                              {s.adminEmail && (
-                                <button
-                                  onClick={() => copyText(s.adminEmail, 'Admin Email')}
-                                  className="text-indigo-600 hover:text-indigo-800 flex items-center gap-1 font-medium cursor-pointer"
-                                  title="Click to copy Admin Login Email"
-                                >
-                                  <Mail className="w-3 h-3" />
-                                  <span className="truncate max-w-[180px]">{s.adminEmail}</span>
-                                </button>
-                              )}
-                            </div>
-                          </td>
-
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center justify-end gap-1.5">
-                              {s.status !== 'ACTIVE' ? (
-                                <button
-                                  onClick={() => handleToggleStatus(s, 'ACTIVE')}
-                                  className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition cursor-pointer"
-                                  title="Activate Subscription"
-                                >
-                                  Activate
-                                </button>
-                              ) : !s.isPrimary ? (
-                                <button
-                                  onClick={() => handleToggleStatus(s, 'SUSPENDED')}
-                                  className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer"
-                                  title="Suspend School"
-                                >
-                                  Suspend
-                                </button>
-                              ) : null}
-
-                              <button
-                                onClick={() =>
-                                  copyText(
-                                    `${window.location.origin}/s/${encodeURIComponent(s.schoolCode)}`,
-                                    'School Login URL'
-                                  )
-                                }
-                                className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer"
-                                title="Copy Branded School Login Link"
-                              >
-                                <Link2 className="w-4 h-4" />
-                              </button>
-
-                              {!s.isPrimary && (s.status === 'TRIAL' || s.isExpired) && (
-                                <button
-                                  onClick={() => {
-                                    setExtendTrialSchool(s);
-                                    setExtendTrialDays(14);
-                                  }}
-                                  className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
-                                  title="Extend Free Trial Days"
-                                >
-                                  <CalendarClock className="w-4 h-4" />
-                                </button>
-                              )}
-
-                              <button
-                                onClick={() => navigate(`/saas-admin/payments/new?schoolId=${s.id}`)}
-                                className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
-                                title={s.status === 'TRIAL' ? 'Convert Trial to Paid / Record Payment' : 'Record Payment / Renew'}
-                              >
-                                <CreditCard className="w-4 h-4" />
-                              </button>
-
-                              {s.adminUserId && (
-                                <button
-                                  onClick={() => {
-                                    setResetPassSchool(s);
-                                    setNewAdminPassword(`${s.schoolCode}@2026`);
-                                  }}
-                                  className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
-                                  title="Reset Tenant Admin Password"
-                                >
-                                  <KeyRound className="w-4 h-4" />
-                                </button>
-                              )}
-
-                              <button
-                                onClick={() => navigate(`/saas-admin/schools/${s.id}/edit`)}
-                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
-                                title="Edit School"
-                              >
-                                <Edit3 className="w-4 h-4" />
-                              </button>
-
-                              {!s.isPrimary && (
-                                <button
-                                  onClick={() => handleDeleteSchool(s)}
-                                  className="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition cursor-pointer"
-                                  title="Remove Tenant"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              )}
-                            </div>
+                      <tr className="bg-[#0B2B5E] text-white text-[11px] font-bold uppercase tracking-wider">
+                        <th className="py-3.5 px-4">Institution &amp; Code</th>
+                        <th className="py-3.5 px-4">Plan &amp; Seat Usage</th>
+                        <th className="py-3.5 px-4">Status &amp; Validity</th>
+                        <th className="py-3.5 px-4">Contact &amp; Tenant Login</th>
+                        <th className="py-3.5 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {filteredSchools.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="py-12 text-center text-slate-500">
+                            <Building2 className="w-10 h-10 mx-auto text-slate-300 mb-2" />
+                            <p className="font-semibold text-slate-700">No matching schools found</p>
+                            <p className="text-xs mt-1">Click &quot;Onboard School&quot; to register a new client institution.</p>
                           </td>
                         </tr>
-                      );
-                    })
-                  )}
-                  </tbody>
-                </table>
-              </div>
+                      ) : (
+                        filteredSchools.map((s) => {
+                          const usagePct =
+                            s.maxStudents > 0 ? Math.min(100, Math.round((s.currentStudents / s.maxStudents) * 100)) : 0;
+                          const initials = s.schoolName
+                            .split(' ')
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((w) => w[0])
+                            .join('')
+                            .toUpperCase();
+
+                          return (
+                            <tr key={s.id} className="hover:bg-blue-50/35 transition">
+                              <td className="py-3.5 px-4">
+                                <div className="flex items-start gap-3">
+                                  <div
+                                    className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 border ${
+                                      s.isPrimary
+                                        ? 'bg-gradient-to-br from-amber-100 to-amber-50 text-amber-800 border-amber-300'
+                                        : 'bg-[#EEF3FF] text-[#0E2666] border-blue-200'
+                                    }`}
+                                  >
+                                    {initials || 'SC'}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="font-extrabold text-slate-900">{s.schoolName}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => copyText(s.schoolCode, 'School Code')}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-bold cursor-pointer"
+                                        title="Copy School Code"
+                                      >
+                                        {s.schoolCode}
+                                        <Copy className="w-2.5 h-2.5 text-slate-400" />
+                                      </button>
+                                      {s.isPrimary && (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                          <Crown className="w-2.5 h-2.5" />
+                                          PRIMARY
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                      <span>{s.boardType || 'CBSE / State'}</span>
+                                      {(s.city || s.state) && (
+                                        <span className="inline-flex items-center gap-1">
+                                          <MapPin className="w-3 h-3 text-slate-400" />
+                                          {[s.city, s.state].filter(Boolean).join(', ')}
+                                        </span>
+                                      )}
+                                      {s.customDomain && (
+                                        <span className="inline-flex items-center gap-1 text-[#0E2666] font-semibold">
+                                          <Globe className="w-3 h-3" />
+                                          {s.customDomain}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td className="py-3.5 px-4">
+                                <div className="space-y-1.5 min-w-[180px]">
+                                  <div className="flex items-center justify-between gap-2">
+                                    {getPlanBadge(s.planCode)}
+                                    <span className="text-xs font-extrabold text-slate-800 tabular-nums">
+                                      {formatINR(s.monthlyFee)}/mo
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+                                      <span className="inline-flex items-center gap-1">
+                                        <Users className="w-3 h-3" />
+                                        {s.currentStudents} / {s.maxStudents} seats
+                                      </span>
+                                      <span className="font-semibold">{usagePct}%</span>
+                                    </div>
+                                    <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                      <div
+                                        className={`h-full rounded-full ${
+                                          usagePct > 90
+                                            ? 'bg-rose-500'
+                                            : usagePct > 70
+                                            ? 'bg-amber-500'
+                                            : 'bg-[#0E2666]'
+                                        }`}
+                                        style={{ width: `${Math.max(usagePct, s.currentStudents > 0 ? 4 : 0)}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td className="py-3.5 px-4">
+                                <div className="space-y-1.5">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    {getStatusPill(s.status)}
+                                    {!s.isPrimary && s.isExpired && s.status !== 'SUSPENDED' && (
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                        EXPIRED
+                                      </span>
+                                    )}
+                                    {!s.isPrimary && !s.isExpired && s.isExpiringSoon && (
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                        {s.daysRemaining === 0 ? 'Ends Today' : `${s.daysRemaining}d left`}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-xs text-slate-500 flex items-center gap-1">
+                                    <Calendar className="w-3 h-3 text-slate-400" />
+                                    {s.isPrimary
+                                      ? 'Lifetime Flagship'
+                                      : s.status === 'TRIAL'
+                                      ? `Trial ends ${formatDate(s.trialEndsAt)}${
+                                          typeof s.daysRemaining === 'number' && !s.isExpired
+                                            ? ` (${s.daysRemaining}d left)`
+                                            : ''
+                                        }`
+                                      : `Valid till ${formatDate(s.subscriptionEndsAt)}`}
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td className="py-3.5 px-4">
+                                <div className="space-y-1 text-xs">
+                                  <div className="font-bold text-slate-800">{s.contactName || '—'}</div>
+                                  {s.contactPhone && (
+                                    <div className="text-slate-600 flex items-center gap-1">
+                                      <Phone className="w-3 h-3 text-slate-400" />
+                                      {s.contactPhone}
+                                    </div>
+                                  )}
+                                  {s.adminEmail && (
+                                    <button
+                                      type="button"
+                                      onClick={() => copyText(s.adminEmail, 'Admin Email')}
+                                      className="text-[#0E2666] hover:text-indigo-800 flex items-center gap-1 font-semibold cursor-pointer"
+                                      title="Click to copy Admin Login Email"
+                                    >
+                                      <Mail className="w-3 h-3" />
+                                      <span className="truncate max-w-[180px]">{s.adminEmail}</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+
+                              <td className="py-3.5 px-4">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {s.status !== 'ACTIVE' ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleStatus(s, 'ACTIVE')}
+                                      className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer"
+                                      title="Activate Subscription"
+                                    >
+                                      Activate
+                                    </button>
+                                  ) : !s.isPrimary ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleStatus(s, 'SUSPENDED')}
+                                      className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer"
+                                      title="Suspend School"
+                                    >
+                                      Suspend
+                                    </button>
+                                  ) : null}
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      copyText(
+                                        `${window.location.origin}/s/${encodeURIComponent(s.schoolCode)}`,
+                                        'School Login URL'
+                                      )
+                                    }
+                                    className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer"
+                                    title="Copy Branded School Login Link"
+                                  >
+                                    <Link2 className="w-4 h-4" />
+                                  </button>
+
+                                  {!s.isPrimary && (s.status === 'TRIAL' || s.isExpired) && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setExtendTrialSchool(s);
+                                        setExtendTrialDays(14);
+                                      }}
+                                      className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
+                                      title="Extend Free Trial Days"
+                                    >
+                                      <CalendarClock className="w-4 h-4" />
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate(`/saas-admin/payments/new?schoolId=${s.id}`)}
+                                    className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
+                                    title={s.status === 'TRIAL' ? 'Convert Trial to Paid / Record Payment' : 'Record Payment / Renew'}
+                                  >
+                                    <CreditCard className="w-4 h-4" />
+                                  </button>
+
+                                  {s.adminUserId && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setResetPassSchool(s);
+                                        setNewAdminPassword(`${s.schoolCode}@2026`);
+                                      }}
+                                      className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
+                                      title="Reset Tenant Admin Password"
+                                    >
+                                      <KeyRound className="w-4 h-4" />
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate(`/saas-admin/schools/${s.id}/edit`)}
+                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
+                                    title="Edit School"
+                                  >
+                                    <Edit3 className="w-4 h-4" />
+                                  </button>
+
+                                  {!s.isPrimary && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteSchool(s)}
+                                      className="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition cursor-pointer"
+                                      title="Remove Tenant"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
-              <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+              <div className="px-5 py-3 border-t border-slate-100 bg-[#F8FAFF] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
                 <div className="flex items-center gap-2 font-medium">
                   <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
                   <span>
@@ -993,12 +1136,15 @@ export const SaasAdminPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="hidden sm:inline text-slate-500">
-                    Share branded login links via <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700 font-mono text-[11px]">/s/CODE</code>
+                    Share branded login links via{' '}
+                    <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[#0E2666] font-mono text-[11px]">
+                      /s/CODE
+                    </code>
                   </span>
                   <button
                     type="button"
                     onClick={() => navigate('/saas-admin/schools/new')}
-                    className="inline-flex items-center gap-1 font-bold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+                    className="inline-flex items-center gap-1 font-bold text-[#0E2666] hover:text-indigo-700 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add New Client School
@@ -1017,58 +1163,95 @@ export const SaasAdminPage: React.FC = () => {
               return (
                 <div
                   key={plan.id}
-                  className={`relative bg-white rounded-2xl border p-6 shadow-sm flex flex-col justify-between transition hover:shadow-md ${
-                    plan.isPopular ? 'border-indigo-300 ring-2 ring-indigo-500/10' : 'border-slate-200'
+                  className={`relative bg-white rounded-2xl border overflow-hidden shadow-xs flex flex-col justify-between transition hover:shadow-md ${
+                    plan.isPopular ? 'border-[#0B2B5E] ring-2 ring-[#0B2B5E]/15' : 'border-slate-200'
                   }`}
                 >
-                  {plan.isPopular && (
-                    <span className="absolute -top-3 right-5 px-3 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
-                      Most Popular
-                    </span>
-                  )}
-
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      {getPlanBadge(plan.code)}
-                      <span className="text-xs font-semibold text-slate-500">
-                        {subscriberCount} school{subscriberCount === 1 ? '' : 's'}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-3 text-xl font-extrabold text-slate-900">{plan.name}</h3>
-                    <p className="text-xs text-slate-500 mt-1 min-h-[32px]">{plan.tagline}</p>
-
-                    <div className="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-black text-slate-900">{formatINR(plan.monthlyPrice)}</span>
-                        <span className="text-xs font-semibold text-slate-500">/ month</span>
+                    <div
+                      className={`p-6 ${
+                        plan.isPopular
+                          ? 'bg-gradient-to-br from-[#08193A] via-[#0B2B5E] to-[#133D87] text-white'
+                          : 'bg-[#F8FAFF] border-b border-slate-200 text-slate-900'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        {plan.isPopular ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#F5C542] text-[#08193A]">
+                            <Crown className="w-3 h-3" />
+                            MOST POPULAR • {plan.code}
+                          </span>
+                        ) : (
+                          getPlanBadge(plan.code)
+                        )}
+                        <span
+                          className={`text-xs font-bold ${
+                            plan.isPopular ? 'text-blue-200' : 'text-slate-500'
+                          }`}
+                        >
+                          {subscriberCount} school{subscriberCount === 1 ? '' : 's'}
+                        </span>
                       </div>
-                      <div className="text-xs text-indigo-700 font-semibold mt-1">
+
+                      <h3 className={`mt-3 text-xl font-black ${plan.isPopular ? 'text-white' : 'text-slate-900'}`}>
+                        {plan.name}
+                      </h3>
+                      <p className={`text-xs mt-1 min-h-[32px] ${plan.isPopular ? 'text-blue-100/80' : 'text-slate-500'}`}>
+                        {plan.tagline}
+                      </p>
+
+                      <div className="mt-4 flex items-baseline gap-1">
+                        <span
+                          className={`text-3xl font-black tabular-nums ${
+                            plan.isPopular ? 'text-[#F5C542]' : 'text-[#0B1F54]'
+                          }`}
+                        >
+                          {formatINR(plan.monthlyPrice)}
+                        </span>
+                        <span className={`text-xs font-semibold ${plan.isPopular ? 'text-blue-200' : 'text-slate-500'}`}>
+                          / month
+                        </span>
+                      </div>
+                      <div
+                        className={`text-xs font-bold mt-1 ${
+                          plan.isPopular ? 'text-emerald-300' : 'text-indigo-700'
+                        }`}
+                      >
                         Annual Plan: {formatINR(plan.annualPrice)} / year (2 months free)
                       </div>
-                      <div className="mt-3 pt-3 border-t border-slate-200 grid grid-cols-2 gap-2 text-xs text-slate-700 font-semibold">
+                    </div>
+
+                    <div className="p-6">
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 gap-2 text-xs text-slate-700 font-bold mb-4">
                         <div>Up to {plan.maxStudents.toLocaleString('en-IN')} Students</div>
                         <div>Up to {plan.maxStaff} Staff</div>
                       </div>
-                    </div>
 
-                    <ul className="mt-5 space-y-2.5">
-                      {(plan.features || []).map((feat, idx) => (
-                        <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
-                          <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
+                      <ul className="space-y-2.5">
+                        {(plan.features || []).map((feat, idx) => (
+                          <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
+                            <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
 
-                  <button
-                    onClick={() => openPlanEditor(plan)}
-                    className="mt-6 w-full py-2.5 px-4 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                    Edit Pricing &amp; Limits
-                  </button>
+                  <div className="px-6 pb-6">
+                    <button
+                      type="button"
+                      onClick={() => openPlanEditor(plan)}
+                      className={`w-full py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer ${
+                        plan.isPopular
+                          ? 'bg-[#0E2666] hover:bg-[#0B1F54] text-white shadow-xs'
+                          : 'border border-blue-200 bg-[#EEF3FF] hover:bg-blue-100 text-[#0E2666]'
+                      }`}
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      Edit Pricing &amp; Limits
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -1077,128 +1260,167 @@ export const SaasAdminPage: React.FC = () => {
 
         {/* SECTION 5: BILLING & INVOICES */}
         {activeSection === 'invoices' && (
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex-1 flex flex-col">
-            <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">SaaS Subscription Invoices</h3>
-                <p className="text-xs text-slate-500">
-                  Total Paid Revenue: <strong className="text-emerald-700">{formatINR(stats?.totalPaidRevenue ?? 0)}</strong>
-                </p>
+          <div className="flex-1 flex flex-col gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-2xl p-4 shadow-xs">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Collected</div>
+                <div className="text-2xl font-black text-emerald-700 mt-1 tabular-nums">
+                  {formatINR(stats?.totalPaidRevenue ?? 0)}
+                </div>
               </div>
-              <button
-                onClick={() => navigate('/saas-admin/payments/new')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                Record New Payment
-              </button>
+              <div className="bg-white border border-slate-200 border-l-4 border-l-[#0E2666] rounded-2xl p-4 shadow-xs">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Invoices Issued</div>
+                <div className="text-2xl font-black text-[#0B1F54] mt-1 tabular-nums">{invoices.length}</div>
+              </div>
+              <div className="bg-white border border-slate-200 border-l-4 border-l-indigo-500 rounded-2xl p-4 shadow-xs">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Projected ARR</div>
+                <div className="text-2xl font-black text-indigo-700 mt-1 tabular-nums">
+                  {formatINR(stats?.arr ?? 0)}
+                </div>
+              </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#EFF6FF] border-b border-blue-100 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    <th className="py-3.5 px-4">Invoice No</th>
-                    <th className="py-3.5 px-4">School Tenant</th>
-                    <th className="py-3.5 px-4">Plan &amp; Cycle</th>
-                    <th className="py-3.5 px-4">Method &amp; Ref</th>
-                    <th className="py-3.5 px-4">Validity Period</th>
-                    <th className="py-3.5 px-4">Amount</th>
-                    <th className="py-3.5 px-4 text-right">Receipt</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
-                  {invoices.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-12 text-center text-slate-500">
-                        <Receipt className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-                        <p className="font-semibold text-slate-700">No invoices recorded yet</p>
-                        <p className="text-xs mt-1">Record subscription payments from client schools here.</p>
-                      </td>
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex-1 flex flex-col">
+              <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFF]">
+                <div>
+                  <h3 className="text-base font-extrabold text-[#0B1F54]">SaaS Subscription Invoices</h3>
+                  <p className="text-xs text-slate-500">
+                    Verified payment ledger across all client campuses
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/saas-admin/payments/new')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0E2666] hover:bg-[#0B1F54] text-white text-sm font-bold shadow-xs transition cursor-pointer"
+                >
+                  <Plus className="w-4 h-4 text-[#F5C542]" />
+                  Record New Payment
+                </button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#0B2B5E] text-white text-[11px] font-bold uppercase tracking-wider">
+                      <th className="py-3.5 px-4">Invoice No</th>
+                      <th className="py-3.5 px-4">School Tenant</th>
+                      <th className="py-3.5 px-4">Plan &amp; Cycle</th>
+                      <th className="py-3.5 px-4">Method &amp; Ref</th>
+                      <th className="py-3.5 px-4">Validity Period</th>
+                      <th className="py-3.5 px-4">Amount</th>
+                      <th className="py-3.5 px-4 text-right">Receipt</th>
                     </tr>
-                  ) : (
-                    invoices.map((inv) => (
-                      <tr key={inv.id} className="hover:bg-slate-50/80 transition">
-                        <td className="py-3.5 px-4 font-mono font-bold text-indigo-700 text-xs">{inv.invoiceNo}</td>
-                        <td className="py-3.5 px-4 font-semibold text-slate-900">{inv.schoolName}</td>
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-2">
-                            {getPlanBadge(inv.planCode)}
-                            <span className="text-xs text-slate-500">{inv.billingCycle}</span>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 text-xs text-slate-600">
-                          <span className="font-semibold text-slate-800">{inv.paymentMethod}</span>
-                          {inv.transactionRef && <span className="block text-slate-400">{inv.transactionRef}</span>}
-                        </td>
-                        <td className="py-3.5 px-4 text-xs text-slate-600">
-                          {formatDate(inv.periodStart)} — {formatDate(inv.periodEnd)}
-                        </td>
-                        <td className="py-3.5 px-4 font-bold text-slate-900">{formatINR(inv.amount)}</td>
-                        <td className="py-3.5 px-4 text-right">
-                          <button
-                            onClick={() => printSaasInvoiceReceipt(inv)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                            Print
-                          </button>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {invoices.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-12 text-center text-slate-500">
+                          <Receipt className="w-10 h-10 mx-auto text-slate-300 mb-2" />
+                          <p className="font-semibold text-slate-700">No invoices recorded yet</p>
+                          <p className="text-xs mt-1">Record subscription payments from client schools here.</p>
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : (
+                      invoices.map((inv) => (
+                        <tr key={inv.id} className="hover:bg-blue-50/35 transition">
+                          <td className="py-3.5 px-4 font-mono font-bold text-[#0E2666] text-xs">{inv.invoiceNo}</td>
+                          <td className="py-3.5 px-4 font-bold text-slate-900">{inv.schoolName}</td>
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-2">
+                              {getPlanBadge(inv.planCode)}
+                              <span className="text-xs text-slate-500">{inv.billingCycle}</span>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 text-xs text-slate-600">
+                            <span className="font-semibold text-slate-800">{inv.paymentMethod}</span>
+                            {inv.transactionRef && <span className="block text-slate-400">{inv.transactionRef}</span>}
+                          </td>
+                          <td className="py-3.5 px-4 text-xs text-slate-600">
+                            {formatDate(inv.periodStart)} — {formatDate(inv.periodEnd)}
+                          </td>
+                          <td className="py-3.5 px-4 font-black text-slate-900 tabular-nums">{formatINR(inv.amount)}</td>
+                          <td className="py-3.5 px-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => printSaasInvoiceReceipt(inv)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EEF3FF] hover:bg-blue-100 text-[#0E2666] border border-blue-200 text-xs font-bold transition cursor-pointer"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              Print
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
 
         {/* SECTION 6: ACTIVITY AUDIT */}
         {activeSection === 'logs' && (
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 flex-1">
-            <h3 className="text-base font-bold text-slate-900 mb-4">SaaS Control Plane Audit Log</h3>
-            {logs.length === 0 ? (
-              <p className="text-sm text-slate-500 py-8 text-center">No activity logged yet.</p>
-            ) : (
-              <div className="space-y-3">
-                {logs.map((log) => (
-                  <div
-                    key={log.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0 mt-0.5">
-                        <Activity className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-indigo-700">
-                            {log.action}
-                          </span>
-                          <span className="font-bold text-sm text-slate-900">{log.schoolName}</span>
-                        </div>
-                        <p className="text-xs text-slate-600 mt-1">{log.details}</p>
-                      </div>
-                    </div>
-                    <div className="text-right text-xs text-slate-500 shrink-0">
-                      <div className="font-semibold text-slate-700">{log.actorName}</div>
-                      <div>{formatDate(log.createdAt)}</div>
-                    </div>
-                  </div>
-                ))}
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex-1 flex flex-col">
+            <div className="px-5 py-4 bg-[#0B2B5E] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Activity className="w-4 h-4 text-[#F5C542]" />
+                <h3 className="text-sm font-extrabold tracking-wide">SaaS Control Plane Audit Log</h3>
               </div>
-            )}
+              <span className="text-xs font-bold text-blue-200">{logs.length} Events</span>
+            </div>
+
+            <div className="p-5 flex-1">
+              {logs.length === 0 ? (
+                <p className="text-sm text-slate-500 py-8 text-center">No activity logged yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {logs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-xl bg-[#F8FAFF] border border-slate-200/90 hover:border-blue-300 transition"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-[#EEF3FF] border border-blue-200 flex items-center justify-center text-[#0E2666] shrink-0 mt-0.5">
+                          <Activity className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-2 py-0.5 rounded-md bg-white border border-blue-200 text-[11px] font-extrabold text-[#0E2666]">
+                              {log.action}
+                            </span>
+                            <span className="font-extrabold text-sm text-slate-900">{log.schoolName}</span>
+                          </div>
+                          <p className="text-xs text-slate-600 mt-1">{log.details}</p>
+                        </div>
+                      </div>
+                      <div className="text-right text-xs text-slate-500 shrink-0">
+                        <div className="font-bold text-slate-800">{log.actorName}</div>
+                        <div>{formatDate(log.createdAt)}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
 
       {/* EDIT PLAN MODAL */}
       {editingPlan && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="px-6 py-4 bg-[#EFF6FF] border-b border-blue-100 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Edit Plan: {editingPlan.code}</h3>
-              <button onClick={() => setEditingPlan(null)} className="p-1 text-slate-500 cursor-pointer">
+        <div className="fixed inset-0 z-50 bg-blue-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#0B2B5E] to-[#133D87] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Layers className="w-4 h-4 text-[#F5C542]" />
+                <h3 className="text-base font-extrabold">Edit Plan: {editingPlan.code}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingPlan(null)}
+                className="p-1 text-blue-200 hover:text-white cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1290,7 +1512,7 @@ export const SaasAdminPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submittingPlan}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#0E2666] hover:bg-[#0B1F54] text-white text-sm font-bold cursor-pointer"
                 >
                   {submittingPlan ? 'Saving...' : 'Update Plan'}
                 </button>
@@ -1302,116 +1524,127 @@ export const SaasAdminPage: React.FC = () => {
 
       {/* RESET ADMIN PASSWORD MODAL */}
       {resetPassSchool && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6 space-y-4">
-            <div className="flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-blue-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm overflow-hidden">
+            <div className="px-5 py-3.5 bg-gradient-to-r from-[#0B2B5E] to-[#133D87] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-amber-600" />
-                <h3 className="text-base font-bold text-slate-900">Reset Admin Password</h3>
+                <KeyRound className="w-4 h-4 text-[#F5C542]" />
+                <h3 className="text-sm font-extrabold">Reset Admin Password</h3>
               </div>
-              <button onClick={() => setResetPassSchool(null)} className="p-1 text-slate-500 cursor-pointer">
-                <X className="w-5 h-5" />
+              <button
+                type="button"
+                onClick={() => setResetPassSchool(null)}
+                className="p-1 text-blue-200 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-600">
-              Setting new password for <strong>{resetPassSchool.schoolName}</strong> ({resetPassSchool.adminEmail})
-            </p>
-            <form onSubmit={handleResetPassword} className="space-y-4">
-              <input
-                type="text"
-                value={newAdminPassword}
-                onChange={(e) => setNewAdminPassword(e.target.value)}
-                placeholder="Enter new password (min 6 chars)"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono"
-                required
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setResetPassSchool(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingReset}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold cursor-pointer"
-                >
-                  {submittingReset ? 'Updating...' : 'Update Password'}
-                </button>
-              </div>
-            </form>
+            <div className="p-5 space-y-4">
+              <p className="text-xs text-slate-600">
+                Setting new password for <strong>{resetPassSchool.schoolName}</strong> ({resetPassSchool.adminEmail})
+              </p>
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <input
+                  type="text"
+                  value={newAdminPassword}
+                  onChange={(e) => setNewAdminPassword(e.target.value)}
+                  placeholder="Enter new password (min 6 chars)"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono"
+                  required
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setResetPassSchool(null)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingReset}
+                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold cursor-pointer"
+                  >
+                    {submittingReset ? 'Updating...' : 'Update Password'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* EXTEND TRIAL MODAL */}
       {extendTrialSchool && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6 space-y-4">
-            <div className="flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-blue-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm overflow-hidden">
+            <div className="px-5 py-3.5 bg-gradient-to-r from-[#0B2B5E] to-[#133D87] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <CalendarClock className="w-5 h-5 text-amber-600" />
-                <h3 className="text-base font-bold text-slate-900">Extend Free Trial</h3>
+                <CalendarClock className="w-4 h-4 text-[#F5C542]" />
+                <h3 className="text-sm font-extrabold">Extend Free Trial</h3>
               </div>
-              <button onClick={() => setExtendTrialSchool(null)} className="p-1 text-slate-500 cursor-pointer">
-                <X className="w-5 h-5" />
+              <button
+                type="button"
+                onClick={() => setExtendTrialSchool(null)}
+                className="p-1 text-blue-200 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-600">
-              Add trial days for <strong>{extendTrialSchool.schoolName}</strong> ({extendTrialSchool.schoolCode}).
-            </p>
-            <form onSubmit={handleExtendTrial} className="space-y-4">
-              <div className="grid grid-cols-3 gap-2">
-                {[7, 14, 30].map((d) => (
+            <div className="p-5 space-y-4">
+              <p className="text-xs text-slate-600">
+                Add trial days for <strong>{extendTrialSchool.schoolName}</strong> ({extendTrialSchool.schoolCode}).
+              </p>
+              <form onSubmit={handleExtendTrial} className="space-y-4">
+                <div className="grid grid-cols-3 gap-2">
+                  {[7, 14, 30].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setExtendTrialDays(d)}
+                      className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                        extendTrialDays === d
+                          ? 'bg-[#0E2666] text-white border-[#0E2666]'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      +{d} Days
+                    </button>
+                  ))}
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Custom Days</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={90}
+                    value={extendTrialDays}
+                    onChange={(e) => setExtendTrialDays(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                    required
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
                   <button
-                    key={d}
                     type="button"
-                    onClick={() => setExtendTrialDays(d)}
-                    className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                      extendTrialDays === d
-                        ? 'bg-indigo-600 text-white border-indigo-600'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
+                    onClick={() => setExtendTrialSchool(null)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold cursor-pointer"
                   >
-                    +{d} Days
+                    Cancel
                   </button>
-                ))}
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Custom Days</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={90}
-                  value={extendTrialDays}
-                  onChange={(e) => setExtendTrialDays(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-                  required
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setExtendTrialSchool(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingExtend}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold cursor-pointer"
-                >
-                  {submittingExtend ? 'Extending...' : `Extend +${extendTrialDays}d`}
-                </button>
-              </div>
-            </form>
+                  <button
+                    type="submit"
+                    disabled={submittingExtend}
+                    className="px-4 py-2 rounded-xl bg-[#0E2666] hover:bg-[#0B1F54] text-white text-sm font-bold cursor-pointer"
+                  >
+                    {submittingExtend ? 'Extending...' : `Extend +${extendTrialDays}d`}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}
-
     </div>
   );
 };

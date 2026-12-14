@@ -187,10 +187,12 @@ export const SaasSchoolFormPage: React.FC = () => {
           monthlyFee: Number(form.monthlyFee),
         });
         toast.success('School tenant updated successfully');
+        window.dispatchEvent(new Event('saasOverviewUpdated'));
         navigate('/saas-admin');
       } else {
         const res = await api.post('/api/saas/schools', form);
         toast.success('New client school onboarded successfully');
+        window.dispatchEvent(new Event('saasOverviewUpdated'));
         if (res.data?.adminCredentials) {
           setCreatedResult({
             schoolId: res.data?.school?.id,
@@ -210,12 +212,17 @@ export const SaasSchoolFormPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
-        <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5">
-          <h1 className="text-lg sm:text-xl font-black text-slate-900">
-            {isEditing ? 'Edit Client School' : 'Onboard New Client School'}
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">Configure institution identity, plan limits &amp; admin portal</p>
+      <div className="min-h-full flex-1 bg-[#F4F7FC] flex flex-col">
+        <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0E2666] to-[#143A8C] text-[#F5C542] flex items-center justify-center shadow-sm">
+            <Building2 className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-lg sm:text-xl font-black text-[#0B1F54]">
+              {isEditing ? 'Edit Client School' : 'Onboard New Client School'}
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">Configure institution identity, plan limits &amp; admin portal</p>
+          </div>
         </div>
         <div className="flex-1 flex items-center justify-center">
           <LoadingSpinner />
@@ -229,16 +236,21 @@ export const SaasSchoolFormPage: React.FC = () => {
     const welcomeText = `Welcome to ${createdResult.schoolName} ERP!\nPortal Link: ${portalLink}\nSchool Code: ${createdResult.schoolCode}\nAdmin Login: ${createdResult.email}\nPassword: ${createdResult.password}`;
 
     return (
-      <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
+      <div className="min-h-full flex-1 bg-[#F4F7FC] flex flex-col">
         <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900">Client School Ready</h1>
-            <p className="text-xs text-slate-500 mt-0.5">Tenant provisioned &amp; credentials generated</p>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0E2666] to-[#143A8C] text-[#F5C542] flex items-center justify-center shadow-sm">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-lg sm:text-xl font-black text-[#0B1F54]">Client School Ready</h1>
+              <p className="text-xs text-slate-500 mt-0.5">Tenant provisioned &amp; credentials generated</p>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => navigate('/saas-admin?section=schools')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0B1F54] text-xs sm:text-sm font-bold border border-slate-200 transition cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Schools</span>
@@ -359,21 +371,26 @@ export const SaasSchoolFormPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-full flex-1 bg-slate-50 flex flex-col">
-      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg sm:text-xl font-black text-slate-900">
-            {isEditing ? `Edit Tenant: ${editingSchool?.schoolName || ''}` : 'Onboard New Client School'}
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Provision tenant branding, seat limits &amp; school administrator access
-          </p>
+    <div className="min-h-full flex-1 bg-[#F4F7FC] flex flex-col">
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-[0_1px_3px_rgba(11,31,84,0.04)]">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0E2666] to-[#143A8C] text-[#F5C542] flex items-center justify-center shadow-sm shrink-0">
+            <Building2 className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-lg sm:text-xl font-black text-[#0B1F54]">
+              {isEditing ? `Edit Tenant: ${editingSchool?.schoolName || ''}` : 'Onboard New Client School'}
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Provision tenant branding, seat limits &amp; school administrator access
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => navigate('/saas-admin?section=schools')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0B1F54] text-xs sm:text-sm font-bold border border-slate-200 transition cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back</span>
@@ -382,9 +399,9 @@ export const SaasSchoolFormPage: React.FC = () => {
             type="submit"
             form="saas-school-form"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs disabled:opacity-60 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0E2666] to-[#153C92] hover:from-[#0B1F54] hover:to-[#0E2666] text-white text-xs sm:text-sm font-bold shadow-sm disabled:opacity-60 transition cursor-pointer"
           >
-            <Save className="w-4 h-4" />
+            <Save className="w-4 h-4 text-[#F5C542]" />
             <span>{submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create School Tenant'}</span>
           </button>
         </div>
@@ -395,19 +412,19 @@ export const SaasSchoolFormPage: React.FC = () => {
           {/* LEFT COLUMN — FORM SECTIONS */}
           <div className="xl:col-span-8 space-y-5">
             {/* Section 1: Institution Identity & Location */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 bg-[#EFF6FF] border-b border-blue-100 flex items-center justify-between">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-white border border-blue-200 flex items-center justify-center text-indigo-600">
+                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
                     <Building2 className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900">1. Institution Identity &amp; Location</h2>
-                    <p className="text-[11px] text-slate-500">Unique school code and campus details shown on login portal</p>
+                    <h2 className="text-sm font-extrabold">1. Institution Identity &amp; Location</h2>
+                    <p className="text-[11px] text-blue-200">Unique school code and campus details shown on login portal</p>
                   </div>
                 </div>
                 {isEditing && editingSchool?.isPrimary && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-[#F5C542] text-[#08193A]">
                     <Crown className="w-3 h-3" />
                     PRIMARY FLAGSHIP
                   </span>
@@ -491,14 +508,14 @@ export const SaasSchoolFormPage: React.FC = () => {
             </div>
 
             {/* Section 2: Subscription Plan & Licensing */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 bg-[#EFF6FF] border-b border-blue-100 flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-white border border-blue-200 flex items-center justify-center text-indigo-600">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">2. Subscription Tier &amp; Licensing Limits</h2>
-                  <p className="text-[11px] text-slate-500">Pick plan tier, seat quota, and billing frequency</p>
+                  <h2 className="text-sm font-extrabold">2. Subscription Tier &amp; Licensing Limits</h2>
+                  <p className="text-[11px] text-blue-200">Pick plan tier, seat quota, and billing frequency</p>
                 </div>
               </div>
 
@@ -520,20 +537,28 @@ export const SaasSchoolFormPage: React.FC = () => {
                         }
                         className={`relative p-4 rounded-2xl border text-left transition cursor-pointer ${
                           selected
-                            ? 'bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-500/20 shadow-sm'
-                            : 'bg-white border-slate-200 hover:bg-slate-50'
+                            ? 'bg-gradient-to-br from-[#0B2B5E] to-[#143A8C] text-white border-[#0B2B5E] shadow-md'
+                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-900'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-indigo-700 uppercase">{p.code}</span>
+                          <span
+                            className={`text-xs font-black uppercase ${
+                              selected ? 'text-[#F5C542]' : 'text-[#0E2666]'
+                            }`}
+                          >
+                            {p.code}
+                          </span>
                           {selected && (
-                            <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                            <span className="w-5 h-5 rounded-full bg-[#F5C542] text-[#08193A] flex items-center justify-center">
                               <Check className="w-3 h-3" />
                             </span>
                           )}
                         </div>
-                        <div className="text-base font-extrabold text-slate-900 mt-1">{p.name}</div>
-                        <div className="text-xs text-slate-600 mt-1.5 font-semibold">
+                        <div className={`text-base font-extrabold mt-1 ${selected ? 'text-white' : 'text-slate-900'}`}>
+                          {p.name}
+                        </div>
+                        <div className={`text-xs mt-1.5 font-semibold ${selected ? 'text-blue-100' : 'text-slate-600'}`}>
                           {formatINR(p.monthlyPrice)}/mo • {p.maxStudents.toLocaleString('en-IN')} seats
                         </div>
                       </button>
@@ -589,14 +614,14 @@ export const SaasSchoolFormPage: React.FC = () => {
             </div>
 
             {/* Section 3: Contact & Portal Access */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 bg-[#EFF6FF] border-b border-blue-100 flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-white border border-blue-200 flex items-center justify-center text-indigo-600">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
                   <Phone className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">3. Primary Contact &amp; Portal Domain</h2>
-                  <p className="text-[11px] text-slate-500">School management contact details and optional subdomain</p>
+                  <h2 className="text-sm font-extrabold">3. Primary Contact &amp; Portal Domain</h2>
+                  <p className="text-[11px] text-blue-200">School management contact details and optional subdomain</p>
                 </div>
               </div>
 
@@ -646,23 +671,23 @@ export const SaasSchoolFormPage: React.FC = () => {
 
             {/* Section 4: Auto-create Admin Account */}
             {!isEditing && (
-              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                <div className="px-5 py-3.5 bg-[#EFF6FF] border-b border-blue-100 flex items-center justify-between">
+              <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-white border border-blue-200 flex items-center justify-center text-indigo-600">
+                    <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
                       <KeyRound className="w-4 h-4" />
                     </div>
                     <div>
-                      <h2 className="text-sm font-bold text-slate-900">4. Tenant School Admin Credentials</h2>
-                      <p className="text-[11px] text-slate-500">Automatically provision primary ADMIN user for this school</p>
+                      <h2 className="text-sm font-extrabold">4. Tenant School Admin Credentials</h2>
+                      <p className="text-[11px] text-blue-200">Automatically provision primary ADMIN user for this school</p>
                     </div>
                   </div>
-                  <label className="inline-flex items-center gap-2 text-xs font-bold text-indigo-800 bg-white px-3 py-1.5 rounded-xl border border-blue-200 cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-white bg-white/15 px-3 py-1.5 rounded-xl border border-white/20 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={form.createAdminAccount}
                       onChange={(e) => setForm({ ...form, createAdminAccount: e.target.checked })}
-                      className="rounded border-slate-300 text-indigo-600"
+                      className="rounded border-slate-300 text-amber-400"
                     />
                     Auto-create Admin Login
                   </label>
@@ -709,25 +734,25 @@ export const SaasSchoolFormPage: React.FC = () => {
             )}
 
             {/* Bottom Action Bar */}
-            <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-500 flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                Tenant data stays isolated and existing school logins remain unaffected.
+                Tenant branding &amp; login credentials stay isolated from other schools.
               </p>
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => navigate('/saas-admin')}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm disabled:opacity-60 flex items-center gap-2 transition cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#0E2666] to-[#153C92] hover:from-[#0B1F54] hover:to-[#0E2666] text-white text-sm font-bold shadow-sm disabled:opacity-60 flex items-center gap-2 transition cursor-pointer"
                 >
-                  <Save className="w-4 h-4" />
+                  <Save className="w-4 h-4 text-[#F5C542]" />
                   <span>{submitting ? 'Saving...' : isEditing ? 'Save School Changes' : 'Create School Tenant'}</span>
                 </button>
               </div>
@@ -736,35 +761,35 @@ export const SaasSchoolFormPage: React.FC = () => {
 
           {/* RIGHT COLUMN — LIVE PORTAL PREVIEW & SUMMARY */}
           <div className="xl:col-span-4 xl:sticky xl:top-5 space-y-4">
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div className="px-4 py-3 bg-[#0B2B5E] text-white flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#F5C542]" />
                   Live Tenant Portal Preview
                 </span>
                 {getStatusPill(form.status)}
               </div>
 
               <div className="p-5 space-y-4">
-                <div className="rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-sky-50 border border-indigo-200/80 p-4 text-center space-y-2.5">
-                  <div className="w-14 h-14 mx-auto rounded-2xl bg-white border border-indigo-200 shadow-xs flex items-center justify-center text-lg font-black text-indigo-800">
+                <div className="rounded-2xl bg-gradient-to-br from-[#08193A] via-[#0B2B5E] to-[#133D87] text-white p-5 text-center space-y-2.5 shadow-md">
+                  <div className="w-14 h-14 mx-auto rounded-2xl bg-white border-2 border-[#F5C542] shadow-md flex items-center justify-center text-lg font-black text-[#0B2B5E]">
                     {previewInitials}
                   </div>
                   <div>
-                    <div className="text-base font-black text-slate-900 leading-tight">
+                    <div className="text-base font-black text-white leading-tight">
                       {form.schoolName || 'New Client School'}
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5">
+                    <div className="text-xs text-blue-200 mt-0.5">
                       {form.tagline || form.boardType || 'School ERP & Academic Portal'}
                     </div>
                   </div>
-                  <div className="flex items-center justify-center gap-2 flex-wrap">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-indigo-100 text-indigo-800">
+                  <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-black bg-[#F5C542] text-[#08193A]">
                       CODE: {form.schoolCode || 'PENDING'}
                     </span>
                     {(form.city || form.state) && (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-600 font-medium">
-                        <MapPin className="w-3 h-3 text-slate-400" />
+                      <span className="inline-flex items-center gap-1 text-[11px] text-blue-100 font-medium">
+                        <MapPin className="w-3 h-3 text-[#F5C542]" />
                         {[form.city, form.state].filter(Boolean).join(', ')}
                       </span>
                     )}
