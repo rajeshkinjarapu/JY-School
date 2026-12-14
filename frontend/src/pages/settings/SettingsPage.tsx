@@ -850,42 +850,6 @@ export const SettingsPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Interactive Boolean Toggles */}
-                  <div>
-                    <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-3">
-                      Result Publication &amp; Admit Card Visibility Toggles
-                    </p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {[
-                        { label: 'Auto-Publish Exam Results', desc: 'Make results visible right after marks entry freeze', val: examAutoPublish, set: setExamAutoPublish },
-                        { label: 'Send Result SMS / Alerts', desc: 'Trigger parent alerts when progress cards publish', val: examSendSms, set: setExamSendSms },
-                        { label: 'Show Class Rank on Report Card', desc: 'Display computed rank badge on printed progress cards', val: examShowRank, set: setExamShowRank },
-                        { label: 'Strict Marks Moderation', desc: 'Require admin approval before editing locked marks', val: examStrictModeration, set: setExamStrictModeration },
-                        { label: 'Show Grades on Admit Card', desc: 'Display previous term grade indicator on hall ticket', val: examShowGradesOnAdmitCard, set: setExamShowGradesOnAdmitCard },
-                        { label: 'Print Student Photo on Admit Card', desc: 'Include verified student portrait on hall tickets', val: examShowStudentPhoto, set: setExamShowStudentPhoto },
-                      ].map((tog, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => tog.set(!tog.val)}
-                          className={`text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 cursor-pointer ${
-                            tog.val
-                              ? 'bg-[#F4F6FF] border-indigo-200 shadow-2xs'
-                              : 'bg-slate-50/70 border-slate-200/80 hover:bg-slate-50'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <p className="text-xs font-extrabold text-slate-900">{tog.label}</p>
-                            <p className="text-[11px] text-slate-500 font-medium mt-0.5">{tog.desc}</p>
-                          </div>
-                          <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${tog.val ? 'bg-indigo-600' : 'bg-slate-300'}`}>
-                            <div className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${tog.val ? 'translate-x-5' : 'translate-x-0'}`} />
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
                   {/* Admit Card Instructions */}
                   <div>
                     <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">

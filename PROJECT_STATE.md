@@ -4,6 +4,10 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Settings → Exams & Admit Rules ఉపయోగపడని టోగుల్స్ తొలగింపు (December 14, 2026)
+- **యూజర్ అభ్యర్థన:** ఆడిట్ తర్వాత ఉపయోగపడని 6 టోగుల్స్‌ను తొలగించి పేజీని క్లీన్‌గా ఉంచాలని కోరారు.
+- **చర్యలు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx)):** `Auto-Publish`, `Send Result SMS`, `Show Class Rank`, `Strict Marks Moderation`, `Show Grades on Admit Card`, `Print Student Photo on Admit Card` టోగుల్స్ UI నుండి తొలగించి, కేవలం `Grading System`, `Pass Marks`, `Grace Marks`, `Default Timing`, మరియు `Admit Card Instructions` తో క్లీన్‌గా ఉంచాము.
+
 ## చివరి సంభాషణ - Settings పేజీ KPI కార్డుల తొలగింపు (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797242482789_61e3abe2.jpg`):** `/settings` పేజీలో KPI కార్డులు అవసరం లేదని చెప్పారు.
 - **చర్యలు ([SettingsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/SettingsPage.tsx#L439-L442)):** పైన ఉన్న 4 KPI కార్డులను తొలగించి, `w-full` తో నేరుగా Configuration Sections & ఫారమ్ క్లీన్‌గా కనిపించేలా అప్‌డేట్ చేశాము.
