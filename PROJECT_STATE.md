@@ -4,6 +4,10 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - `rajeshdemo.vercel.app` Demo Detection & 502 Fix (December 14, 2026)
+- **సమస్య (`media_1797230595786_439d0dfe.jpg`):** `rajeshdemo.vercel.app/login` లో (1) `Request failed with status code 502` (`demo_backend` `:19996` ఇంకా `npm install` + `build` + `seed:demo` కాలేదు), (2) డోమైన్ `demo` అని గుర్తించకపోవడంతో `SRI VENKATESWARA JY SCHOOL` అని వచ్చింది.
+- **పరిష్కారం ([branding.ts](file:///d:/JY%20School/JY-School-main/frontend/src/config/branding.ts), [LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx)):** `window.location.hostname.toLowerCase().includes('demo')` జతచేసి `rajeshdemo.vercel.app` లో ఆటోమేటిక్‌గా **RAJESH INTERNATIONAL ACADEMY** మరియు **Demo Quick Login** బటన్లు కనిపించేలా అప్‌డేట్ చేశాము.
+
 ## చివరి సంభాషణ - Demo School పేరును `Rajesh International Academy` గా అప్‌డేట్ (December 14, 2026)
 - **యూజర్ అభ్యర్థన:** డెమో పోర్టల్‌లో స్కూల్ పేరు `Rajesh International Academy` అని ఉండాలని కోరారు.
 - **చర్యలు ([seed_demo.ts](file:///d:/JY%20School/JY-School-main/backend/prisma/seed_demo.ts), [branding.ts](file:///d:/JY%20School/JY-School-main/frontend/src/config/branding.ts)):**

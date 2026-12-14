@@ -58,7 +58,8 @@ export const LoginPage: React.FC = () => {
 
   const isDemoPortal =
     import.meta.env.VITE_DEMO_MODE === 'true' ||
-    (typeof window !== 'undefined' && window.location.port === '19997');
+    (typeof window !== 'undefined' &&
+      (window.location.port === '19997' || window.location.hostname.toLowerCase().includes('demo')));
 
   useEffect(() => {
     if (isAuthenticated) {

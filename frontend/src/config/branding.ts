@@ -5,7 +5,8 @@
 const env = import.meta.env as Record<string, string | undefined>;
 const isDemoPortal =
   env.VITE_DEMO_MODE === 'true' ||
-  (typeof window !== 'undefined' && window.location.port === '19997');
+  (typeof window !== 'undefined' &&
+    (window.location.port === '19997' || window.location.hostname.toLowerCase().includes('demo')));
 
 export const SCHOOL_NAME =
   (env.VITE_SCHOOL_NAME || '').trim() ||
