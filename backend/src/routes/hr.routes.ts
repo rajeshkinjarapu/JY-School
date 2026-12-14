@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../middlewares/auth';
+import { Role } from '../types/enums';
 import {
   getHROverview,
   getDepartments,
@@ -33,7 +34,7 @@ import {
 const router = Router();
 router.use(authenticate);
 
-const HR_ROLES = ['SUPER_ADMIN', 'ADMIN'];
+const HR_ROLES: Role[] = [Role.SUPER_ADMIN, Role.ADMIN];
 
 router.get('/overview', authorize(...HR_ROLES), getHROverview);
 

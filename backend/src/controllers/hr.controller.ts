@@ -587,7 +587,11 @@ export const getHRReports = async (req: AuthRequest, res: Response): Promise<voi
         deductions: s.deductions,
         netSalary: s.netSalary,
         status: s.status,
-        paidDate: s.paidDate ? new Date(s.paidDate).toISOString().slice(0, 10) : '-',
+        paidDate: (s as any).paymentDate
+          ? new Date((s as any).paymentDate).toISOString().slice(0, 10)
+          : s.createdAt
+            ? new Date(s.createdAt).toISOString().slice(0, 10)
+            : '-',
       }));
       res.json({ success: true, data: { reportType, month, year, rows } });
       return;
@@ -595,19 +599,29 @@ export const getHRReports = async (req: AuthRequest, res: Response): Promise<voi
 
     if (reportType === 'LEAVE') {
       const leaves = await prisma.leaveRequest.findMany({
-        include: { user: { select: { name: true, role: true, phone: true } } },
         orderBy: { createdAt: 'desc' },
         take: 300,
       });
-      const rows = leaves.map((l) => ({
-        name: l.user?.name || '-',
-        role: l.user?.role || '-',
-        type: l.type,
-        startDate: l.startDate ? new Date(l.startDate).toISOString().slice(0, 10) : '-',
-        endDate: l.endDate ? new Date(l.endDate).toISOString().slice(0, 10) : '-',
-        reason: l.reason,
-        status: l.status,
-      }));
+      const userIds = Array.from(new Set(leaves.map((l) => l.userId).filter(Boolean)));
+      const leaveUsers = userIds.length
+        ? await prisma.user.findMany({
+            where: { id: { in: userIds } },
+            select: { id: true, name: true, role: true },
+          })
+        : [];
+      const userMap = new Map(leaveUsers.map((u) => [u.id, u]));
+      const rows = leaves.map((l) => {
+        const u = userMap.get(l.userId);
+        return {
+          name: u?.name || '-',
+          role: u?.role || '-',
+          type: l.type,
+          startDate: l.startDate ? new Date(l.startDate).toISOString().slice(0, 10) : '-',
+          endDate: l.endDate ? new Date(l.endDate).toISOString().slice(0, 10) : '-',
+          reason: l.reason,
+          status: l.status,
+        };
+      });
       res.json({ success: true, data: { reportType, month, year, rows } });
       return;
     }
@@ -885,9 +899,15 @@ export const getPfEsiReport = async (req: AuthRequest, res: Response): Promise<v
     const salaryMap = new Map<string, any>();
     salaries.forEach((s) => salaryMap.set(s.teacherId, s));
 
+    const profileRows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT "teacherId", "basicSalary" FROM "StaffSalaryProfile";`
+    ).catch(() => []);
+    const profileSalaryMap = new Map<string, number>();
+    profileRows.forEach((p) => profileSalaryMap.set(String(p.teacherId), Number(p.basicSalary || 0)));
+
     const rows = teachers.map((t) => {
       const sal = salaryMap.get(t.id);
-      const basic = Number(sal?.basicSalary ?? t.basicSalary ?? 0);
+      const basic = Number(sal?.basicSalary ?? profileSalaryMap.get(t.id) ?? 0);
       const gross = basic + Number(sal?.allowances ?? 0);
 
       const pfEmployee = cfg.pfEnabled ? Math.round((basic * Number(cfg.pfEmployeePercent)) / 100) : 0;
