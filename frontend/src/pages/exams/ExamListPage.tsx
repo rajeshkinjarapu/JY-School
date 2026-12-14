@@ -55,45 +55,45 @@ const ExamCard: React.FC<{
   onClick,
   sub,
 }) => {
-  return (
-    <div
-      onClick={onClick}
-      className={`group relative overflow-hidden rounded-[22px] p-4 sm:p-5 min-h-[132px] sm:min-h-[148px] flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
-    >
-      {/* Subtle Light Gloss & Watermark */}
-      <div className="absolute -right-3 -bottom-3 opacity-[0.07] group-hover:opacity-[0.13] transition-all duration-500 transform group-hover:scale-110 pointer-events-none text-indigo-950">
-        <Icon className="w-20 h-20 sm:w-24 sm:h-24" />
-      </div>
-      <div className="absolute -top-10 -right-10 w-24 h-24 bg-white/55 blur-xl rounded-full pointer-events-none" />
-
-      <div className="relative z-10 flex items-start justify-between gap-2">
-        <div className={`w-11 h-11 rounded-2xl ${iconGradient} text-white flex items-center justify-center shadow-md transition-transform duration-300 group-hover:scale-105`}>
-          <Icon className="w-5 h-5" />
+    return (
+      <div
+        onClick={onClick}
+        className={`group relative overflow-hidden rounded-[22px] p-4 sm:p-5 min-h-[132px] sm:min-h-[148px] flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
+      >
+        {/* Subtle Light Gloss & Watermark */}
+        <div className="absolute -right-3 -bottom-3 opacity-[0.07] group-hover:opacity-[0.13] transition-all duration-500 transform group-hover:scale-110 pointer-events-none text-indigo-950">
+          <Icon className="w-20 h-20 sm:w-24 sm:h-24" />
         </div>
-        <div className="flex items-center gap-1.5">
-          {badgeText && (
-            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-xs ${badgeClass}`}>
-              {badgeText}
+        <div className="absolute -top-10 -right-10 w-24 h-24 bg-white/55 blur-xl rounded-full pointer-events-none" />
+
+        <div className="relative z-10 flex items-start justify-between gap-2">
+          <div className={`w-11 h-11 rounded-2xl ${iconGradient} text-white flex items-center justify-center shadow-md transition-transform duration-300 group-hover:scale-105`}>
+            <Icon className="w-5 h-5" />
+          </div>
+          <div className="flex items-center gap-1.5">
+            {badgeText && (
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-xs ${badgeClass}`}>
+                {badgeText}
+              </span>
+            )}
+            <span className="w-7 h-7 rounded-full bg-white/85 group-hover:bg-white text-slate-600 group-hover:text-indigo-700 flex items-center justify-center shadow-xs border border-white transition-all">
+              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>
+          </div>
+        </div>
+
+        <div className="relative z-10 mt-3">
+          <h3 className={`text-sm sm:text-[15px] font-black tracking-tight leading-snug truncate ${titleColor}`}>{label}</h3>
+          {sub && (
+            <p className="text-[11px] sm:text-xs text-slate-600 font-bold flex items-center gap-1.5 truncate mt-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-current opacity-50 shrink-0" />
+              {sub}
+            </p>
           )}
-          <span className="w-7 h-7 rounded-full bg-white/85 group-hover:bg-white text-slate-600 group-hover:text-indigo-700 flex items-center justify-center shadow-xs border border-white transition-all">
-            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-          </span>
         </div>
       </div>
-
-      <div className="relative z-10 mt-3">
-        <h3 className={`text-sm sm:text-[15px] font-black tracking-tight leading-snug truncate ${titleColor}`}>{label}</h3>
-        {sub && (
-          <p className="text-[11px] sm:text-xs text-slate-600 font-bold flex items-center gap-1.5 truncate mt-0.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-current opacity-50 shrink-0" />
-            {sub}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-};
+    );
+  };
 
 export const ExamListPage: React.FC = () => {
   const { user } = useAuth();
@@ -107,7 +107,7 @@ export const ExamListPage: React.FC = () => {
   // Search parameters for linking tabs from sidebar
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  
+
   const { setDynamicTitle } = (useOutletContext() as { setDynamicTitle?: (title: string) => void }) || {};
 
   // Tabs
@@ -219,12 +219,12 @@ export const ExamListPage: React.FC = () => {
               return;
             }
           }
-        } catch (_) {}
+        } catch (_) { }
       }
       const res: any = await api.get('/api/exams?limit=500');
       const list = Array.isArray(res) ? res : (res?.data || []);
       setExams(list);
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: list, ts: Date.now() })); } catch (_) {}
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: list, ts: Date.now() })); } catch (_) { }
     } catch (e) {
       if (!silent) toast.error('Failed to load exams');
     }
@@ -246,7 +246,7 @@ export const ExamListPage: React.FC = () => {
   // -------------------------------------------------------------
   const downloadSampleExcel = async () => {
     const XLSX = await import('xlsx');
-    
+
     let subjectNames = ["Maths", "Physics", "Chemistry"];
     const selectedExam = exams.find(e => e.id === excelExamId);
     if (selectedExam && selectedExam.subjects) {
@@ -260,7 +260,7 @@ export const ExamListPage: React.FC = () => {
           });
         }
         if (allSubjects.size > 0) subjectNames = Array.from(allSubjects);
-      } catch (e) {}
+      } catch (e) { }
     }
 
     const ws = XLSX.utils.json_to_sheet([
@@ -278,7 +278,7 @@ export const ExamListPage: React.FC = () => {
       toast.error('Please select an exam and a file');
       return;
     }
-    
+
     // Show loading state here if desired
     const toastId = toast.loading('Processing Excel file...');
 
@@ -296,7 +296,7 @@ export const ExamListPage: React.FC = () => {
           const workbook = XLSX.read(data, { type: 'binary' });
           const sheetName = workbook.SheetNames[0];
           const sheet = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-          
+
           const mappedMarks: any[] = [];
 
           sheet.forEach((row: any) => {
@@ -309,7 +309,7 @@ export const ExamListPage: React.FC = () => {
 
               // Assume any other column is a subject
               let subjectId = key;
-              
+
               // Try to find the subject ID from the fetched subjects
               if (subjectMap.has(normalizedKey)) {
                 subjectId = subjectMap.get(normalizedKey);
@@ -354,7 +354,7 @@ export const ExamListPage: React.FC = () => {
     const toastId = toast.loading('Generating Excel Sample...');
     try {
       const XLSX = await import('xlsx');
-      
+
       const res = await api.get('/api/students', { params: { classId: classObj.id, limit: 1000 } });
       const students = res.data?.data || res.data || [];
       const sortedStudents = students.sort((a: any, b: any) => (a.rollNumber || '').localeCompare(b.rollNumber || ''));
@@ -376,7 +376,7 @@ export const ExamListPage: React.FC = () => {
           if (classSubjects.length > 0) {
             subjectNames = classSubjects.map((s: any) => s.name);
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       const rows = sortedStudents.map((st: any, idx: number) => ({
@@ -430,26 +430,26 @@ export const ExamListPage: React.FC = () => {
           if (classSubjects.length > 0) {
             subjectNames = classSubjects.map((s: any) => s.name);
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       const doc = new jsPDF('p', 'pt', 'a4');
-      
+
       let schoolName = SCHOOL_SHORT_NAME;
       try {
         const schoolSettingsRes = await api.get('/api/settings/school');
         if (schoolSettingsRes.data?.data?.name) {
           schoolName = schoolSettingsRes.data.data.name;
         }
-      } catch (e) {}
-      
+      } catch (e) { }
+
       doc.setFontSize(14);
       doc.setFont('helvetica', 'bold');
       doc.text(schoolName, doc.internal.pageSize.getWidth() / 2, 35, { align: 'center' });
-      
+
       doc.setFontSize(10);
       doc.text(`Exam: ${exam.name}   |   Class: ${classObj.name} ${classObj.section ? `(${classObj.section})` : ''}`, doc.internal.pageSize.getWidth() / 2, 55, { align: 'center' });
-      
+
       const head = [["S.No", "Student ID", "Student Name", ...subjectNames]];
       const body = sortedStudents.map((st: any, idx: number) => [
         (idx + 1).toString(),
@@ -462,7 +462,7 @@ export const ExamListPage: React.FC = () => {
       const availableHeight = 842 - 70 - 30; // startY 70, bottom margin 30
       const headerHeight = 25;
       let dynamicRowHeight = Math.floor((availableHeight - headerHeight) / Math.max(sortedStudents.length, 1));
-      
+
       // Cap the row height between 14pt (min for readability) and 35pt (max to not look too stretched)
       dynamicRowHeight = Math.max(14, Math.min(dynamicRowHeight, 35));
 
@@ -471,8 +471,8 @@ export const ExamListPage: React.FC = () => {
         body,
         startY: 70,
         theme: 'grid',
-        styles: { fontSize: 9, cellPadding: 2, minCellHeight: dynamicRowHeight, textColor: 20, valign: 'middle' },
-        headStyles: { fillColor: [41, 128, 185], textColor: 255, fontStyle: 'bold', halign: 'center', fontSize: 9, minCellHeight: 25 },
+        styles: { fontSize: 9, cellPadding: 2, minCellHeight: dynamicRowHeight, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.75, valign: 'middle' },
+        headStyles: { fillColor: [41, 128, 185], textColor: 255, fontStyle: 'bold', halign: 'center', fontSize: 9, minCellHeight: 25, lineColor: [0, 0, 0], lineWidth: 0.75 },
         columnStyles: {
           0: { cellWidth: 35, halign: 'center' }, // S.No
           1: { cellWidth: 85, fontStyle: 'bold', halign: 'center' }, // ID (now short Roll No)
@@ -491,7 +491,7 @@ export const ExamListPage: React.FC = () => {
   const handleClassExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>, examId: string, classId: string) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
+
     const toastId = toast.loading('Processing Excel file...');
 
     try {
@@ -513,13 +513,13 @@ export const ExamListPage: React.FC = () => {
           const workbook = XLSX.read(data, { type: 'binary' });
           const sheetName = workbook.SheetNames[0];
           const sheet = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-          
+
           const mappedMarks: any[] = [];
 
           sheet.forEach((row: any) => {
             const rawStudentId = row['Student ID'] || row['studentId'] || row['Student Id'] || row['ID'];
             if (!rawStudentId) return;
-            
+
             const normalizedRawId = String(rawStudentId).trim().toLowerCase();
             const realStudentId = studentMap.get(normalizedRawId) || rawStudentId;
 
@@ -560,7 +560,7 @@ export const ExamListPage: React.FC = () => {
     } catch (err) {
       toast.error('Error uploading excel file', { id: toastId });
     }
-    
+
     e.target.value = '';
   };
 
@@ -763,8 +763,8 @@ export const ExamListPage: React.FC = () => {
       setQText('');
       setQOptions(['', '', '', '']);
       if (activeTab === 'question-bank') {
-      fetchQuestions();
-    }
+        fetchQuestions();
+      }
     } catch (err: any) {
       toast.error(err.message || 'Error adding question');
     }
@@ -776,8 +776,8 @@ export const ExamListPage: React.FC = () => {
       await api.delete(`/api/exams-extended/questions/${id}`);
       toast.success('Question deleted');
       if (activeTab === 'question-bank') {
-      fetchQuestions();
-    }
+        fetchQuestions();
+      }
     } catch {
       toast.error('Error deleting question');
     }
@@ -936,7 +936,7 @@ export const ExamListPage: React.FC = () => {
             classList = data;
           }
         }
-      } catch (_) {}
+      } catch (_) { }
 
       // Fetch classes + teachers IN PARALLEL (not sequential)
       const promises: Promise<any>[] = [
@@ -950,7 +950,7 @@ export const ExamListPage: React.FC = () => {
 
       if (classRes !== null) {
         classList = classRes?.data || classRes || [];
-        try { localStorage.setItem(CLS_CACHE_KEY, JSON.stringify({ data: classList, ts: Date.now() })); } catch (_) {}
+        try { localStorage.setItem(CLS_CACHE_KEY, JSON.stringify({ data: classList, ts: Date.now() })); } catch (_) { }
       }
       const sortedClasses = sortClasses(classList);
       setClasses(sortedClasses);
@@ -983,7 +983,7 @@ export const ExamListPage: React.FC = () => {
   const [qpSubjectIds, setQpSubjectIds] = useState<string[]>([]);
   const [qpExamId, setQpExamId] = useState('');
   const [qpFileUrl, setQpFileUrl] = useState('');
-  
+
   // Teacher Answer Key States
   const [showAnswerKeyModal, setShowAnswerKeyModal] = useState(false);
   const [selectedQpForAnswerKey, setSelectedQpForAnswerKey] = useState<any>(null);
@@ -1077,7 +1077,7 @@ export const ExamListPage: React.FC = () => {
             const examPart = examObj ? examObj.name : '';
             const subObj = subjects.find(s => s.id === subjectId);
             const subjectPart = subObj ? subObj.name : '';
-            
+
             if (examPart && subjectPart) {
               finalTitle = `${examPart} - ${subjectPart}`;
             } else if (examPart) {
@@ -1204,7 +1204,7 @@ export const ExamListPage: React.FC = () => {
             setPlanSubjectId('');
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     } else {
       setSubjects([]);
       setPlanSubjectId('');
@@ -1221,7 +1221,7 @@ export const ExamListPage: React.FC = () => {
             setOnlineSubjectId(res.data[0].id);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [onlineClassId]);
 
@@ -1264,11 +1264,10 @@ export const ExamListPage: React.FC = () => {
                     {opts.map((opt: string, optIdx: number) => (
                       <label
                         key={optIdx}
-                        className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer select-none transition-all hover:bg-gray-50 dark:hover:bg-gray-800 ${
-                          takingAnswers[q.id] === String(optIdx)
-                            ? 'bg-primary-50 border-primary-500 dark:bg-primary-950/20'
-                            : 'border-gray-200 dark:border-gray-700'
-                        }`}
+                        className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer select-none transition-all hover:bg-gray-50 dark:hover:bg-gray-800 ${takingAnswers[q.id] === String(optIdx)
+                          ? 'bg-primary-50 border-primary-500 dark:bg-primary-950/20'
+                          : 'border-gray-200 dark:border-gray-700'
+                          }`}
                       >
                         <input
                           type="radio"
@@ -1354,9 +1353,8 @@ export const ExamListPage: React.FC = () => {
                       <td className="py-4 text-xs text-gray-500">{new Date(sub.submittedAt).toLocaleString()}</td>
                       <td className="py-4 font-bold">{sub.marksObtained} / {activeExam?.totalMarks}</td>
                       <td className="py-4 text-right">
-                        <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide uppercase ${
-                          pass ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/20' : 'bg-red-50 text-red-700 dark:bg-red-950/20'
-                        }`}>
+                        <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide uppercase ${pass ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/20' : 'bg-red-50 text-red-700 dark:bg-red-950/20'
+                          }`}>
                           {pass ? 'Pass' : 'Fail'}
                         </span>
                       </td>
@@ -1385,14 +1383,14 @@ export const ExamListPage: React.FC = () => {
       <PageHeader
         title={
           activeTab === 'status-overview' ? 'Status Overview' :
-          activeTab === 'written-exam' ? 'Marks Upload & Entry' :
-          activeTab === 'progress-card' || activeTab === 'jee-progress-card' ? 'Progress Report Cards' :
-          activeTab === 'results' ? 'Exam Results & Ranks' :
-          activeTab === 'admit-card' ? 'Admit Cards & Hall Tickets' :
-          activeTab === 'examination' ? 'Exam Streams' :
-          activeTab === 'question-papers' ? 'Question Papers & Answer Keys' :
-          activeTab === 'settings' ? 'Examination Master Settings' :
-          'Examination Hub'
+            activeTab === 'written-exam' ? 'Marks Upload & Entry' :
+              activeTab === 'progress-card' || activeTab === 'jee-progress-card' ? 'Progress Report Cards' :
+                activeTab === 'results' ? 'Exam Results & Ranks' :
+                  activeTab === 'admit-card' ? 'Admit Cards & Hall Tickets' :
+                    activeTab === 'examination' ? 'Exam Streams' :
+                      activeTab === 'question-papers' ? 'Question Papers & Answer Keys' :
+                        activeTab === 'settings' ? 'Examination Master Settings' :
+                          'Examination Hub'
         }
         icon={<ClipboardList className="w-5 h-5" />}
         action={
@@ -1593,1699 +1591,1696 @@ export const ExamListPage: React.FC = () => {
         )}
 
 
-      {/* ══ TAB 2: EXAM PLAN ══ */}
-      {activeTab === 'exam-plan' && (
-        <div className="space-y-5">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-[20px] border border-[#DDD7F3] shadow-sm">
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <span className="text-xs font-black uppercase text-slate-500">Exam Batch:</span>
-              <select value={selectedExamId} onChange={e => setSelectedExamId(e.target.value)} className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-800 outline-none focus:border-[#5B21B6]">
-                {exams.map(e => <option key={e.id} value={e.id}>{e.name} ({e.class?.name})</option>)}
-              </select>
-            </div>
-            {isAdmin && selectedExamId && (
-              <button onClick={() => setShowPlanModal(true)} className="px-4 py-2 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl flex items-center gap-2 text-xs font-black shadow-sm cursor-pointer">
-                <Plus className="w-4 h-4" /> Schedule Paper
-              </button>
-            )}
-          </div>
-
-          <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="student-grid-table w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
-                    <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Subject</th>
-                    <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Exam Date</th>
-                    <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Timing</th>
-                    <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Room</th>
-                    <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Marks Info</th>
-                    {isAdmin && <th className="py-3.5 px-4 text-right font-black !text-white text-xs uppercase tracking-wider">Action</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-indigo-50">
-                  {examPlans.map((plan) => (
-                    <tr key={plan.id} className="hover:bg-[#F8FAFF] transition-colors">
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-[#1E1B4B]">{plan.subject?.name}</div>
-                        <span className="text-[10px] text-slate-400 font-bold">{plan.subject?.code}</span>
-                      </td>
-                      <td className="py-3.5 px-4 text-xs font-bold text-slate-700">{new Date(plan.examDate).toLocaleDateString()}</td>
-                      <td className="py-3.5 px-4 text-xs text-slate-600 font-bold">{plan.startTime} – {plan.endTime}</td>
-                      <td className="py-3.5 px-4 text-xs text-slate-600 font-bold">{plan.room || 'N/A'}</td>
-                      <td className="py-3.5 px-4 text-xs font-bold text-[#5B21B6]">Max: {plan.maxMarks} · Pass: {plan.passingMarks}</td>
-                      {isAdmin && (
-                        <td className="py-3.5 px-4 text-right">
-                          <button onClick={() => handleDeletePlan(plan.id)} className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 cursor-pointer">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                  {examPlans.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="py-12 text-center text-slate-400 font-semibold">
-                        No subject papers scheduled in plan yet for this exam batch.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {showPlanModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-              <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-2xl w-full max-w-md p-6 space-y-5">
-                <div className="flex justify-between items-center pb-3 border-b border-indigo-50">
-                  <h3 className="text-lg font-black text-[#1E1B4B]">Schedule Exam Paper</h3>
-                  <button onClick={() => setShowPlanModal(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"><X className="w-5 h-5" /></button>
-                </div>
-                <form onSubmit={handleCreatePlan} className="space-y-4">
-                  <div>
-                    <label className="label">Select Class</label>
-                    <select required value={planClassId} onChange={e => setPlanClassId(e.target.value)} className="input">
-                      {exams.find(e => e.id === selectedExamId)?.classes?.map((c: any) => (
-                        <option key={c.id} value={c.id}>{c.name} {c.section ? `- ${c.section}` : ''}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="label">Select Subject</label>
-                    <select required value={planSubjectId} onChange={e => setPlanSubjectId(e.target.value)} className="input">
-                      {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="label">Exam Date</label>
-                    <input type="date" value={planDate} onChange={e => setPlanDate(e.target.value)} className="input" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="label">Start Time</label>
-                      <input type="text" placeholder="09:00" value={planStartTime} onChange={e => setPlanStartTime(e.target.value)} className="input" />
-                    </div>
-                    <div>
-                      <label className="label">End Time</label>
-                      <input type="text" placeholder="12:00" value={planEndTime} onChange={e => setPlanEndTime(e.target.value)} className="input" />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="col-span-1">
-                      <label className="label">Room</label>
-                      <input type="text" placeholder="102" value={planRoom} onChange={e => setPlanRoom(e.target.value)} className="input" />
-                    </div>
-                    <div className="col-span-1">
-                      <label className="label">Max Marks</label>
-                      <input type="number" value={planMaxMarks} onChange={e => setPlanMaxMarks(Number(e.target.value))} className="input" />
-                    </div>
-                    <div className="col-span-1">
-                      <label className="label">Pass Marks</label>
-                      <input type="number" value={planPassingMarks} onChange={e => setPlanPassingMarks(Number(e.target.value))} className="input" />
-                    </div>
-                  </div>
-                  <div className="flex gap-3 justify-end pt-2">
-                    <button type="button" onClick={() => setShowPlanModal(false)} className="btn-secondary text-sm">Cancel</button>
-                    <button type="submit" className="px-5 py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl text-sm font-black shadow-sm cursor-pointer">Save Paper</button>
-                  </div>
-                </form>
+        {/* ══ TAB 2: EXAM PLAN ══ */}
+        {activeTab === 'exam-plan' && (
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-[20px] border border-[#DDD7F3] shadow-sm">
+              <div className="flex items-center gap-3 w-full sm:w-auto">
+                <span className="text-xs font-black uppercase text-slate-500">Exam Batch:</span>
+                <select value={selectedExamId} onChange={e => setSelectedExamId(e.target.value)} className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-800 outline-none focus:border-[#5B21B6]">
+                  {exams.map(e => <option key={e.id} value={e.id}>{e.name} ({e.class?.name})</option>)}
+                </select>
               </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ══ TAB 3: MARKS UPLOAD (written-exam) ══ */}
-      {activeTab === 'written-exam' && (
-        examCategoryFilter === 'ALL' ? (
-          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
-        ) : (
-        <div className="space-y-5 animate-fade-in-up">
-          <ExamStreamDrillHeader
-            category={examCategoryFilter}
-            examCount={exams.filter(ex => resolveExamCategory(ex) === examCategoryFilter).length}
-            onBack={() => { setExamCategoryFilter('ALL'); setSelectedWrittenExamId(''); }}
-          />
-          <div className="bg-white p-5 rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] space-y-3.5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
-                <Edit3 className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-base sm:text-lg font-black text-[#1E1B4B]">Marks Upload & Class Gradebook</h2>
-                <p className="text-xs font-semibold text-slate-500">Download sample templates, bulk import Excel sheets, or open live class mark entry</p>
-              </div>
-            </div>
-
-            <div className="w-full relative">
-              <select
-                className="w-full appearance-none bg-[#F8FAFF] border border-indigo-100 rounded-xl px-4 py-3 text-xs sm:text-sm font-bold text-[#1E1B4B] focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#5B21B6] transition-all cursor-pointer truncate pr-9"
-                value={selectedWrittenExamId}
-                onChange={(e) => setSelectedWrittenExamId(e.target.value)}
-              >
-                <option value="" className="text-xs font-medium">-- Select Examination to Enter / Upload Marks --</option>
-                {(examCategoryFilter === 'ALL' ? exams : exams.filter(ex => resolveExamCategory(ex) === examCategoryFilter)).map(e => (
-                  <option key={e.id} value={e.id} className="text-xs font-medium">{formatExamOptionLabel(e.name)}</option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-3.5 flex items-center pointer-events-none">
-                <ChevronDown className="h-4 w-4 text-slate-400" />
-              </div>
-            </div>
-          </div>
-
-          {selectedWrittenExamId && (
-            <div className="grid grid-cols-1 gap-6">
-              {exams.filter(e => e.id === selectedWrittenExamId).map(exam => (
-                <div key={exam.id} className="rounded-[24px] p-5 sm:p-6 bg-white shadow-[0_6px_24px_-8px_rgba(79,70,229,0.1)] border border-[#DDD7F3] flex flex-col">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-indigo-50">
-                    <div>
-                      <h4 className="font-black text-[#1E1B4B] text-base sm:text-lg" title={exam.name}>
-                        {formatExamOptionLabel(exam.name)}
-                      </h4>
-                      <p className="text-xs font-bold text-slate-500 mt-0.5">
-                        Select a target class card below to enter or upload marks ({(exam.classes || []).length} classes assigned)
-                      </p>
-                    </div>
-                    {isAdmin && (
-                      <button
-                        onClick={() => { setExcelExamId(exam.id); setShowExcelModal(true); }}
-                        className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white font-black rounded-xl text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer shrink-0"
-                      >
-                        <Upload className="w-3.5 h-3.5" /> Global Excel Bulk Upload
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-                    {sortClasses(exam.classes || []).map((c: any) => (
-                      <div key={c.id} className="flex flex-col bg-[#F8FAFF] p-4 rounded-2xl border border-indigo-100 hover:border-[#7C3AED]/50 hover:bg-white transition-all shadow-xs">
-                        <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-indigo-100/70">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-7 h-7 rounded-xl bg-[#F2EDFF] border border-[#DDD7F3] flex items-center justify-center shrink-0">
-                              <BookOpen className="w-3.5 h-3.5 text-[#5B21B6]" />
-                            </div>
-                            <span className="text-sm font-black text-[#1E1B4B] truncate">{c.name} - {c.section}</span>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 mt-auto">
-                           <button onClick={() => downloadClassSampleExcel(exam, c)} className="w-full py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                             <FileSpreadsheet className="w-3.5 h-3.5" /> Excel
-                           </button>
-                           <button onClick={() => downloadClassSamplePDF(exam, c)} className="w-full py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                             <FileText className="w-3.5 h-3.5" /> PDF
-                           </button>
-                           <label className="w-full py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer mb-0">
-                             <Upload className="w-3.5 h-3.5" /> Upload
-                             <input type="file" className="hidden" accept=".xlsx,.xls" onChange={(e) => handleClassExcelUpload(e, exam.id, c.id)} />
-                           </label>
-                           <Link to={`/exams/${exam.id}/entry?classId=${c.id}`} className="w-full py-1.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white font-black rounded-xl text-[11px] shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                             <Edit3 className="w-3.5 h-3.5" /> Marks
-                           </Link>
-                        </div>
-                      </div>
-                    ))}
-                    {(!exam.classes || exam.classes.length === 0) && (
-                      <div className="col-span-full p-6 rounded-2xl bg-amber-50 border border-amber-200 text-center">
-                        <span className="text-xs font-black text-amber-800">No classes assigned to this exam yet.</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {showExcelModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-              <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-2xl w-full max-w-md p-6 space-y-5">
-                <div className="flex justify-between items-center pb-3 border-b border-indigo-50">
-                  <h3 className="text-lg font-black text-[#1E1B4B]">Upload Marks Excel</h3>
-                  <button onClick={() => setShowExcelModal(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"><X className="w-5 h-5" /></button>
-                </div>
-
-                <div className="bg-[#F8FAFF] border border-indigo-100 p-4 rounded-2xl">
-                  <p className="text-xs text-[#5B21B6] font-black mb-2">Instructions:</p>
-                  <ul className="text-xs text-slate-600 font-semibold list-disc pl-4 space-y-1">
-                    <li>Download the sample Excel file.</li>
-                    <li>Ensure columns are: 'Student ID', 'Maths', 'Physics', etc.</li>
-                    <li>Upload the filled file back here.</li>
-                  </ul>
-                  <button onClick={downloadSampleExcel} className="mt-3 text-xs font-black bg-white px-3 py-2 rounded-xl shadow-xs border border-indigo-200 text-indigo-700 hover:bg-indigo-50 w-full text-center cursor-pointer">
-                    Download Sample Excel
-                  </button>
-                </div>
-
-                <form onSubmit={handleExcelUpload} className="space-y-4">
-                  <div>
-                    <label className="label">Select Excel File</label>
-                    <input type="file" accept=".xlsx, .xls" required onChange={e => setExcelFile(e.target.files?.[0] || null)} className="input p-2" />
-                  </div>
-                  <div className="flex gap-3 justify-end pt-2">
-                    <button type="button" onClick={() => setShowExcelModal(false)} className="btn-secondary text-sm">Cancel</button>
-                    <button type="submit" className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl text-sm font-black shadow-sm cursor-pointer">Upload Data</button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-        </div>
-        )
-      )}
-
-      {/* ══ STATUS OVERVIEW ══ */}
-      {activeTab === 'status-overview' && (
-        examCategoryFilter === 'ALL' ? (
-          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
-        ) : (() => {
-          const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
-          return (
-            <div>
-              <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
-              <ExamStatusTab exams={scoped} />
-            </div>
-          );
-        })()
-      )}
-
-      {/* ══ TAB 4: ADMIT CARD ══ */}
-      {activeTab === 'admit-card' && (
-        examCategoryFilter === 'ALL' ? (
-          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
-        ) : (() => {
-          const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
-          return (
-            <div>
-              <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
-              <AdmitCardTab exams={scoped} />
-            </div>
-          );
-        })()
-      )}
-
-      {/* ══ TAB 5 & 5B: PROGRESS CARDS (Routes FA/SA -> CCE Progress Card, JEE/Objective/Navodaya -> Competitive Card) ══ */}
-      {(activeTab === 'progress-card' || activeTab === 'jee-progress-card') && (
-        examCategoryFilter === 'ALL' ? (
-          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
-        ) : (() => {
-          const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
-          const isCceStream = examCategoryFilter === 'FA' || examCategoryFilter === 'SA';
-          return (
-            <div>
-              <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
-              {isCceStream ? (
-                <ProgressCardTab exams={scoped} streamCategory={examCategoryFilter} />
-              ) : (
-                <JEEProgressCardTab exams={scoped} streamCategory={examCategoryFilter} />
+              {isAdmin && selectedExamId && (
+                <button onClick={() => setShowPlanModal(true)} className="px-4 py-2 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl flex items-center gap-2 text-xs font-black shadow-sm cursor-pointer">
+                  <Plus className="w-4 h-4" /> Schedule Paper
+                </button>
               )}
             </div>
-          );
-        })()
-      )}
 
-      {/* ══ TAB 6: SLIP TESTS ══ */}
-      {activeTab === 'online-exams' && (
-        <div className="card p-2 h-[80vh] overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
-          <div className="flex justify-between items-center p-4 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-800 mb-2">
-            <div>
-              <h3 className="font-bold text-gray-900 dark:text-white">Slip Test Result Card</h3>
-              <p className="text-xs text-gray-500">Standalone tool using Slip Test Result Card.html</p>
-            </div>
-            <a href="/Slip Test Result Card.html" target="_blank" className="btn-primary text-xs flex items-center gap-2">
-              <ExternalLink className="w-4 h-4" /> Open Full Screen
-            </a>
-          </div>
-          <iframe src="/Slip Test Result Card.html" className="w-full h-full border-0 rounded-b-lg"></iframe>
-        </div>
-      )}
-
-      {/* ══ TAB 7: QUESTION GROUP ══ */}
-      {activeTab === 'question-group' && (
-        <div className="space-y-5">
-          <div className="flex justify-between items-center bg-white p-4 rounded-[20px] border border-[#DDD7F3] shadow-sm">
-            <span className="text-xs font-black uppercase text-[#5B21B6] tracking-wider">Manage Question Categories & Chapters</span>
-            <button onClick={() => setShowGroupModal(true)} className="px-4 py-2 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl flex items-center gap-2 text-xs font-black cursor-pointer">
-              <Plus className="w-4 h-4" /> Add Question Group
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {questionGroups.map(group => (
-              <div key={group.id} className="bg-white rounded-[20px] border border-[#DDD7F3] p-5 space-y-4 hover:shadow-md transition-all relative group border-l-4 border-l-[#5B21B6]">
-                <div>
-                  <h4 className="font-black text-base text-[#1E1B4B]">{group.name}</h4>
-                  <p className="text-xs text-slate-500 mt-1">{group.description || 'No description provided'}</p>
-                </div>
-                <div className="flex items-center justify-between text-xs font-bold text-slate-500 border-t border-indigo-50 pt-3">
-                  <span>Questions in group: <strong className="text-[#5B21B6]">{group._count?.questions || 0}</strong></span>
-                  <button onClick={() => handleDeleteGroup(group.id)} className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {showGroupModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-              <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-2xl w-full max-w-md p-6 space-y-5">
-                <div className="flex justify-between items-center pb-3 border-b border-indigo-50">
-                  <h3 className="text-lg font-black text-[#1E1B4B]">New Question Group</h3>
-                  <button onClick={() => setShowGroupModal(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"><X className="w-5 h-5" /></button>
-                </div>
-                <form onSubmit={handleCreateGroup} className="space-y-4">
-                  <div>
-                    <label className="label">Group Name</label>
-                    <input type="text" required placeholder="e.g. Physics Chapter 1" value={groupName} onChange={e => setGroupName(e.target.value)} className="input" />
-                  </div>
-                  <div>
-                    <label className="label">Description</label>
-                    <textarea rows={3} placeholder="Describe the topics covered..." value={groupDesc} onChange={e => setGroupDesc(e.target.value)} className="input" />
-                  </div>
-                  <div className="flex gap-3 justify-end pt-2">
-                    <button type="button" onClick={() => setShowGroupModal(false)} className="btn-secondary text-sm">Cancel</button>
-                    <button type="submit" className="px-5 py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl text-sm font-black shadow-sm cursor-pointer">Create Group</button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ══ TAB 4: QUESTION BANK ══ */}
-      {activeTab === 'question-bank' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-5 rounded-[22px] border border-[#DDD7F3] shadow-sm">
-            <div className="flex items-center gap-4 w-full sm:w-auto">
-              <div className="bg-gradient-to-br from-[#5B21B6] to-[#7C3AED] p-3 rounded-2xl shadow-md text-white shrink-0 hidden sm:block">
-                <Layers className="w-5 h-5" />
-              </div>
-              <div className="flex flex-col sm:flex-row w-full gap-3 items-center">
-                <span className="text-xs font-black uppercase text-[#5B21B6] tracking-wider shrink-0 w-full sm:w-auto">Select Group:</span>
-                <select
-                  value={selectedGroupId}
-                  onChange={e => setSelectedGroupId(e.target.value)}
-                  className="appearance-none bg-[#F8FAFF] border border-indigo-100 rounded-xl px-4 py-2.5 text-sm font-bold text-[#1E1B4B] focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#5B21B6] transition-all cursor-pointer w-full sm:min-w-[220px]"
-                >
-                  <option value="">-- Select Question Group --</option>
-                  {questionGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-                </select>
+            <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="student-grid-table w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
+                      <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Subject</th>
+                      <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Exam Date</th>
+                      <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Timing</th>
+                      <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Room</th>
+                      <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Marks Info</th>
+                      {isAdmin && <th className="py-3.5 px-4 text-right font-black !text-white text-xs uppercase tracking-wider">Action</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-indigo-50">
+                    {examPlans.map((plan) => (
+                      <tr key={plan.id} className="hover:bg-[#F8FAFF] transition-colors">
+                        <td className="py-3.5 px-4">
+                          <div className="font-bold text-[#1E1B4B]">{plan.subject?.name}</div>
+                          <span className="text-[10px] text-slate-400 font-bold">{plan.subject?.code}</span>
+                        </td>
+                        <td className="py-3.5 px-4 text-xs font-bold text-slate-700">{new Date(plan.examDate).toLocaleDateString()}</td>
+                        <td className="py-3.5 px-4 text-xs text-slate-600 font-bold">{plan.startTime} – {plan.endTime}</td>
+                        <td className="py-3.5 px-4 text-xs text-slate-600 font-bold">{plan.room || 'N/A'}</td>
+                        <td className="py-3.5 px-4 text-xs font-bold text-[#5B21B6]">Max: {plan.maxMarks} · Pass: {plan.passingMarks}</td>
+                        {isAdmin && (
+                          <td className="py-3.5 px-4 text-right">
+                            <button onClick={() => handleDeletePlan(plan.id)} className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 cursor-pointer">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                    {examPlans.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center text-slate-400 font-semibold">
+                          No subject papers scheduled in plan yet for this exam batch.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
 
-            {selectedGroupId && (
-              <button
-                onClick={() => setShowQuestionModal(true)}
-                className="w-full sm:w-auto bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white shadow-md px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider font-black transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" /> Create Question
-              </button>
-            )}
-          </div>
-
-          <div className="space-y-4">
-            {questions.map((q, index) => {
-              const opts = q.options ? JSON.parse(q.options) : [];
-              return (
-                <div key={q.id} className="bg-white p-6 rounded-[22px] border border-[#DDD7F3] shadow-sm relative group transition-all hover:shadow-md flex flex-col gap-4 overflow-hidden">
-                  <div className="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-[#5B21B6] to-[#7C3AED]"></div>
-                  <div className="flex justify-between items-start gap-4 pl-3">
+            {showPlanModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+                <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-2xl w-full max-w-md p-6 space-y-5">
+                  <div className="flex justify-between items-center pb-3 border-b border-indigo-50">
+                    <h3 className="text-lg font-black text-[#1E1B4B]">Schedule Exam Paper</h3>
+                    <button onClick={() => setShowPlanModal(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"><X className="w-5 h-5" /></button>
+                  </div>
+                  <form onSubmit={handleCreatePlan} className="space-y-4">
                     <div>
-                      <h4 className="font-black text-base text-[#1E1B4B] leading-relaxed">
-                        <span className="text-[#5B21B6] mr-2">Q{index + 1}.</span>
-                        {q.questionText}
-                      </h4>
-                      <div className="flex items-center gap-2.5 mt-2.5">
-                        <span className="text-[10px] font-black uppercase tracking-wider bg-[#F2EDFF] text-[#5B21B6] px-2.5 py-1 rounded-lg border border-[#DDD7F3]">
-                          {q.questionType}
-                        </span>
-                        <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-200">
-                          {q.marks} Marks
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleDeleteQuestion(q.id)}
-                      className="p-2 rounded-xl bg-[#F8FAFF] border border-indigo-100 text-slate-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-all cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {q.questionType === 'MCQ' && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pl-3 pt-1">
-                      {opts.map((opt: string, optIdx: number) => {
-                        const correct = q.correctAnswer === String(optIdx);
-                        return (
-                          <div key={optIdx} className={`p-3.5 rounded-xl border font-bold text-sm transition-all flex items-center gap-3 ${correct ? 'bg-emerald-50 border-emerald-300 text-emerald-800 shadow-xs' : 'bg-[#F8FAFF] border-indigo-100 text-slate-700'}`}>
-                            <span className={`flex items-center justify-center w-6 h-6 rounded-full text-xs font-black ${correct ? 'bg-emerald-500 text-white' : 'bg-white border border-indigo-100 text-slate-500'}`}>
-                              {String.fromCharCode(65 + optIdx)}
-                            </span>
-                            {opt}
-                            {correct && <CheckCircle className="w-4 h-4 ml-auto text-emerald-600" />}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {q.questionType === 'SUBJECTIVE' && (
-                    <div className="text-sm bg-[#F8FAFF] p-4 rounded-xl border border-indigo-100 ml-3">
-                      <span className="text-[11px] font-black text-[#5B21B6] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                        <CheckCircle className="w-4 h-4" /> Expected Key Phrases/Answers:
-                      </span>
-                      <p className="font-bold text-slate-700 leading-relaxed">{q.correctAnswer}</p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {questions.length === 0 && (
-              <div className="bg-white rounded-[24px] p-14 flex flex-col items-center justify-center text-center border border-[#DDD7F3]">
-                <Layers className="w-12 h-12 text-indigo-200 mb-3" />
-                <h3 className="text-lg font-black text-[#1E1B4B]">No Questions Found</h3>
-                <p className="text-xs font-semibold text-slate-500 mt-1 max-w-md">No questions defined inside this group. Add question elements to populate the exam bank.</p>
-              </div>
-            )}
-          </div>
-
-          {showQuestionModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-              <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-2xl w-full max-w-lg p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-                <div className="flex justify-between items-center pb-3 border-b border-indigo-50">
-                  <h3 className="text-lg font-black text-[#1E1B4B]">Add Question to Bank</h3>
-                  <button onClick={() => setShowQuestionModal(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"><X className="w-5 h-5" /></button>
-                </div>
-                <form onSubmit={handleCreateQuestion} className="space-y-4">
-                  <div>
-                    <label className="label">Question Type</label>
-                    <select value={qType} onChange={e => setQType(e.target.value)} className="input">
-                      <option value="MCQ">Multiple Choice Question (MCQ)</option>
-                      <option value="SUBJECTIVE">Subjective Answer</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="label">Question Text</label>
-                    <textarea rows={3} required placeholder="e.g. What is the value of gravitational constant G?" value={qText} onChange={e => setQText(e.target.value)} className="input" />
-                  </div>
-
-                  {qType === 'MCQ' ? (
-                    <div className="space-y-3">
-                      <span className="text-xs font-bold text-slate-500">Provide 4 Answer Options:</span>
-                      <div className="grid grid-cols-2 gap-3">
-                        {qOptions.map((opt, optIdx) => (
-                          <input key={optIdx} type="text" required placeholder={`Option ${optIdx + 1}`} value={opt} onChange={e => {
-                            const updated = [...qOptions];
-                            updated[optIdx] = e.target.value;
-                            setQOptions(updated);
-                          }} className="input" />
+                      <label className="label">Select Class</label>
+                      <select required value={planClassId} onChange={e => setPlanClassId(e.target.value)} className="input">
+                        {exams.find(e => e.id === selectedExamId)?.classes?.map((c: any) => (
+                          <option key={c.id} value={c.id}>{c.name} {c.section ? `- ${c.section}` : ''}</option>
                         ))}
-                      </div>
-                      <div>
-                        <label className="label">Select Correct Option Number</label>
-                        <select value={qCorrect} onChange={e => setQCorrect(e.target.value)} className="input">
-                          <option value="0">Option 1</option>
-                          <option value="1">Option 2</option>
-                          <option value="2">Option 3</option>
-                          <option value="3">Option 4</option>
-                        </select>
-                      </div>
+                      </select>
                     </div>
-                  ) : (
                     <div>
-                      <label className="label">Correct Answer Key Description</label>
-                      <input type="text" required placeholder="Describe key answers phrases..." value={qCorrect} onChange={e => setQCorrect(e.target.value)} className="input" />
+                      <label className="label">Select Subject</label>
+                      <select required value={planSubjectId} onChange={e => setPlanSubjectId(e.target.value)} className="input">
+                        {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
+                      </select>
                     </div>
-                  )}
-
-                  <div>
-                    <label className="label">Marks weightage</label>
-                    <input type="number" min={1} value={qMarks} onChange={e => setQMarks(Number(e.target.value))} className="input" />
-                  </div>
-
-                  <div className="flex gap-3 justify-end pt-2">
-                    <button type="button" onClick={() => setShowQuestionModal(false)} className="btn-secondary text-sm">Cancel</button>
-                    <button type="submit" className="px-5 py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl text-sm font-black shadow-sm cursor-pointer">Save Question</button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ══ TAB 5: ADD ONLINE EXAM ══ */}
-      {activeTab === 'add-online-exam' && isAdminOrTeacher && (
-        <div className="bg-white p-6 rounded-[24px] border border-[#DDD7F3] shadow-sm space-y-6">
-          <div className="pb-3 border-b border-indigo-50">
-            <h3 className="text-lg font-black text-[#1E1B4B]">Configure Advanced Online Exam</h3>
-            <p className="text-xs font-semibold text-slate-500 mt-1">Configure timed, automated grading online tests from the question bank.</p>
-          </div>
-
-          <form onSubmit={handleCreateOnlineExam} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="label">Exam Title</label>
-                <input type="text" required placeholder="e.g. Physics Chapter 1 MCQ Test" value={onlineTitle} onChange={e => setOnlineTitle(e.target.value)} className="input" />
-              </div>
-              <div>
-                <label className="label">Target Class</label>
-                <select required value={onlineClassId} onChange={e => setOnlineClassId(e.target.value)} className="input">
-                  <option value="">Select Class</option>
-                  {classes.map(c => <option key={c.id} value={c.id}>{c.name}-{c.section}</option>)}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="label">Subject</label>
-                <select required value={onlineSubjectId} onChange={e => setOnlineSubjectId(e.target.value)} className="input">
-                  <option value="">Select Subject</option>
-                  {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="label">Duration (minutes)</label>
-                <input type="number" required value={onlineDuration} onChange={e => setOnlineDuration(Number(e.target.value))} className="input" />
-              </div>
-              <div>
-                <label className="label">Passing Marks</label>
-                <input type="number" required value={onlinePassMarks} onChange={e => setOnlinePassMarks(Number(e.target.value))} className="input" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="label">Start Schedule Time</label>
-                <input type="datetime-local" value={onlineStart} onChange={e => setOnlineStart(e.target.value)} className="input" />
-              </div>
-              <div>
-                <label className="label">End Schedule Time</label>
-                <input type="datetime-local" value={onlineEnd} onChange={e => setOnlineEnd(e.target.value)} className="input" />
-              </div>
-            </div>
-
-            <div className="space-y-3 pt-3 border-t border-indigo-50">
-              <span className="text-xs font-black text-slate-600 uppercase tracking-wider block">Pick Staged Questions to Include in Exam:</span>
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-bold text-slate-500">Filter Question Group:</span>
-                <select value={selectedGroupId} onChange={e => setSelectedGroupId(e.target.value)} className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800">
-                  {questionGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-                </select>
-              </div>
-
-              <div className="max-h-60 overflow-y-auto border border-indigo-100 rounded-2xl divide-y divide-indigo-50 bg-[#F8FAFF]">
-                {questions.map(q => {
-                  const checked = selectedQIds.includes(q.id);
-                  return (
-                    <label key={q.id} className="flex items-start gap-3 p-3.5 hover:bg-white cursor-pointer select-none transition-colors">
-                      <input type="checkbox" checked={checked} onChange={() => {
-                        if (checked) {
-                          setSelectedQIds(selectedQIds.filter(id => id !== q.id));
-                        } else {
-                          setSelectedQIds([...selectedQIds, q.id]);
-                        }
-                      }} className="mt-1" />
-                      <div className="text-xs">
-                        <p className="font-bold text-[#1E1B4B]">{q.questionText}</p>
-                        <span className="text-[10px] text-slate-500 font-semibold">{q.questionType} · Marks: {q.marks}</span>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-3">
-              <button type="submit" className="px-6 py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl text-sm font-black flex items-center gap-2 shadow-sm cursor-pointer">
-                <Save className="w-4 h-4" /> Publish Online Exam
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ══ TAB 8: QUESTION PAPERS (UPLOAD/DOWNLOAD) ══ */}
-      {activeTab === 'question-papers' && (() => {
-        const filteredQps = questionPapers.filter((qp) => {
-          const matchesSearch = !qpSearch.trim() ||
-            (qp.title || '').toLowerCase().includes(qpSearch.trim().toLowerCase()) ||
-            (qp.exam?.name || '').toLowerCase().includes(qpSearch.trim().toLowerCase()) ||
-            (qp.subject?.name || '').toLowerCase().includes(qpSearch.trim().toLowerCase());
-          const matchesStatus = qpStatusFilter === 'ALL' || (qp.status || 'PENDING_APPROVAL') === qpStatusFilter;
-          const matchesClass = !qpClassFilter || qp.classId === qpClassFilter || qp.class?.id === qpClassFilter;
-          return matchesSearch && matchesStatus && matchesClass;
-        });
-
-        return (
-        <div className="space-y-6 animate-fade-in">
-          {/* Light Pastel Stats Strip */}
-          {isAdmin && qpStats && (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
-              {[
-                { label: 'Total Papers', val: qpStats.totalPapers ?? 0, icon: FileText, bg: 'bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF]', border: 'border-[#D8CEF6]', iconBg: 'bg-[#5B21B6]', valCol: 'text-[#3B0764]' },
-                { label: 'Answer Keys', val: qpStats.answerKeys ?? 0, icon: Key, bg: 'bg-gradient-to-br from-[#FFF6E5] to-[#FFE4B8]', border: 'border-amber-200', iconBg: 'bg-amber-500', valCol: 'text-amber-900' },
-                { label: 'Published', val: qpStats.publishedPapers ?? 0, icon: CheckCircle, bg: 'bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9]', border: 'border-emerald-200', iconBg: 'bg-emerald-600', valCol: 'text-emerald-900' },
-                { label: 'Scheduled', val: qpStats.scheduledPapers ?? 0, icon: Clock, bg: 'bg-gradient-to-br from-[#EAF2FF] to-[#CBE0FF]', border: 'border-blue-200', iconBg: 'bg-blue-600', valCol: 'text-blue-900' },
-                { label: 'Total Questions', val: qpStats.totalQuestions ?? 0, icon: HelpCircle, bg: 'bg-gradient-to-br from-[#FFEFEF] to-[#FFD2D7]', border: 'border-rose-200', iconBg: 'bg-rose-500', valCol: 'text-rose-900' },
-              ].map((st) => {
-                const Icon = st.icon;
-                return (
-                  <div key={st.label} className={`rounded-[20px] p-4 border shadow-xs ${st.bg} ${st.border} flex items-center justify-between gap-3`}>
                     <div>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 block">{st.label}</span>
-                      <p className={`text-2xl font-black mt-1 ${st.valCol}`}>{st.val}</p>
+                      <label className="label">Exam Date</label>
+                      <input type="date" value={planDate} onChange={e => setPlanDate(e.target.value)} className="input" />
                     </div>
-                    <div className={`w-10 h-10 rounded-2xl ${st.iconBg} text-white flex items-center justify-center shadow-sm shrink-0`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Toolbar & Filters */}
-          <div className="bg-white p-4 sm:p-5 rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-black text-[#1E1B4B]">Question Papers & Answer Keys Repository</h3>
-                <p className="text-xs font-semibold text-slate-500 mt-0.5">Manage, approve, and publish exam papers with attached solution keys</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {isAdmin && (
-                  <button
-                    onClick={() => setShowPermissionsModal(true)}
-                    className="flex items-center gap-2 text-xs font-black px-4 py-2.5 rounded-xl bg-[#F8FAFF] border border-indigo-100 hover:bg-indigo-50 text-[#1E1B4B] transition-all cursor-pointer"
-                  >
-                    <ShieldAlert className="w-3.5 h-3.5 text-[#5B21B6]" /> Teacher Permissions
-                  </button>
-                )}
-                {(isAdmin || isTeacher) && (
-                  <button
-                    onClick={() => setShowQpModal(true)}
-                    className="flex items-center gap-2 text-xs font-black px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" /> Upload Question Paper
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-3 border-t border-indigo-50">
-              <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={qpSearch}
-                  onChange={(e) => setQpSearch(e.target.value)}
-                  placeholder="Search paper title, exam or subject..."
-                  className="w-full pl-10 pr-4 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6]"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={qpClassFilter}
-                  onChange={(e) => setQpClassFilter(e.target.value)}
-                  className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3 py-2 text-xs font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6] cursor-pointer"
-                >
-                  <option value="">All Classes</option>
-                  {classes.map(c => <option key={c.id} value={c.id}>{c.name}-{c.section}</option>)}
-                </select>
-                <div className="flex flex-wrap gap-1 bg-[#F8FAFF] p-1 rounded-xl border border-indigo-100">
-                  {[
-                    { id: 'ALL', label: 'All' },
-                    { id: 'PUBLISHED', label: 'Published' },
-                    { id: 'APPROVED', label: 'Approved' },
-                    { id: 'PENDING_APPROVAL', label: 'Pending' },
-                  ].map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setQpStatusFilter(st.id as any)}
-                      className={`px-3 py-1 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
-                        qpStatusFilter === st.id
-                          ? 'bg-[#5B21B6] text-white shadow-xs'
-                          : 'text-slate-600 hover:text-[#5B21B6]'
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredQps.map(qp => {
-              let borderCol = 'bg-amber-500';
-              const statusText = qp.status || 'PENDING_APPROVAL';
-              let badgeStyle = 'bg-amber-50 text-amber-700 border-amber-200';
-              let statusLabel = 'Pending Approval';
-
-              if (statusText === 'PUBLISHED') {
-                borderCol = 'bg-emerald-500';
-                badgeStyle = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                statusLabel = 'Published';
-              } else if (statusText === 'APPROVED') {
-                borderCol = 'bg-blue-500';
-                badgeStyle = 'bg-blue-50 text-blue-700 border-blue-200';
-                statusLabel = 'Approved';
-              } else if (statusText === 'REJECTED') {
-                borderCol = 'bg-rose-500';
-                badgeStyle = 'bg-rose-50 text-rose-700 border-rose-200';
-                statusLabel = 'Rejected';
-              }
-
-              return (
-                <div key={qp.id} className="relative overflow-hidden bg-white border border-[#DDD7F3] rounded-[22px] p-5 shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
-                  <div className={`absolute top-0 left-0 w-1.5 h-full ${borderCol}`}></div>
-
-                  <div className="space-y-3.5 pl-2">
-                    <div className="flex justify-between items-start gap-2">
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <h4 className="font-black text-base text-[#1E1B4B] leading-snug group-hover:text-[#5B21B6] transition-colors">{qp.title}</h4>
-                        <span className="inline-block mt-1.5 text-[10px] font-black bg-[#F2EDFF] text-[#5B21B6] px-2.5 py-0.5 rounded-lg border border-[#DDD7F3]">
-                          {qp.exam?.name ? formatExamOptionLabel(qp.exam.name) : 'General Exam'}
-                        </span>
-                      </div>
-                      <span className={`text-[9px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shrink-0 ${badgeStyle}`}>
-                        {statusLabel}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1.5 bg-[#F8FAFF] p-3 rounded-xl border border-indigo-50">
-                      <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                        <Layers className="w-3.5 h-3.5 text-indigo-400" />
-                        <span>Class: <strong className="text-[#1E1B4B]">{qp.class?.name}-{qp.class?.section}</strong></span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                        <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
-                        <span>Subject: <strong className="text-[#1E1B4B]">{qp.subject?.name || 'All Subjects / Combined'}</strong></span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 mt-4 border-t border-indigo-50 pl-2">
-                    <div className="flex gap-2">
-                      <a href={qp.fileUrl} target="_blank" rel="noreferrer" className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-black transition-all">
-                        <FileText className="w-3.5 h-3.5" /> View Paper
-                      </a>
-
-                      {qp.answerKeyUrl && (
-                        <a href={qp.answerKeyUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-all" title="View Key Link">
-                           <ExternalLink className="w-4 h-4" />
-                        </a>
-                      )}
-
-                      {(isAdmin || isTeacher) && (
-                        <button onClick={() => { setSelectedQpForAnswerKey(qp); setAnswerKeyText(qp.answerKey || ''); setAnswerKeyUrl(qp.answerKeyUrl || ''); setShowAnswerKeyModal(true); }} className="p-2 border border-indigo-100 hover:border-[#5B21B6] text-[#5B21B6] bg-[#F8FAFF] hover:bg-[#F2EDFF] rounded-xl cursor-pointer transition-all" title="Manage Answer Key">
-                          <Key className="w-4 h-4" />
-                        </button>
-                      )}
-
-                      {isAdmin && (
-                        <button onClick={() => handleDeleteQp(qp.id)} className="p-2 border border-rose-100 hover:bg-rose-50 text-rose-500 rounded-xl cursor-pointer transition-all" title="Delete Paper">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-
-                    {isAdmin && (statusText === 'PENDING_APPROVAL' || statusText === 'APPROVED' || statusText === 'REJECTED') && (
-                      <div className="flex gap-2 mt-2.5 pt-2.5 border-t border-indigo-50">
-                        {statusText === 'PENDING_APPROVAL' && (
-                          <>
-                            <button onClick={() => handleApproveQp(qp.id)} className="flex-1 py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl font-black border border-emerald-200 text-xs transition-all cursor-pointer">
-                              Approve
-                            </button>
-                            <button onClick={() => handleRejectQp(qp.id)} className="flex-1 py-1.5 px-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl font-black border border-rose-200 text-xs transition-all cursor-pointer">
-                              Reject
-                            </button>
-                          </>
-                        )}
-                        {(statusText === 'APPROVED' || statusText === 'REJECTED') && (
-                          <button onClick={() => handlePublishQp(qp.id)} className="w-full py-1.5 px-2 bg-[#F2EDFF] hover:bg-[#5B21B6] text-[#5B21B6] hover:text-white rounded-xl font-black border border-[#DDD7F3] text-xs transition-all cursor-pointer">
-                            Publish Paper
-                          </button>
-                        )}
-                      </div>
-                    )}
-
-                    {qp.answerKey && (
-                      <div className="mt-3 p-3 bg-[#F8FAFF] rounded-xl text-[11px] border border-indigo-100">
-                        <p className="font-black mb-1 flex items-center gap-1 text-[#1E1B4B]"><Key className="w-3.5 h-3.5 text-[#5B21B6]"/> Typed Answer Key:</p>
-                        <div className="whitespace-pre-wrap text-slate-600 font-medium leading-relaxed">{qp.answerKey}</div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            {filteredQps.length === 0 && (
-              <div className="col-span-full py-14 flex flex-col items-center justify-center text-center bg-white rounded-[24px] border border-dashed border-[#DDD7F3]">
-                <Layers className="w-12 h-12 text-indigo-200 mb-3" />
-                <h3 className="text-base font-black text-[#1E1B4B]">No Question Papers Found</h3>
-                <p className="text-xs font-semibold text-slate-500 mt-1">Adjust filters or click "Upload Question Paper" to add a new paper.</p>
-              </div>
-            )}
-          </div>
-
-          {/* ── REDESIGNED UPLOAD QUESTION PAPER STUDIO MODAL ── */}
-          {showQpModal && (() => {
-            const availableClasses = sortClasses((() => {
-              if (!qpExamId) return classes;
-              const selectedExam = exams.find(ex => ex.id === qpExamId);
-              return selectedExam?.classes || [];
-            })());
-
-            const availableSubjects = (() => {
-              if (!qpExamId) return subjects;
-              const selectedExam = exams.find(e => e.id === qpExamId);
-              if (!selectedExam || !selectedExam.subjects) return [];
-              let examSubs: any[] = [];
-              const subData = typeof selectedExam.subjects === 'string' ? JSON.parse(selectedExam.subjects) : selectedExam.subjects;
-              if (subData && typeof subData === 'object' && !Array.isArray(subData) && subData.globalSubjects) {
-                examSubs = subData.globalSubjects;
-              } else if (Array.isArray(subData)) {
-                examSubs = subData;
-              }
-              return examSubs.map((es: any) => {
-                const subId = es.id || es.subjectId || es.subject?.id;
-                const foundSub = subjects.find(s => s.id === subId);
-                return foundSub || { id: subId, name: es.name || es.subject?.name };
-              }).filter(Boolean);
-            })();
-
-            const allClassesPicked = availableClasses.length > 0 && availableClasses.every((c: any) => qpClassIds.includes(c.id));
-
-            return (
-              <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-fade-in">
-                <div className="bg-white rounded-[26px] border border-[#DDD7F3] shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
-                  {/* Purple ERP Modal Header */}
-                  <div className="bg-gradient-to-r from-[#5B21B6] via-[#6D38EA] to-[#7C3AED] px-6 py-4 flex items-center justify-between text-white shrink-0">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center">
-                        <Upload className="w-5 h-5" />
+                        <label className="label">Start Time</label>
+                        <input type="text" placeholder="09:00" value={planStartTime} onChange={e => setPlanStartTime(e.target.value)} className="input" />
                       </div>
                       <div>
-                        <h3 className="text-base sm:text-lg font-black tracking-wide">Upload Question Paper</h3>
-                        <p className="text-[11px] font-semibold text-indigo-100">Assign target classes & subjects and attach PDF/Word or document link</p>
+                        <label className="label">End Time</label>
+                        <input type="text" placeholder="12:00" value={planEndTime} onChange={e => setPlanEndTime(e.target.value)} className="input" />
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowQpModal(false)}
-                      className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-all cursor-pointer"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleCreateQp} className="flex-1 flex flex-col overflow-hidden">
-                    <div className="flex-1 overflow-y-auto p-5 sm:p-6 bg-[#F8FAFF] space-y-5 custom-scrollbar">
-                      {/* Row 1: Title & Exam */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-5 rounded-2xl border border-indigo-100 shadow-xs">
-                        <div>
-                          <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 mb-2">Paper Title (Optional)</label>
-                          <input
-                            type="text"
-                            placeholder="e.g. SA-1 Mathematics Model Paper"
-                            value={qpTitle}
-                            onChange={e => setQpTitle(e.target.value)}
-                            className="w-full px-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-sm font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6] focus:bg-white transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 mb-2">Link to Examination (Optional)</label>
-                          <select
-                            value={qpExamId}
-                            onChange={e => {
-                              const newExamId = e.target.value;
-                              setQpExamId(newExamId);
-                              setQpClassIds([]);
-                              setQpSubjectId('');
-                            }}
-                            className="w-full px-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-sm font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6] focus:bg-white transition-all cursor-pointer"
-                          >
-                            <option value="">General / Standalone Paper</option>
-                            {exams.map(e => <option key={e.id} value={e.id}>{formatExamOptionLabel(e.name)}</option>)}
-                          </select>
-                        </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="col-span-1">
+                        <label className="label">Room</label>
+                        <input type="text" placeholder="102" value={planRoom} onChange={e => setPlanRoom(e.target.value)} className="input" />
                       </div>
-
-                      {/* Row 2: Target Classes & Subjects */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="bg-white p-5 rounded-2xl border border-indigo-100 shadow-xs flex flex-col">
-                          <div className="flex items-center justify-between mb-3">
-                            <div>
-                              <label className="block text-[11px] font-black uppercase tracking-wider text-[#1E1B4B]">Target Classes *</label>
-                              <span className="text-[10px] font-bold text-slate-400">{qpClassIds.length} classes selected</span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (allClassesPicked) setQpClassIds([]);
-                                else setQpClassIds(availableClasses.map((c: any) => c.id));
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] text-[10px] font-black cursor-pointer"
-                            >
-                              {allClassesPicked ? 'Clear All' : 'Select All'}
-                            </button>
-                          </div>
-                          <div className="flex-1 overflow-y-auto p-3 bg-[#F8FAFF] rounded-xl border border-indigo-50 max-h-52 grid grid-cols-2 gap-2 custom-scrollbar">
-                            {availableClasses.map((c: any) => {
-                              const checked = qpClassIds.includes(c.id);
-                              return (
-                                <label
-                                  key={c.id}
-                                  className={`flex items-center gap-2 cursor-pointer text-xs font-black p-2.5 rounded-xl border transition-all ${
-                                    checked
-                                      ? 'bg-[#F2EDFF] border-[#7C3AED] text-[#5B21B6] shadow-xs'
-                                      : 'bg-white border-indigo-100 text-slate-700 hover:border-indigo-300'
-                                  }`}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={checked}
-                                    onChange={(e) => {
-                                      if (e.target.checked) setQpClassIds(prev => [...prev, c.id]);
-                                      else setQpClassIds(prev => prev.filter(id => id !== c.id));
-                                    }}
-                                    className="w-4 h-4 text-[#5B21B6] rounded focus:ring-[#5B21B6] border-slate-300"
-                                  />
-                                  <span className="truncate">{c.name}-{c.section}</span>
-                                </label>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <div className="bg-white p-5 rounded-2xl border border-indigo-100 shadow-xs flex flex-col">
-                          <div className="flex items-center justify-between mb-3">
-                            <div>
-                              <label className="block text-[11px] font-black uppercase tracking-wider text-[#1E1B4B]">Subjects (Optional)</label>
-                              <span className="text-[10px] font-bold text-slate-400">{qpSubjectIds.length || 'All'} selected</span>
-                            </div>
-                            {qpSubjectIds.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => setQpSubjectIds([])}
-                                className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-black cursor-pointer"
-                              >
-                                Clear
-                              </button>
-                            )}
-                          </div>
-                          <div className="flex-1 overflow-y-auto p-3 bg-[#F8FAFF] rounded-xl border border-indigo-50 max-h-52 grid grid-cols-1 sm:grid-cols-2 gap-2 custom-scrollbar">
-                            {availableSubjects.map((s: any) => {
-                              const checked = qpSubjectIds.includes(s.id);
-                              return (
-                                <label
-                                  key={s.id}
-                                  className={`flex items-center gap-2 cursor-pointer text-xs font-black p-2.5 rounded-xl border transition-all ${
-                                    checked
-                                      ? 'bg-emerald-50 border-emerald-400 text-emerald-800 shadow-xs'
-                                      : 'bg-white border-indigo-100 text-slate-700 hover:border-indigo-300'
-                                  }`}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={checked}
-                                    onChange={(e) => {
-                                      if (e.target.checked) setQpSubjectIds(prev => [...prev, s.id]);
-                                      else setQpSubjectIds(prev => prev.filter(id => id !== s.id));
-                                    }}
-                                    className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 border-slate-300"
-                                  />
-                                  <span className="truncate uppercase">{s.name}</span>
-                                </label>
-                              );
-                            })}
-                          </div>
-                        </div>
+                      <div className="col-span-1">
+                        <label className="label">Max Marks</label>
+                        <input type="number" value={planMaxMarks} onChange={e => setPlanMaxMarks(Number(e.target.value))} className="input" />
                       </div>
-
-                      {/* Row 3: Upload Document Dropzone + Link */}
-                      <div className="bg-white p-5 rounded-2xl border border-indigo-100 shadow-xs space-y-4">
-                        <div className="flex items-center justify-between">
-                          <label className="text-[11px] font-black uppercase tracking-wider text-[#1E1B4B] flex items-center gap-2">
-                            <Upload className="w-4 h-4 text-[#5B21B6]" /> Upload Question Paper Document (PDF / Word)
-                          </label>
-                          {qpFileUrl && (
-                            <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black flex items-center gap-1">
-                              <CheckCircle className="w-3.5 h-3.5" /> File Attached
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="relative border-2 border-dashed border-indigo-200 hover:border-[#5B21B6] transition-all rounded-2xl p-7 flex flex-col items-center justify-center bg-[#F8FAFF] hover:bg-[#F2EDFF]/40 cursor-pointer group">
-                          <input
-                            type="file"
-                            accept=".pdf,.doc,.docx"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              const formData = new FormData();
-                              formData.append('file', file);
-                              const loadingToast = toast.loading('Uploading document...');
-                              try {
-                                const res: any = await api.post('/api/uploads/document', formData, {
-                                  headers: { 'Content-Type': 'multipart/form-data' }
-                                });
-                                toast.dismiss(loadingToast);
-                                const urlVal = res.data?.url || res.url || res.data?.data?.url;
-                                if (urlVal) {
-                                  setQpFileUrl(urlVal);
-                                  toast.success('Document uploaded successfully');
-                                } else {
-                                  toast.error('Upload failed: Invalid response');
-                                }
-                              } catch {
-                                toast.dismiss(loadingToast);
-                                toast.error('Error uploading document');
-                              }
-                            }}
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                          />
-                          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border border-indigo-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
-                            <Download className="w-6 h-6 text-[#5B21B6]" />
-                          </div>
-                          <span className="text-sm font-black text-[#1E1B4B] group-hover:text-[#5B21B6] transition-colors">Click or drag question paper here to upload</span>
-                          <span className="text-xs text-slate-500 mt-1 font-semibold">Supported formats: PDF, DOC, DOCX (Max 10MB)</span>
-                        </div>
-
-                        <div>
-                          <label className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
-                            <LinkIcon className="w-3.5 h-3.5 text-[#5B21B6]" /> Or Paste Document / Google Drive Link
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="https://link-to-file.pdf or Google Drive share link"
-                            value={qpFileUrl}
-                            onChange={e => setQpFileUrl(e.target.value)}
-                            className="w-full bg-[#F8FAFF] border border-indigo-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#5B21B6] text-[#1E1B4B] font-bold transition-all"
-                          />
-                        </div>
+                      <div className="col-span-1">
+                        <label className="label">Pass Marks</label>
+                        <input type="number" value={planPassingMarks} onChange={e => setPlanPassingMarks(Number(e.target.value))} className="input" />
                       </div>
                     </div>
-
-                    {/* Modal Footer */}
-                    <div className="px-6 py-4 bg-white border-t border-indigo-50 flex items-center justify-end gap-3 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setShowQpModal(false)}
-                        className="px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        className="px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white hover:opacity-95 shadow-lg shadow-indigo-500/25 transition-all flex items-center gap-2 cursor-pointer"
-                      >
-                        <Save className="w-4 h-4" /> Save Question Paper
-                      </button>
+                    <div className="flex gap-3 justify-end pt-2">
+                      <button type="button" onClick={() => setShowPlanModal(false)} className="btn-secondary text-sm">Cancel</button>
+                      <button type="submit" className="px-5 py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl text-sm font-black shadow-sm cursor-pointer">Save Paper</button>
                     </div>
                   </form>
                 </div>
               </div>
-            );
-          })()}
+            )}
+          </div>
+        )}
 
-          {/* ANSWER KEY MODAL */}
-          {showAnswerKeyModal && selectedQpForAnswerKey && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
-              <div className="bg-white rounded-[24px] w-full max-w-lg p-6 space-y-5 shadow-2xl border border-[#DDD7F3]">
-                <div className="flex justify-between items-center border-b border-indigo-50 pb-4">
-                  <div>
-                    <h3 className="text-lg font-black text-[#1E1B4B] flex items-center gap-2"><Key className="w-5 h-5 text-[#5B21B6]" /> Answer Key</h3>
-                    <p className="text-xs font-semibold text-slate-500 mt-0.5">{selectedQpForAnswerKey.title}</p>
+        {/* ══ TAB 3: MARKS UPLOAD (written-exam) ══ */}
+        {activeTab === 'written-exam' && (
+          examCategoryFilter === 'ALL' ? (
+            <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+          ) : (
+            <div className="space-y-5 animate-fade-in-up">
+              <ExamStreamDrillHeader
+                category={examCategoryFilter}
+                examCount={exams.filter(ex => resolveExamCategory(ex) === examCategoryFilter).length}
+                onBack={() => { setExamCategoryFilter('ALL'); setSelectedWrittenExamId(''); }}
+              />
+              <div className="bg-white p-5 rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+                    <Edit3 className="w-5 h-5" />
                   </div>
-                  <button onClick={() => setShowAnswerKeyModal(false)} className="p-2 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"><X className="w-5 h-5 text-slate-600" /></button>
+                  <div>
+                    <h2 className="text-base sm:text-lg font-black text-[#1E1B4B]">Marks Upload & Class Gradebook</h2>
+                    <p className="text-xs font-semibold text-slate-500">Download sample templates, bulk import Excel sheets, or open live class mark entry</p>
+                  </div>
                 </div>
 
-                <form onSubmit={handleUpdateAnswerKey} className="space-y-4">
-                  <div>
-                    <label className="label font-bold">Answer Key Document URL (PDF/Image) - Optional</label>
-                    <input type="url" placeholder="https://link-to-answer-key.pdf" value={answerKeyUrl} onChange={e => setAnswerKeyUrl(e.target.value)} className="input border-indigo-100 focus:border-[#5B21B6]" />
-                    <p className="text-[10px] text-slate-400 mt-1">If you have a PDF answer key, paste the link here.</p>
+                <div className="w-full relative">
+                  <select
+                    className="w-full appearance-none bg-[#F8FAFF] border border-indigo-100 rounded-xl px-4 py-3 text-xs sm:text-sm font-bold text-[#1E1B4B] focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#5B21B6] transition-all cursor-pointer truncate pr-9"
+                    value={selectedWrittenExamId}
+                    onChange={(e) => setSelectedWrittenExamId(e.target.value)}
+                  >
+                    <option value="" className="text-xs font-medium">-- Select Examination to Enter / Upload Marks --</option>
+                    {(examCategoryFilter === 'ALL' ? exams : exams.filter(ex => resolveExamCategory(ex) === examCategoryFilter)).map(e => (
+                      <option key={e.id} value={e.id} className="text-xs font-medium">{formatExamOptionLabel(e.name)}</option>
+                    ))}
+                  </select>
+                  <div className="absolute inset-y-0 right-3.5 flex items-center pointer-events-none">
+                    <ChevronDown className="h-4 w-4 text-slate-400" />
                   </div>
-
-                  <div className="relative flex items-center py-1">
-                    <div className="flex-grow border-t border-indigo-100"></div>
-                    <span className="mx-3 text-xs text-slate-400 font-black uppercase tracking-wider">OR</span>
-                    <div className="flex-grow border-t border-indigo-100"></div>
-                  </div>
-
-                  <div>
-                    <label className="label font-bold">Type Answers Manually</label>
-                    <textarea
-                      placeholder="1. A&#10;2. B&#10;3. C&#10;..."
-                      value={answerKeyText}
-                      onChange={e => setAnswerKeyText(e.target.value)}
-                      className="input min-h-[150px] resize-y font-mono text-sm leading-relaxed"
-                    />
-                  </div>
-
-                  <div className="flex justify-end gap-3 pt-3 border-t border-indigo-50">
-                    <button type="button" onClick={() => setShowAnswerKeyModal(false)} className="btn-secondary">Cancel</button>
-                    <button type="submit" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white font-black text-xs uppercase tracking-wider shadow-md flex items-center gap-2 cursor-pointer">
-                      <Save className="w-4 h-4"/> Save Answer Key
-                    </button>
-                  </div>
-                </form>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-        );
-      })()}
 
-      {/* ══ TAB 10: SLIP TESTS ══ */}
-      {activeTab === 'slip-tests' && (
-        <SlipTestsTab />
-      )}
+              {selectedWrittenExamId && (
+                <div className="grid grid-cols-1 gap-6">
+                  {exams.filter(e => e.id === selectedWrittenExamId).map(exam => (
+                    <div key={exam.id} className="rounded-[24px] p-5 sm:p-6 bg-white shadow-[0_6px_24px_-8px_rgba(79,70,229,0.1)] border border-[#DDD7F3] flex flex-col">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-indigo-50">
+                        <div>
+                          <h4 className="font-black text-[#1E1B4B] text-base sm:text-lg" title={exam.name}>
+                            {formatExamOptionLabel(exam.name)}
+                          </h4>
+                          <p className="text-xs font-bold text-slate-500 mt-0.5">
+                            Select a target class card below to enter or upload marks ({(exam.classes || []).length} classes assigned)
+                          </p>
+                        </div>
+                        {isAdmin && (
+                          <button
+                            onClick={() => { setExcelExamId(exam.id); setShowExcelModal(true); }}
+                            className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white font-black rounded-xl text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer shrink-0"
+                          >
+                            <Upload className="w-3.5 h-3.5" /> Global Excel Bulk Upload
+                          </button>
+                        )}
+                      </div>
 
-      {/* ══ TAB 11: RESULTS ══ */}
-      {activeTab === 'results' && (
-        examCategoryFilter === 'ALL' ? (
-          <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
-        ) : (() => {
-          const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
-          return (
-            <div>
-              <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
-              <ResultsTab exams={scoped} />
-            </div>
-          );
-        })()
-      )}
-
-      {/* ══ TAB 9: ONLINE EXAMS LIST ══ */}
-      {activeTab === 'online-exams' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {onlineExams.map(exam => (
-              <div key={exam.id} className="bg-white rounded-[22px] border border-[#DDD7F3] p-5 space-y-4 hover:shadow-md border-t-4 border-t-[#5B21B6]">
-                <div>
-                  <Badge variant="success">{exam.subject?.name}</Badge>
-                  <h4 className="font-black text-base text-[#1E1B4B] mt-1.5">{exam.title}</h4>
-                  <p className="text-[11px] font-bold text-slate-400 mt-1">Class: {exam.class?.name}-{exam.class?.section}</p>
+                      <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                        {sortClasses(exam.classes || []).map((c: any) => (
+                          <div key={c.id} className="flex flex-col bg-[#F8FAFF] p-4 rounded-2xl border border-indigo-100 hover:border-[#7C3AED]/50 hover:bg-white transition-all shadow-xs">
+                            <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-indigo-100/70">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-7 h-7 rounded-xl bg-[#F2EDFF] border border-[#DDD7F3] flex items-center justify-center shrink-0">
+                                  <BookOpen className="w-3.5 h-3.5 text-[#5B21B6]" />
+                                </div>
+                                <span className="text-sm font-black text-[#1E1B4B] truncate">{c.name} - {c.section}</span>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 mt-auto">
+                              <button onClick={() => downloadClassSampleExcel(exam, c)} className="w-full py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                <FileSpreadsheet className="w-3.5 h-3.5" /> Excel
+                              </button>
+                              <button onClick={() => downloadClassSamplePDF(exam, c)} className="w-full py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                <FileText className="w-3.5 h-3.5" /> PDF
+                              </button>
+                              <label className="w-full py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer mb-0">
+                                <Upload className="w-3.5 h-3.5" /> Upload
+                                <input type="file" className="hidden" accept=".xlsx,.xls" onChange={(e) => handleClassExcelUpload(e, exam.id, c.id)} />
+                              </label>
+                              <Link to={`/exams/${exam.id}/entry?classId=${c.id}`} className="w-full py-1.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white font-black rounded-xl text-[11px] shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                <Edit3 className="w-3.5 h-3.5" /> Marks
+                              </Link>
+                            </div>
+                          </div>
+                        ))}
+                        {(!exam.classes || exam.classes.length === 0) && (
+                          <div className="col-span-full p-6 rounded-2xl bg-amber-50 border border-amber-200 text-center">
+                            <span className="text-xs font-black text-amber-800">No classes assigned to this exam yet.</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
+              )}
 
-                <div className="text-xs space-y-2 text-slate-600 font-semibold border-y border-indigo-50 py-3">
-                  <p className="flex justify-between"><span>Duration:</span> <strong>{exam.duration} mins</strong></p>
-                  <p className="flex justify-between"><span>Total Marks:</span> <strong>{exam.totalMarks}</strong></p>
-                  <p className="flex justify-between"><span>Passing Marks:</span> <strong>{exam.passMarks}</strong></p>
-                  <p className="flex justify-between"><span>Questions:</span> <strong>{exam.questions?.length || 0} items</strong></p>
+              {showExcelModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+                  <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-2xl w-full max-w-md p-6 space-y-5">
+                    <div className="flex justify-between items-center pb-3 border-b border-indigo-50">
+                      <h3 className="text-lg font-black text-[#1E1B4B]">Upload Marks Excel</h3>
+                      <button onClick={() => setShowExcelModal(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"><X className="w-5 h-5" /></button>
+                    </div>
+
+                    <div className="bg-[#F8FAFF] border border-indigo-100 p-4 rounded-2xl">
+                      <p className="text-xs text-[#5B21B6] font-black mb-2">Instructions:</p>
+                      <ul className="text-xs text-slate-600 font-semibold list-disc pl-4 space-y-1">
+                        <li>Download the sample Excel file.</li>
+                        <li>Ensure columns are: 'Student ID', 'Maths', 'Physics', etc.</li>
+                        <li>Upload the filled file back here.</li>
+                      </ul>
+                      <button onClick={downloadSampleExcel} className="mt-3 text-xs font-black bg-white px-3 py-2 rounded-xl shadow-xs border border-indigo-200 text-indigo-700 hover:bg-indigo-50 w-full text-center cursor-pointer">
+                        Download Sample Excel
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleExcelUpload} className="space-y-4">
+                      <div>
+                        <label className="label">Select Excel File</label>
+                        <input type="file" accept=".xlsx, .xls" required onChange={e => setExcelFile(e.target.files?.[0] || null)} className="input p-2" />
+                      </div>
+                      <div className="flex gap-3 justify-end pt-2">
+                        <button type="button" onClick={() => setShowExcelModal(false)} className="btn-secondary text-sm">Cancel</button>
+                        <button type="submit" className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl text-sm font-black shadow-sm cursor-pointer">Upload Data</button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
+              )}
+            </div>
+          )
+        )}
 
-                {isStudent ? (
-                  <button onClick={() => handleStartTakeExam(exam.id)} className="w-full py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
-                    <Play className="w-4 h-4" /> Start Exam
-                  </button>
+        {/* ══ STATUS OVERVIEW ══ */}
+        {activeTab === 'status-overview' && (
+          examCategoryFilter === 'ALL' ? (
+            <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+          ) : (() => {
+            const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+            return (
+              <div>
+                <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
+                <ExamStatusTab exams={scoped} />
+              </div>
+            );
+          })()
+        )}
+
+        {/* ══ TAB 4: ADMIT CARD ══ */}
+        {activeTab === 'admit-card' && (
+          examCategoryFilter === 'ALL' ? (
+            <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+          ) : (() => {
+            const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+            return (
+              <div>
+                <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
+                <AdmitCardTab exams={scoped} />
+              </div>
+            );
+          })()
+        )}
+
+        {/* ══ TAB 5 & 5B: PROGRESS CARDS (Routes FA/SA -> CCE Progress Card, JEE/Objective/Navodaya -> Competitive Card) ══ */}
+        {(activeTab === 'progress-card' || activeTab === 'jee-progress-card') && (
+          examCategoryFilter === 'ALL' ? (
+            <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+          ) : (() => {
+            const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+            const isCceStream = examCategoryFilter === 'FA' || examCategoryFilter === 'SA';
+            return (
+              <div>
+                <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
+                {isCceStream ? (
+                  <ProgressCardTab exams={scoped} streamCategory={examCategoryFilter} />
                 ) : (
-                  <div className="flex gap-2">
-                    <button onClick={() => handleViewSubmissions(exam.id)} className="btn-secondary flex-1 text-xs font-bold">
-                      Submissions ({exam.submissions?.length || 0})
-                    </button>
-                    <button onClick={() => handleDeleteOnlineExam(exam.id)} className="p-2 border border-rose-200 text-rose-500 hover:bg-rose-50 rounded-xl cursor-pointer">
+                  <JEEProgressCardTab exams={scoped} streamCategory={examCategoryFilter} />
+                )}
+              </div>
+            );
+          })()
+        )}
+
+        {/* ══ TAB 6: SLIP TESTS ══ */}
+        {activeTab === 'online-exams' && (
+          <div className="card p-2 h-[80vh] overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
+            <div className="flex justify-between items-center p-4 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-800 mb-2">
+              <div>
+                <h3 className="font-bold text-gray-900 dark:text-white">Slip Test Result Card</h3>
+                <p className="text-xs text-gray-500">Standalone tool using Slip Test Result Card.html</p>
+              </div>
+              <a href="/Slip Test Result Card.html" target="_blank" className="btn-primary text-xs flex items-center gap-2">
+                <ExternalLink className="w-4 h-4" /> Open Full Screen
+              </a>
+            </div>
+            <iframe src="/Slip Test Result Card.html" className="w-full h-full border-0 rounded-b-lg"></iframe>
+          </div>
+        )}
+
+        {/* ══ TAB 7: QUESTION GROUP ══ */}
+        {activeTab === 'question-group' && (
+          <div className="space-y-5">
+            <div className="flex justify-between items-center bg-white p-4 rounded-[20px] border border-[#DDD7F3] shadow-sm">
+              <span className="text-xs font-black uppercase text-[#5B21B6] tracking-wider">Manage Question Categories & Chapters</span>
+              <button onClick={() => setShowGroupModal(true)} className="px-4 py-2 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl flex items-center gap-2 text-xs font-black cursor-pointer">
+                <Plus className="w-4 h-4" /> Add Question Group
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {questionGroups.map(group => (
+                <div key={group.id} className="bg-white rounded-[20px] border border-[#DDD7F3] p-5 space-y-4 hover:shadow-md transition-all relative group border-l-4 border-l-[#5B21B6]">
+                  <div>
+                    <h4 className="font-black text-base text-[#1E1B4B]">{group.name}</h4>
+                    <p className="text-xs text-slate-500 mt-1">{group.description || 'No description provided'}</p>
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-500 border-t border-indigo-50 pt-3">
+                    <span>Questions in group: <strong className="text-[#5B21B6]">{group._count?.questions || 0}</strong></span>
+                    <button onClick={() => handleDeleteGroup(group.id)} className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                )}
-              </div>
-            ))}
-            {onlineExams.length === 0 && (
-              <div className="col-span-full py-12 text-center text-slate-400 font-semibold">
-                No active online exams scheduled or published.
+                </div>
+              ))}
+            </div>
+
+            {showGroupModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+                <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-2xl w-full max-w-md p-6 space-y-5">
+                  <div className="flex justify-between items-center pb-3 border-b border-indigo-50">
+                    <h3 className="text-lg font-black text-[#1E1B4B]">New Question Group</h3>
+                    <button onClick={() => setShowGroupModal(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"><X className="w-5 h-5" /></button>
+                  </div>
+                  <form onSubmit={handleCreateGroup} className="space-y-4">
+                    <div>
+                      <label className="label">Group Name</label>
+                      <input type="text" required placeholder="e.g. Physics Chapter 1" value={groupName} onChange={e => setGroupName(e.target.value)} className="input" />
+                    </div>
+                    <div>
+                      <label className="label">Description</label>
+                      <textarea rows={3} placeholder="Describe the topics covered..." value={groupDesc} onChange={e => setGroupDesc(e.target.value)} className="input" />
+                    </div>
+                    <div className="flex gap-3 justify-end pt-2">
+                      <button type="button" onClick={() => setShowGroupModal(false)} className="btn-secondary text-sm">Cancel</button>
+                      <button type="submit" className="px-5 py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl text-sm font-black shadow-sm cursor-pointer">Create Group</button>
+                    </div>
+                  </form>
+                </div>
               </div>
             )}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* ══ TAB 7: EXAMINATIONS DIRECTORY (Redesigned Professional ERP List) ══ */}
-      {activeTab === 'examination' && (() => {
-        const getExamMeta = (ex: any) => {
-          const catKey = resolveExamCategory(ex);
-          const catObj = EXAM_CATEGORIES.find((c) => c.key === catKey) || EXAM_CATEGORIES[4];
-          const catLabel = catObj.label;
-          const accentBar = catObj.accentBar;
-          const badgeCss = catObj.badgeCss;
+        {/* ══ TAB 4: QUESTION BANK ══ */}
+        {activeTab === 'question-bank' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-5 rounded-[22px] border border-[#DDD7F3] shadow-sm">
+              <div className="flex items-center gap-4 w-full sm:w-auto">
+                <div className="bg-gradient-to-br from-[#5B21B6] to-[#7C3AED] p-3 rounded-2xl shadow-md text-white shrink-0 hidden sm:block">
+                  <Layers className="w-5 h-5" />
+                </div>
+                <div className="flex flex-col sm:flex-row w-full gap-3 items-center">
+                  <span className="text-xs font-black uppercase text-[#5B21B6] tracking-wider shrink-0 w-full sm:w-auto">Select Group:</span>
+                  <select
+                    value={selectedGroupId}
+                    onChange={e => setSelectedGroupId(e.target.value)}
+                    className="appearance-none bg-[#F8FAFF] border border-indigo-100 rounded-xl px-4 py-2.5 text-sm font-bold text-[#1E1B4B] focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#5B21B6] transition-all cursor-pointer w-full sm:min-w-[220px]"
+                  >
+                    <option value="">-- Select Question Group --</option>
+                    {questionGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                  </select>
+                </div>
+              </div>
 
-          let subCount = 0;
-          try {
-            const parsed = typeof ex.subjects === 'string' ? JSON.parse(ex.subjects) : ex.subjects;
-            if (Array.isArray(parsed)) subCount = parsed.length;
-            else if (parsed?.classConfigs && Array.isArray(parsed.classConfigs)) {
-              const uniq = new Set<string>();
-              parsed.classConfigs.forEach((cfg: any) => (cfg.subjects || []).forEach((s: any) => s?.name && uniq.add(s.name.trim().toUpperCase())));
-              subCount = uniq.size;
-            } else if (parsed?.globalSubjects && Array.isArray(parsed.globalSubjects)) {
-              subCount = parsed.globalSubjects.length;
-            }
-          } catch {}
-
-          const sortedCls = sortClasses(ex.classes || []);
-          return { catKey, catLabel, accentBar, badgeCss, subCount, sortedCls };
-        };
-
-        const handleQuickMoveCategory = async (examId: string, newCat: ExamCategoryKey) => {
-          try {
-            await api.patch(`/api/exams/${examId}/category`, { category: newCat });
-            setExams((prev) => prev.map((ex) => (ex.id === examId ? { ...ex, category: newCat } : ex)));
-            toast.success(`Moved exam to ${EXAM_CATEGORIES.find((c) => c.key === newCat)?.label || newCat} (existing marks intact)`);
-          } catch {
-            toast.error('Failed to move exam category');
-          }
-        };
-
-        const filteredExams = exams.filter((ex) => {
-          const { catKey, sortedCls } = getExamMeta(ex);
-          const q = examSearch.trim().toLowerCase();
-          const matchesQ = !q ||
-            (ex.name || '').toLowerCase().includes(q) ||
-            (ex.term || '').toLowerCase().includes(q) ||
-            sortedCls.some((c: any) => `${c.name}-${c.section}`.toLowerCase().includes(q));
-          const matchesCat = examCategoryFilter === 'ALL' || catKey === examCategoryFilter;
-          return matchesQ && matchesCat;
-        });
-
-        if (examCategoryFilter === 'ALL') {
-          return (
-            <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
-          );
-        }
-
-        const activeStreamMeta = EXAM_CATEGORIES.find((c) => c.key === examCategoryFilter);
-
-        return (
-          <div className="space-y-5 animate-fade-in">
-            {/* Command & Filter Toolbar */}
-            <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+              {selectedGroupId && (
                 <button
-                  type="button"
-                  onClick={() => setExamCategoryFilter('ALL')}
-                  className="px-3.5 py-2.5 rounded-xl bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] border border-[#DDD7F3] text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  onClick={() => setShowQuestionModal(true)}
+                  className="w-full sm:w-auto bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white shadow-md px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider font-black transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  ← All Streams
+                  <Plus className="w-4 h-4" /> Create Question
                 </button>
-                {activeStreamMeta && (
-                  <span className={`px-3 py-2 rounded-xl text-xs font-black border shrink-0 ${activeStreamMeta.badgeCss}`}>
-                    {activeStreamMeta.label} ({filteredExams.length})
-                  </span>
-                )}
-                <div className="relative flex-1 max-w-md">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={examSearch}
-                    onChange={(e) => setExamSearch(e.target.value)}
-                    placeholder={`Search ${activeStreamMeta?.label || 'exams'} or class...`}
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setShowTemplatesModal(true)}
-                    className="px-3 py-2 rounded-xl bg-[#F8FAFF] hover:bg-indigo-50 text-[#5B21B6] border border-indigo-100 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
-                    title="Configure templates, subjects, marks & teacher access for this stream"
-                  >
-                    <Settings className="w-3.5 h-3.5" />
-                    <span>{activeStreamMeta?.shortLabel || 'Stream'} Settings</span>
-                  </button>
-                )}
-
-                <div className="flex items-center bg-[#F8FAFF] p-1 rounded-xl border border-indigo-100">
-                  <button
-                    type="button"
-                    onClick={() => handleChangeExamViewMode('grid')}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1 transition-all cursor-pointer ${examViewMode === 'grid' ? 'bg-white text-[#5B21B6] shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}
-                    title="Grid View"
-                  >
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Grid</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleChangeExamViewMode('list')}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1 transition-all cursor-pointer ${examViewMode === 'list' ? 'bg-white text-[#5B21B6] shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}
-                    title="List View"
-                  >
-                    <List className="w-3.5 h-3.5" />
-                    <span>List</span>
-                  </button>
-                </div>
-
-                {isAdmin && (
-                  <button
-                    onClick={openCreateModal}
-                    className="bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-black transition-all shadow-sm cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Create Exam
-                  </button>
-                )}
-              </div>
+              )}
             </div>
 
-            {examViewMode === 'grid' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-                {filteredExams.map(e => {
-                  const meta = getExamMeta(e);
-                  return (
-                    <div
-                      key={e.id}
-                      className="bg-white rounded-[18px] shadow-[0_4px_14px_-6px_rgba(79,70,229,0.1)] border border-[#DDD7F3] hover:shadow-md hover:border-[#7C3AED]/50 transition-all flex flex-col justify-between overflow-hidden"
-                    >
-                      <div className={`h-1 w-full bg-gradient-to-r ${meta.accentBar}`} />
-
-                      <div className="p-3.5 flex-1 flex flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${meta.badgeCss}`}>
-                            {meta.catLabel}
+            <div className="space-y-4">
+              {questions.map((q, index) => {
+                const opts = q.options ? JSON.parse(q.options) : [];
+                return (
+                  <div key={q.id} className="bg-white p-6 rounded-[22px] border border-[#DDD7F3] shadow-sm relative group transition-all hover:shadow-md flex flex-col gap-4 overflow-hidden">
+                    <div className="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-[#5B21B6] to-[#7C3AED]"></div>
+                    <div className="flex justify-between items-start gap-4 pl-3">
+                      <div>
+                        <h4 className="font-black text-base text-[#1E1B4B] leading-relaxed">
+                          <span className="text-[#5B21B6] mr-2">Q{index + 1}.</span>
+                          {q.questionText}
+                        </h4>
+                        <div className="flex items-center gap-2.5 mt-2.5">
+                          <span className="text-[10px] font-black uppercase tracking-wider bg-[#F2EDFF] text-[#5B21B6] px-2.5 py-1 rounded-lg border border-[#DDD7F3]">
+                            {q.questionType}
                           </span>
-                          <span className="text-[10px] font-extrabold text-[#5B21B6] bg-[#F8FAFF] border border-indigo-100 px-2 py-0.5 rounded-md">
-                            {meta.sortedCls.length} Cls · {meta.subCount || '—'} Subj
+                          <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-200">
+                            {q.marks} Marks
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleDeleteQuestion(q.id)}
+                        className="p-2 rounded-xl bg-[#F8FAFF] border border-indigo-100 text-slate-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-all cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {q.questionType === 'MCQ' && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pl-3 pt-1">
+                        {opts.map((opt: string, optIdx: number) => {
+                          const correct = q.correctAnswer === String(optIdx);
+                          return (
+                            <div key={optIdx} className={`p-3.5 rounded-xl border font-bold text-sm transition-all flex items-center gap-3 ${correct ? 'bg-emerald-50 border-emerald-300 text-emerald-800 shadow-xs' : 'bg-[#F8FAFF] border-indigo-100 text-slate-700'}`}>
+                              <span className={`flex items-center justify-center w-6 h-6 rounded-full text-xs font-black ${correct ? 'bg-emerald-500 text-white' : 'bg-white border border-indigo-100 text-slate-500'}`}>
+                                {String.fromCharCode(65 + optIdx)}
+                              </span>
+                              {opt}
+                              {correct && <CheckCircle className="w-4 h-4 ml-auto text-emerald-600" />}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {q.questionType === 'SUBJECTIVE' && (
+                      <div className="text-sm bg-[#F8FAFF] p-4 rounded-xl border border-indigo-100 ml-3">
+                        <span className="text-[11px] font-black text-[#5B21B6] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                          <CheckCircle className="w-4 h-4" /> Expected Key Phrases/Answers:
+                        </span>
+                        <p className="font-bold text-slate-700 leading-relaxed">{q.correctAnswer}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {questions.length === 0 && (
+                <div className="bg-white rounded-[24px] p-14 flex flex-col items-center justify-center text-center border border-[#DDD7F3]">
+                  <Layers className="w-12 h-12 text-indigo-200 mb-3" />
+                  <h3 className="text-lg font-black text-[#1E1B4B]">No Questions Found</h3>
+                  <p className="text-xs font-semibold text-slate-500 mt-1 max-w-md">No questions defined inside this group. Add question elements to populate the exam bank.</p>
+                </div>
+              )}
+            </div>
+
+            {showQuestionModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+                <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-2xl w-full max-w-lg p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+                  <div className="flex justify-between items-center pb-3 border-b border-indigo-50">
+                    <h3 className="text-lg font-black text-[#1E1B4B]">Add Question to Bank</h3>
+                    <button onClick={() => setShowQuestionModal(false)} className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"><X className="w-5 h-5" /></button>
+                  </div>
+                  <form onSubmit={handleCreateQuestion} className="space-y-4">
+                    <div>
+                      <label className="label">Question Type</label>
+                      <select value={qType} onChange={e => setQType(e.target.value)} className="input">
+                        <option value="MCQ">Multiple Choice Question (MCQ)</option>
+                        <option value="SUBJECTIVE">Subjective Answer</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="label">Question Text</label>
+                      <textarea rows={3} required placeholder="e.g. What is the value of gravitational constant G?" value={qText} onChange={e => setQText(e.target.value)} className="input" />
+                    </div>
+
+                    {qType === 'MCQ' ? (
+                      <div className="space-y-3">
+                        <span className="text-xs font-bold text-slate-500">Provide 4 Answer Options:</span>
+                        <div className="grid grid-cols-2 gap-3">
+                          {qOptions.map((opt, optIdx) => (
+                            <input key={optIdx} type="text" required placeholder={`Option ${optIdx + 1}`} value={opt} onChange={e => {
+                              const updated = [...qOptions];
+                              updated[optIdx] = e.target.value;
+                              setQOptions(updated);
+                            }} className="input" />
+                          ))}
+                        </div>
+                        <div>
+                          <label className="label">Select Correct Option Number</label>
+                          <select value={qCorrect} onChange={e => setQCorrect(e.target.value)} className="input">
+                            <option value="0">Option 1</option>
+                            <option value="1">Option 2</option>
+                            <option value="2">Option 3</option>
+                            <option value="3">Option 4</option>
+                          </select>
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <label className="label">Correct Answer Key Description</label>
+                        <input type="text" required placeholder="Describe key answers phrases..." value={qCorrect} onChange={e => setQCorrect(e.target.value)} className="input" />
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="label">Marks weightage</label>
+                      <input type="number" min={1} value={qMarks} onChange={e => setQMarks(Number(e.target.value))} className="input" />
+                    </div>
+
+                    <div className="flex gap-3 justify-end pt-2">
+                      <button type="button" onClick={() => setShowQuestionModal(false)} className="btn-secondary text-sm">Cancel</button>
+                      <button type="submit" className="px-5 py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl text-sm font-black shadow-sm cursor-pointer">Save Question</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ══ TAB 5: ADD ONLINE EXAM ══ */}
+        {activeTab === 'add-online-exam' && isAdminOrTeacher && (
+          <div className="bg-white p-6 rounded-[24px] border border-[#DDD7F3] shadow-sm space-y-6">
+            <div className="pb-3 border-b border-indigo-50">
+              <h3 className="text-lg font-black text-[#1E1B4B]">Configure Advanced Online Exam</h3>
+              <p className="text-xs font-semibold text-slate-500 mt-1">Configure timed, automated grading online tests from the question bank.</p>
+            </div>
+
+            <form onSubmit={handleCreateOnlineExam} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="label">Exam Title</label>
+                  <input type="text" required placeholder="e.g. Physics Chapter 1 MCQ Test" value={onlineTitle} onChange={e => setOnlineTitle(e.target.value)} className="input" />
+                </div>
+                <div>
+                  <label className="label">Target Class</label>
+                  <select required value={onlineClassId} onChange={e => setOnlineClassId(e.target.value)} className="input">
+                    <option value="">Select Class</option>
+                    {classes.map(c => <option key={c.id} value={c.id}>{c.name}-{c.section}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="label">Subject</label>
+                  <select required value={onlineSubjectId} onChange={e => setOnlineSubjectId(e.target.value)} className="input">
+                    <option value="">Select Subject</option>
+                    {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Duration (minutes)</label>
+                  <input type="number" required value={onlineDuration} onChange={e => setOnlineDuration(Number(e.target.value))} className="input" />
+                </div>
+                <div>
+                  <label className="label">Passing Marks</label>
+                  <input type="number" required value={onlinePassMarks} onChange={e => setOnlinePassMarks(Number(e.target.value))} className="input" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="label">Start Schedule Time</label>
+                  <input type="datetime-local" value={onlineStart} onChange={e => setOnlineStart(e.target.value)} className="input" />
+                </div>
+                <div>
+                  <label className="label">End Schedule Time</label>
+                  <input type="datetime-local" value={onlineEnd} onChange={e => setOnlineEnd(e.target.value)} className="input" />
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-indigo-50">
+                <span className="text-xs font-black text-slate-600 uppercase tracking-wider block">Pick Staged Questions to Include in Exam:</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold text-slate-500">Filter Question Group:</span>
+                  <select value={selectedGroupId} onChange={e => setSelectedGroupId(e.target.value)} className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800">
+                    {questionGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                  </select>
+                </div>
+
+                <div className="max-h-60 overflow-y-auto border border-indigo-100 rounded-2xl divide-y divide-indigo-50 bg-[#F8FAFF]">
+                  {questions.map(q => {
+                    const checked = selectedQIds.includes(q.id);
+                    return (
+                      <label key={q.id} className="flex items-start gap-3 p-3.5 hover:bg-white cursor-pointer select-none transition-colors">
+                        <input type="checkbox" checked={checked} onChange={() => {
+                          if (checked) {
+                            setSelectedQIds(selectedQIds.filter(id => id !== q.id));
+                          } else {
+                            setSelectedQIds([...selectedQIds, q.id]);
+                          }
+                        }} className="mt-1" />
+                        <div className="text-xs">
+                          <p className="font-bold text-[#1E1B4B]">{q.questionText}</p>
+                          <span className="text-[10px] text-slate-500 font-semibold">{q.questionType} · Marks: {q.marks}</span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3">
+                <button type="submit" className="px-6 py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl text-sm font-black flex items-center gap-2 shadow-sm cursor-pointer">
+                  <Save className="w-4 h-4" /> Publish Online Exam
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* ══ TAB 8: QUESTION PAPERS (UPLOAD/DOWNLOAD) ══ */}
+        {activeTab === 'question-papers' && (() => {
+          const filteredQps = questionPapers.filter((qp) => {
+            const matchesSearch = !qpSearch.trim() ||
+              (qp.title || '').toLowerCase().includes(qpSearch.trim().toLowerCase()) ||
+              (qp.exam?.name || '').toLowerCase().includes(qpSearch.trim().toLowerCase()) ||
+              (qp.subject?.name || '').toLowerCase().includes(qpSearch.trim().toLowerCase());
+            const matchesStatus = qpStatusFilter === 'ALL' || (qp.status || 'PENDING_APPROVAL') === qpStatusFilter;
+            const matchesClass = !qpClassFilter || qp.classId === qpClassFilter || qp.class?.id === qpClassFilter;
+            return matchesSearch && matchesStatus && matchesClass;
+          });
+
+          return (
+            <div className="space-y-6 animate-fade-in">
+              {/* Light Pastel Stats Strip */}
+              {isAdmin && qpStats && (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
+                  {[
+                    { label: 'Total Papers', val: qpStats.totalPapers ?? 0, icon: FileText, bg: 'bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF]', border: 'border-[#D8CEF6]', iconBg: 'bg-[#5B21B6]', valCol: 'text-[#3B0764]' },
+                    { label: 'Answer Keys', val: qpStats.answerKeys ?? 0, icon: Key, bg: 'bg-gradient-to-br from-[#FFF6E5] to-[#FFE4B8]', border: 'border-amber-200', iconBg: 'bg-amber-500', valCol: 'text-amber-900' },
+                    { label: 'Published', val: qpStats.publishedPapers ?? 0, icon: CheckCircle, bg: 'bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9]', border: 'border-emerald-200', iconBg: 'bg-emerald-600', valCol: 'text-emerald-900' },
+                    { label: 'Scheduled', val: qpStats.scheduledPapers ?? 0, icon: Clock, bg: 'bg-gradient-to-br from-[#EAF2FF] to-[#CBE0FF]', border: 'border-blue-200', iconBg: 'bg-blue-600', valCol: 'text-blue-900' },
+                    { label: 'Total Questions', val: qpStats.totalQuestions ?? 0, icon: HelpCircle, bg: 'bg-gradient-to-br from-[#FFEFEF] to-[#FFD2D7]', border: 'border-rose-200', iconBg: 'bg-rose-500', valCol: 'text-rose-900' },
+                  ].map((st) => {
+                    const Icon = st.icon;
+                    return (
+                      <div key={st.label} className={`rounded-[20px] p-4 border shadow-xs ${st.bg} ${st.border} flex items-center justify-between gap-3`}>
+                        <div>
+                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 block">{st.label}</span>
+                          <p className={`text-2xl font-black mt-1 ${st.valCol}`}>{st.val}</p>
+                        </div>
+                        <div className={`w-10 h-10 rounded-2xl ${st.iconBg} text-white flex items-center justify-center shadow-sm shrink-0`}>
+                          <Icon className="w-5 h-5" />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Toolbar & Filters */}
+              <div className="bg-white p-4 sm:p-5 rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-black text-[#1E1B4B]">Question Papers & Answer Keys Repository</h3>
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">Manage, approve, and publish exam papers with attached solution keys</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {isAdmin && (
+                      <button
+                        onClick={() => setShowPermissionsModal(true)}
+                        className="flex items-center gap-2 text-xs font-black px-4 py-2.5 rounded-xl bg-[#F8FAFF] border border-indigo-100 hover:bg-indigo-50 text-[#1E1B4B] transition-all cursor-pointer"
+                      >
+                        <ShieldAlert className="w-3.5 h-3.5 text-[#5B21B6]" /> Teacher Permissions
+                      </button>
+                    )}
+                    {(isAdmin || isTeacher) && (
+                      <button
+                        onClick={() => setShowQpModal(true)}
+                        className="flex items-center gap-2 text-xs font-black px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" /> Upload Question Paper
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-3 border-t border-indigo-50">
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={qpSearch}
+                      onChange={(e) => setQpSearch(e.target.value)}
+                      placeholder="Search paper title, exam or subject..."
+                      className="w-full pl-10 pr-4 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6]"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={qpClassFilter}
+                      onChange={(e) => setQpClassFilter(e.target.value)}
+                      className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3 py-2 text-xs font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6] cursor-pointer"
+                    >
+                      <option value="">All Classes</option>
+                      {classes.map(c => <option key={c.id} value={c.id}>{c.name}-{c.section}</option>)}
+                    </select>
+                    <div className="flex flex-wrap gap-1 bg-[#F8FAFF] p-1 rounded-xl border border-indigo-100">
+                      {[
+                        { id: 'ALL', label: 'All' },
+                        { id: 'PUBLISHED', label: 'Published' },
+                        { id: 'APPROVED', label: 'Approved' },
+                        { id: 'PENDING_APPROVAL', label: 'Pending' },
+                      ].map((st) => (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => setQpStatusFilter(st.id as any)}
+                          className={`px-3 py-1 rounded-lg text-[11px] font-black transition-all cursor-pointer ${qpStatusFilter === st.id
+                            ? 'bg-[#5B21B6] text-white shadow-xs'
+                            : 'text-slate-600 hover:text-[#5B21B6]'
+                            }`}
+                        >
+                          {st.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredQps.map(qp => {
+                  let borderCol = 'bg-amber-500';
+                  const statusText = qp.status || 'PENDING_APPROVAL';
+                  let badgeStyle = 'bg-amber-50 text-amber-700 border-amber-200';
+                  let statusLabel = 'Pending Approval';
+
+                  if (statusText === 'PUBLISHED') {
+                    borderCol = 'bg-emerald-500';
+                    badgeStyle = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                    statusLabel = 'Published';
+                  } else if (statusText === 'APPROVED') {
+                    borderCol = 'bg-blue-500';
+                    badgeStyle = 'bg-blue-50 text-blue-700 border-blue-200';
+                    statusLabel = 'Approved';
+                  } else if (statusText === 'REJECTED') {
+                    borderCol = 'bg-rose-500';
+                    badgeStyle = 'bg-rose-50 text-rose-700 border-rose-200';
+                    statusLabel = 'Rejected';
+                  }
+
+                  return (
+                    <div key={qp.id} className="relative overflow-hidden bg-white border border-[#DDD7F3] rounded-[22px] p-5 shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
+                      <div className={`absolute top-0 left-0 w-1.5 h-full ${borderCol}`}></div>
+
+                      <div className="space-y-3.5 pl-2">
+                        <div className="flex justify-between items-start gap-2">
+                          <div>
+                            <h4 className="font-black text-base text-[#1E1B4B] leading-snug group-hover:text-[#5B21B6] transition-colors">{qp.title}</h4>
+                            <span className="inline-block mt-1.5 text-[10px] font-black bg-[#F2EDFF] text-[#5B21B6] px-2.5 py-0.5 rounded-lg border border-[#DDD7F3]">
+                              {qp.exam?.name ? formatExamOptionLabel(qp.exam.name) : 'General Exam'}
+                            </span>
+                          </div>
+                          <span className={`text-[9px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shrink-0 ${badgeStyle}`}>
+                            {statusLabel}
                           </span>
                         </div>
 
-                        <h3 className="text-sm font-black text-[#1E1B4B] leading-snug line-clamp-2" title={e.name}>
-                          {e.name}
-                        </h3>
-
-                        <p className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-indigo-400 shrink-0" />
-                          {new Date(e.examDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                        </p>
+                        <div className="space-y-1.5 bg-[#F8FAFF] p-3 rounded-xl border border-indigo-50">
+                          <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                            <Layers className="w-3.5 h-3.5 text-indigo-400" />
+                            <span>Class: <strong className="text-[#1E1B4B]">{qp.class?.name}-{qp.class?.section}</strong></span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                            <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+                            <span>Subject: <strong className="text-[#1E1B4B]">{qp.subject?.name || 'All Subjects / Combined'}</strong></span>
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="px-3.5 py-2.5 bg-[#F8FAFF] border-t border-indigo-50 flex items-center justify-between gap-1.5">
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => { setSelectedWrittenExamId(e.id); selectTab('written-exam'); }}
-                            className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white text-[10px] font-black flex items-center gap-1 cursor-pointer"
-                          >
-                            <Edit3 className="w-3 h-3" /> Marks
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => selectTab('results')}
-                            className="px-2 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-black flex items-center gap-1 cursor-pointer"
-                          >
-                            <Award className="w-3 h-3" /> Results
-                          </button>
+                      <div className="pt-4 mt-4 border-t border-indigo-50 pl-2">
+                        <div className="flex gap-2">
+                          <a href={qp.fileUrl} target="_blank" rel="noreferrer" className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-black transition-all">
+                            <FileText className="w-3.5 h-3.5" /> View Paper
+                          </a>
+
+                          {qp.answerKeyUrl && (
+                            <a href={qp.answerKeyUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-all" title="View Key Link">
+                              <ExternalLink className="w-4 h-4" />
+                            </a>
+                          )}
+
+                          {(isAdmin || isTeacher) && (
+                            <button onClick={() => { setSelectedQpForAnswerKey(qp); setAnswerKeyText(qp.answerKey || ''); setAnswerKeyUrl(qp.answerKeyUrl || ''); setShowAnswerKeyModal(true); }} className="p-2 border border-indigo-100 hover:border-[#5B21B6] text-[#5B21B6] bg-[#F8FAFF] hover:bg-[#F2EDFF] rounded-xl cursor-pointer transition-all" title="Manage Answer Key">
+                              <Key className="w-4 h-4" />
+                            </button>
+                          )}
+
+                          {isAdmin && (
+                            <button onClick={() => handleDeleteQp(qp.id)} className="p-2 border border-rose-100 hover:bg-rose-50 text-rose-500 rounded-xl cursor-pointer transition-all" title="Delete Paper">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
 
-                        {isAdmin && (
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(e)}
-                              className="p-1 rounded-lg bg-white hover:bg-[#F2EDFF] text-[#5B21B6] border border-indigo-100 cursor-pointer"
-                              title="Edit Configuration"
-                            >
-                              <Edit3 className="w-3 h-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDuplicateExam(e)}
-                              className="p-1 rounded-lg bg-white hover:bg-emerald-50 text-emerald-600 border border-emerald-200/70 cursor-pointer"
-                              title="Duplicate Exam"
-                            >
-                              <Copy className="w-3 h-3" />
-                            </button>
-                            {user?.role === 'SUPER_ADMIN' && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteExam(e.id)}
-                                className="p-1 rounded-lg bg-white hover:bg-rose-50 text-rose-500 border border-rose-200/70 cursor-pointer"
-                                title="Delete Exam"
-                              >
-                                <Trash2 className="w-3 h-3" />
+                        {isAdmin && (statusText === 'PENDING_APPROVAL' || statusText === 'APPROVED' || statusText === 'REJECTED') && (
+                          <div className="flex gap-2 mt-2.5 pt-2.5 border-t border-indigo-50">
+                            {statusText === 'PENDING_APPROVAL' && (
+                              <>
+                                <button onClick={() => handleApproveQp(qp.id)} className="flex-1 py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl font-black border border-emerald-200 text-xs transition-all cursor-pointer">
+                                  Approve
+                                </button>
+                                <button onClick={() => handleRejectQp(qp.id)} className="flex-1 py-1.5 px-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl font-black border border-rose-200 text-xs transition-all cursor-pointer">
+                                  Reject
+                                </button>
+                              </>
+                            )}
+                            {(statusText === 'APPROVED' || statusText === 'REJECTED') && (
+                              <button onClick={() => handlePublishQp(qp.id)} className="w-full py-1.5 px-2 bg-[#F2EDFF] hover:bg-[#5B21B6] text-[#5B21B6] hover:text-white rounded-xl font-black border border-[#DDD7F3] text-xs transition-all cursor-pointer">
+                                Publish Paper
                               </button>
                             )}
+                          </div>
+                        )}
+
+                        {qp.answerKey && (
+                          <div className="mt-3 p-3 bg-[#F8FAFF] rounded-xl text-[11px] border border-indigo-100">
+                            <p className="font-black mb-1 flex items-center gap-1 text-[#1E1B4B]"><Key className="w-3.5 h-3.5 text-[#5B21B6]" /> Typed Answer Key:</p>
+                            <div className="whitespace-pre-wrap text-slate-600 font-medium leading-relaxed">{qp.answerKey}</div>
                           </div>
                         )}
                       </div>
                     </div>
                   );
                 })}
+                {filteredQps.length === 0 && (
+                  <div className="col-span-full py-14 flex flex-col items-center justify-center text-center bg-white rounded-[24px] border border-dashed border-[#DDD7F3]">
+                    <Layers className="w-12 h-12 text-indigo-200 mb-3" />
+                    <h3 className="text-base font-black text-[#1E1B4B]">No Question Papers Found</h3>
+                    <p className="text-xs font-semibold text-slate-500 mt-1">Adjust filters or click "Upload Question Paper" to add a new paper.</p>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="student-grid-table w-full text-left border-collapse text-sm">
-                    <thead>
-                      <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
-                        <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider w-12">#</th>
-                        <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Examination Name</th>
-                        <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Category</th>
-                        <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Date</th>
-                        <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Classes</th>
-                        <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-indigo-50">
-                      {filteredExams.map((e, idx) => {
-                        const meta = getExamMeta(e);
-                        return (
-                          <tr key={e.id} className="hover:bg-[#F8FAFF] transition-colors">
-                            <td className="py-3.5 px-4 font-bold text-slate-400 text-xs">{idx + 1}</td>
-                            <td className="py-3.5 px-4">
-                              <div className="font-black text-[#1E1B4B]">{e.name}</div>
-                              {e.term && <span className="text-[10px] font-bold text-indigo-600">{e.term}</span>}
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${meta.badgeCss}`}>
-                                {meta.catLabel}
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4 text-xs font-bold text-slate-600 whitespace-nowrap">
-                              {new Date(e.examDate).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <div className="flex flex-wrap gap-1">
-                                {meta.sortedCls.slice(0, 3).map((c: any) => (
-                                  <span key={c.id} className="px-2 py-0.5 bg-[#F8FAFF] border border-indigo-100 rounded text-[10px] font-black text-[#1E1B4B]">
-                                    {c.name}-{c.section}
-                                  </span>
-                                ))}
-                                {meta.sortedCls.length > 3 && (
-                                  <span className="px-2 py-0.5 bg-[#F2EDFF] text-[#5B21B6] rounded text-[10px] font-black">+{meta.sortedCls.length - 3}</span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="py-3.5 px-4 text-right">
-                              <div className="inline-flex items-center gap-1.5">
+
+              {/* ── REDESIGNED UPLOAD QUESTION PAPER STUDIO MODAL ── */}
+              {showQpModal && (() => {
+                const availableClasses = sortClasses((() => {
+                  if (!qpExamId) return classes;
+                  const selectedExam = exams.find(ex => ex.id === qpExamId);
+                  return selectedExam?.classes || [];
+                })());
+
+                const availableSubjects = (() => {
+                  if (!qpExamId) return subjects;
+                  const selectedExam = exams.find(e => e.id === qpExamId);
+                  if (!selectedExam || !selectedExam.subjects) return [];
+                  let examSubs: any[] = [];
+                  const subData = typeof selectedExam.subjects === 'string' ? JSON.parse(selectedExam.subjects) : selectedExam.subjects;
+                  if (subData && typeof subData === 'object' && !Array.isArray(subData) && subData.globalSubjects) {
+                    examSubs = subData.globalSubjects;
+                  } else if (Array.isArray(subData)) {
+                    examSubs = subData;
+                  }
+                  return examSubs.map((es: any) => {
+                    const subId = es.id || es.subjectId || es.subject?.id;
+                    const foundSub = subjects.find(s => s.id === subId);
+                    return foundSub || { id: subId, name: es.name || es.subject?.name };
+                  }).filter(Boolean);
+                })();
+
+                const allClassesPicked = availableClasses.length > 0 && availableClasses.every((c: any) => qpClassIds.includes(c.id));
+
+                return (
+                  <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-fade-in">
+                    <div className="bg-white rounded-[26px] border border-[#DDD7F3] shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+                      {/* Purple ERP Modal Header */}
+                      <div className="bg-gradient-to-r from-[#5B21B6] via-[#6D38EA] to-[#7C3AED] px-6 py-4 flex items-center justify-between text-white shrink-0">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center">
+                            <Upload className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <h3 className="text-base sm:text-lg font-black tracking-wide">Upload Question Paper</h3>
+                            <p className="text-[11px] font-semibold text-indigo-100">Assign target classes & subjects and attach PDF/Word or document link</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowQpModal(false)}
+                          className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-all cursor-pointer"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+
+                      <form onSubmit={handleCreateQp} className="flex-1 flex flex-col overflow-hidden">
+                        <div className="flex-1 overflow-y-auto p-5 sm:p-6 bg-[#F8FAFF] space-y-5 custom-scrollbar">
+                          {/* Row 1: Title & Exam */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-5 rounded-2xl border border-indigo-100 shadow-xs">
+                            <div>
+                              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 mb-2">Paper Title (Optional)</label>
+                              <input
+                                type="text"
+                                placeholder="e.g. SA-1 Mathematics Model Paper"
+                                value={qpTitle}
+                                onChange={e => setQpTitle(e.target.value)}
+                                className="w-full px-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-sm font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6] focus:bg-white transition-all"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 mb-2">Link to Examination (Optional)</label>
+                              <select
+                                value={qpExamId}
+                                onChange={e => {
+                                  const newExamId = e.target.value;
+                                  setQpExamId(newExamId);
+                                  setQpClassIds([]);
+                                  setQpSubjectId('');
+                                }}
+                                className="w-full px-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-sm font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6] focus:bg-white transition-all cursor-pointer"
+                              >
+                                <option value="">General / Standalone Paper</option>
+                                {exams.map(e => <option key={e.id} value={e.id}>{formatExamOptionLabel(e.name)}</option>)}
+                              </select>
+                            </div>
+                          </div>
+
+                          {/* Row 2: Target Classes & Subjects */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="bg-white p-5 rounded-2xl border border-indigo-100 shadow-xs flex flex-col">
+                              <div className="flex items-center justify-between mb-3">
+                                <div>
+                                  <label className="block text-[11px] font-black uppercase tracking-wider text-[#1E1B4B]">Target Classes *</label>
+                                  <span className="text-[10px] font-bold text-slate-400">{qpClassIds.length} classes selected</span>
+                                </div>
                                 <button
                                   type="button"
-                                  onClick={() => { setSelectedWrittenExamId(e.id); selectTab('written-exam'); }}
-                                  className="px-2.5 py-1 rounded-lg bg-[#5B21B6] text-white text-[11px] font-black cursor-pointer"
+                                  onClick={() => {
+                                    if (allClassesPicked) setQpClassIds([]);
+                                    else setQpClassIds(availableClasses.map((c: any) => c.id));
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] text-[10px] font-black cursor-pointer"
                                 >
-                                  Marks
+                                  {allClassesPicked ? 'Clear All' : 'Select All'}
                                 </button>
-                                {isAdmin && (
-                                  <>
-                                    <button type="button" onClick={() => openEditModal(e)} className="p-1.5 rounded-lg bg-indigo-50 text-[#5B21B6] hover:bg-indigo-100 cursor-pointer" title="Edit">
-                                      <Edit3 className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button type="button" onClick={() => handleDuplicateExam(e)} className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer" title="Duplicate">
-                                      <Copy className="w-3.5 h-3.5" />
-                                    </button>
-                                    {user?.role === 'SUPER_ADMIN' && (
-                                      <button type="button" onClick={() => handleDeleteExam(e.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer" title="Delete">
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                      </button>
-                                    )}
-                                  </>
+                              </div>
+                              <div className="flex-1 overflow-y-auto p-3 bg-[#F8FAFF] rounded-xl border border-indigo-50 max-h-52 grid grid-cols-2 gap-2 custom-scrollbar">
+                                {availableClasses.map((c: any) => {
+                                  const checked = qpClassIds.includes(c.id);
+                                  return (
+                                    <label
+                                      key={c.id}
+                                      className={`flex items-center gap-2 cursor-pointer text-xs font-black p-2.5 rounded-xl border transition-all ${checked
+                                        ? 'bg-[#F2EDFF] border-[#7C3AED] text-[#5B21B6] shadow-xs'
+                                        : 'bg-white border-indigo-100 text-slate-700 hover:border-indigo-300'
+                                        }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={(e) => {
+                                          if (e.target.checked) setQpClassIds(prev => [...prev, c.id]);
+                                          else setQpClassIds(prev => prev.filter(id => id !== c.id));
+                                        }}
+                                        className="w-4 h-4 text-[#5B21B6] rounded focus:ring-[#5B21B6] border-slate-300"
+                                      />
+                                      <span className="truncate">{c.name}-{c.section}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="bg-white p-5 rounded-2xl border border-indigo-100 shadow-xs flex flex-col">
+                              <div className="flex items-center justify-between mb-3">
+                                <div>
+                                  <label className="block text-[11px] font-black uppercase tracking-wider text-[#1E1B4B]">Subjects (Optional)</label>
+                                  <span className="text-[10px] font-bold text-slate-400">{qpSubjectIds.length || 'All'} selected</span>
+                                </div>
+                                {qpSubjectIds.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setQpSubjectIds([])}
+                                    className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-black cursor-pointer"
+                                  >
+                                    Clear
+                                  </button>
                                 )}
                               </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
+                              <div className="flex-1 overflow-y-auto p-3 bg-[#F8FAFF] rounded-xl border border-indigo-50 max-h-52 grid grid-cols-1 sm:grid-cols-2 gap-2 custom-scrollbar">
+                                {availableSubjects.map((s: any) => {
+                                  const checked = qpSubjectIds.includes(s.id);
+                                  return (
+                                    <label
+                                      key={s.id}
+                                      className={`flex items-center gap-2 cursor-pointer text-xs font-black p-2.5 rounded-xl border transition-all ${checked
+                                        ? 'bg-emerald-50 border-emerald-400 text-emerald-800 shadow-xs'
+                                        : 'bg-white border-indigo-100 text-slate-700 hover:border-indigo-300'
+                                        }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={(e) => {
+                                          if (e.target.checked) setQpSubjectIds(prev => [...prev, s.id]);
+                                          else setQpSubjectIds(prev => prev.filter(id => id !== s.id));
+                                        }}
+                                        className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 border-slate-300"
+                                      />
+                                      <span className="truncate uppercase">{s.name}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
 
-            {filteredExams.length === 0 && (
-              <div className="py-16 flex flex-col items-center justify-center bg-white rounded-[24px] border-2 border-dashed border-[#DDD7F3]">
-                <Layers className="w-12 h-12 text-indigo-200 mb-3" />
-                <h3 className="text-lg font-black text-[#1E1B4B]">No Examinations Found</h3>
-                <p className="text-xs font-semibold text-slate-500 mt-1">Adjust your search filters or click "Create Exam" to schedule a new examination.</p>
-              </div>
-            )}
-          </div>
-        );
-      })()}
+                          {/* Row 3: Upload Document Dropzone + Link */}
+                          <div className="bg-white p-5 rounded-2xl border border-indigo-100 shadow-xs space-y-4">
+                            <div className="flex items-center justify-between">
+                              <label className="text-[11px] font-black uppercase tracking-wider text-[#1E1B4B] flex items-center gap-2">
+                                <Upload className="w-4 h-4 text-[#5B21B6]" /> Upload Question Paper Document (PDF / Word)
+                              </label>
+                              {qpFileUrl && (
+                                <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black flex items-center gap-1">
+                                  <CheckCircle className="w-3.5 h-3.5" /> File Attached
+                                </span>
+                              )}
+                            </div>
 
-      {/* ══ TAB 8: SETTINGS ══ */}
-      {activeTab === 'settings' && (
-        <ExamSettingsTab />
-      )}
+                            <div className="relative border-2 border-dashed border-indigo-200 hover:border-[#5B21B6] transition-all rounded-2xl p-7 flex flex-col items-center justify-center bg-[#F8FAFF] hover:bg-[#F2EDFF]/40 cursor-pointer group">
+                              <input
+                                type="file"
+                                accept=".pdf,.doc,.docx"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  const formData = new FormData();
+                                  formData.append('file', file);
+                                  const loadingToast = toast.loading('Uploading document...');
+                                  try {
+                                    const res: any = await api.post('/api/uploads/document', formData, {
+                                      headers: { 'Content-Type': 'multipart/form-data' }
+                                    });
+                                    toast.dismiss(loadingToast);
+                                    const urlVal = res.data?.url || res.url || res.data?.data?.url;
+                                    if (urlVal) {
+                                      setQpFileUrl(urlVal);
+                                      toast.success('Document uploaded successfully');
+                                    } else {
+                                      toast.error('Upload failed: Invalid response');
+                                    }
+                                  } catch {
+                                    toast.dismiss(loadingToast);
+                                    toast.error('Error uploading document');
+                                  }
+                                }}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                              />
+                              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border border-indigo-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                                <Download className="w-6 h-6 text-[#5B21B6]" />
+                              </div>
+                              <span className="text-sm font-black text-[#1E1B4B] group-hover:text-[#5B21B6] transition-colors">Click or drag question paper here to upload</span>
+                              <span className="text-xs text-slate-500 mt-1 font-semibold">Supported formats: PDF, DOC, DOCX (Max 10MB)</span>
+                            </div>
 
-      {/* SMS Modal */}
-      {showSmsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-[26px] w-full max-w-2xl overflow-hidden shadow-2xl border border-[#DDD7F3]">
-            <div className="p-5 sm:p-6 bg-gradient-to-r from-[#EC4899] via-[#DB2777] to-[#BE185D] text-white flex justify-between items-center">
-              <h2 className="text-lg sm:text-xl font-black flex items-center gap-2.5"><MessageSquare className="w-5 h-5" /> Send Marks via SMS</h2>
-              <button onClick={() => setShowSmsModal(false)} className="p-2 bg-white/15 hover:bg-white/25 rounded-xl transition-colors cursor-pointer"><X className="w-5 h-5" /></button>
-            </div>
+                            <div>
+                              <label className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
+                                <LinkIcon className="w-3.5 h-3.5 text-[#5B21B6]" /> Or Paste Document / Google Drive Link
+                              </label>
+                              <input
+                                type="text"
+                                placeholder="https://link-to-file.pdf or Google Drive share link"
+                                value={qpFileUrl}
+                                onChange={e => setQpFileUrl(e.target.value)}
+                                className="w-full bg-[#F8FAFF] border border-indigo-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#5B21B6] text-[#1E1B4B] font-bold transition-all"
+                              />
+                            </div>
+                          </div>
+                        </div>
 
-            <div className="p-6 space-y-5 bg-[#F8FAFF]">
-              <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200">
-                <p className="text-xs sm:text-sm font-bold text-amber-900">
-                  This will send SMS to parents in the selected class using the approved DLT template. Ensure Marks are entered and verified.
-                </p>
-              </div>
+                        {/* Modal Footer */}
+                        <div className="px-6 py-4 bg-white border-t border-indigo-50 flex items-center justify-end gap-3 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setShowQpModal(false)}
+                            className="px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            className="px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white hover:opacity-95 shadow-lg shadow-indigo-500/25 transition-all flex items-center gap-2 cursor-pointer"
+                          >
+                            <Save className="w-4 h-4" /> Save Question Paper
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                );
+              })()}
 
-              <div>
-                <label className="text-xs font-black text-slate-600 uppercase tracking-wider mb-2 block">Select Exam</label>
-                <select value={smsExamId} onChange={e => setSmsExamId(e.target.value)} className="input-field">
-                  <option value="" className="text-xs font-medium">Select Exam...</option>
-                  {exams.map(ex => <option key={ex.id} value={ex.id} className="text-xs font-medium">{formatExamOptionLabel(ex.name)}</option>)}
-                </select>
-              </div>
+              {/* ANSWER KEY MODAL */}
+              {showAnswerKeyModal && selectedQpForAnswerKey && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
+                  <div className="bg-white rounded-[24px] w-full max-w-lg p-6 space-y-5 shadow-2xl border border-[#DDD7F3]">
+                    <div className="flex justify-between items-center border-b border-indigo-50 pb-4">
+                      <div>
+                        <h3 className="text-lg font-black text-[#1E1B4B] flex items-center gap-2"><Key className="w-5 h-5 text-[#5B21B6]" /> Answer Key</h3>
+                        <p className="text-xs font-semibold text-slate-500 mt-0.5">{selectedQpForAnswerKey.title}</p>
+                      </div>
+                      <button onClick={() => setShowAnswerKeyModal(false)} className="p-2 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"><X className="w-5 h-5 text-slate-600" /></button>
+                    </div>
 
-              {smsExamId && (
-                <div>
-                  <label className="text-xs font-black text-slate-600 uppercase tracking-wider mb-2 block">Select Class</label>
-                  <select value={smsClassId} onChange={e => {
-                    setSmsClassId(e.target.value);
-                    setSmsStudentId('');
-                  }} className="input-field">
-                    <option value="">Select Class...</option>
-                    {sortClasses(exams.find(e => e.id === smsExamId)?.classes || []).map((c: any) => (
-                      <option key={c.id} value={c.id}>{c.name}-{c.section}</option>
-                    ))}
-                  </select>
+                    <form onSubmit={handleUpdateAnswerKey} className="space-y-4">
+                      <div>
+                        <label className="label font-bold">Answer Key Document URL (PDF/Image) - Optional</label>
+                        <input type="url" placeholder="https://link-to-answer-key.pdf" value={answerKeyUrl} onChange={e => setAnswerKeyUrl(e.target.value)} className="input border-indigo-100 focus:border-[#5B21B6]" />
+                        <p className="text-[10px] text-slate-400 mt-1">If you have a PDF answer key, paste the link here.</p>
+                      </div>
+
+                      <div className="relative flex items-center py-1">
+                        <div className="flex-grow border-t border-indigo-100"></div>
+                        <span className="mx-3 text-xs text-slate-400 font-black uppercase tracking-wider">OR</span>
+                        <div className="flex-grow border-t border-indigo-100"></div>
+                      </div>
+
+                      <div>
+                        <label className="label font-bold">Type Answers Manually</label>
+                        <textarea
+                          placeholder="1. A&#10;2. B&#10;3. C&#10;..."
+                          value={answerKeyText}
+                          onChange={e => setAnswerKeyText(e.target.value)}
+                          className="input min-h-[150px] resize-y font-mono text-sm leading-relaxed"
+                        />
+                      </div>
+
+                      <div className="flex justify-end gap-3 pt-3 border-t border-indigo-50">
+                        <button type="button" onClick={() => setShowAnswerKeyModal(false)} className="btn-secondary">Cancel</button>
+                        <button type="submit" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white font-black text-xs uppercase tracking-wider shadow-md flex items-center gap-2 cursor-pointer">
+                          <Save className="w-4 h-4" /> Save Answer Key
+                        </button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
               )}
+            </div>
+          );
+        })()}
 
-              {smsClassId && (
-                <div>
-                  <label className="text-xs font-black text-slate-600 uppercase tracking-wider mb-2 block">Send To</label>
-                  <div className="flex gap-4">
-                    <label className="flex items-center gap-2 cursor-pointer bg-white px-4 py-2.5 rounded-xl border border-indigo-100">
-                      <input type="radio" name="smsSendType" value="all" checked={smsSendType === 'all'} onChange={() => setSmsSendType('all')} className="w-4 h-4 text-pink-600" />
-                      <span className="text-xs font-black text-[#1E1B4B]">Entire Class</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer bg-white px-4 py-2.5 rounded-xl border border-indigo-100">
-                      <input type="radio" name="smsSendType" value="individual" checked={smsSendType === 'individual'} onChange={() => setSmsSendType('individual')} className="w-4 h-4 text-pink-600" />
-                      <span className="text-xs font-black text-[#1E1B4B]">Individual Student</span>
-                    </label>
+        {/* ══ TAB 10: SLIP TESTS ══ */}
+        {activeTab === 'slip-tests' && (
+          <SlipTestsTab />
+        )}
+
+        {/* ══ TAB 11: RESULTS ══ */}
+        {activeTab === 'results' && (
+          examCategoryFilter === 'ALL' ? (
+            <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+          ) : (() => {
+            const scoped = exams.filter(e => resolveExamCategory(e) === examCategoryFilter);
+            return (
+              <div>
+                <ExamStreamDrillHeader category={examCategoryFilter} examCount={scoped.length} onBack={() => setExamCategoryFilter('ALL')} />
+                <ResultsTab exams={scoped} />
+              </div>
+            );
+          })()
+        )}
+
+        {/* ══ TAB 9: ONLINE EXAMS LIST ══ */}
+        {activeTab === 'online-exams' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {onlineExams.map(exam => (
+                <div key={exam.id} className="bg-white rounded-[22px] border border-[#DDD7F3] p-5 space-y-4 hover:shadow-md border-t-4 border-t-[#5B21B6]">
+                  <div>
+                    <Badge variant="success">{exam.subject?.name}</Badge>
+                    <h4 className="font-black text-base text-[#1E1B4B] mt-1.5">{exam.title}</h4>
+                    <p className="text-[11px] font-bold text-slate-400 mt-1">Class: {exam.class?.name}-{exam.class?.section}</p>
+                  </div>
+
+                  <div className="text-xs space-y-2 text-slate-600 font-semibold border-y border-indigo-50 py-3">
+                    <p className="flex justify-between"><span>Duration:</span> <strong>{exam.duration} mins</strong></p>
+                    <p className="flex justify-between"><span>Total Marks:</span> <strong>{exam.totalMarks}</strong></p>
+                    <p className="flex justify-between"><span>Passing Marks:</span> <strong>{exam.passMarks}</strong></p>
+                    <p className="flex justify-between"><span>Questions:</span> <strong>{exam.questions?.length || 0} items</strong></p>
+                  </div>
+
+                  {isStudent ? (
+                    <button onClick={() => handleStartTakeExam(exam.id)} className="w-full py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white rounded-xl font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
+                      <Play className="w-4 h-4" /> Start Exam
+                    </button>
+                  ) : (
+                    <div className="flex gap-2">
+                      <button onClick={() => handleViewSubmissions(exam.id)} className="btn-secondary flex-1 text-xs font-bold">
+                        Submissions ({exam.submissions?.length || 0})
+                      </button>
+                      <button onClick={() => handleDeleteOnlineExam(exam.id)} className="p-2 border border-rose-200 text-rose-500 hover:bg-rose-50 rounded-xl cursor-pointer">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+              {onlineExams.length === 0 && (
+                <div className="col-span-full py-12 text-center text-slate-400 font-semibold">
+                  No active online exams scheduled or published.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ══ TAB 7: EXAMINATIONS DIRECTORY (Redesigned Professional ERP List) ══ */}
+        {activeTab === 'examination' && (() => {
+          const getExamMeta = (ex: any) => {
+            const catKey = resolveExamCategory(ex);
+            const catObj = EXAM_CATEGORIES.find((c) => c.key === catKey) || EXAM_CATEGORIES[4];
+            const catLabel = catObj.label;
+            const accentBar = catObj.accentBar;
+            const badgeCss = catObj.badgeCss;
+
+            let subCount = 0;
+            try {
+              const parsed = typeof ex.subjects === 'string' ? JSON.parse(ex.subjects) : ex.subjects;
+              if (Array.isArray(parsed)) subCount = parsed.length;
+              else if (parsed?.classConfigs && Array.isArray(parsed.classConfigs)) {
+                const uniq = new Set<string>();
+                parsed.classConfigs.forEach((cfg: any) => (cfg.subjects || []).forEach((s: any) => s?.name && uniq.add(s.name.trim().toUpperCase())));
+                subCount = uniq.size;
+              } else if (parsed?.globalSubjects && Array.isArray(parsed.globalSubjects)) {
+                subCount = parsed.globalSubjects.length;
+              }
+            } catch { }
+
+            const sortedCls = sortClasses(ex.classes || []);
+            return { catKey, catLabel, accentBar, badgeCss, subCount, sortedCls };
+          };
+
+          const handleQuickMoveCategory = async (examId: string, newCat: ExamCategoryKey) => {
+            try {
+              await api.patch(`/api/exams/${examId}/category`, { category: newCat });
+              setExams((prev) => prev.map((ex) => (ex.id === examId ? { ...ex, category: newCat } : ex)));
+              toast.success(`Moved exam to ${EXAM_CATEGORIES.find((c) => c.key === newCat)?.label || newCat} (existing marks intact)`);
+            } catch {
+              toast.error('Failed to move exam category');
+            }
+          };
+
+          const filteredExams = exams.filter((ex) => {
+            const { catKey, sortedCls } = getExamMeta(ex);
+            const q = examSearch.trim().toLowerCase();
+            const matchesQ = !q ||
+              (ex.name || '').toLowerCase().includes(q) ||
+              (ex.term || '').toLowerCase().includes(q) ||
+              sortedCls.some((c: any) => `${c.name}-${c.section}`.toLowerCase().includes(q));
+            const matchesCat = examCategoryFilter === 'ALL' || catKey === examCategoryFilter;
+            return matchesQ && matchesCat;
+          });
+
+          if (examCategoryFilter === 'ALL') {
+            return (
+              <ExamStreamSelectorGrid exams={exams} onSelectStream={(cat) => setExamCategoryFilter(cat)} />
+            );
+          }
+
+          const activeStreamMeta = EXAM_CATEGORIES.find((c) => c.key === examCategoryFilter);
+
+          return (
+            <div className="space-y-5 animate-fade-in">
+              {/* Command & Filter Toolbar */}
+              <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setExamCategoryFilter('ALL')}
+                    className="px-3.5 py-2.5 rounded-xl bg-[#F2EDFF] hover:bg-indigo-100 text-[#5B21B6] border border-[#DDD7F3] text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    ← All Streams
+                  </button>
+                  {activeStreamMeta && (
+                    <span className={`px-3 py-2 rounded-xl text-xs font-black border shrink-0 ${activeStreamMeta.badgeCss}`}>
+                      {activeStreamMeta.label} ({filteredExams.length})
+                    </span>
+                  )}
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={examSearch}
+                      onChange={(e) => setExamSearch(e.target.value)}
+                      placeholder={`Search ${activeStreamMeta?.label || 'exams'} or class...`}
+                      className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-[#1E1B4B] outline-none focus:border-[#5B21B6]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setShowTemplatesModal(true)}
+                      className="px-3 py-2 rounded-xl bg-[#F8FAFF] hover:bg-indigo-50 text-[#5B21B6] border border-indigo-100 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
+                      title="Configure templates, subjects, marks & teacher access for this stream"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      <span>{activeStreamMeta?.shortLabel || 'Stream'} Settings</span>
+                    </button>
+                  )}
+
+                  <div className="flex items-center bg-[#F8FAFF] p-1 rounded-xl border border-indigo-100">
+                    <button
+                      type="button"
+                      onClick={() => handleChangeExamViewMode('grid')}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1 transition-all cursor-pointer ${examViewMode === 'grid' ? 'bg-white text-[#5B21B6] shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}
+                      title="Grid View"
+                    >
+                      <LayoutGrid className="w-3.5 h-3.5" />
+                      <span>Grid</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleChangeExamViewMode('list')}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1 transition-all cursor-pointer ${examViewMode === 'list' ? 'bg-white text-[#5B21B6] shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}
+                      title="List View"
+                    >
+                      <List className="w-3.5 h-3.5" />
+                      <span>List</span>
+                    </button>
+                  </div>
+
+                  {isAdmin && (
+                    <button
+                      onClick={openCreateModal}
+                      className="bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-black transition-all shadow-sm cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Create Exam
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {examViewMode === 'grid' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                  {filteredExams.map(e => {
+                    const meta = getExamMeta(e);
+                    return (
+                      <div
+                        key={e.id}
+                        className="bg-white rounded-[18px] shadow-[0_4px_14px_-6px_rgba(79,70,229,0.1)] border border-[#DDD7F3] hover:shadow-md hover:border-[#7C3AED]/50 transition-all flex flex-col justify-between overflow-hidden"
+                      >
+                        <div className={`h-1 w-full bg-gradient-to-r ${meta.accentBar}`} />
+
+                        <div className="p-3.5 flex-1 flex flex-col gap-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${meta.badgeCss}`}>
+                              {meta.catLabel}
+                            </span>
+                            <span className="text-[10px] font-extrabold text-[#5B21B6] bg-[#F8FAFF] border border-indigo-100 px-2 py-0.5 rounded-md">
+                              {meta.sortedCls.length} Cls · {meta.subCount || '—'} Subj
+                            </span>
+                          </div>
+
+                          <h3 className="text-sm font-black text-[#1E1B4B] leading-snug line-clamp-2" title={e.name}>
+                            {e.name}
+                          </h3>
+
+                          <p className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
+                            <Calendar className="w-3 h-3 text-indigo-400 shrink-0" />
+                            {new Date(e.examDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                          </p>
+                        </div>
+
+                        <div className="px-3.5 py-2.5 bg-[#F8FAFF] border-t border-indigo-50 flex items-center justify-between gap-1.5">
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => { setSelectedWrittenExamId(e.id); selectTab('written-exam'); }}
+                              className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white text-[10px] font-black flex items-center gap-1 cursor-pointer"
+                            >
+                              <Edit3 className="w-3 h-3" /> Marks
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => selectTab('results')}
+                              className="px-2 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-black flex items-center gap-1 cursor-pointer"
+                            >
+                              <Award className="w-3 h-3" /> Results
+                            </button>
+                          </div>
+
+                          {isAdmin && (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(e)}
+                                className="p-1 rounded-lg bg-white hover:bg-[#F2EDFF] text-[#5B21B6] border border-indigo-100 cursor-pointer"
+                                title="Edit Configuration"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDuplicateExam(e)}
+                                className="p-1 rounded-lg bg-white hover:bg-emerald-50 text-emerald-600 border border-emerald-200/70 cursor-pointer"
+                                title="Duplicate Exam"
+                              >
+                                <Copy className="w-3 h-3" />
+                              </button>
+                              {user?.role === 'SUPER_ADMIN' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteExam(e.id)}
+                                  className="p-1 rounded-lg bg-white hover:bg-rose-50 text-rose-500 border border-rose-200/70 cursor-pointer"
+                                  title="Delete Exam"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-sm overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="student-grid-table w-full text-left border-collapse text-sm">
+                      <thead>
+                        <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
+                          <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider w-12">#</th>
+                          <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Examination Name</th>
+                          <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Category</th>
+                          <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Date</th>
+                          <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider">Classes</th>
+                          <th className="py-3.5 px-4 font-black !text-white text-xs uppercase tracking-wider text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-indigo-50">
+                        {filteredExams.map((e, idx) => {
+                          const meta = getExamMeta(e);
+                          return (
+                            <tr key={e.id} className="hover:bg-[#F8FAFF] transition-colors">
+                              <td className="py-3.5 px-4 font-bold text-slate-400 text-xs">{idx + 1}</td>
+                              <td className="py-3.5 px-4">
+                                <div className="font-black text-[#1E1B4B]">{e.name}</div>
+                                {e.term && <span className="text-[10px] font-bold text-indigo-600">{e.term}</span>}
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${meta.badgeCss}`}>
+                                  {meta.catLabel}
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4 text-xs font-bold text-slate-600 whitespace-nowrap">
+                                {new Date(e.examDate).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <div className="flex flex-wrap gap-1">
+                                  {meta.sortedCls.slice(0, 3).map((c: any) => (
+                                    <span key={c.id} className="px-2 py-0.5 bg-[#F8FAFF] border border-indigo-100 rounded text-[10px] font-black text-[#1E1B4B]">
+                                      {c.name}-{c.section}
+                                    </span>
+                                  ))}
+                                  {meta.sortedCls.length > 3 && (
+                                    <span className="px-2 py-0.5 bg-[#F2EDFF] text-[#5B21B6] rounded text-[10px] font-black">+{meta.sortedCls.length - 3}</span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-3.5 px-4 text-right">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => { setSelectedWrittenExamId(e.id); selectTab('written-exam'); }}
+                                    className="px-2.5 py-1 rounded-lg bg-[#5B21B6] text-white text-[11px] font-black cursor-pointer"
+                                  >
+                                    Marks
+                                  </button>
+                                  {isAdmin && (
+                                    <>
+                                      <button type="button" onClick={() => openEditModal(e)} className="p-1.5 rounded-lg bg-indigo-50 text-[#5B21B6] hover:bg-indigo-100 cursor-pointer" title="Edit">
+                                        <Edit3 className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button type="button" onClick={() => handleDuplicateExam(e)} className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer" title="Duplicate">
+                                        <Copy className="w-3.5 h-3.5" />
+                                      </button>
+                                      {user?.role === 'SUPER_ADMIN' && (
+                                        <button type="button" onClick={() => handleDeleteExam(e.id)} className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer" title="Delete">
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}
 
-              {smsClassId && smsSendType === 'individual' && (
-                <div>
-                  <label className="text-xs font-black text-slate-600 uppercase tracking-wider mb-2 block">Select Student</label>
-                  <select value={smsStudentId} onChange={e => setSmsStudentId(e.target.value)} className="input-field">
-                    <option value="">Select Student...</option>
-                    {classStudents.map(s => (
-                      <option key={s.id} value={s.id}>{s.user?.name || s.name} ({s.rollNo || ''})</option>
-                    ))}
-                  </select>
+              {filteredExams.length === 0 && (
+                <div className="py-16 flex flex-col items-center justify-center bg-white rounded-[24px] border-2 border-dashed border-[#DDD7F3]">
+                  <Layers className="w-12 h-12 text-indigo-200 mb-3" />
+                  <h3 className="text-lg font-black text-[#1E1B4B]">No Examinations Found</h3>
+                  <p className="text-xs font-semibold text-slate-500 mt-1">Adjust your search filters or click "Create Exam" to schedule a new examination.</p>
                 </div>
               )}
             </div>
+          );
+        })()}
 
-            <div className="p-5 border-t border-indigo-50 bg-white flex justify-end gap-3">
-              <button onClick={() => setShowSmsModal(false)} className="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">Cancel</button>
-              <button onClick={handleSendMarksSMS} disabled={isSendingSms || !smsExamId || !smsClassId} className="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-gradient-to-r from-[#EC4899] to-[#DB2777] text-white hover:opacity-95 shadow-md shadow-pink-500/20 transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer">
-                {isSendingSms ? 'Sending...' : 'Send SMS'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        {/* ══ TAB 8: SETTINGS ══ */}
+        {activeTab === 'settings' && (
+          <ExamSettingsTab />
+        )}
 
-      {/* Teacher Permissions Modal */}
-      {showPermissionsModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-fade-in">
-          <div className="bg-white rounded-[26px] border border-[#DDD7F3] shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="bg-gradient-to-r from-[#5B21B6] via-[#6D38EA] to-[#7C3AED] px-6 py-4 flex justify-between items-center text-white shrink-0">
-              <div>
-                <h3 className="text-lg font-black uppercase tracking-wider">Teacher Upload Permissions</h3>
-                <p className="text-xs text-indigo-100 font-semibold mt-0.5">Authorize faculty members to upload draft question papers</p>
+        {/* SMS Modal */}
+        {showSmsModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm animate-fade-in">
+            <div className="bg-white rounded-[26px] w-full max-w-2xl overflow-hidden shadow-2xl border border-[#DDD7F3]">
+              <div className="p-5 sm:p-6 bg-gradient-to-r from-[#EC4899] via-[#DB2777] to-[#BE185D] text-white flex justify-between items-center">
+                <h2 className="text-lg sm:text-xl font-black flex items-center gap-2.5"><MessageSquare className="w-5 h-5" /> Send Marks via SMS</h2>
+                <button onClick={() => setShowSmsModal(false)} className="p-2 bg-white/15 hover:bg-white/25 rounded-xl transition-colors cursor-pointer"><X className="w-5 h-5" /></button>
               </div>
-              <button onClick={() => setShowPermissionsModal(false)} className="p-2 bg-white/15 hover:bg-white/25 text-white rounded-xl transition-all cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6 bg-[#F8FAFF] custom-scrollbar">
-              <div className="bg-white rounded-2xl border border-[#DDD7F3] overflow-hidden shadow-xs">
-                <div className="p-4 bg-[#F2EDFF]/50 border-b border-indigo-100 flex items-center justify-between">
-                  <span className="text-xs font-black text-[#5B21B6] uppercase tracking-wider">Staff Members</span>
-                  <span className="text-xs font-black text-[#5B21B6] bg-white px-3 py-1 rounded-full border border-[#DDD7F3]">Total: {teachers.length}</span>
+              <div className="p-6 space-y-5 bg-[#F8FAFF]">
+                <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+                  <p className="text-xs sm:text-sm font-bold text-amber-900">
+                    This will send SMS to parents in the selected class using the approved DLT template. Ensure Marks are entered and verified.
+                  </p>
                 </div>
-                <div className="divide-y divide-indigo-50">
-                  {teachers.map((teacher: any) => (
-                    <div key={teacher.id} className="p-4 flex justify-between items-center hover:bg-[#F8FAFF] transition-colors">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] flex items-center justify-center text-[#5B21B6] font-black text-sm border border-[#DDD7F3]">
-                          {(teacher.user?.name || 'U').charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <p className="text-sm font-black text-[#1E1B4B]">{teacher.user?.name || 'Unknown'}</p>
-                          <p className="text-xs font-semibold text-slate-400 mt-0.5">{teacher.employeeId || 'No ID'} · {teacher.specialization || 'General'}</p>
-                        </div>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={teacher.canUploadQuestionPapers || false}
-                          onChange={(e) => handleToggleTeacherPermission(teacher.id, e.target.checked)}
-                          className="sr-only peer"
-                        />
-                        <div className="w-12 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#5B21B6]"></div>
+
+                <div>
+                  <label className="text-xs font-black text-slate-600 uppercase tracking-wider mb-2 block">Select Exam</label>
+                  <select value={smsExamId} onChange={e => setSmsExamId(e.target.value)} className="input-field">
+                    <option value="" className="text-xs font-medium">Select Exam...</option>
+                    {exams.map(ex => <option key={ex.id} value={ex.id} className="text-xs font-medium">{formatExamOptionLabel(ex.name)}</option>)}
+                  </select>
+                </div>
+
+                {smsExamId && (
+                  <div>
+                    <label className="text-xs font-black text-slate-600 uppercase tracking-wider mb-2 block">Select Class</label>
+                    <select value={smsClassId} onChange={e => {
+                      setSmsClassId(e.target.value);
+                      setSmsStudentId('');
+                    }} className="input-field">
+                      <option value="">Select Class...</option>
+                      {sortClasses(exams.find(e => e.id === smsExamId)?.classes || []).map((c: any) => (
+                        <option key={c.id} value={c.id}>{c.name}-{c.section}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {smsClassId && (
+                  <div>
+                    <label className="text-xs font-black text-slate-600 uppercase tracking-wider mb-2 block">Send To</label>
+                    <div className="flex gap-4">
+                      <label className="flex items-center gap-2 cursor-pointer bg-white px-4 py-2.5 rounded-xl border border-indigo-100">
+                        <input type="radio" name="smsSendType" value="all" checked={smsSendType === 'all'} onChange={() => setSmsSendType('all')} className="w-4 h-4 text-pink-600" />
+                        <span className="text-xs font-black text-[#1E1B4B]">Entire Class</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer bg-white px-4 py-2.5 rounded-xl border border-indigo-100">
+                        <input type="radio" name="smsSendType" value="individual" checked={smsSendType === 'individual'} onChange={() => setSmsSendType('individual')} className="w-4 h-4 text-pink-600" />
+                        <span className="text-xs font-black text-[#1E1B4B]">Individual Student</span>
                       </label>
                     </div>
-                  ))}
-                  {teachers.length === 0 && (
-                    <div className="p-10 text-center flex flex-col items-center">
-                      <ShieldAlert className="w-10 h-10 text-indigo-200 mb-3" />
-                      <h4 className="text-base font-black text-[#1E1B4B]">No Teachers Found</h4>
-                      <p className="text-xs font-semibold text-slate-500 mt-1">There are no teachers registered in the system yet.</p>
-                    </div>
-                  )}
-                </div>
+                  </div>
+                )}
+
+                {smsClassId && smsSendType === 'individual' && (
+                  <div>
+                    <label className="text-xs font-black text-slate-600 uppercase tracking-wider mb-2 block">Select Student</label>
+                    <select value={smsStudentId} onChange={e => setSmsStudentId(e.target.value)} className="input-field">
+                      <option value="">Select Student...</option>
+                      {classStudents.map(s => (
+                        <option key={s.id} value={s.id}>{s.user?.name || s.name} ({s.rollNo || ''})</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <div className="p-5 border-t border-indigo-50 bg-white flex justify-end gap-3">
+                <button onClick={() => setShowSmsModal(false)} className="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">Cancel</button>
+                <button onClick={handleSendMarksSMS} disabled={isSendingSms || !smsExamId || !smsClassId} className="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-gradient-to-r from-[#EC4899] to-[#DB2777] text-white hover:opacity-95 shadow-md shadow-pink-500/20 transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer">
+                  {isSendingSms ? 'Sending...' : 'Send SMS'}
+                </button>
               </div>
             </div>
+          </div>
+        )}
 
-            <div className="px-6 py-4 bg-white border-t border-indigo-50 flex justify-end shrink-0">
-              <button onClick={() => setShowPermissionsModal(false)} className="px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-md cursor-pointer">
-                Done
-              </button>
+        {/* Teacher Permissions Modal */}
+        {showPermissionsModal && (
+          <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-fade-in">
+            <div className="bg-white rounded-[26px] border border-[#DDD7F3] shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+              <div className="bg-gradient-to-r from-[#5B21B6] via-[#6D38EA] to-[#7C3AED] px-6 py-4 flex justify-between items-center text-white shrink-0">
+                <div>
+                  <h3 className="text-lg font-black uppercase tracking-wider">Teacher Upload Permissions</h3>
+                  <p className="text-xs text-indigo-100 font-semibold mt-0.5">Authorize faculty members to upload draft question papers</p>
+                </div>
+                <button onClick={() => setShowPermissionsModal(false)} className="p-2 bg-white/15 hover:bg-white/25 text-white rounded-xl transition-all cursor-pointer">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 sm:p-6 bg-[#F8FAFF] custom-scrollbar">
+                <div className="bg-white rounded-2xl border border-[#DDD7F3] overflow-hidden shadow-xs">
+                  <div className="p-4 bg-[#F2EDFF]/50 border-b border-indigo-100 flex items-center justify-between">
+                    <span className="text-xs font-black text-[#5B21B6] uppercase tracking-wider">Staff Members</span>
+                    <span className="text-xs font-black text-[#5B21B6] bg-white px-3 py-1 rounded-full border border-[#DDD7F3]">Total: {teachers.length}</span>
+                  </div>
+                  <div className="divide-y divide-indigo-50">
+                    {teachers.map((teacher: any) => (
+                      <div key={teacher.id} className="p-4 flex justify-between items-center hover:bg-[#F8FAFF] transition-colors">
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] flex items-center justify-center text-[#5B21B6] font-black text-sm border border-[#DDD7F3]">
+                            {(teacher.user?.name || 'U').charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-sm font-black text-[#1E1B4B]">{teacher.user?.name || 'Unknown'}</p>
+                            <p className="text-xs font-semibold text-slate-400 mt-0.5">{teacher.employeeId || 'No ID'} · {teacher.specialization || 'General'}</p>
+                          </div>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={teacher.canUploadQuestionPapers || false}
+                            onChange={(e) => handleToggleTeacherPermission(teacher.id, e.target.checked)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-12 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#5B21B6]"></div>
+                        </label>
+                      </div>
+                    ))}
+                    {teachers.length === 0 && (
+                      <div className="p-10 text-center flex flex-col items-center">
+                        <ShieldAlert className="w-10 h-10 text-indigo-200 mb-3" />
+                        <h4 className="text-base font-black text-[#1E1B4B]">No Teachers Found</h4>
+                        <p className="text-xs font-semibold text-slate-500 mt-1">There are no teachers registered in the system yet.</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-6 py-4 bg-white border-t border-indigo-50 flex justify-end shrink-0">
+                <button onClick={() => setShowPermissionsModal(false)} className="px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-md cursor-pointer">
+                  Done
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <ExamTemplatesModal
-        isOpen={showTemplatesModal}
-        initialCategory={examCategoryFilter}
-        onClose={() => setShowTemplatesModal(false)}
-        onUseTemplate={(tpl) => {
-          setShowTemplatesModal(false);
-          navigate('/exams/create', { state: { template: tpl } });
-        }}
-      />
+        <ExamTemplatesModal
+          isOpen={showTemplatesModal}
+          initialCategory={examCategoryFilter}
+          onClose={() => setShowTemplatesModal(false)}
+          onUseTemplate={(tpl) => {
+            setShowTemplatesModal(false);
+            navigate('/exams/create', { state: { template: tpl } });
+          }}
+        />
       </div>
     </div>
   );

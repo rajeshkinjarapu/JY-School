@@ -105,6 +105,36 @@ async function main() {
     },
   });
 
+  // 1b. Seed WebsiteSettings for Public Website (if table exists)
+  await prisma
+    .$executeRawUnsafe(
+      `INSERT INTO "WebsiteSettings" (
+        "id", "heroTitle", "heroSubtitle", "heroDescription",
+        "contactPhone", "contactEmail", "contactAddress",
+        "headerConfigJson", "footerConfigJson", "updatedAt"
+      ) VALUES (
+        '1',
+        'Shaping Brilliant Minds, Building Futures',
+        'IIT / NEET / OLYMPIAD FOUNDATION',
+        'At Rajesh International Academy, we nurture young minds with knowledge, values, and skills to become responsible global citizens.',
+        '+91 90000 12345',
+        'demo@rajeshacademy.edu.in',
+        'Knowledge Park Campus, Cyber Towers Road, Hyderabad',
+        NULL,
+        NULL,
+        CURRENT_TIMESTAMP
+      )
+      ON CONFLICT ("id") DO UPDATE SET
+        "heroDescription" = EXCLUDED."heroDescription",
+        "contactPhone" = EXCLUDED."contactPhone",
+        "contactEmail" = EXCLUDED."contactEmail",
+        "contactAddress" = EXCLUDED."contactAddress",
+        "headerConfigJson" = NULL,
+        "footerConfigJson" = NULL,
+        "updatedAt" = CURRENT_TIMESTAMP`
+    )
+    .catch(() => {});
+
   // 2. Demo Login Accounts (All with password: Demo@123)
   const demoPasswordHash = await bcrypt.hash('Demo@123', 10);
 

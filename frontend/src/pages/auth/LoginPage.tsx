@@ -170,9 +170,14 @@ export const LoginPage: React.FC = () => {
           </div>
           <div className="w-px h-20 bg-white/40" />
           <div>
-            <div className="text-white text-xl font-bold tracking-wide">SRI VENKATESWARA</div>
-            <div className="text-4xl font-black leading-tight tracking-tight" style={{ color: GOLD }}>
-              JY SCHOOL
+            <div className="text-white text-xl font-bold tracking-wide">
+              {isDemoPortal ? 'RAJESH' : 'SRI VENKATESWARA'}
+            </div>
+            <div
+              className={`${isDemoPortal ? 'text-2xl xl:text-3xl' : 'text-4xl'} font-black leading-tight tracking-tight`}
+              style={{ color: GOLD }}
+            >
+              {isDemoPortal ? 'INTERNATIONAL ACADEMY' : 'JY SCHOOL'}
             </div>
             <div className="flex items-center gap-3 text-white/85 text-sm mt-1.5">
               <span className="w-7 h-px bg-white/60" />
@@ -232,10 +237,13 @@ export const LoginPage: React.FC = () => {
                 <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
               </div>
               <div className="text-xl font-black tracking-wide mt-4" style={{ color: NAVY }}>
-                SRI VENKATESWARA
+                {isDemoPortal ? 'RAJESH' : 'SRI VENKATESWARA'}
               </div>
-              <div className="text-3xl font-black tracking-tight leading-tight" style={{ color: NAVY }}>
-                JY SCHOOL
+              <div
+                className={`${isDemoPortal ? 'text-2xl' : 'text-3xl'} font-black tracking-tight leading-tight text-center`}
+                style={{ color: NAVY }}
+              >
+                {isDemoPortal ? 'INTERNATIONAL ACADEMY' : 'JY SCHOOL'}
               </div>
               <div className="flex items-center gap-3 mt-2">
                 <span className="w-9 h-px" style={{ background: GOLD }} />

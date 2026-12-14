@@ -4,6 +4,14 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Demo Login & Website లో `Rajesh International Academy` పూర్తి బ్రాండింగ్ (December 14, 2026)
+- **సమస్య:** డెమో పోర్టల్ లాగిన్ పేజీలో హార్డ్‌కోడ్ టెక్స్ట్ వల్ల, మరియు పబ్లిక్ వెబ్‌సైట్ లో `WebsiteSettings` సీడ్ కాకపోవడం వల్ల `SRI VENKATESWARA JY SCHOOL` వివరాలు కనిపిస్తున్నాయి.
+- **పరిష్కారం ([LoginPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/auth/LoginPage.tsx#L173-L240), [branding.ts](file:///d:/JY%20School/JY-School-main/backend/src/config/branding.ts), [seed_demo.ts](file:///d:/JY%20School/JY-School-main/backend/prisma/seed_demo.ts)):** `isDemoPortal` లో `RAJESH / INTERNATIONAL ACADEMY`, బ్యాకెండ్‌లో `isDemoDb` ఆటో-డిటెక్షన్, మరియు `seed_demo.ts` లో `WebsiteSettings` (`id='1'`) ను `Rajesh International Academy` వివరాలతో సీడ్ అయ్యేలా మార్చాము.
+
+## చివరి సంభాషణ - Marks Entry PDF Template లో Dark Crisp Row Borders (December 14, 2026)
+- **సమస్య (`media_1797236303465_7a455e37.jpg`):** `_Marks_Template.pdf` ప్రింట్ తీసినప్పుడు టేబుల్ రో/కాలమ్ గీతలు చాలా లేతగా ఉండటంతో సరిగ్గా కనిపించడం లేదు.
+- **పరిష్కారం ([ExamListPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamListPage.tsx#L469-L497)):** `autoTable` లో `lineColor: [0, 0, 0]`, `lineWidth: 0.75`, `textColor: [0, 0, 0]` (`styles` & `headStyles`) సెట్ చేసి ప్రింట్‌కు స్పష్టమైన డార్క్ బ్లాక్ గ్రిడ్ లైన్లు వచ్చేలా మార్చాము.
+
 ## చివరి సంభాషణ - Vercel `vite build` JSX ఎర్రర్ ఫిక్స్ (`MCQPaperGeneratorPage` & `LiveLatexPreview` — December 14, 2026)
 - **సమస్య:** `MCQPaperGeneratorPage.tsx:2588` (`xl:col-span-4` closing `</div>` లోపం) మరియు `LiveLatexPreview.tsx:2106` (అదనపు `{showHeader && paperStyle === 'academic' && (`) వల్ల Vercel `vite build` ఫెయిల్ అయింది.
 - **పరిష్కారం ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx), [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):** రెండు JSX ట్యాగ్ లోపాలను సరిచేశాము (`printPaper` & `/api/generated-papers/${paperId}` 100% సురక్షితం).
