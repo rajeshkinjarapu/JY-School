@@ -4,7 +4,21 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Kalyani High School డ్యాష్‌బోర్డ్‌లో `JY School` డేటా రాకుండా పూర్తి ఐసోలేషన్ ఫిక్స్ (December 14, 2026)
+- **యూజర్ సమస్య (`media_1797264340404_1e505b24.jpg`):** `KALYANI HIGH SCHOOL` (`RK0305`) అకౌంట్‌లోకి లాగిన్ అయినా డ్యాష్‌బోర్డ్‌లో `JY School` డేటా (529 Students, 33 Teachers, ₹1,23,98,750, మరియు `JY SCHOOL - Admin` బ్యాడ్జ్) కనిపిస్తోందని తెలిపారు.
+- **మూల కారణాలు & చేసిన ఫిక్స్‌లు:**
+  - [dashboard.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/dashboard.controller.ts): Node ఇన్-మెమరీ `cache` కీలో `getCurrentDbKey()` ప్రిఫిక్స్ జోడించాము (`${dbKey}:admin_dashboard_...`) — దీని వల్ల `SVJY` క్యాష్ ఎప్పటికీ `RK0305` కు రాదు.
+  - [cache.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/cache.ts): Upstash Redis `cache` (`get`, `set`, `del`, `delPattern`) కీలన్నింటికీ ఆటోమేటిక్‌గా `getCurrentDbKey()` స్కోప్ జోడించాము (దీనితో Students, Classes, Fees క్యాష్‌లు కూడా 100% వేరు అవుతాయి).
+  - [tenantDbProvisioner.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/tenantDbProvisioner.ts) & [auth.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/auth.controller.ts): `ensureNonPrimaryTenantDb()` జోడించి, నాన్-ప్రైమరీ స్కూళ్లకు `dbName` లేకపోతే లాగిన్ సమయంలోనే ఆటో-ప్రొవిజన్ చేసేలా మరియు ఎప్పటికీ Master `jy_school_db` లోకి ఫాల్‌బ్యాక్ అవ్వకుండా 503 గార్డ్ పెట్టాము.
+  - [DashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/dashboard/DashboardPage.tsx) & [AuthContext.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/contexts/AuthContext.tsx): React Query `queryKey` & `jy_dashboard_cache_*` లో `tenantScope` జోడించి, `login`/`logout` లో పాత క్యాష్ క్లియర్ చేసి, `JY SCHOOL - Admin` బదులు ఆ స్కూల్ పేరు (`KALYANI HIGH SCHOOL - Admin`) చూపించి, నకిలీ `fallbackPayments` తొలగించాము.
+  - [LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx) & [axios.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/api/axios.ts): `/s/:schoolSlug` ఓపెన్ చేసినప్పుడు వేరే పోర్టల్ సెషన్ ఉంటే `/dashboard` కు రీడైరెక్ట్ అవ్వకుండా, బ్రౌజర్ ట్యాబ్ టైటిల్ అప్‌డేట్ అయ్యేలా, మరియు `publicAuthRoutes` లో `'/s/'`, `'/saas-login'` జోడించాము.
+
+## చివరి సంభాషణ - Kalyani High School `Open Login` → JY School రీడైరెక్ట్ కారణాల విశ్లేషణ (December 14, 2026)
+- **యూజర్ ప్రశ్న (`media_1797264027967_7a598c08.jpg`):** `All Client Schools` లో Kalyani High School (`Open Login` `/s/RK0305`) క్లిక్ చేసినా `JY School` లాగిన్ / డ్యాష్‌బోర్డ్ ఓపెన్ అవ్వడానికి కారణం వివరించమని కోరారు.
+- **విశ్లేషణ:** [LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx) (`isAuthenticated` చెక్ `/s/:schoolSlug` బ్రాండింగ్‌ను చూడకుండానే నేరుగా `/dashboard` కి పంపడం + `document.title` మారకపోవడం), [axios.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/api/axios.ts) (`publicAuthRoutes` లో `'/s/'` లేకపోవడంతో 401/refresh ఫెయిల్ అయితే `/login` కి పంపడం), మరియు ఒకే బ్రౌజర్‌లో `localStorage` టోకెన్ షేర్ అవ్వడం కారణాలుగా గుర్తించి యూజర్‌కు వివరించాము.
+
 ## చివరి సంభాషణ - Phase 4: Option B (Separate Database per School / Tenant Isolation) అమలు (December 14, 2026)
+
 - **యూజర్ నిర్ణయం:** `Option B: Database-per-School (Separate DB per Tenant)` విధానాన్ని అమలు చేయాలని ఆమోదించారు.
 - **చర్యలు:**
   - [prisma.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/prisma.ts): `AsyncLocalStorage` (`tenantStorage`) + Smart `Prisma` Proxy (`masterPrisma` + `tenantPool` LRU connection cache with `connection_limit=5`, `runWithTenantDb`, `disconnectTenantPrismaClient`) నిర్మించాము. `SVJY` (`isPrimary`) యథాతథంగా Master `jy_school_db` లోనే జీరో-రిగ్రెషన్‌తో నడుస్తుంది; `prismaLocal` (Heavy Question Bank) సేఫ్‌గా షేర్డ్‌గా ఉంటుంది.
@@ -14,36 +28,42 @@
   - [jwt.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/utils/jwt.ts), [tenantContext.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/middlewares/tenantContext.ts), [auth.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/middlewares/auth.ts), [auth.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/auth.controller.ts), [saas.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/saas.controller.ts), [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts), మరియు [axios.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/api/axios.ts): పూర్తి End-to-End JWT/Subdomain/Header టెనంట్ DB రూటింగ్, క్రాస్-టెనంట్ లాగిన్ లుకప్, లైవ్ స్టూడెంట్ కౌంట్ సింక్, మరియు బూట్ ఆటో-మైగ్రేషన్ పూర్తి చేశాము.
 
 ## చివరి సంభాషణ - `Record SaaS Subscription Payment` & `Onboard School` కలర్‌ఫుల్ అప్‌గ్రేడ్ (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1797262511702_6ff1d275.jpg`):** `Record SaaS Subscription Payment` పేజీని కూడా మరింత కలర్‌ఫుల్‌గా & హై-ప్రొఫెషనల్ లుక్‌లో రూపొందించాలని కోరారు.
 - **చర్యలు:**
   - [SaasRecordPaymentPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasRecordPaymentPage.tsx): `BASIC` (Sky-Cyan), `PRO` (Royal Indigo-Blue), `AI` (Violet-Purple-Gold) టైర్-వారీ రంగుల ప్లాన్ కార్డులు, `2 MONTHS FREE` బ్యాడ్జ్‌తో ఎమరాల్డ్-టీల్ Annual Cycle కార్డ్, ఐకాన్-కోడెడ్ Payment Method బటన్లు (`Smartphone`, `Landmark`, `CreditCard`, `Banknote`), ఎమరాల్డ్-టీల్ సెటిల్‌మెంట్ సెక్షన్ హెడర్, మరియు కుడివైపున Royal Navy-Gold లైవ్ రసీదు ప్రివ్యూ + `Instant Activation Checklist` కార్డులను యాడ్ చేశాము.
   - [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx): 3 సబ్‌స్క్రిప్షన్ టైర్ కార్డులకు ఇదే టైర్-వారీ కలర్ స్కీమ్‌ను సింక్ చేశాము.
 
 ## చివరి సంభాషణ - `Record SaaS Subscription Payment` & `Onboard School` కలర్‌ఫుల్ అప్‌గ్రేడ్ (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1797262511702_6ff1d275.jpg`):** `Record SaaS Subscription Payment` పేజీని కూడా మరింత కలర్‌ఫుల్‌గా & హై-ప్రొఫెషనల్ లుక్‌లో రూపొందించాలని కోరారు.
 - **చర్యలు:**
   - [SaasRecordPaymentPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasRecordPaymentPage.tsx): `BASIC` (Sky-Cyan), `PRO` (Royal Indigo-Blue), `AI` (Violet-Purple-Gold) టైర్-వారీ రంగుల ప్లాన్ కార్డులు, `2 MONTHS FREE` బ్యాడ్జ్‌తో ఎమరాల్డ్-టీల్ Annual Cycle కార్డ్, ఐకాన్-కోడెడ్ Payment Method బటన్లు (`Smartphone`, `Landmark`, `CreditCard`, `Banknote`), ఎమరాల్డ్-టీల్ సెటిల్‌మెంట్ సెక్షన్ హెడర్, మరియు కుడివైపున Royal Navy-Gold లైవ్ రసీదు ప్రివ్యూ + `Instant Activation Checklist` కార్డులను యాడ్ చేశాము.
   - [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx): 3 సబ్‌స్క్రిప్షన్ టైర్ కార్డులకు ఇదే టైర్-వారీ కలర్ స్కీమ్‌ను సింక్ చేశాము.
 
 ## చివరి సంభాషణ - `Trials & Expiry Watchlist`, `Billing & Invoices`, `Audit Log` కలర్‌ఫుల్ అప్‌గ్రేడ్ (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1797262352034_ecab3ab1.jpg`):** `Trials & Expiry Watchlist` (`section=trials`) సహా SaaS లోని అన్ని పేజీలను మరింత అందంగా, కలర్‌ఫుల్‌గా, హై-ప్రొఫెషనల్ లుక్‌లో రూపొందించాలని కోరారు.
 - **చర్యలు ([SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx)):**
   - `Trials & Expiry Watchlist` కోసం ప్రత్యేకంగా 4 కలర్‌ఫుల్ KPI కార్డులు (`Active 14-Day Trials`, `Expiring Within 3d`, `Expired / Locked`, `Pipeline MRR`), అంబర్-ఆరెంజ్-రోజ్ గ్రాడియంట్ ట్రయల్ కార్డ్ బ్యానర్లు, మరియు కార్డ్ లోపల 14-Day కౌంట్‌డౌన్ ప్రోగ్రెస్ బార్ అమర్చాము.
   - `Billing & Invoices` మరియు `Control Plane Audit Log` లలో కూడా కలర్‌ఫుల్ గ్రాడియంట్ సమ్మరీ కార్డులు వేసి, కింద ఖాళీ స్థలం రాకుండా శుభ్రమైన లేఅవుట్‌కు మార్చాము.
 
 ## చివరి సంభాషణ - `Trials & Expiry Watchlist`, `Billing & Invoices`, `Audit Log` కలర్‌ఫుల్ అప్‌గ్రేడ్ (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1797262352034_ecab3ab1.jpg`):** `Trials & Expiry Watchlist` (`section=trials`) సహా SaaS లోని అన్ని పేజీలను మరింత అందంగా, కలర్‌ఫుల్‌గా, హై-ప్రొఫెషనల్ లుక్‌లో రూపొందించాలని కోరారు.
 - **చర్యలు ([SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx)):**
   - `Trials & Expiry Watchlist` కోసం ప్రత్యేకంగా 4 కలర్‌ఫుల్ KPI కార్డులు (`Active 14-Day Trials`, `Expiring Within 3d`, `Expired / Locked`, `Pipeline MRR`), అంబర్-ఆరెంజ్-రోజ్ గ్రాడియంట్ ట్రయల్ కార్డ్ బ్యానర్లు, మరియు కార్డ్ లోపల 14-Day కౌంట్‌డౌన్ ప్రోగ్రెస్ బార్ అమర్చాము.
   - `Billing & Invoices` మరియు `Control Plane Audit Log` లలో కూడా కలర్‌ఫుల్ గ్రాడియంట్ సమ్మరీ కార్డులు వేసి, కింద ఖాళీ స్థలం రాకుండా శుభ్రమైన లేఅవుట్‌కు మార్చాము.
 
 ## చివరి సంభాషణ - `All Client Schools` కలర్‌ఫుల్ & హై-ప్రొఫెషనల్ రీడిజైన్ (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1797262318435_084c64e4.jpg`):** `All Client Schools` పేజీ ఇంకా అందంగా, కలర్‌ఫుల్‌గా, హై-ప్రొఫెషనల్ లుక్‌లో ఉండాలని కోరారు.
 - **చర్యలు:**
   - [saasTypes.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/saasTypes.tsx): `AI SUITE` / `GROWTH PRO` / `STARTER` ప్లాన్ బ్యాడ్జ్‌లను వైబ్రంట్ గ్రాడియంట్ పిల్స్‌గా మరియు `whitespace-nowrap` తో సింగిల్-లైన్ ఫార్మాట్ లోకి మార్చాము.
   - [SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx): `All Client Schools` & `Trials` పేజీల పైన 4 కలర్‌ఫుల్ KPI సమ్మరీ కార్డులు, కలర్-కోడెడ్ స్టేటస్ ఫిల్టర్ పిల్స్, `Cards` / `Table` వ్యూ స్విచ్చర్ (డిఫాల్ట్ కలర్‌ఫుల్ Campus Cards గ్రిడ్ — Navy-Gold Flagship బ్యానర్, Emerald Active బ్యానర్, Indigo-Sky Trial బ్యానర్, సీట్ ప్రోగ్రెస్ బార్, డైరెక్ట్ Portal Open/Copy లింక్ & లేబుల్డ్ యాక్షన్ బటన్లతో) జోడించి కింద ఉన్న ఖాళీ స్థలాన్ని పూర్తిగా తొలగించాము.
 
 ## చివరి సంభాషణ - Rajesh SaaS Cloud Royal Navy & Gold UI రీడిజైన్ పూర్తి (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన:** వైట్ సైడ్‌బార్ & ఫ్లాట్ SaaS పేజీలకు బదులు, అత్యంత ప్రొఫెషనల్ SaaS Control Plane లుక్ కావాలని కోరారు.
 - **చర్యలు:**
   - [SaasOwnerLayout.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasOwnerLayout.tsx): మీ School ERP సైడ్‌బార్ శైలిలో **Royal Navy (`#0E2666` → `#081742`) + Gold (`#F5C542`)** బ్రాండ్ సైడ్‌బార్, పెద్ద `RAJESH SAAS / CLOUD CONTROL PLANE` క్రౌన్ లోగో, `Trial & Expiry Guard ON` బ్యాడ్జ్, మరియు లైవ్ టెనంట్/ట్రయల్/ఇన్‌వాయిస్ కౌంట్ బ్యాడ్జ్‌లతో రీడిజైన్ చేశాము (`saasOverviewUpdated` ఈవెంట్ సింక్ తో).
@@ -51,42 +71,51 @@
   - [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx) & [SaasRecordPaymentPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasRecordPaymentPage.tsx): Royal Navy సెక్షన్ హెడర్లు, Navy+Gold సెలెక్టెడ్ ప్లాన్ కార్డులు, మరియు లైవ్ పోర్టల్/రసీదు ప్రివ్యూలను పూర్తిగా పాలిష్ చేశాము.
 
 ## చివరి సంభాషణ - `No Black / Dark Theme Design Rule` తొలగింపు (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన:** [AGENTS.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/.agents/AGENTS.md) లో ఉన్న `No Black / Dark Theme Design Rule` ని తొలగించాలని కోరారు.
 - **చర్యలు:** `.agents/AGENTS.md` నుండి `No Black / Dark Theme Design Rule` ని పూర్తిగా తొలగించాము.
 
 ## చివరి సంభాషణ - SaaS Sidebar & లోపలి పేజీల UI/UX సమీక్ష (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1797261630192_13ec9fc4.jpg`):** `saas-admin` స్క్రీన్‌షాట్ చూపించి: (1) సైడ్‌బార్ వైట్ లో ఎందుకు పెట్టావో వివరించమని, (2) టాప్-లెఫ్ట్ `Rajesh SaaS Cloud` లోగో సహా లోపలి ఏ పేజీ కూడా అందంగా, ప్రొఫెషనల్‌గా లేదని తెలిపారు.
 - **విశ్లేషణ:** [SaasOwnerLayout.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasOwnerLayout.tsx) లో `No Black / Dark Theme` రూల్ పాటించడం వల్ల ప్లెయిన్ `bg-white` వాడామని, దాని వల్ల లో-కాంట్రాస్ట్ & ఫ్లాట్ లుక్ వచ్చిందని యూజర్‌కు వివరించి — Royal Blue బ్రాండ్ సైడ్‌బార్ (మీ School ERP లాగా) లేదా ప్రీమియం Light-Tinted సైడ్‌బార్ + పూర్తి Dashboard/Sub-pages రీడిజైన్ కోసం ఆమోదం కోరాము.
 
 ## చివరి సంభాషణ - Phase 4: Per-School Database / Data Isolation వివరణ (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన:** SaaS లో Phase 4 (`Per-School Database/Data Isolation`) అంటే ఏమిటి, అది ఎందుకు అవసరం, మరియు ఎలా పనిచేస్తుందో పూర్తిగా వివరించమని కోరారు.
 - **చర్యలు & విశ్లేషణ:** ప్రస్తుతం [ensureSaasTables.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY ERP/JY-School/backend/src/utils/ensureSaasTables.ts), [saas.controller.ts](file:///c:/Users/Admin/Desktop/JY School/JY ERP/JY-School/backend/src/controllers/saas.controller.ts), [auth.controller.ts](file:///c:/Users/Admin/Desktop/JY School/JY ERP/JY-School/backend/src/controllers/auth.controller.ts), [prisma.ts](file:///c:/Users/Admin/Desktop/JY School/JY ERP/JY-School/backend/src/utils/prisma.ts), మరియు [auth.ts](file:///c:/Users/Admin/Desktop/JY School/JY ERP/JY-School/backend/src/middlewares/auth.ts) లను పరిశీలించి:
   - ప్రస్తుతం కేవలం `User.schoolId`, `SaasSchool`, `SaasPlan`, `SaasInvoice` & Login/Branding మాత్రమే school-wise వేరుగా ఉన్నాయని, మిగిలిన ERP డేటా (Students, Fees, Marks, Staff, Settings) అన్నీ ఒకే `jy_school_db` లో షేర్ అవుతున్నాయని గుర్తించాము.
   - Phase 4 అమలు కోసం 2 ప్రధాన మార్గాలు — **Option 1: Shared DB + `schoolId` Row Isolation** vs **Option 2: Separate Database per School (`jy_school_<code_slug>`) + `AsyncLocalStorage` Dynamic Prisma Router** — యూజర్ కు వివరించి, వారి ఆమోదం కోరడం జరిగింది.
 
 ## చివరి సంభాషణ - `CUSTOM_DOMAIN_DNS_GUIDE.md` ప్రాజెక్ట్‌లో సేవ్ చేయడం (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన:** Step 1 డొమైన్ DNS కనెక్షన్ గైడ్‌ను ప్రాజెక్ట్‌లో శాశ్వతంగా సేవ్ చేయాలని కోరారు.
 - **చర్యలు:** రూట్ ఫోల్డర్‌లో [CUSTOM_DOMAIN_DNS_GUIDE.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/CUSTOM_DOMAIN_DNS_GUIDE.md) ఫైల్‌ను పూర్తి Step 1 DNS వివరాలు, GoDaddy/Hostinger/Cloudflare గైడ్, జాగ్రత్తలు, మరియు తదుపరి స్టెప్పులతో క్రియేట్ చేశాము.
 
 ## చివరి సంభాషణ - School Login (`/login` & `/s/:schoolSlug`) 65/35 Layout & 10-Card Grid (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1797261228939_26a42cda.jpg`):** మెయిన్ స్కూల్ లాగిన్ పేజీని కూడా 65% బ్లూ డిజైన్ (10 కార్డులు, 5×2) & 35% ఫుల్-హైట్ వైట్ కార్డుతో పైన-కింద ఖాళీ స్థలం లేకుండా అప్‌డేట్ చేయాలని కోరారు.
 - **చర్యలు ([LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx)):** `lg:grid-cols-[minmax(0,65fr)_minmax(380px,35fr)]`, `5×2` ఫీచర్ కార్డ్ గ్రిడ్ (`Homework & Study Portal` సహా 10 కార్డులు), మరియు కుడివైపు `flex-1` ఫుల్-హైట్ వైట్ కార్డు (`p-3 sm:p-4`, `justify-between`) అమర్చాము.
 
 ## చివరి సంభాషణ - 65/35 SaaS Login లేఅవుట్, 10 Cards (`5×2`) & Full-Height Card (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1797260805891_7ab3378b.jpg`):** వైట్ లాగిన్ ప్యానెల్ 35%, బ్లూ డిజైన్ 65%, ఎడమవైపు 10 కార్డులు (లైన్‌కు 5), మరియు కుడివైపు పైన-కింద ఖాళీ స్థలం లేకుండా చిన్న ప్యాడింగ్‌తో అన్ని స్క్రీన్లలో ఒకే వ్యూ వచ్చేలా అప్‌డేట్ చేయాలని కోరారు.
 - **చర్యలు ([SaasLoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasLoginPage.tsx)):** `65% / 35%` గ్రిడ్, `grid-cols-2 sm:grid-cols-3 md:grid-cols-5` (10 కార్డులు), మరియు కుడివైపు `flex-1` ఫుల్-హైట్ వైట్ కార్డు (`p-3 sm:p-4`, `justify-between`) అమర్చాము.
 
 ## చివరి సంభాషణ - 70/30 SaaS Login లేఅవుట్ & పూర్తి `Rajesh SaaS Cloud` రీబ్రాండింగ్ (December 14, 2026)
+
 - **యూజర్ అభ్యర్థన (`media_1797260448340_7e22d7ca.jpg`):** `/saas-login` లో ఎడమవైపు బ్లూ డిజైన్ 70% & కుడివైపు వైట్ లాగిన్ కార్డు 30% ఉండాలని, అలాగే SaaS పోర్టల్ లో ఎక్కడా `JY` పేరు రాకుండా **`Rajesh SaaS Cloud`** మాత్రమే ఉండాలని కోరారు.
 - **అమలు చేసిన మార్పులు:**
   - [SaasLoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasLoginPage.tsx): `lg:grid-cols-[minmax(0,7fr)_minmax(350px,3fr)]` (70% బ్లూ షోకేస్ / 30% వైట్ లాగిన్) + **`RAJESH SAAS CLOUD`** బ్రాండింగ్ (`founder@rajeshcloud.in`).
   - [SaasOwnerLayout.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasOwnerLayout.tsx), [SaasSchoolFormPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasSchoolFormPage.tsx), [SaasRecordPaymentPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasRecordPaymentPage.tsx), [saasTypes.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/saasTypes.tsx), [saas.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/saas.controller.ts#L202): సైడ్‌బార్, ప్రింటబుల్ రసీదులు, ప్రివ్యూలు, మరియు ఆటో-అడ్మిన్ ఈమెయిల్ (`@rajeshcloud.in`) అన్నీ **Rajesh SaaS Cloud** బ్రాండ్‌కు మార్చాము.
 
 ## చివరి సంభాషణ - Client Custom Domain కనెక్ట్ చేసే పూర్తి పద్ధతిపై వివరణ (December 14, 2026)
+
 - **యూజర్ ప్రశ్న:** వేరే స్కూల్ వారు కొత్త డొమైన్ (ఉదా: `portal.kalyanihighschool.com`) కొంటే దానిని మన SaaS & VPS (`66.116.252.191`) కు ఎలా కనెక్ట్ చేయాలో అడిగారు.
 - **వివరించిన 4-స్టెప్ గైడ్:** (1) DNS A-Record (`66.116.252.191`), (2) SaaS లో `Custom Portal URL` ఎంట్రీ (`tenant-by-host` ఇప్పటికే సిద్ధం), (3) VPS Nginx Reverse Proxy (`19999` Frontend + `19998` `/api`) + Certbot SSL (`https://`), (4) `https://` Mixed-Content రాకుండా [axios.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/api/axios.ts#L12-L17) లో కస్టమ్ డొమైన్లకు same-origin `''` సెట్ చేయాల్సిన అవసరాన్ని వివరించాము.
 
 ## చివరి సంభాషణ - Client Custom Domain కనెక్ట్ చేసే పూర్తి పద్ధతిపై వివరణ (December 14, 2026)
+
 - **యూజర్ ప్రశ్న:** వేరే స్కూల్ వారు కొత్త డొమైన్ (ఉదా: `portal.kalyanihighschool.com`) కొంటే దానిని మన SaaS & VPS (`66.116.252.191`) కు ఎలా కనెక్ట్ చేయాలో అడిగారు.
 - **వివరించిన 4-స్టెప్ గైడ్:** (1) DNS A-Record (`66.116.252.191`), (2) SaaS లో `Custom Portal URL` ఎంట్రీ (`tenant-by-host` ఇప్పటికే సిద్ధం), (3) VPS Nginx Reverse Proxy (`19999` Frontend + `19998` `/api`) + Certbot SSL (`https://`), (4) `https://` Mixed-Content రాకుండా [axios.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/api/axios.ts#L12-L17) లో కస్టమ్ డొమైన్లకు same-origin `''` సెట్ చేయాల్సిన అవసరాన్ని వివరించాము.
 

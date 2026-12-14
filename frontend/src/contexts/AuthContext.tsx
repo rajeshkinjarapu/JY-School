@@ -67,7 +67,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     fetchUser();
   }, []);
 
+  const clearDashboardCaches = () => {
+    try {
+      Object.keys(localStorage).forEach((k) => {
+        if (k.startsWith('jy_dashboard_cache_')) {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch {}
+  };
+
   const login = (accessToken: string, refreshToken: string, userData: User, isSaasPortal = false) => {
+    clearDashboardCaches();
     localStorage.setItem('accessToken', accessToken);
     localStorage.setItem('refreshToken', refreshToken);
     if (isSaasPortal) {
@@ -88,6 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     const activeTenant = user?.tenant;
     const wasSaasPortal = localStorage.getItem('saas_portal_mode') === 'true';
+    clearDashboardCaches();
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');

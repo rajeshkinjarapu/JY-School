@@ -1,6 +1,6 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { sortClasses } from '../utils/sortClasses';
 import { Role, Gender, AttendanceStatus } from '../types/enums';
@@ -9,8 +9,10 @@ import { Role, Gender, AttendanceStatus } from '../types/enums';
 const cache: { [key: string]: { data: any; expiry: number } } = {};
 
 export const clearDashboardCache = () => {
+  const dbPrefix = `${getCurrentDbKey()}:`;
   Object.keys(cache).forEach(key => {
     if (
+      key.startsWith(dbPrefix) ||
       key.startsWith('admin_dashboard') ||
       key === 'dashboard:stats' ||
       key === 'dashboard:recent_activities' ||
@@ -24,7 +26,8 @@ export const clearDashboardCache = () => {
 export const getAdminDashboard = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const academicYear = (req.query.academicYear as string) || '';
-    const cacheKey = `admin_dashboard_${academicYear || 'all'}`;
+    const dbKey = getCurrentDbKey();
+    const cacheKey = `${dbKey}:admin_dashboard_${academicYear || 'all'}`;
     const nowMs = Date.now();
     const isRefresh = req.query.refresh === 'true';
     if (!isRefresh && cache[cacheKey] && cache[cacheKey].expiry > nowMs) {

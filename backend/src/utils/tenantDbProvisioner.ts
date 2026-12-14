@@ -87,6 +87,13 @@ async function pushCoreSchemaToTenantDb(dbName: string): Promise<void> {
     if (fs.existsSync(fallback)) prismaCliJs = fallback;
   }
 
+  const localPrismaBin = path.join(
+    backendRoot,
+    'node_modules',
+    '.bin',
+    process.platform === 'win32' ? 'prisma.cmd' : 'prisma'
+  );
+
   const env = {
     ...process.env,
     DATABASE_URL: tenantUrl,
@@ -98,6 +105,12 @@ async function pushCoreSchemaToTenantDb(dbName: string): Promise<void> {
       process.execPath,
       [prismaCliJs, 'db', 'push', '--skip-generate', '--accept-data-loss'],
       { cwd: backendRoot, env, timeout: 90000 }
+    );
+  } else if (fs.existsSync(localPrismaBin)) {
+    await execFileAsync(
+      localPrismaBin,
+      ['db', 'push', '--skip-generate', '--accept-data-loss'],
+      { cwd: backendRoot, env, timeout: 90000, shell: process.platform === 'win32' }
     );
   } else {
     const npxBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
@@ -220,6 +233,78 @@ export async function dropTenantDatabase(dbName?: string | null): Promise<void> 
 }
 
 /**
+ * Ensures a single non-primary tenant school has an isolated PostgreSQL DB.
+ * Used both on boot and on-demand during login so a non-primary tenant NEVER falls back to Master DB.
+ */
+export async function ensureNonPrimaryTenantDb(s: any): Promise<string> {
+  if (!s || s.isPrimary) {
+    throw new Error('ensureNonPrimaryTenantDb called for primary school');
+  }
+  if (s.dbName && isValidTenantDbName(s.dbName)) {
+    return s.dbName;
+  }
+
+  const dbName = await provisionTenantDatabase({
+    schoolId: s.id,
+    schoolCode: s.schoolCode,
+    schoolName: s.schoolName,
+    tagline: s.tagline,
+    boardType: s.boardType,
+    city: s.city,
+    state: s.state,
+    contactPhone: s.contactPhone,
+    contactEmail: s.contactEmail,
+  });
+
+  // Migrate existing linked admin user(s) from Master DB into this isolated Tenant DB
+  const masterUsers = (await masterPrisma.$queryRawUnsafe(
+    `SELECT * FROM "User" WHERE "schoolId" = $1 OR id = $2`,
+    s.id,
+    s.adminUserId || ''
+  )) as any[];
+
+  for (const mu of masterUsers) {
+    await runWithTenantDb(
+      dbName,
+      async () => {
+        const already = await prisma.user.findUnique({ where: { email: mu.email } });
+        if (!already) {
+          await prisma.user.create({
+            data: {
+              id: mu.id,
+              name: mu.name,
+              email: mu.email,
+              password: mu.password,
+              plainPassword: mu.plainPassword || null,
+              role: mu.role,
+              phone: mu.phone || null,
+              photoUrl: mu.photoUrl || null,
+              isActive: Boolean(mu.isActive),
+            },
+          });
+        }
+      },
+      s.id
+    );
+  }
+
+  await masterPrisma.$executeRawUnsafe(
+    `UPDATE "SaasSchool" SET "dbName" = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $2`,
+    dbName,
+    s.id
+  );
+
+  // Remove non-primary tenant user rows from Master DB once safely copied
+  if (masterUsers.length > 0 && !s.isPrimary && s.id !== 'school-primary-svjy' && s.schoolCode !== 'SVJY') {
+    await masterPrisma.$executeRawUnsafe(`DELETE FROM "User" WHERE "schoolId" = $1`, s.id);
+  }
+
+  s.dbName = dbName;
+  console.log(`🚀 [TenantDB] Provisioned & migrated tenant ${s.schoolName} (${s.schoolCode}) -> ${dbName}`);
+  return dbName;
+}
+
+/**
  * Boot-time migration helper:
  * 1) Any non-primary SaasSchool created before Phase 4 (missing `dbName`) automatically gets
  *    its own isolated Postgres DB + migrated initial Admin user (and cleaned from Master DB User table).
@@ -234,61 +319,7 @@ export async function syncExistingNonPrimaryTenants(): Promise<void> {
     for (const s of schools) {
       try {
         if (!s.dbName) {
-          const dbName = await provisionTenantDatabase({
-            schoolId: s.id,
-            schoolCode: s.schoolCode,
-            schoolName: s.schoolName,
-            tagline: s.tagline,
-            boardType: s.boardType,
-            city: s.city,
-            state: s.state,
-            contactPhone: s.contactPhone,
-            contactEmail: s.contactEmail,
-          });
-
-          // Migrate existing linked admin user(s) from Master DB into this isolated Tenant DB
-          const masterUsers = (await masterPrisma.$queryRawUnsafe(
-            `SELECT * FROM "User" WHERE "schoolId" = $1 OR id = $2`,
-            s.id,
-            s.adminUserId || ''
-          )) as any[];
-
-          for (const mu of masterUsers) {
-            await runWithTenantDb(dbName, async () => {
-              const already = await prisma.user.findUnique({ where: { email: mu.email } });
-              if (!already) {
-                await prisma.user.create({
-                  data: {
-                    id: mu.id,
-                    name: mu.name,
-                    email: mu.email,
-                    password: mu.password,
-                    plainPassword: mu.plainPassword || null,
-                    role: mu.role,
-                    phone: mu.phone || null,
-                    photoUrl: mu.photoUrl || null,
-                    isActive: Boolean(mu.isActive),
-                  },
-                });
-              }
-            }, s.id);
-          }
-
-          await masterPrisma.$executeRawUnsafe(
-            `UPDATE "SaasSchool" SET "dbName" = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $2`,
-            dbName,
-            s.id
-          );
-
-          // Remove non-primary tenant user rows from Master DB once safely copied
-          if (masterUsers.length > 0 && !s.isPrimary && s.id !== 'school-primary-svjy' && s.schoolCode !== 'SVJY') {
-            await masterPrisma.$executeRawUnsafe(
-              `DELETE FROM "User" WHERE "schoolId" = $1`,
-              s.id
-            );
-          }
-
-          console.log(`🚀 [TenantDB] Auto-migrated existing tenant ${s.schoolName} (${s.schoolCode}) -> ${dbName}`);
+          await ensureNonPrimaryTenantDb(s);
         } else {
           await ensureTenantRuntimeSchema(s.dbName);
         }

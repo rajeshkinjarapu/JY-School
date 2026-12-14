@@ -95,7 +95,7 @@ api.interceptors.response.use(
       if (!refreshToken) {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('user');
-        const publicAuthRoutes = ['/login', '/forgot-password', '/reset-password'];
+        const publicAuthRoutes = ['/login', '/s/', '/saas-login', '/forgot-password', '/reset-password'];
         if (!publicAuthRoutes.some(r => window.location.pathname.startsWith(r))) {
           window.location.href = '/login';
         }
@@ -138,7 +138,7 @@ api.interceptors.response.use(
           localStorage.removeItem('accessToken');
           localStorage.removeItem('refreshToken');
           localStorage.removeItem('user');
-          const publicAuthRoutes = ['/login', '/forgot-password', '/reset-password'];
+          const publicAuthRoutes = ['/login', '/s/', '/saas-login', '/forgot-password', '/reset-password'];
           if (!publicAuthRoutes.some(r => window.location.pathname.startsWith(r))) {
             window.location.href = '/login';
           }

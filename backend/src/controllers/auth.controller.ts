@@ -10,6 +10,8 @@ import { successResponse } from '../utils/response';
 import { generateRollNo, generateEmployeeId } from '../utils/helpers';
 import { Role } from '../types/enums';
 import { ensureSaasTables, computeTenantLifecycle } from '../utils/ensureSaasTables';
+import { ensureNonPrimaryTenantDb } from '../utils/tenantDbProvisioner';
+import { invalidateTenantRoutingCache } from '../middlewares/tenantContext';
 
 interface ResolvedTenantResult {
   userSchoolId: string | null;
@@ -364,7 +366,21 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
       );
     }
 
-    const targetDbName = explicitTenant.isPrimary ? null : explicitTenant.dbName || null;
+    let targetDbName: string | null = null;
+    if (!explicitTenant.isPrimary) {
+      try {
+        targetDbName = await ensureNonPrimaryTenantDb(explicitTenant);
+        invalidateTenantRoutingCache();
+      } catch (provErr: any) {
+        console.error('Tenant DB provision error during login:', provErr);
+        return next(
+          createError(
+            `Isolated database for ${explicitTenant.schoolName} is not ready (${provErr?.message || 'Provisioning failed'}). Please contact Platform Support.`,
+            503
+          )
+        );
+      }
+    }
 
     const matchedUser = await runWithTenantDb(
       targetDbName,
@@ -452,7 +468,21 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
       }
     }
 
-    const targetDbName = linkedTenant && !linkedTenant.isPrimary ? linkedTenant.dbName || null : null;
+    let targetDbName: string | null = null;
+    if (linkedTenant && !linkedTenant.isPrimary) {
+      try {
+        targetDbName = await ensureNonPrimaryTenantDb(linkedTenant);
+        invalidateTenantRoutingCache();
+      } catch (provErr: any) {
+        console.error('Tenant DB provision error during master fallback login:', provErr);
+        return next(
+          createError(
+            `Isolated database for ${linkedTenant.schoolName} is not ready (${provErr?.message || 'Provisioning failed'}).`,
+            503
+          )
+        );
+      }
+    }
     const tokenPayload = {
       id: masterUser.id,
       email: masterUser.email,
@@ -464,13 +494,19 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
     const accessToken = generateAccessToken(tokenPayload);
     const refreshToken = generateRefreshToken(tokenPayload);
 
-    await masterPrisma.user.update({
-      where: { id: masterUser.id },
-      data: {
-        refreshToken,
-        ...(isMobile ? { isAppInstalled: true, lastAppLoginAt: new Date() } : {}),
+    await runWithTenantDb(
+      targetDbName,
+      async () => {
+        await prisma.user.update({
+          where: { id: masterUser.id },
+          data: {
+            refreshToken,
+            ...(isMobile ? { isAppInstalled: true, lastAppLoginAt: new Date() } : {}),
+          },
+        });
       },
-    });
+      linkedTenant?.id || null
+    );
 
     const { password: _p, refreshToken: _rt, resetOtp: _o, resetOtpExp: _e, ...safeUser } = masterUser as any;
     if (linkedTenant) safeUser.tenant = linkedTenant;

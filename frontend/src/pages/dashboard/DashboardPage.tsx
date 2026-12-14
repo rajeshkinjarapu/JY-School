@@ -51,10 +51,11 @@ export const DashboardPage: React.FC = () => {
 
   const endpoint = roleMap[user?.role?.toLowerCase() || ''] || 'admin';
   const { selectedYear } = useAcademicYear();
-  const dashboardCacheKey = `jy_dashboard_cache_${endpoint}_${selectedYear || 'all'}`;
+  const tenantScope = user?.tenant?.id || user?.tenant?.schoolCode || 'primary';
+  const dashboardCacheKey = `jy_dashboard_cache_${tenantScope}_${endpoint}_${selectedYear || 'all'}`;
 
   const { data, isLoading: loading } = useQuery({
-    queryKey: ['dashboard', endpoint, selectedYear],
+    queryKey: ['dashboard', tenantScope, endpoint, selectedYear],
     queryFn: async () => {
       const res = await api.get(`/api/dashboard/${endpoint}`, {
         params: { academicYear: selectedYear }
@@ -96,14 +97,19 @@ export const DashboardPage: React.FC = () => {
       ) : user?.role === 'STUDENT' ? (
         <StudentExecutiveDashboard data={data} user={user} />
       ) : (
-        <WelcomeBanner name={user?.name || ''} role={user?.role || ''} photoUrl={user?.photoUrl} />
+        <WelcomeBanner
+          name={user?.name || ''}
+          role={user?.role || ''}
+          photoUrl={user?.photoUrl}
+          schoolName={user?.tenant && !user.tenant.isPrimary ? user.tenant.schoolName : SCHOOL_SHORT_NAME}
+        />
       )}
     </div>
   );
 };
 
 /* ── Welcome Banner (For Teacher & Student) ───────────────── */
-const WelcomeBanner: React.FC<{ name: string; role: string; photoUrl?: string }> = ({ name, role, photoUrl }) => {
+const WelcomeBanner: React.FC<{ name: string; role: string; photoUrl?: string; schoolName?: string }> = ({ name, role, photoUrl, schoolName }) => {
   const h = new Date().getHours();
   const greeting = h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : 'Good Evening';
   const emoji = h < 12 ? '🌅' : h < 17 ? '☀️' : '🌙';
@@ -147,7 +153,7 @@ const WelcomeBanner: React.FC<{ name: string; role: string; photoUrl?: string }>
             </h1>
             <div className="flex items-center gap-1.5">
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100 tracking-wide">
-                {SCHOOL_SHORT_NAME} - {displayRole}
+                {schoolName || SCHOOL_SHORT_NAME} - {displayRole}
               </span>
             </div>
           </div>
@@ -403,14 +409,10 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
     },
   ];
 
-  // Recent payments data (with robust fallback matching reference design)
-  const fallbackPayments = [
-    { name: 'Rovish Karnan', stream: 'Class 10 - A', date: 'Today', amount: '₹2,050.00', status: 'Paid', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=face' },
-    { name: 'Likitha Kumar', stream: 'Class 9 - B', date: 'Today', amount: '₹1,050.00', status: 'Paid', avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&h=80&fit=crop&crop=face' },
-    { name: 'Aneesh Kumar', stream: 'Class 8 - A', date: 'Today', amount: '₹3,050.00', status: 'Paid', avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=80&h=80&fit=crop&crop=face' },
-    { name: 'Rohit Vamshi', stream: 'Class 7 - A', date: 'Today', amount: '₹1,650.00', status: 'Paid', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=face' },
-    { name: 'Sanjiv Mahesh', stream: 'Class 6 - B', date: 'Today', amount: '₹1,050.00', status: 'Paid', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=face' },
-  ];
+  const displaySchoolName =
+    user?.tenant && !user.tenant.isPrimary && user.tenant.schoolName
+      ? user.tenant.schoolName
+      : SCHOOL_SHORT_NAME;
 
   const recentPayments = (data.recentPayments && data.recentPayments.length > 0)
     ? data.recentPayments.slice(0, 5).map((p: any) => {
@@ -429,7 +431,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
         avatar: getPhotoUrl(p.student?.user?.photoUrl || p.student?.photoUrl),
       };
     })
-    : fallbackPayments;
+    : [];
 
   return (
     <div className="dashboard-admin-view space-y-4 sm:space-y-5">
@@ -475,7 +477,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
               <div className="mt-1 flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#DB2777] text-[11px] sm:text-xs font-bold text-white shadow-xs">
                   <span className="w-1.5 h-1.5 rounded-full bg-white/90" />
-                  <span>{SCHOOL_SHORT_NAME} - {roleDisplay}</span>
+                  <span>{displaySchoolName} - {roleDisplay}</span>
                 </span>
               </div>
             </div>
@@ -569,7 +571,13 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs bg-white">
-                  {recentPayments.map((p, idx) => (
+                  {recentPayments.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-10 px-4 text-center text-slate-400 font-semibold">
+                        No fee payments recorded yet.
+                      </td>
+                    </tr>
+                  ) : recentPayments.map((p: any, idx: number) => (
                     <tr key={idx} className="hover:bg-indigo-50/30 transition-colors">
                       <td className="py-2.5 px-4">
                         <div className="flex items-center gap-2.5 min-w-0">

@@ -66,6 +66,19 @@ export const LoginPage: React.FC = () => {
       (window.location.port === '19997' || window.location.hostname.toLowerCase().includes('demo')));
 
   const [activeTenant, setActiveTenant] = useState<TenantBranding | null>(null);
+  const requestedSlug = (schoolSlug || searchParams.get('school') || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '');
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (activeTenant && !activeTenant.isPrimary && activeTenant.schoolName) {
+      document.title = `${activeTenant.schoolName} — School ERP`;
+    } else if (!requestedSlug) {
+      document.title = 'JY SCHOOL';
+    }
+  }, [activeTenant, requestedSlug]);
 
   useEffect(() => {
     if (isDemoPortal) {
@@ -136,14 +149,21 @@ export const LoginPage: React.FC = () => {
   }, [schoolSlug, searchParams, isDemoPortal]);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      if (user?.role === 'GROUP_CHAIRMAN') {
-        navigate('/chairman', { replace: true });
-      } else {
-        navigate('/dashboard', { replace: true });
+    if (!isAuthenticated) return;
+    const isSaasMode = localStorage.getItem('saas_portal_mode') === 'true';
+    if (requestedSlug) {
+      // Only auto-redirect if the active session belongs to the requested school portal
+      const sessionCode = (user?.tenant?.schoolCode || '').toUpperCase();
+      if (isSaasMode || sessionCode !== requestedSlug) {
+        return;
       }
     }
-  }, [isAuthenticated, user, navigate]);
+    if (user?.role === 'GROUP_CHAIRMAN') {
+      navigate('/chairman', { replace: true });
+    } else {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, user, navigate, requestedSlug]);
 
   const {
     register,
@@ -438,6 +458,14 @@ export const LoginPage: React.FC = () => {
                     </strong>
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Notice when currently signed into another portal */}
+            {isAuthenticated && requestedSlug && (localStorage.getItem('saas_portal_mode') === 'true' || (user?.tenant?.schoolCode || '').toUpperCase() !== requestedSlug) && (
+              <div className="mb-3 px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold text-center">
+                Signed in on another portal. Sign in below to switch to{' '}
+                <strong>{activeTenant?.schoolName || requestedSlug}</strong>.
               </div>
             )}
 
