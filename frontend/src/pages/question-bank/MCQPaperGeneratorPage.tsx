@@ -291,6 +291,8 @@ export const MCQPaperGeneratorPage = () => {
     localStorage.removeItem('mcq_school_subtitle');
     localStorage.removeItem('mcq_school_address');
   }, []);
+  const [headerTextScale, setHeaderTextScale] = useState<number>(() => !paperId ? (Number(localStorage.getItem('mcq_draft_header_text_scale')) || 100) : 100);
+  const [headerLogoSize, setHeaderLogoSize] = useState<number>(() => !paperId ? (Number(localStorage.getItem('mcq_draft_header_logo_size')) || 78) : 78);
   const schoolLogoInputRef = useRef<HTMLInputElement>(null);
 
   const handleSchoolLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -358,6 +360,12 @@ export const MCQPaperGeneratorPage = () => {
       localStorage.setItem('mcq_draft_school_name_v2', DEFAULT_SCHOOL_NAME);
       localStorage.setItem('mcq_draft_school_subtitle_v2', DEFAULT_SCHOOL_SUBTITLE);
       localStorage.setItem('mcq_draft_school_address_v2', DEFAULT_SCHOOL_ADDRESS);
+    }
+    setHeaderTextScale(100);
+    setHeaderLogoSize(78);
+    if (!paperId) {
+      localStorage.setItem('mcq_draft_header_text_scale', '100');
+      localStorage.setItem('mcq_draft_header_logo_size', '78');
     }
     toast.success('Restored default school header details.');
   };
@@ -1014,6 +1022,8 @@ export const MCQPaperGeneratorPage = () => {
         schoolSubtitle,
         schoolAddress,
         logoBase64,
+        headerTextScale,
+        headerLogoSize,
       }
     };
     return "<!--MCQ_DATA_V2-->\n" + JSON.stringify(data);
@@ -1388,6 +1398,8 @@ export const MCQPaperGeneratorPage = () => {
       setSchoolSubtitle(localStorage.getItem('mcq_draft_school_subtitle_v2') ?? DEFAULT_SCHOOL_SUBTITLE);
       setSchoolAddress(localStorage.getItem('mcq_draft_school_address_v2') ?? DEFAULT_SCHOOL_ADDRESS);
       setLogoBase64(localStorage.getItem('jy_school_logo') || '');
+      setHeaderTextScale(Number(localStorage.getItem('mcq_draft_header_text_scale')) || 100);
+      setHeaderLogoSize(Number(localStorage.getItem('mcq_draft_header_logo_size')) || 78);
       setSubjectContents({
         [firstSubj]: '1. What is 25% of 200?\n(A) 25\n(B) 50\n(C) 75\n(D) 100\n\n2. Solve for x: $2x + 5 = 15$\n(A) 2\n(B) 4\n(C) 5\n(D) 10\n\n3. The perimeter of a rectangle is 40 cm. If its length is 12 cm, what is its breadth?\n(A) 8 cm\n(B) 10 cm\n(C) 12 cm\n(D) 16 cm'
       });
@@ -1458,6 +1470,8 @@ export const MCQPaperGeneratorPage = () => {
           setSchoolSubtitle(settings.schoolSubtitle !== undefined ? settings.schoolSubtitle : DEFAULT_SCHOOL_SUBTITLE);
           setSchoolAddress(settings.schoolAddress !== undefined ? settings.schoolAddress : DEFAULT_SCHOOL_ADDRESS);
           setLogoBase64(settings.logoBase64 !== undefined ? settings.logoBase64 : '');
+          setHeaderTextScale(Number(settings.headerTextScale) || 100);
+          setHeaderLogoSize(Number(settings.headerLogoSize) || 78);
         } else {
           setFontSize('medium');
           setQuestionSpacing('normal');
@@ -1467,6 +1481,8 @@ export const MCQPaperGeneratorPage = () => {
           setSchoolSubtitle(DEFAULT_SCHOOL_SUBTITLE);
           setSchoolAddress(DEFAULT_SCHOOL_ADDRESS);
           setLogoBase64('');
+          setHeaderTextScale(100);
+          setHeaderLogoSize(78);
         }
 
         setInlineImages(images);
@@ -1620,6 +1636,8 @@ export const MCQPaperGeneratorPage = () => {
       localStorage.setItem('mcq_draft_school_name_v2', schoolName);
       localStorage.setItem('mcq_draft_school_subtitle_v2', schoolSubtitle);
       localStorage.setItem('mcq_draft_school_address_v2', schoolAddress);
+      localStorage.setItem('mcq_draft_header_text_scale', String(headerTextScale));
+      localStorage.setItem('mcq_draft_header_logo_size', String(headerLogoSize));
       if (logoBase64) {
         localStorage.setItem('jy_school_logo', logoBase64);
       } else {
@@ -1674,6 +1692,8 @@ export const MCQPaperGeneratorPage = () => {
               schoolSubtitle,
               schoolAddress,
               logoBase64,
+        headerTextScale,
+        headerLogoSize,
             },
           });
 
@@ -1838,6 +1858,81 @@ export const MCQPaperGeneratorPage = () => {
                           className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-400 outline-none"
                         />
                       </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Header Text Size & Logo Size Controls */}
+                <div className="bg-white rounded-2xl border border-indigo-200/80 p-4 shadow-2xs grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-700">Header Text Size</span>
+                      <span className="text-[11px] font-black text-indigo-700 bg-white px-2 py-0.5 rounded-md border border-indigo-200">
+                        {headerTextScale}%
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setHeaderTextScale((v) => Math.max(70, v - 5))}
+                        className="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 text-slate-700 font-black text-sm flex items-center justify-center cursor-pointer"
+                        title="Decrease Header Text Size"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="range"
+                        min={70}
+                        max={150}
+                        step={5}
+                        value={headerTextScale}
+                        onChange={(e) => setHeaderTextScale(Number(e.target.value))}
+                        className="flex-1 accent-indigo-600 cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setHeaderTextScale((v) => Math.min(150, v + 5))}
+                        className="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 text-slate-700 font-black text-sm flex items-center justify-center cursor-pointer"
+                        title="Increase Header Text Size"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-700">Logo Size</span>
+                      <span className="text-[11px] font-black text-indigo-700 bg-white px-2 py-0.5 rounded-md border border-indigo-200">
+                        {headerLogoSize}px
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setHeaderLogoSize((v) => Math.max(40, v - 4))}
+                        className="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 text-slate-700 font-black text-sm flex items-center justify-center cursor-pointer"
+                        title="Decrease Logo Size"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="range"
+                        min={40}
+                        max={130}
+                        step={4}
+                        value={headerLogoSize}
+                        onChange={(e) => setHeaderLogoSize(Number(e.target.value))}
+                        className="flex-1 accent-indigo-600 cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setHeaderLogoSize((v) => Math.min(130, v + 4))}
+                        className="w-7 h-7 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 text-slate-700 font-black text-sm flex items-center justify-center cursor-pointer"
+                        title="Increase Logo Size"
+                      >
+                        +
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -2046,19 +2141,19 @@ export const MCQPaperGeneratorPage = () => {
                         <img
                           src={logoBase64 || '/logo.png'}
                           alt="Logo Preview"
-                          className="w-9 h-9 object-contain shrink-0"
+                          className="object-contain shrink-0" style={{ width: `${Math.round(headerLogoSize * 0.46)}px`, height: `${Math.round(headerLogoSize * 0.46)}px` }}
                         />
                         <div className="flex-1 text-center min-w-0">
-                          <div className="text-[11px] font-black uppercase truncate">
+                          <div className="font-black uppercase truncate" style={{ fontSize: `${(11 * (headerTextScale / 100)).toFixed(1)}px` }}>
                             {schoolName || SCHOOL_NAME}
                           </div>
                           {schoolSubtitle && (
-                            <div className="text-[9.5px] font-semibold truncate">{schoolSubtitle}</div>
+                            <div className="font-semibold truncate" style={{ fontSize: `${(9.5 * (headerTextScale / 100)).toFixed(1)}px` }}>{schoolSubtitle}</div>
                           )}
                           {schoolAddress && (
-                            <div className="text-[9px] text-slate-700 truncate">{schoolAddress}</div>
+                            <div className="text-slate-700 truncate" style={{ fontSize: `${(9 * (headerTextScale / 100)).toFixed(1)}px` }}>{schoolAddress}</div>
                           )}
-                          <div className="text-[10.5px] font-bold uppercase mt-0.5">{examName || 'EXAMINATION'}</div>
+                          <div className="font-bold uppercase mt-0.5" style={{ fontSize: `${(10.5 * (headerTextScale / 100)).toFixed(1)}px` }}>{examName || 'EXAMINATION'}</div>
                         </div>
                         <div className="w-9 shrink-0" />
                       </div>
@@ -2831,6 +2926,8 @@ export const MCQPaperGeneratorPage = () => {
                     schoolName={schoolName}
                     schoolSubtitle={schoolSubtitle}
                     schoolAddress={schoolAddress}
+                    headerTextScale={headerTextScale}
+                    headerLogoSize={headerLogoSize}
                     maxMarks={maxMarks}
                     time={time}
                     instructions={instructions.split('\n').filter(i => i.trim() !== '')}

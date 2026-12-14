@@ -4,6 +4,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - MCQ Paper Settings లో Header Text Size & Logo Size కంట్రోల్స్ (December 14, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797220933196_7d243c46.jpg`):** Paper Settings లో Header లోని టెక్స్ట్ సైజు మరియు Logo సైజు పెంచుకునే/తగ్గించుకునే ఆప్షన్లు కావాలని కోరారు.
+- **చర్యలు ([LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx#L104-L175), [MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx#L285-L295)):**
+  - **Header Text Size (`70%`–`150%`)** మరియు **Logo Size (`40px`–`130px`)** కోసం `-` / `+` బటన్లు & Slider జోడించాము (`printPaper` మరియు `/api/generated-papers/${paperId}` జీరో-రిగ్రెషన్ నియమంతో).
+  - ఇవి Mini Header Preview, Live Preview, మరియు A4 Print మూడింటిలోనూ వెంటనే పనిచేస్తాయి, మరియు `paperId` ఉన్నప్పుడు ఆ పేపర్‌కు మాత్రమే సేవ్ అవుతాయి.
+
 ## చివరి సంభాషణ - HR & Staff Management Phase 2 పూర్తి నిర్మాణం (December 14, 2026)
 - **యూజర్ అభ్యర్థన:** Phase 2 (Biometric / Late Entry + PF/ESI + Resignation & Experience Certificate PDF) నిర్మించమని కోరారు.
 - **చర్యలు:**

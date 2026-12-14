@@ -103,6 +103,8 @@ export interface LiveLatexPreviewProps {
   academicYear?: string;
   headerFontSize?: 'small' | 'medium' | 'large' | 'xlarge';
   instructionsFontSize?: 'small' | 'medium' | 'large' | 'xlarge';
+  headerTextScale?: number;
+  headerLogoSize?: number;
 }
 
 export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
@@ -168,7 +170,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
   academicYear = '',
   headerFontSize = 'medium',
   instructionsFontSize = 'medium',
+  headerTextScale = 100,
+  headerLogoSize = 78,
 }) => {
+  const hScale = Math.min(1.6, Math.max(0.65, Number(headerTextScale || 100) / 100));
+  const classicLogoPx = Math.min(140, Math.max(36, Number(headerLogoSize || 78)));
+  const academicLogoPx = Math.round(classicLogoPx * 0.8);
   const paperRootRef = useRef<HTMLDivElement>(null);
   const [pageBreakOffsetsPx, setPageBreakOffsetsPx] = useState<number[]>([]);
   const onPageMetricsChangeRef = useRef(onPageMetricsChange);
@@ -2106,12 +2113,12 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   : 'border-[1.5px] border-black rounded-md'
             }`}
           >
-            <div className="grid grid-cols-[64px_1fr_64px] items-center gap-2 px-3 py-2 bg-white">
+            <div className="grid items-center gap-2 px-3 py-2 bg-white" style={{ gridTemplateColumns: `${academicLogoPx + 4}px 1fr ${academicLogoPx + 4}px` }}>
               <div className="flex items-center justify-center">
                 <img
                   src={logoBase64 || '/logo.png'}
                   alt="Logo"
-                  className="w-[62px] h-[62px] object-contain"
+                  className="object-contain" style={{ width: `${academicLogoPx}px`, height: `${academicLogoPx}px` }}
                 />
               </div>
               <div className="text-center min-w-0">
@@ -2119,14 +2126,14 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                   className={`font-extrabold uppercase leading-tight whitespace-nowrap ${
                     hasIndicScript(schoolName) ? 'tracking-normal' : 'tracking-wide'
                   }`}
-                  style={{ fontSize: `${headerSizeSpec.schoolPt}pt` }}
+                  style={{ fontSize: `${(headerSizeSpec.schoolPt * hScale).toFixed(1)}pt` }}
                 >
                   {schoolName}
                 </h1>
                 {schoolSubtitle && (
                   <h2
                     className="font-semibold mt-0.5"
-                    style={{ fontSize: `${headerSizeSpec.subPt}pt` }}
+                    style={{ fontSize: `${(headerSizeSpec.subPt * hScale).toFixed(1)}pt` }}
                   >
                     {schoolSubtitle}
                   </h2>
@@ -2134,7 +2141,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 {schoolAddress && (
                   <p
                     className="mt-0.5"
-                    style={{ fontSize: `${headerSizeSpec.addrPt}pt` }}
+                    style={{ fontSize: `${(headerSizeSpec.addrPt * hScale).toFixed(1)}pt` }}
                   >
                     {schoolAddress}
                   </p>
@@ -2154,7 +2161,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 className={`font-extrabold uppercase ${
                   hasIndicScript(examName) ? 'tracking-normal' : 'tracking-wider'
                 }`}
-                style={{ fontSize: `${headerSizeSpec.examPt}pt` }}
+                style={{ fontSize: `${(headerSizeSpec.examPt * hScale).toFixed(1)}pt` }}
               >
                 {examName || 'EXAMINATION'}
               </h3>
@@ -2193,30 +2200,30 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
 
         {showHeader && paperStyle !== 'academic' && (
           <div data-mcq-block="true" className="paper-header mb-2 border-b-2 border-black pb-1.5 break-inside-avoid">
-            <div className="grid grid-cols-[80px_1fr_80px] items-center">
+            <div className="grid items-center" style={{ gridTemplateColumns: `${classicLogoPx + 4}px 1fr ${classicLogoPx + 4}px` }}>
               <div>
                 <img
                   src={logoBase64 || '/logo.png'}
                   alt="Logo"
-                  className="w-[78px] h-[78px] object-contain"
+                  className="object-contain" style={{ width: `${classicLogoPx}px`, height: `${classicLogoPx}px` }}
                 />
               </div>
               <div className="text-center">
-                <h1 className="text-[1.55rem] font-bold uppercase tracking-wider mb-0.5 whitespace-nowrap">
+                <h1 className="font-bold uppercase tracking-wider mb-0.5 whitespace-nowrap" style={{ fontSize: `${(24.8 * hScale).toFixed(1)}px` }}>
                   {schoolName || SCHOOL_NAME}
                 </h1>
                 {schoolSubtitle && (
-                  <h2 className="text-sm font-semibold mb-0.5">{schoolSubtitle}</h2>
+                  <h2 className="font-semibold mb-0.5" style={{ fontSize: `${(14 * hScale).toFixed(1)}px` }}>{schoolSubtitle}</h2>
                 )}
                 {schoolAddress && (
-                  <p className="text-xs">{schoolAddress}</p>
+                  <p style={{ fontSize: `${(12 * hScale).toFixed(1)}px` }}>{schoolAddress}</p>
                 )}
               </div>
               <div />
             </div>
 
             <div className="text-center mt-1 mb-1">
-              <h3 className="text-base font-bold uppercase">{examName || 'EXAMINATION'}</h3>
+              <h3 className="font-bold uppercase" style={{ fontSize: `${(16 * hScale).toFixed(1)}px` }}>{examName || 'EXAMINATION'}</h3>
             </div>
 
             <div className="flex flex-col text-[10.5pt] font-medium px-1 gap-0.5">
