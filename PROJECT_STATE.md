@@ -4,6 +4,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Login Page Uniform Viewport Fit & Responsive Sync (December 14, 2026)
+- **సమస్య (`media_1797257927971_1dfb8750.jpg`):** చిన్న ల్యాప్‌టాప్ స్క్రీన్లలో (`/login`) ఎడమ & కుడి ప్యానెల్స్ నిలువుగా (vertical) కట్ అయి **`SECURE ACCESS`** బ్యాడ్జ్‌లు మరియు WhatsApp లింక్ కింద కట్ అయిపోతున్నాయి; అలాగే `< 1024px` చిన్న స్క్రీన్లలో `hidden lg:flex` వల్ల Navy/Gold School Management Showcase ప్యానెల్ పూర్తిగా మాయమై వేరే లేఅవుట్‌లా కనిపిస్తోంది.
+- **పరిష్కారం ([LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx)):**
+  - `lg:h-screen lg:overflow-hidden` మరియు `justify-center` + `xl:` ప్రొపోర్షనల్ స్కేలింగ్‌తో ల్యాప్‌టాప్ (`1280×720` / `1366×768`) మరియు పెద్ద మానిటర్ (`1920×1080`) రెండింటిలోనూ పూర్తి లాగిన్ కార్డు (`Logo → Form → SECURE ACCESS → WhatsApp Support`) మరియు Left Showcase 100% ఒకే ఫ్రేమ్‌లో కట్ కాకుండా ఫిట్ అయ్యేలా అప్‌డేట్ చేశాము.
+  - `hidden lg:flex` తొలగించి `order-2 lg:order-1` ద్వారా చిన్న స్క్రీన్లలో కూడా లాగిన్ కార్డుతో పాటు School Management Solution + 9 ఫీచర్ కార్డులు ఒకే బ్రాండ్ వ్యూతో కనిపించేలా మార్చాము.
+
 ## చివరి సంభాషణ - SaaS Multi-School Platform Phase 3 (14-Day Free Trial & Subscription Expiry — December 14, 2026)
 - **యూజర్ అభ్యర్థన:** SaaS Phase 3 లో **14-Day Free Trial & Subscription Expiry** పూర్తి ఆటోమేషన్ నిర్మించాలని కోరారు.
 - **నిర్మించిన ఫీచర్లు (Flagship `SVJY` Exempt & Zero Regression on Existing Apps):**

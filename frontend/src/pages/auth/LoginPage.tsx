@@ -208,39 +208,39 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 font-sans bg-slate-50">
+    <div className="min-h-screen lg:h-screen w-full grid grid-cols-1 lg:grid-cols-2 font-sans bg-slate-50 lg:overflow-hidden">
 
       {/* ══════════════════════════════════════════════════════
           LEFT PANEL — Navy & Gold Brand / School Management
       ══════════════════════════════════════════════════════ */}
       <div
-        className="hidden lg:flex flex-col relative overflow-hidden px-12 py-10 text-white"
+        className="flex flex-col justify-center relative overflow-hidden px-6 sm:px-10 xl:px-14 py-8 lg:py-6 pb-20 lg:pb-24 text-white order-2 lg:order-1 lg:h-full"
         style={{ background: `linear-gradient(135deg, #08193a 0%, ${NAVY} 45%, ${NAVY_LIGHT} 100%)` }}
       >
         {/* Gold ribbon accents */}
         <div
-          className="absolute -top-20 -left-24 w-80 h-44 rotate-[-38deg] opacity-95"
+          className="absolute -top-20 -left-24 w-64 h-36 xl:w-80 xl:h-44 rotate-[-38deg] opacity-95 pointer-events-none"
           style={{ background: `linear-gradient(90deg, #fbe38a 0%, ${GOLD} 55%, #d99e12 100%)` }}
         />
         <div
-          className="absolute -top-24 right-24 w-40 h-40 rotate-[-38deg] opacity-80"
+          className="absolute -top-24 right-20 w-32 h-32 xl:w-40 xl:h-40 rotate-[-38deg] opacity-80 pointer-events-none"
           style={{ background: `linear-gradient(90deg, #cfe0ff 0%, #7aa8ff 100%)` }}
         />
 
         {/* Dotted grid */}
         <div
-          className="absolute top-10 right-14 w-32 h-24 opacity-50"
+          className="absolute top-6 right-10 w-24 h-20 xl:top-10 xl:right-14 xl:w-32 xl:h-24 opacity-50 pointer-events-none"
           style={{ backgroundImage: 'radial-gradient(#4f8bff 1.6px, transparent 1.6px)', backgroundSize: '13px 13px' }}
         />
 
         {/* Brand header */}
-        <div className="relative z-10 flex items-center gap-5 mt-6">
-          <div className="w-24 h-24 rounded-full bg-white p-1.5 shrink-0 shadow-lg flex items-center justify-center overflow-hidden">
+        <div className="relative z-10 flex items-center gap-4 xl:gap-5">
+          <div className="w-16 h-16 xl:w-20 xl:h-20 rounded-full bg-white p-1.5 shrink-0 shadow-lg flex items-center justify-center overflow-hidden">
             {activeTenant && !activeTenant.isPrimary ? (
               activeTenant.logoUrl ? (
                 <img src={activeTenant.logoUrl} alt={activeTenant.schoolName} className="w-full h-full object-contain" />
               ) : (
-                <span className="text-2xl font-black tracking-tight" style={{ color: NAVY }}>
+                <span className="text-xl xl:text-2xl font-black tracking-tight" style={{ color: NAVY }}>
                   {(activeTenant.schoolCode || 'SC').slice(0, 4)}
                 </span>
               )
@@ -248,42 +248,42 @@ export const LoginPage: React.FC = () => {
               <img src="/logo.png" alt={SCHOOL_SHORT_NAME} className="w-full h-full object-contain" />
             )}
           </div>
-          <div className="w-px h-20 bg-white/40" />
+          <div className="w-px h-14 xl:h-16 bg-white/40" />
           <div>
             {activeTenant && !activeTenant.isPrimary ? (
               <>
-                <div className="text-white/80 text-xs font-bold tracking-[0.2em] uppercase">
+                <div className="text-white/80 text-[11px] xl:text-xs font-bold tracking-[0.2em] uppercase">
                   INSTITUTION CODE: {activeTenant.schoolCode}
                 </div>
                 <div
-                  className="text-2xl xl:text-3xl font-black leading-tight tracking-tight mt-0.5"
+                  className="text-xl xl:text-3xl font-black leading-tight tracking-tight mt-0.5"
                   style={{ color: GOLD }}
                 >
                   {activeTenant.schoolName}
                 </div>
-                <div className="flex items-center gap-3 text-white/85 text-sm mt-1.5">
-                  <span className="w-7 h-px bg-white/60" />
+                <div className="flex items-center gap-2.5 text-white/85 text-xs xl:text-sm mt-1">
+                  <span className="w-6 h-px bg-white/60" />
                   {activeTenant.tagline ||
                     [activeTenant.boardType, activeTenant.city].filter(Boolean).join(' • ') ||
                     'School ERP & Academic Portal'}
-                  <span className="w-7 h-px bg-white/60" />
+                  <span className="w-6 h-px bg-white/60" />
                 </div>
               </>
             ) : (
               <>
-                <div className="text-white text-xl font-bold tracking-wide">
+                <div className="text-white text-base xl:text-xl font-bold tracking-wide">
                   {isDemoPortal ? 'RAJESH' : 'SRI VENKATESWARA'}
                 </div>
                 <div
-                  className={`${isDemoPortal ? 'text-2xl xl:text-3xl' : 'text-4xl'} font-black leading-tight tracking-tight`}
+                  className={`${isDemoPortal ? 'text-xl xl:text-3xl' : 'text-2xl xl:text-4xl'} font-black leading-tight tracking-tight`}
                   style={{ color: GOLD }}
                 >
                   {isDemoPortal ? 'INTERNATIONAL ACADEMY' : 'JY SCHOOL'}
                 </div>
-                <div className="flex items-center gap-3 text-white/85 text-sm mt-1.5">
-                  <span className="w-7 h-px bg-white/60" />
+                <div className="flex items-center gap-2.5 text-white/85 text-xs xl:text-sm mt-1">
+                  <span className="w-6 h-px bg-white/60" />
                   School ERP &amp; Academic Portal
-                  <span className="w-7 h-px bg-white/60" />
+                  <span className="w-6 h-px bg-white/60" />
                 </div>
               </>
             )}
@@ -291,32 +291,32 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Heading */}
-        <div className="relative z-10 mt-8">
-          <h1 className="text-3xl font-black leading-tight">A Complete</h1>
-          <h1 className="text-4xl font-black leading-tight" style={{ color: GOLD }}>
+        <div className="relative z-10 mt-4 xl:mt-6">
+          <h1 className="text-2xl xl:text-3xl font-black leading-tight">A Complete</h1>
+          <h1 className="text-2xl sm:text-3xl xl:text-4xl font-black leading-tight" style={{ color: GOLD }}>
             School Management Solution
           </h1>
-          <svg width="230" height="16" viewBox="0 0 230 16" className="mt-1.5" fill="none">
+          <svg width="200" height="14" viewBox="0 0 230 16" className="mt-1 xl:w-[230px]" fill="none">
             <path d="M3 9 Q 115 -8 227 7" stroke={GOLD} strokeWidth="6" strokeLinecap="round" />
           </svg>
         </div>
 
         {/* Feature cards */}
-        <div className="relative z-10 grid grid-cols-3 gap-3.5 mt-7 pb-28">
+        <div className="relative z-10 grid grid-cols-3 gap-2.5 xl:gap-3.5 mt-4 xl:mt-6">
           {FEATURES.map((item) => (
             <div
               key={item.label}
-              className="bg-white/10 border border-white/15 rounded-2xl px-3 py-5 flex flex-col items-center justify-center text-center gap-2.5 backdrop-blur-sm hover:bg-white/15 transition-colors"
+              className="bg-white/10 border border-white/15 rounded-xl xl:rounded-2xl px-2.5 py-3 xl:px-3 xl:py-4 flex flex-col items-center justify-center text-center gap-1.5 xl:gap-2 backdrop-blur-sm hover:bg-white/15 transition-colors"
             >
-              <item.icon className="w-9 h-9 text-white" strokeWidth={1.6} />
-              <span className="text-sm font-bold leading-snug whitespace-pre-line">{item.label}</span>
+              <item.icon className="w-6 h-6 xl:w-8 xl:h-8 text-white" strokeWidth={1.6} />
+              <span className="text-[11px] sm:text-xs xl:text-sm font-bold leading-snug whitespace-pre-line">{item.label}</span>
             </div>
           ))}
         </div>
 
         {/* Bottom waves */}
         <svg
-          className="absolute bottom-0 left-0 w-full h-28 pointer-events-none"
+          className="absolute bottom-0 left-0 w-full h-16 xl:h-24 pointer-events-none"
           viewBox="0 0 600 120"
           preserveAspectRatio="none"
         >
@@ -328,20 +328,20 @@ export const LoginPage: React.FC = () => {
       {/* ══════════════════════════════════════════════════════
           RIGHT PANEL — Login Form
       ══════════════════════════════════════════════════════ */}
-      <div className="flex items-center justify-center bg-[#eef2fb] px-4 py-10">
-        <div className="w-full max-w-xl">
+      <div className="flex items-center justify-center bg-[#eef2fb] px-4 py-5 lg:py-4 order-1 lg:order-2 lg:h-full lg:overflow-y-auto">
+        <div className="w-full max-w-md xl:max-w-lg my-auto">
 
           {/* Login Card */}
-          <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-8 sm:px-12 py-10">
+          <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-6 sm:px-9 py-5 xl:py-7">
 
             {/* Logo + School Name */}
             <div className="flex flex-col items-center">
-              <div className="w-20 h-20 rounded-full bg-white p-1 shadow ring-1 ring-slate-200 flex items-center justify-center overflow-hidden">
+              <div className="w-14 h-14 xl:w-16 xl:h-16 rounded-full bg-white p-1 shadow ring-1 ring-slate-200 flex items-center justify-center overflow-hidden">
                 {activeTenant && !activeTenant.isPrimary ? (
                   activeTenant.logoUrl ? (
                     <img src={activeTenant.logoUrl} alt={activeTenant.schoolName} className="w-full h-full object-contain" />
                   ) : (
-                    <span className="text-lg font-black tracking-tight" style={{ color: NAVY }}>
+                    <span className="text-base font-black tracking-tight" style={{ color: NAVY }}>
                       {(activeTenant.schoolCode || 'SC').slice(0, 4)}
                     </span>
                   )
@@ -353,12 +353,12 @@ export const LoginPage: React.FC = () => {
               {activeTenant && !activeTenant.isPrimary ? (
                 <>
                   <div
-                    className="text-xl sm:text-2xl font-black tracking-tight leading-tight text-center mt-4"
+                    className="text-lg sm:text-xl font-black tracking-tight leading-tight text-center mt-2.5"
                     style={{ color: NAVY }}
                   >
                     {activeTenant.schoolName}
                   </div>
-                  <div className="flex items-center gap-2 mt-2">
+                  <div className="flex items-center gap-2 mt-1.5">
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                       CODE: {activeTenant.schoolCode}
                     </span>
@@ -369,33 +369,33 @@ export const LoginPage: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <div className="text-xl font-black tracking-wide mt-4" style={{ color: NAVY }}>
+                  <div className="text-sm xl:text-base font-black tracking-wide mt-2" style={{ color: NAVY }}>
                     {isDemoPortal ? 'RAJESH' : 'SRI VENKATESWARA'}
                   </div>
                   <div
-                    className={`${isDemoPortal ? 'text-2xl' : 'text-3xl'} font-black tracking-tight leading-tight text-center`}
+                    className={`${isDemoPortal ? 'text-xl xl:text-2xl' : 'text-2xl xl:text-[26px]'} font-black tracking-tight leading-tight text-center`}
                     style={{ color: NAVY }}
                   >
                     {isDemoPortal ? 'INTERNATIONAL ACADEMY' : 'JY SCHOOL'}
                   </div>
-                  <div className="flex items-center gap-3 mt-2">
-                    <span className="w-9 h-px" style={{ background: GOLD }} />
-                    <span className="text-slate-500 text-sm">School ERP &amp; Academic Portal</span>
-                    <span className="w-9 h-px" style={{ background: GOLD }} />
+                  <div className="flex items-center gap-2.5 mt-1">
+                    <span className="w-7 h-px" style={{ background: GOLD }} />
+                    <span className="text-slate-500 text-xs">School ERP &amp; Academic Portal</span>
+                    <span className="w-7 h-px" style={{ background: GOLD }} />
                   </div>
                 </>
               )}
             </div>
 
             {/* Welcome Back */}
-            <div className="text-center mt-6">
-              <h2 className="text-3xl font-black" style={{ color: NAVY }}>Welcome Back</h2>
-              <p className="text-slate-500 text-sm mt-1">Sign in to access your school ERP dashboard</p>
+            <div className="text-center mt-3 xl:mt-4">
+              <h2 className="text-2xl xl:text-[26px] font-black leading-tight" style={{ color: NAVY }}>Welcome Back</h2>
+              <p className="text-slate-500 text-xs xl:text-sm mt-0.5">Sign in to access your school ERP dashboard</p>
             </div>
 
             {/* SaaS School Code Selector */}
             {!isDemoPortal && (
-              <div className="mt-5">
+              <div className="mt-3 xl:mt-4">
                 {activeTenant?.status === 'SUSPENDED' && (
                   <div className="mb-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold text-center space-y-1.5">
                     <div>
@@ -518,18 +518,18 @@ export const LoginPage: React.FC = () => {
             )}
 
             {/* Login Form */}
-            <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="mt-3 xl:mt-4 space-y-2.5 xl:space-y-3">
 
               {/* Username Field */}
               <div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-slate-400" />
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <User className="h-4 w-4 xl:h-5 xl:w-5 text-slate-400" />
                   </div>
                   <input
                     type="text"
                     placeholder="Username or Email"
-                    className={`w-full pl-12 pr-4 py-3.5 border-2 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 outline-none transition-all ${
+                    className={`w-full pl-10 xl:pl-12 pr-4 py-2.5 xl:py-3 border-2 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 outline-none transition-all ${
                       errors.email
                         ? 'border-red-300 bg-red-50 focus:border-red-500 focus:ring-4 focus:ring-red-100'
                         : 'border-slate-200 bg-white focus:border-[#0b2b5e] focus:ring-4 focus:ring-[#0b2b5e]/10'
@@ -538,7 +538,7 @@ export const LoginPage: React.FC = () => {
                   />
                 </div>
                 {errors.email && (
-                  <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">
+                  <p className="text-red-500 text-xs font-semibold mt-1 ml-1">
                     {errors.email.message}
                   </p>
                 )}
@@ -547,13 +547,13 @@ export const LoginPage: React.FC = () => {
               {/* Password Field */}
               <div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Lock className="h-5 w-5 text-slate-400" />
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <Lock className="h-4 w-4 xl:h-5 xl:w-5 text-slate-400" />
                   </div>
                   <input
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Password"
-                    className={`w-full pl-12 pr-12 py-3.5 border-2 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 outline-none transition-all ${
+                    className={`w-full pl-10 xl:pl-12 pr-11 py-2.5 xl:py-3 border-2 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 outline-none transition-all ${
                       errors.password
                         ? 'border-red-300 bg-red-50 focus:border-red-500 focus:ring-4 focus:ring-red-100'
                         : 'border-slate-200 bg-white focus:border-[#0b2b5e] focus:ring-4 focus:ring-[#0b2b5e]/10'
@@ -563,31 +563,31 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-[#0b2b5e] transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-[#0b2b5e] transition-colors"
                   >
-                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    {showPassword ? <EyeOff className="h-4 w-4 xl:h-5 xl:w-5" /> : <Eye className="h-4 w-4 xl:h-5 xl:w-5" />}
                   </button>
                 </div>
                 {errors.password && (
-                  <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">
+                  <p className="text-red-500 text-xs font-semibold mt-1 ml-1">
                     {errors.password.message}
                   </p>
                 )}
               </div>
 
               {/* Remember Me & Forgot Password */}
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between pt-0.5">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     className="w-4 h-4 rounded border-slate-300 cursor-pointer"
                     style={{ accentColor: NAVY }}
                   />
-                  <span className="text-sm font-medium text-slate-700">Remember me</span>
+                  <span className="text-xs xl:text-sm font-medium text-slate-700">Remember me</span>
                 </label>
                 <Link
                   to="/forgot-password"
-                  className="text-sm font-bold hover:underline"
+                  className="text-xs xl:text-sm font-bold hover:underline"
                   style={{ color: '#1d4ed8' }}
                 >
                   Forgot Password?
@@ -598,12 +598,12 @@ export const LoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-4 px-6 rounded-xl text-white font-bold text-base flex items-center justify-center gap-2 shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full py-2.5 xl:py-3 px-6 rounded-xl text-white font-bold text-sm xl:text-base flex items-center justify-center gap-2 shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed"
                 style={{ background: NAVY }}
               >
                 {isSubmitting ? (
                   <>
-                    <svg className="animate-spin h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
+                    <svg className="animate-spin h-4 w-4 xl:h-5 xl:w-5 text-white" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                     </svg>
@@ -611,7 +611,7 @@ export const LoginPage: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <LogIn className="w-5 h-5" />
+                    <LogIn className="w-4 h-4 xl:w-5 xl:h-5" />
                     <span>Sign In to Dashboard</span>
                   </>
                 )}
@@ -619,17 +619,17 @@ export const LoginPage: React.FC = () => {
             </form>
 
             {/* SECURE ACCESS */}
-            <div className="mt-8">
-              <div className="flex items-center gap-4">
+            <div className="mt-4 xl:mt-5">
+              <div className="flex items-center gap-3">
                 <span className="flex-1 h-px bg-slate-200" />
-                <span className="text-[11px] font-bold tracking-[0.25em] text-slate-400">SECURE ACCESS</span>
+                <span className="text-[10px] font-bold tracking-[0.22em] text-slate-400">SECURE ACCESS</span>
                 <span className="flex-1 h-px bg-slate-200" />
               </div>
-              <div className="grid grid-cols-3 mt-6 divide-x divide-slate-200">
+              <div className="grid grid-cols-3 mt-3 divide-x divide-slate-200">
                 {SECURE_ITEMS.map((item) => (
-                  <div key={item.label} className="flex flex-col items-center gap-2 px-2">
-                    <item.icon className="w-7 h-7" strokeWidth={1.7} style={{ color: NAVY }} />
-                    <span className="text-xs font-bold text-center" style={{ color: NAVY }}>{item.label}</span>
+                  <div key={item.label} className="flex flex-col items-center gap-1 px-2">
+                    <item.icon className="w-5 h-5 xl:w-6 xl:h-6" strokeWidth={1.7} style={{ color: NAVY }} />
+                    <span className="text-[11px] xl:text-xs font-bold text-center" style={{ color: NAVY }}>{item.label}</span>
                   </div>
                 ))}
               </div>
@@ -637,7 +637,7 @@ export const LoginPage: React.FC = () => {
 
             {/* Demo Portal Quick Login */}
             {isDemoPortal && (
-              <div className="mt-8 p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-3">
+              <div className="mt-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase text-slate-700">Demo Quick Login</span>
                   <span className="text-xs font-bold text-slate-600 bg-white px-2 py-1 rounded-full border border-slate-200">Pass: Demo@123</span>
@@ -665,15 +665,15 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {/* Footer */}
-          <div className="mt-6 text-center space-y-3">
-            <p className="text-xs text-slate-500">Having trouble logging in?</p>
+          <div className="mt-3 text-center flex items-center justify-center gap-2.5 flex-wrap">
+            <span className="text-xs text-slate-500">Having trouble logging in?</span>
             <a
               href={ADMIN_WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 text-xs font-bold transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 text-xs font-bold transition-all"
             >
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-3.5 h-3.5" />
               Contact Administrator (WhatsApp)
             </a>
           </div>
