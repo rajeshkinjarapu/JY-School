@@ -4,6 +4,25 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Fee Heads / Fee Settings 2-Column ప్రీమియం లేఅవుట్ రీడిజైన్ (December 14, 2026)
+- **సమస్య (`media_1797229249637_cc9d0deb.jpg`):** `FeeSettingsTabs.tsx` లో `lg:grid-cols-[380px,1fr]` లో కామా ఉండటంతో CSS పనిచేయక ఫారమ్ మరియు టేబుల్ 1-కాలమ్‌గా కిందికి కనిపించాయి.
+- **పరిష్కారం ([FeeSettingsTabs.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/FeeSettingsTabs.tsx)):**
+  - పైన పాస్టెల్ KPI సారాంశ కార్డులు (`Total Fee Heads`, `Mandatory`, `Optional`, `Linked to Groups`) జోడించాము.
+  - `lg:grid-cols-12` తో అసలైన **2-Column Layout** (`lg:col-span-4` sticky Add ఫారమ్ + `lg:col-span-8` Search & All/Mandatory/Optional ఫిల్టర్‌లతో కూడిన List టేబుల్) Light Theme లో నిర్మించాము.
+
+## చివరి సంభాషణ - HR & Staff Management Phase 3 పూర్తి (Performance, Appraisals, Work Reports, Training, Staff Notices & Grievances — December 14, 2026)
+- **యూజర్ అభ్యర్థన (`start Phase 3`):** HR & Staff Management మాడ్యూల్‌లోని చివరి 2 భాగాలు (`05. Staff Performance` & `06. Staff Requests & Communication`) పూర్తి చేయాలని కోరారు.
+- **చర్యలు:**
+  1. **Backend Runtime DDL & APIs ([ensureHRTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureHRTables.ts), [hr.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/hr.controller.ts), [hr.routes.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/hr.routes.ts)):**
+     - `HrPerformanceReview`, `HrWorkReport`, `HrTrainingRecord`, `HrStaffNotice`, `HrStaffComplaint` టేబుళ్లను runtime `ensureHRTables()` లో జోడించాము (`prisma db push` లేకుండా జీరో డేటా లాస్).
+     - Performance Overview (Teacher Academic Metrics + Reviews + Work Reports + Training/FDP) & Staff Communication (Notices + Complaints/Grievances) కోసం 15 REST ఎండ్‌పాయింట్లు (`/api/hr/performance*`, `/api/hr/work-reports*`, `/api/hr/training*`, `/api/hr/notices*`, `/api/hr/complaints*`) సిద్ధం చేశాము.
+  2. **Frontend Light-Theme Pages ([HRPerformancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRPerformancePage.tsx), [HRCommunicationPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRCommunicationPage.tsx)):**
+     - **Staff Performance & Appraisals (`/hr/performance`):** 4 పాస్టెల్ KPI కార్డులు + 4 ట్యాబ్‌లు (`Teacher Academic Performance`, `Performance Evaluation & Appraisals`, `Work Reports`, `Training / FDP Records`).
+     - **Staff Requests & Communication (`/hr/communication`):** 4 పాస్టెల్ KPI కార్డులు + 2 ట్యాబ్‌లు (`Staff Notices`, `Staff Complaints / Grievance` విత్ Resolve & Admin Remark మోడల్).
+  3. **Routing & HR Hub Wiring ([HRHubPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRHubPage.tsx), [routeImports.ts](file:///d:/JY%20School/JY-School-main/frontend/src/router/routeImports.ts), [index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx)):**
+     - HR Hub లో Module `05` (`/hr/performance` — `Live`) & Module `06` (`/hr/communication`) లను లింక్ చేశాము; Router లో `/hr/performance` & `/hr/communication` (`SUPER_ADMIN`, `ADMIN`) రిజిస్టర్ చేశాము.
+- **తదుపరి దశ:** Git push చేసి VPS లో `backend` & `frontend` బిల్డ్ + PM2 restart చేయాలి.
+
 ## చివరి సంభాషణ - MCQ Paper Settings లో Full-Width Header Banner Image అప్‌లోడ్ ఆప్షన్ (December 14, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797222342311_53c76eaf.jpg`):** టెక్స్ట్ + లోగో బదులు హెడర్ స్థానంలో పూర్తి-వెడల్పు కస్టమ్ బ్యానర్ ఇమేజ్ (ఉదా: Ramanujan Talent Test బ్యానర్) అప్‌లోడ్ చేసుకునే ఆప్షన్ కావాలని కోరారు.
 - **చర్యలు ([MCQPaperGeneratorPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/MCQPaperGeneratorPage.tsx), [LiveLatexPreview.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/QuestionBank/LiveLatexPreview.tsx)):**
