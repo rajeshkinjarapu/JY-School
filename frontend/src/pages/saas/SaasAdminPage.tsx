@@ -313,6 +313,14 @@ export const SaasAdminPage: React.FC = () => {
     [schools]
   );
 
+  const trialMetrics = useMemo(() => {
+    const activeCount = trialWatchlist.filter((s) => !s.isExpired).length;
+    const expiringCount = trialWatchlist.filter((s) => !s.isExpired && s.isExpiringSoon).length;
+    const expiredCount = trialWatchlist.filter((s) => s.isExpired).length;
+    const potentialMrr = trialWatchlist.reduce((sum, s) => sum + Number(s.monthlyFee || 0), 0);
+    return { activeCount, expiringCount, expiredCount, potentialMrr };
+  }, [trialWatchlist]);
+
   const sectionMeta = SECTION_META[activeSection];
   const SectionIcon = sectionMeta.icon;
 
@@ -791,66 +799,114 @@ export const SaasAdminPage: React.FC = () => {
         {(activeSection === 'schools' || activeSection === 'trials') && (
           <div className="flex flex-col gap-5">
             {/* Vibrant Colourful Summary Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              <div className="rounded-2xl bg-gradient-to-br from-blue-50 via-white to-indigo-50/60 border border-blue-200 p-4 shadow-xs flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">Total Campuses</div>
-                  <div className="text-2xl font-black text-[#0B1F54] mt-1 tabular-nums">{schools.length}</div>
-                  <div className="text-xs text-blue-700/80 font-medium mt-0.5">
-                    {filteredSchools.length} matching filters
-                  </div>
-                </div>
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
-                  <Building2 className="w-5 h-5" />
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 border border-emerald-200 p-4 shadow-xs flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Active Paid Plans</div>
-                  <div className="text-2xl font-black text-emerald-900 mt-1 tabular-nums">{stats?.activeSchools ?? 0}</div>
-                  <div className="text-xs text-emerald-700/80 font-medium mt-0.5">
-                    MRR {formatINR(stats?.mrr ?? 0)}
-                  </div>
-                </div>
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-gradient-to-br from-amber-50 via-white to-orange-50/60 border border-amber-200 p-4 shadow-xs flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">14-Day Free Trials</div>
-                  <div className="text-2xl font-black text-amber-900 mt-1 tabular-nums">{stats?.trialSchools ?? 0}</div>
-                  <div className="text-xs text-amber-700/80 font-medium mt-0.5">
-                    {trialWatchlist.length} needing attention
-                  </div>
-                </div>
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/20 shrink-0">
-                  <Clock className="w-5 h-5" />
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-gradient-to-br from-violet-50 via-white to-purple-50/60 border border-violet-200 p-4 shadow-xs">
-                <div className="flex items-center justify-between gap-2">
+            {activeSection === 'trials' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="rounded-2xl bg-gradient-to-br from-amber-50 via-white to-orange-50/70 border border-amber-200 p-4 shadow-xs flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-violet-700">Allocated Seats</div>
-                    <div className="text-xl font-black text-violet-950 mt-0.5 tabular-nums">
-                      {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')}
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Active 14-Day Trials</div>
+                    <div className="text-2xl font-black text-amber-950 mt-1 tabular-nums">{trialMetrics.activeCount}</div>
+                    <div className="text-xs text-amber-700/85 font-medium mt-0.5">Live evaluation schools</div>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/25 shrink-0">
+                    <Clock className="w-5 h-5" />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-gradient-to-br from-orange-50 via-white to-rose-50/70 border border-orange-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-orange-700">Expiring Within 3d</div>
+                    <div className="text-2xl font-black text-orange-950 mt-1 tabular-nums">{trialMetrics.expiringCount}</div>
+                    <div className="text-xs text-orange-700/85 font-medium mt-0.5">Priority follow-up</div>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white flex items-center justify-center shadow-md shadow-orange-500/25 shrink-0">
+                    <CalendarClock className="w-5 h-5" />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-gradient-to-br from-rose-50 via-white to-pink-50/70 border border-rose-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-rose-700">Expired / Locked</div>
+                    <div className="text-2xl font-black text-rose-950 mt-1 tabular-nums">{trialMetrics.expiredCount}</div>
+                    <div className="text-xs text-rose-700/85 font-medium mt-0.5">Awaiting renewal</div>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-600 to-pink-600 text-white flex items-center justify-center shadow-md shadow-rose-500/25 shrink-0">
+                    <Ban className="w-5 h-5" />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 border border-emerald-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Pipeline MRR</div>
+                    <div className="text-2xl font-black text-emerald-900 mt-1 tabular-nums">{formatINR(trialMetrics.potentialMrr)}</div>
+                    <div className="text-xs text-emerald-700/85 font-medium mt-0.5">Potential monthly revenue</div>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/25 shrink-0">
+                    <TrendingUp className="w-5 h-5" />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="rounded-2xl bg-gradient-to-br from-blue-50 via-white to-indigo-50/60 border border-blue-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">Total Campuses</div>
+                    <div className="text-2xl font-black text-[#0B1F54] mt-1 tabular-nums">{schools.length}</div>
+                    <div className="text-xs text-blue-700/80 font-medium mt-0.5">
+                      {filteredSchools.length} matching filters
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-md shadow-violet-500/20 shrink-0">
-                    <Users className="w-5 h-5" />
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+                    <Building2 className="w-5 h-5" />
                   </div>
                 </div>
-                <div className="mt-2.5 w-full h-2 rounded-full bg-violet-100 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500"
-                    style={{ width: `${Math.max(seatUtilPct, activeStudents > 0 ? 5 : 0)}%` }}
-                  />
+
+                <div className="rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 border border-emerald-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Active Paid Plans</div>
+                    <div className="text-2xl font-black text-emerald-900 mt-1 tabular-nums">{stats?.activeSchools ?? 0}</div>
+                    <div className="text-xs text-emerald-700/80 font-medium mt-0.5">
+                      MRR {formatINR(stats?.mrr ?? 0)}
+                    </div>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
+                    <CheckCircle2 className="w-5 h-5" />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-gradient-to-br from-amber-50 via-white to-orange-50/60 border border-amber-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">14-Day Free Trials</div>
+                    <div className="text-2xl font-black text-amber-900 mt-1 tabular-nums">{stats?.trialSchools ?? 0}</div>
+                    <div className="text-xs text-amber-700/80 font-medium mt-0.5">
+                      {trialWatchlist.length} needing attention
+                    </div>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/20 shrink-0">
+                    <Clock className="w-5 h-5" />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-gradient-to-br from-violet-50 via-white to-purple-50/60 border border-violet-200 p-4 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-violet-700">Allocated Seats</div>
+                      <div className="text-xl font-black text-violet-950 mt-0.5 tabular-nums">
+                        {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')}
+                      </div>
+                    </div>
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-md shadow-violet-500/20 shrink-0">
+                      <Users className="w-5 h-5" />
+                    </div>
+                  </div>
+                  <div className="mt-2.5 w-full h-2 rounded-full bg-violet-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500"
+                      style={{ width: `${Math.max(seatUtilPct, activeStudents > 0 ? 5 : 0)}%` }}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Search, Colourful Filters & View Mode Switcher */}
             <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
@@ -986,7 +1042,14 @@ export const SaasAdminPage: React.FC = () => {
                     ? 'from-emerald-700 via-teal-700 to-cyan-700'
                     : s.status === 'SUSPENDED'
                     ? 'from-rose-700 via-red-700 to-pink-700'
+                    : activeSection === 'trials' || s.isExpiringSoon
+                    ? 'from-amber-600 via-orange-600 to-rose-600'
                     : 'from-indigo-700 via-blue-700 to-sky-600';
+
+                  const trialPct =
+                    typeof s.daysRemaining === 'number'
+                      ? Math.min(100, Math.max(0, Math.round((s.daysRemaining / 14) * 100)))
+                      : 0;
 
                   return (
                     <div
@@ -1071,6 +1134,36 @@ export const SaasAdminPage: React.FC = () => {
                                 <span className="text-xs font-semibold text-slate-500">/mo</span>
                               </div>
                             </div>
+
+                            {activeSection === 'trials' && !s.isPrimary && (
+                              <div className="pt-1 border-t border-amber-100">
+                                <div className="flex justify-between text-xs font-semibold text-amber-900 mb-1.5">
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <Clock className="w-3.5 h-3.5 text-amber-600" />
+                                    <span>14-Day Trial Countdown</span>
+                                  </span>
+                                  <span className="font-extrabold">
+                                    {s.isExpired
+                                      ? 'Expired'
+                                      : typeof s.daysRemaining === 'number'
+                                      ? `${s.daysRemaining} days left`
+                                      : 'Active'}
+                                  </span>
+                                </div>
+                                <div className="w-full h-2 rounded-full bg-amber-100 overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full ${
+                                      s.isExpired
+                                        ? 'bg-rose-500'
+                                        : s.isExpiringSoon
+                                        ? 'bg-gradient-to-r from-orange-500 to-rose-500'
+                                        : 'bg-gradient-to-r from-amber-500 to-emerald-500'
+                                    }`}
+                                    style={{ width: `${Math.max(trialPct, s.isExpired ? 8 : 10)}%` }}
+                                  />
+                                </div>
+                              </div>
+                            )}
 
                             <div>
                               <div className="flex justify-between text-xs font-semibold text-slate-600 mb-1.5">
@@ -1659,27 +1752,42 @@ export const SaasAdminPage: React.FC = () => {
 
         {/* SECTION 5: BILLING & INVOICES */}
         {activeSection === 'invoices' && (
-          <div className="flex-1 flex flex-col gap-4">
+          <div className="flex flex-col gap-5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <div className="bg-white border border-slate-200 border-l-4 border-l-emerald-500 rounded-2xl p-4 shadow-xs">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Collected</div>
-                <div className="text-2xl font-black text-emerald-700 mt-1 tabular-nums">
-                  {formatINR(stats?.totalPaidRevenue ?? 0)}
+              <div className="rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 border border-emerald-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Total Collected</div>
+                  <div className="text-2xl font-black text-emerald-900 mt-1 tabular-nums">
+                    {formatINR(stats?.totalPaidRevenue ?? 0)}
+                  </div>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
                 </div>
               </div>
-              <div className="bg-white border border-slate-200 border-l-4 border-l-[#0E2666] rounded-2xl p-4 shadow-xs">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Invoices Issued</div>
-                <div className="text-2xl font-black text-[#0B1F54] mt-1 tabular-nums">{invoices.length}</div>
+              <div className="rounded-2xl bg-gradient-to-br from-blue-50 via-white to-indigo-50/60 border border-blue-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">Invoices Issued</div>
+                  <div className="text-2xl font-black text-[#0B1F54] mt-1 tabular-nums">{invoices.length}</div>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+                  <Receipt className="w-5 h-5" />
+                </div>
               </div>
-              <div className="bg-white border border-slate-200 border-l-4 border-l-indigo-500 rounded-2xl p-4 shadow-xs">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Projected ARR</div>
-                <div className="text-2xl font-black text-indigo-700 mt-1 tabular-nums">
-                  {formatINR(stats?.arr ?? 0)}
+              <div className="rounded-2xl bg-gradient-to-br from-violet-50 via-white to-purple-50/60 border border-violet-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-violet-700">Projected ARR</div>
+                  <div className="text-2xl font-black text-violet-950 mt-1 tabular-nums">
+                    {formatINR(stats?.arr ?? 0)}
+                  </div>
+                </div>
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-md shadow-violet-500/20 shrink-0">
+                  <TrendingUp className="w-5 h-5" />
                 </div>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex-1 flex flex-col">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex flex-col">
               <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFF]">
                 <div>
                   <h3 className="text-base font-extrabold text-[#0B1F54]">SaaS Subscription Invoices</h3>
@@ -1760,7 +1868,7 @@ export const SaasAdminPage: React.FC = () => {
 
         {/* SECTION 6: ACTIVITY AUDIT */}
         {activeSection === 'logs' && (
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex-1 flex flex-col">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex flex-col">
             <div className="px-5 py-4 bg-[#0B2B5E] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <Activity className="w-4 h-4 text-[#F5C542]" />

@@ -523,6 +523,29 @@ export const SaasSchoolFormPage: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   {plans.map((p) => {
                     const selected = form.planCode === p.code;
+                    const codeUpper = (p.code || '').toUpperCase();
+                    const tierStyle =
+                      codeUpper === 'AI'
+                        ? {
+                            activeBg: 'bg-gradient-to-br from-violet-700 via-purple-700 to-indigo-800 text-white border-violet-700 shadow-md shadow-violet-500/20',
+                            idleBg: 'bg-gradient-to-br from-violet-50/70 via-white to-white border-violet-200 hover:border-violet-400 text-slate-900',
+                            codeTxt: selected ? 'text-[#F5C542]' : 'text-violet-700',
+                            checkBg: 'bg-[#F5C542] text-[#08193A]',
+                          }
+                        : codeUpper === 'PRO'
+                        ? {
+                            activeBg: 'bg-gradient-to-br from-[#0B2B5E] via-indigo-700 to-blue-700 text-white border-[#0B2B5E] shadow-md shadow-indigo-500/20',
+                            idleBg: 'bg-gradient-to-br from-indigo-50/70 via-white to-white border-indigo-200 hover:border-indigo-400 text-slate-900',
+                            codeTxt: selected ? 'text-[#F5C542]' : 'text-indigo-700',
+                            checkBg: 'bg-[#F5C542] text-[#08193A]',
+                          }
+                        : {
+                            activeBg: 'bg-gradient-to-br from-sky-600 to-cyan-700 text-white border-sky-600 shadow-md shadow-sky-500/20',
+                            idleBg: 'bg-gradient-to-br from-sky-50/70 via-white to-white border-sky-200 hover:border-sky-400 text-slate-900',
+                            codeTxt: selected ? 'text-amber-200' : 'text-sky-700',
+                            checkBg: 'bg-white text-sky-700',
+                          };
+
                     return (
                       <button
                         type="button"
@@ -536,21 +559,15 @@ export const SaasSchoolFormPage: React.FC = () => {
                           })
                         }
                         className={`relative p-4 rounded-2xl border text-left transition cursor-pointer ${
-                          selected
-                            ? 'bg-gradient-to-br from-[#0B2B5E] to-[#143A8C] text-white border-[#0B2B5E] shadow-md'
-                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-900'
+                          selected ? tierStyle.activeBg : tierStyle.idleBg
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`text-xs font-black uppercase ${
-                              selected ? 'text-[#F5C542]' : 'text-[#0E2666]'
-                            }`}
-                          >
+                          <span className={`text-xs font-black uppercase ${tierStyle.codeTxt}`}>
                             {p.code}
                           </span>
                           {selected && (
-                            <span className="w-5 h-5 rounded-full bg-[#F5C542] text-[#08193A] flex items-center justify-center">
+                            <span className={`w-5 h-5 rounded-full flex items-center justify-center ${tierStyle.checkBg}`}>
                               <Check className="w-3 h-3" />
                             </span>
                           )}
@@ -558,7 +575,7 @@ export const SaasSchoolFormPage: React.FC = () => {
                         <div className={`text-base font-extrabold mt-1 ${selected ? 'text-white' : 'text-slate-900'}`}>
                           {p.name}
                         </div>
-                        <div className={`text-xs mt-1.5 font-semibold ${selected ? 'text-blue-100' : 'text-slate-600'}`}>
+                        <div className={`text-xs mt-1.5 font-semibold ${selected ? 'text-white/85' : 'text-slate-600'}`}>
                           {formatINR(p.monthlyPrice)}/mo • {p.maxStudents.toLocaleString('en-IN')} seats
                         </div>
                       </button>

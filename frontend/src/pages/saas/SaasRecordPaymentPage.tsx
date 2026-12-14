@@ -2,17 +2,21 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Banknote,
   Building2,
   Calendar,
   Check,
   CheckCircle2,
   CreditCard,
+  Crown,
   IndianRupee,
+  Landmark,
   Layers,
   Plus,
   Printer,
   Receipt,
   ShieldCheck,
+  Smartphone,
   Sparkles,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -33,10 +37,10 @@ import {
 } from './saasTypes';
 
 const PAYMENT_METHODS = [
-  { id: 'UPI', label: 'UPI / QR Code' },
-  { id: 'BANK_TRANSFER', label: 'NEFT / IMPS' },
-  { id: 'RAZORPAY', label: 'Razorpay' },
-  { id: 'CASH', label: 'Cash' },
+  { id: 'UPI', label: 'UPI / QR Code', icon: Smartphone, activeCls: 'bg-gradient-to-r from-violet-600 to-purple-600 text-white border-violet-600 shadow-sm' },
+  { id: 'BANK_TRANSFER', label: 'NEFT / IMPS', icon: Landmark, activeCls: 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-blue-600 shadow-sm' },
+  { id: 'RAZORPAY', label: 'Razorpay', icon: CreditCard, activeCls: 'bg-gradient-to-r from-sky-600 to-cyan-600 text-white border-sky-600 shadow-sm' },
+  { id: 'CASH', label: 'Cash', icon: Banknote, activeCls: 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-600 shadow-sm' },
 ];
 
 export const SaasRecordPaymentPage: React.FC = () => {
@@ -382,13 +386,16 @@ export const SaasRecordPaymentPage: React.FC = () => {
                 </div>
 
                 {selectedSchool && (
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2">
+                  <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#EEF3FF] via-white to-amber-50/60 border border-blue-200/80 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0E2666] to-[#1D4ED8] text-[#F5C542] flex items-center justify-center font-black text-[11px] shrink-0">
+                        {selectedSchool.schoolCode.slice(0, 3)}
+                      </span>
                       {getStatusPill(selectedSchool.status)}
                       {getPlanBadge(selectedSchool.planCode)}
                     </div>
-                    <span className="text-slate-600 font-medium flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold flex items-center gap-1.5 shadow-2xs">
+                      <Calendar className="w-3.5 h-3.5 text-amber-600" />
                       {selectedSchool.isPrimary
                         ? 'Lifetime Flagship'
                         : selectedSchool.expiryDate
@@ -403,27 +410,52 @@ export const SaasRecordPaymentPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {plans.map((p) => {
                       const active = form.planCode === p.code;
+                      const codeUpper = (p.code || '').toUpperCase();
+                      const tierStyle =
+                        codeUpper === 'AI'
+                          ? {
+                              activeBg: 'bg-gradient-to-br from-violet-700 via-purple-700 to-indigo-800 text-white border-violet-700 shadow-md shadow-violet-500/20',
+                              idleBg: 'bg-gradient-to-br from-violet-50/70 via-white to-white border-violet-200 hover:border-violet-400 text-slate-900',
+                              codeTxt: active ? 'text-[#F5C542]' : 'text-violet-700',
+                              checkBg: 'bg-[#F5C542] text-[#08193A]',
+                            }
+                          : codeUpper === 'PRO'
+                          ? {
+                              activeBg: 'bg-gradient-to-br from-[#0B2B5E] via-indigo-700 to-blue-700 text-white border-[#0B2B5E] shadow-md shadow-indigo-500/20',
+                              idleBg: 'bg-gradient-to-br from-indigo-50/70 via-white to-white border-indigo-200 hover:border-indigo-400 text-slate-900',
+                              codeTxt: active ? 'text-[#F5C542]' : 'text-indigo-700',
+                              checkBg: 'bg-[#F5C542] text-[#08193A]',
+                            }
+                          : {
+                              activeBg: 'bg-gradient-to-br from-sky-600 to-cyan-700 text-white border-sky-600 shadow-md shadow-sky-500/20',
+                              idleBg: 'bg-gradient-to-br from-sky-50/70 via-white to-white border-sky-200 hover:border-sky-400 text-slate-900',
+                              codeTxt: active ? 'text-amber-200' : 'text-sky-700',
+                              checkBg: 'bg-white text-sky-700',
+                            };
+
                       return (
                         <button
                           type="button"
                           key={p.code}
                           onClick={() => handlePlanChange(p.code)}
-                          className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
-                            active
-                              ? 'bg-gradient-to-br from-[#0B2B5E] to-[#143A8C] text-white border-[#0B2B5E] shadow-md'
-                              : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-900'
+                          className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                            active ? tierStyle.activeBg : tierStyle.idleBg
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className={`text-[11px] font-black ${active ? 'text-[#F5C542]' : 'text-[#0E2666]'}`}>
+                            <span className={`text-[11px] font-black tracking-wide ${tierStyle.codeTxt}`}>
                               {p.code}
                             </span>
-                            {active && <Check className="w-4 h-4 text-[#F5C542]" />}
+                            {active && (
+                              <span className={`w-5 h-5 rounded-full flex items-center justify-center ${tierStyle.checkBg}`}>
+                                <Check className="w-3 h-3" />
+                              </span>
+                            )}
                           </div>
-                          <div className={`text-sm font-bold mt-0.5 ${active ? 'text-white' : 'text-slate-900'}`}>
+                          <div className={`text-sm font-extrabold mt-1 ${active ? 'text-white' : 'text-slate-900'}`}>
                             {p.name}
                           </div>
-                          <div className={`text-xs mt-1 ${active ? 'text-blue-200' : 'text-slate-500'}`}>
+                          <div className={`text-xs font-bold mt-1 ${active ? 'text-white/85' : 'text-slate-600'}`}>
                             {formatINR(form.billingCycle === 'ANNUAL' ? p.annualPrice : p.monthlyPrice)}
                             {form.billingCycle === 'ANNUAL' ? '/yr' : '/mo'}
                           </div>
@@ -435,32 +467,50 @@ export const SaasRecordPaymentPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-600 uppercase mb-2">Billing Cycle</label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                       type="button"
                       onClick={() => handleCycleChange('MONTHLY')}
-                      className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                      className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
                         form.billingCycle === 'MONTHLY'
-                          ? 'bg-[#0E2666] text-white border-[#0E2666] shadow-sm'
+                          ? 'bg-gradient-to-r from-[#0E2666] to-indigo-700 text-white border-[#0E2666] shadow-md'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                       }`}
                     >
-                      <div className="text-sm font-bold">Monthly Plan</div>
-                      <div className={`text-xs ${form.billingCycle === 'MONTHLY' ? 'text-blue-200' : 'text-slate-500'}`}>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-extrabold">Monthly Plan</span>
+                        {form.billingCycle === 'MONTHLY' && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#F5C542] text-[#08193A]">
+                            SELECTED
+                          </span>
+                        )}
+                      </div>
+                      <div className={`text-xs mt-0.5 ${form.billingCycle === 'MONTHLY' ? 'text-blue-100' : 'text-slate-500'}`}>
                         Extends access by +30 Days
                       </div>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleCycleChange('ANNUAL')}
-                      className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                      className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
                         form.billingCycle === 'ANNUAL'
-                          ? 'bg-[#0E2666] text-white border-[#0E2666] shadow-sm'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white border-emerald-600 shadow-md'
+                          : 'bg-emerald-50/40 text-slate-700 border-emerald-200 hover:bg-emerald-50'
                       }`}
                     >
-                      <div className="text-sm font-bold">Annual Plan (Best Value)</div>
-                      <div className={`text-xs ${form.billingCycle === 'ANNUAL' ? 'text-blue-200' : 'text-slate-500'}`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-extrabold">Annual Plan</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                            form.billingCycle === 'ANNUAL'
+                              ? 'bg-[#F5C542] text-[#08193A]'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          2 MONTHS FREE
+                        </span>
+                      </div>
+                      <div className={`text-xs mt-0.5 ${form.billingCycle === 'ANNUAL' ? 'text-emerald-100' : 'text-slate-500'}`}>
                         Extends access by +365 Days
                       </div>
                     </button>
@@ -471,13 +521,13 @@ export const SaasRecordPaymentPage: React.FC = () => {
 
             {/* Step 2: Payment & Validity Details */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-              <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
+              <div className="px-5 py-3.5 bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-700 text-white flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-[#F5C542]">
                   <CreditCard className="w-4 h-4" />
                 </div>
                 <div>
                   <h2 className="text-sm font-extrabold">2. Payment Settlement &amp; Reference</h2>
-                  <p className="text-[11px] text-blue-200">Enter received amount, mode, and optional UTR number</p>
+                  <p className="text-[11px] text-emerald-100">Enter received amount, mode, and optional UTR number</p>
                 </div>
               </div>
 
@@ -526,20 +576,25 @@ export const SaasRecordPaymentPage: React.FC = () => {
                 <div>
                   <label className="block text-xs font-bold text-slate-600 uppercase mb-2">Payment Method</label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    {PAYMENT_METHODS.map((m) => (
-                      <button
-                        type="button"
-                        key={m.id}
-                        onClick={() => setForm({ ...form, paymentMethod: m.id })}
-                        className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                          form.paymentMethod === m.id
-                            ? 'bg-[#0E2666] text-white border-[#0E2666] shadow-xs'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
+                    {PAYMENT_METHODS.map((m) => {
+                      const MethodIcon = m.icon;
+                      const active = form.paymentMethod === m.id;
+                      return (
+                        <button
+                          type="button"
+                          key={m.id}
+                          onClick={() => setForm({ ...form, paymentMethod: m.id })}
+                          className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                            active
+                              ? m.activeCls
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <MethodIcon className="w-3.5 h-3.5 shrink-0" />
+                          <span>{m.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -594,10 +649,10 @@ export const SaasRecordPaymentPage: React.FC = () => {
             </div>
           </div>
 
-          {/* RIGHT COLUMN — LIVE SUBSCRIPTION RECEIPT PREVIEW */}
-          <div className="xl:col-span-5 xl:sticky xl:top-5">
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-              <div className="px-4 py-3 bg-[#0B2B5E] text-white flex items-center justify-between">
+          {/* RIGHT COLUMN — LIVE SUBSCRIPTION RECEIPT PREVIEW & ACTIVATION IMPACT */}
+          <div className="xl:col-span-5 xl:sticky xl:top-5 space-y-4">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 bg-gradient-to-r from-[#08193A] via-[#0B2B5E] to-[#17469C] text-white flex items-center justify-between">
                 <span className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#F5C542]" />
                   Live Subscription Receipt Preview
@@ -609,65 +664,103 @@ export const SaasRecordPaymentPage: React.FC = () => {
 
               <div className="p-5 space-y-5">
                 <div className="flex items-start justify-between pb-4 border-b border-slate-100">
-                  <div>
-                    <div className="text-base font-black text-[#0B1F54]">Rajesh SaaS Cloud</div>
-                    <div className="text-xs text-slate-500 mt-0.5">Official Subscription &amp; License Receipt</div>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F5C542] to-[#D99E12] text-[#08193A] flex items-center justify-center shadow-xs shrink-0">
+                      <Crown className="w-5 h-5" strokeWidth={2.3} />
+                    </div>
+                    <div>
+                      <div className="text-base font-black text-[#0B1F54]">Rajesh SaaS Cloud</div>
+                      <div className="text-xs text-slate-500">Official Subscription &amp; License Receipt</div>
+                    </div>
                   </div>
                   <div className="text-right">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Issued Date</div>
-                    <div className="text-xs font-bold text-slate-800">{formatDate(previewPeriod.startIso)}</div>
+                    <div className="text-xs font-extrabold text-slate-800">{formatDate(previewPeriod.startIso)}</div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Billed To</div>
-                    <div className="text-sm font-bold text-slate-900 mt-0.5">
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Billed To</div>
+                    <div className="text-sm font-extrabold text-slate-900 mt-0.5 truncate">
                       {selectedSchool?.schoolName || 'Select a School'}
                     </div>
                     {selectedSchool && (
-                      <span className="inline-block mt-1 px-2 py-0.5 rounded bg-slate-100 text-[11px] font-mono font-bold text-slate-700">
+                      <span className="inline-block mt-1 px-2 py-0.5 rounded bg-[#EEF3FF] border border-blue-200 text-[11px] font-mono font-bold text-[#0E2666]">
                         {selectedSchool.schoolCode}
                       </span>
                     )}
                   </div>
-                  <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Subscription Tier</div>
-                    <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Subscription Tier</div>
+                    <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
                       {getPlanBadge(form.planCode)}
-                      <span className="text-slate-600 font-semibold">{form.billingCycle}</span>
+                      <span className="text-slate-700 font-bold">{form.billingCycle}</span>
                     </div>
                   </div>
-                  <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Payment Mode</div>
-                    <div className="font-bold text-slate-800 mt-0.5">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Payment Mode</div>
+                    <div className="font-extrabold text-slate-800 mt-1">
                       {form.paymentMethod}
                       {form.transactionRef ? ` • ${form.transactionRef}` : ''}
                     </div>
                   </div>
-                  <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Validity Period</div>
-                    <div className="font-bold text-slate-800 mt-0.5">
+                  <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">New Validity Period</div>
+                    <div className="font-extrabold text-emerald-900 mt-1">
                       {formatDate(previewPeriod.startIso)} — {formatDate(previewPeriod.endIso)}
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#EFF6FF] border border-blue-200 flex items-center justify-between gap-3">
+                <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 text-white flex items-center justify-between gap-3 shadow-md">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1">
-                      <Layers className="w-3.5 h-3.5" />
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-100 flex items-center gap-1">
+                      <Layers className="w-3.5 h-3.5 text-[#F5C542]" />
                       Total Subscription Amount
                     </div>
-                    <div className="text-xs text-slate-600 mt-0.5">
+                    <div className="text-xs text-white/90 mt-0.5">
                       {form.notes || 'Cloud ERP License & Priority Support'}
                     </div>
                   </div>
-                  <div className="text-2xl font-black text-indigo-700 shrink-0">{formatINR(form.amount)}</div>
+                  <div className="text-2xl sm:text-3xl font-black text-[#F5C542] shrink-0 tabular-nums">
+                    {formatINR(form.amount)}
+                  </div>
                 </div>
 
                 <div className="pt-2 border-t border-dashed border-slate-200 text-center text-[11px] text-slate-500">
                   Printable tax receipt &amp; invoice number will be generated automatically upon saving.
+                </div>
+              </div>
+            </div>
+
+            {/* Instant Activation Impact Card */}
+            <div className="bg-gradient-to-br from-indigo-50 via-white to-violet-50/60 border border-indigo-200 rounded-2xl p-4 shadow-xs space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  Instant Activation Checklist
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
+                  +{form.extendDays} Days
+                </span>
+              </div>
+              <div className="space-y-2 text-xs text-slate-700">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    School status switches immediately to <strong className="text-emerald-700">ACTIVE PAID</strong>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <span>
+                    Campus portal unlocked until <strong>{formatDate(previewPeriod.endIso)}</strong>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-violet-600 shrink-0" />
+                  <span>Official tax receipt ready for 1-click PDF print &amp; download</span>
                 </div>
               </div>
             </div>
