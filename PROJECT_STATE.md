@@ -4,6 +4,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///d:/JY%20School/JY-School-main/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (ఉదా: `TalentTestEvent`, `RolePermission`, `Salary`/`WebsiteSettings` extra columns, `WebsiteCustomPage`...). `db push` చేస్తే అవి **DROP అయ్యి data పోతుంది**.
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - SaaS Command Center (`/saas-admin`) ఫుల్-పేజ్ ప్రీమియం రీడిజైన్ (December 14, 2026)
+- **సమస్య (`media_1797258575463_5faa2cd3.jpg`):** `max-w-[1440px] mx-auto` వల్ల ఇరువైపులా ఖాళీ స్థలం మిగిలి, నేవిగేషన్ బ్యాడ్జ్ రెండో లైన్‌కి వచ్చి, స్కూల్స్ తక్కువగా ఉన్నప్పుడు పేజీ కింది భాగం ఖాళీగా కనిపిస్తోంది.
+- **పరిష్కారం ([SaasAdminPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/saas/SaasAdminPage.tsx)):**
+  - `w-full px-3 sm:px-8` & `flex-1 flex flex-col` తో హెడర్ నుండి ఫుటర్ వరకు పూర్తి పేజీకి పర్ఫెక్ట్‌గా ఫిట్ అయ్యేలా మార్చాము.
+  - క్లిక్ చేయగల 5 ఇంటరాక్టివ్ పాస్టెల్ KPI కార్డులు (`capacity %`, `MRR`, `Verified`, `Pipeline`), సింగిల్-రో సెగ్మెంటెడ్ ట్యాబ్ బార్, మరియు పేజీ కింది భాగంలో లైవ్ **Active Subscription Plans** + **Recent Platform Activity** ఎగ్జిక్యూటివ్ సమ్మరీ స్ట్రిప్ జోడించాము.
+
 ## చివరి సంభాషణ - Login Page Uniform Viewport Fit & Responsive Sync (December 14, 2026)
 - **సమస్య (`media_1797257927971_1dfb8750.jpg`):** చిన్న ల్యాప్‌టాప్ స్క్రీన్లలో (`/login`) ఎడమ & కుడి ప్యానెల్స్ నిలువుగా (vertical) కట్ అయి **`SECURE ACCESS`** బ్యాడ్జ్‌లు మరియు WhatsApp లింక్ కింద కట్ అయిపోతున్నాయి; అలాగే `< 1024px` చిన్న స్క్రీన్లలో `hidden lg:flex` వల్ల Navy/Gold School Management Showcase ప్యానెల్ పూర్తిగా మాయమై వేరే లేఅవుట్‌లా కనిపిస్తోంది.
 - **పరిష్కారం ([LoginPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/auth/LoginPage.tsx)):**
