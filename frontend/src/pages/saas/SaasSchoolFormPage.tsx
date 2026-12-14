@@ -24,10 +24,12 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
-import {
+import type {
   SaasOverviewResponse,
   SaasPlan,
   SaasSchool,
+} from './saasTypes';
+import {
   formatINR,
   getPlanBadge,
   getStatusPill,
