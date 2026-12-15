@@ -496,7 +496,7 @@ export const ClassDetailPage: React.FC = () => {
                 placeholder={
                   activeTab === 'students'
                     ? 'Search student name, roll no or phone...'
-                    : 'Search subject name, code or teacher...'
+                    : 'Search subject name or teacher...'
                 }
                 className="w-full pl-8.5 pr-8 py-1.5 text-xs sm:text-sm rounded-xl bg-[#F8F7FF] border border-[#E7E4F6] text-slate-800 placeholder:text-slate-400 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
               />
@@ -733,7 +733,6 @@ export const ClassDetailPage: React.FC = () => {
                     <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white font-extrabold uppercase tracking-wider text-[11px]">
                       <th className="px-4 py-3 text-center w-14 border-r border-white/20 border-b border-[#5B21B6] !text-white first:rounded-tl-[19px]">#</th>
                       <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Subject Name</th>
-                      <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Subject Code</th>
                       <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Assigned Teacher</th>
                       <th className="px-4 py-3 text-center border-r border-white/20 border-b border-[#5B21B6] !text-white">Records</th>
                       {isAdmin && (
@@ -747,7 +746,7 @@ export const ClassDetailPage: React.FC = () => {
                   <tbody>
                     {filteredSubjects.length === 0 ? (
                       <tr>
-                        <td colSpan={isAdmin ? 6 : 5} className="py-16 text-center text-slate-400 font-bold text-xs">
+                        <td colSpan={isAdmin ? 5 : 4} className="py-16 text-center text-slate-400 font-bold text-xs">
                           {searchQuery ? 'No subjects matched your search.' : 'No subjects configured for this class yet. Use Manage Subjects above to select.'}
                         </td>
                       </tr>
@@ -775,11 +774,6 @@ export const ClassDetailPage: React.FC = () => {
                                   {sub.name}
                                 </span>
                               </div>
-                            </td>
-                            <td className={`px-5 py-3 border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
-                              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold text-[#5B21B6] bg-[#EFEAFE] border border-[#DDD6FE]/80 font-mono">
-                                {sub.code}
-                              </span>
                             </td>
                             <td className={`px-5 py-3 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
                               {teacher ? (
@@ -890,9 +884,6 @@ export const ClassDetailPage: React.FC = () => {
                             {idx + 1}. {sub.name}
                           </h4>
                           <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                            <span className="px-2 py-0.5 rounded-full bg-[#EFEAFE] text-[#5B21B6] text-[10px] font-extrabold font-mono">
-                              {sub.code}
-                            </span>
                             <span className="text-[10.5px] font-bold text-slate-500 truncate">
                               {teacher ? teacher.user?.name : 'Unassigned'}
                             </span>
