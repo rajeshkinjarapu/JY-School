@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
@@ -13,7 +13,7 @@ import {
   PartyPopper, Gift, Award, Star, Clock, User, Heart, Share2,
   CheckCircle2, AlertCircle, Eye, Settings2, X, Wand2, Palette,
   Camera, Sliders, Image as ImageIcon, Check, Key, ShieldCheck,
-  Upload, Trash2, Edit3, ImagePlus, CheckCircle
+  Upload, Trash2, Edit3, ImagePlus, CheckCircle, LayoutGrid
 } from 'lucide-react';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -47,6 +47,377 @@ const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
+
+type BirthdayCardLayout = 'showcase' | 'poster' | 'split' | 'royal';
+
+const CARD_PALETTES = [
+  {
+    header: 'from-[#F43F5E] via-[#EC4899] to-[#DB2777]',
+    stageBg: 'from-[#FFF1F5] via-[#FFE4EE] to-[#FDF2F8]',
+    border: 'border-pink-200/90',
+    shadow: 'shadow-[0_10px_26px_-8px_rgba(236,72,153,0.18)] hover:shadow-[0_16px_32px_-8px_rgba(236,72,153,0.26)]',
+    ring: 'ring-pink-200/80',
+    pillText: 'text-[#BE185D]',
+    accentSoft: 'bg-[#FFF0F6] text-[#BE185D] border-pink-200/90',
+    monogram: 'from-[#EC4899] to-[#BE185D]',
+  },
+  {
+    header: 'from-[#6366F1] via-[#7C3AED] to-[#9333EA]',
+    stageBg: 'from-[#EEF2FF] via-[#F3E8FF] to-[#F5F3FF]',
+    border: 'border-indigo-200/90',
+    shadow: 'shadow-[0_10px_26px_-8px_rgba(99,102,241,0.18)] hover:shadow-[0_16px_32px_-8px_rgba(99,102,241,0.26)]',
+    ring: 'ring-indigo-200/80',
+    pillText: 'text-[#4338CA]',
+    accentSoft: 'bg-[#EEF2FF] text-[#4338CA] border-indigo-200/90',
+    monogram: 'from-[#6366F1] to-[#7C3AED]',
+  },
+  {
+    header: 'from-[#F97316] via-[#F59E0B] to-[#EA580C]',
+    stageBg: 'from-[#FFFBEB] via-[#FEF3C7] to-[#FFF7ED]',
+    border: 'border-amber-200/90',
+    shadow: 'shadow-[0_10px_26px_-8px_rgba(245,158,11,0.18)] hover:shadow-[0_16px_32px_-8px_rgba(245,158,11,0.26)]',
+    ring: 'ring-amber-200/80',
+    pillText: 'text-[#B45309]',
+    accentSoft: 'bg-[#FFFBEB] text-[#B45309] border-amber-200/90',
+    monogram: 'from-[#F59E0B] to-[#EA580C]',
+  },
+  {
+    header: 'from-[#10B981] via-[#0D9488] to-[#0891B2]',
+    stageBg: 'from-[#ECFDF5] via-[#CCFBF1] to-[#ECFEFF]',
+    border: 'border-teal-200/90',
+    shadow: 'shadow-[0_10px_26px_-8px_rgba(13,148,136,0.18)] hover:shadow-[0_16px_32px_-8px_rgba(13,148,136,0.26)]',
+    ring: 'ring-teal-200/80',
+    pillText: 'text-[#0F766E]',
+    accentSoft: 'bg-[#ECFDF5] text-[#0F766E] border-teal-200/90',
+    monogram: 'from-[#10B981] to-[#0D9488]',
+  },
+] as const;
+
+// Full-Frame Uncropped Student Portrait Component (shows 100% of uploaded photo with studio backdrop)
+const StudentFullPortrait: React.FC<{
+  photoUrl?: string | null;
+  name: string;
+  paletteIndex: number;
+  containerClass?: string;
+}> = ({ photoUrl, name, paletteIndex, containerClass = 'w-full h-48' }) => {
+  const [hasError, setHasError] = useState(false);
+  const resolvedUrl = useMemo(() => getPhotoUrl(photoUrl), [photoUrl]);
+  const palette = CARD_PALETTES[paletteIndex % CARD_PALETTES.length];
+  const initial = useMemo(() => (name || 'S').trim().charAt(0).toUpperCase(), [name]);
+  const canShowImage = Boolean(resolvedUrl && !hasError);
+
+  return (
+    <div className={`relative ${containerClass} overflow-hidden bg-gradient-to-b ${palette.stageBg} flex items-center justify-center select-none`}>
+      {canShowImage ? (
+        <>
+          <img
+            src={resolvedUrl}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover blur-lg scale-125 opacity-30 pointer-events-none"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/30 via-transparent to-white/40 pointer-events-none" />
+          <img
+            src={resolvedUrl}
+            alt={name}
+            onError={() => setHasError(true)}
+            className="relative z-10 w-full h-full object-contain p-1.5 drop-shadow-[0_6px_14px_rgba(15,23,42,0.16)] transition-transform duration-300 group-hover:scale-[1.03]"
+            loading="lazy"
+          />
+        </>
+      ) : (
+        <div className="relative z-10 flex flex-col items-center justify-center p-4 text-center">
+          <div className="absolute top-3 left-4 text-xs opacity-60">✨</div>
+          <div className="absolute top-4 right-5 text-sm opacity-60">🎂</div>
+          <div className="absolute bottom-3 left-6 text-xs opacity-50">🎉</div>
+          <div className="absolute bottom-4 right-4 text-xs opacity-50">🌟</div>
+          <div className={`w-20 h-20 rounded-3xl bg-gradient-to-br ${palette.monogram} flex items-center justify-center text-white text-3xl font-black shadow-lg ring-4 ring-white`}>
+            {initial}
+          </div>
+          <span className="mt-2 px-2.5 py-0.5 rounded-full bg-white/85 text-[9.5px] font-extrabold uppercase tracking-wider text-slate-600 shadow-2xs border border-white">
+            Birthday Star
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Shared 4-Layout Birthday Celebration Card Component
+const BirthdayStudentCard: React.FC<{
+  student: StudentBirthday;
+  index: number;
+  layout: BirthdayCardLayout;
+  isTodayCard?: boolean;
+  isWishSent: boolean;
+  onSendWish: (student: StudentBirthday) => void;
+  onOpenPoster: (student: StudentBirthday) => void;
+  onDownloadPoster: (student: StudentBirthday) => void;
+}> = ({
+  student,
+  index,
+  layout,
+  isTodayCard = false,
+  isWishSent,
+  onSendWish,
+  onOpenPoster,
+  onDownloadPoster,
+}) => {
+  const palette = CARD_PALETTES[index % CARD_PALETTES.length];
+  const isTomorrow = !isTodayCard && student.daysLeft === 1;
+  const statusLabel = isTodayCard
+    ? 'Birthday Today!'
+    : isTomorrow
+      ? '🎂 Tomorrow'
+      : `🗓️ In ${student.daysLeft} days`;
+  const dobLabel = `${String(student.birthDay).padStart(2, '0')} ${MONTH_NAMES[student.birthMonth - 1]?.slice(0, 3)} ${student.birthYear}`;
+
+  const actionButtons = (
+    <div className="flex items-center gap-1.5 w-full pt-2 border-t border-slate-100/90">
+      <button
+        type="button"
+        onClick={() => onSendWish(student)}
+        className={`flex-1 py-2 px-2.5 rounded-xl text-[11.5px] font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs ${
+          isWishSent
+            ? 'bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] hover:bg-emerald-100'
+            : 'bg-gradient-to-r from-[#16A34A] to-[#059669] hover:opacity-95 text-white'
+        }`}
+        title="Send WhatsApp Birthday Wish"
+      >
+        <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+        <span className="truncate">{isWishSent ? 'Wish Sent' : 'WhatsApp'}</span>
+      </button>
+
+      {student.birthdayPosterUrl ? (
+        <>
+          <button
+            type="button"
+            onClick={() => onDownloadPoster(student)}
+            className="py-2 px-2.5 rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] hover:opacity-95 text-white text-[11.5px] font-extrabold shadow-2xs transition-all flex items-center justify-center gap-1 cursor-pointer"
+            title="Download Active Poster (HD)"
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span>Poster</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenPoster(student)}
+            className="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-all cursor-pointer shrink-0"
+            title="Edit Poster"
+          >
+            <Edit3 className="w-3.5 h-3.5" />
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onOpenPoster(student)}
+          className="flex-1 py-2 px-2.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] hover:opacity-95 text-white text-[11.5px] font-extrabold shadow-2xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+          title="Design / Upload 9:16 Birthday Poster"
+        >
+          <ImagePlus className="w-3.5 h-3.5 shrink-0" />
+          <span>Poster</span>
+        </button>
+      )}
+    </div>
+  );
+
+  // LAYOUT 2: Full-Bleed Poster Stage Card
+  if (layout === 'poster') {
+    return (
+      <div className={`group relative overflow-hidden bg-white rounded-[22px] border ${palette.border} ${palette.shadow} hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between`}>
+        <div className="relative">
+          <StudentFullPortrait
+            photoUrl={student.photoUrl}
+            name={student.name}
+            paletteIndex={index}
+            containerClass="w-full h-52 sm:h-56"
+          />
+          <div className="absolute top-2.5 inset-x-2.5 z-20 flex items-center justify-between gap-1.5">
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black bg-white/95 backdrop-blur-xs ${palette.pillText} shadow-sm flex items-center gap-1`}>
+              {isTodayCard && <Sparkles className="w-3 h-3" />}
+              <span>{statusLabel}</span>
+            </span>
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r ${palette.header} text-white shadow-sm`}>
+              {student.ageTurning} Yrs
+            </span>
+          </div>
+          {student.birthdayPosterUrl && (
+            <span className="absolute bottom-2 right-2.5 z-20 px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[9px] font-black tracking-wide shadow-sm">
+              APP POSTER LIVE
+            </span>
+          )}
+        </div>
+
+        <div className="p-3 bg-white flex flex-col gap-2">
+          <div className="text-center">
+            <h4 className="text-[13px] font-black text-[#1E1B4B] leading-snug uppercase line-clamp-1" title={student.name}>
+              {student.name}
+            </h4>
+            <div className="flex items-center justify-center gap-1.5 mt-1.5 flex-wrap">
+              <span className="px-2 py-0.5 rounded-lg bg-[#EEF2FF] text-indigo-700 text-[10.5px] font-extrabold border border-indigo-200/80">
+                {student.className}
+              </span>
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold border ${palette.accentSoft}`}>
+                <Calendar className="w-3 h-3" />
+                <span>{dobLabel}</span>
+              </span>
+            </div>
+          </div>
+          {actionButtons}
+        </div>
+      </div>
+    );
+  }
+
+  // LAYOUT 3: Editorial Split Card (Tall Full Photo Left + Info Badges Right inside 4-col fit)
+  if (layout === 'split') {
+    return (
+      <div className={`group relative overflow-hidden bg-white rounded-[22px] border ${palette.border} ${palette.shadow} hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between p-2.5 gap-2.5`}>
+        <div className={`h-1.5 w-full rounded-full bg-gradient-to-r ${palette.header}`} />
+
+        <div className="flex items-stretch gap-2.5 flex-1 min-h-0">
+          <div className="w-[56%] shrink-0 rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs">
+            <StudentFullPortrait
+              photoUrl={student.photoUrl}
+              name={student.name}
+              paletteIndex={index}
+              containerClass="w-full h-44"
+            />
+          </div>
+
+          <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+            <div className="space-y-1.5">
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9.5px] font-black border ${palette.accentSoft} max-w-full truncate`}>
+                {statusLabel}
+              </span>
+              <div className={`px-2 py-1 rounded-xl bg-gradient-to-r ${palette.header} text-white text-center shadow-2xs`}>
+                <p className="text-[9px] font-bold uppercase opacity-90 leading-none">Turning</p>
+                <p className="text-sm font-black leading-tight">{student.ageTurning} Yrs</p>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="px-2 py-1 rounded-lg bg-[#EEF2FF] border border-indigo-200/70 text-center">
+                <p className="text-[9px] font-bold text-indigo-500 uppercase leading-none">Class</p>
+                <p className="text-[11px] font-black text-indigo-900 truncate mt-0.5">{student.className}</p>
+              </div>
+              <div className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-center">
+                <p className="text-[9px] font-bold text-slate-400 uppercase leading-none">DOB</p>
+                <p className="text-[10px] font-extrabold text-slate-700 truncate mt-0.5">{dobLabel}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-1">
+          <h4 className="text-[13px] font-black text-[#1E1B4B] leading-snug uppercase truncate text-center" title={student.name}>
+            {student.name}
+          </h4>
+        </div>
+
+        {actionButtons}
+      </div>
+    );
+  }
+
+  // LAYOUT 4: Royal Gallery Frame Card
+  if (layout === 'royal') {
+    return (
+      <div className={`group relative overflow-hidden bg-gradient-to-b ${palette.stageBg} rounded-[22px] border-2 ${palette.border} ${palette.shadow} hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between p-2.5 gap-2`}>
+        <div className="flex items-center justify-between gap-1.5 px-1">
+          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black bg-white ${palette.pillText} shadow-2xs border ${palette.border} flex items-center gap-1`}>
+            {isTodayCard && <Sparkles className="w-3 h-3" />}
+            <span>{statusLabel}</span>
+          </span>
+          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r ${palette.header} text-white shadow-2xs`}>
+            Age {student.ageTurning}
+          </span>
+        </div>
+
+        <div className="bg-white p-1.5 rounded-[18px] shadow-md ring-1 ring-slate-200/70">
+          <StudentFullPortrait
+            photoUrl={student.photoUrl}
+            name={student.name}
+            paletteIndex={index}
+            containerClass="w-full h-44 rounded-xl"
+          />
+        </div>
+
+        <div className="bg-white/95 backdrop-blur-xs rounded-2xl p-2.5 border border-white shadow-xs flex flex-col gap-2">
+          <div className="text-center">
+            <h4 className="text-[13px] font-black text-[#1E1B4B] leading-snug uppercase line-clamp-1" title={student.name}>
+              {student.name}
+            </h4>
+            <div className="flex items-center justify-center gap-1.5 mt-1 flex-wrap">
+              <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-indigo-700 text-[10px] font-extrabold">
+                {student.className}
+              </span>
+              <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${palette.accentSoft}`}>
+                {dobLabel}
+              </span>
+            </div>
+          </div>
+          {actionButtons}
+        </div>
+      </div>
+    );
+  }
+
+  // LAYOUT 1 (DEFAULT): Studio Portrait Showcase Card (Full Image + Vibrant Header)
+  return (
+    <div className={`group relative overflow-hidden bg-white rounded-[22px] border ${palette.border} ${palette.shadow} hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between`}>
+      {/* Vibrant Multi-Stop Top Ribbon */}
+      <div className={`bg-gradient-to-r ${palette.header} px-3 py-2 flex items-center justify-between gap-1.5`}>
+        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-white/95 text-slate-900 shadow-2xs flex items-center gap-1 truncate">
+          {isTodayCard && <Sparkles className="w-3 h-3 text-pink-600 shrink-0" />}
+          <span className={palette.pillText}>{statusLabel}</span>
+        </span>
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/20 backdrop-blur-xs text-white border border-white/30 shrink-0">
+          Turning {student.ageTurning} Yrs
+        </span>
+      </div>
+
+      {/* Full Uncropped Student Photo Stage */}
+      <div className="px-2.5 pt-2.5">
+        <div className={`rounded-2xl overflow-hidden border ${palette.border} shadow-inner relative`}>
+          <StudentFullPortrait
+            photoUrl={student.photoUrl}
+            name={student.name}
+            paletteIndex={index}
+            containerClass="w-full h-44 sm:h-48"
+          />
+          {student.birthdayPosterUrl && (
+            <span className="absolute bottom-2 right-2 z-20 px-2 py-0.5 rounded-md bg-emerald-600/95 text-white text-[9px] font-black shadow-sm flex items-center gap-1">
+              <CheckCircle className="w-2.5 h-2.5" />
+              POSTER LIVE
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Clean Details + Action Buttons */}
+      <div className="p-3 pt-2.5 flex-1 flex flex-col justify-between gap-2">
+        <div className="text-center">
+          <h4 className="text-[13px] font-black text-[#1E1B4B] leading-snug uppercase line-clamp-1" title={student.name}>
+            {student.name}
+          </h4>
+          <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1.5">
+            <span className="px-2 py-0.5 rounded-lg bg-[#EEF2FF] text-indigo-700 text-[10.5px] font-extrabold border border-indigo-200/80">
+              Class: {student.className}
+            </span>
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold border ${palette.accentSoft}`}>
+              <Calendar className="w-3 h-3" />
+              <span>{dobLabel}</span>
+            </span>
+          </div>
+        </div>
+
+        {actionButtons}
+      </div>
+    </div>
+  );
+};
 
 // Modern Student Birthday Avatar Component with Resilient Image & Initials Fallback
 const StudentBirthdayAvatar: React.FC<{
@@ -120,6 +491,20 @@ export const StudentBirthdayPage: React.FC = () => {
   const [calendarMonth, setCalendarMonth] = useState<number>(new Date().getMonth() + 1); // 1-12
   const [directoryMonth, setDirectoryMonth] = useState<string>('all');
   const [directoryGender, setDirectoryGender] = useState<string>('all');
+  const [cardLayout, setCardLayout] = useState<BirthdayCardLayout>(() => {
+    const saved = localStorage.getItem('jy_bday_card_layout');
+    return saved === 'poster' || saved === 'split' || saved === 'royal' ? saved : 'showcase';
+  });
+  const handleChangeCardLayout = (next: BirthdayCardLayout) => {
+    setCardLayout(next);
+    localStorage.setItem('jy_bday_card_layout', next);
+  };
+  const [cardsPage, setCardsPage] = useState<number>(1);
+  const [showAllCards, setShowAllCards] = useState<boolean>(false);
+
+  useEffect(() => {
+    setCardsPage(1);
+  }, [activeTab, upcomingDaysFilter, searchQuery, selectedClassId]);
 
   // Poster Modal & Designer State
   const [selectedPosterStudent, setSelectedPosterStudent] = useState<StudentBirthday | null>(null);
@@ -575,11 +960,11 @@ export const StudentBirthdayPage: React.FC = () => {
         }
       />
 
-      {/* ── Scrollable Body Content (Unified Tap-to-Switch KPIs & Mobile-First Cards) ── */}
-      <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 space-y-4">
+      {/* ── Scrollable Body Content (Unified Tap-to-Switch KPIs & 4-Up Page Fit) ── */}
+      <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-7 py-3 space-y-3">
 
       {/* ── 2. Interactive Tap-to-Switch Colourful KPI Cards (Replaces Redundant Tab Bar) ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
         {/* Card 1: Today */}
         <button
           type="button"
@@ -767,9 +1152,9 @@ export const StudentBirthdayPage: React.FC = () => {
         </button>
       </div>
 
-      {/* ── 3. Single Unified Control & Filter Bar (Clean & Mobile-Friendly) ── */}
-      <div className="bg-white rounded-[20px] p-3 sm:px-4 sm:py-3 shadow-[0_8px_24px_-6px_rgba(79,70,229,0.08)] border border-indigo-100/90 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2.5">
+      {/* ── 3. Single Unified Control, Filter & 4-Layout Bar ── */}
+      <div className="bg-white rounded-[18px] p-2.5 sm:px-4 sm:py-2.5 shadow-[0_8px_24px_-6px_rgba(79,70,229,0.08)] border border-indigo-100/90 flex flex-col xl:flex-row xl:items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-[#EC4899] to-[#6D28D9]" />
             <h3 className="text-xs sm:text-sm font-black text-slate-800">
@@ -817,12 +1202,37 @@ export const StudentBirthdayPage: React.FC = () => {
               ))}
             </div>
           )}
+
+          {(activeTab === 'today' || activeTab === 'upcoming') && (
+            <div className="flex items-center gap-1 p-1 bg-indigo-50/70 border border-indigo-100 rounded-xl overflow-x-auto" title="Choose from 4 Card Layouts">
+              <LayoutGrid className="w-3.5 h-3.5 text-indigo-500 ml-1.5 mr-0.5 shrink-0" />
+              {([
+                { id: 'showcase', label: 'Studio' },
+                { id: 'poster', label: 'Poster' },
+                { id: 'split', label: 'Split' },
+                { id: 'royal', label: 'Royal' },
+              ] as const).map((lay) => (
+                <button
+                  key={lay.id}
+                  type="button"
+                  onClick={() => handleChangeCardLayout(lay.id)}
+                  className={`px-2 py-1 rounded-lg text-[10.5px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                    cardLayout === lay.id
+                      ? 'bg-white text-indigo-700 shadow-xs border border-indigo-200/80'
+                      : 'text-slate-600 hover:text-indigo-700 hover:bg-white/60'
+                  }`}
+                >
+                  {lay.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Search + Class Filter */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           {activeTab !== 'calendar' && (
-            <div className="relative flex-1 sm:w-56">
+            <div className="relative flex-1 sm:w-52">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -837,7 +1247,7 @@ export const StudentBirthdayPage: React.FC = () => {
           <select
             value={selectedClassId}
             onChange={(e) => setSelectedClassId(e.target.value)}
-            className="px-3 py-1.5 rounded-xl bg-[#F8FAFF] hover:bg-indigo-50/70 border border-indigo-100 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer sm:min-w-[155px]"
+            className="px-3 py-1.5 rounded-xl bg-[#F8FAFF] hover:bg-indigo-50/70 border border-indigo-100 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer sm:min-w-[145px]"
           >
             <option value="">All Classes</option>
             {(classesData || []).map((c: any) => (
@@ -858,12 +1268,21 @@ export const StudentBirthdayPage: React.FC = () => {
       ) : (
         <>
           {/* ═════════════════════════════════════════════════════════════════ */}
-          {/* ── VIEW 1: TODAY'S CELEBRATIONS ── */}
+          {/* ── VIEW 1 & 2: TODAY'S & UPCOMING CELEBRATIONS (4-PER-PAGE FIT) ── */}
           {/* ═════════════════════════════════════════════════════════════════ */}
-          {activeTab === 'today' && (
-            <div className="space-y-4">
-              {filteredToday.length === 0 ? (
-                <div className="bg-white rounded-[24px] p-8 sm:p-12 text-center border border-pink-100 shadow-xs flex flex-col items-center justify-center">
+          {(activeTab === 'today' || activeTab === 'upcoming') && (() => {
+            const activeList = activeTab === 'today' ? filteredToday : filteredUpcoming;
+            const totalItems = activeList.length;
+            const perPage = 4;
+            const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+            const safePage = Math.min(cardsPage, totalPages);
+            const visibleStudents = showAllCards
+              ? activeList
+              : activeList.slice((safePage - 1) * perPage, safePage * perPage);
+
+            if (totalItems === 0) {
+              return activeTab === 'today' ? (
+                <div className="bg-white rounded-[24px] p-8 sm:p-10 text-center border border-pink-100 shadow-xs flex flex-col items-center justify-center">
                   <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-100 to-rose-100 text-pink-600 flex items-center justify-center mb-3 shadow-inner">
                     <Cake className="w-8 h-8" />
                   </div>
@@ -874,6 +1293,7 @@ export const StudentBirthdayPage: React.FC = () => {
                       : 'Check upcoming birthdays or the monthly calendar to plan upcoming celebrations.'}
                   </p>
                   <button
+                    type="button"
                     onClick={() => {
                       setActiveTab('upcoming');
                       setUpcomingDaysFilter(7);
@@ -884,127 +1304,6 @@ export const StudentBirthdayPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-                  {filteredToday.map((student) => {
-                    const isWishSent = sentWishes[student.id];
-                    return (
-                      <div
-                        key={student.id}
-                        className="relative overflow-hidden bg-white rounded-[22px] shadow-[0_8px_24px_-6px_rgba(236,72,153,0.14)] border border-pink-200/80 hover:shadow-[0_14px_30px_-6px_rgba(236,72,153,0.22)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between"
-                      >
-                        {/* Festive Top Colourful Ribbon Banner */}
-                        <div className="relative h-16 bg-gradient-to-r from-[#EC4899] via-[#A855F7] to-[#6366F1] px-4 pt-3 flex items-start justify-between">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-white/95 text-[#BE185D] shadow-xs flex items-center gap-1">
-                            <Sparkles className="w-3 h-3 text-pink-600" />
-                            <span>Birthday Today!</span>
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-white/20 backdrop-blur-xs text-white border border-white/30">
-                            Turning {student.ageTurning} Yrs
-                          </span>
-                        </div>
-
-                        <div className="px-4 pb-4 flex-1 flex flex-col justify-between">
-                          {/* Circular Floating Portrait Avatar */}
-                          <div className="flex flex-col items-center text-center -mt-9 mb-3">
-                            <div className="p-1 rounded-full bg-white shadow-lg ring-2 ring-pink-300/70">
-                              <StudentBirthdayAvatar
-                                photoUrl={student.photoUrl}
-                                name={student.name}
-                                sizeClass="w-20 h-20 rounded-full"
-                                textSize="text-2xl"
-                              />
-                            </div>
-
-                            <h4 className="mt-2.5 text-sm sm:text-[15.5px] font-black text-[#1E1B4B] leading-snug tracking-tight uppercase break-words px-1">
-                              {student.name}
-                            </h4>
-
-                            <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
-                              <span className="px-2.5 py-0.5 rounded-lg bg-[#EEF2FF] text-indigo-700 text-[11px] font-extrabold border border-indigo-200/80">
-                                Class: {student.className}
-                              </span>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#FFF0F6] text-[#BE185D] text-[11px] font-extrabold border border-pink-200/80">
-                                <Calendar className="w-3 h-3 text-pink-600" />
-                                <span>
-                                  {String(student.birthDay).padStart(2, '0')} {MONTH_NAMES[student.birthMonth - 1]?.slice(0, 3)} {student.birthYear}
-                                </span>
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Poster Status Chip */}
-                          {student.birthdayPosterUrl ? (
-                            <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#BBF7D0] text-[11px] font-bold text-[#15803D] mb-3">
-                              <span className="flex items-center gap-1.5 truncate">
-                                <CheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                App Poster Active
-                              </span>
-                              <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900">LIVE</span>
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/80 text-[11px] font-semibold text-amber-800 mb-3">
-                              <span className="truncate">Tap Poster Studio to Design</span>
-                              <span className="text-[9px] font-bold text-amber-700">9:16 HD</span>
-                            </div>
-                          )}
-
-                          {/* Touch-Friendly Action Buttons */}
-                          <div className="flex items-center gap-2 pt-2.5 border-t border-slate-100">
-                            <button
-                              onClick={() => handleSendWish(student)}
-                              className={`flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                                isWishSent
-                                  ? 'bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] hover:bg-emerald-100'
-                                  : 'bg-gradient-to-r from-[#16A34A] to-[#059669] hover:opacity-95 text-white'
-                              }`}
-                            >
-                              <MessageCircle className="w-3.5 h-3.5" />
-                              <span>{isWishSent ? 'Wish Sent' : 'WhatsApp'}</span>
-                            </button>
-
-                            {student.birthdayPosterUrl ? (
-                              <>
-                                <button
-                                  onClick={() => handleDownloadDirectPoster(student)}
-                                  className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] hover:opacity-95 text-white font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
-                                  title="Download Active Poster"
-                                >
-                                  <Download className="w-3.5 h-3.5" />
-                                  <span>Poster</span>
-                                </button>
-                                <button
-                                  onClick={() => handleOpenPosterModal(student)}
-                                  className="p-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-all cursor-pointer shrink-0"
-                                  title="Edit Poster"
-                                >
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                </button>
-                              </>
-                            ) : (
-                              <button
-                                onClick={() => handleOpenPosterModal(student)}
-                                className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] hover:opacity-95 text-white font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                              >
-                                <ImagePlus className="w-3.5 h-3.5" />
-                                <span>Poster</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ═════════════════════════════════════════════════════════════════ */}
-          {/* ── VIEW 2: UPCOMING BIRTHDAYS ── */}
-          {/* ═════════════════════════════════════════════════════════════════ */}
-          {activeTab === 'upcoming' && (
-            <div className="space-y-4">
-              {filteredUpcoming.length === 0 ? (
                 <div className="bg-white rounded-[24px] p-10 text-center border border-slate-100 shadow-xs">
                   <Cake className="w-10 h-10 text-pink-300 mx-auto mb-2" />
                   <h3 className="text-base font-black text-slate-700">
@@ -1014,114 +1313,97 @@ export const StudentBirthdayPage: React.FC = () => {
                     Try selecting 14 Days / 30 Days above or clear the class/search filter.
                   </p>
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-                  {filteredUpcoming.map((student) => {
-                    const isTomorrow = student.daysLeft === 1;
-                    const isSoon = (student.daysLeft || 0) <= 3;
-                    const isWishSent = sentWishes[student.id];
-                    const headerGradient = isTomorrow
-                      ? 'from-[#F43F5E] via-[#EC4899] to-[#FB7185]'
-                      : isSoon
-                        ? 'from-[#6366F1] via-[#8B5CF6] to-[#EC4899]'
-                        : 'from-[#0EA5E9] via-[#3B82F6] to-[#6366F1]';
+              );
+            }
 
-                    return (
-                      <div
-                        key={student.id}
-                        className="bg-white rounded-[22px] overflow-hidden shadow-[0_8px_22px_-6px_rgba(79,70,229,0.10)] border border-indigo-100/90 hover:shadow-[0_14px_28px_-6px_rgba(79,70,229,0.16)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group"
-                      >
-                        {/* Vibrant Coloured Gradient Top Strip */}
-                        <div className={`relative h-14 bg-gradient-to-r ${headerGradient} px-3.5 pt-2.5 flex items-start justify-between`}>
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black shadow-2xs flex items-center gap-1 ${
-                            isTomorrow
-                              ? 'bg-white text-[#BE123C]'
-                              : 'bg-white/95 text-[#312E81]'
-                          }`}>
-                            {isTomorrow ? '🎂 Tomorrow' : `🗓️ In ${student.daysLeft} days`}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-white/20 backdrop-blur-xs text-white border border-white/30">
-                            Turning {student.ageTurning} Yrs
-                          </span>
-                        </div>
-
-                        {/* Floating Circular Photo + Student Details */}
-                        <div className="px-4 pb-4 flex flex-col items-center text-center flex-1 justify-between">
-                          <div className="flex flex-col items-center -mt-8 w-full">
-                            <div className="p-1 rounded-full bg-white shadow-md ring-2 ring-indigo-100">
-                              <StudentBirthdayAvatar
-                                photoUrl={student.photoUrl}
-                                name={student.name}
-                                sizeClass="w-[74px] h-[74px] rounded-full"
-                                textSize="text-2xl"
-                              />
-                            </div>
-                            <h4 className="mt-2.5 text-sm sm:text-[15px] font-black text-[#1E1B4B] leading-snug uppercase break-words px-1">
-                              {student.name}
-                            </h4>
-                            <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
-                              <span className="px-2.5 py-0.5 rounded-lg bg-[#EEF2FF] text-indigo-700 text-[11px] font-extrabold border border-indigo-200/80">
-                                Class: {student.className}
-                              </span>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#FFF0F6] text-[#BE185D] text-[11px] font-extrabold border border-pink-200/80">
-                                <Calendar className="w-3 h-3 text-pink-600" />
-                                <span>
-                                  {String(student.birthDay).padStart(2, '0')} {MONTH_NAMES[student.birthMonth - 1]?.slice(0, 3)} {student.birthYear}
-                                </span>
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-center gap-2 w-full pt-3 mt-3 border-t border-slate-100">
-                            <button
-                              onClick={() => handleSendWish(student)}
-                              className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                                isWishSent
-                                  ? 'bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]'
-                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
-                              }`}
-                              title="Send WhatsApp Wish"
-                            >
-                              <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>{isWishSent ? 'Wished ✓' : 'Wish'}</span>
-                            </button>
-
-                            {student.birthdayPosterUrl && (
-                              <button
-                                onClick={() => handleDownloadDirectPoster(student)}
-                                className="py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-extrabold transition-all flex items-center justify-center cursor-pointer"
-                                title="Download Active Poster (HD)"
-                              >
-                                <Download className="w-3.5 h-3.5 text-purple-600" />
-                              </button>
-                            )}
-
-                            <button
-                              onClick={() => handleOpenPosterModal(student)}
-                              className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] hover:opacity-95 text-white text-xs font-extrabold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                              title={student.birthdayPosterUrl ? 'Manage / Change Poster' : 'Upload / Design Poster'}
-                            >
-                              {student.birthdayPosterUrl ? (
-                                <>
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                  <span>Poster</span>
-                                </>
-                              ) : (
-                                <>
-                                  <ImagePlus className="w-3.5 h-3.5" />
-                                  <span>Poster</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+            return (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  {visibleStudents.map((student, idx) => (
+                    <BirthdayStudentCard
+                      key={student.id}
+                      student={student}
+                      index={(safePage - 1) * perPage + idx}
+                      layout={cardLayout}
+                      isTodayCard={activeTab === 'today'}
+                      isWishSent={Boolean(sentWishes[student.id])}
+                      onSendWish={handleSendWish}
+                      onOpenPoster={handleOpenPosterModal}
+                      onDownloadPoster={handleDownloadDirectPoster}
+                    />
+                  ))}
                 </div>
-              )}
-            </div>
-          )}
+
+                {totalItems > perPage && (
+                  <div className="bg-white rounded-2xl px-4 py-2 border border-indigo-100/90 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold text-slate-500">
+                      Showing{' '}
+                      <span className="font-black text-slate-800">
+                        {showAllCards ? `1–${totalItems}` : `${(safePage - 1) * perPage + 1}–${Math.min(safePage * perPage, totalItems)}`}
+                      </span>{' '}
+                      of <span className="font-black text-indigo-700">{totalItems}</span> students
+                    </p>
+
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {!showAllCards && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={safePage <= 1}
+                            onClick={() => setCardsPage((p) => Math.max(1, p - 1))}
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 disabled:opacity-40 text-slate-700 text-[11px] font-extrabold cursor-pointer disabled:cursor-not-allowed flex items-center gap-1"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <span>Prev</span>
+                          </button>
+
+                          {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                            <button
+                              key={pageNum}
+                              type="button"
+                              onClick={() => setCardsPage(pageNum)}
+                              className={`w-7 h-7 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                                pageNum === safePage
+                                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white shadow-xs'
+                                  : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border border-slate-200/80'
+                              }`}
+                            >
+                              {pageNum}
+                            </button>
+                          ))}
+
+                          <button
+                            type="button"
+                            disabled={safePage >= totalPages}
+                            onClick={() => setCardsPage((p) => Math.min(totalPages, p + 1))}
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 disabled:opacity-40 text-slate-700 text-[11px] font-extrabold cursor-pointer disabled:cursor-not-allowed flex items-center gap-1"
+                          >
+                            <span>Next</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAllCards((v) => !v);
+                          setCardsPage(1);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-all cursor-pointer ${
+                          showAllCards
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
+                        }`}
+                      >
+                        {showAllCards ? '4 Per Page' : `Show All (${totalItems})`}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* ═════════════════════════════════════════════════════════════════ */}
           {/* ── TAB 3: MONTHLY CALENDAR VIEW ── */}
