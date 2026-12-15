@@ -13,6 +13,7 @@ import {
   getPublicTenantByHost,
   extendSchoolTrial,
   setupOrResetDemoTenant,
+  getPublicSaasPlans,
 } from '../controllers/saas.controller';
 
 const router = Router();
@@ -20,6 +21,7 @@ const router = Router();
 // Public branding lookups (used on Login Page / Branded Subdomain before sign-in)
 router.get('/tenant-info/:code', getPublicTenantByCode);
 router.get('/tenant-by-host', getPublicTenantByHost);
+router.get('/public-plans', getPublicSaasPlans);
 
 router.use(authenticate, requirePlatformOwner);
 

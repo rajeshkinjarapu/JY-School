@@ -609,8 +609,17 @@ export const PublicSchoolWebsitePage: React.FC = () => {
             </div>
           </button>
 
-          {/* Right: Login */}
+          {/* Right: Plans & Pricing (on DEMO) + Login */}
           <div className="flex items-center gap-2 shrink-0">
+            {String(schoolProfile.schoolCode || '').toUpperCase() === 'DEMO' && (
+              <Link
+                to="/pricing"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#F5C542] hover:bg-amber-300 text-[#08193A] text-xs sm:text-sm font-black shadow-sm transition"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Plans &amp; Pricing</span>
+              </Link>
+            )}
             <Link
               to={erpLoginPath}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0E2666] hover:bg-[#081742] text-white text-xs sm:text-sm font-extrabold shadow-sm transition"

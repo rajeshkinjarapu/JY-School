@@ -1308,3 +1308,32 @@ export async function setupOrResetDemoTenant(req: AuthRequest, res: Response) {
     return res.status(500).json({ message: error?.message || 'Failed to setup or reset DEMO tenant' });
   }
 }
+
+export async function getPublicSaasPlans(_req: Request, res: Response) {
+  try {
+    await ensureSaasTables();
+    const rows = (await masterPrisma.$queryRawUnsafe(
+      `SELECT "id", "code", "name", "tagline", "monthlyPrice", "annualPrice", "maxStudents", "maxTeachers", "features"
+       FROM "SaasPlan"
+       WHERE "isActive" = true
+       ORDER BY "monthlyPrice" ASC`
+    )) as any[];
+
+    const plans = rows.map((p) => ({
+      id: p.id,
+      code: p.code,
+      name: p.name,
+      tagline: p.tagline,
+      monthlyPrice: Number(p.monthlyPrice || 0),
+      annualPrice: Number(p.annualPrice || 0),
+      maxStudents: Number(p.maxStudents || 0),
+      maxTeachers: Number(p.maxTeachers || 0),
+      features: parseFeatures(p.features),
+    }));
+
+    return res.json({ plans });
+  } catch (error: any) {
+    console.error('Public SaaS plans error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to load plans' });
+  }
+}

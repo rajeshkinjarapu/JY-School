@@ -166,3 +166,4 @@
   - `frontend/src/pages/question-bank/demoAcademic100Paper.ts`, `NavodayaPaperGeneratorPage.tsx`: DEMO లో Question Paper Studio కు 100 మార్కుల శాంపిల్ పేపర్ (Sections A–F) ఆటో-లోడ్ మరియు Print A4 + AI బటన్ల లాక్ యాడ్ చేశాము.
   - `frontend/src/pages/question-bank/demoMcqPaperData.ts`: DEMO MCQ Paper Generator కోసం Maths, Physics, Chemistry (25-25-25 = 75) కఠినమైన IIT-JEE స్థాయి LaTeX ఈక్వేషన్లతో అప్‌గ్రేడ్ చేశాము.
   - `frontend/src/pages/question-bank/AcademicPaperPreview.tsx`: DEMO లో `Download DOCX` మరియు `Print / Save PDF` బటన్లకు Lock ఐకాన్ మరియు బ్లాక్ మెసేజ్ యాడ్ చేశాము.
+  - `backend/src/controllers/saas.controller.ts` (`GET /api/saas/public-plans`), `frontend/src/pages/saas/PublicSaasPricingPage.tsx` (`/pricing`), `PublicSchoolWebsitePage.tsx`: SaaS Admin లో సేవ్ చేసిన 3 ప్లాన్లు & ఫీచర్లు లైవ్‌లో కనిపించేలా ప్రీమియం పబ్లిక్ Pricing పేజీ మరియు DEMO వెబ్‌సైట్ హెడర్‌లో `Plans & Pricing` బటన్ యాడ్ చేశాము.

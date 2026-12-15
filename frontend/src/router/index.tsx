@@ -127,6 +127,7 @@ const SaasLoginPage = lazy(() => import('../pages/saas/SaasLoginPage'));
 const SaasOwnerLayout = lazy(() => import('../pages/saas/SaasOwnerLayout'));
 const SaasSchoolFormPage = lazy(() => import('../pages/saas/SaasSchoolFormPage'));
 const SaasRecordPaymentPage = lazy(() => import('../pages/saas/SaasRecordPaymentPage'));
+const PublicSaasPricingPage = lazy(() => import('../pages/saas/PublicSaasPricingPage'));
 const OfficeToolsDashboard = lazy(routeImports['/office-tools']);
 const SlipTestManualPage = lazy(() => import('../pages/office-tools/SlipTestManualPage'));
 const StudyCertificatePage = lazy(() => import('../pages/office-tools/StudyCertificatePage'));
@@ -248,6 +249,10 @@ export const router = createBrowserRouter([
   {
     path: '/saas-login',
     element: withSuspense(<SaasLoginPage />),
+  },
+  {
+    path: '/pricing',
+    element: withSuspense(<PublicSaasPricingPage />),
   },
   {
     path: '/forgot-password',
