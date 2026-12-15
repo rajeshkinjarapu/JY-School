@@ -9,8 +9,8 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { getPhotoUrl } from '../../utils/photo';
 import { sortSubjects } from '../../utils/sortSubjects';
 import {
-  ArrowLeft, BookOpen, Users, Calendar, Search, Eye,
-  School, UserCheck, RefreshCw, Sparkles, X, CheckCircle2, AlertCircle,
+  ArrowLeft, BookOpen, Users, Search, Eye,
+  School, RefreshCw, Sparkles, X, CheckCircle2, AlertCircle,
   CheckSquare, Plus, Trash2, ShieldAlert, Check, Edit3
 } from 'lucide-react';
 
@@ -367,8 +367,6 @@ export const ClassDetailPage: React.FC = () => {
     );
   }
 
-  const capacityLimit = cls.capacity || 40;
-  const fillPct = Math.min(100, Math.round((students.length / capacityLimit) * 100));
   const classTeacherName = cls.classTeacher?.user?.name;
   const classTeacherPhone = cls.classTeacher?.user?.phone;
   const classTeacherPhoto = cls.classTeacher?.user?.photoUrl;
@@ -401,177 +399,66 @@ export const ClassDetailPage: React.FC = () => {
         }
       />
 
-      <div className="flex-1 min-h-0 flex flex-col px-3 sm:px-6 lg:px-7 py-3.5 space-y-3.5 overflow-hidden">
-        {/* ── 1. 4 Pastel Interactive KPI & Class Summary Cards ── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
-          {/* Card 1: Enrolled Students (Click to open Students Tab) */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('students')}
-            className={`text-left relative overflow-hidden rounded-[20px] px-4 py-3 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer bg-gradient-to-br from-[#EEF2FF] via-[#E0E7FF] to-[#DBEAFE] border ${
-              activeTab === 'students'
-                ? 'border-[#4F46E5] ring-2 ring-[#4F46E5]/25 shadow-[0_10px_24px_-6px_rgba(79,70,229,0.22)] -translate-y-0.5'
-                : 'border-[#C7D2FE] shadow-xs hover:-translate-y-0.5'
-            }`}
-          >
-            <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
-            <div className="relative z-10 min-w-0">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-900/70">Class Students</p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <h3 className="text-xl sm:text-2xl font-black text-[#312E81] tracking-tight tabular-nums">
-                  {students.length}
-                </h3>
-                {activeTab === 'students' && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#4F46E5] text-white text-[9px] font-black">
-                    Viewing
-                  </span>
-                )}
-              </div>
-              <p className="text-[10.5px] font-bold text-indigo-700/80 mt-0.5 truncate">
-                Tap to view student roster
-              </p>
+      <div className="flex-1 min-h-0 flex flex-col px-2 sm:px-3 pt-2.5 pb-1.5 space-y-2.5 overflow-hidden">
+        {/* ── 1. Frosted Control Toolbar (Tabs + Compact Teacher Badge + Search) ── */}
+        <div className="bg-white/90 backdrop-blur-md border border-[#E2DDF5] rounded-[18px] p-2 sm:px-3.5 sm:py-2 shadow-[0_6px_20px_rgba(91,33,182,0.06)] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-1.5 p-1 bg-[#F3F1FC] border border-[#E5E0F8] rounded-xl text-xs font-extrabold">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('students');
+                  setSearchQuery('');
+                }}
+                className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeTab === 'students'
+                    ? 'bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#4F46E5] hover:bg-white'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Students ({students.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('subjects');
+                  setSearchQuery('');
+                }}
+                className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeTab === 'subjects'
+                    ? 'bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#4F46E5] hover:bg-white'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Subjects ({subjects.length})</span>
+              </button>
             </div>
-            <div className="relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#6366F1] to-[#4338CA] text-white flex items-center justify-center shadow-md shrink-0 group-hover:scale-105 transition-transform">
-              <Users className="w-5 h-5" />
-            </div>
-          </button>
 
-          {/* Card 2: Subjects (Click to open Subjects Tab) */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('subjects')}
-            className={`text-left relative overflow-hidden rounded-[20px] px-4 py-3 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer bg-gradient-to-br from-[#FAF5FF] via-[#F3E8FF] to-[#FCE7F3] border ${
-              activeTab === 'subjects'
-                ? 'border-[#7C3AED] ring-2 ring-[#7C3AED]/25 shadow-[0_10px_24px_-6px_rgba(124,58,237,0.22)] -translate-y-0.5'
-                : 'border-[#E9D5FF] shadow-xs hover:-translate-y-0.5'
-            }`}
-          >
-            <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
-            <div className="relative z-10 min-w-0">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-purple-900/70">Subjects</p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <h3 className="text-xl sm:text-2xl font-black text-[#581C87] tracking-tight tabular-nums">
-                  {subjects.length}
-                </h3>
-                {activeTab === 'subjects' && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#7C3AED] text-white text-[9px] font-black">
-                    Viewing
-                  </span>
-                )}
-              </div>
-              <p className="text-[10.5px] font-bold text-purple-700/80 mt-0.5 truncate">
-                Tap to view curriculum
-              </p>
-            </div>
-            <div className="relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#8B5CF6] to-[#EC4899] text-white flex items-center justify-center shadow-md shrink-0 group-hover:scale-105 transition-transform">
-              <BookOpen className="w-5 h-5" />
-            </div>
-          </button>
-
-          {/* Card 3: Seat Capacity & Academic Session */}
-          <div className="relative overflow-hidden rounded-[20px] px-4 py-3 flex items-center justify-between gap-2 bg-gradient-to-br from-[#ECFDF5] via-[#D1FAE5] to-[#CCFBF1] border border-[#A7F3D0] shadow-xs">
-            <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
-            <div className="relative z-10 min-w-0 flex-1">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900/70">
-                Session {cls.academicYear}
-              </p>
-              <h3 className="text-lg sm:text-xl font-black text-[#065F46] tracking-tight mt-0.5 tabular-nums">
-                {students.length} / {capacityLimit} Seats
-              </h3>
-              <div className="w-full max-w-[140px] bg-white/80 rounded-full h-1.5 mt-1.5 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#0D9488]"
-                  style={{ width: `${fillPct}%` }}
-                />
-              </div>
-            </div>
-            <div className="relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white flex items-center justify-center shadow-md shrink-0">
-              <Calendar className="w-5 h-5" />
-            </div>
-          </div>
-
-          {/* Card 4: Class Teacher Profile Card */}
-          <div className="relative overflow-hidden rounded-[20px] px-4 py-3 flex items-center justify-between gap-2.5 bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7] to-[#FFEDD5] border border-[#FDE68A] shadow-xs">
-            <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
-            <div className="relative z-10 flex items-center gap-2.5 min-w-0 flex-1">
-              {classTeacherName ? (
+            {classTeacherName && (
+              <div className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs">
                 <PersonPhotoAvatar
                   name={classTeacherName}
                   photoUrl={classTeacherPhoto}
                   gradient="from-[#F59E0B] to-[#EA580C]"
-                  sizeClass="w-10 h-10 rounded-xl ring-2 ring-white"
+                  sizeClass="w-6 h-6 rounded-lg"
                 />
-              ) : (
-                <div className="w-10 h-10 rounded-xl bg-amber-200/80 text-amber-800 flex items-center justify-center shrink-0">
-                  <UserCheck className="w-5 h-5" />
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900/70">Class Teacher</p>
-                <p className="text-xs sm:text-[13px] font-black text-[#78350F] truncate uppercase mt-0.5">
-                  {classTeacherName || 'Not Assigned'}
-                </p>
-                {classTeacherPhone ? (
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <a
-                      href={getWhatsAppUrl(classTeacherPhone)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center justify-center w-4 h-4 rounded-full hover:scale-110 transition-transform shrink-0"
-                      title={`WhatsApp ${classTeacherName}`}
-                    >
-                      <WhatsAppIcon className="w-4 h-4" />
-                    </a>
-                    <a
-                      href={`tel:${classTeacherPhone}`}
-                      className="text-[11px] font-mono font-extrabold text-[#92400E] hover:underline truncate"
-                    >
-                      {classTeacherPhone}
-                    </a>
-                  </div>
-                ) : (
-                  <p className="text-[10px] font-bold text-amber-700/80 truncate mt-0.5">
-                    {classTeacherName ? 'Active Class In-Charge' : 'Assign via Classes'}
-                  </p>
+                <span className="font-extrabold text-[#78350F] uppercase">{classTeacherName}</span>
+                {classTeacherPhone && (
+                  <a
+                    href={getWhatsAppUrl(classTeacherPhone)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-mono font-bold text-[#92400E] hover:underline"
+                    title={`WhatsApp ${classTeacherName}`}
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5" />
+                    <span>{classTeacherPhone}</span>
+                  </a>
                 )}
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ── 2. Frosted Control Toolbar (Tabs + Search) ── */}
-        <div className="bg-white/90 backdrop-blur-md border border-[#E2DDF5] rounded-[18px] p-2 sm:px-3.5 sm:py-2.5 shadow-[0_6px_20px_rgba(91,33,182,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
-          <div className="flex items-center gap-1.5 p-1 bg-[#F3F1FC] border border-[#E5E0F8] rounded-xl text-xs font-extrabold">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('students');
-                setSearchQuery('');
-              }}
-              className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'students'
-                  ? 'bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-[#4F46E5] hover:bg-white'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Students ({students.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('subjects');
-                setSearchQuery('');
-              }}
-              className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'subjects'
-                  ? 'bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-[#4F46E5] hover:bg-white'
-              }`}
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Subjects ({subjects.length})</span>
-            </button>
+            )}
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 sm:justify-end">
