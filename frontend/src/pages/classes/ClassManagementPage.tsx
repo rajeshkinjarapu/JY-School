@@ -356,7 +356,7 @@ export const ClassManagementPage: React.FC = () => {
       {/* ============================================================ */}
       {/* MAIN BODY SHELL (SIMPLE, CLEAN & STICKY TABLE)               */}
       {/* ============================================================ */}
-      <div className="flex-1 min-h-0 flex flex-col px-3 sm:px-6 lg:px-7 py-3.5 space-y-3 overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col px-2 sm:px-3 pt-2.5 pb-1.5 space-y-2.5 overflow-hidden">
 
         {/* ============================================================ */}
         {/* FROSTED SEARCH & FILTER BAR                                  */}

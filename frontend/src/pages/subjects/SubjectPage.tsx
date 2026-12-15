@@ -98,6 +98,7 @@ export const SubjectPage: React.FC = () => {
 
   const [subjects, setSubjects] = useState<any[]>([]);
   const [teachers, setTeachers] = useState<any[]>([]);
+  const [classesList, setClassesList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -106,15 +107,27 @@ export const SubjectPage: React.FC = () => {
 
   const [name, setName] = useState('');
   const [teacherId, setTeacherId] = useState('');
+  const [targetScope, setTargetScope] = useState<'selected' | 'all'>('selected');
+  const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
 
   const fetchData = async (forceRefresh = false) => {
     try {
-      const [subRes, teachRes]: any = await Promise.all([
+      const [subRes, teachRes, classRes]: any = await Promise.all([
         DataCache.get('subjects', forceRefresh),
         DataCache.get('teachers'),
+        DataCache.get('classes', forceRefresh),
       ]);
       setSubjects(Array.isArray(subRes) ? subRes : []);
       setTeachers(Array.isArray(teachRes) ? teachRes : []);
+      const rawClasses = Array.isArray(classRes) ? classRes : [];
+      setClassesList(
+        [...rawClasses].sort((a, b) => {
+          const rA = getClassRank(a.name);
+          const rB = getClassRank(b.name);
+          if (rA !== rB) return rA - rB;
+          return `${a.name}-${a.section}`.localeCompare(`${b.name}-${b.section}`, undefined, { numeric: true });
+        })
+      );
     } catch {
       toast.error('Failed to load curriculum data');
     } finally {
@@ -199,17 +212,51 @@ export const SubjectPage: React.FC = () => {
     );
   }, [subjectSummaries, searchQuery]);
 
+  const toggleModalClassId = (cid: string) => {
+    setSelectedClassIds((prev) =>
+      prev.includes(cid) ? prev.filter((id) => id !== cid) : [...prev, cid]
+    );
+  };
+
+  const selectClassGroup = (group: 'PRE' | 'PRIMARY' | 'HIGH' | 'ALL' | 'CLEAR') => {
+    if (group === 'CLEAR') {
+      setSelectedClassIds([]);
+      return;
+    }
+    if (group === 'ALL') {
+      setSelectedClassIds(classesList.map((c) => c.id));
+      return;
+    }
+    const matched = classesList.filter((c) => {
+      const rank = getClassRank(c.name);
+      if (group === 'PRE') return rank <= 3; // NUR, PP1, PP2
+      if (group === 'PRIMARY') return rank >= 11 && rank <= 15; // 1st to 5th
+      return rank >= 16; // 6th to 10th+
+    });
+    setSelectedClassIds(matched.map((c) => c.id));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (targetScope === 'selected' && selectedClassIds.length === 0) {
+      toast.error('Please select at least one class or switch to All Classes');
+      return;
+    }
     setSaving(true);
     try {
-      await api.post('/api/subjects', { name: name.trim(), teacherId: teacherId || undefined });
+      await api.post('/api/subjects', {
+        name: name.trim(),
+        teacherId: teacherId || undefined,
+        ...(targetScope === 'selected' ? { classIds: selectedClassIds } : {}),
+      });
       toast.success('Subject created successfully!');
       setShowModal(false);
       setName('');
       setTeacherId('');
+      setSelectedClassIds([]);
       DataCache.invalidate('subjects');
+      DataCache.invalidate('classes');
       fetchData(true);
     } catch (error: any) {
       toast.error(error?.response?.data?.message || error.message || 'Error saving subject details');
@@ -229,6 +276,8 @@ export const SubjectPage: React.FC = () => {
             onClick={() => {
               setName('');
               setTeacherId('');
+              setTargetScope('selected');
+              setSelectedClassIds([]);
               setShowModal(true);
             }}
             className="px-4 py-2 rounded-xl bg-white hover:bg-indigo-50 text-[#1E1B4B] text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
@@ -426,16 +475,16 @@ export const SubjectPage: React.FC = () => {
 
       {/* Add Subject Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="bg-white rounded-[24px] shadow-2xl w-full max-w-md overflow-hidden border border-[#DDD7F3]">
-            <div className="px-6 py-4 bg-gradient-to-r from-[#F2EDFF] to-[#EAF2FF] border-b border-indigo-100 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="bg-white rounded-[24px] shadow-2xl w-full max-w-lg overflow-hidden border border-[#DDD7F3] flex flex-col max-h-[90vh]">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#F2EDFF] to-[#EAF2FF] border-b border-indigo-100 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#5B21B6] to-[#7C3AED] text-white flex items-center justify-center shadow-sm">
                   <BookOpen className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-base font-black text-[#1E1B4B]">Add New Subject</h3>
-                  <p className="text-[11px] font-semibold text-slate-500">Create a curriculum subject and optionally assign a teacher</p>
+                  <p className="text-[11px] font-semibold text-slate-500">Choose target classes instead of adding to every grade</p>
                 </div>
               </div>
               <button
@@ -447,7 +496,7 @@ export const SubjectPage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
               <div>
                 <label className="block text-[11px] font-extrabold text-[#5B21B6] uppercase tracking-wider mb-1.5">
                   Subject Name
@@ -455,7 +504,7 @@ export const SubjectPage: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Mathematics"
+                  placeholder="e.g. Physics, Computer Science"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition"
@@ -478,6 +527,67 @@ export const SubjectPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              {/* Target Classes Picker */}
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[11px] font-extrabold text-[#5B21B6] uppercase tracking-wider">
+                    Assign to Classes
+                  </label>
+                  <div className="inline-flex bg-[#F3F1FC] p-0.5 rounded-lg border border-indigo-100 text-[11px] font-extrabold">
+                    <button
+                      type="button"
+                      onClick={() => setTargetScope('selected')}
+                      className={`px-2.5 py-1 rounded-md cursor-pointer transition-all ${
+                        targetScope === 'selected' ? 'bg-[#5B21B6] text-white shadow-2xs' : 'text-slate-600'
+                      }`}
+                    >
+                      Select Classes ({selectedClassIds.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTargetScope('all')}
+                      className={`px-2.5 py-1 rounded-md cursor-pointer transition-all ${
+                        targetScope === 'all' ? 'bg-[#5B21B6] text-white shadow-2xs' : 'text-slate-600'
+                      }`}
+                    >
+                      All Classes ({classesList.length})
+                    </button>
+                  </div>
+                </div>
+
+                {targetScope === 'selected' && (
+                  <div className="p-3 rounded-2xl bg-[#F8FAFF] border border-indigo-100 space-y-2.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      <button type="button" onClick={() => selectClassGroup('PRE')} className="px-2 py-0.5 rounded-md bg-pink-50 text-pink-700 border border-pink-200 text-[10px] font-extrabold cursor-pointer">Pre-Primary</button>
+                      <button type="button" onClick={() => selectClassGroup('PRIMARY')} className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold cursor-pointer">1st–5th</button>
+                      <button type="button" onClick={() => selectClassGroup('HIGH')} className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold cursor-pointer">6th–10th</button>
+                      <button type="button" onClick={() => selectClassGroup('ALL')} className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-extrabold cursor-pointer">All</button>
+                      <button type="button" onClick={() => selectClassGroup('CLEAR')} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-extrabold cursor-pointer">Clear</button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
+                      {classesList.map((c) => {
+                        const active = selectedClassIds.includes(c.id);
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => toggleModalClassId(c.id)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-all cursor-pointer ${
+                              active
+                                ? 'bg-[#5B21B6] text-white border-[#5B21B6] shadow-2xs'
+                                : 'bg-white text-slate-700 border-indigo-100 hover:border-indigo-300'
+                            }`}
+                          >
+                            {c.name}-{c.section}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex gap-2.5 justify-end pt-3 border-t border-indigo-50">

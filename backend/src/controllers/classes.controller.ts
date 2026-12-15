@@ -73,7 +73,7 @@ export const getById = async (req: AuthRequest, res: Response, next: NextFunctio
 };
 
 export const create = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  const { name, section, academicYear, capacity, classTeacherId } = req.body;
+  const { name, section, academicYear, capacity, classTeacherId, subjectNames } = req.body;
 
   const existing = await prisma.class.findFirst({ where: { name, section: section || '', academicYear } });
   if (existing) return next(createError('Class already exists', 409));
@@ -82,15 +82,31 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
     data: { name, section: section || '', academicYear, capacity: capacity || 40, classTeacherId: classTeacherId || null },
   });
 
-  // Auto-assign existing subjects
-  const existingSubjects = await prisma.subject.findMany({ distinct: ['name'], select: { name: true, code: true } });
-  if (existingSubjects.length > 0) {
-    const subjectsToCreate = existingSubjects.map(sub => ({
-      name: sub.name,
-      code: `${sub.code.split('_')[0]}_${cls.id.slice(-4)}`,
-      classId: cls.id
-    }));
-    await prisma.subject.createMany({ data: subjectsToCreate });
+  // If explicit subjectNames array is provided, assign ONLY those selected subjects.
+  if (Array.isArray(subjectNames)) {
+    const cleanNames = Array.from(
+      new Set(subjectNames.map((n: any) => String(n || '').trim().toUpperCase()).filter(Boolean))
+    );
+    if (cleanNames.length > 0) {
+      await prisma.subject.createMany({
+        data: cleanNames.map((subName) => ({
+          name: subName,
+          code: `${subName.replace(/[^A-Z0-9]+/g, '_')}_${cls.id.slice(-4)}`,
+          classId: cls.id,
+        })),
+      });
+    }
+  } else {
+    // Legacy fallback: auto-assign existing distinct subjects
+    const existingSubjects = await prisma.subject.findMany({ distinct: ['name'], select: { name: true, code: true } });
+    if (existingSubjects.length > 0) {
+      const subjectsToCreate = existingSubjects.map(sub => ({
+        name: sub.name,
+        code: `${sub.code.split('_')[0]}_${cls.id.slice(-4)}`,
+        classId: cls.id
+      }));
+      await prisma.subject.createMany({ data: subjectsToCreate });
+    }
   }
 
   await invalidateClassesCache();
@@ -287,9 +303,17 @@ export const getSubjects = async (req: AuthRequest, res: Response, next: NextFun
     include: {
       classSubjectTeachers: {
         where: { classId: id },
-        include: { teacher: { include: { user: { select: { name: true } } } } },
+        include: { teacher: { include: { user: { select: { name: true, photoUrl: true } } } } },
+      },
+      _count: {
+        select: {
+          marks: true,
+          timetableSlots: true,
+          examPlans: true,
+        },
       },
     },
+    orderBy: { name: 'asc' },
   });
   successResponse(res, subjects, 'Class subjects fetched');
 };

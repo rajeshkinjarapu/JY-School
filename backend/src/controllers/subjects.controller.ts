@@ -2,10 +2,53 @@ import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
 import { prisma } from '../utils/prisma';
+import { cache } from '../utils/cache';
+import { clearCache } from '../middlewares/cacheMiddleware';
 import { successResponse } from '../utils/response';
 import { sortClasses } from '../utils/sortClasses';
 import { getCanonicalSubjectName } from './exams.controller';
 import * as XLSX from 'xlsx';
+
+const STANDARD_SUBJECT_SUGGESTIONS = [
+  'ENGLISH',
+  'TELUGU',
+  'HINDI',
+  'MATHEMATICS',
+  'EVS',
+  'GENERAL SCIENCE',
+  'SCIENCE',
+  'PHYSICS',
+  'BIOLOGY',
+  'SOCIAL',
+  'COMPUTER',
+  'GENERAL KNOWLEDGE',
+  'DRAWING',
+];
+
+const invalidateSubjectCaches = async () => {
+  clearCache('/api/classes');
+  clearCache('/api/subjects');
+  await cache.delPattern('classes:*');
+};
+
+const makeUniqueClassSubjectCode = (baseCode: string, classId: string, usedCodes: Set<string>) => {
+  const sanitized = baseCode.replace(/[^A-Za-z0-9_-]/g, '_').toUpperCase() || 'SUB';
+  let candidate = `${sanitized}_${classId.slice(-4)}`;
+  let suffix = 1;
+  while (usedCodes.has(candidate)) {
+    candidate = `${sanitized}_${classId.slice(-4)}_${suffix++}`;
+  }
+  usedCodes.add(candidate);
+  return candidate;
+};
+
+const deleteSubjectInTransaction = async (tx: any, subjectId: string) => {
+  await tx.classSubjectTeacher.deleteMany({ where: { subjectId } });
+  await tx.timetable.deleteMany({ where: { subjectId } });
+  await tx.mark.deleteMany({ where: { subjectId } });
+  await tx.examPlan.deleteMany({ where: { subjectId } });
+  await tx.subject.delete({ where: { id: subjectId } });
+};
 
 export const getAll = async (req: AuthRequest, res: Response): Promise<void> => {
   const classId = (req.query.classId as string) || '';
@@ -25,15 +68,30 @@ export const getAll = async (req: AuthRequest, res: Response): Promise<void> => 
   successResponse(res, subjects, 'Subjects fetched');
 };
 
+export const getCatalog = async (_req: AuthRequest, res: Response): Promise<void> => {
+  const rows = await prisma.subject.findMany({
+    select: { name: true },
+    distinct: ['name'],
+  });
+
+  const merged = new Set<string>(STANDARD_SUBJECT_SUGGESTIONS);
+  rows.forEach((r) => {
+    const clean = getCanonicalSubjectName((r.name || '').trim().toUpperCase());
+    if (clean) merged.add(clean);
+  });
+
+  successResponse(res, Array.from(merged).sort(), 'Subject catalog fetched');
+};
+
 export const create = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  const { name, code, classId, teacherId } = req.body;
+  const { name, code, classId, classIds, teacherId } = req.body;
 
   if (!name || !name.trim()) {
     return next(createError('Subject name is required', 400));
   }
 
   const baseName = getCanonicalSubjectName(name.trim().toUpperCase());
-  const baseCode = code || baseName.replace(/\s+/g, '_');
+  const baseCode = (code || baseName.replace(/\s+/g, '_')).toUpperCase();
 
   if (classId) {
     const existing = await prisma.subject.findFirst({ where: { name: { equals: baseName, mode: 'insensitive' }, classId } });
@@ -41,8 +99,12 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
       return next(createError('Subject already exists in this class', 409));
     }
 
+    const existingClassSubjects = await prisma.subject.findMany({ where: { classId }, select: { code: true } });
+    const usedCodes = new Set(existingClassSubjects.map((s) => s.code));
+    const finalCode = usedCodes.has(baseCode) ? makeUniqueClassSubjectCode(baseCode, classId, usedCodes) : baseCode;
+
     const subject = await prisma.subject.create({
-      data: { name: baseName, code: baseCode, classId },
+      data: { name: baseName, code: finalCode, classId },
     });
 
     if (teacherId) {
@@ -51,23 +113,31 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
       }).catch(() => {});
     }
 
+    await invalidateSubjectCaches();
     successResponse(res, subject, 'Subject created', 201);
     return;
   }
 
-  // If no classId provided, create subject across all classes
-  const allClasses = await prisma.class.findMany().then(sortClasses);
-  if (allClasses.length === 0) {
-    return next(createError('No classes found in the system.', 400));
+  // Create for explicitly selected classes OR across all classes when omitted
+  const targetClasses =
+    Array.isArray(classIds) && classIds.length > 0
+      ? await prisma.class.findMany({ where: { id: { in: classIds } } }).then(sortClasses)
+      : await prisma.class.findMany().then(sortClasses);
+
+  if (targetClasses.length === 0) {
+    return next(createError('No target classes found in the system.', 400));
   }
 
   const createdSubjects = [];
   let lastFoundSubject = null;
 
-  for (const cls of allClasses) {
+  for (const cls of targetClasses) {
     const existing = await prisma.subject.findFirst({ where: { name: { equals: baseName, mode: 'insensitive' }, classId: cls.id } });
     if (!existing) {
-      const subCode = `${baseCode}_${cls.id.slice(-4)}`;
+      const existingClassSubjects = await prisma.subject.findMany({ where: { classId: cls.id }, select: { code: true } });
+      const usedCodes = new Set(existingClassSubjects.map((s) => s.code));
+      const subCode = makeUniqueClassSubjectCode(baseCode, cls.id, usedCodes);
+
       const sub = await prisma.subject.create({
         data: { name: baseName, code: subCode, classId: cls.id },
       });
@@ -83,10 +153,13 @@ export const create = async (req: AuthRequest, res: Response, next: NextFunction
     }
   }
 
+  await invalidateSubjectCaches();
   successResponse(
-    res, 
-    createdSubjects[0] || lastFoundSubject || { name: baseName }, 
-    createdSubjects.length > 0 ? 'Subject created successfully across classes' : 'Subject already exists in all classes', 
+    res,
+    createdSubjects[0] || lastFoundSubject || { name: baseName },
+    createdSubjects.length > 0
+      ? `Subject added to ${createdSubjects.length} class${createdSubjects.length === 1 ? '' : 'es'}`
+      : 'Subject already exists in selected classes',
     200
   );
   return;
@@ -101,22 +174,157 @@ export const update = async (req: AuthRequest, res: Response, next: NextFunction
   if (!existing) return next(createError('Subject not found', 404));
 
   const subject = await prisma.subject.update({ where: { id }, data: { name: newName, code } });
+  await invalidateSubjectCaches();
   successResponse(res, subject, 'Subject updated');
 };
 
 export const deleteSubject = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const id = req.params.id as string;
-  const existing = await prisma.subject.findUnique({ where: { id } });
+  const forceDelete = req.query.force === 'true';
+
+  const existing = await prisma.subject.findUnique({
+    where: { id },
+    include: {
+      _count: {
+        select: {
+          marks: true,
+          timetableSlots: true,
+          examPlans: true,
+          homeworks: true,
+          onlineExams: true,
+          slipTests: true,
+        },
+      },
+    },
+  });
   if (!existing) return next(createError('Subject not found', 404));
+
+  const counts = existing._count;
+  const linkedTotal =
+    counts.marks +
+    counts.timetableSlots +
+    counts.examPlans +
+    counts.homeworks +
+    counts.onlineExams +
+    counts.slipTests;
+
+  if (linkedTotal > 0 && !forceDelete) {
+    res.status(409).json({
+      success: false,
+      requiresConfirmation: true,
+      subjectName: existing.name,
+      counts,
+      message: `${existing.name} already has linked academic records (${counts.marks} marks, ${counts.timetableSlots} timetable slots, ${counts.examPlans} exam plans). Confirm force removal to proceed.`,
+    });
+    return;
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.classSubjectTeacher.deleteMany({ where: { subjectId: id } });
-      await tx.timetable.deleteMany({ where: { subjectId: id } });
-      await tx.mark.deleteMany({ where: { subjectId: id } });
-      await tx.subject.delete({ where: { id } });
+      await deleteSubjectInTransaction(tx, id);
     });
-    successResponse(res, null, 'Subject deleted successfully');
+    await invalidateSubjectCaches();
+    successResponse(res, null, 'Subject removed from class successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const syncClassSubjects = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  const { classId, subjectNames, forceRemoveWithData } = req.body;
+
+  if (!classId || !Array.isArray(subjectNames)) {
+    return next(createError('classId and subjectNames array are required', 400));
+  }
+
+  const cls = await prisma.class.findUnique({ where: { id: classId } });
+  if (!cls) return next(createError('Class not found', 404));
+
+  const desiredNames = Array.from(
+    new Set(
+      subjectNames
+        .map((n: any) => getCanonicalSubjectName(String(n || '').trim().toUpperCase()))
+        .filter(Boolean)
+    )
+  );
+  const desiredSet = new Set(desiredNames);
+
+  const existingSubjects = await prisma.subject.findMany({
+    where: { classId },
+    include: {
+      _count: {
+        select: {
+          marks: true,
+          timetableSlots: true,
+          examPlans: true,
+          homeworks: true,
+          onlineExams: true,
+          slipTests: true,
+        },
+      },
+    },
+  });
+
+  const existingByName = new Map<string, (typeof existingSubjects)[0]>();
+  const usedCodes = new Set<string>();
+  existingSubjects.forEach((s) => {
+    const canon = getCanonicalSubjectName((s.name || '').trim().toUpperCase());
+    existingByName.set(canon, s);
+    usedCodes.add(s.code);
+  });
+
+  const toRemove = existingSubjects.filter(
+    (s) => !desiredSet.has(getCanonicalSubjectName((s.name || '').trim().toUpperCase()))
+  );
+  const toAdd = desiredNames.filter((n) => !existingByName.has(n));
+
+  const blockedSubjects = toRemove
+    .filter((s) => {
+      const c = s._count;
+      return c.marks + c.timetableSlots + c.examPlans + c.homeworks + c.onlineExams + c.slipTests > 0;
+    })
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      marks: s._count.marks,
+      timetableSlots: s._count.timetableSlots,
+      examPlans: s._count.examPlans,
+      homeworks: s._count.homeworks,
+    }));
+
+  if (blockedSubjects.length > 0 && !forceRemoveWithData) {
+    res.status(409).json({
+      success: false,
+      requiresConfirmation: true,
+      blockedSubjects,
+      message: `${blockedSubjects.length} deselected subject(s) contain saved marks, exam plans, or timetable slots.`,
+    });
+    return;
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      for (const rem of toRemove) {
+        await deleteSubjectInTransaction(tx, rem.id);
+      }
+      for (const addName of toAdd) {
+        const subCode = makeUniqueClassSubjectCode(addName.replace(/\s+/g, '_'), classId, usedCodes);
+        await tx.subject.create({
+          data: {
+            name: addName,
+            code: subCode,
+            classId,
+          },
+        });
+      }
+    });
+
+    await invalidateSubjectCaches();
+    successResponse(
+      res,
+      { added: toAdd.length, removed: toRemove.length },
+      `Class subjects updated (+${toAdd.length} added, -${toRemove.length} removed)`
+    );
   } catch (error) {
     next(error);
   }
@@ -131,6 +339,13 @@ export const assignTeacher = async (req: AuthRequest, res: Response, next: NextF
   const subject = await prisma.subject.findUnique({ where: { id: subjectId } });
   if (!subject) return next(createError('Subject not found', 404));
 
+  if (!teacherId) {
+    await prisma.classSubjectTeacher.deleteMany({ where: { classId, subjectId } });
+    await invalidateSubjectCaches();
+    successResponse(res, null, 'Teacher unassigned from subject');
+    return;
+  }
+
   const teacher = await prisma.teacher.findUnique({ where: { id: teacherId } });
   if (!teacher) return next(createError('Teacher not found', 404));
 
@@ -144,6 +359,7 @@ export const assignTeacher = async (req: AuthRequest, res: Response, next: NextF
       teacher: { include: { user: { select: { name: true } } } },
     },
   });
+  await invalidateSubjectCaches();
   successResponse(res, assignment, 'Teacher assigned to subject');
 };
 
