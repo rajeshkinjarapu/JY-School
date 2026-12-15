@@ -73,6 +73,16 @@ export const LoginPage: React.FC = () => {
     .replace(/[^A-Z0-9_-]/g, '');
 
   useEffect(() => {
+    try {
+      const lockMsg = sessionStorage.getItem('tenant_lock_notice');
+      if (lockMsg) {
+        toast.error(lockMsg, { duration: 6000 });
+        sessionStorage.removeItem('tenant_lock_notice');
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
     if (typeof document === 'undefined') return;
     if (activeTenant && !activeTenant.isPrimary && activeTenant.schoolName) {
       document.title = `${activeTenant.schoolName} — School ERP`;
@@ -555,7 +565,13 @@ export const LoginPage: React.FC = () => {
                   <span className="text-xs xl:text-sm font-medium text-slate-700">Remember me</span>
                 </label>
                 <Link
-                  to="/forgot-password"
+                  to={
+                    (activeTenant && !activeTenant.isPrimary && activeTenant.schoolCode) || requestedSlug
+                      ? `/forgot-password?schoolCode=${encodeURIComponent(
+                          (activeTenant?.schoolCode || requestedSlug || '').toUpperCase()
+                        )}`
+                      : '/forgot-password'
+                  }
                   className="text-xs xl:text-sm font-bold hover:underline"
                   style={{ color: '#1d4ed8' }}
                 >

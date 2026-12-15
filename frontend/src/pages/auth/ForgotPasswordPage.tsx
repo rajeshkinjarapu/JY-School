@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { forgotPassword } from '../../api/auth';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Mail, KeyRound, CheckCircle2 } from 'lucide-react';
 
@@ -14,6 +14,11 @@ const emailSchema = z.object({
 type EmailFormValues = z.infer<typeof emailSchema>;
 
 export const ForgotPasswordPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const schoolCode = (searchParams.get('schoolCode') || searchParams.get('school') || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '');
   const [isSuccess, setIsSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sentEmail, setSentEmail] = useState('');
@@ -25,7 +30,7 @@ export const ForgotPasswordPage: React.FC = () => {
   const onEmailSubmit = async (values: EmailFormValues) => {
     setIsSubmitting(true);
     try {
-      await forgotPassword(values.email);
+      await forgotPassword(values.email, schoolCode || undefined);
       setSentEmail(values.email);
       setIsSuccess(true);
       toast.success('Reset link sent to your email!');
@@ -37,11 +42,13 @@ export const ForgotPasswordPage: React.FC = () => {
     }
   };
 
+  const backLoginPath = schoolCode ? `/s/${encodeURIComponent(schoolCode)}` : '/login';
+
   return (
     <div className="flex min-h-screen bg-gray-50 dark:bg-gray-950 items-center justify-center p-6">
       <div className="w-full max-w-md bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl shadow-xl p-8 space-y-6">
         <Link
-          to="/login"
+          to={backLoginPath}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-gray-950 dark:hover:text-white transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />

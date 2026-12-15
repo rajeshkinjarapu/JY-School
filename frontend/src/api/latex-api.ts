@@ -1,4 +1,6 @@
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000') + '/api/latex';
+import { getApiUrl } from './axios';
+
+const API_BASE_URL = getApiUrl() + '/api/latex';
 
 const getHeaders = () => {
   const token = localStorage.getItem('accessToken');

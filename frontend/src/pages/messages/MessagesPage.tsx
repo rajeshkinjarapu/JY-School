@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import api from '../../api/axios';
+import api, { getApiUrl } from '../../api/axios';
 import { Avatar } from '../../components/UI/Avatar';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { io, Socket } from 'socket.io-client';
@@ -38,16 +38,10 @@ export const MessagesPage: React.FC = () => {
 
   const getSocketUrl = () => {
     if (import.meta.env.VITE_SOCKET_URL) return import.meta.env.VITE_SOCKET_URL;
-    if (typeof window !== 'undefined') {
-      const host = window.location.hostname;
-      if (host.includes('vercel.app')) {
-        return 'https://oxidize-entangled-spendable.ngrok-free.dev';
-      }
-      if (host === 'localhost' || host === '127.0.0.1') {
-        return 'http://localhost:5000';
-      }
-    }
-    return window.location.origin;
+    const apiBase = getApiUrl();
+    if (apiBase) return apiBase;
+    if (typeof window !== 'undefined') return window.location.origin;
+    return '';
   };
 
   useEffect(() => {
@@ -82,14 +76,16 @@ export const MessagesPage: React.FC = () => {
 
   // Socket.io initialization & real-time updates
   useEffect(() => {
+    const token = localStorage.getItem('accessToken');
     const socket = io(getSocketUrl(), {
       withCredentials: true,
       transports: ['websocket', 'polling'],
+      auth: token ? { token } : undefined,
     });
     socketRef.current = socket;
 
     if (user?.id) {
-      socket.emit('join', user.id);
+      socket.emit('join', token ? { userId: user.id, token } : user.id);
     }
 
     socket.on('new_message', (data) => {

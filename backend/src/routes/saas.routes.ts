@@ -1,6 +1,5 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '../middlewares/auth';
-import { Role } from '../types/enums';
+import { authenticate, requirePlatformOwner } from '../middlewares/auth';
 import {
   getSaasOverview,
   createSchool,
@@ -16,13 +15,12 @@ import {
 } from '../controllers/saas.controller';
 
 const router = Router();
-const SAAS_OWNER_ROLES: Role[] = [Role.SUPER_ADMIN, Role.GROUP_CHAIRMAN];
 
 // Public branding lookups (used on Login Page / Branded Subdomain before sign-in)
 router.get('/tenant-info/:code', getPublicTenantByCode);
 router.get('/tenant-by-host', getPublicTenantByHost);
 
-router.use(authenticate, authorize(...SAAS_OWNER_ROLES));
+router.use(authenticate, requirePlatformOwner);
 
 router.get('/overview', getSaasOverview);
 router.post('/schools', createSchool);

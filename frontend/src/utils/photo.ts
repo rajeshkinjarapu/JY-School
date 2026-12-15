@@ -1,19 +1,6 @@
-const getBackendBaseUrl = (): string => {
-  if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL;
-  }
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    const isLocal = host === 'localhost' || host === '127.0.0.1';
-    if (!isLocal && window.location.protocol === 'https:') {
-      return '';
-    }
-    if (!isLocal && host) {
-      return `http://${host}:19998`;
-    }
-  }
-  return 'http://localhost:5000';
-};
+import { getApiUrl } from '../api/axios';
+
+const getBackendBaseUrl = (): string => getApiUrl();
 
 const getActiveTenantSchoolCode = (): string => {
   if (typeof window === 'undefined') return '';

@@ -102,12 +102,15 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
     const activeSchools = schools.filter((s) => s.status === 'ACTIVE');
     const trialSchools = schools.filter((s) => s.status === 'TRIAL');
     const suspendedSchools = schools.filter((s) => s.status === 'SUSPENDED');
+    const expiredSchools = schools.filter((s) => !s.isPrimary && s.isExpired);
     const expiringSoonSchools = schools.filter((s) => !s.isPrimary && (s.isExpiringSoon || s.isExpired));
 
-    const mrr = activeSchools.reduce((sum, s) => {
-      const fee = Number(s.monthlyFee || 0);
-      return sum + fee;
-    }, 0);
+    const mrr = activeSchools
+      .filter((s) => !s.isExpired)
+      .reduce((sum, s) => {
+        const fee = Number(s.monthlyFee || 0);
+        return sum + fee;
+      }, 0);
 
     const totalPaidRevenue = invoices
       .filter((i) => i.status === 'PAID')
@@ -122,6 +125,7 @@ export async function getSaasOverview(req: AuthRequest, res: Response) {
         activeSchools: activeSchools.length,
         trialSchools: trialSchools.length,
         suspendedSchools: suspendedSchools.length,
+        expiredSchools: expiredSchools.length,
         expiringSoonCount: expiringSoonSchools.length,
         mrr,
         arr: mrr * 12,
@@ -269,7 +273,8 @@ export async function createSchool(req: AuthRequest, res: Response) {
               plainPassword: finalPassword,
               role: 'ADMIN',
               phone: contactPhone ? String(contactPhone).trim() : null,
-              isActive: normalizedStatus !== 'SUSPENDED',
+              // Tenant lockouts are enforced via SaasSchool status without altering individual User.isActive flags
+              isActive: true,
             },
           }),
         schoolId
@@ -384,8 +389,8 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       subscriptionEndsAt,
     } = req.body || {};
 
-    let nextMaxStudents = maxStudents !== undefined ? Number(maxStudents) : Number(existing.maxStudents);
-    let nextMonthlyFee = monthlyFee !== undefined ? Number(monthlyFee) : Number(existing.monthlyFee);
+    let nextMaxStudents = maxStudents !== undefined ? Math.max(1, Number(maxStudents)) : Number(existing.maxStudents);
+    let nextMonthlyFee = monthlyFee !== undefined ? Math.max(0, Number(monthlyFee)) : Number(existing.monthlyFee);
 
     if (planCode && planCode !== existing.planCode) {
       const planRows = (await masterPrisma.$queryRawUnsafe(
@@ -398,7 +403,9 @@ export async function updateSchool(req: AuthRequest, res: Response) {
       }
     }
 
-    const nextSubEnd = subscriptionEndsAt ? new Date(subscriptionEndsAt) : existing.subscriptionEndsAt;
+    const parsedSubEnd = subscriptionEndsAt ? new Date(subscriptionEndsAt) : null;
+    const nextSubEnd =
+      parsedSubEnd && !Number.isNaN(parsedSubEnd.getTime()) ? parsedSubEnd : existing.subscriptionEndsAt;
 
     const cleanLogoUrl = String(logoUrl || '').trim();
 
@@ -527,21 +534,25 @@ export async function updateSchoolStatus(req: AuthRequest, res: Response) {
       id
     );
 
-    if (!school.isPrimary) {
+    // Ensure primary tenant admin account can sign in upon activation without mass-reactivating deactivated staff/students
+    if (!school.isPrimary && status !== 'SUSPENDED' && school.adminUserId) {
       if (school.dbName) {
         await runWithTenantDb(
           school.dbName,
           async () => {
-            await prisma.user.updateMany({ data: { isActive: status !== 'SUSPENDED' } });
+            await prisma.user.update({
+              where: { id: school.adminUserId },
+              data: { isActive: true },
+            }).catch(() => {});
           },
           school.id
         ).catch(() => {});
       } else {
         await masterPrisma.$executeRawUnsafe(
-          `UPDATE "User" SET "isActive" = $1 WHERE "schoolId" = $2`,
-          status !== 'SUSPENDED',
+          `UPDATE "User" SET "isActive" = true WHERE id = $1 AND "schoolId" = $2`,
+          school.adminUserId,
           id
-        );
+        ).catch(() => {});
       }
     }
 
@@ -716,7 +727,13 @@ export async function createInvoice(req: AuthRequest, res: Response) {
 
     const finalPlanCode = String(planCode || school.planCode || 'PRO').toUpperCase();
     const finalCycle = billingCycle === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY';
-    const daysToExtend = Number(extendDays || (finalCycle === 'ANNUAL' ? 365 : 30));
+    const daysToExtend = Math.max(1, Number(extendDays || (finalCycle === 'ANNUAL' ? 365 : 30)));
+
+    const planRows = (await masterPrisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasPlan" WHERE UPPER("code") = $1 LIMIT 1`,
+      finalPlanCode
+    )) as any[];
+    const matchedPlan = planRows[0] || null;
 
     const periodStart = new Date();
     const baseEnd =
@@ -724,14 +741,24 @@ export async function createInvoice(req: AuthRequest, res: Response) {
         ? new Date(school.subscriptionEndsAt)
         : new Date(periodStart);
     const periodEnd = new Date(baseEnd);
-    periodEnd.setDate(periodEnd.getDate() + Math.max(1, daysToExtend));
+    periodEnd.setDate(periodEnd.getDate() + daysToExtend);
 
     const invoiceId = `inv-${crypto.randomUUID().slice(0, 12)}`;
     const invoiceNo = `INV-${periodStart.getFullYear()}-${String(Math.floor(100000 + Math.random() * 900000))}`;
     const finalStatus = ['PAID', 'PENDING', 'FAILED'].includes(String(status).toUpperCase())
       ? String(status).toUpperCase()
       : 'PAID';
-    const finalAmount = Number(amount ?? school.monthlyFee ?? 0);
+    const defaultPlanAmount = matchedPlan
+      ? finalCycle === 'ANNUAL'
+        ? Number(matchedPlan.annualPrice || matchedPlan.monthlyPrice * 12)
+        : Number(matchedPlan.monthlyPrice || 0)
+      : Number(school.monthlyFee ?? 0);
+    const hasExplicitAmount = amount !== undefined && amount !== null && String(amount).trim() !== '';
+    const finalAmount = hasExplicitAmount ? Number(amount) : defaultPlanAmount;
+
+    if (!Number.isFinite(finalAmount) || finalAmount < 0) {
+      return res.status(400).json({ message: 'Valid payment amount is required' });
+    }
 
     await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasInvoice" (
@@ -755,34 +782,54 @@ export async function createInvoice(req: AuthRequest, res: Response) {
     );
 
     if (finalStatus === 'PAID') {
+      const planChanged = finalPlanCode !== String(school.planCode || '').toUpperCase();
+      const nextMaxStudents = matchedPlan
+        ? planChanged
+          ? Number(matchedPlan.maxStudents)
+          : Math.max(Number(school.maxStudents || 0), Number(matchedPlan.maxStudents || 0))
+        : Number(school.maxStudents || 1000);
+      const nextMonthlyFee = matchedPlan
+        ? planChanged || !Number(school.monthlyFee)
+          ? Number(matchedPlan.monthlyPrice || 0)
+          : Number(school.monthlyFee)
+        : Number(school.monthlyFee || 0);
+
       await masterPrisma.$executeRawUnsafe(
         `UPDATE "SaasSchool" SET
           "status" = 'ACTIVE',
           "planCode" = $1,
           "billingCycle" = $2,
-          "subscriptionEndsAt" = $3,
+          "maxStudents" = $3,
+          "monthlyFee" = $4,
+          "subscriptionEndsAt" = $5,
           "updatedAt" = CURRENT_TIMESTAMP
-        WHERE id = $4`,
+        WHERE id = $6`,
         finalPlanCode,
         finalCycle,
+        nextMaxStudents,
+        nextMonthlyFee,
         periodEnd,
         school.id
       );
 
-      if (!school.isPrimary) {
+      if (!school.isPrimary && school.adminUserId) {
         if (school.dbName) {
           await runWithTenantDb(
             school.dbName,
             async () => {
-              await prisma.user.updateMany({ data: { isActive: true } });
+              await prisma.user.update({
+                where: { id: school.adminUserId },
+                data: { isActive: true },
+              }).catch(() => {});
             },
             school.id
           ).catch(() => {});
         } else {
           await masterPrisma.$executeRawUnsafe(
-            `UPDATE "User" SET "isActive" = true WHERE "schoolId" = $1`,
+            `UPDATE "User" SET "isActive" = true WHERE id = $1 AND "schoolId" = $2`,
+            school.adminUserId,
             school.id
-          );
+          ).catch(() => {});
         }
       }
     }
@@ -1007,19 +1054,25 @@ export async function extendSchoolTrial(req: AuthRequest, res: Response) {
       id
     );
 
-    if (school.dbName) {
-      await runWithTenantDb(
-        school.dbName,
-        async () => {
-          await prisma.user.updateMany({ data: { isActive: true } });
-        },
-        school.id
-      ).catch(() => {});
-    } else {
-      await masterPrisma.$executeRawUnsafe(
-        `UPDATE "User" SET "isActive" = true WHERE "schoolId" = $1`,
-        id
-      );
+    if (school.adminUserId) {
+      if (school.dbName) {
+        await runWithTenantDb(
+          school.dbName,
+          async () => {
+            await prisma.user.update({
+              where: { id: school.adminUserId },
+              data: { isActive: true },
+            }).catch(() => {});
+          },
+          school.id
+        ).catch(() => {});
+      } else {
+        await masterPrisma.$executeRawUnsafe(
+          `UPDATE "User" SET "isActive" = true WHERE id = $1 AND "schoolId" = $2`,
+          school.adminUserId,
+          id
+        ).catch(() => {});
+      }
     }
 
     await masterPrisma.$executeRawUnsafe(

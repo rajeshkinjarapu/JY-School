@@ -1,15 +1,18 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { masterPrisma, tenantStorage, TenantContextStore } from '../utils/prisma';
-import { ensureSaasTables } from '../utils/ensureSaasTables';
+import { ensureSaasTables, computeTenantLifecycle } from '../utils/ensureSaasTables';
 
 interface CachedTenantRoute {
   id: string;
   schoolCode: string;
+  schoolName: string;
   customDomain: string;
   dbName: string | null;
   isPrimary: boolean;
   status: string;
+  trialEndsAt: Date | string | null;
+  subscriptionEndsAt: Date | string | null;
 }
 
 let cachedTenants: CachedTenantRoute[] = [];
@@ -38,16 +41,19 @@ async function getTenantRoutesCached(): Promise<CachedTenantRoute[]> {
   try {
     await ensureSaasTables();
     const rows = (await masterPrisma.$queryRawUnsafe(
-      `SELECT "id", "schoolCode", COALESCE("customDomain", '') AS "customDomain", "dbName", "isPrimary", "status"
+      `SELECT "id", "schoolCode", "schoolName", COALESCE("customDomain", '') AS "customDomain", "dbName", "isPrimary", "status", "trialEndsAt", "subscriptionEndsAt"
        FROM "SaasSchool"`
     )) as any[];
     cachedTenants = rows.map((r) => ({
       id: r.id,
       schoolCode: String(r.schoolCode || '').toUpperCase(),
+      schoolName: String(r.schoolName || r.schoolCode || 'School'),
       customDomain: normalizeHost(r.customDomain),
       dbName: r.isPrimary ? null : r.dbName || null,
       isPrimary: Boolean(r.isPrimary),
       status: String(r.status || 'ACTIVE'),
+      trialEndsAt: r.trialEndsAt || null,
+      subscriptionEndsAt: r.subscriptionEndsAt || null,
     }));
     cacheExpiresAt = now + 15_000;
   } catch {
@@ -89,6 +95,53 @@ export async function findTenantRouteByCodeOrHost(
   }
 
   return null;
+}
+
+export async function isPrimarySchoolId(schoolId?: string | null): Promise<boolean> {
+  if (!schoolId) return true;
+  const tenants = await getTenantRoutesCached();
+  const matched = tenants.find((t) => t.id === schoolId);
+  return Boolean(matched?.isPrimary);
+}
+
+export async function checkTenantAccess(
+  schoolId?: string | null,
+  dbName?: string | null
+): Promise<{
+  allowed: boolean;
+  code?: 'TENANT_SUSPENDED' | 'TENANT_EXPIRED';
+  schoolCode?: string;
+  message?: string;
+}> {
+  if (!schoolId && !dbName) return { allowed: true };
+  const tenants = await getTenantRoutesCached();
+  const matched =
+    (schoolId ? tenants.find((t) => t.id === schoolId) : undefined) ||
+    (dbName ? tenants.find((t) => t.dbName === dbName) : undefined);
+
+  if (!matched || matched.isPrimary) return { allowed: true };
+
+  if (matched.status.toUpperCase() === 'SUSPENDED') {
+    return {
+      allowed: false,
+      code: 'TENANT_SUSPENDED',
+      schoolCode: matched.schoolCode,
+      message: `${matched.schoolName} subscription is currently suspended. Please contact your School Admin.`,
+    };
+  }
+
+  const lifecycle = computeTenantLifecycle(matched);
+  if (lifecycle.isExpired) {
+    const expiredLabel = matched.status.toUpperCase() === 'TRIAL' ? '14-day free trial' : 'subscription';
+    return {
+      allowed: false,
+      code: 'TENANT_EXPIRED',
+      schoolCode: matched.schoolCode,
+      message: `Your ${expiredLabel} for ${matched.schoolName} has expired. Please renew your plan to continue.`,
+    };
+  }
+
+  return { allowed: true };
 }
 
 export const tenantContextMiddleware = async (

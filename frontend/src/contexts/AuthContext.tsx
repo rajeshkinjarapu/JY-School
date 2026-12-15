@@ -53,6 +53,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (token) {
         const response = await getMe();
         const userData = response.data || response;
+        if (
+          userData?.tenant &&
+          !userData.tenant.isPrimary &&
+          (userData.tenant.status === 'SUSPENDED' || userData.tenant.isExpired)
+        ) {
+          const lockMsg =
+            userData.tenant.status === 'SUSPENDED'
+              ? `${userData.tenant.schoolName} subscription is currently suspended. Please contact your School Admin.`
+              : `Your subscription or trial for ${userData.tenant.schoolName} has expired. Please renew your plan to continue.`;
+          try {
+            sessionStorage.setItem('tenant_lock_notice', lockMsg);
+          } catch {}
+          clearDashboardCaches();
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('user');
+          localStorage.removeItem('tenant_branding');
+          localStorage.removeItem('saas_portal_mode');
+          setUser(null);
+          const code = userData.tenant.schoolCode;
+          if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/s/') && window.location.pathname !== '/login') {
+            window.location.href = code ? `/s/${encodeURIComponent(code)}` : '/login';
+          }
+          return;
+        }
         const merged = mergeProfilePhoto(userData);
         setUser(merged);
         localStorage.setItem('user', JSON.stringify(merged));

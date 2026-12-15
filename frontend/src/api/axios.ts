@@ -1,22 +1,33 @@
 import axios from 'axios';
+import { cacheSchoolSettingsBranding } from '../config/branding';
 
-const getApiUrl = () => {
+export const getApiUrl = (): string => {
   if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL;
+    return String(import.meta.env.VITE_API_URL).replace(/\/+$/, '');
   }
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
-    if (window.location.port === '19997') {
-      return `http://${host}:19996`;
+    const port = window.location.port;
+    const protocol = window.location.protocol;
+    if (port === '19997') {
+      return `${protocol}//${host}:19996`;
     }
-    if (host.includes('vercel.app') || host.includes('duckdns.org')) {
+    if (port === '19999') {
+      return `${protocol}//${host}:19998`;
+    }
+    if (
+      protocol === 'https:' ||
+      host.includes('vercel.app') ||
+      host.includes('duckdns.org')
+    ) {
       return '';
     }
-    if (host !== 'localhost' && host !== '127.0.0.1') {
-      return `http://${host}:5000`;
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return 'http://localhost:5000';
     }
+    return '';
   }
-  return 'https://jy-school-production-f159.up.railway.app';
+  return '';
 };
 
 const API_URL = getApiUrl();
@@ -83,6 +94,10 @@ const processQueue = (error: any, token: string | null = null) => {
 api.interceptors.response.use(
   (response) => {
     const unwrappedData = unwrapResponseData(response.data);
+    const reqUrl = String(response.config?.url || '');
+    if (reqUrl.includes('/api/settings') && !reqUrl.includes('/academic-years') && unwrappedData && typeof unwrappedData === 'object') {
+      cacheSchoolSettingsBranding(unwrappedData);
+    }
     return { ...response, data: unwrappedData };
   },
   async (error) => {
@@ -149,7 +164,37 @@ api.interceptors.response.use(
       }
     }
 
-    const errorPayload = unwrapResponseData(error.response?.data);
+    const rawData = error.response?.data;
+    if (
+      error.response?.status === 403 &&
+      (rawData?.code === 'TENANT_SUSPENDED' || rawData?.code === 'TENANT_EXPIRED')
+    ) {
+      let fallbackCode = rawData?.schoolCode || '';
+      if (!fallbackCode) {
+        try {
+          const parsedUser = JSON.parse(localStorage.getItem('user') || 'null');
+          fallbackCode = parsedUser?.tenant?.schoolCode || '';
+        } catch {}
+      }
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('user');
+      localStorage.removeItem('tenant_branding');
+      localStorage.removeItem('saas_portal_mode');
+      if (rawData?.message) {
+        try {
+          sessionStorage.setItem('tenant_lock_notice', String(rawData.message));
+        } catch {}
+      }
+      const publicAuthRoutes = ['/login', '/s/', '/saas-login', '/forgot-password', '/reset-password'];
+      if (!publicAuthRoutes.some((r) => window.location.pathname.startsWith(r))) {
+        window.location.href = fallbackCode
+          ? `/s/${encodeURIComponent(String(fallbackCode).toUpperCase())}`
+          : '/login';
+      }
+    }
+
+    const errorPayload = unwrapResponseData(rawData);
     return Promise.reject({ ...error, response: { ...error.response, data: errorPayload } });
   }
 );

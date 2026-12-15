@@ -113,12 +113,14 @@ export const SaasRecordPaymentPage: React.FC = () => {
 
   const previewPeriod = useMemo(() => {
     const start = new Date();
-    const end = new Date(start.getTime() + Number(form.extendDays || 30) * 86400000);
+    const existingEnd = selectedSchool?.subscriptionEndsAt ? new Date(selectedSchool.subscriptionEndsAt) : null;
+    const base = existingEnd && existingEnd > start ? existingEnd : start;
+    const end = new Date(base.getTime() + Math.max(1, Number(form.extendDays || 30)) * 86400000);
     return {
       startIso: start.toISOString(),
       endIso: end.toISOString(),
     };
-  }, [form.extendDays]);
+  }, [form.extendDays, selectedSchool?.subscriptionEndsAt]);
 
   const handleSchoolChange = (schoolId: string) => {
     const sch = schools.find((s) => s.id === schoolId);

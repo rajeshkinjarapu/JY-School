@@ -24,6 +24,10 @@ export const ResetPasswordPage: React.FC = () => {
 
   const token = searchParams.get('token');
   const email = searchParams.get('email');
+  const schoolCode = (searchParams.get('schoolCode') || searchParams.get('school') || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '');
 
   const resetForm = useForm<ResetFormValues>({
     resolver: zodResolver(resetSchema),
@@ -40,7 +44,10 @@ export const ResetPasswordPage: React.FC = () => {
           <p className="text-sm text-gray-500 dark:text-gray-400">
             This password reset link is invalid or missing required information. Please request a new link.
           </p>
-          <Link to="/forgot-password" className="btn-primary w-full block mt-6 py-3">
+          <Link
+            to={schoolCode ? `/forgot-password?schoolCode=${encodeURIComponent(schoolCode)}` : '/forgot-password'}
+            className="btn-primary w-full block mt-6 py-3"
+          >
             Request New Link
           </Link>
         </div>
@@ -55,9 +62,10 @@ export const ResetPasswordPage: React.FC = () => {
         email,
         token, // Passing token to the backend which expects 'token' instead of 'otp'
         newPassword: values.newPassword,
+        ...(schoolCode ? { schoolCode } : {}),
       });
       toast.success('Password reset successful! Please login with your new password.');
-      navigate('/login');
+      navigate(schoolCode ? `/s/${encodeURIComponent(schoolCode)}` : '/login');
     } catch (error: any) {
       toast.error(error.message || 'Reset failed. The link may have expired.');
     } finally {

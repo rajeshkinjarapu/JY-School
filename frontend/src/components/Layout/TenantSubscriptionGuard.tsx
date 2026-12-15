@@ -49,7 +49,7 @@ export const TenantSubscriptionBanner: React.FC = () => {
   const urgent = days <= 3;
 
   const waMessage = encodeURIComponent(
-    `Hello JY School ERP Team, we would like to upgrade/renew subscription for ${tenant.schoolName} (School Code: ${tenant.schoolCode}, Plan: ${tenant.planCode}).`
+    `Hello ERP Support Team, we would like to upgrade/renew subscription for ${tenant.schoolName} (School Code: ${tenant.schoolCode}, Plan: ${tenant.planCode}).`
   );
   const waUrl = `https://wa.me/${PLATFORM_WHATSAPP_NUMBER}?text=${waMessage}`;
 
@@ -198,7 +198,7 @@ export const TenantSubscriptionLockScreen: React.FC<{ children: React.ReactNode 
 
   const isSuspended = tenant.status === 'SUSPENDED';
   const waMessage = encodeURIComponent(
-    `Hello JY School ERP Team, our school portal (${tenant.schoolName} - Code: ${tenant.schoolCode}) is ${
+    `Hello ERP Support Team, our school portal (${tenant.schoolName} - Code: ${tenant.schoolCode}) is ${
       isSuspended ? 'suspended' : 'expired'
     }. Please help us renew and reactivate access.`
   );

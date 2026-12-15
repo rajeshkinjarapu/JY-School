@@ -57,19 +57,16 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return children;
   }
 
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   const modKey = resolveModuleFromRoutePath(location.pathname);
   if (modKey && MANAGED_STAFF_ROLES.includes(user.role as RbacRole)) {
     const level = matrix[modKey]?.[user.role as RbacRole];
     if (level === 'None') {
       return <Navigate to="/dashboard" replace />;
     }
-    if (level === 'Full' || level === 'Manage' || level === 'View') {
-      return children;
-    }
-  }
-
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/dashboard" replace />;
   }
 
   return children;

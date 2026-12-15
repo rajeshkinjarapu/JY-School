@@ -2,7 +2,7 @@ import { Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { masterPrisma, prisma, runWithTenantDb } from '../utils/prisma';
+import { masterPrisma, prisma, getCurrentDbKey, runWithTenantDb } from '../utils/prisma';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
 import { sendWelcomeEmail, sendResetLinkEmail } from '../utils/email';
 import crypto from 'crypto';
@@ -11,7 +11,7 @@ import { generateRollNo, generateEmployeeId } from '../utils/helpers';
 import { Role } from '../types/enums';
 import { ensureSaasTables, computeTenantLifecycle } from '../utils/ensureSaasTables';
 import { ensureNonPrimaryTenantDb } from '../utils/tenantDbProvisioner';
-import { invalidateTenantRoutingCache } from '../middlewares/tenantContext';
+import { checkTenantAccess, invalidateTenantRoutingCache } from '../middlewares/tenantContext';
 
 interface ResolvedTenantResult {
   userSchoolId: string | null;
@@ -618,7 +618,14 @@ export const refreshToken = async (req: AuthRequest, res: Response, next: NextFu
     () => prisma.user.findUnique({ where: { id: decoded.id } }),
     decoded.schoolId || null
   );
-  if (!user || user.refreshToken !== token) return next(createError('Invalid refresh token', 401));
+  if (!user || !user.isActive || user.refreshToken !== token) return next(createError('Invalid refresh token', 401));
+
+  if (decoded.dbName || decoded.schoolId) {
+    const access = await checkTenantAccess(decoded.schoolId || null, decoded.dbName || null);
+    if (!access.allowed) {
+      return next(createError(access.message || 'School subscription suspended or expired', 403));
+    }
+  }
 
   const accessToken = generateAccessToken({
     id: user.id,
@@ -638,41 +645,97 @@ export const logout = async (req: AuthRequest, res: Response): Promise<void> => 
   successResponse(res, null, 'Logged out successfully');
 };
 
-export const forgotPassword = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  const { email } = req.body;
-  let targetDbName: string | null = null;
-  let user = await prisma.user.findUnique({ where: { email } });
+async function resolveEmailTenantUser(
+  rawEmail: string,
+  rawSchoolCode?: string
+): Promise<{ user: any; targetDbName: string | null; schoolCode: string } | null> {
+  const cleanEmail = String(rawEmail || '').trim().toLowerCase();
+  if (!cleanEmail) return null;
 
-  if (!user) {
-    const tenantSchools = (await masterPrisma
+  const cleanCode = String(rawSchoolCode || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '');
+
+  const currentKey = getCurrentDbKey();
+  let targetDbName: string | null = currentKey === 'MASTER' ? null : currentKey;
+  let matchedCode = cleanCode;
+
+  if (cleanCode) {
+    const schRows = (await masterPrisma
       .$queryRawUnsafe(
-        `SELECT "id", "dbName" FROM "SaasSchool" WHERE "isPrimary" = false AND "dbName" IS NOT NULL AND "dbName" <> ''`
+        `SELECT "id", "schoolCode", "dbName", "isPrimary" FROM "SaasSchool" WHERE UPPER("schoolCode") = $1 LIMIT 1`,
+        cleanCode
       )
       .catch(() => [])) as any[];
-    for (const sch of tenantSchools) {
-      const found = await runWithTenantDb(sch.dbName, () => prisma.user.findUnique({ where: { email } })).catch(() => null);
-      if (found) {
-        user = found;
-        targetDbName = sch.dbName;
-        break;
-      }
+    const sch = schRows?.[0];
+    if (!sch) return null;
+    targetDbName = sch.isPrimary ? null : sch.dbName || null;
+    matchedCode = sch.schoolCode;
+  }
+
+  const findByEmail = () =>
+    prisma.user.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+    });
+
+  // 1. Check active tenant context (or explicit schoolCode DB)
+  let user = await runWithTenantDb(targetDbName, findByEmail).catch(() => null);
+  if (user) {
+    return { user, targetDbName, schoolCode: matchedCode };
+  }
+
+  if (cleanCode) {
+    return null;
+  }
+
+  // 2. Fallback scan: Master DB first (if current context was not MASTER), then all isolated client DBs
+  if (targetDbName !== null) {
+    user = await runWithTenantDb(null, findByEmail).catch(() => null);
+    if (user) {
+      return { user, targetDbName: null, schoolCode: '' };
     }
   }
 
-  if (!user) return next(createError('No user found with this email', 404));
+  await ensureSaasTables().catch(() => {});
+  const tenantSchools = (await masterPrisma
+    .$queryRawUnsafe(
+      `SELECT "id", "schoolCode", "dbName" FROM "SaasSchool" WHERE "isPrimary" = false AND "dbName" IS NOT NULL AND "dbName" <> ''`
+    )
+    .catch(() => [])) as any[];
 
+  for (const sch of tenantSchools) {
+    if (sch.dbName === targetDbName) continue;
+    const found = await runWithTenantDb(sch.dbName, findByEmail).catch(() => null);
+    if (found) {
+      return { user: found, targetDbName: sch.dbName, schoolCode: sch.schoolCode || '' };
+    }
+  }
+
+  return null;
+}
+
+export const forgotPassword = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  const { email } = req.body;
+  const rawCode = String(req.body?.schoolCode || req.headers['x-tenant-code'] || '');
+  const resolved = await resolveEmailTenantUser(email, rawCode);
+
+  if (!resolved?.user) return next(createError('No user found with this email', 404));
+
+  const { user, targetDbName, schoolCode: resolvedCode } = resolved;
   const token = crypto.randomBytes(32).toString('hex');
   const resetOtpExp = new Date(Date.now() + 10 * 60 * 1000);
 
   await runWithTenantDb(targetDbName, async () => {
-    await prisma.user.update({ where: { id: user!.id }, data: { resetOtp: token, resetOtpExp } });
+    await prisma.user.update({ where: { id: user.id }, data: { resetOtp: token, resetOtpExp } });
   });
 
-  const clientUrl = process.env.CLIENT_URL || req.headers.origin || 'http://localhost:5173';
-  const resetLink = `${clientUrl}/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
+  const clientUrl = String(req.headers.origin || process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
+  const schoolSuffix = resolvedCode ? `&schoolCode=${encodeURIComponent(resolvedCode)}` : '';
+  const resetLink = `${clientUrl}/reset-password?token=${token}&email=${encodeURIComponent(user.email)}${schoolSuffix}`;
 
   try {
-    await sendResetLinkEmail(email, resetLink, user.name);
+    await sendResetLinkEmail(user.email, resetLink, user.name);
   } catch (e) {
     console.error('Reset link email failed:', e);
   }
@@ -682,35 +745,20 @@ export const forgotPassword = async (req: AuthRequest, res: Response, next: Next
 
 export const resetPassword = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const { email, token, newPassword } = req.body;
-  let targetDbName: string | null = null;
-  let user = await prisma.user.findUnique({ where: { email } });
+  const rawCode = String(req.body?.schoolCode || req.headers['x-tenant-code'] || '');
+  const resolved = await resolveEmailTenantUser(email, rawCode);
 
-  if (!user) {
-    const tenantSchools = (await masterPrisma
-      .$queryRawUnsafe(
-        `SELECT "id", "dbName" FROM "SaasSchool" WHERE "isPrimary" = false AND "dbName" IS NOT NULL AND "dbName" <> ''`
-      )
-      .catch(() => [])) as any[];
-    for (const sch of tenantSchools) {
-      const found = await runWithTenantDb(sch.dbName, () => prisma.user.findUnique({ where: { email } })).catch(() => null);
-      if (found) {
-        user = found;
-        targetDbName = sch.dbName;
-        break;
-      }
-    }
-  }
-
+  const user = resolved?.user;
   if (!user || !user.resetOtp || !user.resetOtpExp) return next(createError('Invalid password reset request', 400));
 
   if (user.resetOtp !== token) return next(createError('Invalid or expired token', 400));
   if (user.resetOtpExp < new Date()) return next(createError('Token has expired', 400));
 
   const hashedPassword = await bcrypt.hash(newPassword, 12);
-  await runWithTenantDb(targetDbName, async () => {
+  await runWithTenantDb(resolved.targetDbName, async () => {
     await prisma.user.update({
-      where: { id: user!.id },
-      data: { password: hashedPassword, resetOtp: null, resetOtpExp: null },
+      where: { id: user.id },
+      data: { password: hashedPassword, plainPassword: null, resetOtp: null, resetOtpExp: null },
     });
   });
 

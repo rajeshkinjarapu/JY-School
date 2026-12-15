@@ -1,22 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import api from '../../api/axios';
 import { Calendar, User, FileText, CheckCircle, XCircle, Clock, Search, Filter, AlertCircle, Building, FileSignature } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
-// Configure Axios
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
-  withCredentials: true,
-});
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+// Uses shared tenant-aware API client from src/api/axios.ts
 
 const LeaveDashboard = () => {
   const { user } = useAuth();
