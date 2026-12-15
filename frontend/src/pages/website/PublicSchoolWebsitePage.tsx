@@ -883,83 +883,6 @@ export const PublicSchoolWebsitePage: React.FC = () => {
         </div>
       </section>
 
-      {/* CONTACT & GOOGLE MAP */}
-      <section id="contact-section" className="bg-white border-t border-slate-200 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-5 space-y-4">
-            <span className="text-xs font-black uppercase tracking-widest text-indigo-600">Visit Campus</span>
-            <h2 className="text-2xl font-black text-[#0B1F54]">Contact {schoolProfile.schoolName}</h2>
-
-            <div className="space-y-3 text-sm">
-              {footerConfig.addressText && (
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-                  <span className="text-xs sm:text-sm text-slate-700 font-semibold">{footerConfig.addressText}</span>
-                </div>
-              )}
-              {(footerConfig.phoneText || schoolProfile.phone) && (
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
-                  <Phone className="w-5 h-5 text-emerald-600 shrink-0" />
-                  <a href={`tel:${footerConfig.phoneText || schoolProfile.phone}`} className="text-xs sm:text-sm text-slate-800 font-bold">
-                    {footerConfig.phoneText || schoolProfile.phone}
-                  </a>
-                </div>
-              )}
-              {(footerConfig.emailText || schoolProfile.email) && (
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
-                  <Mail className="w-5 h-5 text-blue-600 shrink-0" />
-                  <a href={`mailto:${footerConfig.emailText || schoolProfile.email}`} className="text-xs sm:text-sm text-slate-800 font-bold">
-                    {footerConfig.emailText || schoolProfile.email}
-                  </a>
-                </div>
-              )}
-              {footerConfig.officeHoursText && (
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
-                  <Clock className="w-5 h-5 text-amber-600 shrink-0" />
-                  <span className="text-xs sm:text-sm text-slate-700 font-semibold">{footerConfig.officeHoursText}</span>
-                </div>
-              )}
-            </div>
-
-            {whatsappHref && (
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>{footerConfig.whatsAppLabel || 'Chat on WhatsApp Helpdesk'}</span>
-              </a>
-            )}
-          </div>
-
-          <div className="lg:col-span-7">
-            {settings?.googleMapEmbedUrl ? (
-              <iframe
-                src={settings.googleMapEmbedUrl}
-                title="Campus Google Map"
-                className="w-full h-72 lg:h-full min-h-[280px] rounded-3xl border border-slate-200 shadow-xs"
-                loading="lazy"
-              />
-            ) : (
-              <div className="w-full h-72 lg:h-full min-h-[280px] rounded-3xl bg-gradient-to-br from-[#0E2666] to-[#1D4ED8] text-white p-8 flex flex-col items-center justify-center text-center space-y-3">
-                <MapPin className="w-10 h-10 text-[#F5C542]" />
-                <div className="text-lg font-black">{schoolProfile.schoolName}</div>
-                <div className="text-xs text-blue-100 max-w-md">{footerConfig.addressText}</div>
-                <Link
-                  to={erpLoginPath}
-                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F5C542] text-[#08193A] text-xs font-black"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>Access School ERP Portal</span>
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
       {/* BRANDED FOOTER */}
       <footer className="bg-[#081742] text-blue-100 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
@@ -971,7 +894,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link to={erpLoginPath} className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">
-              ERP Login ({schoolProfile.schoolCode})
+              ERP Login
             </Link>
             <button
               type="button"
