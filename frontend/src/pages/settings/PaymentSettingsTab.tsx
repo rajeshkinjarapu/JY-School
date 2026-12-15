@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../api/axios';
+import { getPhotoUrl } from '../../utils/photo';
 import { Save, UploadCloud, CreditCard, Landmark, QrCode, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -72,7 +73,7 @@ export const PaymentSettingsTab: React.FC = () => {
   const resolvedQrUrl = qrCodePreview
     ? qrCodePreview.startsWith('blob:') || qrCodePreview.startsWith('http') || qrCodePreview.startsWith('data:')
       ? qrCodePreview
-      : `${(api.defaults.baseURL || 'http://66.116.252.191:19998').replace(/\/$/, '')}/${qrCodePreview.replace(/^\//, '')}`
+      : getPhotoUrl(qrCodePreview) || ''
     : null;
 
   return (

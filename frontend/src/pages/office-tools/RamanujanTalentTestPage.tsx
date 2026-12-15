@@ -42,6 +42,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getPhotoUrl } from '../../utils/photo';
+import { getSchoolBranding } from '../../config/branding';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { CreateEventModal } from './CreateEventModal';
 import { EventStudioSettingsTab } from './EventStudioSettingsTab';
@@ -103,11 +105,7 @@ const resolveFileUrl = (url?: string | null) => {
   if (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:')) {
     return url;
   }
-  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
-    return `/${url.replace(/^\//, '')}`;
-  }
-  const base = (api.defaults.baseURL || 'http://66.116.252.191:19998').replace(/\/$/, '');
-  return `${base}/${url.replace(/^\//, '')}`;
+  return getPhotoUrl(url) || '';
 };
 
 const compressWalkInPhoto = async (
@@ -239,7 +237,10 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
   const publicUrl = useMemo(() => {
     if (config.fullPublicUrl) return config.fullPublicUrl;
-    const rawBase = (config.publicWebsiteUrl || 'https://jyschool.vercel.app').trim();
+    const rawBase = (
+      config.publicWebsiteUrl ||
+      (typeof window !== 'undefined' ? window.location.origin : 'https://jyschool.vercel.app')
+    ).trim();
     const withProtocol = /^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`;
     const cleanBase = withProtocol.replace(/\/+$/, '');
     const slug = config.slug || 'srinivasa-ramanujan-talent-test';
@@ -1020,7 +1021,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                     </span>
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F8FAFC] border border-slate-200 text-xs font-bold text-[#1E293B]">
                       <MapPin className="w-3.5 h-3.5 text-[#0B63CE]" />
-                      {config.venue || school.schoolName || 'JY School, Narasannapeta'}
+                      {config.venue || school.schoolName || getSchoolBranding().schoolName}
                     </span>
                   </div>
                 </div>
@@ -2267,7 +2268,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
       {showCreateModal && (
         <CreateEventModal
           existingEvents={events}
-          defaultWebsiteUrl={config.publicWebsiteUrl || 'https://jyschool.vercel.app'}
+          defaultWebsiteUrl={config.publicWebsiteUrl || (typeof window !== 'undefined' ? window.location.origin : '')}
           onClose={() => setShowCreateModal(false)}
           onCreated={async (created) => {
             setShowCreateModal(false);

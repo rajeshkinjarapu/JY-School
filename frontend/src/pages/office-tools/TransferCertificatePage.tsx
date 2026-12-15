@@ -45,7 +45,7 @@ import {
   getPaperDimensions,
   isRecordSheetClass,
 } from './tcTemplates';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding, getEffectiveSchoolName, getEffectiveSchoolAddress } from '../../config/branding';
 
 interface StudentRecord {
   id: string;
@@ -100,11 +100,14 @@ export const TransferCertificatePage: React.FC = () => {
   const [classesLoading, setClassesLoading] = useState(false);
   const [studentsLoading, setStudentsLoading] = useState(false);
 
-  const [schoolSettings, setSchoolSettings] = useState<SchoolCertSettings>({
-    schoolName: SCHOOL_NAME,
-    schoolSubtitle: '(Recognized by Govt. of Andhra Pradesh | IIT-JEE & NEET Foundation)',
-    address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
-    logoUrl: '/logo.png',
+  const [schoolSettings, setSchoolSettings] = useState<SchoolCertSettings>(() => {
+    const b = getSchoolBranding();
+    return {
+      schoolName: b.schoolName,
+      schoolSubtitle: b.tagline,
+      address: b.address,
+      logoUrl: b.logoUrl || '/logo.png',
+    };
   });
 
   // Visibility Toggles (Photo defaults to false so letterhead/sheet stays purely official)
@@ -119,7 +122,7 @@ export const TransferCertificatePage: React.FC = () => {
   const [udiseCode, setUdiseCode] = useState('281125100013');
   const [schoolCode, setSchoolCode] = useState('57012');
   const [affiliationNo, setAffiliationNo] = useState('AP-RECOG-2025');
-  const [place, setPlace] = useState('Narasannapeta');
+  const [place, setPlace] = useState(() => getSchoolBranding().city || '');
 
   // Student Selection & Editable Fields
   const [selectedStudentId, setSelectedStudentId] = useState('');
@@ -236,9 +239,9 @@ export const TransferCertificatePage: React.FC = () => {
         const s = res?.data?.data || res?.data;
         if (s) {
           setSchoolSettings({
-            schoolName: s.schoolName || SCHOOL_NAME,
-            schoolSubtitle: s.schoolSubtitle || '(Recognized by Govt. of Andhra Pradesh | IIT-JEE & NEET Foundation)',
-            address: s.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
+            schoolName: getEffectiveSchoolName(s.schoolName),
+            schoolSubtitle: s.schoolSubtitle || getSchoolBranding().tagline,
+            address: getEffectiveSchoolAddress(s.address),
             logoUrl: s.logoUrl || '/logo.png',
             principalSignatureUrl: s.principalSignatureUrl,
           });

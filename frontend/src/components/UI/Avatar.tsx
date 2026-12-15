@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getPhotoUrl } from '../../utils/photo';
 
 interface AvatarProps {
   name: string;
@@ -43,8 +44,7 @@ export const Avatar: React.FC<AvatarProps> = ({
         xl: 'w-24 h-24 text-2xl font-bold',
       };
 
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-  const fullSrc = src ? (src.startsWith('http') ? src : `${API_URL}${src}`) : undefined;
+  const fullSrc = getPhotoUrl(src);
 
   const shapeClass = isRect ? 'rounded-2xl' : 'rounded-full';
 

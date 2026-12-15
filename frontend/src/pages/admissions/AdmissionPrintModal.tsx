@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Printer } from 'lucide-react';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding, getEffectiveSchoolName, getEffectiveSchoolAddress, getEffectiveSchoolCity } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
 
 interface AdmissionPrintModalProps {
   isOpen?: boolean;
@@ -27,10 +28,11 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
   if (!isOpen || !admission) return null;
 
   // ─── DATA ────────────────────────────────────────────────────────────────
-  const schoolName  = schoolSettings?.schoolName || SCHOOL_NAME;
-  const schoolSub   = '(IIT-JEE / NEET Foundation – Olympiads)';
-  const schoolAddr  = schoolSettings?.address || 'Near Axis Bank, Old Bus Stand, Narasannapeta';
-  const schoolLogo  = schoolSettings?.logoUrl  || '/logo.png';
+  const branding = getSchoolBranding();
+  const schoolName  = getEffectiveSchoolName(schoolSettings?.schoolName);
+  const schoolSub   = schoolSettings?.schoolSubtitle || branding.tagline;
+  const schoolAddr  = getEffectiveSchoolAddress(schoolSettings?.address) || (!branding.isPrimary ? '' : 'Near Axis Bank, Old Bus Stand, Narasannapeta');
+  const schoolLogo  = schoolSettings?.logoUrl || branding.logoUrl || '/logo.png';
 
   const yr          = new Date().getFullYear();
   const academicYear = admission.academicYear || `${yr}-${yr + 1}`;
@@ -74,8 +76,7 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
   const resolveImg = (src?: string) => {
     if (!src) return '';
     if (src.startsWith('http') || src.startsWith('data:') || src.startsWith('blob:')) return src;
-    const base = import.meta.env.VITE_API_URL || 'http://66.116.252.191:19998';
-    return `${base.replace(/\/$/, '')}/${src.replace(/^\//, '')}`;
+    return getPhotoUrl(src) || '';
   };
 
   const address = [
@@ -473,7 +474,7 @@ export const AdmissionPrintModal: React.FC<AdmissionPrintModalProps> = ({
       </p>
 
       <div style={{ display: 'flex', gap: 32, alignItems: 'flex-end', fontSize: 12, marginBottom: 4 }}>
-        <div>Place&nbsp;: <U w={120} bold={false}>Narasannapeta</U></div>
+        <div>Place&nbsp;: <U w={120} bold={false}>{getEffectiveSchoolCity(admission.mandal || admission.district)}</U></div>
         <div>Date&nbsp;&nbsp;: <U w={120} bold={false}>{regDate}</U></div>
         <div style={{ marginLeft: 'auto', borderTop: '1px solid #000', paddingTop: 2, minWidth: 170, textAlign: 'center', fontSize: 11.5 }}>
           Signature of the Parent / Guardian

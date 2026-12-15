@@ -351,7 +351,7 @@ export const WebsiteHeaderEditor: React.FC<HeaderEditorProps> = ({
             />
             <input
               type="text"
-              placeholder="URL (e.g. http://66.116.252.191:19999/login)"
+              placeholder="URL (e.g. /login or https://yourschool.edu.in/login)"
               value={headerConfig.loginUrl}
               onChange={(e) => updateField('loginUrl', e.target.value)}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"

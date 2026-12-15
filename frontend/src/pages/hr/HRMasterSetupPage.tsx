@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { getPhotoUrl } from '../../utils/photo';
 import { PageHeader } from '../../components/UI/PageHeader';
 
 interface DeptItem {
@@ -59,15 +60,7 @@ interface DocItem {
 
 type SetupTab = 'DEPARTMENTS' | 'DESIGNATIONS' | 'DOCUMENTS';
 
-const resolveUrl = (url: string) => {
-  if (!url) return '';
-  if (url.startsWith('http') || url.startsWith('data:')) return url;
-  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
-    return `/${url.replace(/^\//, '')}`;
-  }
-  const base = (api.defaults.baseURL || 'http://66.116.252.191:19998').replace(/\/$/, '');
-  return `${base}/${url.replace(/^\//, '')}`;
-};
+const resolveUrl = (url: string) => getPhotoUrl(url) || '';
 
 export const HRMasterSetupPage: React.FC = () => {
   const navigate = useNavigate();

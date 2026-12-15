@@ -7,7 +7,7 @@ import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
 
 export default function TodayAbsenteesPage() {
   const [loading, setLoading] = useState(true);
@@ -102,16 +102,17 @@ export default function TodayAbsenteesPage() {
     const pageWidth = doc.internal.pageSize.getWidth(); // 210 mm
 
     // 1. Centered School Title
+    const b = getSchoolBranding();
     doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 23, 42); // slate-900
-    doc.text(SCHOOL_NAME, pageWidth / 2, 14, { align: 'center' });
+    doc.text(b.schoolName, pageWidth / 2, 14, { align: 'center' });
 
     // 2. Centered Campus Address
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(100, 116, 139); // slate-500
-    doc.text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist., A.P.', pageWidth / 2, 19, { align: 'center' });
+    doc.text(b.address || '', pageWidth / 2, 19, { align: 'center' });
 
     // 3. Centered Report Title
     doc.setFontSize(11);

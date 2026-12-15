@@ -1244,21 +1244,22 @@ export const getTemplate = async (_req: AuthRequest, res: Response): Promise<voi
     'Admission Fee', 'Tuition Fee', 'Books Fee'
   ];
 
+  const isMaster = getCurrentDbKey() === 'MASTER';
   const sampleRow1 = [
-    'JY26-0001', 'K. Rajesh', '10th', 'A', '2010-05-14',
+    isMaster ? 'JY26-0001' : 'STU-0001', 'K. Rajesh', '10th', 'A', '2010-05-14',
     'MALE', '1083920194', '928172938471', '20204049266', '457721363532',
     'K. Ramana', '987654321012', '9848012345',
     'K. Lakshmi', '876543210987', '9848054321',
-    'Narasannapeta, Srikakulam', 'O+',
+    isMaster ? 'Narasannapeta, Srikakulam' : 'Main Road, City', 'O+',
     '5000', '25000', '2000'
   ];
 
   const sampleRow2 = [
     '', 'S. Grishma', '8th', 'B', '2012-08-20',
     'FEMALE', '1083920205', '928172938482', '20204049288', '568832474643',
-    'S. Apparao', '987654322033', '9502924437',
-    'S. Parvathi', '876543211099', '9502924438',
-    'Palakonda Road, Srikakulam', 'B+',
+    'S. Apparao', '987654322033', isMaster ? '9502924437' : '9876543210',
+    'S. Parvathi', '876543211099', isMaster ? '9502924438' : '9876543211',
+    isMaster ? 'Palakonda Road, Srikakulam' : 'Station Road, City', 'B+',
     '4000', '20000', '2000'
   ];
 

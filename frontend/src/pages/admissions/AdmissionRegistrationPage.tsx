@@ -12,7 +12,8 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { AdmissionPrintModal } from './AdmissionPrintModal';
 import { AP_LOCATIONS } from '../../utils/apLocations';
 import { AP_CASTES } from '../../utils/apCastes';
-import { SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
 
 const STANDARD_CLASSES = [
   'Nursery', 'LKG', 'UKG',
@@ -74,8 +75,9 @@ export const AdmissionRegistrationPage: React.FC = () => {
   // 4. Residential Address Cascading Dropdowns
   const [selectedState, setSelectedState] = useState('Andhra Pradesh');
   const [selectedDistrict, setSelectedDistrict] = useState('Srikakulam');
-  const [selectedMandal, setSelectedMandal] = useState('Narasannapeta');
-  const [selectedVillage, setSelectedVillage] = useState('Narasannapeta 1 (Ward 1)');
+  const defaultCity = getSchoolBranding().city || '';
+  const [selectedMandal, setSelectedMandal] = useState(defaultCity);
+  const [selectedVillage, setSelectedVillage] = useState(defaultCity === 'Narasannapeta' ? 'Narasannapeta 1 (Ward 1)' : '');
   const [customVillage, setCustomVillage] = useState('');
   const [doorNo, setDoorNo] = useState('');
 
@@ -275,16 +277,19 @@ export const AdmissionRegistrationPage: React.FC = () => {
   const resolveFileUrl = (url?: string) => {
     if (!url) return '';
     if (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:')) return url;
-    const base = import.meta.env.VITE_API_URL || 'http://66.116.252.191:19998';
-    return `${base.replace(/\/$/, '')}/${url.replace(/^\//, '')}`;
+    return getPhotoUrl(url) || '';
   };
 
   // Active School UPI Config
-  const activeUpiId = qrConfig?.upiId || schoolSettings?.upiId || 'jyschool@upi';
+  const activeBranding = getSchoolBranding();
+  const activeUpiId = qrConfig?.upiId || schoolSettings?.upiId || activeBranding.upiId;
   const directQrUrl = resolveFileUrl(qrConfig?.qrCodeUrl || schoolSettings?.qrCodeUrl);
-  const dynamicQrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(
-    `upi://pay?pa=${activeUpiId}&pn=JY%20School&cu=INR${admissionFee ? `&am=${admissionFee}` : ''}`
-  )}`;
+  const upiPayName = encodeURIComponent(qrConfig?.schoolName || schoolSettings?.schoolName || activeBranding.shortName || 'School');
+  const dynamicQrCodeUrl = activeUpiId
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(
+        `upi://pay?pa=${activeUpiId}&pn=${upiPayName}&cu=INR${admissionFee ? `&am=${admissionFee}` : ''}`
+      )}`
+    : '';
 
   const handleCopyUpi = (upi: string) => {
     navigator.clipboard.writeText(upi);
@@ -455,8 +460,8 @@ export const AdmissionRegistrationPage: React.FC = () => {
 
     setSelectedState('Andhra Pradesh');
     setSelectedDistrict('Srikakulam');
-    setSelectedMandal('Narasannapeta');
-    setSelectedVillage('Narasannapeta Main (Ward 1)');
+    setSelectedMandal(defaultCity);
+    setSelectedVillage(defaultCity === 'Narasannapeta' ? 'Narasannapeta Main (Ward 1)' : '');
     setCustomVillage('');
     setDoorNo('');
 

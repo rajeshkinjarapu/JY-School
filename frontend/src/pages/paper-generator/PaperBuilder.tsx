@@ -16,7 +16,7 @@ import {
   ListOrdered,
   Search,
 } from 'lucide-react';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 interface Question {
   id: number;
@@ -53,9 +53,10 @@ export const PaperBuilder: React.FC = () => {
   const [watermark, setWatermark] = useState('');
   const [paperCode, setPaperCode] = useState('SET A');
   const [className, setClassName] = useState('6th A');
-  const [instituteName, setInstituteName] = useState(SCHOOL_NAME);
-  const [subHeader1, setSubHeader1] = useState('(IIT-JEE/NEET Foundation - Olympiads)');
-  const [subHeader2, setSubHeader2] = useState('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta');
+  const pbBranding = getSchoolBranding();
+  const [instituteName, setInstituteName] = useState(pbBranding.schoolName);
+  const [subHeader1, setSubHeader1] = useState(pbBranding.tagline);
+  const [subHeader2, setSubHeader2] = useState(pbBranding.address);
   const [logoUrl, setLogoUrl] = useState('');
 
   // Auto vs Manual Toggles
@@ -409,7 +410,7 @@ export const PaperBuilder: React.FC = () => {
               <label className="block text-xs text-indigo-700 font-medium font-semibold mb-1">Header Subtitle 2</label>
               <input
                 type="text"
-                placeholder="e.g. SVL Paradise Campus, Narasannapeta"
+                placeholder="Enter campus / school address"
                 value={subHeader2}
                 onChange={(e) => setSubHeader2(e.target.value)}
                 className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-600 text-indigo-950 font-medium font-sans"

@@ -8,7 +8,7 @@ import {
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { AttendanceNavTabs } from './AttendanceNavTabs';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 const extractArray = <T = any>(res: any): T[] => {
   const payload = res?.data ?? res;
@@ -144,15 +144,16 @@ export const AttendanceReportPage: React.FC = () => {
       const pageWidth = doc.internal.pageSize.getWidth();
       const clsLabel = selectedClassObj ? `${selectedClassObj.name} - ${selectedClassObj.section}` : 'Selected Class';
 
+      const b = getSchoolBranding();
       doc.setFontSize(15);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
-      doc.text(SCHOOL_NAME, pageWidth / 2, 13, { align: 'center' });
+      doc.text(b.schoolName, pageWidth / 2, 13, { align: 'center' });
 
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(100, 116, 139);
-      doc.text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist.', pageWidth / 2, 18, { align: 'center' });
+      doc.text(b.address || '', pageWidth / 2, 18, { align: 'center' });
 
       doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');

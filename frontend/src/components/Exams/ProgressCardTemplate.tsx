@@ -2,7 +2,7 @@ import React from 'react';
 import { Award, User, Hash, GraduationCap, Phone, Calendar, MapPin, Medal, BarChart3, PenTool, ClipboardList } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 import { DEFAULT_PROGRESS_CARD_CONFIG, getStreamProgressCardDefaults, type ProgressCardConfig } from './ProgressCardSettingsModal';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding, getEffectiveSchoolName, getEffectiveSchoolAddress, getEffectiveSchoolCity } from '../../config/branding';
 
 type StreamCategory = 'JEE' | 'BOARD_OBJECTIVE' | 'NAVODAYA' | 'FA' | 'SA';
 
@@ -140,11 +140,12 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
     }));
   };
 
+  const brandingDefaults = getSchoolBranding();
   const sampleMarks = buildSampleMarks();
   const computedTotal = data.total ?? sampleMarks.reduce((acc: number, m: any) => acc + (Number(m.obtained) || 0), 0);
   const safeData = {
     studentName: data.studentName || "VENKATA SAI KUMAR",
-    rollNo: data.rollNo || "SVJY-2026-045",
+    rollNo: data.rollNo || brandingDefaults.rollNoSample,
     className: data.className || "Class X",
     section: data.section || (baseStream === 'JEE' ? "Olympiad Batch" : "Section A"),
     mobile: data.mobile || "9076882376",
@@ -152,7 +153,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
     photo: data.photo || "",
     total: computedTotal,
     academicYear: data.academicYear || "2026-2027",
-    location: data.location || "Narasannapeta",
+    location: getEffectiveSchoolCity(data.location),
     marks: sampleMarks
   };
 
@@ -237,13 +238,13 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
               )}
               <div className="flex-1 text-center min-w-0">
                 <h1 className="text-[26px] font-black uppercase tracking-wide text-[#0b1a33] leading-tight whitespace-nowrap" style={{ fontFamily: '"Georgia", serif', fontWeight: 900 }}>
-                  {settings?.schoolName || SCHOOL_NAME}
+                  {getEffectiveSchoolName(settings?.schoolName)}
                 </h1>
                 <p className="text-[13.5px] font-extrabold uppercase tracking-[0.16em] text-[#d97706] mt-1">
-                  {settings?.schoolSubtitle || "(IIT-JEE / NEET Foundation – Olympiads)"}
+                  {settings?.schoolSubtitle || brandingDefaults.tagline}
                 </p>
                 <p className="text-[12.5px] font-bold text-slate-600 mt-1">
-                  {settings?.schoolAddress || settings?.headerAddress || "Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta"}
+                  {getEffectiveSchoolAddress(settings?.schoolAddress || settings?.headerAddress)}
                 </p>
               </div>
               {cfg.showLogo && <div className="w-10 shrink-0 pointer-events-none" aria-hidden="true" />}

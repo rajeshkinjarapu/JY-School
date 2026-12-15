@@ -8,16 +8,18 @@ import {
   GraduationCap, Smartphone
 } from 'lucide-react';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
-import { SCHOOL_NAME } from '../../config/branding';
+import { getApiUrl } from '../../api/axios';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 export const ExamSettingsTab: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   // 1. Institutional Branding
-  const [schoolName, setSchoolName] = useState(SCHOOL_NAME);
-  const [schoolSubtitle, setSchoolSubtitle] = useState('(IIT-JEE / NEET Foundation – Olympiads)');
-  const [address, setAddress] = useState('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta');
+  const defaultBranding = getSchoolBranding();
+  const [schoolName, setSchoolName] = useState(defaultBranding.schoolName);
+  const [schoolSubtitle, setSchoolSubtitle] = useState(defaultBranding.tagline);
+  const [address, setAddress] = useState(defaultBranding.address);
   const [logoUrl, setLogoUrl] = useState('');
   const [principalSignatureUrl, setPrincipalSignatureUrl] = useState('');
   const [teacherSignatureUrl, setTeacherSignatureUrl] = useState('');
@@ -49,7 +51,7 @@ export const ExamSettingsTab: React.FC = () => {
   const [uploadingPrincipalSign, setUploadingPrincipalSign] = useState(false);
   const [uploadingTeacherSign, setUploadingTeacherSign] = useState(false);
 
-  const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+  const API_BASE = getApiUrl();
   const resolveUrl = (url?: string) => {
     if (!url || url === 'null' || url === 'undefined') return '';
     if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
@@ -247,7 +249,7 @@ export const ExamSettingsTab: React.FC = () => {
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="e.g. Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta"
+                placeholder="Enter campus / exam center address"
                 className="w-full bg-[#F8FAFF] border border-indigo-100 rounded-xl px-4 py-2.5 text-xs font-bold text-[#1E1B4B] focus:ring-4 focus:ring-indigo-500/10 focus:border-[#5B21B6] outline-none transition-all"
               />
             </div>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import api from '../../api/axios';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
 import { getPhotoUrl } from '../../utils/photo';
 import { useAcademicYear } from '../../contexts/AcademicYearContext';
 import toast from 'react-hot-toast';
@@ -780,15 +780,21 @@ export const StudentReportPrintPage: React.FC = () => {
 
       const pageWidth = doc.internal.pageSize.getWidth();
 
+      const b = getSchoolBranding();
       doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
-      doc.text(SCHOOL_NAME, pageWidth / 2, 13, { align: 'center' });
+      doc.text(b.schoolName, pageWidth / 2, 13, { align: 'center' });
 
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(100, 116, 139);
-      doc.text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist. • Contact: 9441104648', pageWidth / 2, 18, { align: 'center' });
+      doc.text(
+        [b.address, b.phone ? `Contact: ${b.phone}` : ''].filter(Boolean).join(' • '),
+        pageWidth / 2,
+        18,
+        { align: 'center' }
+      );
 
       doc.setFontSize(12);
       doc.setFont('helvetica', 'bold');
@@ -1700,17 +1706,17 @@ export const StudentReportPrintPage: React.FC = () => {
                 <div className="pb-4 mb-4 border-b-2 border-slate-800 text-center space-y-1">
                   <div className="flex items-center justify-center gap-3">
                     <img
-                      src="/logo.png"
-                      alt={`${SCHOOL_SHORT_NAME} Logo`}
+                      src={getSchoolBranding().logoUrl || '/logo.png'}
+                      alt={`${getSchoolBranding().shortName} Logo`}
                       className="w-12 h-12 object-contain"
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
                     />
                     <div>
                       <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-wide uppercase">
-                        {SCHOOL_NAME}
+                        {getSchoolBranding().schoolName}
                       </h2>
                       <p className="text-xs font-medium text-slate-600">
-                        Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist. • Contact: 9441104648
+                        {[getSchoolBranding().address, getSchoolBranding().phone ? `Contact: ${getSchoolBranding().phone}` : ''].filter(Boolean).join(' • ')}
                       </p>
                     </div>
                   </div>

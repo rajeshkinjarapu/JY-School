@@ -16,7 +16,7 @@ import {
   type RbacRole,
   type RbacModuleKey,
 } from '../../utils/rbac';
-import { SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_SHORT_NAME, getEffectiveSchoolShortName } from '../../config/branding';
 
 interface SidebarProps { isOpen: boolean; setIsOpen: (v: boolean) => void; }
 
@@ -31,7 +31,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [schoolName, setSchoolName] = useState(SCHOOL_SHORT_NAME);
+  const [schoolName, setSchoolName] = useState(() => getEffectiveSchoolShortName());
 
   const [forceDesktopCollapse, setForceDesktopCollapse] = useState(false);
   const [rbacMatrix, setRbacMatrix] = useState<RbacMatrixMap>(getCachedRbacMatrix);
@@ -261,14 +261,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                 className="w-full h-full object-contain p-1"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
-                  e.currentTarget.parentElement!.innerHTML = '<span class="text-[#0E2666] font-black text-sm">JY</span>';
+                  const fallbackCode = (user?.tenant?.schoolCode || schoolName || 'SC').slice(0, 2).toUpperCase();
+                  e.currentTarget.parentElement!.innerHTML = `<span class="text-[#0E2666] font-black text-sm">${fallbackCode}</span>`;
                 }}
               />
             )}
           </div>
           <div className="min-w-0 flex-1 flex flex-col justify-center">
             <h1 className="text-[15.5px] font-black text-white leading-tight truncate tracking-tight drop-shadow-2xs">
-              {user?.tenant && !user.tenant.isPrimary ? user.tenant.schoolName : (schoolName || SCHOOL_SHORT_NAME)}
+              {user?.tenant && !user.tenant.isPrimary ? user.tenant.schoolName : getEffectiveSchoolShortName(schoolName)}
             </h1>
             {user?.tenant && !user.tenant.isPrimary && (
               <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold tracking-wide text-amber-300 truncate">

@@ -1,7 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { successResponse, paginatedResponse } from '../utils/response';
 import { generateEmployeeId } from '../utils/helpers';
 import bcrypt from 'bcryptjs';
@@ -254,7 +254,11 @@ export const bulkImport = async (req: AuthRequest, res: Response, next: NextFunc
         }
 
         // Auto-generate email based on phone since email is unique and required by Prisma
-        const generatedEmail = `${phone}@jyschool.com`;
+        const dbKey = getCurrentDbKey();
+        const emailDomain = dbKey === 'MASTER'
+          ? 'jyschool.com'
+          : `${dbKey.replace(/^jy_tenant_/i, '').toLowerCase()}.school`;
+        const generatedEmail = `${phone}@${emailDomain}`;
 
         const existing = await prisma.user.findFirst({ 
           where: { 

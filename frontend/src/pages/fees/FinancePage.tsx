@@ -112,7 +112,7 @@ export const FinancePage: React.FC = () => {
   const [ledgers, setLedgers] = useState<any[]>(() => initMockSync('fin_ledgers', [
     { id: '1', name: 'Tuition Fee Revenue A/C', typeId: '1' },
     { id: '2', name: 'Bus Fee Revenue A/C', typeId: '1' },
-    { id: '3', name: 'JY SCHOOL Operations Bank A/C', typeId: '3' },
+    { id: '3', name: 'School Operations Bank A/C', typeId: '3' },
     { id: '4', name: 'Petty Cash Counter A/C', typeId: '3' },
   ]));
 

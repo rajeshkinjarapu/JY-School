@@ -136,7 +136,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     }
   };
 
-  const previewBase = (defaultWebsiteUrl || 'https://jyschool.vercel.app').replace(/\/+$/, '');
+  const previewBase = (
+    defaultWebsiteUrl ||
+    (typeof window !== 'undefined' ? window.location.origin : 'https://jyschool.vercel.app')
+  ).replace(/\/+$/, '');
   const liveSlug = slug || 'your-event-link';
   const liveLinkPreview = `${previewBase}/#/events/${liveSlug}`;
 

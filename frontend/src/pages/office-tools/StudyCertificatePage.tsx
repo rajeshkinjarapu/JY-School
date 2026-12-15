@@ -32,7 +32,7 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { api } from '../../api/axios';
 import { getPhotoUrl } from '../../utils/photo';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding, getEffectiveSchoolName, getEffectiveSchoolAddress } from '../../config/branding';
 
 interface AcademicRow {
   year: string;
@@ -132,18 +132,21 @@ export const StudyCertificatePage: React.FC = () => {
   const [classesLoading, setClassesLoading] = useState(false);
   const [studentsLoading, setStudentsLoading] = useState(false);
 
-  const [schoolSettings, setSchoolSettings] = useState<SchoolSettings>({
-    schoolName: SCHOOL_NAME,
-    schoolSubtitle: '(Recognized by Govt. of Andhra Pradesh | IIT-JEE & NEET Foundation)',
-    address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
-    logoUrl: '/logo.png',
+  const [schoolSettings, setSchoolSettings] = useState<SchoolSettings>(() => {
+    const b = getSchoolBranding();
+    return {
+      schoolName: b.schoolName,
+      schoolSubtitle: b.tagline,
+      address: b.address,
+      logoUrl: b.logoUrl || '/logo.png',
+    };
   });
 
-  const [rcNumber, setRcNumber] = useState('Rc. No. 281125100013 / Visakhapatnam / 2025');
-  const [udiseCode, setUdiseCode] = useState('281125100013');
+  const [rcNumber, setRcNumber] = useState('Rc. No. 2025');
+  const [udiseCode, setUdiseCode] = useState('');
   const [conduct, setConduct] = useState('Excellent');
   const [purpose, setPurpose] = useState('Scholarship / Higher Studies / Official Verification');
-  const [place, setPlace] = useState('Narasannapeta');
+  const [place, setPlace] = useState(() => getSchoolBranding().city || '');
   const [date, setDate] = useState(() => {
     const d = new Date();
     return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
@@ -195,9 +198,9 @@ export const StudyCertificatePage: React.FC = () => {
         const s = res?.data?.data || res?.data;
         if (s) {
           setSchoolSettings({
-            schoolName: s.schoolName || SCHOOL_NAME,
-            schoolSubtitle: s.schoolSubtitle || '(IIT-JEE / NEET Foundation – Olympiads)',
-            address: s.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
+            schoolName: getEffectiveSchoolName(s.schoolName),
+            schoolSubtitle: s.schoolSubtitle || getSchoolBranding().tagline,
+            address: getEffectiveSchoolAddress(s.address),
             logoUrl: s.logoUrl || '/logo.png',
             principalSignatureUrl: s.principalSignatureUrl,
           });

@@ -170,7 +170,7 @@ export const DEFAULT_HEADER_CONFIG: WebsiteHeaderConfig = {
   applyNowRoute: '/admission/register',
   showLoginBtn: true,
   loginLabel: 'Login',
-  loginUrl: 'http://66.116.252.191:19999/login',
+  loginUrl: typeof window !== 'undefined' ? `${window.location.origin}/login` : '/login',
   showNavbarRow: true,
   navItems: [
     {
@@ -353,7 +353,7 @@ export const DEFAULT_FOOTER_CONFIG: WebsiteFooterConfig = {
         { id: 'fl-14', label: 'Faculty & Staffs', url: '/staffs', visible: true, highlight: 'none' },
         { id: 'fl-15', label: 'Circulars & Downloads', url: '/downloads', visible: true, highlight: 'none' },
         { id: 'fl-16', label: 'Contact Campus', url: '/contact', visible: true, highlight: 'none' },
-        { id: 'fl-17', label: 'School ERP Login', url: 'http://66.116.252.191:19999/login', visible: true, openInNewTab: false, highlight: 'indigo' },
+        { id: 'fl-17', label: 'School ERP Login', url: '/login', visible: true, openInNewTab: false, highlight: 'indigo' },
       ],
     },
   ],
@@ -513,7 +513,7 @@ export const DEFAULT_PAGES_CONFIG: WebsitePagesConfig = {
 
 export const DEFAULT_THEME_CONFIG: WebsiteThemeConfig = {
   logoUrl: '',
-  publicSiteUrl: 'https://jyschool.vercel.app',
+  publicSiteUrl: typeof window !== 'undefined' ? window.location.origin : '',
   showFloatingWhatsApp: true,
   whatsAppGreeting: `Hello! I would like to enquire about admissions / fees at ${SCHOOL_NAME}.`,
 };

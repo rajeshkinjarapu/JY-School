@@ -1,7 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { calculateGrade } from '../utils/helpers';
 import { createSystemNotification } from './notifications.controller';
@@ -974,11 +974,11 @@ export const getCceCumulativeCard = async (req: AuthRequest, res: Response, next
       school: {
         schoolName: schoolSettings?.schoolName || SCHOOL_NAME,
         schoolSubtitle: schoolSettings?.schoolSubtitle || '(Recognized by Govt. of Andhra Pradesh | English Medium High School)',
-        address: schoolSettings?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam',
+        address: schoolSettings?.address || (getCurrentDbKey() === 'MASTER' ? 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam' : ''),
         logoUrl: schoolSettings?.logoUrl || '/logo.png',
         principalSignatureUrl: schoolSettings?.principalSignatureUrl || null,
         teacherSignatureUrl: schoolSettings?.teacherSignatureUrl || null,
-        udiseCode: (schoolSettings as any)?.udiseCode || '281125100013'
+        udiseCode: (schoolSettings as any)?.udiseCode || (getCurrentDbKey() === 'MASTER' ? '281125100013' : '')
       },
       detectedExams,
       availableExams: classExams,

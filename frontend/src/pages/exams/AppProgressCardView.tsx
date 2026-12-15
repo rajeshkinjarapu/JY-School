@@ -7,7 +7,10 @@ import { Download, AlertCircle } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+import { getApiUrl } from '../../api/axios';
+import { getSchoolBranding } from '../../config/branding';
+
+const API_BASE = getApiUrl();
 
 export const AppProgressCardView: React.FC = () => {
   const { examId, studentId } = useParams();
@@ -137,7 +140,7 @@ export const AppProgressCardView: React.FC = () => {
     photo: studentData?.photo,
     total: studentData?.total,
     academicYear: studentData?.academicYear,
-    location: "Narasannapeta", // Default location or fetch from settings
+    location: settings?.address || getSchoolBranding().city || '', // Default location from settings
     marks: studentData?.marks || []
   };
 

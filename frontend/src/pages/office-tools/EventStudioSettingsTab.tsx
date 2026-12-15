@@ -15,7 +15,7 @@ import type {
   DynamicFormConfig,
   TalentTestConfigData,
 } from './talentTestPdf';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { getSchoolBranding } from '../../config/branding';
 
 interface EventStudioSettingsTabProps {
   settingsForm: TalentTestConfigData;
@@ -127,7 +127,10 @@ export const EventStudioSettingsTab: React.FC<EventStudioSettingsTabProps> = ({
     });
   };
 
-  const domainBase = (settingsForm.publicWebsiteUrl || 'https://jyschool.vercel.app').replace(
+  const domainBase = (
+    settingsForm.publicWebsiteUrl ||
+    (typeof window !== 'undefined' ? window.location.origin : 'https://jyschool.vercel.app')
+  ).replace(
     /\/+$/,
     ''
   );
@@ -270,7 +273,7 @@ export const EventStudioSettingsTab: React.FC<EventStudioSettingsTabProps> = ({
             </label>
             <input
               type="url"
-              value={settingsForm.publicWebsiteUrl || 'https://jyschool.vercel.app'}
+              value={settingsForm.publicWebsiteUrl || (typeof window !== 'undefined' ? window.location.origin : '')}
               onChange={(e) => setSettingsForm((p) => ({ ...p, publicWebsiteUrl: e.target.value }))}
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
             />
@@ -459,7 +462,7 @@ export const EventStudioSettingsTab: React.FC<EventStudioSettingsTabProps> = ({
               <img
                 src={
                   settingsForm.heroImageUrl === 'ramanujan-tribute.svg'
-                    ? 'https://jyschool.vercel.app/ramanujan-tribute.svg'
+                    ? 'https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg'
                     : resolveFileUrl(settingsForm.heroImageUrl)
                 }
                 alt="Hero Preview"
@@ -576,7 +579,7 @@ export const EventStudioSettingsTab: React.FC<EventStudioSettingsTabProps> = ({
                 type="text"
                 value={settingsForm.upiId || ''}
                 onChange={(e) => setSettingsForm((p) => ({ ...p, upiId: e.target.value }))}
-                placeholder="e.g. jyschool@sbi"
+                placeholder={getSchoolBranding().upiId || 'e.g. school@upi'}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:bg-white focus:border-indigo-500"
               />
             </div>

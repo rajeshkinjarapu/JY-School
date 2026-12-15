@@ -1,7 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { cache } from '../utils/cache';
 import { successResponse, paginatedResponse } from '../utils/response';
 import PDFDocument from 'pdfkit';
@@ -321,7 +321,10 @@ export const createPayment = async (req: AuthRequest, res: Response, next: NextF
 
     // 1. Send SMS to parent if phone exists
     if (student.user && student.user.phone) {
-      const smsMessage = `Dear parent, We have received fee payment of Rs.${totalAmount} for your child ${student.user.name}. Thanking you, SVJY SCHOOL`;
+      const smsSenderLabel = getCurrentDbKey() === 'MASTER'
+        ? 'SVJY SCHOOL'
+        : ((await prisma.schoolSettings.findFirst().catch(() => null))?.schoolName || 'SCHOOL');
+      const smsMessage = `Dear parent, We have received fee payment of Rs.${totalAmount} for your child ${student.user.name}. Thanking you, ${smsSenderLabel}`;
       await sendSMS(student.user.phone, smsMessage, '1707175316314375479');
     }
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Save, Plus, X, Edit3, Calendar, FileText, CheckCircle, Hash, Layers, RefreshCw, Copy, Upload, Search, Sparkles, Award, Users, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
-import api from '../../api/axios';
+import api, { getApiUrl } from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { sortClasses, getClassOrderIndex } from '../../utils/sortClasses';
 import { getSubjectSortWeight, getCanonicalSubjectName } from './ResultsTab';
@@ -583,7 +583,7 @@ export const CreateExamPage: React.FC = () => {
   const resolveUrl = (url: string) => {
     if (!url) return '';
     if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
-    return `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${url}`;
+    return `${getApiUrl()}${url}`;
   };
 
   // Calculate total max marks across active tab or overall

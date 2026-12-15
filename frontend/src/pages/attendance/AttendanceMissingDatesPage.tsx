@@ -24,7 +24,7 @@ import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { AttendanceNavTabs } from './AttendanceNavTabs';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 type AuditScope = 'staff' | 'student';
 
@@ -137,9 +137,12 @@ export const AttendanceMissingDatesPage: React.FC = () => {
   const [savingHoliday, setSavingHoliday] = useState(false);
   const [selectedInspectYmd, setSelectedInspectYmd] = useState<string | null>(null);
 
-  const [schoolInfo, setSchoolInfo] = useState<{ name: string; address: string }>({
-    name: SCHOOL_NAME,
-    address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist.',
+  const [schoolInfo, setSchoolInfo] = useState<{ name: string; address: string }>(() => {
+    const b = getSchoolBranding();
+    return {
+      name: b.schoolName,
+      address: b.address,
+    };
   });
 
   useEffect(() => {

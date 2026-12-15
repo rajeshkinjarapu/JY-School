@@ -27,7 +27,7 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { api } from '../../api/axios';
 import { getPhotoUrl } from '../../utils/photo';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
 
 interface SubjectRow {
   slNo: number;
@@ -689,14 +689,17 @@ export const AcademicProgressCardPage: React.FC = () => {
   const [classes, setClasses] = useState<any[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>('');
 
-  const [schoolInfo, setSchoolInfo] = useState<SchoolInfo>({
-    schoolName: SCHOOL_NAME,
-    schoolSubtitle: '(Recognized by Govt. of Andhra Pradesh | English Medium High School)',
-    address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam',
-    logoUrl: '/logo.png',
-    principalSignatureUrl: null,
-    teacherSignatureUrl: null,
-    udiseCode: '281125100013',
+  const [schoolInfo, setSchoolInfo] = useState<SchoolInfo>(() => {
+    const b = getSchoolBranding();
+    return {
+      schoolName: b.schoolName,
+      schoolSubtitle: '(Recognized High School)',
+      address: b.address,
+      logoUrl: b.logoUrl || '/logo.png',
+      principalSignatureUrl: null,
+      teacherSignatureUrl: null,
+      udiseCode: '',
+    };
   });
   const [students, setStudents] = useState<StudentEvaluation[]>([]);
 

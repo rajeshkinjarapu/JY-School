@@ -2,7 +2,7 @@ import React from 'react';
 import { format } from 'date-fns';
 import { QRCodeSVG } from 'qrcode.react';
 import { getPhotoUrl } from '../../utils/photo';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getEffectiveSchoolName, getEffectiveSchoolAddress } from '../../config/branding';
 
 export interface GatePassPrintData {
   id: string;
@@ -151,10 +151,9 @@ function resolveGatePassData(
     notes: gatePass.notes || '',
     approverName: gatePass.approvedBy?.name || 'Authorized Signatory',
     leftSigLabel: isTeacher ? 'Dept. Head / In-Charge' : 'Class Teacher',
-    schoolName: schoolSettings?.schoolName || SCHOOL_NAME,
+    schoolName: getEffectiveSchoolName(schoolSettings?.schoolName),
     schoolSubtitle: schoolSettings?.schoolSubtitle || '(IIT-JEE / NEET Foundation – Olympiads)',
-    campusAddress:
-      schoolSettings?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
+    campusAddress: getEffectiveSchoolAddress(schoolSettings?.address),
     logoUrl: schoolSettings?.logoUrl ? getPhotoUrl(schoolSettings.logoUrl) : '/logo.png',
     principalSignatureUrl: schoolSettings?.principalSignatureUrl
       ? getPhotoUrl(schoolSettings.principalSignatureUrl)

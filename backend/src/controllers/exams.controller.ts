@@ -1295,8 +1295,11 @@ export const sendMarksSMS = async (req: AuthRequest, res: Response, next: NextFu
         continue;
       }
 
+      const smsSchoolLabel = getCurrentDbKey() === 'MASTER'
+        ? 'SVJY SCHOOL'
+        : ((await prisma.schoolSettings.findFirst().catch(() => null))?.schoolName || 'SCHOOL');
       // DLT Template: Dear parent Your child {#var#} Class {#var#} JEE MAINS SCORE MATHS: {#var#} PHYSICS : {#var#} CHEMISTRY: {#var#} TOTAL: {#var#} Thanking you SVJY SCHOOL
-      const message = `Dear parent Your child ${student.user.name} Class ${fullClassName} JEE MAINS SCORE MATHS: ${mathScore} PHYSICS : ${phyScore} CHEMISTRY: ${chemScore} TOTAL: ${totalScore} Thanking you SVJY SCHOOL`;
+      const message = `Dear parent Your child ${student.user.name} Class ${fullClassName} JEE MAINS SCORE MATHS: ${mathScore} PHYSICS : ${phyScore} CHEMISTRY: ${chemScore} TOTAL: ${totalScore} Thanking you ${smsSchoolLabel}`;
 
       const success = await sendSMS(parentMobile, message, dltTemplateId);
       if (success) {

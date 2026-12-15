@@ -9,6 +9,8 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/', getSettings);
+router.get('/school', getSettings);
+router.get('/school-profile', getSettings);
 router.put('/', authorize(Role.SUPER_ADMIN, Role.ADMIN), upload.single('qrCode'), updateSettings);
 router.post('/', authorize(Role.SUPER_ADMIN, Role.ADMIN), upload.single('qrCode'), updateSettings);
 router.get('/academic-years', getAcademicYears);

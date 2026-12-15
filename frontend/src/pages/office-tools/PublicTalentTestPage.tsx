@@ -28,7 +28,8 @@ import {
   type TalentTestConfigData,
   type TalentTestRegistrationData,
 } from './talentTestPdf';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
 
 const CLASS_OPTIONS = [
   'Class 1',
@@ -48,11 +49,7 @@ const resolveFileUrl = (url?: string | null) => {
   if (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:')) {
     return url;
   }
-  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
-    return `/${url.replace(/^\//, '')}`;
-  }
-  const base = (api.defaults.baseURL || 'http://66.116.252.191:19998').replace(/\/$/, '');
-  return `${base}/${url.replace(/^\//, '')}`;
+  return getPhotoUrl(url) || '';
 };
 
 export const PublicTalentTestPage: React.FC = () => {
@@ -113,11 +110,12 @@ export const PublicTalentTestPage: React.FC = () => {
   }, []);
 
   const feeAmount = Number(config.registrationFee ?? 50);
-  const activeUpiId = (config.effectiveUpiId || config.upiId || 'jyschool@upi').trim();
+  const publicBranding = getSchoolBranding();
+  const activeUpiId = (config.effectiveUpiId || config.upiId || publicBranding.upiId || '').trim();
   const uploadedQrUrl = resolveFileUrl(config.effectiveQrUrl || config.qrCodeUrl);
   const upiDeepLink = `upi://pay?pa=${encodeURIComponent(activeUpiId)}&pn=${encodeURIComponent(
-    school.schoolName || SCHOOL_SHORT_NAME
-  )}&am=${feeAmount}&tn=${encodeURIComponent('Ramanujan Talent Test Fee')}&cu=INR`;
+    school.schoolName || publicBranding.shortName
+  )}&am=${feeAmount}&tn=${encodeURIComponent('Talent Test Fee')}&cu=INR`;
   const dynamicQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
     upiDeepLink
   )}`;

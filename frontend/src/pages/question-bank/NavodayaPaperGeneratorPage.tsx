@@ -49,7 +49,7 @@ import {
   parseRawCodeToSections,
   type SectionTypeId,
 } from './academicPaperPresets';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 const SUBJECT_OPTIONS = [
   'Mathematics',
@@ -213,16 +213,17 @@ export const QuestionPaperGeneratorPage = () => {
   };
   const [isCodeModalOpen, setIsCodeModalOpen] = useState(false);
 
+  const navBranding = getSchoolBranding();
   const [schoolName, setSchoolName] = useState<string>(
-    () => localStorage.getItem('qpg_school_name') || SCHOOL_NAME,
+    () => localStorage.getItem('qpg_school_name') || navBranding.schoolName,
   );
   const [schoolSubtitle, setSchoolSubtitle] = useState<string>(
-    () => localStorage.getItem('qpg_school_subtitle') || '(IIT-JEE/NEET Foundation – Olympiads)',
+    () => localStorage.getItem('qpg_school_subtitle') || navBranding.tagline,
   );
   const [schoolAddress, setSchoolAddress] = useState<string>(
     () =>
       localStorage.getItem('qpg_school_address') ||
-      'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
+      navBranding.address,
   );
   const [examName, setExamName] = useState<string>(
     () => localStorage.getItem('qpg_exam_name') || 'SUMMATIVE ASSESSMENT EXAMINATION',
@@ -624,9 +625,10 @@ export const QuestionPaperGeneratorPage = () => {
   };
 
   const resetDesignDefaults = () => {
-    setSchoolName(SCHOOL_NAME);
-    setSchoolSubtitle('(IIT-JEE/NEET Foundation – Olympiads)');
-    setSchoolAddress('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta');
+    const b = getSchoolBranding();
+    setSchoolName(b.schoolName);
+    setSchoolSubtitle(b.tagline);
+    setSchoolAddress(b.address);
     setAcademicThemeVariant('boxed');
     setFontFamilyPreset('schola');
     setTeluguFont('Mandali');

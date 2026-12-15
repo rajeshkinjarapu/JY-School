@@ -1,6 +1,6 @@
 import React from 'react';
 import { LaTeXPreview } from './LaTeXPreview';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 interface Question {
     id: number;
@@ -110,7 +110,7 @@ export const PrintablePaper: React.FC<PrintablePaperProps> = ({
                     fontFamily="sans-serif"
                     fill="currentColor"
                 >
-                    SVJY
+                    {(getSchoolBranding().schoolCode || 'SCH').slice(0, 4)}
                 </text>
             </svg>
         );

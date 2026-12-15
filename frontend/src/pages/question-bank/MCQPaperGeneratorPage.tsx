@@ -10,7 +10,7 @@ import { jsPDF } from 'jspdf';
 import { triggerDownloadNotification } from '../../utils/downloadNotification';
 
 import { PageHeader } from '../../components/UI/PageHeader';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 const AVAILABLE_SUBJECTS = ['Telugu', 'Hindi', 'English', 'Maths', 'Science', 'Biology', 'Physics', 'Chemistry', 'Social'];
 
@@ -268,9 +268,10 @@ export const MCQPaperGeneratorPage = () => {
   const [showPaperHeader, setShowPaperHeader] = useState<boolean>(() => localStorage.getItem('mcq_exam_show_header') !== 'false');
 
   // Customizable School Header & Logo (per-paper when paperId is set; scratch defaults otherwise)
-  const DEFAULT_SCHOOL_NAME = SCHOOL_NAME;
-  const DEFAULT_SCHOOL_SUBTITLE = '(IIT-JEE/NEET Foundation – Olympiads)';
-  const DEFAULT_SCHOOL_ADDRESS = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
+  const mcqBranding = getSchoolBranding();
+  const DEFAULT_SCHOOL_NAME = mcqBranding.schoolName;
+  const DEFAULT_SCHOOL_SUBTITLE = mcqBranding.tagline;
+  const DEFAULT_SCHOOL_ADDRESS = mcqBranding.address;
 
   const [schoolName, setSchoolName] = useState<string>(() =>
     !paperId ? (localStorage.getItem('mcq_draft_school_name_v2') ?? DEFAULT_SCHOOL_NAME) : DEFAULT_SCHOOL_NAME
@@ -2027,7 +2028,7 @@ export const MCQPaperGeneratorPage = () => {
                               type="text"
                               value={schoolAddress}
                               onChange={(e) => setSchoolAddress(e.target.value)}
-                              placeholder="e.g., Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta"
+                              placeholder="Enter campus address or tagline"
                               className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-400 outline-none"
                             />
                           </div>
@@ -4049,9 +4050,9 @@ export const MCQPaperGeneratorPage = () => {
                   <div className="hidden print:block text-center mb-6">
                     <div className="flex flex-col items-center border-b-2 border-black pb-4 mb-4">
                       {logoBase64 && <img src={logoBase64} alt="School Logo" className="w-16 h-16 object-contain mb-2" />}
-                      <h1 className="text-2xl font-black uppercase font-serif tracking-wide">{SCHOOL_NAME}</h1>
-                      <h2 className="text-sm font-bold">(IIT-JEE/NEET Foundation - Olympiads)</h2>
-                      <h3 className="text-xs font-semibold mt-1">Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta</h3>
+                      <h1 className="text-2xl font-black uppercase font-serif tracking-wide">{schoolName || mcqBranding.schoolName}</h1>
+                      <h2 className="text-sm font-bold">{schoolSubtitle || mcqBranding.tagline}</h2>
+                      <h3 className="text-xs font-semibold mt-1">{schoolAddress || mcqBranding.address}</h3>
                       <h2 className="text-lg font-bold mt-2 uppercase">{examName}</h2>
                       <h3 className="text-md font-bold mt-1 underline">ANSWER KEY</h3>
                     </div>

@@ -1,11 +1,15 @@
+import { getCurrentDbKey } from './prisma';
+
 export const generateRollNo = (count: number): string => {
   const year = new Date().getFullYear().toString().slice(-2);
-  return `JY${year}-${String(count).padStart(4, '0')}`;
+  const prefix = getCurrentDbKey() === 'MASTER' ? 'JY' : 'STU';
+  return `${prefix}${year}-${String(count).padStart(4, '0')}`;
 };
 
 export const generateEmployeeId = (count?: number): string => {
   const random = Math.floor(1000 + Math.random() * 9000);
-  return `SVJY-${random}`;
+  const prefix = getCurrentDbKey() === 'MASTER' ? 'SVJY' : 'EMP';
+  return `${prefix}-${random}`;
 };
 
 export const generateOtp = (): string => {

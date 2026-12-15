@@ -9,7 +9,7 @@ import { PageHeader } from '../../components/UI/PageHeader';
 import { saveAs } from 'file-saver';
 import { toBlob } from 'html-to-image';
 import { shareFileNatively } from '../../utils/nativeShare';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
 
 interface FeeReminderStudent {
   id: string;
@@ -157,15 +157,16 @@ export const FeeReminderPage: React.FC = () => {
       const { default: autoTable } = await import('jspdf-autotable');
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
+      const b = getSchoolBranding();
       doc.setFillColor(30, 27, 75);
       doc.rect(0, 0, 210, 28, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(14);
       doc.setFont('helvetica', 'bold');
-      doc.text(SCHOOL_NAME, 105, 10, { align: 'center' });
+      doc.text(b.schoolName, 105, 10, { align: 'center' });
       doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
-      doc.text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta', 105, 16, { align: 'center' });
+      doc.text(b.address || '', 105, 16, { align: 'center' });
       doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
       doc.text('FEE REMINDER STATEMENT', 105, 23, { align: 'center' });

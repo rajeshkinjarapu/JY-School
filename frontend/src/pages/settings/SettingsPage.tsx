@@ -540,7 +540,7 @@ export const SettingsPage: React.FC = () => {
                         <Globe className="w-4 h-4 text-indigo-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
-                          placeholder="https://svjyschool.edu.in"
+                          placeholder="https://yourschool.edu.in"
                           value={realWebsite}
                           onChange={(e) => setRealWebsite(e.target.value)}
                           className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
@@ -556,7 +556,7 @@ export const SettingsPage: React.FC = () => {
                         <Phone className="w-4 h-4 text-indigo-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
-                          placeholder="+91-9502924437"
+                          placeholder="+91 98765 43210"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
@@ -572,7 +572,7 @@ export const SettingsPage: React.FC = () => {
                         <Mail className="w-4 h-4 text-indigo-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="email"
-                          placeholder="admin@jyschool.com"
+                          placeholder="admin@yourschool.edu.in"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
@@ -945,7 +945,7 @@ export const SettingsPage: React.FC = () => {
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none"
-                  placeholder="e.g. principal@jyschool.com"
+                  placeholder="e.g. principal@yourschool.edu.in"
                 />
               </div>
 

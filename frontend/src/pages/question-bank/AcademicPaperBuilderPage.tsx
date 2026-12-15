@@ -28,7 +28,7 @@ import { AcademicPaperPreview, type AcademicPreviewSection } from './AcademicPap
 import { SECTION_TYPE_META, type SectionTypeId } from './academicPaperPresets';
 import { EXAM_TYPES } from './AcademicQuestionForm';
 import { getClassOrderIndex } from '../../utils/sortClasses';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 interface ClassObj { id: string; name: string; section: string; }
 interface Subject { id: string; name: string; classId?: string; }
@@ -116,6 +116,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
 
   const [meta, setMeta] = useState(() => {
+    const b = getSchoolBranding();
     let savedBrand: any = {};
     try {
       const raw = localStorage.getItem('jy_academic_paper_branding');
@@ -130,10 +131,10 @@ export const AcademicPaperBuilderPage: React.FC = () => {
       duration: 180,
       instructions:
         'All questions are compulsory unless internal choice is mentioned.\nMarks allotted to each question/section are indicated on the right.\nDraw neat and labelled diagrams wherever necessary.',
-      schoolName: savedBrand.schoolName || SCHOOL_NAME,
-      schoolSubtitle: savedBrand.schoolSubtitle || '(IIT-JEE / NEET Foundation – Olympiads)',
-      schoolAddress: savedBrand.schoolAddress || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
-      logoUrl: savedBrand.logoUrl || '',
+      schoolName: savedBrand.schoolName || b.schoolName,
+      schoolSubtitle: savedBrand.schoolSubtitle || b.tagline,
+      schoolAddress: savedBrand.schoolAddress || b.address,
+      logoUrl: savedBrand.logoUrl || b.logoUrl || '',
     };
   });
 

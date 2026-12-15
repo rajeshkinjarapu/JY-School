@@ -267,19 +267,19 @@ export const StudentListPage: React.FC = () => {
         'Admission Fee', 'Tuition Fee', 'Books Fee'
       ];
       const sampleRow1 = [
-        'JY26-8001', 'K. Rajesh', '10th', 'A', '2010-05-15',
+        'STU-8001', 'K. Rajesh', '10th', 'A', '2010-05-15',
         'MALE', '1083920204', '928172938481', '20204049266', '457721363532',
-        'K. Suryanarayana', '987654321098', '9502924437',
+        'K. Suryanarayana', '987654321098', '9876543210',
         'K. Lakshmi', '876543210987', '9848054321',
-        'Narasannapeta, Srikakulam', 'O+',
+        'Main Road, City', 'O+',
         '5000', '25000', '2000'
       ];
       const sampleRow2 = [
         '', 'S. Grishma', '8th', 'B', '2012-08-20',
         'FEMALE', '1083920205', '928172938482', '20204049288', '568832474643',
-        'S. Apparao', '987654322033', '9502924437',
-        'S. Parvathi', '876543211099', '9502924438',
-        'Palakonda Road, Srikakulam', 'B+',
+        'S. Apparao', '987654322033', '9876543211',
+        'S. Parvathi', '876543211099', '9876543212',
+        'Station Road, City', 'B+',
         '4000', '20000', '2000'
       ];
       const ws = XLSX.utils.aoa_to_sheet([headers, sampleRow1, sampleRow2]);

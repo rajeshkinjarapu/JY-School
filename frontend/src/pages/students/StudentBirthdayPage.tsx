@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import axios from 'axios';
@@ -1385,16 +1385,18 @@ export const StudentBirthdayPage: React.FC = () => {
                     <div className="pt-3 px-3 text-center relative z-10">
                       <div className="flex items-center justify-between gap-1 mb-1">
                         <div className="w-13 h-13 rounded-full bg-white p-0.5 shadow-md border border-amber-300 overflow-hidden shrink-0">
-                          <img src="/logo.png" alt="School Logo" className="w-full h-full object-contain" />
+                          <img src={getSchoolBranding().logoUrl || '/logo.png'} alt="School Logo" className="w-full h-full object-contain" />
                         </div>
 
                         <div className="flex-1 text-center px-1">
                           <h2 className="text-[14px] font-black text-[#1E1B4B] tracking-tight leading-tight uppercase font-serif drop-shadow-xs">
-                            {SCHOOL_NAME}
+                            {getSchoolBranding().schoolName}
                           </h2>
-                          <div className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full bg-[#E11D48] text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
-                            NARASANNAPETA
-                          </div>
+                          {getSchoolBranding().city && (
+                            <div className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full bg-[#E11D48] text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
+                              {getSchoolBranding().city.toUpperCase()}
+                            </div>
+                          )}
                         </div>
 
                         <div className="w-12 h-12 rounded-2xl bg-amber-50/90 border border-amber-200 flex flex-col items-center justify-center text-center p-1 shadow-xs shrink-0">

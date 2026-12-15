@@ -49,7 +49,8 @@ import {
   type RegistrationGroupMode,
   type RegistrationSortField,
 } from './talentTestFilterSort';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
 
 const AVATAR_TONES = [
   'from-indigo-500 to-violet-600',
@@ -77,11 +78,7 @@ const resolveFileUrl = (url?: string | null) => {
   if (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:')) {
     return url;
   }
-  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
-    return `/${url.replace(/^\//, '')}`;
-  }
-  const base = (api.defaults.baseURL || 'http://66.116.252.191:19998').replace(/\/$/, '');
-  return `${base}/${url.replace(/^\//, '')}`;
+  return getPhotoUrl(url) || '';
 };
 
 export const EventRegistrationsPage: React.FC = () => {
@@ -103,9 +100,12 @@ export const EventRegistrationsPage: React.FC = () => {
     classOptions: [],
     isRegistrationOpen: true,
   });
-  const [school, setSchool] = useState<SchoolBrandingInfo>({
-    schoolName: SCHOOL_NAME,
-    address: 'Narasannapeta, Srikakulam Dist., AP',
+  const [school, setSchool] = useState<SchoolBrandingInfo>(() => {
+    const b = getSchoolBranding();
+    return {
+      schoolName: b.schoolName,
+      address: b.address,
+    };
   });
   const [registrations, setRegistrations] = useState<TalentTestRegistrationData[]>([]);
   const [loading, setLoading] = useState(true);

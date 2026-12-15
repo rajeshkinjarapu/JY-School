@@ -3,6 +3,7 @@ import type { User } from '../types';
 import { getMe } from '../api/auth';
 import { DataCache } from '../services/dataCache';
 import { clearReactQueryPersistence } from '../utils/queryClient';
+import { clearSchoolSettingsBrandingCache } from '../config/branding';
 
 interface AuthContextType {
   user: User | null;
@@ -98,6 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       DataCache.invalidateAll();
       clearReactQueryPersistence();
+      clearSchoolSettingsBrandingCache();
       const prefixes = [
         'jy_dashboard_cache_',
         'jy_exams_cache_',
@@ -175,7 +177,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return;
     }
-    window.location.href = 'https://jyschool.vercel.app/';
+    const isDemoOrLocal =
+      typeof window !== 'undefined' &&
+      (window.location.port === '19997' ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1');
+    window.location.href = isDemoOrLocal ? '/login' : 'https://jyschool.vercel.app/';
   };
 
   const updateUser = (updatedUser: User) => {

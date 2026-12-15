@@ -12,7 +12,7 @@ try {
   console.error('Firebase Admin initialization error', error);
 }
 
-const SERVER_BASE_URL = 'http://66.116.252.191:19998';
+const SERVER_BASE_URL = process.env.PUBLIC_API_URL || 'http://66.116.252.191:19998';
 
 export const formatImageUrl = (url?: string): string | undefined => {
   if (!url || typeof url !== 'string' || url.trim() === '') return undefined;

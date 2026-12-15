@@ -360,8 +360,9 @@ async function getSchoolBrandingAndUpi() {
     legacySettings = await db.settings?.findFirst();
   } catch (_) {}
 
+  const isMaster = getCurrentDbKey() === 'MASTER';
   const schoolName = schoolSettings?.schoolName || legacySettings?.schoolName || SCHOOL_NAME;
-  const schoolAddress = schoolSettings?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
+  const schoolAddress = schoolSettings?.address || (isMaster ? 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta' : '');
   const schoolPhone = schoolSettings?.phone || legacySettings?.phone || '';
   const schoolLogo = schoolSettings?.logoUrl || '';
   const upiId = legacySettings?.upiId || schoolSettings?.upiId || '';
@@ -407,14 +408,16 @@ function hydrateEvent(row: any, school?: any) {
     customFields: Array.isArray(parsedForm.customFields) ? parsedForm.customFields : [],
   };
 
+  const isMaster = getCurrentDbKey() === 'MASTER';
   const slug = String(row.slug || 'srinivasa-ramanujan-talent-test');
-  const baseWebsite = String(row.publicWebsiteUrl || 'https://jyschool.vercel.app').replace(/\/+$/, '');
+  const fallbackWebsite = isMaster ? 'https://jyschool.vercel.app' : '';
+  const baseWebsite = String(row.publicWebsiteUrl || fallbackWebsite).replace(/\/+$/, '');
   const publicRoute =
     slug === 'srinivasa-ramanujan-talent-test'
       ? '/srinivasa-ramanujan-talent-test'
       : `/events/${slug}`;
-  const fullPublicUrl = `${baseWebsite}/#${publicRoute}`;
-  const effectiveUpiId = String(row.upiId || '').trim() || school?.upiId || 'jyschool@upi';
+  const fullPublicUrl = baseWebsite ? `${baseWebsite}/#${publicRoute}` : `/#${publicRoute}`;
+  const effectiveUpiId = String(row.upiId || '').trim() || school?.upiId || (isMaster ? 'jyschool@upi' : '');
   const effectiveQrUrl = String(row.qrCodeUrl || '').trim() || school?.qrCodeUrl || '';
 
   return {
@@ -1033,8 +1036,13 @@ export const createAdminEvent = async (req: AuthRequest, res: Response): Promise
     const examTime = String(req.body.examTime ?? sourceEvent?.examTime ?? '').trim();
     const reportingTime = String(req.body.reportingTime ?? sourceEvent?.reportingTime ?? '').trim();
     const lastRegistrationDate = String(req.body.lastRegistrationDate ?? '').trim();
+    const schoolMeta = await prisma.schoolSettings.findFirst().catch(() => null);
+    const isMaster = getCurrentDbKey() === 'MASTER';
     const venue = String(
-      req.body.venue || sourceEvent?.venue || 'Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta'
+      req.body.venue ||
+        sourceEvent?.venue ||
+        schoolMeta?.address ||
+        (isMaster ? 'Sri Venkateswara JY School Campus, SVL Paradise, Narasannapeta' : (schoolMeta?.schoolName || 'Main Campus'))
     ).trim();
     const eligibleClasses = String(
       req.body.eligibleClasses || sourceEvent?.eligibleClasses || 'Class 3 to Class 10'
@@ -1073,7 +1081,7 @@ export const createAdminEvent = async (req: AuthRequest, res: Response): Promise
     const prizesInfo = String(req.body.prizesInfo ?? sourceEvent?.prizesInfo ?? '').trim();
     const contactPhone = String(req.body.contactPhone ?? sourceEvent?.contactPhone ?? '').trim();
     const publicWebsiteUrl = String(
-      req.body.publicWebsiteUrl || sourceEvent?.publicWebsiteUrl || 'https://jyschool.vercel.app'
+      req.body.publicWebsiteUrl || sourceEvent?.publicWebsiteUrl || (isMaster ? 'https://jyschool.vercel.app' : '')
     ).trim();
 
     const mergedFormConfig = {

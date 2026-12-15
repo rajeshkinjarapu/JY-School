@@ -1,5 +1,5 @@
 import React from 'react';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 interface StudentMark {
   id: string;
@@ -111,13 +111,13 @@ export const SlipTestRankCard = React.forwardRef<HTMLDivElement, SlipTestRankCar
             fontSize: '30px', fontWeight: 900, color: '#0a1e3a',
             fontFamily: "'Times New Roman', 'Georgia', serif", lineHeight: 1.2, whiteSpace: 'nowrap'
           }}>
-            {SCHOOL_NAME}
+            {getSchoolBranding().schoolName}
           </div>
           <div style={{ fontSize: '16px', fontWeight: 600, color: '#1a4a7a', margin: '2px 0' }}>
-            (IIT-JEE/NEET Foundation – Olympiads)
+            {getSchoolBranding().tagline}
           </div>
           <div style={{ fontSize: '13px', fontWeight: 500, color: '#4a7a8a', marginTop: '2px' }}>
-            Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta
+            {getSchoolBranding().address}
           </div>
         </div>
         <div style={{ width: '80px', flexShrink: 0 }}></div>

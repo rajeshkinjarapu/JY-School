@@ -5,7 +5,8 @@ import {
   AlertTriangle, Calendar, Sparkles, CheckCircle2, Upload, Trash2, Smartphone
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { SCHOOL_SHORT_NAME } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
+import { SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
 
 interface SendCustomNotificationModalProps {
   isOpen: boolean;
@@ -306,7 +307,7 @@ export const SendCustomNotificationModal: React.FC<SendCustomNotificationModalPr
                   <div className="relative rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 p-2 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <img
-                        src={imageUrl.startsWith('http') ? imageUrl : `http://66.116.252.191:19998${imageUrl}`}
+                        src={getPhotoUrl(imageUrl)}
                         alt="Banner Preview"
                         className="w-16 h-12 object-cover rounded-lg border border-gray-200"
                       />
@@ -380,9 +381,9 @@ export const SendCustomNotificationModal: React.FC<SendCustomNotificationModalPr
                 <div className="flex items-center justify-between mb-2 pb-2 border-b border-gray-100">
                   <div className="flex items-center gap-2">
                     <div className="w-5 h-5 rounded-md bg-indigo-600 flex items-center justify-center text-white text-[10px] font-black">
-                      JY
+                      {(getSchoolBranding().schoolCode || getSchoolBranding().shortName || 'SC').slice(0, 2).toUpperCase()}
                     </div>
-                    <span className="text-[11px] font-bold text-gray-800">{SCHOOL_SHORT_NAME}</span>
+                    <span className="text-[11px] font-bold text-gray-800">{getSchoolBranding().shortName}</span>
                     <span className="text-[10px] text-gray-400">• now</span>
                   </div>
                   <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600">
@@ -404,7 +405,7 @@ export const SendCustomNotificationModal: React.FC<SendCustomNotificationModalPr
                 {imageUrl && (
                   <div className="mt-2.5 rounded-xl overflow-hidden border border-gray-100 shadow-sm max-h-[140px] bg-slate-900 flex items-center justify-center">
                     <img
-                      src={imageUrl.startsWith('http') ? imageUrl : `http://66.116.252.191:19998${imageUrl}`}
+                      src={getPhotoUrl(imageUrl)}
                       alt="Banner Preview"
                       className="w-full h-full object-cover"
                     />

@@ -1075,8 +1075,8 @@ export const updateSettings = async (req: Request, res: Response) => {
         ${body.principalName || 'Principal'},
         ${body.principalMessage || null},
         ${body.principalPhotoUrl || null},
-        ${body.contactPhone ?? '+91 98765 43210'},
-        ${body.contactEmail ?? 'info@svjyschool.edu.in'},
+        ${body.contactPhone ?? (getCurrentDbKey() === 'MASTER' ? '+91 98765 43210' : '')},
+        ${body.contactEmail ?? (getCurrentDbKey() === 'MASTER' ? 'info@svjyschool.edu.in' : '')},
         ${body.contactAddress ?? ''},
         ${body.whatsappNumber || null},
         ${body.googleMapEmbedUrl || null},
@@ -1548,7 +1548,7 @@ export const lookupPublicAttendance = async (req: Request, res: Response) => {
         },
         school: {
           schoolName: schoolMeta?.schoolName || SCHOOL_NAME,
-          address: schoolMeta?.address || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
+          address: schoolMeta?.address || (getCurrentDbKey() === 'MASTER' ? 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta' : ''),
         },
         summary: {
           totalDays,

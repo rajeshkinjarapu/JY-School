@@ -1,3 +1,5 @@
+import { getEffectiveSchoolAddress } from '../../config/branding';
+
 export interface DynamicCustomFieldDef {
   key: string;
   label: string;
@@ -219,7 +221,7 @@ export async function downloadHallTicketsPDF(
   const jsPDF = jspdfModule.jsPDF || jspdfModule.default || jspdfModule;
   const doc = new jsPDF('l', 'mm', 'a4');
 
-  const schoolAddr = school.schoolAddress || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
+  const schoolAddr = getEffectiveSchoolAddress(school.schoolAddress);
   const examTitle = (config.title || 'SRINIVASA RAMANUJAN MATHEMATICS TALENT TEST').toUpperCase();
   const passTitle = (config.passTitle || 'HALL TICKET').toUpperCase();
   const [ar, ag, ab] = ACCENT_RGB[config.themeAccent || 'royal-indigo'] || ACCENT_RGB['royal-indigo'];

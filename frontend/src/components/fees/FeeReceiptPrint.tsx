@@ -1,7 +1,7 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { Scissors } from 'lucide-react';
-import { SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_SHORT_NAME, getSchoolBranding, getEffectiveSchoolShortName, getEffectiveSchoolAddress } from '../../config/branding';
 
 interface FeeReceiptPrintProps {
   payment: any;
@@ -204,9 +204,12 @@ export const generateFeeStatementPDF = async (data: FeeStatementData): Promise<v
     fatherName = '—',
     phone = '—',
     feeItems,
-    schoolName = SCHOOL_SHORT_NAME,
-    schoolAddress = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta',
+    schoolName = getSchoolBranding().shortName,
+    schoolAddress = getSchoolBranding().address,
   } = data;
+  const resolvedSchoolName = getEffectiveSchoolShortName(schoolName);
+  const resolvedSchoolAddress = getEffectiveSchoolAddress(schoolAddress);
+  const initials = resolvedSchoolName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'SC';
 
   const totalAmt = feeItems.reduce((s, i) => s + i.totalAmount, 0);
   const totalPaid = feeItems.reduce((s, i) => s + i.paidAmount, 0);
@@ -220,7 +223,7 @@ export const generateFeeStatementPDF = async (data: FeeStatementData): Promise<v
       <div className="bg-slate-900 rounded-xl p-6 flex justify-between items-center relative overflow-hidden shadow-lg border-l-4 border-white mb-8">
         <div className="flex items-center gap-5 relative z-10">
           <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center shadow-md">
-            <span className="text-xl font-black text-slate-900">JY</span>
+            <span className="text-xl font-black text-slate-900">{initials}</span>
           </div>
           <div>
             <h1 className="text-2xl font-black text-white uppercase tracking-widest">{schoolName}</h1>

@@ -28,6 +28,7 @@ import { saveAs } from "file-saver";
 import { triggerDownloadNotification } from "../../utils/downloadNotification";
 import toast from "react-hot-toast";
 import { useAuth } from "../../hooks/useAuth";
+import { getSchoolBranding, getEffectiveSchoolAddress } from "../../config/branding";
 import { AdmitCardTemplate, AdmitCardSheetPair, getAutoExamSchedule } from "../../components/Exams/AdmitCardTemplate";
 
 export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
@@ -72,10 +73,11 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   );
   const [signatureUrl, setSignatureUrl] = useState("");
   const [teacherSignatureUrl, setTeacherSignatureUrl] = useState("");
-  const [logoUrl, setLogoUrl] = useState("/logo.png");
+  const defaultBranding = getSchoolBranding();
+  const [logoUrl, setLogoUrl] = useState(defaultBranding.logoUrl || "/logo.png");
   const [examTitleOverride, setExamTitleOverride] = useState("");
-  const [headerAddress, setHeaderAddress] = useState("Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta");
-  const [examCenterOverride, setExamCenterOverride] = useState("JY School SVL Paradise Campus");
+  const [headerAddress, setHeaderAddress] = useState(defaultBranding.address);
+  const [examCenterOverride, setExamCenterOverride] = useState(defaultBranding.examCenter);
   const [defaultTiming, setDefaultTiming] = useState("02:00 PM - 05:00 PM");
   const [schedule, setSchedule] = useState<any[]>([]);
 
@@ -92,7 +94,7 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
         logoUrl,
         headerAddress,
         examTitleOverride,
-        examCenterOverride: examCenterOverride || 'JY School SVL Paradise Campus',
+        examCenterOverride: examCenterOverride || defaultBranding.examCenter,
         defaultTiming: defaultTiming || '02:00 PM - 05:00 PM',
         schedule,
       },
@@ -148,14 +150,14 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
       }
       setExamTitleOverride(rawOverride);
 
-      const defaultAddr = "Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta";
       const loadedAddr = settings.headerAddress || settings.campusAddress;
-      setHeaderAddress(
-        (!loadedAddr || loadedAddr === "SVL Paradise Campus, Narasannapeta")
-          ? defaultAddr
-          : loadedAddr
-      );
-      setExamCenterOverride(settings.examCenterOverride || "JY School SVL Paradise Campus");
+      setHeaderAddress(getEffectiveSchoolAddress(loadedAddr || globalSettings.address));
+      const loadedCenter = settings.examCenterOverride;
+      const sanitizedCenter =
+        loadedCenter && !(!defaultBranding.isPrimary && /JY School SVL Paradise/i.test(loadedCenter))
+          ? loadedCenter
+          : defaultBranding.examCenter;
+      setExamCenterOverride(sanitizedCenter);
       setDefaultTiming(settings.defaultTiming || "02:00 PM - 05:00 PM");
       setSchedule(settings.schedule || []);
     }).catch(() => {});
@@ -742,7 +744,7 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
               <input
                 type="text"
                 className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
-                placeholder="e.g. Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta"
+                placeholder="Enter header campus address"
                 value={headerAddress}
                 onChange={(e) => setHeaderAddress(e.target.value)}
               />
@@ -753,7 +755,7 @@ export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
               <input
                 type="text"
                 className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
-                placeholder="e.g. JY School SVL Paradise Campus"
+                placeholder="Enter examination center name"
                 value={examCenterOverride}
                 onChange={(e) => setExamCenterOverride(e.target.value)}
               />

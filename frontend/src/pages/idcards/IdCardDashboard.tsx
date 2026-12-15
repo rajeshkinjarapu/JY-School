@@ -29,7 +29,7 @@ import {
   type IDCardData,
   type SchoolInfo,
 } from '../../components/idcards/Templates';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 const formatShortDob = (dob?: string | null) => {
   if (!dob) return '';
@@ -94,10 +94,11 @@ const IdCardDashboard: React.FC = () => {
   }, []);
 
   const schoolInfo: SchoolInfo = useMemo(() => {
+    const b = getSchoolBranding();
     return {
-      schoolName: settings?.schoolName || SCHOOL_NAME,
-      address: settings?.address || 'School Campus',
-      phone: settings?.phone || '+91 9502924437',
+      schoolName: settings?.schoolName || b.schoolName,
+      address: settings?.address || b.address || 'School Campus',
+      phone: settings?.phone || b.phone,
       logoUrl: getPhotoUrl(settings?.logoUrl),
       signatureUrl: getPhotoUrl(settings?.principalSignatureUrl),
       academicYear: settings?.currentYear || '2026-2027',

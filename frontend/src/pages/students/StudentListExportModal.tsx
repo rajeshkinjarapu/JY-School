@@ -5,7 +5,7 @@ import {
   Layers, ArrowUpDown, Printer
 } from 'lucide-react';
 import api from '../../api/axios';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
 import toast from 'react-hot-toast';
 
 interface ExportDialogProps {
@@ -359,15 +359,16 @@ export const StudentListExportModal: React.FC<ExportDialogProps> = ({
         const pageWidth = doc.internal.pageSize.getWidth();
 
         // Header
+        const b = getSchoolBranding();
         doc.setFontSize(16);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(20, 20, 20);
-        doc.text(SCHOOL_NAME, pageWidth / 2, 14, { align: 'center' });
+        doc.text(b.schoolName, pageWidth / 2, 14, { align: 'center' });
 
         doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(80, 80, 80);
-        doc.text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta', pageWidth / 2, 20, { align: 'center' });
+        doc.text(b.address || '', pageWidth / 2, 20, { align: 'center' });
 
         // Custom Report Title
         doc.setFontSize(12);

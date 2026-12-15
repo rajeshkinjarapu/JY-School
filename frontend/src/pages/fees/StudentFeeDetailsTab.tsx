@@ -5,7 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { toBlob } from 'html-to-image';
 import { shareFileNatively } from '../../utils/nativeShare';
 import toast from 'react-hot-toast';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 interface StudentFeeDetailsProps {
   students: any[];
@@ -388,11 +388,12 @@ export const StudentFeeDetailsTab: React.FC<StudentFeeDetailsProps> = ({ student
         const orientation = numCols > 6 ? 'landscape' : 'portrait';
         const doc = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
 
+        const b = getSchoolBranding();
         doc.setTextColor(0, 0, 0); doc.setFontSize(16); doc.setFont('helvetica', 'bold');
         const pageWidth = doc.internal.pageSize.getWidth();
-        doc.text(SCHOOL_NAME, pageWidth / 2, 14, { align: 'center' });
+        doc.text(b.schoolName, pageWidth / 2, 14, { align: 'center' });
         doc.setFontSize(9); doc.setFont('helvetica', 'normal');
-        doc.text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta', pageWidth / 2, 20, { align: 'center' });
+        doc.text(b.address || '', pageWidth / 2, 20, { align: 'center' });
         doc.setFontSize(12); doc.setFont('helvetica', 'bold');
         doc.text('STUDENT FEE DETAILS REPORT', pageWidth / 2, 28, { align: 'center' });
         

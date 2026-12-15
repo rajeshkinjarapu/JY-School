@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { getPhotoUrl } from '../../utils/photo';
 import { AdmissionPrintModal } from './AdmissionPrintModal';
 
 export const AdmissionsManagementPage: React.FC = () => {
@@ -359,9 +360,7 @@ export const AdmissionsManagementPage: React.FC = () => {
                                     return;
                                   }
                                   // Handle /uploads/filename path (new records)
-                                  const url = receipt.startsWith('http')
-                                    ? receipt
-                                    : `http://66.116.252.191:19998/${receipt.replace(/^\/+/, '')}`;
+                                  const url = getPhotoUrl(receipt) || receipt;
                                   window.open(url, '_blank', 'noreferrer');
                                 }}
                                 className="text-[10px] text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1 hover:underline cursor-pointer bg-transparent border-0 p-0"

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { toast } from 'react-hot-toast';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 interface Teacher {
   id: string;
@@ -107,9 +107,12 @@ export const TeacherAttendancePage: React.FC = () => {
     totalWorkingDays: number;
     months: { year: number; month: number; workingDays: number; recordCount: number }[];
   }>({ totalRecords: 0, totalWorkingDays: 0, months: [] });
-  const [schoolInfo, setSchoolInfo] = useState<{ name: string; address: string }>({
-    name: SCHOOL_NAME,
-    address: 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist.',
+  const [schoolInfo, setSchoolInfo] = useState<{ name: string; address: string }>(() => {
+    const b = getSchoolBranding();
+    return {
+      name: b.schoolName,
+      address: b.address,
+    };
   });
 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
@@ -669,15 +672,16 @@ export const TeacherAttendancePage: React.FC = () => {
       const monthName = MONTHS[selectedMonth].toUpperCase();
 
       // Official Header
+      const b = getSchoolBranding();
       doc.setFontSize(15);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
-      doc.text(SCHOOL_NAME, pageWidth / 2, 12, { align: 'center' });
+      doc.text(b.schoolName, pageWidth / 2, 12, { align: 'center' });
 
       doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(100, 116, 139);
-      doc.text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist.', pageWidth / 2, 17, { align: 'center' });
+      doc.text(b.address || '', pageWidth / 2, 17, { align: 'center' });
 
       doc.setFontSize(11);
       doc.setFont('helvetica', 'bold');
@@ -1009,7 +1013,7 @@ export const TeacherAttendancePage: React.FC = () => {
                     <Search className="w-4 h-4 text-slate-400 shrink-0" />
                     <input
                       type="text"
-                      placeholder="Search by Staff Name or Employee ID (e.g. SVJY-1140)..."
+                      placeholder="Search by Staff Name or Employee ID..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full bg-transparent border-none text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none"

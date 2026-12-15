@@ -1,7 +1,7 @@
 import React from 'react';
 import { User, Calendar, MapPin, CheckCircle, ShieldAlert } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding, getEffectiveSchoolName, getEffectiveSchoolAddress } from '../../config/branding';
 
 export const getAutoExamSchedule = (
   exam: any,
@@ -57,11 +57,9 @@ export const getAutoExamSchedule = (
 };
 
 const resolveUrl = (url?: string, defaultFallback: string = '') => {
-  const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
   if (!url || url === 'null' || url === 'undefined') return defaultFallback;
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
   if (url === '/logo.png' || url === 'logo.png') return '/logo.png';
-  return `${API_BASE.replace(/\/+$/, '')}/${url.replace(/^\/+/, '')}`;
+  return getPhotoUrl(url) || defaultFallback;
 };
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -97,14 +95,20 @@ export const AdmitCardFrontHalf: React.FC<{
   if ((examNameUpper.includes('SUMMATIVE') || examNameUpper.includes('SA-') || examNameUpper.includes('SA 1') || examNameUpper.includes('SA1')) && effectiveOverride.toUpperCase().includes('JEE')) {
     effectiveOverride = '';
   }
+  const brandingDefaults = getSchoolBranding();
   const examTitle = effectiveOverride || exam?.name || 'EXAMINATION ADMIT CARD';
-  const examCenter = settings.examCenterOverride || 'JY School SVL Paradise Campus';
-  const defaultHeaderAddress = 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta';
-  const headerAddress = (settings.headerAddress && settings.headerAddress !== 'SVL Paradise Campus, Narasannapeta')
-    ? settings.headerAddress
-    : (settings.campusAddress || defaultHeaderAddress);
-  const schoolName = settings.schoolName || SCHOOL_NAME;
-  const schoolSubtitle = settings.schoolSubtitle || '(IIT-JEE/NEET Foundation – Olympiads)';
+  const examCenter =
+    settings.examCenterOverride &&
+    !(!brandingDefaults.isPrimary && /JY School SVL Paradise/i.test(settings.examCenterOverride))
+      ? settings.examCenterOverride
+      : brandingDefaults.examCenter;
+  const headerAddress = getEffectiveSchoolAddress(
+    settings.headerAddress && settings.headerAddress !== 'SVL Paradise Campus, Narasannapeta'
+      ? settings.headerAddress
+      : settings.campusAddress
+  );
+  const schoolName = getEffectiveSchoolName(settings.schoolName);
+  const schoolSubtitle = settings.schoolSubtitle || brandingDefaults.tagline;
 
   return (
     <div
@@ -601,13 +605,13 @@ export const AdmitCardTemplate: React.FC<AdmitCardTemplateProps> = ({
       </div>
       <div className="flex-1 text-center">
         <h1 className="text-[22px] sm:text-[28px] whitespace-nowrap font-black uppercase tracking-wider text-slate-900 mb-1" style={{ fontFamily: '"Georgia", serif' }}>
-          {settings?.schoolName || SCHOOL_NAME}
+          {getEffectiveSchoolName(settings?.schoolName)}
         </h1>
         <p className="text-[12px] font-bold uppercase tracking-[0.15em] text-slate-700 mb-2">
-          {settings?.schoolSubtitle || "(IIT-JEE/NEET Foundation – Olympiads)"}
+          {settings?.schoolSubtitle || getSchoolBranding().tagline}
         </p>
         <p className="text-xs font-bold tracking-wide text-slate-600 mb-2">
-          {settings.headerAddress || settings.campusAddress || 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta'}
+          {getEffectiveSchoolAddress(settings.headerAddress || settings.campusAddress)}
         </p>
       </div>
       {/* Symmetrical balance spacer for exact center alignment */}
@@ -672,7 +676,7 @@ export const AdmitCardTemplate: React.FC<AdmitCardTemplateProps> = ({
             </tr>
             <tr>
               <td className="py-2.5 px-4 font-bold text-slate-600 uppercase text-[11px] tracking-wider bg-slate-50 border-r border-slate-200">Exam Center</td>
-              <td className="py-2.5 px-4 font-black text-slate-900 text-[13px]">{settings.examCenterOverride || 'JY School SVL Paradise Campus'}</td>
+              <td className="py-2.5 px-4 font-black text-slate-900 text-[13px]">{examCenter}</td>
             </tr>
           </tbody>
         </table>

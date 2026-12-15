@@ -9,7 +9,7 @@ import {
   ArrowLeft, Clock, Sun, Flame, Award, Building, Landmark, Star,
   RefreshCw, X, Check, Eye, ChevronLeft, MapPin, Layers
 } from 'lucide-react';
-import { SCHOOL_NAME } from '../../config/branding';
+import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 interface SchoolHoliday {
   id: string;
@@ -273,15 +273,21 @@ export const HolidayCalendarPage: React.FC = () => {
       const pageWidth = doc.internal.pageSize.getWidth();
 
       // Official Header
+      const b = getSchoolBranding();
       doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
-      doc.text(SCHOOL_NAME, pageWidth / 2, 14, { align: 'center' });
+      doc.text(b.schoolName, pageWidth / 2, 14, { align: 'center' });
 
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(100, 116, 139);
-      doc.text('Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist. • Contact: 9441104648', pageWidth / 2, 20, { align: 'center' });
+      doc.text(
+        [b.address, b.phone ? `Contact: ${b.phone}` : ''].filter(Boolean).join(' • '),
+        pageWidth / 2,
+        20,
+        { align: 'center' }
+      );
 
       doc.setFontSize(12);
       doc.setFont('helvetica', 'bold');
@@ -833,10 +839,10 @@ export const HolidayCalendarPage: React.FC = () => {
         {/* Header */}
         <div className="text-center pb-4 mb-4 border-b-2 border-slate-900 space-y-1">
           <h2 className="text-2xl font-black uppercase tracking-wide">
-            {SCHOOL_NAME}
+            {getSchoolBranding().schoolName}
           </h2>
           <p className="text-xs text-slate-600">
-            Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta, Srikakulam Dist. • Contact: 9441104648
+            {[getSchoolBranding().address, getSchoolBranding().phone ? `Contact: ${getSchoolBranding().phone}` : ''].filter(Boolean).join(' • ')}
           </p>
           <h3 className="text-base font-black text-indigo-900 uppercase pt-2">
             ACADEMIC YEAR 2026 – 2027 OFFICIAL HOLIDAY CALENDAR
