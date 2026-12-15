@@ -34,11 +34,17 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     );
   }
 
+  const isSaasPortalHost =
+    typeof window !== 'undefined' &&
+    ['royalkuberaa.online', 'www.royalkuberaa.online'].includes(
+      window.location.hostname.toLowerCase()
+    );
+
   if (!isAuthenticated || !user) {
     if (location.pathname === '/admissions/register') {
       return <Navigate to="/apply" replace />;
     }
-    if (location.pathname.startsWith('/saas-admin')) {
+    if (location.pathname.startsWith('/saas-admin') || (location.pathname === '/' && isSaasPortalHost)) {
       return <Navigate to="/saas-login" state={{ from: location }} replace />;
     }
     return <Navigate to="/login" state={{ from: location }} replace />;

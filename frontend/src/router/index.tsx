@@ -206,6 +206,12 @@ const AttendanceWrapper = () => {
   return <AttendanceDashboard />;
 };
 
+const isSaasPortalHost = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname.toLowerCase();
+  return host === 'royalkuberaa.online' || host === 'www.royalkuberaa.online';
+};
+
 export const router = createBrowserRouter([
   {
     path: '/university-demo',
@@ -217,7 +223,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/login',
-    element: withSuspense(<LoginPage />),
+    element: isSaasPortalHost() ? <Navigate to="/saas-login" replace /> : withSuspense(<LoginPage />),
   },
   {
     path: '/s/:schoolSlug',
@@ -351,7 +357,7 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/dashboard" replace />,
+        element: <Navigate to={isSaasPortalHost() ? '/saas-admin' : '/dashboard'} replace />,
       },
       {
         path: 'dashboard',
