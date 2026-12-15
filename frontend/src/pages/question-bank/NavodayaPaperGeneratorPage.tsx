@@ -4385,7 +4385,7 @@ export const QuestionPaperGeneratorPage = () => {
   return (
     <div
       ref={containerRef}
-      className="flex flex-col h-full lg:h-[calc(100vh-64px)] lg:overflow-hidden bg-[#F4F7FC] print:h-auto print:overflow-visible print:block relative"
+      className="flex flex-col h-full lg:h-[100dvh] lg:overflow-hidden bg-[#F4F7FC] print:h-auto print:overflow-visible print:block relative"
     >
       <PageHeader
         title="Question Paper Studio"
@@ -4475,7 +4475,7 @@ export const QuestionPaperGeneratorPage = () => {
       {/* Main Two-Pane Full-Screen Colorful Studio */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden print:overflow-visible print:h-auto print:block">
         {/* LEFT SIDE: Ultra-Clean Focused AI Prompt / Paste Studio (Exact 40% Width on Desktop) */}
-        <aside className="w-full lg:w-[40%] flex-shrink-0 bg-[#F4F7FC] border-b lg:border-b-0 lg:border-r border-[#DDD6FE] p-3.5 sm:p-4 overflow-y-auto custom-scrollbar print:hidden flex flex-col gap-3">
+        <aside className="w-full lg:w-[40%] flex-shrink-0 bg-[#F4F7FC] border-b lg:border-b-0 lg:border-r border-[#DDD6FE] p-3 sm:px-4 sm:pt-3.5 sm:pb-2.5 overflow-y-auto custom-scrollbar print:hidden flex flex-col gap-3">
           {/* 5-Mode Switcher: Full AI | Manual | + Section | AI Edit | Paste */}
           <div className="grid grid-cols-5 p-1 bg-white rounded-2xl border border-[#DDD6FE] shadow-sm gap-1">
             <button
