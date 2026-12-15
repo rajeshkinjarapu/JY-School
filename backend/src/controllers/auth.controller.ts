@@ -339,6 +339,11 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
   let explicitTenant: any = null;
   if (rawSchoolCode) {
     explicitTenant = await findSchoolRecordByCodeOrDomain(rawSchoolCode, '');
+    if (!explicitTenant && rawSchoolCode === 'DEMO') {
+      const { provisionAndSeedDemoTenant } = await import('./saas.controller');
+      await provisionAndSeedDemoTenant('Auto-Provision (Login)').catch(() => {});
+      explicitTenant = await findSchoolRecordByCodeOrDomain(rawSchoolCode, '');
+    }
     if (!explicitTenant) {
       return next(createError(`Invalid School Code "${rawSchoolCode}". Please check with your administrator.`, 404));
     }

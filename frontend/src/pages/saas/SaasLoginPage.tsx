@@ -65,6 +65,12 @@ export const SaasLoginPage: React.FC = () => {
   );
 
   useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = 'Rajesh SaaS Cloud — Platform Owner Login';
+    }
+  }, []);
+
+  useEffect(() => {
     if (isEligibleOwner && localStorage.getItem('saas_portal_mode') === 'true') {
       navigate('/saas-admin', { replace: true });
     }

@@ -50,6 +50,12 @@ export const SaasOwnerLayout: React.FC = () => {
   });
 
   useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = 'Rajesh SaaS Cloud — Control Plane';
+    }
+  }, []);
+
+  useEffect(() => {
     let mounted = true;
     const loadCounts = async () => {
       try {

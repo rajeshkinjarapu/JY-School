@@ -952,20 +952,25 @@ export async function getPublicTenantByCode(req: Request, res: Response) {
     }
 
     const rows = (await masterPrisma.$queryRawUnsafe(
-      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "trialEndsAt", "subscriptionEndsAt"
+      `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "status", "planCode", "isPrimary", "dbName", "trialEndsAt", "subscriptionEndsAt"
        FROM "SaasSchool"
        WHERE UPPER("schoolCode") = $1
        LIMIT 1`,
       rawCode
     )) as any[];
 
-    if (rows.length === 0) {
+    let resolvedRow = rows[0];
+    if (rawCode === 'DEMO' && (!resolvedRow || !resolvedRow.dbName)) {
+      const provisioned = await provisionAndSeedDemoTenant('Auto-Provision (/s/DEMO)');
+      resolvedRow = provisioned.school;
+    }
+
+    if (!resolvedRow) {
       return res.status(404).json({ message: `School code "${rawCode}" not found. Please check with your administrator.` });
     }
 
-    const row = rows[0];
-    const lifecycle = computeTenantLifecycle(row);
-    return res.json({ tenant: { ...row, ...lifecycle } });
+    const lifecycle = computeTenantLifecycle(resolvedRow);
+    return res.json({ tenant: { ...resolvedRow, ...lifecycle } });
   } catch (error: any) {
     console.error('Public tenant lookup error:', error);
     return res.status(500).json({ message: error?.message || 'Failed to lookup school code' });
@@ -1104,13 +1109,19 @@ export async function extendSchoolTrial(req: AuthRequest, res: Response) {
   }
 }
 
+let demoProvisionInFlight: Promise<{ school: any; seedSummary: any; dbName: string }> | null = null;
+
 /**
- * POST /api/saas/demo-tenant/setup
- * Provisions and/or resets the isolated All-in-One Sales Demo Tenant (`DEMO` -> `jy_tenant_demo`).
- * Safe: zero extra PM2/RAM overhead; monthlyFee stays 0 so MRR stats remain accurate.
+ * Idempotent, concurrency-safe helper to provision and seed the isolated `DEMO` tenant (`jy_tenant_demo`).
  */
-export async function setupOrResetDemoTenant(req: AuthRequest, res: Response) {
-  try {
+export async function provisionAndSeedDemoTenant(
+  actorName = 'Platform Owner'
+): Promise<{ school: any; seedSummary: any; dbName: string }> {
+  if (demoProvisionInFlight) {
+    return demoProvisionInFlight;
+  }
+
+  demoProvisionInFlight = (async () => {
     await ensureSaasTables();
 
     const tenYearsLater = new Date(Date.now() + 10 * 365 * 86400000);
@@ -1118,7 +1129,7 @@ export async function setupOrResetDemoTenant(req: AuthRequest, res: Response) {
       `SELECT * FROM "SaasSchool" WHERE UPPER("schoolCode") = 'DEMO' LIMIT 1`
     )) as any[];
 
-    let schoolId = existingRows[0]?.id || 'sch-demo-showcase';
+    const schoolId = existingRows[0]?.id || 'sch-demo-showcase';
 
     if (existingRows.length === 0) {
       await masterPrisma.$executeRawUnsafe(
@@ -1178,7 +1189,6 @@ export async function setupOrResetDemoTenant(req: AuthRequest, res: Response) {
 
     invalidateTenantRoutingCache('DEMO');
 
-    const actorName = req.user?.name || req.user?.email || 'Platform Owner';
     await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName", "createdAt")
        VALUES ($1, $2, $3, 'DEMO_TENANT_SEEDED', $4, $5, CURRENT_TIMESTAMP)`,
@@ -1187,16 +1197,38 @@ export async function setupOrResetDemoTenant(req: AuthRequest, res: Response) {
       'RAJESH INTERNATIONAL ACADEMY',
       `Seeded ${seedSummary.students} students, ${seedSummary.teachers} teachers, ${seedSummary.classes} classes, ${seedSummary.questions} questions into ${dbName}`,
       actorName
-    );
+    ).catch(() => {});
 
     const updatedRows = (await masterPrisma.$queryRawUnsafe(
       `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
       schoolId
     )) as any[];
 
+    return {
+      school: updatedRows[0] || demoSchool,
+      seedSummary,
+      dbName,
+    };
+  })().finally(() => {
+    demoProvisionInFlight = null;
+  });
+
+  return demoProvisionInFlight;
+}
+
+/**
+ * POST /api/saas/demo-tenant/setup
+ * Provisions and/or resets the isolated All-in-One Sales Demo Tenant (`DEMO` -> `jy_tenant_demo`).
+ * Safe: zero extra PM2/RAM overhead; monthlyFee stays 0 so MRR stats remain accurate.
+ */
+export async function setupOrResetDemoTenant(req: AuthRequest, res: Response) {
+  try {
+    const actorName = req.user?.name || req.user?.email || 'Platform Owner';
+    const { school, seedSummary } = await provisionAndSeedDemoTenant(actorName);
+
     return res.json({
       message: 'Live Demo Tenant (DEMO) is ready with fresh showcase data.',
-      school: updatedRows[0] || demoSchool,
+      school,
       demoUrl: '/s/DEMO',
       seedSummary,
     });

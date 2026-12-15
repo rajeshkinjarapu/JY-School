@@ -67,14 +67,17 @@ export const LoginPage: React.FC = () => {
       (window.location.port === '19997' || window.location.hostname.toLowerCase().includes('demo')));
 
   const [activeTenant, setActiveTenant] = useState<TenantBranding | null>(null);
-  const isDemoTenantActive = Boolean(
-    activeTenant && !activeTenant.isPrimary && activeTenant.schoolCode === 'DEMO'
-  );
-  const showQuickDemoLogin = isDemoPortal || isDemoTenantActive;
   const requestedSlug = (schoolSlug || searchParams.get('school') || '')
     .trim()
     .toUpperCase()
     .replace(/[^A-Z0-9_-]/g, '');
+  const [tenantLoading, setTenantLoading] = useState<boolean>(Boolean(requestedSlug && !isDemoPortal));
+  const [tenantNotFound, setTenantNotFound] = useState<string | null>(null);
+  const isDemoTenantActive = Boolean(
+    activeTenant && !activeTenant.isPrimary && activeTenant.schoolCode === 'DEMO'
+  );
+  const isTenantPortalRequested = Boolean(requestedSlug && !isDemoPortal);
+  const showQuickDemoLogin = isDemoPortal || isDemoTenantActive || requestedSlug === 'DEMO';
 
   useEffect(() => {
     try {
@@ -90,14 +93,20 @@ export const LoginPage: React.FC = () => {
     if (typeof document === 'undefined') return;
     if (activeTenant && !activeTenant.isPrimary && activeTenant.schoolName) {
       document.title = `${activeTenant.schoolName} — School ERP`;
-    } else if (!requestedSlug) {
-      document.title = 'JY SCHOOL';
+    } else if (isDemoPortal || requestedSlug === 'DEMO') {
+      document.title = 'RAJESH INTERNATIONAL ACADEMY — Live Demo ERP';
+    } else if (requestedSlug) {
+      document.title = `${requestedSlug} — School ERP Portal`;
+    } else if (!tenantLoading) {
+      document.title = 'SRI VENKATESWARA JY SCHOOL — ERP Portal';
     }
-  }, [activeTenant, requestedSlug]);
+  }, [activeTenant, requestedSlug, isDemoPortal, tenantLoading]);
 
   useEffect(() => {
     if (isDemoPortal) {
       setActiveTenant(null);
+      setTenantLoading(false);
+      setTenantNotFound(null);
       return;
     }
 
@@ -108,8 +117,16 @@ export const LoginPage: React.FC = () => {
       if (rawSlug) {
         const clean = rawSlug.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
         if (!clean) {
-          if (!cancelled) setActiveTenant(null);
+          if (!cancelled) {
+            setActiveTenant(null);
+            setTenantLoading(false);
+            setTenantNotFound(null);
+          }
           return;
+        }
+        if (!cancelled) {
+          setTenantLoading(true);
+          setTenantNotFound(null);
         }
         try {
           const res: any = await api.get(`/api/saas/tenant-info/${encodeURIComponent(clean)}`);
@@ -117,16 +134,21 @@ export const LoginPage: React.FC = () => {
           if (!cancelled) {
             if (tenant) {
               setActiveTenant(tenant);
+              setTenantNotFound(null);
             } else {
               setActiveTenant(null);
+              setTenantNotFound(clean);
               toast.error(`School portal "${clean}" not found`);
             }
           }
         } catch {
           if (!cancelled) {
             setActiveTenant(null);
+            setTenantNotFound(clean);
             toast.error(`School portal "${clean}" not found`);
           }
+        } finally {
+          if (!cancelled) setTenantLoading(false);
         }
         return;
       }
@@ -137,11 +159,14 @@ export const LoginPage: React.FC = () => {
       if (isRawIpOrLocal) {
         if (!cancelled) {
           setActiveTenant(null);
+          setTenantLoading(false);
+          setTenantNotFound(null);
           localStorage.removeItem('tenant_branding');
         }
         return;
       }
 
+      if (!cancelled) setTenantLoading(true);
       try {
         const res: any = await api.get(`/api/saas/tenant-by-host?host=${encodeURIComponent(host)}`);
         const tenant: TenantBranding | undefined = res?.data?.tenant || res?.tenant;
@@ -154,6 +179,8 @@ export const LoginPage: React.FC = () => {
           setActiveTenant(null);
           localStorage.removeItem('tenant_branding');
         }
+      } finally {
+        if (!cancelled) setTenantLoading(false);
       }
     };
 
@@ -291,6 +318,10 @@ export const LoginPage: React.FC = () => {
                   {(activeTenant.schoolCode || 'SC').slice(0, 4)}
                 </span>
               )
+            ) : isTenantPortalRequested ? (
+              <span className="text-xl xl:text-2xl font-black tracking-tight" style={{ color: NAVY }}>
+                {(requestedSlug || 'ERP').slice(0, 4)}
+              </span>
             ) : (
               <img
                 src={getPhotoUrl(activeTenant?.logoUrl) || '/logo.png'}
@@ -317,6 +348,27 @@ export const LoginPage: React.FC = () => {
                   {activeTenant.tagline ||
                     [activeTenant.boardType, activeTenant.city].filter(Boolean).join(' • ') ||
                     'School ERP & Academic Portal'}
+                  <span className="w-6 h-px bg-white/60" />
+                </div>
+              </>
+            ) : isTenantPortalRequested ? (
+              <>
+                <div className="text-white/80 text-[11px] xl:text-xs font-bold tracking-[0.2em] uppercase">
+                  {tenantNotFound ? `CODE: ${tenantNotFound}` : `INSTITUTION CODE: ${requestedSlug}`}
+                </div>
+                <div
+                  className="text-xl xl:text-3xl font-black leading-tight tracking-tight mt-0.5"
+                  style={{ color: GOLD }}
+                >
+                  {tenantNotFound
+                    ? 'PORTAL NOT FOUND'
+                    : requestedSlug === 'DEMO'
+                      ? 'RAJESH INTERNATIONAL ACADEMY'
+                      : `${requestedSlug} PORTAL`}
+                </div>
+                <div className="flex items-center gap-2.5 text-white/85 text-xs xl:text-sm mt-1">
+                  <span className="w-6 h-px bg-white/60" />
+                  {tenantNotFound ? 'Check school code with administrator' : 'Preparing isolated ERP portal...'}
                   <span className="w-6 h-px bg-white/60" />
                 </div>
               </>
@@ -399,6 +451,10 @@ export const LoginPage: React.FC = () => {
                     {(activeTenant.schoolCode || 'SC').slice(0, 4)}
                   </span>
                 )
+              ) : isTenantPortalRequested ? (
+                <span className="text-base font-black tracking-tight" style={{ color: NAVY }}>
+                  {(requestedSlug || 'ERP').slice(0, 4)}
+                </span>
               ) : (
                 <img
                   src={getPhotoUrl(activeTenant?.logoUrl) || '/logo.png'}
@@ -422,6 +478,27 @@ export const LoginPage: React.FC = () => {
                   </span>
                   {activeTenant.city && (
                     <span className="text-xs font-medium text-slate-500">{activeTenant.city}</span>
+                  )}
+                </div>
+              </>
+            ) : isTenantPortalRequested ? (
+              <>
+                <div
+                  className="text-lg sm:text-xl font-black tracking-tight leading-tight text-center mt-2.5"
+                  style={{ color: NAVY }}
+                >
+                  {tenantNotFound
+                    ? 'Portal Not Found'
+                    : requestedSlug === 'DEMO'
+                      ? 'RAJESH INTERNATIONAL ACADEMY'
+                      : `${requestedSlug} PORTAL`}
+                </div>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    CODE: {tenantNotFound || requestedSlug}
+                  </span>
+                  {tenantLoading && (
+                    <span className="text-xs font-medium text-slate-500">Loading...</span>
                   )}
                 </div>
               </>
@@ -655,16 +732,29 @@ export const LoginPage: React.FC = () => {
             </div>
 
             <div className="mt-3.5 pt-3 border-t border-slate-100 text-center flex items-center justify-center gap-2 flex-wrap">
-              <span className="text-xs text-slate-500">Having trouble logging in?</span>
-              <a
-                href={ADMIN_WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 text-xs font-bold transition-all"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-                Contact Administrator (WhatsApp)
-              </a>
+              {isDemoPortal || isDemoTenantActive || requestedSlug === 'DEMO' ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
+                  Isolated Demo Sandbox • Use any Quick Login above (Pass: Demo@123)
+                </span>
+              ) : isTenantPortalRequested || (activeTenant && !activeTenant.isPrimary) ? (
+                <span className="text-xs text-slate-500">
+                  Having trouble logging in? Contact your{' '}
+                  <strong className="text-slate-700">{activeTenant?.schoolName || requestedSlug}</strong> Administrator.
+                </span>
+              ) : (
+                <>
+                  <span className="text-xs text-slate-500">Having trouble logging in?</span>
+                  <a
+                    href={ADMIN_WHATSAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 text-xs font-bold transition-all"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    Contact Administrator (WhatsApp)
+                  </a>
+                </>
+              )}
             </div>
           </div>
         </div>
