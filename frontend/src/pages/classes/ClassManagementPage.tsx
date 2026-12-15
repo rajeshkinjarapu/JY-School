@@ -3,8 +3,7 @@ import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import {
   School, Users, Plus, Edit3, Search,
-  Calendar, AlertCircle, ArrowRight,
-  RefreshCw, X
+  Calendar, AlertCircle, RefreshCw, X
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
@@ -106,10 +105,16 @@ const getClassMonogram = (name: string) => {
   return clean.slice(0, 3);
 };
 
-const ClassTeacherBadge: React.FC<{ name?: string; phone?: string; photoUrl?: string }> = ({
+const ClassTeacherBadge: React.FC<{
+  name?: string;
+  phone?: string;
+  photoUrl?: string;
+  showPhone?: boolean;
+}> = ({
   name,
   phone,
   photoUrl,
+  showPhone = false,
 }) => {
   const [imgErr, setImgErr] = useState(false);
   const resolvedPhoto = useMemo(() => getPhotoUrl(photoUrl), [photoUrl]);
@@ -126,14 +131,14 @@ const ClassTeacherBadge: React.FC<{ name?: string; phone?: string; photoUrl?: st
   );
 
   return (
-    <div className="flex items-center gap-2.5 min-w-0">
-      <div className="w-8 h-8 rounded-xl overflow-hidden bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white font-black text-[11px] flex items-center justify-center shrink-0 shadow-2xs border border-indigo-200/80">
+    <div className="flex items-center gap-3 min-w-0">
+      <div className="w-11 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs ring-2 ring-white border border-indigo-200/90">
         {resolvedPhoto && !imgErr ? (
           <img
             src={resolvedPhoto}
             alt={name || 'Class Teacher'}
             onError={() => setImgErr(true)}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover object-top"
             loading="lazy"
           />
         ) : (
@@ -141,21 +146,21 @@ const ClassTeacherBadge: React.FC<{ name?: string; phone?: string; photoUrl?: st
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-extrabold text-xs text-[#1E1B4B] uppercase truncate">{name}</p>
-        {phone && (
-          <div className="flex items-center gap-1.5 mt-0.5">
+        <p className="font-extrabold text-xs sm:text-[13px] text-[#1E1B4B] uppercase truncate">{name}</p>
+        {showPhone && phone && (
+          <div className="flex items-center gap-1.5 mt-1">
             <a
               href={getWhatsAppUrl(phone)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center justify-center w-4 h-4 rounded-full hover:scale-110 transition-transform shrink-0"
+              className="inline-flex items-center justify-center w-5 h-5 rounded-full hover:scale-110 transition-transform shrink-0"
               title={`WhatsApp ${name}`}
             >
-              <WhatsAppIcon className="w-4 h-4" />
+              <WhatsAppIcon className="w-[18px] h-[18px]" />
             </a>
             <a
               href={`tel:${phone}`}
-              className="text-[11px] text-[#5B21B6] hover:underline font-mono font-bold truncate"
+              className="text-xs text-[#5B21B6] hover:underline font-mono font-bold truncate"
               title={`Call ${phone}`}
             >
               {phone}
@@ -406,28 +411,29 @@ export const ClassManagementPage: React.FC = () => {
         {/* ============================================================ */}
         <div className="flex-1 min-h-0 hidden md:flex flex-col">
           <div className="flex-1 min-h-0 overflow-auto bg-white rounded-[20px] shadow-[0_12px_32px_-6px_rgba(91,33,182,0.10)] border border-[#DDD7F3]">
-              <table className="min-w-[920px] w-full text-sm text-left border-separate border-spacing-0">
+              <table className="min-w-[960px] w-full text-sm text-left border-separate border-spacing-0">
                 <thead className="sticky top-0 z-20 bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
                   <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white font-extrabold uppercase tracking-wider text-[11px]">
-                    <th className="px-4 py-3 text-center w-14 border-r border-white/20 border-b border-[#5B21B6] !text-white first:rounded-tl-[19px]">#</th>
-                    <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Class &amp; Stage</th>
-                    <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Session</th>
-                    <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Enrollment</th>
-                    <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Class Teacher</th>
-                    <th className="px-4 py-3 text-center border-b border-[#5B21B6] !text-white last:rounded-tr-[19px] w-32">Actions</th>
+                    <th className="px-4 py-3.5 text-center w-14 border-r border-white/20 border-b border-[#5B21B6] !text-white first:rounded-tl-[19px]">#</th>
+                    <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Class</th>
+                    <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Session</th>
+                    <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Enrollment</th>
+                    <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Class Teacher</th>
+                    <th className="px-5 py-3.5 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Mobile No</th>
+                    <th className="px-4 py-3.5 text-center border-b border-[#5B21B6] !text-white last:rounded-tr-[19px] w-28">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={6} className="py-16 text-center">
+                      <td colSpan={7} className="py-16 text-center">
                         <LoadingSpinner size="lg" />
                         <p className="text-xs text-slate-400 font-bold mt-2">Loading classes directory...</p>
                       </td>
                     </tr>
                   ) : filteredClasses.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-16 text-center text-slate-400 font-bold text-xs">
+                      <td colSpan={7} className="py-16 text-center text-slate-400 font-bold text-xs">
                         {searchQuery ? 'No classes matched your search criteria.' : 'No classes configured yet.'}
                       </td>
                     </tr>
@@ -439,6 +445,8 @@ export const ClassManagementPage: React.FC = () => {
                       const fillPct = Math.min(100, Math.round((studentCount / capacityLimit) * 100));
                       const hasTeacher = !!cls.classTeacherId;
                       const teacherRecord = hasTeacher ? teachersById[cls.classTeacherId] : null;
+                      const teacherName = cls.classTeacher?.user?.name || teacherRecord?.user?.name || 'Teacher';
+                      const teacherPhone = cls.classTeacher?.user?.phone || teacherRecord?.user?.phone || '';
                       const teacherPhoto = cls.classTeacher?.user?.photoUrl || teacherRecord?.user?.photoUrl;
                       const rowBorderBottom = idx === filteredClasses.length - 1 ? '' : 'border-b border-[#EAE7F6]';
 
@@ -447,59 +455,48 @@ export const ClassManagementPage: React.FC = () => {
                           key={cls.id}
                           className="even:bg-[#FAF9FF] hover:bg-[#F3EFFE]/60 transition-colors bg-white group"
                         >
-                          <td className={`px-4 py-2.5 text-center text-xs font-bold text-[#1E1B4B] border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                          <td className={`px-4 py-3.5 text-center text-xs font-bold text-[#1E1B4B] border-r border-[#EAE7F6] ${rowBorderBottom}`}>
                             {idx + 1}
                           </td>
 
-                          <td className={`px-5 py-2.5 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
-                            <Link to={`/classes/${cls.id}`} className="flex items-center gap-3 group/link">
-                              <div className={`w-10 h-10 rounded-xl ${theme.iconBg} flex items-center justify-center font-black text-xs shrink-0 transition-transform group-hover/link:scale-105 shadow-sm`}>
+                          <td className={`px-5 py-3.5 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                            <Link to={`/classes/${cls.id}`} className="inline-flex items-center gap-3 group/link">
+                              <div className={`w-11 h-11 rounded-xl ${theme.iconBg} flex items-center justify-center font-black text-xs shrink-0 transition-transform group-hover/link:scale-105 shadow-sm`}>
                                 {getClassMonogram(cls.name)}
                               </div>
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <h4 className="font-black text-sm text-[#1E1B4B] group-hover/link:text-[#6D28D9] transition-colors">
-                                    {cls.name}-{cls.section}
-                                  </h4>
-                                  <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${theme.badge}`}>
-                                    {theme.stage}
-                                  </span>
-                                </div>
-                                <span className="text-[11px] font-bold text-[#5B21B6] group-hover/link:underline inline-flex items-center gap-0.5 mt-0.5">
-                                  <span>Open Class Portal</span>
-                                  <ArrowRight className="w-3 h-3" />
-                                </span>
-                              </div>
+                              <span className="font-black text-sm sm:text-[15px] text-[#1E1B4B] group-hover/link:text-[#6D28D9] group-hover/link:underline transition-colors">
+                                {cls.name}-{cls.section}
+                              </span>
                             </Link>
                           </td>
 
-                          <td className={`px-5 py-2.5 border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold text-[#5B21B6] bg-[#EFEAFE] border border-[#DDD6FE]/80">
-                              <Calendar className="w-3 h-3 text-[#6D28D9]" />
+                          <td className={`px-5 py-3.5 border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold text-[#5B21B6] bg-[#EFEAFE] border border-[#DDD6FE]/80">
+                              <Calendar className="w-3.5 h-3.5 text-[#6D28D9]" />
                               <span>{cls.academicYear}</span>
                             </span>
                           </td>
 
-                          <td className={`px-5 py-2.5 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                          <td className={`px-5 py-3.5 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
                             <div className="flex flex-col gap-1.5 max-w-[165px]">
-                              <div className="flex items-center justify-between text-[11.5px] font-extrabold text-slate-700">
-                                <span className="flex items-center gap-1">
+                              <div className="flex items-center justify-between text-xs font-extrabold text-slate-700">
+                                <span className="flex items-center gap-1.5">
                                   <Users className="w-3.5 h-3.5 text-indigo-500" />
                                   <span>{studentCount} / {capacityLimit}</span>
                                 </span>
-                                <span className={`text-[10px] font-black ${theme.text}`}>{fillPct}%</span>
+                                <span className={`text-[10.5px] font-black ${theme.text}`}>{fillPct}%</span>
                               </div>
-                              <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                                 <div className={`h-full rounded-full ${theme.progressFill}`} style={{ width: `${fillPct}%` }} />
                               </div>
                             </div>
                           </td>
 
-                          <td className={`px-5 py-2.5 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                          <td className={`px-5 py-3.5 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
                             {hasTeacher ? (
                               <ClassTeacherBadge
-                                name={cls.classTeacher?.user?.name || teacherRecord?.user?.name || 'Teacher'}
-                                phone={cls.classTeacher?.user?.phone || teacherRecord?.user?.phone}
+                                name={teacherName}
+                                phone={teacherPhone}
                                 photoUrl={teacherPhoto}
                               />
                             ) : (
@@ -510,11 +507,37 @@ export const ClassManagementPage: React.FC = () => {
                             )}
                           </td>
 
-                          <td className={`px-4 py-2.5 text-center whitespace-nowrap ${rowBorderBottom}`}>
+                          <td className={`px-5 py-3.5 border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
+                            {teacherPhone ? (
+                              <div className="inline-flex items-center gap-2">
+                                <a
+                                  href={getWhatsAppUrl(teacherPhone)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white hover:bg-[#DCFCE7] border border-[#25D366]/35 shadow-2xs hover:scale-110 transition-all cursor-pointer shrink-0"
+                                  title={`Message ${teacherName} on WhatsApp`}
+                                  aria-label={`Message ${teacherName} on WhatsApp`}
+                                >
+                                  <WhatsAppIcon className="w-[19px] h-[19px]" />
+                                </a>
+                                <a
+                                  href={`tel:${teacherPhone}`}
+                                  className="text-xs font-mono font-bold text-[#5B21B6] hover:text-[#4C1D95] transition-colors"
+                                  title={`Call ${teacherPhone}`}
+                                >
+                                  {teacherPhone}
+                                </a>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-slate-400 font-medium">—</span>
+                            )}
+                          </td>
+
+                          <td className={`px-4 py-3.5 text-center whitespace-nowrap ${rowBorderBottom}`}>
                             <div className="inline-flex items-center gap-1.5">
                               <Link
                                 to={`/classes/${cls.id}`}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#EFEAFE] hover:bg-[#5B21B6] text-[#5B21B6] hover:text-white text-[11px] font-extrabold transition-colors inline-flex items-center gap-1"
+                                className="px-3 py-1.5 rounded-lg bg-[#EFEAFE] hover:bg-[#5B21B6] text-[#5B21B6] hover:text-white text-xs font-extrabold transition-colors inline-flex items-center gap-1"
                                 title="Open Class Roster"
                               >
                                 <span>View</span>
@@ -523,7 +546,7 @@ export const ClassManagementPage: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(cls)}
-                                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition-colors cursor-pointer"
+                                  className="p-2 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition-colors cursor-pointer"
                                   title="Edit Class"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
@@ -576,14 +599,9 @@ export const ClassManagementPage: React.FC = () => {
                         <h4 className="font-black text-sm text-[#1E1B4B] truncate">
                           {cls.name}-{cls.section}
                         </h4>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${theme.badge}`}>
-                            {theme.stage}
-                          </span>
-                          <span className="text-[10.5px] font-bold text-slate-500">
-                            {studentCount}/{capacityLimit} Students
-                          </span>
-                        </div>
+                        <span className="text-[10.5px] font-bold text-slate-500">
+                          {studentCount}/{capacityLimit} Students
+                        </span>
                       </div>
                     </Link>
 
@@ -613,6 +631,7 @@ export const ClassManagementPage: React.FC = () => {
                         name={cls.classTeacher?.user?.name || teacherRecord?.user?.name || 'Teacher'}
                         phone={cls.classTeacher?.user?.phone || teacherRecord?.user?.phone}
                         photoUrl={teacherPhoto}
+                        showPhone
                       />
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">
