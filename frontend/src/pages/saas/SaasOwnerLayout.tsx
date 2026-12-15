@@ -112,7 +112,9 @@ export const SaasOwnerLayout: React.FC = () => {
           label: 'All Client Schools',
           to: '/saas-admin?section=schools',
           icon: Building2,
-          isActive: path === '/saas-admin' && currentSection === 'schools',
+          isActive:
+            (path === '/saas-admin' && currentSection === 'schools') ||
+            /^\/saas-admin\/schools\/[^/]+\/edit/.test(path),
           badge: counts.totalSchools > 0 ? counts.totalSchools : undefined,
           badgeTone: 'blue',
         },
@@ -137,7 +139,7 @@ export const SaasOwnerLayout: React.FC = () => {
           label: 'Onboard School',
           to: '/saas-admin/schools/new',
           icon: Plus,
-          isActive: path.startsWith('/saas-admin/schools'),
+          isActive: path === '/saas-admin/schools/new',
         },
       ],
     },
@@ -347,14 +349,14 @@ export const SaasOwnerLayout: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] flex flex-col lg:flex-row">
-      {/* Desktop Sticky Left Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen bg-[#0B1F54] border-r border-blue-950/60 shadow-[4px_0_24px_rgba(8,23,66,0.18)]">
+    <div className="h-full min-h-0 flex-1 bg-[#F4F7FC] flex flex-col lg:flex-row overflow-hidden">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0 h-full bg-[#0B1F54] border-r border-blue-950/60 shadow-[4px_0_24px_rgba(8,23,66,0.18)]">
         {renderSidebarBody()}
       </aside>
 
       {/* Mobile Top Bar */}
-      <div className="lg:hidden sticky top-0 z-30 bg-gradient-to-r from-[#0E2666] to-[#0B1F54] border-b border-blue-900/50 text-white px-4 h-14 flex items-center justify-between gap-3 shadow-md">
+      <div className="lg:hidden shrink-0 z-30 bg-gradient-to-r from-[#0E2666] to-[#0B1F54] border-b border-blue-900/50 text-white px-4 h-14 flex items-center justify-between gap-3 shadow-md">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -403,7 +405,7 @@ export const SaasOwnerLayout: React.FC = () => {
       )}
 
       {/* Main SaaS Workspace Content */}
-      <main className="flex-1 min-w-0 flex flex-col">
+      <main className="flex-1 min-w-0 min-h-0 lg:h-full overflow-y-auto overflow-x-hidden">
         <Outlet />
       </main>
     </div>

@@ -408,7 +408,7 @@ export const SaasAdminPage: React.FC = () => {
 
   if (loading && !data) {
     return (
-      <div className="flex-1 flex flex-col bg-[#F4F7FC]">
+      <div className="min-h-full flex flex-col bg-[#F4F7FC]">
         <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#0E2666] text-[#F5C542] flex items-center justify-center shadow-xs">
             <SectionIcon className="w-5 h-5" />
@@ -430,7 +430,7 @@ export const SaasAdminPage: React.FC = () => {
   const seatUtilPct = totalSeats > 0 ? Math.min(100, Math.round((activeStudents / totalSeats) * 100)) : 0;
 
   return (
-    <div className="flex-1 bg-[#F4F7FC] flex flex-col">
+    <div className="min-h-full bg-[#F4F7FC] flex flex-col">
       {/* Executive Top Bar */}
       <header className="bg-white border-b border-slate-200/90 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0 shadow-[0_1px_3px_rgba(11,31,84,0.04)]">
         <div className="flex items-center gap-2.5 min-w-0">

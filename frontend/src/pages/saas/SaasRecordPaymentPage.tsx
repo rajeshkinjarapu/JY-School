@@ -321,7 +321,7 @@ export const SaasRecordPaymentPage: React.FC = () => {
 
   return (
     <div className="min-h-full flex-1 bg-[#F4F7FC] flex flex-col">
-      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-[0_1px_3px_rgba(11,31,84,0.04)]">
+      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 shadow-[0_1px_3px_rgba(11,31,84,0.04)]">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0E2666] to-[#143A8C] text-[#F5C542] flex items-center justify-center shadow-sm shrink-0">
             <Receipt className="w-5 h-5" />

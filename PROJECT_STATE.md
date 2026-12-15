@@ -9,6 +9,13 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - SaaS Portal (Edit Tenant & అన్ని SaaS పేజీలు) Full Content Scroll ఫిక్స్ (December 15, 2026)
+- **యూజర్ అభ్యర్థన:** `Edit Tenant` (`/saas-admin/schools/:id/edit`) పేజీలో పూర్తి కంటెంట్ కనిపించడం లేదని స్క్రీన్‌షాట్ చూపించి సరిచేయమన్నారు.
+- **మూల కారణం & పరిష్కారం:**
+  - `index.css` లో `#root` కు `height: 100dvh; overflow: hidden;` ఉండటం, కానీ [SaasOwnerLayout.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/saas/SaasOwnerLayout.tsx) లో `<main>` కు `overflow-y-auto` లేకపోవడం వల్ల Section 3, Section 4 (Admin Credentials), Save బటన్లు స్క్రీన్ క్రింద కట్ అయిపోయాయి.
+  - [SaasOwnerLayout.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/saas/SaasOwnerLayout.tsx) రూట్‌కు `h-full min-h-0 flex-1 overflow-hidden` మరియు `<main>` కు `flex-1 min-w-0 min-h-0 lg:h-full overflow-y-auto overflow-x-hidden` ఇచ్చి అన్ని SaaS పేజీలకు స్మూత్ వర్టికల్ స్క్రోల్ ప్రారంభించాము; `/edit` పేజీలో సైడ్‌బార్ `All Client Schools` హైలైట్ అయ్యేలా సరిచేశాము.
+  - [SaasSchoolFormPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/saas/SaasSchoolFormPage.tsx) మరియు [SaasRecordPaymentPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/saas/SaasRecordPaymentPage.tsx) లలో `sticky top-0` హెడర్, [SaasSchoolFormPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/saas/SaasSchoolFormPage.tsx) లో విశాలమైన `Board / Type` & `Tagline` ఫీల్డ్‌లు, మరియు [SaasAdminPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/saas/SaasAdminPage.tsx) లో `min-h-full` కంటైనర్ అప్‌డేట్ చేశాము.
+
 ## చివరి సంభాషణ - SaaS Admin Client Schools లో Card View తొలగింపు (December 15, 2026)
 - **యూజర్ అభ్యర్థన:** SaaS Admin లోని `All Client Schools` (`/saas-admin?section=schools`) మరియు `Trials & Expiring` పేజీలలో ఉన్న Card View ను తీసేసి టేబుల్ వ్యూ మాత్రమే ఉంచమని అడిగారు.
 - **తీసుకున్న నిర్ణయాలు & చేసిన పనులు:**

@@ -431,7 +431,7 @@ export const SaasSchoolFormPage: React.FC = () => {
 
   return (
     <div className="min-h-full flex-1 bg-[#F4F7FC] flex flex-col">
-      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-[0_1px_3px_rgba(11,31,84,0.04)]">
+      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-7 py-3 flex flex-wrap items-center justify-between gap-3 shadow-[0_1px_3px_rgba(11,31,84,0.04)]">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0E2666] to-[#143A8C] text-[#F5C542] flex items-center justify-center shadow-sm shrink-0">
             <Building2 className="w-5 h-5" />
@@ -466,10 +466,10 @@ export const SaasSchoolFormPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex-1 w-full px-3 sm:px-8 py-5">
-        <form id="saas-school-form" onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      <div className="flex-1 w-full px-3 sm:px-7 py-4">
+        <form id="saas-school-form" onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
           {/* LEFT COLUMN — FORM SECTIONS */}
-          <div className="xl:col-span-8 space-y-5">
+          <div className="xl:col-span-8 space-y-4">
             {/* Section 1: Institution Identity & Location */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center justify-between">
@@ -490,8 +490,8 @@ export const SaasSchoolFormPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="p-5 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-4 sm:p-5 space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div>
                     <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">School Code *</label>
                     <input
@@ -522,8 +522,8 @@ export const SaasSchoolFormPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
+                  <div className="lg:col-span-3">
                     <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Board / Type</label>
                     <input
                       type="text"
@@ -533,7 +533,7 @@ export const SaasSchoolFormPage: React.FC = () => {
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                     />
                   </div>
-                  <div>
+                  <div className="lg:col-span-5">
                     <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Tagline</label>
                     <input
                       type="text"
@@ -543,7 +543,7 @@ export const SaasSchoolFormPage: React.FC = () => {
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                     />
                   </div>
-                  <div>
+                  <div className="lg:col-span-2">
                     <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">City</label>
                     <input
                       type="text"
@@ -553,7 +553,7 @@ export const SaasSchoolFormPage: React.FC = () => {
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                     />
                   </div>
-                  <div>
+                  <div className="lg:col-span-2">
                     <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">State</label>
                     <input
                       type="text"
@@ -912,7 +912,7 @@ export const SaasSchoolFormPage: React.FC = () => {
           </div>
 
           {/* RIGHT COLUMN — LIVE PORTAL PREVIEW & SUMMARY */}
-          <div className="xl:col-span-4 xl:sticky xl:top-5 space-y-4">
+          <div className="xl:col-span-4 xl:sticky xl:top-20 space-y-4">
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
               <div className="px-4 py-3 bg-[#0B2B5E] text-white flex items-center justify-between">
                 <span className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5">
