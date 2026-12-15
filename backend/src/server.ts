@@ -210,6 +210,7 @@ import { ensureAcademicQuestionBankTables } from './utils/ensureAcademicQuestion
 import { ensureHostelTables } from './utils/ensureHostelTables';
 import { ensureHRTables } from './utils/ensureHRTables';
 import { ensureSaasTables } from './utils/ensureSaasTables';
+import { ensureTimetableTemplateTables } from './utils/ensureTimetableTemplateTables';
 import { syncExistingNonPrimaryTenants } from './utils/tenantDbProvisioner';
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -252,6 +253,7 @@ if (!process.env.VERCEL) {
     ensureAcademicQuestionBankTables().catch(err => console.log('Auto-sync Academic Question Bank notice:', err?.message));
     ensureHostelTables().catch(err => console.log('Auto-sync Hostel notice:', err?.message));
     ensureHRTables().catch(err => console.log('Auto-sync HR notice:', err?.message));
+    ensureTimetableTemplateTables().catch(err => console.log('Auto-sync TimetableTemplate notice:', err?.message));
 ensureSaasTables()
       .then(() => syncExistingNonPrimaryTenants())
       .catch(err => console.log('Auto-sync SaaS notice:', err?.message));

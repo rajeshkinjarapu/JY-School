@@ -31,6 +31,9 @@ import {
   ShieldCheck,
   Coffee,
   Utensils,
+  Bookmark,
+  Eye,
+  RotateCcw,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -216,7 +219,7 @@ export const TimetablePage: React.FC = () => {
   const isTeacher = user?.role === "TEACHER";
   const isStudent = user?.role === "STUDENT";
 
-  const [activeTab, setActiveTab] = useState<"class" | "teacher" | "workload" | "settings">(
+  const [activeTab, setActiveTab] = useState<"class" | "teacher" | "workload" | "settings" | "templates">(
     isTeacher ? "teacher" : "class"
   );
   const [activeCategory, setActiveCategory] = useState<"PRIMARY" | "HIGHER">("PRIMARY");
@@ -282,6 +285,28 @@ export const TimetablePage: React.FC = () => {
   // Workload Matrix Filters
   const [workloadSearch, setWorkloadSearch] = useState("");
   const [workloadFilter, setWorkloadFilter] = useState<"ALL" | "OVERLOADED" | "OPTIMAL" | "UNDERLOADED">("ALL");
+
+  // Timetable Templates State
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [templateSearch, setTemplateSearch] = useState("");
+  const [templateScopeFilter, setTemplateScopeFilter] = useState<"ALL" | "SCHOOL" | "CLASS">("ALL");
+
+  const [showSaveTemplateModal, setShowSaveTemplateModal] = useState(false);
+  const [tplName, setTplName] = useState("");
+  const [tplTag, setTplTag] = useState("Regular");
+  const [tplScope, setTplScope] = useState<"SCHOOL" | "CLASS">("SCHOOL");
+  const [tplDesc, setTplDesc] = useState("");
+  const [savingTemplate, setSavingTemplate] = useState(false);
+
+  const [applyTargetTpl, setApplyTargetTpl] = useState<any | null>(null);
+  const [applyTargetClassId, setApplyTargetClassId] = useState("");
+  const [applyPeriodConfig, setApplyPeriodConfig] = useState(true);
+  const [autoBackupBeforeApply, setAutoBackupBeforeApply] = useState(true);
+  const [applyingTemplate, setApplyingTemplate] = useState(false);
+
+  const [previewTpl, setPreviewTpl] = useState<any | null>(null);
+  const [previewClassId, setPreviewClassId] = useState("");
 
   /* ─── Default period templates ─── */
   const defaultPeriods = (cat: string): PeriodConfig[] => {
@@ -433,6 +458,24 @@ export const TimetablePage: React.FC = () => {
     fetchBaseData();
     fetchConfigs();
   }, []);
+
+  const fetchTemplates = async () => {
+    if (!isAdmin) return;
+    setLoadingTemplates(true);
+    try {
+      const res: any = await api.get("/api/timetable/templates");
+      const list = Array.isArray(res) ? res : res?.data || [];
+      setTemplates(Array.isArray(list) ? list : []);
+    } catch {
+      /* ignore if empty */
+    } finally {
+      setLoadingTemplates(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isAdmin) fetchTemplates();
+  }, [isAdmin]);
 
   useEffect(() => {
     if (isAdmin && classes.length) loadAllSlots(classes);
@@ -822,13 +865,85 @@ export const TimetablePage: React.FC = () => {
   const selectedClassTeacherName = selectedClassObj?.classTeacher?.user?.name || "";
   const selectedTeacherObj = teachers.find((t) => t.id === selectedTeacherId);
 
-  /* ─── Dedicated A4 Landscape Sheet Print Engine ─── */
-  const handlePrintTimetable = () => {
-    if (activeTab === "settings") {
-      toast.error("Switch to Class Timetable, Teacher Timetable, or Workload Matrix to print");
-      return;
-    }
+  /* ─── Shared Pure-White A4 Landscape Print Engine ─── */
+  const buildScheduleTableHtml = (
+    periods: PeriodConfig[],
+    sourceByDay: Record<string, any[]>,
+    isClassMode: boolean
+  ): string => {
+    const thCols = periods
+      .map(
+        (p) => `
+          <th class="${p.isBreak ? "break-th" : ""}">
+            <div class="th-label">${escapeHtml(p.label)}</div>
+            <div class="th-time">${escapeHtml(p.startTime)} – ${escapeHtml(p.endTime)}</div>
+          </th>
+        `
+      )
+      .join("");
 
+    const bodyRows = DAYS.map((day, idx) => {
+      const daySlots = sourceByDay[day] || [];
+      const cells = periods
+        .map((p) => {
+          if (p.isBreak) {
+            if (idx !== 0) return "";
+            return `
+              <td class="break-td" rowspan="${DAYS.length}">
+                <div class="break-pill">${escapeHtml(p.label.toUpperCase())}</div>
+              </td>
+            `;
+          }
+          const slot = daySlots.find((s) => s.periodNumber === p.periodNumber);
+          if (!slot) {
+            return `<td class="slot-td empty-td"><div class="empty-dash">—</div></td>`;
+          }
+          const shortSubj = formatShortSubjectForPrint(slot.subject?.name || slot.subjectName || "Subject");
+          const subLine = isClassMode
+            ? slot.teacher?.user?.name || slot.teacherName || "Unassigned"
+            : `${slot.class?.name || slot.className || ""}${(slot.class?.section || slot.classSection) ? `-${slot.class?.section || slot.classSection}` : ""}`;
+          return `
+            <td class="slot-td">
+              <div class="slot-card">
+                <div class="slot-subject">${escapeHtml(shortSubj)}</div>
+                <div class="slot-meta">${escapeHtml(subLine)}</div>
+              </div>
+            </td>
+          `;
+        })
+        .join("");
+
+      return `
+        <tr>
+          <td class="day-td">
+            <div class="day-name">${escapeHtml(day.toUpperCase())}</div>
+          </td>
+          ${cells}
+        </tr>
+      `;
+    }).join("");
+
+    return `
+      <table class="tt-table">
+        <thead>
+          <tr>
+            <th class="day-th">DAY \\ PERIOD</th>
+            ${thCols}
+          </tr>
+        </thead>
+        <tbody>
+          ${bodyRows}
+        </tbody>
+      </table>
+    `;
+  };
+
+  const openA4PrintWindow = (
+    docTitle: string,
+    sheetHeading: string,
+    metaCardsHtml: string,
+    tableHtml: string
+  ) => {
     const branding = getSchoolBranding();
     const resolvedLogo = getPhotoUrl(branding.logoUrl || "");
     const absLogoUrl = resolvedLogo
@@ -836,154 +951,6 @@ export const TimetablePage: React.FC = () => {
         ? resolvedLogo
         : `${window.location.origin}${resolvedLogo.startsWith("/") ? "" : "/"}${resolvedLogo}`
       : "";
-    const periods = currentPeriods();
-
-    let docTitle = `${branding.schoolName} - Timetable`;
-    let sheetHeading = "";
-    let metaCardsHtml = "";
-    let tableHtml = "";
-
-    if (activeTab === "workload") {
-      const printedOn = new Date().toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
-      docTitle = `${branding.schoolName} - Faculty Workload Matrix`;
-      sheetHeading = "FACULTY WEEKLY WORKLOAD MATRIX";
-      metaCardsHtml = `
-        <div class="meta-chip"><span>Total Faculty</span><strong>${teachers.length} Teachers</strong></div>
-        <div class="meta-chip"><span>Scheduled Slots</span><strong>${allSlots.length} Periods / Wk</strong></div>
-        <div class="meta-chip"><span>Date</span><strong>${escapeHtml(printedOn)}</strong></div>
-      `;
-      const rowsHtml = teachers
-        .map((t, idx) => {
-          const tSlots = allSlots.filter((s) => s.teacherId === t.id);
-          const count = tSlots.length;
-          const uniqueClasses = [...new Set(tSlots.map((s) => `${s.class?.name || ""}-${s.class?.section || ""}`))].join(", ") || "—";
-          const status = count > 30 ? "Overloaded" : count >= 20 ? "Optimal" : "Light";
-          return `
-            <tr>
-              <td style="text-align:center;font-weight:800;">${idx + 1}</td>
-              <td><strong>${escapeHtml(t.user?.name || "—")}</strong><div class="sub">${escapeHtml(t.specialization || "General")}</div></td>
-              <td style="text-align:center;">${escapeHtml(t.employeeId || "—")}</td>
-              <td style="text-align:center;font-weight:900;">${count}</td>
-              <td>${escapeHtml(uniqueClasses)}</td>
-              <td style="text-align:center;font-weight:800;">${status}</td>
-            </tr>
-          `;
-        })
-        .join("");
-      tableHtml = `
-        <table class="tt-table workload-table">
-          <thead>
-            <tr>
-              <th style="width:42px;">#</th>
-              <th>Faculty Name</th>
-              <th style="width:110px;">Employee ID</th>
-              <th style="width:110px;">Periods / Wk</th>
-              <th>Classes Covered</th>
-              <th style="width:110px;">Load Status</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      `;
-    } else {
-      const isClassMode = activeTab === "class";
-      const source = isClassMode ? classTimetable : teacherTimetable;
-      const teacherDisplayName = isTeacher
-        ? user?.name || "Teacher"
-        : selectedTeacherObj?.user?.name || "Faculty";
-      const bellLabel = isClassMode ? selectedClassCategory : activeCategory;
-      const teachingCount = periods.filter((p) => !p.isBreak).length;
-
-      if (isClassMode) {
-        docTitle = `${branding.schoolName} - ${selectedClassLabel} Timetable`;
-        sheetHeading = `CLASS TIMETABLE — ${selectedClassLabel}`;
-        metaCardsHtml = `
-          <div class="meta-chip"><span>Class &amp; Section</span><strong>${escapeHtml(selectedClassLabel)}</strong></div>
-          <div class="meta-chip"><span>Class Teacher</span><strong>${escapeHtml(selectedClassTeacherName || "Not Assigned")}</strong></div>
-          <div class="meta-chip"><span>Academic Session</span><strong>${escapeHtml(selectedClassObj?.academicYear || "2026-2027")}</strong></div>
-          <div class="meta-chip"><span>Bell Schedule</span><strong>${escapeHtml(bellLabel)} (${teachingCount} Periods/Day)</strong></div>
-        `;
-      } else {
-        docTitle = `${branding.schoolName} - ${teacherDisplayName} Timetable`;
-        sheetHeading = `FACULTY TIMETABLE — ${teacherDisplayName}`;
-        metaCardsHtml = `
-          <div class="meta-chip"><span>Faculty Name</span><strong>${escapeHtml(teacherDisplayName)}</strong></div>
-          <div class="meta-chip"><span>Employee ID</span><strong>${escapeHtml(selectedTeacherObj?.employeeId || (user as any)?.teacher?.employeeId || "Staff")}</strong></div>
-          <div class="meta-chip"><span>Weekly Load</span><strong>${teacherWeeklyCount} Periods / Week</strong></div>
-          <div class="meta-chip"><span>Bell Schedule</span><strong>${escapeHtml(bellLabel)} (${teachingCount} Periods/Day)</strong></div>
-        `;
-      }
-
-      const thCols = periods
-        .map(
-          (p) => `
-            <th class="${p.isBreak ? "break-th" : ""}">
-              <div class="th-label">${escapeHtml(p.label)}</div>
-              <div class="th-time">${escapeHtml(p.startTime)} – ${escapeHtml(p.endTime)}</div>
-            </th>
-          `
-        )
-        .join("");
-
-      const bodyRows = DAYS.map((day, idx) => {
-        const daySlots = source[day] || [];
-        const cells = periods
-          .map((p) => {
-            if (p.isBreak) {
-              if (idx !== 0) return "";
-              return `
-                <td class="break-td" rowspan="${DAYS.length}">
-                  <div class="break-pill">${escapeHtml(p.label.toUpperCase())}</div>
-                </td>
-              `;
-            }
-            const slot = daySlots.find((s) => s.periodNumber === p.periodNumber);
-            if (!slot) {
-              return `<td class="slot-td empty-td"><div class="empty-dash">—</div></td>`;
-            }
-            const shortSubj = formatShortSubjectForPrint(slot.subject?.name || "Subject");
-            const subLine = isClassMode
-              ? slot.teacher?.user?.name || "Unassigned"
-              : `${slot.class?.name || ""}${slot.class?.section ? `-${slot.class.section}` : ""}`;
-            return `
-              <td class="slot-td">
-                <div class="slot-card">
-                  <div class="slot-subject">${escapeHtml(shortSubj)}</div>
-                  <div class="slot-meta">${escapeHtml(subLine)}</div>
-                </div>
-              </td>
-            `;
-          })
-          .join("");
-
-        return `
-          <tr>
-            <td class="day-td">
-              <div class="day-name">${escapeHtml(day.toUpperCase())}</div>
-            </td>
-            ${cells}
-          </tr>
-        `;
-      }).join("");
-
-      tableHtml = `
-        <table class="tt-table">
-          <thead>
-            <tr>
-              <th class="day-th">DAY \\ PERIOD</th>
-              ${thCols}
-            </tr>
-          </thead>
-          <tbody>
-            ${bodyRows}
-          </tbody>
-        </table>
-      `;
-    }
 
     const html = `<!DOCTYPE html>
 <html lang="en">
@@ -1018,176 +985,60 @@ export const TimetablePage: React.FC = () => {
       padding-bottom: 6px;
       border-bottom: 2px solid #000000;
     }
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .brand-logo {
-      width: 40px;
-      height: 40px;
-      object-fit: contain;
-      border-radius: 6px;
-      border: 1px solid #000000;
-      background: #ffffff;
-      padding: 2px;
-      flex-shrink: 0;
+      width: 40px; height: 40px; object-fit: contain;
+      border-radius: 6px; border: 1px solid #000000; background: #ffffff; padding: 2px; flex-shrink: 0;
     }
     .brand-badge {
-      width: 38px;
-      height: 38px;
-      border-radius: 8px;
-      background: #ffffff;
-      border: 1.5px solid #000000;
-      color: #000000;
-      font-weight: 900;
-      font-size: 15px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      width: 38px; height: 38px; border-radius: 8px; background: #ffffff; border: 1.5px solid #000000;
+      color: #000000; font-weight: 900; font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .school-title {
-      font-size: 18px;
-      font-weight: 900;
-      color: #000000;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      line-height: 1.15;
+      font-size: 18px; font-weight: 900; color: #000000; letter-spacing: 0.4px; text-transform: uppercase; line-height: 1.15;
     }
     .title-pill {
-      background: #ffffff;
-      color: #000000;
-      border: 1.5px solid #000000;
-      padding: 5px 14px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      white-space: nowrap;
-      flex-shrink: 0;
+      background: #ffffff; color: #000000; border: 1.5px solid #000000;
+      padding: 5px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 900;
+      letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
     }
-    .meta-strip {
-      display: flex;
-      gap: 8px;
-      margin: 6px 0;
-    }
+    .meta-strip { display: flex; gap: 8px; margin: 6px 0; }
     .meta-chip {
-      flex: 1;
-      border: 1px solid #000000;
-      background: #ffffff;
-      border-radius: 6px;
-      padding: 4px 9px;
-      display: flex;
-      flex-direction: column;
+      flex: 1; border: 1px solid #000000; background: #ffffff; border-radius: 6px;
+      padding: 4px 9px; display: flex; flex-direction: column;
     }
-    .meta-chip span {
-      font-size: 7.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      color: #334155;
-    }
+    .meta-chip span { font-size: 7.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: #334155; }
     .meta-chip strong {
-      font-size: 11px;
-      font-weight: 900;
-      color: #000000;
-      margin-top: 1px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 11px; font-weight: 900; color: #000000; margin-top: 1px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .table-wrap {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
+    .table-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
     .tt-table {
-      width: 100%;
-      height: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-      border: 1.5px solid #000000;
-      background: #ffffff;
+      width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed;
+      border: 1.5px solid #000000; background: #ffffff;
     }
     .tt-table th {
-      background: #ffffff;
-      color: #000000;
-      border: 1.2px solid #000000;
-      padding: 6px 4px;
-      text-align: center;
+      background: #ffffff; color: #000000; border: 1.2px solid #000000; padding: 6px 4px; text-align: center;
     }
     .tt-table th.day-th { width: 88px; font-size: 10px; font-weight: 900; letter-spacing: 0.4px; }
     .tt-table th.break-th { width: 46px; }
     .th-label { font-size: 10px; font-weight: 900; text-transform: uppercase; color: #000000; }
     .th-time { font-size: 8px; font-weight: 700; color: #1E293B; margin-top: 2px; }
-    .tt-table td {
-      background: #ffffff;
-      border: 1.2px solid #000000;
-      vertical-align: middle;
-      padding: 3px;
-    }
-    .day-td {
-      background: #ffffff;
-      text-align: center;
-      padding: 4px !important;
-    }
-    .day-name {
-      font-size: 11px;
-      font-weight: 900;
-      color: #000000;
-      letter-spacing: 0.3px;
-    }
-    .break-td {
-      background: #ffffff;
-      text-align: center;
-      vertical-align: middle;
-      padding: 4px !important;
-    }
+    .tt-table td { background: #ffffff; border: 1.2px solid #000000; vertical-align: middle; padding: 3px; }
+    .day-td { background: #ffffff; text-align: center; padding: 4px !important; }
+    .day-name { font-size: 11px; font-weight: 900; color: #000000; letter-spacing: 0.3px; }
+    .break-td { background: #ffffff; text-align: center; vertical-align: middle; padding: 4px !important; }
     .break-pill {
-      font-size: 14px;
-      font-weight: 900;
-      color: #000000;
-      letter-spacing: 4px;
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
-      display: inline-block;
-      margin: 0 auto;
+      font-size: 14px; font-weight: 900; color: #000000; letter-spacing: 4px;
+      writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; margin: 0 auto;
     }
     .slot-card {
-      background: #ffffff;
-      padding: 3px 4px;
-      height: 100%;
-      min-height: 23mm;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      text-align: center;
+      background: #ffffff; padding: 3px 4px; height: 100%; min-height: 23mm;
+      display: flex; flex-direction: column; justify-content: center; text-align: center;
     }
-    .slot-subject {
-      font-size: 18px;
-      font-weight: 900;
-      line-height: 1.1;
-      letter-spacing: 0.2px;
-      color: #000000;
-    }
-    .slot-meta {
-      font-size: 9.5px;
-      font-weight: 700;
-      color: #111827;
-      margin-top: 3px;
-      line-height: 1.15;
-      word-break: break-word;
-    }
-    .empty-dash {
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: #94A3B8;
-    }
+    .slot-subject { font-size: 18px; font-weight: 900; line-height: 1.1; letter-spacing: 0.2px; color: #000000; }
+    .slot-meta { font-size: 9.5px; font-weight: 700; color: #111827; margin-top: 3px; line-height: 1.15; word-break: break-word; }
+    .empty-dash { text-align: center; font-size: 12px; font-weight: 700; color: #94A3B8; }
     .workload-table { height: auto; table-layout: auto; }
     .workload-table td { padding: 5px 8px; font-size: 10px; }
     .workload-table .sub { font-size: 8.5px; color: #475569; }
@@ -1257,6 +1108,257 @@ export const TimetablePage: React.FC = () => {
     }
   };
 
+  const handlePrintTimetable = () => {
+    if (activeTab === "settings" || activeTab === "templates") {
+      toast.error("Select Class Timetable, Teacher Timetable, or click Print inside a Saved Template");
+      return;
+    }
+
+    const branding = getSchoolBranding();
+    const periods = currentPeriods();
+
+    if (activeTab === "workload") {
+      const printedOn = new Date().toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+      const metaCardsHtml = `
+        <div class="meta-chip"><span>Total Faculty</span><strong>${teachers.length} Teachers</strong></div>
+        <div class="meta-chip"><span>Scheduled Slots</span><strong>${allSlots.length} Periods / Wk</strong></div>
+        <div class="meta-chip"><span>Date</span><strong>${escapeHtml(printedOn)}</strong></div>
+      `;
+      const rowsHtml = teachers
+        .map((t, idx) => {
+          const tSlots = allSlots.filter((s) => s.teacherId === t.id);
+          const count = tSlots.length;
+          const uniqueClasses = [...new Set(tSlots.map((s) => `${s.class?.name || ""}-${s.class?.section || ""}`))].join(", ") || "—";
+          const status = count > 30 ? "Overloaded" : count >= 20 ? "Optimal" : "Light";
+          return `
+            <tr>
+              <td style="text-align:center;font-weight:800;">${idx + 1}</td>
+              <td><strong>${escapeHtml(t.user?.name || "—")}</strong><div class="sub">${escapeHtml(t.specialization || "General")}</div></td>
+              <td style="text-align:center;">${escapeHtml(t.employeeId || "—")}</td>
+              <td style="text-align:center;font-weight:900;">${count}</td>
+              <td>${escapeHtml(uniqueClasses)}</td>
+              <td style="text-align:center;font-weight:800;">${status}</td>
+            </tr>
+          `;
+        })
+        .join("");
+      const tableHtml = `
+        <table class="tt-table workload-table">
+          <thead>
+            <tr>
+              <th style="width:42px;">#</th>
+              <th>Faculty Name</th>
+              <th style="width:110px;">Employee ID</th>
+              <th style="width:110px;">Periods / Wk</th>
+              <th>Classes Covered</th>
+              <th style="width:110px;">Load Status</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+      openA4PrintWindow(
+        `${branding.schoolName} - Faculty Workload Matrix`,
+        "FACULTY WEEKLY WORKLOAD MATRIX",
+        metaCardsHtml,
+        tableHtml
+      );
+      return;
+    }
+
+    const isClassMode = activeTab === "class";
+    const source = isClassMode ? classTimetable : teacherTimetable;
+    const teacherDisplayName = isTeacher
+      ? user?.name || "Teacher"
+      : selectedTeacherObj?.user?.name || "Faculty";
+    const bellLabel = isClassMode ? selectedClassCategory : activeCategory;
+    const teachingCount = periods.filter((p) => !p.isBreak).length;
+
+    const docTitle = isClassMode
+      ? `${branding.schoolName} - ${selectedClassLabel} Timetable`
+      : `${branding.schoolName} - ${teacherDisplayName} Timetable`;
+    const sheetHeading = isClassMode
+      ? `CLASS TIMETABLE — ${selectedClassLabel}`
+      : `FACULTY TIMETABLE — ${teacherDisplayName}`;
+    const metaCardsHtml = isClassMode
+      ? `
+          <div class="meta-chip"><span>Class &amp; Section</span><strong>${escapeHtml(selectedClassLabel)}</strong></div>
+          <div class="meta-chip"><span>Class Teacher</span><strong>${escapeHtml(selectedClassTeacherName || "Not Assigned")}</strong></div>
+          <div class="meta-chip"><span>Academic Session</span><strong>${escapeHtml(selectedClassObj?.academicYear || "2026-2027")}</strong></div>
+          <div class="meta-chip"><span>Bell Schedule</span><strong>${escapeHtml(bellLabel)} (${teachingCount} Periods/Day)</strong></div>
+        `
+      : `
+          <div class="meta-chip"><span>Faculty Name</span><strong>${escapeHtml(teacherDisplayName)}</strong></div>
+          <div class="meta-chip"><span>Employee ID</span><strong>${escapeHtml(selectedTeacherObj?.employeeId || (user as any)?.teacher?.employeeId || "Staff")}</strong></div>
+          <div class="meta-chip"><span>Weekly Load</span><strong>${teacherWeeklyCount} Periods / Week</strong></div>
+          <div class="meta-chip"><span>Bell Schedule</span><strong>${escapeHtml(bellLabel)} (${teachingCount} Periods/Day)</strong></div>
+        `;
+
+    openA4PrintWindow(docTitle, sheetHeading, metaCardsHtml, buildScheduleTableHtml(periods, source, isClassMode));
+  };
+
+  /* ─── Timetable Template Actions ─── */
+  const getTemplateClassOptions = (tpl: any) => {
+    const slots: any[] = Array.isArray(tpl?.slotsSnapshot) ? tpl.slotsSnapshot : [];
+    const map = new Map<string, { id: string; label: string; name: string }>();
+    slots.forEach((s) => {
+      if (s.classId && !map.has(s.classId)) {
+        map.set(s.classId, {
+          id: s.classId,
+          name: s.className || "",
+          label: `${s.className || ""}${s.classSection ? `-${s.classSection}` : ""}` || "Class",
+        });
+      }
+    });
+    return sortClasses(Array.from(map.values()).map((c) => ({ ...c, section: "" }))).map((c) => ({
+      id: c.id,
+      label: c.label,
+      name: c.name,
+    }));
+  };
+
+  const openSaveTemplateModal = (defaultScope?: "SCHOOL" | "CLASS") => {
+    const scope = defaultScope || (activeTab === "class" && allSlots.length === 0 ? "CLASS" : "SCHOOL");
+    setTplScope(scope);
+    setTplTag("Regular");
+    setTplName(
+      scope === "CLASS"
+        ? `${selectedClassLabel} Template`
+        : `Regular School Timetable ${new Date().getFullYear()}`
+    );
+    setTplDesc("");
+    setShowSaveTemplateModal(true);
+  };
+
+  const handleSaveTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tplName.trim()) {
+      toast.error("Please enter a template name");
+      return;
+    }
+    setSavingTemplate(true);
+    try {
+      await api.post("/api/timetable/templates", {
+        name: tplName.trim(),
+        tag: tplTag,
+        scope: tplScope,
+        classId: tplScope === "CLASS" ? selectedClassId : undefined,
+        description: tplDesc.trim() || undefined,
+      });
+      toast.success("Timetable template saved safely!");
+      setShowSaveTemplateModal(false);
+      await fetchTemplates();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "Failed to save template");
+    } finally {
+      setSavingTemplate(false);
+    }
+  };
+
+  const openApplyTemplateModal = (tpl: any) => {
+    setApplyTargetTpl(tpl);
+    setApplyTargetClassId(tpl.scope === "CLASS" ? (tpl.sourceClassId || selectedClassId || classes[0]?.id || "") : "");
+    setApplyPeriodConfig(true);
+    setAutoBackupBeforeApply(true);
+  };
+
+  const handleConfirmApplyTemplate = async () => {
+    if (!applyTargetTpl) return;
+    setApplyingTemplate(true);
+    try {
+      const res: any = await api.post(`/api/timetable/templates/${applyTargetTpl.id}/apply`, {
+        targetClassId: applyTargetTpl.scope === "CLASS" ? applyTargetClassId : undefined,
+        applyPeriodConfig: applyTargetTpl.scope === "SCHOOL" ? applyPeriodConfig : false,
+        autoBackup: autoBackupBeforeApply,
+      });
+      const data = res?.data || res || {};
+      const skippedMsg = data.skippedCount > 0 ? ` (${data.skippedCount} skipped due to clashes/missing mapping)` : "";
+      const backupMsg = data.backupCreated ? " · Safety backup saved" : "";
+      toast.success(`Loaded ${data.appliedCount ?? 0} periods cleanly!${skippedMsg}${backupMsg}`);
+      setApplyTargetTpl(null);
+      if (applyTargetTpl.scope === "CLASS" && applyTargetClassId) {
+        setSelectedClassId(applyTargetClassId);
+      }
+      await Promise.all([
+        fetchConfigs(),
+        fetchClassSchedule(),
+        fetchTeacherSchedule(),
+        loadAllSlots(classes),
+        fetchTemplates(),
+      ]);
+      setActiveTab("class");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "Failed to apply template");
+    } finally {
+      setApplyingTemplate(false);
+    }
+  };
+
+  const handleDeleteTemplate = async (tpl: any) => {
+    if (!confirm(`Delete saved template "${tpl.name}"? Live timetables will NOT be affected.`)) return;
+    try {
+      await api.delete(`/api/timetable/templates/${tpl.id}`);
+      toast.success("Template deleted");
+      await fetchTemplates();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "Failed to delete template");
+    }
+  };
+
+  const openPreviewTemplateModal = (tpl: any) => {
+    const classOpts = getTemplateClassOptions(tpl);
+    setPreviewTpl(tpl);
+    const preferred = classOpts.find((c) => c.id === selectedClassId)?.id || classOpts[0]?.id || "";
+    setPreviewClassId(preferred);
+  };
+
+  const printTemplateSheet = (tpl: any, classIdOverride?: string) => {
+    const branding = getSchoolBranding();
+    const classOpts = getTemplateClassOptions(tpl);
+    const targetCId = classIdOverride || classOpts[0]?.id || tpl.sourceClassId || "";
+    const targetMeta = classOpts.find((c) => c.id === targetCId);
+    const liveClsObj = classes.find((c) => c.id === targetCId);
+    const classLabel =
+      targetMeta?.label ||
+      (liveClsObj ? `${liveClsObj.name}${liveClsObj.section ? `-${liveClsObj.section}` : ""}` : tpl.sourceClassLabel || "Class");
+    const classTeacher = liveClsObj?.classTeacher?.user?.name || "—";
+    const bellCat = resolveClassCategory(targetMeta?.name || liveClsObj?.name || classLabel);
+
+    const tplPeriodsRaw: PeriodConfig[] = Array.isArray(tpl.periodsSnapshot)
+      ? tpl.periodsSnapshot.filter((p: any) => p.category === bellCat).sort((a: any, b: any) => a.periodNumber - b.periodNumber)
+      : [];
+    const periods = tplPeriodsRaw.length > 0 ? tplPeriodsRaw : getPeriodsForCategory(bellCat);
+    const teachingCount = periods.filter((p) => !p.isBreak).length;
+
+    const slots: any[] = (Array.isArray(tpl.slotsSnapshot) ? tpl.slotsSnapshot : []).filter(
+      (s) => !targetCId || s.classId === targetCId
+    );
+    const dayMap: Record<string, any[]> = {};
+    DAYS.forEach((d) => { dayMap[d] = []; });
+    slots.forEach((s) => {
+      if (!dayMap[s.day]) dayMap[s.day] = [];
+      dayMap[s.day].push(s);
+    });
+
+    const metaCardsHtml = `
+      <div class="meta-chip"><span>Class &amp; Section</span><strong>${escapeHtml(classLabel)}</strong></div>
+      <div class="meta-chip"><span>Class Teacher</span><strong>${escapeHtml(classTeacher)}</strong></div>
+      <div class="meta-chip"><span>Template</span><strong>${escapeHtml(tpl.name)} (${escapeHtml(tpl.tag || "Saved")})</strong></div>
+      <div class="meta-chip"><span>Bell Schedule</span><strong>${escapeHtml(bellCat)} (${teachingCount} Periods/Day)</strong></div>
+    `;
+
+    openA4PrintWindow(
+      `${branding.schoolName} - ${classLabel} (${tpl.name})`,
+      `CLASS TIMETABLE — ${classLabel}`,
+      metaCardsHtml,
+      buildScheduleTableHtml(periods, dayMap, true)
+    );
+  };
+
   /* Teacher Schedule Weekly Load */
   const teacherWeeklyCount = useMemo(() => {
     return Object.values(teacherTimetable).flat().length;
@@ -1305,6 +1407,14 @@ export const TimetablePage: React.FC = () => {
             activeGrad: "from-[#EA580C] via-[#F59E0B] to-[#D97706] shadow-amber-500/25",
             idleBadge: "bg-[#FFF7ED] text-[#EA580C]",
             idleHover: "hover:bg-[#FFF7ED] hover:text-[#C2410C]",
+          },
+          {
+            key: "templates",
+            label: `Saved Templates${templates.length ? ` (${templates.length})` : ""}`,
+            icon: Bookmark,
+            activeGrad: "from-[#0D9488] via-[#0F766E] to-[#0891B2] shadow-teal-500/25",
+            idleBadge: "bg-[#F0FDFA] text-[#0D9488]",
+            idleHover: "hover:bg-[#F0FDFA] hover:text-[#0F766E]",
           },
         ]
       : []),
@@ -1445,6 +1555,13 @@ export const TimetablePage: React.FC = () => {
                       className="px-3 py-1.5 bg-[#F8FAFF] hover:bg-[#F2EDFF] border border-indigo-100 text-[#1E1B4B] hover:text-[#5B21B6] rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
                     >
                       <Copy className="w-3.5 h-3.5 text-indigo-500" /> Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openSaveTemplateModal()}
+                      className="px-3 py-1.5 bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-teal-200 text-[#0F766E] rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <Bookmark className="w-3.5 h-3.5 text-[#0D9488]" /> Save Template
                     </button>
                   </>
                 )}
@@ -2250,6 +2367,207 @@ export const TimetablePage: React.FC = () => {
                   </div>
                 </div>
               )}
+
+              {/* ── TAB 5: SAVED TIMETABLE TEMPLATES ── */}
+              {activeTab === "templates" && isAdmin && (
+                <div className="space-y-3.5">
+                  <div className="bg-white/95 rounded-[20px] border border-[#DDD7F3] p-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 shadow-xs">
+                    <div className="flex flex-wrap items-center gap-2.5 flex-1">
+                      <div className="relative flex-1 min-w-[210px] max-w-sm">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={templateSearch}
+                          onChange={(e) => setTemplateSearch(e.target.value)}
+                          placeholder="Search saved templates..."
+                          className="w-full pl-10 pr-4 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-[#1E1B4B] outline-none focus:border-[#0D9488]"
+                        />
+                      </div>
+
+                      <div className="inline-flex items-center bg-[#F4F5FB] p-1 rounded-xl border border-indigo-100 text-[11px] font-black">
+                        {[
+                          { id: "ALL", label: "All" },
+                          { id: "SCHOOL", label: "Full School" },
+                          { id: "CLASS", label: "Single Class" },
+                        ].map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setTemplateScopeFilter(f.id as any)}
+                            className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                              templateScopeFilter === f.id
+                                ? "bg-[#0D9488] text-white shadow-2xs"
+                                : "text-slate-600 hover:text-[#0F766E]"
+                            }`}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => openSaveTemplateModal()}
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0891B2] hover:opacity-95 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+                    >
+                      <Bookmark className="w-3.5 h-3.5" /> Save Current Timetable
+                    </button>
+                  </div>
+
+                  {loadingTemplates ? (
+                    <div className="bg-white rounded-[22px] border border-[#DDD7F3] py-16 flex flex-col items-center justify-center">
+                      <LoadingSpinner size="lg" />
+                      <p className="text-xs font-bold text-slate-400 mt-3 uppercase tracking-wider">Loading templates...</p>
+                    </div>
+                  ) : (() => {
+                    const filteredTemplates = templates.filter((tpl) => {
+                      if (templateScopeFilter !== "ALL" && tpl.scope !== templateScopeFilter) return false;
+                      const q = templateSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        (tpl.name || "").toLowerCase().includes(q) ||
+                        (tpl.tag || "").toLowerCase().includes(q) ||
+                        (tpl.sourceClassLabel || "").toLowerCase().includes(q)
+                      );
+                    });
+
+                    if (filteredTemplates.length === 0) {
+                      return (
+                        <div className="bg-white rounded-[22px] border border-dashed border-[#CBD5E1] p-14 text-center flex flex-col items-center justify-center">
+                          <div className="w-14 h-14 rounded-2xl bg-[#F0FDFA] border border-teal-200 flex items-center justify-center mb-3">
+                            <Bookmark className="w-7 h-7 text-[#0D9488]" />
+                          </div>
+                          <h3 className="text-base font-black text-[#1E1B4B]">
+                            {templates.length === 0 ? "No Timetable Templates Saved Yet" : "No Templates Matched Your Filter"}
+                          </h3>
+                          <p className="text-xs font-medium text-slate-500 max-w-md mt-1">
+                            Save your current live timetable as a reusable template (such as Regular Schedule, Summer Half-Day, or Exam Revision) and restore it anytime with one click.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => openSaveTemplateModal()}
+                            className="mt-4 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0891B2] text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm"
+                          >
+                            <Plus className="w-3.5 h-3.5" /> Save First Template
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="bg-white rounded-[20px] border border-[#DDD7F3] shadow-[0_10px_28px_-8px_rgba(91,33,182,0.10)] divide-y divide-indigo-100/80 overflow-hidden">
+                        {filteredTemplates.map((tpl) => {
+                          const tagColor =
+                            tpl.tag === "Summer"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
+                              : tpl.tag === "Exam Prep"
+                              ? "bg-purple-50 text-[#5B21B6] border-purple-200"
+                              : tpl.tag === "Backup"
+                              ? "bg-slate-100 text-slate-700 border-slate-200"
+                              : "bg-blue-50 text-blue-700 border-blue-200";
+                          const createdStr = tpl.createdAt
+                            ? new Date(tpl.createdAt).toLocaleString("en-IN", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })
+                            : "";
+
+                          return (
+                            <div
+                              key={tpl.id}
+                              className="p-4 hover:bg-[#FAF9FF] transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-3.5"
+                            >
+                              <div className="flex items-start gap-3.5 min-w-0">
+                                <div
+                                  className={`w-11 h-11 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-xs ${
+                                    tpl.scope === "CLASS"
+                                      ? "bg-gradient-to-br from-[#5B21B6] to-[#7C3AED]"
+                                      : "bg-gradient-to-br from-[#0D9488] to-[#0891B2]"
+                                  }`}
+                                >
+                                  <Bookmark className="w-5 h-5" />
+                                </div>
+                                <div className="min-w-0 space-y-1">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <h3 className="text-sm font-black text-[#1E1B4B] truncate">{tpl.name}</h3>
+                                    {tpl.isActive && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <CheckCircle className="w-3 h-3" /> Active Live
+                                      </span>
+                                    )}
+                                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${tagColor}`}>
+                                      {tpl.tag || "Regular"}
+                                    </span>
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#F4F2FC] text-[#5B21B6] border border-[#DDD6FE]">
+                                      {tpl.scope === "CLASS" ? `Class: ${tpl.sourceClassLabel || "Single"}` : "Full School"}
+                                    </span>
+                                  </div>
+                                  {tpl.description && (
+                                    <p className="text-xs font-medium text-slate-500">{tpl.description}</p>
+                                  )}
+                                  <div className="flex items-center gap-3 flex-wrap text-[11px] font-bold text-slate-500">
+                                    <span className="text-[#1E1B4B]">{tpl.classesCount || 0} Classes</span>
+                                    <span>&bull;</span>
+                                    <span className="text-[#0F766E]">{tpl.totalSlots || 0} Periods</span>
+                                    {tpl.createdByName && (
+                                      <>
+                                        <span>&bull;</span>
+                                        <span>Saved by {tpl.createdByName}</span>
+                                      </>
+                                    )}
+                                    {createdStr && (
+                                      <>
+                                        <span>&bull;</span>
+                                        <span>{createdStr}</span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 flex-wrap shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => openPreviewTemplateModal(tpl)}
+                                  className="px-3 py-1.5 rounded-xl bg-[#F8FAFF] hover:bg-[#EFEAFE] border border-indigo-100 text-[#1E1B4B] hover:text-[#5B21B6] text-xs font-black inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5" /> Preview
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => printTemplateSheet(tpl)}
+                                  className="px-3 py-1.5 rounded-xl bg-[#F8FAFF] hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-black inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                >
+                                  <Printer className="w-3.5 h-3.5" /> Print A4
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openApplyTemplateModal(tpl)}
+                                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white text-xs font-black inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" /> Apply
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteTemplate(tpl)}
+                                  className="p-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 transition-colors cursor-pointer"
+                                  title="Delete template"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
             </>
           )}
 
@@ -2622,6 +2940,349 @@ export const TimetablePage: React.FC = () => {
               </div>
             </div>
           )}
+          {/* ══ SAVE TIMETABLE TEMPLATE MODAL ══ */}
+          {showSaveTemplateModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4 animate-fade-in">
+              <div className="bg-white rounded-[26px] border border-[#DDD7F3] shadow-2xl w-full max-w-lg overflow-hidden">
+                <div className="bg-gradient-to-r from-[#0D9488] to-[#0891B2] px-6 py-4 text-white flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <Bookmark className="w-5 h-5" />
+                    <div>
+                      <h3 className="text-base font-black">Save Timetable as Template</h3>
+                      <p className="text-[11px] font-semibold text-teal-100">
+                        Create a reusable snapshot without affecting the live schedule
+                      </p>
+                    </div>
+                  </div>
+                  <button onClick={() => setShowSaveTemplateModal(false)} className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleSaveTemplate} className="p-6 space-y-4 bg-[#F8FAFF]">
+                  <div>
+                    <label className="label">Save Scope</label>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTplScope("SCHOOL");
+                          setTplName(`Regular School Timetable ${new Date().getFullYear()}`);
+                        }}
+                        className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                          tplScope === "SCHOOL"
+                            ? "bg-teal-50 border-[#0D9488] ring-2 ring-[#0D9488]/20"
+                            : "bg-white border-indigo-100 hover:border-teal-300"
+                        }`}
+                      >
+                        <div className="text-xs font-black text-[#1E1B4B]">Full School Snapshot</div>
+                        <div className="text-[10.5px] font-semibold text-slate-500 mt-0.5">
+                          All classes ({allSlots.length} periods) + Bell timings
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTplScope("CLASS");
+                          setTplName(`${selectedClassLabel} Schedule`);
+                        }}
+                        className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                          tplScope === "CLASS"
+                            ? "bg-violet-50 border-[#5B21B6] ring-2 ring-[#5B21B6]/20"
+                            : "bg-white border-indigo-100 hover:border-indigo-300"
+                        }`}
+                      >
+                        <div className="text-xs font-black text-[#1E1B4B]">Current Class Only</div>
+                        <div className="text-[10.5px] font-semibold text-slate-500 mt-0.5">
+                          Only {selectedClassLabel} ({Object.values(classTimetable).flat().length} periods)
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="label">Template Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={tplName}
+                      onChange={(e) => setTplName(e.target.value)}
+                      placeholder="e.g. Regular Term-1, Summer Half-Day Schedule"
+                      className="input text-xs font-bold"
+                    />
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {["Regular Academic", "Summer Half-Day", "Exam Revision", "Rainy Day Schedule"].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() =>
+                            setTplName(tplScope === "CLASS" ? `${selectedClassLabel} - ${preset}` : preset)
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-white border border-indigo-100 text-[10.5px] font-bold text-slate-600 hover:text-[#0F766E] hover:border-teal-300 cursor-pointer"
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="label">Category Tag</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {["Regular", "Summer", "Exam Prep", "Backup", "Custom"].map((tagOpt) => (
+                        <button
+                          key={tagOpt}
+                          type="button"
+                          onClick={() => setTplTag(tagOpt)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                            tplTag === tagOpt
+                              ? "bg-[#0D9488] text-white border-[#0D9488] shadow-xs"
+                              : "bg-white text-slate-600 border-indigo-100 hover:border-teal-300"
+                          }`}
+                        >
+                          {tagOpt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="label">Notes (Optional)</label>
+                    <input
+                      type="text"
+                      value={tplDesc}
+                      onChange={(e) => setTplDesc(e.target.value)}
+                      placeholder="e.g. Morning 8:30 AM to 1:00 PM half-day schedule"
+                      className="input text-xs font-semibold"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" onClick={() => setShowSaveTemplateModal(false)} className="btn-secondary text-xs font-black uppercase">
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingTemplate}
+                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0891B2] text-white text-xs font-black uppercase shadow-sm cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                    >
+                      {savingTemplate ? <LoadingSpinner size="sm" /> : <><Save className="w-3.5 h-3.5" /> Save Template</>}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* ══ APPLY TEMPLATE CONFIRMATION MODAL ══ */}
+          {applyTargetTpl && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4 animate-fade-in">
+              <div className="bg-white rounded-[26px] border border-[#DDD7F3] shadow-2xl w-full max-w-md overflow-hidden">
+                <div className="bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] px-6 py-4 text-white flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <RotateCcw className="w-5 h-5" />
+                    <div>
+                      <h3 className="text-base font-black">Apply Timetable Template</h3>
+                      <p className="text-[11px] font-semibold text-indigo-100 truncate max-w-[260px]">
+                        {applyTargetTpl.name}
+                      </p>
+                    </div>
+                  </div>
+                  <button onClick={() => setApplyTargetTpl(null)} className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="p-6 space-y-4 bg-[#F8FAFF]">
+                  <div className="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-100 text-xs font-bold text-[#1E1B4B] space-y-1">
+                    <div>
+                      Scope: <strong>{applyTargetTpl.scope === "CLASS" ? `Class Template (${applyTargetTpl.sourceClassLabel})` : "Full School Timetable"}</strong>
+                    </div>
+                    <div>
+                      Contains: <strong>{applyTargetTpl.totalSlots || 0} Periods</strong> across <strong>{applyTargetTpl.classesCount || 0} Classes</strong>
+                    </div>
+                  </div>
+
+                  {applyTargetTpl.scope === "CLASS" ? (
+                    <div>
+                      <label className="label">Target Class to Apply</label>
+                      <select
+                        value={applyTargetClassId}
+                        onChange={(e) => setApplyTargetClassId(e.target.value)}
+                        className="input text-xs font-black"
+                      >
+                        {classes.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}{c.section ? `-${c.section}` : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[10.5px] font-semibold text-slate-500 mt-1">
+                        Subjects are automatically matched by name, and teacher clashes with other classes are prevented safely.
+                      </p>
+                    </div>
+                  ) : (
+                    <label className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-indigo-100 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={applyPeriodConfig}
+                        onChange={(e) => setApplyPeriodConfig(e.target.checked)}
+                        className="w-4 h-4 text-[#5B21B6] rounded"
+                      />
+                      <div>
+                        <span className="text-xs font-black text-[#1E1B4B] block">Restore Bell Schedule Timings too</span>
+                        <span className="text-[10.5px] font-semibold text-slate-400">Applies saved Primary &amp; Higher period start/end times</span>
+                      </div>
+                    </label>
+                  )}
+
+                  <label className="flex items-center gap-3 p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={autoBackupBeforeApply}
+                      onChange={(e) => setAutoBackupBeforeApply(e.target.checked)}
+                      className="w-4 h-4 text-emerald-600 rounded"
+                    />
+                    <div>
+                      <span className="text-xs font-black text-emerald-900 block">Auto-Backup Current Live Timetable First</span>
+                      <span className="text-[10.5px] font-semibold text-emerald-700">Saves current schedule safely before applying this template</span>
+                    </div>
+                  </label>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" onClick={() => setApplyTargetTpl(null)} className="btn-secondary text-xs font-black uppercase">
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmApplyTemplate}
+                      disabled={applyingTemplate || (applyTargetTpl.scope === "CLASS" && !applyTargetClassId)}
+                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white text-xs font-black uppercase shadow-sm cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                    >
+                      {applyingTemplate ? <LoadingSpinner size="sm" /> : <><RotateCcw className="w-3.5 h-3.5" /> Apply Now</>}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ══ TEMPLATE PREVIEW MODAL ══ */}
+          {previewTpl && (() => {
+            const classOpts = getTemplateClassOptions(previewTpl);
+            const activeClassOpt = classOpts.find((c) => c.id === previewClassId) || classOpts[0];
+            const bellCat = resolveClassCategory(activeClassOpt?.name || previewTpl.sourceClassLabel || "");
+            const tplPeriodsRaw: PeriodConfig[] = Array.isArray(previewTpl.periodsSnapshot)
+              ? previewTpl.periodsSnapshot
+                  .filter((p: any) => p.category === bellCat)
+                  .sort((a: any, b: any) => a.periodNumber - b.periodNumber)
+              : [];
+            const previewPeriods = tplPeriodsRaw.length > 0 ? tplPeriodsRaw : getPeriodsForCategory(bellCat);
+            const previewSlots = (Array.isArray(previewTpl.slotsSnapshot) ? previewTpl.slotsSnapshot : []).filter(
+              (s: any) => !activeClassOpt || s.classId === activeClassOpt.id
+            );
+
+            return (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-fade-in">
+                <div className="bg-white rounded-[26px] border border-[#DDD7F3] shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[90vh]">
+                  <div className="bg-gradient-to-r from-[#1E1B4B] via-[#312E81] to-[#5B21B6] px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div>
+                      <h3 className="text-base font-black flex items-center gap-2">
+                        <Eye className="w-5 h-5" /> Preview: {previewTpl.name}
+                      </h3>
+                      <p className="text-[11px] font-semibold text-indigo-200">
+                        {previewTpl.tag} &bull; {previewTpl.classesCount} Classes &bull; {previewTpl.totalSlots} Periods
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {classOpts.length > 1 && (
+                        <select
+                          value={activeClassOpt?.id || ""}
+                          onChange={(e) => setPreviewClassId(e.target.value)}
+                          className="bg-white text-[#1E1B4B] rounded-xl px-3 py-1.5 text-xs font-black outline-none cursor-pointer"
+                        >
+                          {classOpts.map((c) => (
+                            <option key={c.id} value={c.id}>{c.label}</option>
+                          ))}
+                        </select>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => printTemplateSheet(previewTpl, activeClassOpt?.id)}
+                        className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" /> Print A4
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = previewTpl;
+                          setPreviewTpl(null);
+                          openApplyTemplateModal(target);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-white text-[#5B21B6] text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" /> Apply
+                      </button>
+                      <button onClick={() => setPreviewTpl(null)} className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer">
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 overflow-auto p-4 bg-[#F8FAFF]">
+                    <div className="bg-white rounded-2xl border border-[#DDD7F3] overflow-auto">
+                      <table className="w-full border-collapse min-w-[780px] text-xs">
+                        <thead>
+                          <tr className="bg-gradient-to-r from-[#6D38EA] to-[#5B21B6] text-white">
+                            <th className="px-3 py-2.5 text-left font-black uppercase w-24 border-r border-white/15">Day</th>
+                            {previewPeriods.map((p) => (
+                              <th key={p.periodNumber} className={`px-2 py-2 text-center border-l border-white/15 ${p.isBreak ? "bg-amber-600/80 w-16" : ""}`}>
+                                <div className="font-black uppercase text-[10.5px]">{p.label}</div>
+                                <div className="text-[9px] opacity-80">{p.startTime}–{p.endTime}</div>
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {DAYS.map((day, dIdx) => {
+                            const daySlots = previewSlots.filter((s: any) => s.day === day);
+                            return (
+                              <tr key={day} className={dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]"}>
+                                <td className="px-3 py-2.5 font-black text-[#1E1B4B] border-r border-b border-indigo-100">{day.slice(0, 3)}</td>
+                                {previewPeriods.map((p) => {
+                                  if (p.isBreak) {
+                                    return (
+                                      <td key={p.periodNumber} className="px-1 py-2 text-center bg-amber-50/50 border-l border-b border-indigo-100 text-[9.5px] font-black text-amber-700">
+                                        {p.label}
+                                      </td>
+                                    );
+                                  }
+                                  const slot = daySlots.find((s: any) => s.periodNumber === p.periodNumber);
+                                  return (
+                                    <td key={p.periodNumber} className="p-1.5 border-l border-b border-indigo-100 text-center">
+                                      {slot ? (
+                                        <div className="rounded-lg px-2 py-1.5 bg-[#F5F3FF] border border-[#DDD6FE]">
+                                          <div className="font-black text-[11px] text-[#5B21B6] truncate">{slot.subjectName || "Subject"}</div>
+                                          <div className="text-[9.5px] font-bold text-slate-600 truncate">{slot.teacherName || "Unassigned"}</div>
+                                        </div>
+                                      ) : (
+                                        <span className="text-slate-300 font-bold">—</span>
+                                      )}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>
