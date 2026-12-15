@@ -4,8 +4,14 @@ import bcrypt from 'bcryptjs';
 import { masterPrisma, prisma, runWithTenantDb } from '../utils/prisma';
 import { AuthRequest } from '../middlewares/auth';
 import { ensureSaasTables, computeTenantLifecycle } from '../utils/ensureSaasTables';
-import { provisionTenantDatabase, dropTenantDatabase } from '../utils/tenantDbProvisioner';
+import {
+  provisionTenantDatabase,
+  dropTenantDatabase,
+  ensureNonPrimaryTenantDb,
+  ensureTenantRuntimeSchema,
+} from '../utils/tenantDbProvisioner';
 import { invalidateTenantRoutingCache } from '../middlewares/tenantContext';
+import { seedDemoDataIntoTenant } from '../utils/demoTenantSeed';
 
 function parseFeatures(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map(String);
@@ -1095,5 +1101,107 @@ export async function extendSchoolTrial(req: AuthRequest, res: Response) {
   } catch (error: any) {
     console.error('Extend SaaS trial error:', error);
     return res.status(500).json({ message: error?.message || 'Failed to extend trial' });
+  }
+}
+
+/**
+ * POST /api/saas/demo-tenant/setup
+ * Provisions and/or resets the isolated All-in-One Sales Demo Tenant (`DEMO` -> `jy_tenant_demo`).
+ * Safe: zero extra PM2/RAM overhead; monthlyFee stays 0 so MRR stats remain accurate.
+ */
+export async function setupOrResetDemoTenant(req: AuthRequest, res: Response) {
+  try {
+    await ensureSaasTables();
+
+    const tenYearsLater = new Date(Date.now() + 10 * 365 * 86400000);
+    const existingRows = (await masterPrisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" WHERE UPPER("schoolCode") = 'DEMO' LIMIT 1`
+    )) as any[];
+
+    let schoolId = existingRows[0]?.id || 'sch-demo-showcase';
+
+    if (existingRows.length === 0) {
+      await masterPrisma.$executeRawUnsafe(
+        `INSERT INTO "SaasSchool" (
+          "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state",
+          "contactName", "contactPhone", "contactEmail", "customDomain", "logoUrl",
+          "planCode", "status", "maxStudents", "currentStudents", "monthlyFee",
+          "billingCycle", "trialEndsAt", "subscriptionEndsAt", "adminEmail",
+          "isPrimary", "dbName", "createdAt", "updatedAt"
+        ) VALUES (
+          $1, 'DEMO', 'RAJESH INTERNATIONAL ACADEMY',
+          'CBSE • IIT-JEE / NEET FOUNDATION • LIVE SAAS SHOWROOM',
+          'CBSE / IIT-JEE Foundation', 'Hyderabad', 'Telangana',
+          'Dr. Rajesh Verma', '+91 98765 43210', 'admissions@rajeshacademy.edu.in', '', '',
+          'AI', 'ACTIVE', 5000, 0, 0,
+          'ANNUAL', NULL, $2, 'admin@demo.school',
+          false, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )`,
+        schoolId,
+        tenYearsLater
+      );
+    } else {
+      await masterPrisma.$executeRawUnsafe(
+        `UPDATE "SaasSchool" SET
+          "schoolName" = 'RAJESH INTERNATIONAL ACADEMY',
+          "tagline" = 'CBSE • IIT-JEE / NEET FOUNDATION • LIVE SAAS SHOWROOM',
+          "planCode" = 'AI',
+          "status" = 'ACTIVE',
+          "maxStudents" = 5000,
+          "monthlyFee" = 0,
+          "subscriptionEndsAt" = $1,
+          "adminEmail" = 'admin@demo.school',
+          "updatedAt" = CURRENT_TIMESTAMP
+        WHERE id = $2`,
+        tenYearsLater,
+        schoolId
+      );
+    }
+
+    const freshRows = (await masterPrisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
+      schoolId
+    )) as any[];
+    const demoSchool = freshRows[0];
+
+    const dbName = demoSchool.dbName
+      ? (await ensureTenantRuntimeSchema(demoSchool.dbName), demoSchool.dbName)
+      : await ensureNonPrimaryTenantDb(demoSchool);
+
+    const seedSummary = await seedDemoDataIntoTenant(dbName, schoolId);
+
+    await masterPrisma.$executeRawUnsafe(
+      `UPDATE "SaasSchool" SET "currentStudents" = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $2`,
+      seedSummary.students,
+      schoolId
+    );
+
+    invalidateTenantRoutingCache('DEMO');
+
+    const actorName = req.user?.name || req.user?.email || 'Platform Owner';
+    await masterPrisma.$executeRawUnsafe(
+      `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName", "createdAt")
+       VALUES ($1, $2, $3, 'DEMO_TENANT_SEEDED', $4, $5, CURRENT_TIMESTAMP)`,
+      crypto.randomUUID(),
+      schoolId,
+      'RAJESH INTERNATIONAL ACADEMY',
+      `Seeded ${seedSummary.students} students, ${seedSummary.teachers} teachers, ${seedSummary.classes} classes, ${seedSummary.questions} questions into ${dbName}`,
+      actorName
+    );
+
+    const updatedRows = (await masterPrisma.$queryRawUnsafe(
+      `SELECT * FROM "SaasSchool" WHERE id = $1 LIMIT 1`,
+      schoolId
+    )) as any[];
+
+    return res.json({
+      message: 'Live Demo Tenant (DEMO) is ready with fresh showcase data.',
+      school: updatedRows[0] || demoSchool,
+      demoUrl: '/s/DEMO',
+      seedSummary,
+    });
+  } catch (error: any) {
+    console.error('Setup/Reset Demo Tenant error:', error);
+    return res.status(500).json({ message: error?.message || 'Failed to setup or reset DEMO tenant' });
   }
 }

@@ -12,6 +12,7 @@ import {
   getPublicTenantByCode,
   getPublicTenantByHost,
   extendSchoolTrial,
+  setupOrResetDemoTenant,
 } from '../controllers/saas.controller';
 
 const router = Router();
@@ -28,6 +29,7 @@ router.put('/schools/:id', updateSchool);
 router.patch('/schools/:id/status', updateSchoolStatus);
 router.post('/schools/:id/extend-trial', extendSchoolTrial);
 router.post('/schools/:id/reset-password', resetSchoolAdminPassword);
+router.post('/demo-tenant/setup', setupOrResetDemoTenant);
 router.delete('/schools/:id', deleteSchool);
 router.put('/plans/:id', updatePlan);
 router.post('/invoices', createInvoice);

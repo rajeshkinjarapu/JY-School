@@ -168,6 +168,25 @@ export const SaasAdminPage: React.FC = () => {
   const [extendTrialSchool, setExtendTrialSchool] = useState<SaasSchool | null>(null);
   const [extendTrialDays, setExtendTrialDays] = useState<number>(14);
   const [submittingExtend, setSubmittingExtend] = useState(false);
+  const [demoActionLoading, setDemoActionLoading] = useState(false);
+
+  const handleSetupOrResetDemo = async () => {
+    try {
+      setDemoActionLoading(true);
+      const res = await api.post('/api/saas/demo-tenant/setup');
+      const summary = res?.data?.seedSummary;
+      toast.success(
+        summary
+          ? `Demo tenant ready (${summary.students} students, ${summary.teachers} teachers, ${summary.questions} questions)`
+          : res?.data?.message || 'Live Demo Tenant (DEMO) is ready!'
+      );
+      await fetchOverview(true);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to setup or reset DEMO tenant');
+    } finally {
+      setDemoActionLoading(false);
+    }
+  };
 
   // Plan Form State
   const [planForm, setPlanForm] = useState({
@@ -790,6 +809,112 @@ export const SaasAdminPage: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {/* All-in-One Sales Demo Tenant Control Card */}
+            {(() => {
+              const demoTenant = schools.find((s) => s.schoolCode === 'DEMO');
+              const demoOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+              const fullDemoUrl = `${demoOrigin}/s/DEMO`;
+              const shareText = [
+                'RAJESH INTERNATIONAL ACADEMY - Live ERP Demo',
+                `Demo URL: ${fullDemoUrl}`,
+                'School Code: DEMO',
+                'Password (All Roles): Demo@123',
+                'Admin: admin@demo.school',
+                'Teacher: teacher@demo.school',
+                'Student: student@demo.school',
+                'Security: security@demo.school',
+              ].join('\n');
+
+              return (
+                <div className="bg-white border border-indigo-200/80 rounded-2xl p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        All-in-One Demo Showroom
+                      </span>
+                      {demoTenant ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Active &amp; Isolated ({(demoTenant as any)?.dbName || 'jy_tenant_demo'})
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                          Ready to Provision
+                        </span>
+                      )}
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+                        Rs 0 MRR Impact • Zero Extra RAM
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-[#0B1F54]">
+                      RAJESH INTERNATIONAL ACADEMY (Code: DEMO)
+                    </h3>
+                    <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
+                      Showcase every module (Students, Finance, Exams, LaTeX Paper Studio, CBT Mock Tests, Transport &amp; Gate Pass) in a safe isolated tenant DB. Visitors at{' '}
+                      <span className="font-mono font-semibold text-indigo-700">/s/DEMO</span> get 1-click Quick Login buttons.
+                    </p>
+                    {demoTenant && (
+                      <div className="flex flex-wrap items-center gap-2.5 pt-1 text-[11px] font-semibold text-slate-600">
+                        <span className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
+                          Students: <strong className="text-slate-900">{demoTenant.currentStudents}</strong>
+                        </span>
+                        <span className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
+                          Admin: <strong className="text-slate-900">admin@demo.school</strong>
+                        </span>
+                        <span className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
+                          Pass: <strong className="text-slate-900">Demo@123</strong>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleSetupOrResetDemo}
+                      disabled={demoActionLoading}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+                    >
+                      <svg className={`w-4 h-4 ${demoActionLoading ? 'animate-spin' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                        <path d="M21 3v5h-5" />
+                      </svg>
+                      {demoActionLoading
+                        ? 'Seeding Demo DB...'
+                        : demoTenant
+                          ? 'Reset Demo Data'
+                          : 'Launch Live Demo'}
+                    </button>
+
+                    <a
+                      href="/s/DEMO"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                        <polyline points="15 3 21 3 21 9" />
+                        <line x1="10" y1="14" x2="21" y2="3" />
+                      </svg>
+                      Open /s/DEMO
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => copyText(shareText, 'Demo link & credentials')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition cursor-pointer"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                      Copy Share Info
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Row 3: Recent Platform Activity */}
             <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">

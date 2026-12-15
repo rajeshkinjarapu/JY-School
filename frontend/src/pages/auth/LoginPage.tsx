@@ -67,6 +67,10 @@ export const LoginPage: React.FC = () => {
       (window.location.port === '19997' || window.location.hostname.toLowerCase().includes('demo')));
 
   const [activeTenant, setActiveTenant] = useState<TenantBranding | null>(null);
+  const isDemoTenantActive = Boolean(
+    activeTenant && !activeTenant.isPrimary && activeTenant.schoolCode === 'DEMO'
+  );
+  const showQuickDemoLogin = isDemoPortal || isDemoTenantActive;
   const requestedSlug = (schoolSlug || searchParams.get('school') || '')
     .trim()
     .toUpperCase()
@@ -603,11 +607,13 @@ export const LoginPage: React.FC = () => {
               </button>
             </form>
 
-            {/* Demo Portal Quick Login */}
-            {isDemoPortal && (
+            {/* Demo Portal Quick Login (Legacy Demo URL or SaaS /s/DEMO Isolated Tenant) */}
+            {showQuickDemoLogin && (
               <div className="mt-3 p-3 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-slate-700">Demo Quick Login</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black uppercase text-slate-700">
+                    {isDemoTenantActive ? 'Live Sandbox Quick Login' : 'Demo Quick Login'}
+                  </span>
                   <span className="text-xs font-bold text-slate-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">Pass: Demo@123</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
