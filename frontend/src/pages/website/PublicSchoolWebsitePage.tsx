@@ -595,54 +595,23 @@ export const PublicSchoolWebsitePage: React.FC = () => {
                 <span className="text-sm font-black text-[#F5C542]">{siteInitials}</span>
               )}
             </div>
-            <div className="min-w-0 max-w-[220px] sm:max-w-[260px]">
-              <div className="text-sm sm:text-[15px] font-black text-[#B91C1C] leading-tight truncate uppercase tracking-tight">
+            <div className="min-w-0">
+              <div className="text-lg sm:text-xl lg:text-2xl font-black text-[#B91C1C] leading-tight uppercase tracking-tight">
                 {schoolProfile.schoolName}
               </div>
-              <div className="text-[11px] font-extrabold text-[#0B1F54] uppercase tracking-wider truncate mt-0.5">
+              <div className="text-xs font-extrabold text-[#0B1F54] uppercase tracking-wider mt-0.5">
                 {[schoolProfile.city, schoolProfile.state].filter(Boolean).join(', ') || `CODE: ${schoolProfile.schoolCode}`}
               </div>
             </div>
           </button>
 
-          {/* Center: Board / Curriculum Badge Pill */}
-          <div className="hidden xl:flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-2xs max-w-md">
-            <div className="w-8 h-8 rounded-full bg-[#0E2666] text-[#F5C542] flex items-center justify-center shrink-0">
-              <GraduationCap className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-black text-[#0B1F54] truncate">
-                {schoolProfile.boardType || 'IIT-JEE / NEET • Foundation - Olympiads'}
-              </div>
-              <div className="text-[10.5px] font-semibold text-slate-500 truncate">
-                {schoolProfile.tagline || 'Nursery to Class X • Concept-First English Medium'}
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Pay Fees, Apply Now, Login */}
+          {/* Right: Login */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => navigate(erpLoginPath)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-xs font-extrabold shadow-xs cursor-pointer transition"
-            >
-              <CreditCard className="w-3.5 h-3.5" />
-              <span>Pay Fees</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate(`/apply?schoolCode=${encodeURIComponent(schoolProfile.schoolCode)}`)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F5C542] hover:bg-amber-300 text-[#08193A] text-xs font-black shadow-xs cursor-pointer transition"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>Apply Now</span>
-            </button>
             <Link
               to={erpLoginPath}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0E2666] hover:bg-[#081742] text-white text-xs font-extrabold shadow-sm transition"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0E2666] hover:bg-[#081742] text-white text-xs sm:text-sm font-extrabold shadow-sm transition"
             >
-              <LogIn className="w-3.5 h-3.5 text-[#F5C542]" />
+              <LogIn className="w-4 h-4 text-[#F5C542]" />
               <span>Login</span>
             </Link>
 
@@ -660,7 +629,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
 
       {/* 2. Sticky Dark Navy Navigation Bar */}
       <nav className="sticky top-0 z-30 bg-gradient-to-r from-[#071B4B] via-[#0B2A6B] to-[#0E3380] text-white shadow-md border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 hidden lg:flex items-center justify-center gap-1.5 py-2 text-xs font-bold">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 hidden lg:flex items-center justify-between py-2 text-[13px] font-bold">
           <button
             type="button"
             onClick={() => scrollToSection('hero-section')}
@@ -831,32 +800,6 @@ export const PublicSchoolWebsitePage: React.FC = () => {
               <GraduationCap className="w-4 h-4 text-[#F5C542] shrink-0" />
               <span>{activeSlide?.subtitle || settings?.heroDescription || 'Academic Excellence with Values & Discipline'}</span>
             </p>
-
-            <div className="pt-2 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => navigate(`/apply?schoolCode=${encodeURIComponent(schoolProfile.schoolCode)}`)}
-                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#F5C542] hover:bg-amber-300 text-[#08193A] shadow-xl cursor-pointer transition"
-              >
-                <Calendar className="w-4 h-4 shrink-0" />
-                <div className="text-left leading-tight">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider">
-                    {activeSlide?.ctaTopLabel || settings?.admissionsBannerTitle || 'Admissions Open'}
-                  </div>
-                  <div className="text-xs font-black">
-                    {activeSlide?.ctaBottomLabel || settings?.admissionsYear || '2026 - 2027'}
-                  </div>
-                </div>
-              </button>
-
-              <Link
-                to={erpLoginPath}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs font-extrabold backdrop-blur-sm transition"
-              >
-                <LogIn className="w-4 h-4 text-[#F5C542]" />
-                <span>Parent / Staff Login</span>
-              </Link>
-            </div>
           </div>
         </div>
 
@@ -937,27 +880,6 @@ export const PublicSchoolWebsitePage: React.FC = () => {
               <div className="text-xs font-extrabold text-slate-800">{card.title}</div>
             </button>
           ))}
-        </div>
-
-        {/* Live Campus Stats Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {visibleStats.slice(0, 4).map((st: any) => {
-            const grad = STAT_TONE_CLASSES[String(st.color || '').toLowerCase()] || STAT_TONE_CLASSES.indigo;
-            return (
-              <div
-                key={st.id}
-                className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex items-center gap-3.5"
-              >
-                <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${grad} text-white flex items-center justify-center shrink-0 shadow-xs`}>
-                  {renderCmsIcon(st.icon, 'w-5 h-5')}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xl sm:text-2xl font-black text-slate-900 leading-none">{st.value}</div>
-                  <div className="text-xs font-bold text-slate-500 mt-1 truncate">{st.label}</div>
-                </div>
-              </div>
-            );
-          })}
         </div>
       </section>
 

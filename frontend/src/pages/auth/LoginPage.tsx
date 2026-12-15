@@ -472,14 +472,11 @@ export const LoginPage: React.FC = () => {
                 >
                   {activeTenant.schoolName}
                 </div>
-                <div className="flex items-center gap-2 mt-1.5">
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    CODE: {activeTenant.schoolCode}
-                  </span>
-                  {activeTenant.city && (
-                    <span className="text-xs font-medium text-slate-500">{activeTenant.city}</span>
-                  )}
-                </div>
+                {activeTenant.city && (
+                  <div className="text-xs font-medium text-slate-500 mt-1 text-center">
+                    {activeTenant.city}
+                  </div>
+                )}
               </>
             ) : isTenantPortalRequested ? (
               <>
@@ -493,14 +490,11 @@ export const LoginPage: React.FC = () => {
                       ? 'RAJESH INTERNATIONAL ACADEMY'
                       : `${requestedSlug} PORTAL`}
                 </div>
-                <div className="flex items-center gap-2 mt-1.5">
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    CODE: {tenantNotFound || requestedSlug}
-                  </span>
-                  {tenantLoading && (
-                    <span className="text-xs font-medium text-slate-500">Loading...</span>
-                  )}
-                </div>
+                {(tenantLoading || tenantNotFound) && (
+                  <div className="text-xs font-medium text-slate-500 mt-1 text-center">
+                    {tenantLoading ? 'Loading...' : 'School portal not found'}
+                  </div>
+                )}
               </>
             ) : (
               <>
