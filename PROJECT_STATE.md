@@ -9,6 +9,14 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Demo Instance (`JY-School-Demo`) తొలగింపు (December 15, 2026)
+- **యూజర్ అభ్యర్థన & ఆమోదం:** RAM ఆదా చేయడానికి ప్రత్యేక Demo ఇన్‌స్టాన్స్ (`demo_backend`, `demo_frontend`, `/root/JY-School-Demo`, `jy_school_demo_db`, `demo` బ్రాంచ్) ను పూర్తిగా తొలగించడానికి కన్ఫర్మ్ చేశారు (`"ok delete cheyu"`).
+- **చర్యలు:** సురక్షిత VPS క్లీనప్ కమాండ్లు (`ssh root@66.116.252.191`, `pm2 delete`, `cron` తొలగింపు, `DROP DATABASE IF EXISTS jy_school_demo_db WITH (FORCE)`, `/root/JY-School-Demo` & `19996/19997` క్లోజ్) మరియు GitHub `demo` బ్రాంచ్ డిలీట్ కమాండ్లు అందించబడ్డాయి. ఇకపై కేవలం **`main` బ్రాంచ్** & `backend frontend` మాత్రమే డిప్లాయ్ చేయాలి (`demo` బ్రాంచ్ sync అవసరం లేదు).
+
+## చివరి సంభాషణ - Separate-DB SaaS లో Demo అవసరమా? (December 15, 2026)
+- **యూజర్ సందేహం:** ఇప్పుడు పూర్తి Separate-DB SaaS మోడల్ ఉన్నప్పుడు సపరేట్ `JY-School-Demo` (`demo` బ్రాంచ్ / పోర్ట్ `19996/19997`) అవసరమా అని అడిగారు.
+- **విశ్లేషణ & సూచన:** టెక్నికల్‌గా సపరేట్ `demo` బ్రాంచ్ అవసరం లేదు — SaaS లోనే ప్రత్యేక `DEMO`/`RAJESH` టెనెంట్ DB లో డమ్మీ డేటా + `/login?school=DEMO` Quick Login బటన్లు ఇచ్చి ఒకే బ్రాంచ్ తో నడిపించవచ్చు (2x బిల్డ్లు, `demo` బ్రాంచ్ సింక్ అవసరం తప్పుతుంది). అయితే ప్రస్తుత `demo_backend`/`demo_frontend` ఇప్పటికే సేఫ్‌గా రన్ అవుతున్నందున, మార్కెటింగ్/త్వరిత Quick Demo కోసం కొనసాగించవచ్చు లేదా యూజర్ కోరినప్పుడు SaaS లోకి విలీనం చేయవచ్చు.
+
 ## చివరి సంభాషణ - Talent Test Hall Ticket లో Authority Signature Upload (December 15, 2026)
 - **యూజర్ అభ్యర్థన (`media_1797305367332_8159eaf6.jpg`):** టాలెంట్ టెస్ట్ / ఈవెంట్ Hall Ticket PDF కిందిభాగంలో **Exam Convenor** పైన డిజిటల్ సంతకం అప్‌లోడ్ చేసుకునే ఆప్షన్ కావాలని కోరారు.
 - **అమలు చేసిన మార్పులు:**
