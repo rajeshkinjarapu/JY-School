@@ -14,6 +14,7 @@ import {
   syncExamQuestionsToMasterBank,
 } from '../controllers/masterQuestions.controller';
 import { authenticate, authorize } from '../middlewares/auth';
+import { blockAiForDemoTenant } from '../middlewares/demoAiGuard';
 
 const router = express.Router();
 
@@ -32,8 +33,8 @@ router.post('/', addMasterQuestion);
 router.post('/bulk', bulkAddMasterQuestions);
 router.post('/bulk-delete', bulkDeleteMasterQuestions);
 router.post('/sync-from-exams', syncExamQuestionsToMasterBank);
-router.post('/ai-parse-text', parseMasterTextAI);
-router.post('/generate-ai', upload.single('file'), generateMasterQuestionsAI);
+router.post('/ai-parse-text', blockAiForDemoTenant, parseMasterTextAI);
+router.post('/generate-ai', blockAiForDemoTenant, upload.single('file'), generateMasterQuestionsAI);
 router.put('/:id', updateMasterQuestion);
 router.delete('/:id', deleteMasterQuestion);
 

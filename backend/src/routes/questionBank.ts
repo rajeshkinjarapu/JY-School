@@ -26,6 +26,7 @@ import {
 } from '../controllers/question-bank/template.controller';
 import { importQuestionFile } from '../controllers/question-bank/import.controller';
 import { authenticate, authorize } from '../middlewares/auth';
+import { blockAiForDemoTenant } from '../middlewares/demoAiGuard';
 import multer from 'multer';
 import path from 'path';
 
@@ -102,10 +103,10 @@ router.put('/templates/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TE
 router.delete('/templates/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN'), deleteTemplate);
 
 // AI and Bulk Imports
-router.post('/questions/import-ai', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), parseWithGemini);
-router.post('/questions/generate-academic-paper', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), generateAcademicPaperWithGemini);
-router.post('/questions/solve-ai', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), generateAnswerKeyWithGemini);
-router.post('/questions/import-docx', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), docxUpload.single('file'), parseDocxWithGemini);
+router.post('/questions/import-ai', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), blockAiForDemoTenant, parseWithGemini);
+router.post('/questions/generate-academic-paper', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), blockAiForDemoTenant, generateAcademicPaperWithGemini);
+router.post('/questions/solve-ai', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), blockAiForDemoTenant, generateAnswerKeyWithGemini);
+router.post('/questions/import-docx', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), blockAiForDemoTenant, docxUpload.single('file'), parseDocxWithGemini);
 router.post('/questions/bulk', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), bulkCreateQuestions);
 export default router;
 

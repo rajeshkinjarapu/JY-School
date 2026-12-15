@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../middlewares/auth';
+import { blockAiForDemoTenant } from '../middlewares/demoAiGuard';
 import {
   getQuestions,
   getQuestionById,
@@ -41,7 +42,7 @@ router.get('/stats/dashboard', getDashboardData);
 router.get('/questions/:id', getQuestionById);
 router.post('/questions', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), createQuestion);
 router.post('/questions/bulk', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), bulkCreateQuestions);
-router.post('/questions/generate', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), generateQuestionsAI);
+router.post('/questions/generate', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), blockAiForDemoTenant, generateQuestionsAI);
 router.put('/questions/:id/review', authorize('SUPER_ADMIN', 'ADMIN'), reviewQuestion);
 router.put('/questions/:id', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), updateQuestion);
 router.delete('/questions/:id', authorize('SUPER_ADMIN', 'ADMIN'), deleteQuestion);

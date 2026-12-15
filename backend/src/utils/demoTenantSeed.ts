@@ -323,6 +323,26 @@ export async function seedDemoDataIntoTenant(
         },
       ];
 
+      const EXTRA_TEACHER_FIRST = ['Suresh', 'Ramesh', 'Kavitha', 'Lakshmi', 'Venkatesh', 'Padma', 'Nagesh', 'Sunitha', 'Harish', 'Deepika', 'Prasad', 'Swapna', 'Srinivas', 'Divya', 'Mahesh', 'Bhavana', 'Naveen', 'Archana', 'kiran', 'Sowmya'];
+      const EXTRA_TEACHER_LAST = ['Rao', 'Reddy', 'Sharma', 'Naidu', 'Murthy', 'Kulkarni', 'Verma', 'Iyer', 'Nair', 'Gupta', 'Patel', 'Deshmukh', 'Joshi', 'Menon', 'Chowdary'];
+      const EXTRA_SPECS = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'Telugu', 'Hindi', 'Social Studies', 'Computer Science'];
+      const EXTRA_DESIGS = ['PGT Faculty', 'TGT Faculty', 'Foundation Mentor', 'Senior Lecturer', 'Lab & Olympiad Coach'];
+      const EXTRA_QUALS = ['M.Sc, B.Ed', 'M.A, B.Ed', 'B.Tech, M.Tech', 'M.Sc (Hons), Ph.D', 'M.Com, B.Ed'];
+      for (let ti = 5; ti <= 50; ti++) {
+        const fn = EXTRA_TEACHER_FIRST[(ti * 3) % EXTRA_TEACHER_FIRST.length];
+        const ln = EXTRA_TEACHER_LAST[(ti * 7) % EXTRA_TEACHER_LAST.length];
+        const prefix = ti % 2 === 0 ? 'Mrs.' : 'Mr.';
+        teacherSeeds.push({
+          name: `${prefix} ${fn.charAt(0).toUpperCase() + fn.slice(1)} ${ln}`,
+          email: `faculty${ti}@demo.school`,
+          employeeId: `RIA-FAC-${String(ti).padStart(2, '0')}`,
+          specialization: EXTRA_SPECS[ti % EXTRA_SPECS.length],
+          designation: EXTRA_DESIGS[ti % EXTRA_DESIGS.length],
+          qualification: EXTRA_QUALS[ti % EXTRA_QUALS.length],
+          phone: `+91 98480 ${11000 + ti}`,
+        });
+      }
+
       const teachers: any[] = [];
       for (const ts of teacherSeeds) {
         const u = await prisma.user.create({
@@ -464,6 +484,29 @@ export async function seedDemoDataIntoTenant(
         { name: 'Tanvi Verma', email: 'tanvi.8a@demo.school', rollNo: 'RIA-08A-04', classIdx: 0, gender: 'FEMALE', father: 'Alok Verma', phone: '9848100016' },
       ];
 
+      const STU_BOYS = ['Rishabh', 'Karthik', 'Nikhil', 'Varun', 'Sai', 'Harsha', 'Tarun', 'Abhinav', 'Praneeth', 'Vikram', 'Teja', 'Surya', 'Dev', 'Yash', 'Manoj', 'Lohith', 'Rohith', 'Akash', 'Chaitanya', 'Gautam'];
+      const STU_GIRLS = ['Keerthi', 'Snigdha', 'Pooja', 'Nandini', 'Harika', 'Vaishnavi', 'Aishwarya', 'Shreya', 'Bhavya', 'Sruthi', 'Lasya', 'Moksha', 'Sahithi', 'Roshni', 'Jahnavi', 'Lavanya', 'Spandana', 'Kruthi', 'Deekshitha', 'Amrutha'];
+      const STU_LAST = ['Reddy', 'Rao', 'Sharma', 'Naidu', 'Verma', 'Patel', 'Nair', 'Iyer', 'Gupta', 'Kulkarni', 'Chowdary', 'Menon', 'Joshi', 'Deshmukh', 'Babu'];
+      const CLASS_PREFIXES = ['08A', '09A', '10A', '10B'];
+      const classCounts = [4, 4, 4, 4];
+      for (let si = 17; si <= 100; si++) {
+        const classIdx = (si - 1) % 4;
+        classCounts[classIdx] += 1;
+        const isFemale = si % 2 === 0;
+        const first = isFemale ? STU_GIRLS[(si * 3) % STU_GIRLS.length] : STU_BOYS[(si * 5) % STU_BOYS.length];
+        const last = STU_LAST[(si * 7) % STU_LAST.length];
+        const seq = String(classCounts[classIdx]).padStart(2, '0');
+        studentRoster.push({
+          name: `${first} ${last}`,
+          email: `student${si}@demo.school`,
+          rollNo: `RIA-${CLASS_PREFIXES[classIdx]}-${seq}`,
+          classIdx,
+          gender: isFemale ? 'FEMALE' : 'MALE',
+          father: `Ramesh ${last}`,
+          phone: String(9848100000 + si),
+        });
+      }
+
       const students: any[] = [];
       for (let i = 0; i < studentRoster.length; i++) {
         const sr = studentRoster[i];
@@ -479,13 +522,29 @@ export async function seedDemoDataIntoTenant(
             isActive: true,
           },
         });
+        // Dynamic birthdays: first 2 students have TODAY's birthday, next 3 upcoming within 30 days
+        const nowIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+        let dobYear = 2011;
+        let dobMonth = (i * 2) % 12;
+        let dobDay = 10 + (i % 15);
+        if (i < 2) {
+          dobMonth = nowIst.getUTCMonth();
+          dobDay = nowIst.getUTCDate();
+          dobYear = 2011 - i;
+        } else if (i < 5) {
+          const offsetDays = i === 2 ? 2 : i === 3 ? 5 : 12;
+          const target = new Date(nowIst.getTime() + offsetDays * 86400000);
+          dobMonth = target.getUTCMonth();
+          dobDay = target.getUTCDate();
+          dobYear = 2010 + (i % 2);
+        }
         const stu = await prisma.student.create({
           data: {
             userId: u.id,
             rollNo: sr.rollNo,
             classId: cls.id,
             gender: sr.gender,
-            dob: new Date('2011-06-15'),
+            dob: new Date(Date.UTC(dobYear, dobMonth, dobDay, 0, 0, 0)),
             fatherName: sr.father,
             motherName: `Lakshmi ${sr.father.split(' ').slice(-1)[0] || 'Devi'}`,
             fatherPhone: sr.phone,
@@ -495,15 +554,15 @@ export async function seedDemoDataIntoTenant(
         });
         students.push({ ...stu, user: u, classObj: cls });
 
-        // Fee payments: first 11 fully paid, next 3 partial, last 2 pending
+        // Fee payments: first 65 fully paid (130 records), next 25 partial (25 records), last 10 pending => 155 payments
         const classFees = feeStructuresByClass[cls.id] || [];
-        if (i < 11 && classFees[0]) {
+        if (i < 65 && classFees[0]) {
           await prisma.feePayment.create({
             data: {
               studentId: stu.id,
               feeStructureId: classFees[0].id,
               amountPaid: 18000,
-              method: i % 2 === 0 ? 'UPI' : 'ONLINE',
+              method: i % 3 === 0 ? 'UPI' : i % 3 === 1 ? 'ONLINE' : 'CASH',
               status: 'PAID',
               receiptNo: `RIA-REC-${1001 + i}`,
               verifiedBy: adminUser.name,
@@ -515,20 +574,20 @@ export async function seedDemoDataIntoTenant(
                 studentId: stu.id,
                 feeStructureId: classFees[1].id,
                 amountPaid: 3500,
-                method: 'UPI',
+                method: i % 2 === 0 ? 'UPI' : 'ONLINE',
                 status: 'PAID',
                 receiptNo: `RIA-LAB-${1001 + i}`,
                 verifiedBy: adminUser.name,
               },
             });
           }
-        } else if (i < 14 && classFees[0]) {
+        } else if (i < 90 && classFees[0]) {
           await prisma.feePayment.create({
             data: {
               studentId: stu.id,
               feeStructureId: classFees[0].id,
-              amountPaid: 9000,
-              method: 'CASH',
+              amountPaid: i % 2 === 0 ? 9000 : 12000,
+              method: i % 2 === 0 ? 'CASH' : 'UPI',
               status: 'PARTIAL',
               receiptNo: `RIA-REC-${1001 + i}`,
               verifiedBy: adminUser.name,
@@ -596,14 +655,24 @@ export async function seedDemoDataIntoTenant(
         });
       }
 
-      const grade10Students = students.filter(
-        (s) => s.classId === classes[2].id || s.classId === classes[3].id
-      );
-      for (let sIdx = 0; sIdx < grade10Students.length; sIdx++) {
-        const stu = grade10Students[sIdx];
+      const fa1Exam = await prisma.exam.create({
+        data: {
+          name: 'FA-1 Formative Assessment',
+          term: 'Term 1',
+          category: 'FA',
+          examDate: new Date(Date.now() - 25 * 86400000),
+          maxMarks: 50,
+          passingMarks: 18,
+          admitCardPublished: true,
+          classes: { connect: classes.map((c) => ({ id: c.id })) },
+        },
+      });
+
+      for (let sIdx = 0; sIdx < students.length; sIdx++) {
+        const stu = students[sIdx];
         const subs = (classSubjectsMap[stu.classId] || []).slice(0, 4);
         for (let subIdx = 0; subIdx < subs.length; subIdx++) {
-          const score = Math.min(98, 76 + ((sIdx * 5 + subIdx * 3) % 22));
+          const score = Math.min(98, 72 + ((sIdx * 5 + subIdx * 3) % 26));
           await prisma.mark.create({
             data: {
               studentId: stu.id,
@@ -611,12 +680,103 @@ export async function seedDemoDataIntoTenant(
               subjectId: subs[subIdx].id,
               marksObtained: score,
               maxMarks: 100,
-              grade: score >= 91 ? 'A1' : score >= 81 ? 'A2' : 'B1',
+              grade: score >= 91 ? 'A1' : score >= 81 ? 'A2' : score >= 71 ? 'B1' : 'B2',
+              enteredByTeacherId: teachers[0].id,
+              enteredByName: teachers[0].user.name,
+            },
+          });
+
+          const faScore = Math.min(49, 36 + ((sIdx * 3 + subIdx * 2) % 14));
+          await prisma.mark.create({
+            data: {
+              studentId: stu.id,
+              examId: fa1Exam.id,
+              subjectId: subs[subIdx].id,
+              marksObtained: faScore,
+              maxMarks: 50,
+              grade: faScore >= 45 ? 'A1' : faScore >= 40 ? 'A2' : 'B1',
               enteredByTeacherId: teachers[0].id,
               enteredByName: teachers[0].user.name,
             },
           });
         }
+      }
+
+      // 11b. Clash-free Weekly Timetable for all 4 classes (Monday-Saturday, 8 periods)
+      const ttDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const ttPeriods = [
+        { periodNumber: 1, startTime: '09:00', endTime: '09:45' },
+        { periodNumber: 2, startTime: '09:45', endTime: '10:30' },
+        { periodNumber: 3, startTime: '10:45', endTime: '11:30' },
+        { periodNumber: 4, startTime: '11:30', endTime: '12:15' },
+        { periodNumber: 5, startTime: '13:00', endTime: '13:45' },
+        { periodNumber: 6, startTime: '13:45', endTime: '14:30' },
+        { periodNumber: 7, startTime: '14:30', endTime: '15:15' },
+        { periodNumber: 8, startTime: '15:15', endTime: '16:00' },
+      ];
+      for (let cIdx = 0; cIdx < classes.length; cIdx++) {
+        const cls = classes[cIdx];
+        const subs = classSubjectsMap[cls.id] || [];
+        if (subs.length === 0) continue;
+        for (let dIdx = 0; dIdx < ttDays.length; dIdx++) {
+          for (let pIdx = 0; pIdx < ttPeriods.length; pIdx++) {
+            const p = ttPeriods[pIdx];
+            const teacher = teachers[(cIdx + pIdx + dIdx) % teachers.length];
+            const subject = subs[(pIdx + dIdx) % subs.length];
+            await prisma.timetable.create({
+              data: {
+                classId: cls.id,
+                subjectId: subject.id,
+                teacherId: teacher.id,
+                day: ttDays[dIdx],
+                periodNumber: p.periodNumber,
+                startTime: p.startTime,
+                endTime: p.endTime,
+                room: `Room ${101 + cIdx}`,
+              },
+            });
+          }
+        }
+      }
+
+      // 11c. Sample Teacher Salaries for Finance & Payroll Section
+      const curDate = new Date();
+      const curMonth = curDate.getMonth() + 1;
+      const curYear = curDate.getFullYear();
+      const prevMonth = curMonth === 1 ? 12 : curMonth - 1;
+      const prevYear = curMonth === 1 ? curYear - 1 : curYear;
+      for (let tIdx = 0; tIdx < teachers.length; tIdx++) {
+        const basic = 42000 + tIdx * 3500;
+        const allow = 4000;
+        const ded = 1500;
+        await prisma.salary.create({
+          data: {
+            teacherId: teachers[tIdx].id,
+            month: prevMonth,
+            year: prevYear,
+            basicSalary: basic,
+            allowances: allow,
+            deductions: ded,
+            netSalary: basic + allow - ded,
+            status: 'PAID',
+            paidOn: new Date(Date.now() - 18 * 86400000),
+            remarks: 'NEFT Bank Transfer',
+          },
+        });
+        await prisma.salary.create({
+          data: {
+            teacherId: teachers[tIdx].id,
+            month: curMonth,
+            year: curYear,
+            basicSalary: basic,
+            allowances: allow,
+            deductions: ded,
+            netSalary: basic + allow - ded,
+            status: tIdx < 2 ? 'PAID' : 'PENDING',
+            paidOn: tIdx < 2 ? new Date(Date.now() - 2 * 86400000) : null,
+            remarks: tIdx < 2 ? 'Bank Transfer Cleared' : 'Scheduled for Payroll Run',
+          },
+        });
       }
 
       // 12. Competitive Question Bank (12 JEE/Foundation LaTeX Questions)
@@ -1059,6 +1219,178 @@ export async function ensureExtraDemoRoleAccounts(dbName: string, schoolId: stri
           });
         }
       }
+
+      // Backfill Timetable if empty in existing DEMO DB
+      const ttCount = await prisma.timetable.count().catch(() => 0);
+      if (ttCount === 0) {
+        const classes = await prisma.class.findMany({ orderBy: { name: 'asc' } });
+        const teachers = await prisma.teacher.findMany({ orderBy: { employeeId: 'asc' } });
+        const subjects = await prisma.subject.findMany();
+        if (classes.length > 0 && teachers.length > 0 && subjects.length > 0) {
+          const ttDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+          const ttPeriods = [
+            { periodNumber: 1, startTime: '09:00', endTime: '09:45' },
+            { periodNumber: 2, startTime: '09:45', endTime: '10:30' },
+            { periodNumber: 3, startTime: '10:45', endTime: '11:30' },
+            { periodNumber: 4, startTime: '11:30', endTime: '12:15' },
+            { periodNumber: 5, startTime: '13:00', endTime: '13:45' },
+            { periodNumber: 6, startTime: '13:45', endTime: '14:30' },
+            { periodNumber: 7, startTime: '14:30', endTime: '15:15' },
+            { periodNumber: 8, startTime: '15:15', endTime: '16:00' },
+          ];
+          for (let cIdx = 0; cIdx < classes.length; cIdx++) {
+            const cls = classes[cIdx];
+            const subs = subjects.filter((s) => s.classId === cls.id);
+            if (subs.length === 0) continue;
+            for (let dIdx = 0; dIdx < ttDays.length; dIdx++) {
+              for (let pIdx = 0; pIdx < ttPeriods.length; pIdx++) {
+                const p = ttPeriods[pIdx];
+                const teacher = teachers[(cIdx + pIdx + dIdx) % teachers.length];
+                const subject = subs[(pIdx + dIdx) % subs.length];
+                await prisma.timetable
+                  .create({
+                    data: {
+                      classId: cls.id,
+                      subjectId: subject.id,
+                      teacherId: teacher.id,
+                      day: ttDays[dIdx],
+                      periodNumber: p.periodNumber,
+                      startTime: p.startTime,
+                      endTime: p.endTime,
+                      room: `Room ${101 + cIdx}`,
+                    },
+                  })
+                  .catch(() => {});
+              }
+            }
+          }
+        }
+      }
+
+      // Refresh first 5 students' DOBs so Today's & Upcoming Birthdays always show live data
+      const allStudents = await prisma.student.findMany({ take: 5, orderBy: { rollNo: 'asc' } });
+      const nowIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+      for (let i = 0; i < allStudents.length; i++) {
+        const offsetDays = i < 2 ? 0 : i === 2 ? 2 : i === 3 ? 5 : 12;
+        const target = new Date(nowIst.getTime() + offsetDays * 86400000);
+        await prisma.student
+          .update({
+            where: { id: allStudents[i].id },
+            data: {
+              dob: new Date(Date.UTC(2011 - (i % 2), target.getUTCMonth(), target.getUTCDate(), 0, 0, 0)),
+            },
+          })
+          .catch(() => {});
+      }
+
+      // Backfill Salaries if empty in existing DEMO DB
+      const salCount = await prisma.salary.count().catch(() => 0);
+      if (salCount === 0) {
+        const teachers = await prisma.teacher.findMany({ orderBy: { employeeId: 'asc' } });
+        const curDate = new Date();
+        const curMonth = curDate.getMonth() + 1;
+        const curYear = curDate.getFullYear();
+        const prevMonth = curMonth === 1 ? 12 : curMonth - 1;
+        const prevYear = curMonth === 1 ? curYear - 1 : curYear;
+        for (let tIdx = 0; tIdx < teachers.length; tIdx++) {
+          const basic = 42000 + tIdx * 3500;
+          await prisma.salary
+            .create({
+              data: {
+                teacherId: teachers[tIdx].id,
+                month: prevMonth,
+                year: prevYear,
+                basicSalary: basic,
+                allowances: 4000,
+                deductions: 1500,
+                netSalary: basic + 2500,
+                status: 'PAID',
+                paidOn: new Date(Date.now() - 18 * 86400000),
+                remarks: 'NEFT Bank Transfer',
+              },
+            })
+            .catch(() => {});
+          await prisma.salary
+            .create({
+              data: {
+                teacherId: teachers[tIdx].id,
+                month: curMonth,
+                year: curYear,
+                basicSalary: basic,
+                allowances: 4000,
+                deductions: 1500,
+                netSalary: basic + 2500,
+                status: tIdx < 2 ? 'PAID' : 'PENDING',
+                paidOn: tIdx < 2 ? new Date(Date.now() - 2 * 86400000) : null,
+                remarks: tIdx < 2 ? 'Bank Transfer Cleared' : 'Scheduled for Payroll Run',
+              },
+            })
+            .catch(() => {});
+        }
+      }
+
+      // Backfill FA-1 Exam & Marks for all classes if FA-1 doesn't exist
+      const existingFa1 = await prisma.exam.findFirst({ where: { name: 'FA-1 Formative Assessment' } });
+      if (!existingFa1) {
+        const classes = await prisma.class.findMany();
+        const students = await prisma.student.findMany({ orderBy: { rollNo: 'asc' } });
+        const subjects = await prisma.subject.findMany();
+        const firstTeacher = await prisma.teacher.findFirst({ include: { user: true } });
+        const sa1Exam = await prisma.exam.findFirst({ where: { category: 'SA' } });
+        if (classes.length > 0 && students.length > 0 && subjects.length > 0) {
+          const fa1 = await prisma.exam.create({
+            data: {
+              name: 'FA-1 Formative Assessment',
+              term: 'Term 1',
+              category: 'FA',
+              examDate: new Date(Date.now() - 25 * 86400000),
+              maxMarks: 50,
+              passingMarks: 18,
+              admitCardPublished: true,
+              classes: { connect: classes.map((c) => ({ id: c.id })) },
+            },
+          });
+          for (let sIdx = 0; sIdx < students.length; sIdx++) {
+            const stu = students[sIdx];
+            const subs = subjects.filter((s) => s.classId === stu.classId).slice(0, 4);
+            for (let subIdx = 0; subIdx < subs.length; subIdx++) {
+              const faScore = Math.min(49, 36 + ((sIdx * 3 + subIdx * 2) % 14));
+              await prisma.mark
+                .create({
+                  data: {
+                    studentId: stu.id,
+                    examId: fa1.id,
+                    subjectId: subs[subIdx].id,
+                    marksObtained: faScore,
+                    maxMarks: 50,
+                    grade: faScore >= 45 ? 'A1' : faScore >= 40 ? 'A2' : 'B1',
+                    enteredByTeacherId: firstTeacher?.id || null,
+                    enteredByName: firstTeacher?.user?.name || 'Faculty',
+                  },
+                })
+                .catch(() => {});
+              if (sa1Exam) {
+                const saScore = Math.min(98, 72 + ((sIdx * 5 + subIdx * 3) % 26));
+                await prisma.mark
+                  .create({
+                    data: {
+                      studentId: stu.id,
+                      examId: sa1Exam.id,
+                      subjectId: subs[subIdx].id,
+                      marksObtained: saScore,
+                      maxMarks: 100,
+                      grade: saScore >= 91 ? 'A1' : saScore >= 81 ? 'A2' : saScore >= 71 ? 'B1' : 'B2',
+                      enteredByTeacherId: firstTeacher?.id || null,
+                      enteredByName: firstTeacher?.user?.name || 'Faculty',
+                    },
+                  })
+                  .catch(() => {});
+              }
+            }
+          }
+        }
+      }
+
       extraDemoRolesSynced = true;
     },
     schoolId

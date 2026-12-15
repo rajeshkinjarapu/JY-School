@@ -96,17 +96,80 @@ const DEFAULT_SETTINGS = {
 
 const unwrap = (res: any) => (res?.data?.data !== undefined ? res.data.data : res?.data);
 
+function buildTenantCmsFallbacks(profile?: any) {
+  const b = getSchoolBranding();
+  const originUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  const isClient = profile ? profile.isPrimary === false : !b.isPrimary;
+  if (!isClient) {
+    return {
+      isClient: false,
+      header: DEFAULT_HEADER_CONFIG,
+      footer: DEFAULT_FOOTER_CONFIG,
+      pages: DEFAULT_PAGES_CONFIG,
+      theme: DEFAULT_THEME_CONFIG,
+    };
+  }
+  const schoolName = String(profile?.schoolName || b.schoolName || 'Our School').trim();
+  const schoolCode = String(profile?.schoolCode || b.schoolCode || '').toUpperCase();
+  const cityState = [profile?.city || b.city, profile?.state || b.state].filter(Boolean).join(', ');
+  const addressText = String(profile?.address || b.address || cityState || '').trim();
+  const phoneText = String(profile?.phone || b.phone || '').trim();
+  const emailText = String(profile?.email || b.email || '').trim();
+  const siteUrl = schoolCode ? `${originUrl}/site/${encodeURIComponent(schoolCode)}` : originUrl;
+  const loginUrl = schoolCode ? `${originUrl}/s/${encodeURIComponent(schoolCode)}` : `${originUrl}/login`;
+
+  return {
+    isClient: true,
+    header: {
+      ...DEFAULT_HEADER_CONFIG,
+      schoolSuperTitle: '',
+      schoolMainTitle: schoolName,
+      schoolSubTitle: cityState,
+      taglineTitle: profile?.boardType || 'CBSE / ICSE / State Board',
+      taglineSubtitle: profile?.tagline || b.tagline || 'Nursery to Class X • English Medium',
+      loginUrl,
+    },
+    footer: {
+      ...DEFAULT_FOOTER_CONFIG,
+      tagline: profile?.tagline || b.tagline || `${schoolName} • Empowering Students for a Brighter Future.`,
+      addressText,
+      phoneText,
+      emailText,
+      copyrightText: `© ${new Date().getFullYear()} ${schoolName}. All Rights Reserved.`,
+      locationBadgeText: cityState || schoolName,
+    },
+    pages: {
+      ...DEFAULT_PAGES_CONFIG,
+      visionText: `Being a benchmark institution in ${cityState || 'our community'} for academic excellence, competitive readiness, and smart digital mentorship.`,
+      historyText: `${schoolName} is dedicated to delivering structured education, strong Mathematics and Science foundations, and holistic mentorship.`,
+      faqs: (DEFAULT_PAGES_CONFIG.faqs || []).map((f) => ({
+        ...f,
+        question: String(f.question || '').replace(/SRI VENKATESWARA JY SCHOOL|JY SCHOOL/gi, schoolName),
+        answer: String(f.answer || '').replace(/Narasannapeta[^.]*\./gi, `${cityState || 'the city'}.`),
+      })),
+      privacyPolicyText: `${schoolName} collects student, parent, and fee records strictly for academic administration and transparent parent communication.`,
+    },
+    theme: {
+      ...DEFAULT_THEME_CONFIG,
+      publicSiteUrl: siteUrl,
+      whatsAppGreeting: `Hello! I would like to enquire about admissions / fees at ${schoolName}.`,
+    },
+  };
+}
+
 export const WebsiteManagerPage: React.FC = () => {
+  const initialFb = buildTenantCmsFallbacks();
   const [activeTab, setActiveTab] = useState<WebsiteTab>('overview');
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [schoolProfile, setSchoolProfile] = useState<any>(null);
 
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-  const [headerConfig, setHeaderConfig] = useState<WebsiteHeaderConfig>(DEFAULT_HEADER_CONFIG);
-  const [footerConfig, setFooterConfig] = useState<WebsiteFooterConfig>(DEFAULT_FOOTER_CONFIG);
+  const [headerConfig, setHeaderConfig] = useState<WebsiteHeaderConfig>(initialFb.header);
+  const [footerConfig, setFooterConfig] = useState<WebsiteFooterConfig>(initialFb.footer);
   const [homeConfig, setHomeConfig] = useState<WebsiteHomeConfig>(DEFAULT_HOME_CONFIG);
-  const [pagesConfig, setPagesConfig] = useState<WebsitePagesConfig>(DEFAULT_PAGES_CONFIG);
-  const [themeConfig, setThemeConfig] = useState<WebsiteThemeConfig>(DEFAULT_THEME_CONFIG);
+  const [pagesConfig, setPagesConfig] = useState<WebsitePagesConfig>(initialFb.pages);
+  const [themeConfig, setThemeConfig] = useState<WebsiteThemeConfig>(initialFb.theme);
 
   const [programs, setPrograms] = useState<any[]>([]);
   const [testimonials, setTestimonials] = useState<any[]>([]);
@@ -227,12 +290,18 @@ export const WebsiteManagerPage: React.FC = () => {
       ]);
       const payload = unwrap(dataRes);
       if (payload) {
+        if (payload.schoolProfile) {
+          setSchoolProfile(payload.schoolProfile);
+        }
+        const fb = buildTenantCmsFallbacks(payload.schoolProfile);
+        const svjyRegex = /SRI\s*VENKATESWARA|JY\s*SCHOOL|NARASANNAPETA|SRIKAKULAM|svjyschool|95029\s*24437/i;
+
         if (payload.settings) {
           const s = payload.settings;
           const cleanAddr =
-            s.contactAddress && !/123\s+education\s+street/i.test(s.contactAddress)
+            s.contactAddress && !/123\s+education\s+street/i.test(s.contactAddress) && (!fb.isClient || !svjyRegex.test(s.contactAddress))
               ? s.contactAddress
-              : DEFAULT_SETTINGS.contactAddress;
+              : fb.footer.addressText || DEFAULT_SETTINGS.contactAddress;
           setSettings((prev) => ({
             ...prev,
             ...s,
@@ -248,21 +317,51 @@ export const WebsiteManagerPage: React.FC = () => {
             instagramUrl: s.instagramUrl || '',
             youtubeUrl: s.youtubeUrl || '',
           }));
-          if (s.headerConfig) {
-            setHeaderConfig({ ...DEFAULT_HEADER_CONFIG, ...s.headerConfig });
+
+          const hc = s.headerConfig ? { ...fb.header, ...s.headerConfig } : fb.header;
+          if (fb.isClient && svjyRegex.test(`${hc.schoolSuperTitle} ${hc.schoolMainTitle} ${hc.schoolSubTitle}`)) {
+            hc.schoolSuperTitle = fb.header.schoolSuperTitle;
+            hc.schoolMainTitle = fb.header.schoolMainTitle;
+            hc.schoolSubTitle = fb.header.schoolSubTitle;
           }
-          if (s.footerConfig) {
-            setFooterConfig({ ...DEFAULT_FOOTER_CONFIG, ...s.footerConfig });
+          setHeaderConfig(hc);
+
+          const fc = s.footerConfig ? { ...fb.footer, ...s.footerConfig } : fb.footer;
+          if (fb.isClient) {
+            if (svjyRegex.test(fc.addressText || '')) fc.addressText = fb.footer.addressText;
+            if (svjyRegex.test(fc.phoneText || '')) fc.phoneText = fb.footer.phoneText;
+            if (svjyRegex.test(fc.emailText || '')) fc.emailText = fb.footer.emailText;
+            if (svjyRegex.test(fc.copyrightText || '')) fc.copyrightText = fb.footer.copyrightText;
+            if (svjyRegex.test(fc.locationBadgeText || '')) fc.locationBadgeText = fb.footer.locationBadgeText;
           }
+          setFooterConfig(fc);
+
           if (s.homeConfig) {
             setHomeConfig({ ...DEFAULT_HOME_CONFIG, ...s.homeConfig });
           }
-          if (s.pagesConfig) {
-            setPagesConfig({ ...DEFAULT_PAGES_CONFIG, ...s.pagesConfig });
+
+          const pc = s.pagesConfig ? { ...fb.pages, ...s.pagesConfig } : fb.pages;
+          if (fb.isClient && svjyRegex.test(pc.historyText || '')) {
+            pc.historyText = fb.pages.historyText;
           }
-          if (s.themeConfig) {
-            setThemeConfig({ ...DEFAULT_THEME_CONFIG, ...s.themeConfig });
+          setPagesConfig(pc);
+
+          const tc = s.themeConfig ? { ...fb.theme, ...s.themeConfig } : fb.theme;
+          const originNow = typeof window !== 'undefined' ? window.location.origin : '';
+          if (fb.isClient) {
+            if (!tc.publicSiteUrl || tc.publicSiteUrl === originNow || /jyschool\.vercel\.app/i.test(tc.publicSiteUrl)) {
+              tc.publicSiteUrl = fb.theme.publicSiteUrl;
+            }
+            if (!tc.whatsAppGreeting || svjyRegex.test(tc.whatsAppGreeting)) {
+              tc.whatsAppGreeting = fb.theme.whatsAppGreeting;
+            }
           }
+          setThemeConfig(tc);
+        } else {
+          setHeaderConfig(fb.header);
+          setFooterConfig(fb.footer);
+          setPagesConfig(fb.pages);
+          setThemeConfig(fb.theme);
         }
         setPrograms(payload.programs || []);
         setTestimonials(payload.testimonials || []);
@@ -646,7 +745,8 @@ export const WebsiteManagerPage: React.FC = () => {
   const activeNavMeta = navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab);
   const currentBranding = getSchoolBranding();
   const originUrl = typeof window !== 'undefined' ? window.location.origin : '';
-  const builtInSiteUrl = `${originUrl}/site/${encodeURIComponent(currentBranding.schoolCode || 'SVJY')}`;
+  const activeSchoolCode = String(schoolProfile?.schoolCode || currentBranding.schoolCode || 'SVJY').toUpperCase();
+  const builtInSiteUrl = `${originUrl}/site/${encodeURIComponent(activeSchoolCode)}`;
   const configuredPublicUrl = String(themeConfig.publicSiteUrl || '').trim();
   const effectiveLiveWebsiteUrl =
     configuredPublicUrl && !configuredPublicUrl.includes('jyschool.vercel.app') && configuredPublicUrl !== originUrl
