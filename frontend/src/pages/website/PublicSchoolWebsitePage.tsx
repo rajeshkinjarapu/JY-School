@@ -563,7 +563,11 @@ export const PublicSchoolWebsitePage: React.FC = () => {
   }
 
   const activeSlide = visibleSlides[slideIdx] || visibleSlides[0];
-  const whatsappClean = String(settings?.whatsappNumber || schoolProfile.phone || '').replace(/\D/g, '');
+  const rawWhatsapp =
+    settings?.whatsappNumber ||
+    (String(schoolProfile.schoolCode || '').toUpperCase() === 'DEMO' ? '9502924437' : schoolProfile.phone) ||
+    '9502924437';
+  const whatsappClean = String(rawWhatsapp).replace(/\D/g, '') || '9502924437';
   const whatsappHref = whatsappClean
     ? `https://wa.me/${whatsappClean.length === 10 ? `91${whatsappClean}` : whatsappClean}?text=${encodeURIComponent(
         `Hello ${schoolProfile.schoolName}, I would like to know more about admissions and school details.`
@@ -571,9 +575,9 @@ export const PublicSchoolWebsitePage: React.FC = () => {
     : '';
 
   return (
-    <div className="h-full w-full overflow-y-auto overflow-x-hidden bg-[#F7F9FC] text-slate-800 scroll-smooth">
+    <div className="min-h-screen lg:h-screen w-full overflow-y-auto lg:overflow-hidden overflow-x-hidden bg-[#F7F9FC] text-slate-800 scroll-smooth flex flex-col">
       {/* 1. Top White Brand & Quick Actions Bar (Exact jyschool.vercel.app Match) */}
-      <header className="bg-white border-b border-slate-200/90 relative z-40">
+      <header className="bg-white border-b border-slate-200/90 relative z-40 shrink-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
           {/* Left: Circular Logo + School Name + City */}
           <button
@@ -628,7 +632,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
       </header>
 
       {/* 2. Sticky Dark Navy Navigation Bar */}
-      <nav className="sticky top-0 z-30 bg-gradient-to-r from-[#071B4B] via-[#0B2A6B] to-[#0E3380] text-white shadow-md border-b border-white/10">
+      <nav className="sticky top-0 z-30 shrink-0 bg-gradient-to-r from-[#071B4B] via-[#0B2A6B] to-[#0E3380] text-white shadow-md border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 hidden lg:flex items-center justify-between py-2 text-[13px] font-bold">
           <button
             type="button"
@@ -726,7 +730,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
       {/* 3. Full-Width Campus Hero Carousel (Exact jyschool.vercel.app Visual Style) */}
       <section
         id="hero-section"
-        className="relative overflow-hidden bg-[#061844] text-white min-h-[420px] sm:min-h-[470px] flex items-center"
+        className="relative overflow-hidden bg-[#061844] text-white min-h-[380px] sm:min-h-[440px] lg:min-h-0 lg:flex-1 flex items-center"
       >
         {/* Right-Aligned Campus & Students Background Image */}
         <img
@@ -822,7 +826,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
       </section>
 
       {/* 4. Overlapping 6 Quick Feature Cards (Exact jyschool.vercel.app Dock) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-8 pb-10 relative z-20 space-y-5">
+      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 -mt-8 pb-5 sm:pb-6 relative z-20 shrink-0">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
           {[
             {
@@ -882,30 +886,6 @@ export const PublicSchoolWebsitePage: React.FC = () => {
           ))}
         </div>
       </section>
-
-      {/* BRANDED FOOTER */}
-      <footer className="bg-[#081742] text-blue-100 border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-          <div className="space-y-1 text-center sm:text-left">
-            <div className="font-black text-white text-sm">{schoolProfile.schoolName}</div>
-            <div className="text-blue-200/80">
-              {footerConfig.copyrightText || `© ${new Date().getFullYear()} ${schoolProfile.schoolName}. All Rights Reserved.`}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link to={erpLoginPath} className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">
-              ERP Login
-            </Link>
-            <button
-              type="button"
-              onClick={() => scrollToSection('student-portal', 'admission')}
-              className="px-3.5 py-1.5 rounded-xl bg-[#F5C542] text-[#08193A] font-black cursor-pointer"
-            >
-              Admissions Open
-            </button>
-          </div>
-        </div>
-      </footer>
 
       {/* Custom CMS Page Reader Modal */}
       {selectedCustomPage && (

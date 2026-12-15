@@ -149,3 +149,5 @@
   - `frontend/src/pages/website/PublicSchoolWebsitePage.tsx`: టాప్ వైట్ హెడర్‌లో మధ్య బోర్డు పిల్, `Pay Fees`, `Apply Now` బటన్లు తొలగించి `Login` బటన్ మాత్రమే ఉంచాము; స్కూల్ పేరు సైజును పెద్దదిగా (`text-lg sm:text-xl lg:text-2xl`) పెంచాము; నేవీ నావిగేషన్ బార్ ఆప్షన్స్ హెడర్ పూర్తి వెడల్పులో `justify-between` తో ఫిట్ అయ్యేలా మార్చాము; హీరో CTA బటన్లు మరియు కింద ఉన్న 4-కార్డుల లైవ్ క్యాంపస్ స్టాట్స్ స్ట్రిప్ తొలగించాము.
   - `frontend/src/pages/auth/LoginPage.tsx`: కుడివైపు లాగిన్ కార్డులో స్కూల్ పేరు కింద ఉన్న `CODE: ...` బ్యాడ్జ్‌ను తొలగించాము.
   - `frontend/src/pages/website/PublicSchoolWebsitePage.tsx`: `Visit Campus / Contact` సెక్షన్ (`#contact-section`) మరియు ఫుటర్‌లోని `ERP Login ({schoolProfile.schoolCode})` నుండి కోడ్ లేబుల్‌ను తొలగించాము.
+  - `frontend/src/pages/website/PublicSchoolWebsitePage.tsx`: ఫుటర్ తొలగించి డెస్క్‌టాప్ స్క్రీన్‌కు పూర్తిగా ఫిట్ అయ్యేలా (`lg:h-screen flex-col` + హీరో `lg:flex-1`) సర్దాము; Demo/డిఫాల్ట్ WhatsApp నంబర్ `9502924437` సెట్ చేశాము.
+  - `frontend/public/default-school-hero.jpg`: పాత హీరో ఇమేజ్‌ను తొలగించి కొత్త క్యాంపస్ & స్టూడెంట్స్ ఫోటోతో రీప్లేస్ చేయడానికి PowerShell కాపీ & డిప్లాయ్ కమాండ్‌లు అందించాము.
