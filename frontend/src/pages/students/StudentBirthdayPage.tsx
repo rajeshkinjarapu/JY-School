@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
+import { getSchoolBranding } from '../../config/branding';
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import axios from 'axios';
@@ -112,6 +112,7 @@ const StudentBirthdayAvatar: React.FC<{
 };
 
 export const StudentBirthdayPage: React.FC = () => {
+  const brand = getSchoolBranding();
   const [activeTab, setActiveTab] = useState<'today' | 'upcoming' | 'calendar' | 'directory'>('today');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClassId, setSelectedClassId] = useState<string>('');
@@ -133,7 +134,7 @@ export const StudentBirthdayPage: React.FC = () => {
 
   // WhatsApp Wish Template State
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
-  const defaultTemplate = `🎉 *Dear {name}*,\n\nWishing you a very *Happy Birthday!* 🎂✨\nMay God bless you with good health, immense happiness, and great success in all your studies.\n\nWarm wishes & blessings,\n*Management, Principal & Teachers*\n*${SCHOOL_NAME}* 🌟`;
+  const defaultTemplate = `🎉 *Dear {name}*,\n\nWishing you a very *Happy Birthday!* 🎂✨\nMay God bless you with good health, immense happiness, and great success in all your studies.\n\nWarm wishes & blessings,\n*Management, Principal & Teachers*\n*${brand.schoolName}* 🌟`;
   const [wishTemplate, setWishTemplate] = useState<string>(() => {
     return localStorage.getItem('jy_bday_wish_template') || defaultTemplate;
   });
@@ -377,10 +378,30 @@ export const StudentBirthdayPage: React.FC = () => {
     toast.success(`WhatsApp opened for ${student.name}`);
   };
 
-  // Filtered upcoming list
+  // Filtered today & upcoming lists (with instant search support across views)
+  const filteredToday = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return todayList;
+    return todayList.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.rollNo.toLowerCase().includes(q) ||
+        s.className.toLowerCase().includes(q)
+    );
+  }, [todayList, searchQuery]);
+
   const filteredUpcoming = useMemo(() => {
-    return upcomingList.filter(s => (s.daysLeft || 0) <= upcomingDaysFilter);
-  }, [upcomingList, upcomingDaysFilter]);
+    const q = searchQuery.trim().toLowerCase();
+    return upcomingList.filter((s) => {
+      if ((s.daysLeft || 0) > upcomingDaysFilter) return false;
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.rollNo.toLowerCase().includes(q) ||
+        s.className.toLowerCase().includes(q)
+      );
+    });
+  }, [upcomingList, upcomingDaysFilter, searchQuery]);
 
   // Calendar Day Map
   const calendarDayMap = useMemo(() => {
@@ -440,7 +461,8 @@ export const StudentBirthdayPage: React.FC = () => {
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Student_Birthdays');
-    XLSX.writeFile(wb, `JY_School_Student_Birthdays_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const safePrefix = brand.shortName.replace(/[^a-zA-Z0-9]+/g, '_');
+    XLSX.writeFile(wb, `${safePrefix}_Student_Birthdays_${new Date().toISOString().slice(0, 10)}.xlsx`);
     toast.success('Birthday directory exported to Excel!');
   };
 
@@ -469,7 +491,7 @@ export const StudentBirthdayPage: React.FC = () => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Morning Assembly Birthday Announcements - ${SCHOOL_SHORT_NAME}</title>
+          <title>Morning Assembly Birthday Announcements - ${brand.shortName}</title>
           <style>
             body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 25px; color: #1e293b; }
             .header { text-align: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px; }
@@ -483,7 +505,7 @@ export const StudentBirthdayPage: React.FC = () => {
         </head>
         <body>
           <div class="header">
-            <h1>${SCHOOL_NAME}</h1>
+            <h1>${brand.schoolName}</h1>
             <h2>🎉 Morning Assembly Birthday Announcements 🎉</h2>
             <p>Date: <strong>${todayStr}</strong> | Total Celebrating: <strong>${listToPrint.length} Students</strong></p>
           </div>
@@ -553,214 +575,269 @@ export const StudentBirthdayPage: React.FC = () => {
         }
       />
 
-      {/* ── Scrollable Body Content (Dashboard Soft Pastel Theme) ── */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+      {/* ── Scrollable Body Content (Unified Tap-to-Switch KPIs & Mobile-First Cards) ── */}
+      <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 space-y-4">
 
-      {/* ── 2. Top KPI Metric Cards (Dashboard Soft Pastel Gradient Style) ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5">
+      {/* ── 2. Interactive Tap-to-Switch Colourful KPI Cards (Replaces Redundant Tab Bar) ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
         {/* Card 1: Today */}
         <button
           type="button"
           onClick={() => setActiveTab('today')}
-          className="text-left relative overflow-hidden rounded-[20px] px-3.5 py-3.5 sm:py-4 border bg-gradient-to-br from-[#FFEBF3] to-[#FFD0E4] border-[#FFBDDA] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12)] hover:shadow-[0_12px_24px_-6px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer"
+          className={`text-left relative overflow-hidden rounded-[20px] px-3.5 py-3 sm:py-3.5 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer bg-gradient-to-br from-[#FFECF4] via-[#FFE0EE] to-[#FFD0E6] border ${
+            activeTab === 'today'
+              ? 'border-[#DB2777] ring-2 ring-[#DB2777]/35 shadow-[0_12px_26px_-6px_rgba(219,39,119,0.28)] -translate-y-0.5'
+              : 'border-[#FFBDDA] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_22px_-6px_rgba(219,39,119,0.18)] hover:-translate-y-0.5'
+          }`}
         >
-          <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+          <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none rounded-t-[20px]" />
           <div className="relative z-10 flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-full bg-gradient-to-br from-[#EC4899] to-[#DB2777] flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-2xl bg-gradient-to-br from-[#EC4899] to-[#DB2777] flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
               <PartyPopper className="w-4 h-4 xl:w-5 xl:h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-slate-600 leading-tight whitespace-nowrap">
+              <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-rose-900/75 leading-tight truncate">
                 Today&apos;s Birthdays
               </p>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <p className="text-lg sm:text-xl lg:text-[22px] font-black text-[#9D174D] tracking-tight leading-tight">
+                <p className="text-lg sm:text-xl lg:text-[22px] font-black text-[#9D174D] tracking-tight leading-tight tabular-nums">
                   {stats.todayCount}
                 </p>
-                {stats.todayCount > 0 && (
+                {activeTab === 'today' && (
                   <span className="px-1.5 py-0.5 rounded-full bg-[#DB2777] text-white text-[9px] font-black">
-                    Live
+                    Viewing
                   </span>
                 )}
               </div>
             </div>
           </div>
-          <div className="relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#DB2777] group-hover:translate-x-0.5 transition-all shrink-0">
+          <div className="relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#DB2777] group-hover:translate-x-0.5 transition-all shrink-0 hidden sm:flex">
             <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.6} />
           </div>
         </button>
 
-        {/* Card 2: Tomorrow */}
+        {/* Card 2: Tomorrow (Filters Upcoming -> 1 Day) */}
         <button
           type="button"
-          onClick={() => setActiveTab('upcoming')}
-          className="text-left relative overflow-hidden rounded-[20px] px-3.5 py-3.5 sm:py-4 border bg-gradient-to-br from-[#FFEFEF] to-[#FFD2D7] border-[#FFC0C7] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12)] hover:shadow-[0_12px_24px_-6px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer"
+          onClick={() => {
+            setActiveTab('upcoming');
+            setUpcomingDaysFilter(1);
+          }}
+          className={`text-left relative overflow-hidden rounded-[20px] px-3.5 py-3 sm:py-3.5 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer bg-gradient-to-br from-[#FFF0F2] via-[#FFE2E6] to-[#FFD2D9] border ${
+            activeTab === 'upcoming' && upcomingDaysFilter === 1
+              ? 'border-[#E11D48] ring-2 ring-[#E11D48]/35 shadow-[0_12px_26px_-6px_rgba(225,29,72,0.28)] -translate-y-0.5'
+              : 'border-[#FFC0C7] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_22px_-6px_rgba(225,29,72,0.18)] hover:-translate-y-0.5'
+          }`}
         >
-          <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+          <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none rounded-t-[20px]" />
           <div className="relative z-10 flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-full bg-gradient-to-br from-[#F43F5E] to-[#E11D48] flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-2xl bg-gradient-to-br from-[#F43F5E] to-[#E11D48] flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
               <Clock className="w-4 h-4 xl:w-5 xl:h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-slate-600 leading-tight whitespace-nowrap">
+              <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-red-900/75 leading-tight truncate">
                 Tomorrow
               </p>
-              <p className="text-lg sm:text-xl lg:text-[22px] font-black text-[#991B1B] tracking-tight leading-tight mt-0.5">
-                {stats.tomorrowCount}
-              </p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <p className="text-lg sm:text-xl lg:text-[22px] font-black text-[#991B1B] tracking-tight leading-tight tabular-nums">
+                  {stats.tomorrowCount}
+                </p>
+                {activeTab === 'upcoming' && upcomingDaysFilter === 1 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#E11D48] text-white text-[9px] font-black">
+                    Viewing
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <div className="relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#E11D48] group-hover:translate-x-0.5 transition-all shrink-0">
+          <div className="relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#E11D48] group-hover:translate-x-0.5 transition-all shrink-0 hidden sm:flex">
             <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.6} />
           </div>
         </button>
 
-        {/* Card 3: This Week */}
+        {/* Card 3: Upcoming / This Week */}
         <button
           type="button"
-          onClick={() => setActiveTab('upcoming')}
-          className="text-left relative overflow-hidden rounded-[20px] px-3.5 py-3.5 sm:py-4 border bg-gradient-to-br from-[#FFF6E5] to-[#FFE4B8] border-[#FAD79B] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12)] hover:shadow-[0_12px_24px_-6px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer"
+          onClick={() => {
+            setActiveTab('upcoming');
+            if (upcomingDaysFilter === 1) setUpcomingDaysFilter(7);
+          }}
+          className={`text-left relative overflow-hidden rounded-[20px] px-3.5 py-3 sm:py-3.5 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer bg-gradient-to-br from-[#FFF7E6] via-[#FFEDD1] to-[#FFE1B3] border ${
+            activeTab === 'upcoming' && upcomingDaysFilter !== 1
+              ? 'border-[#D97706] ring-2 ring-[#D97706]/35 shadow-[0_12px_26px_-6px_rgba(217,119,6,0.28)] -translate-y-0.5'
+              : 'border-[#FAD79B] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_22px_-6px_rgba(217,119,6,0.18)] hover:-translate-y-0.5'
+          }`}
         >
-          <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+          <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none rounded-t-[20px]" />
           <div className="relative z-10 flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-full bg-gradient-to-br from-[#F59E0B] to-[#D97706] flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
               <Calendar className="w-4 h-4 xl:w-5 xl:h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-slate-600 leading-tight whitespace-nowrap">
+              <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-amber-900/75 leading-tight truncate">
                 This Week
               </p>
-              <p className="text-lg sm:text-xl lg:text-[22px] font-black text-[#9A3412] tracking-tight leading-tight mt-0.5">
-                {stats.upcomingWeekCount}
-              </p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <p className="text-lg sm:text-xl lg:text-[22px] font-black text-[#9A3412] tracking-tight leading-tight tabular-nums">
+                  {stats.upcomingWeekCount}
+                </p>
+                {activeTab === 'upcoming' && upcomingDaysFilter !== 1 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#D97706] text-white text-[9px] font-black">
+                    Viewing
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <div className="relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#D97706] group-hover:translate-x-0.5 transition-all shrink-0">
+          <div className="relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#D97706] group-hover:translate-x-0.5 transition-all shrink-0 hidden sm:flex">
             <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.6} />
           </div>
         </button>
 
-        {/* Card 4: This Month */}
+        {/* Card 4: Monthly Calendar */}
         <button
           type="button"
           onClick={() => setActiveTab('calendar')}
-          className="text-left relative overflow-hidden rounded-[20px] px-3.5 py-3.5 sm:py-4 border bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border-[#CEC0FF] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12)] hover:shadow-[0_12px_24px_-6px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer"
+          className={`text-left relative overflow-hidden rounded-[20px] px-3.5 py-3 sm:py-3.5 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer bg-gradient-to-br from-[#F3EFFF] via-[#EAE2FF] to-[#DDD0FF] border ${
+            activeTab === 'calendar'
+              ? 'border-[#6D28D9] ring-2 ring-[#6D28D9]/35 shadow-[0_12px_26px_-6px_rgba(109,40,217,0.28)] -translate-y-0.5'
+              : 'border-[#CEC0FF] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_22px_-6px_rgba(109,40,217,0.18)] hover:-translate-y-0.5'
+          }`}
         >
-          <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+          <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none rounded-t-[20px]" />
           <div className="relative z-10 flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-2xl bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
               <Gift className="w-4 h-4 xl:w-5 xl:h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-slate-600 leading-tight whitespace-nowrap">
-                {MONTH_NAMES[new Date().getMonth()]}
+              <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-violet-900/75 leading-tight truncate">
+                {MONTH_NAMES[new Date().getMonth()]} Calendar
               </p>
-              <p className="text-lg sm:text-xl lg:text-[22px] font-black text-slate-900 tracking-tight leading-tight mt-0.5">
-                {stats.monthCount}
-              </p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <p className="text-lg sm:text-xl lg:text-[22px] font-black text-[#4C1D95] tracking-tight leading-tight tabular-nums">
+                  {stats.monthCount}
+                </p>
+                {activeTab === 'calendar' && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#6D28D9] text-white text-[9px] font-black">
+                    Viewing
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <div className="relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#6D28D9] group-hover:translate-x-0.5 transition-all shrink-0">
+          <div className="relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#6D28D9] group-hover:translate-x-0.5 transition-all shrink-0 hidden sm:flex">
             <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.6} />
           </div>
         </button>
 
-        {/* Card 5: Total Registered */}
+        {/* Card 5: Total Registered / Directory */}
         <button
           type="button"
           onClick={() => setActiveTab('directory')}
-          className="col-span-2 sm:col-span-1 text-left relative overflow-hidden rounded-[20px] px-3.5 py-3.5 sm:py-4 border bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12)] hover:shadow-[0_12px_24px_-6px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer"
+          className={`col-span-2 sm:col-span-1 text-left relative overflow-hidden rounded-[20px] px-3.5 py-3 sm:py-3.5 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer bg-gradient-to-br from-[#E7FBF1] via-[#D5F7E6] to-[#C0F0D8] border ${
+            activeTab === 'directory'
+              ? 'border-[#059669] ring-2 ring-[#059669]/35 shadow-[0_12px_26px_-6px_rgba(5,150,105,0.28)] -translate-y-0.5'
+              : 'border-[#ACEAD0] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_22px_-6px_rgba(5,150,105,0.18)] hover:-translate-y-0.5'
+          }`}
         >
-          <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+          <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none rounded-t-[20px]" />
           <div className="relative z-10 flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-full bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 xl:w-10 xl:h-10 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
               <User className="w-4 h-4 xl:w-5 xl:h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-slate-600 leading-tight whitespace-nowrap">
-                DOB Registered
+              <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-emerald-900/75 leading-tight truncate">
+                All Directory
               </p>
-              <p className="text-lg sm:text-xl lg:text-[22px] font-black text-slate-900 tracking-tight leading-tight mt-0.5">
-                {stats.totalRegistered}
-              </p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <p className="text-lg sm:text-xl lg:text-[22px] font-black text-[#064E3B] tracking-tight leading-tight tabular-nums">
+                  {stats.totalRegistered}
+                </p>
+                {activeTab === 'directory' && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#059669] text-white text-[9px] font-black">
+                    Viewing
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <div className="relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#059669] group-hover:translate-x-0.5 transition-all shrink-0">
+          <div className="relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center text-[#059669] group-hover:translate-x-0.5 transition-all shrink-0 hidden sm:flex">
             <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.6} />
           </div>
         </button>
       </div>
 
-      {/* ── 3. Class Filter & Tab Switcher Bar (Dashboard Card Style) ── */}
-      <div className="bg-white rounded-[20px] p-3 sm:p-3.5 shadow-[0_8px_24px_-6px_rgba(79,70,229,0.08)] border border-indigo-100/90 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F3F5FC] rounded-2xl">
-          <button
-            onClick={() => setActiveTab('today')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === 'today'
-                ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-            }`}
-          >
-            <PartyPopper className="w-3.5 h-3.5" />
-            <span>Today&apos;s Celebrations</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-              activeTab === 'today' ? 'bg-white/25 text-white' : 'bg-indigo-100 text-indigo-700'
-            }`}>
-              {stats.todayCount}
+      {/* ── 3. Single Unified Control & Filter Bar (Clean & Mobile-Friendly) ── */}
+      <div className="bg-white rounded-[20px] p-3 sm:px-4 sm:py-3 shadow-[0_8px_24px_-6px_rgba(79,70,229,0.08)] border border-indigo-100/90 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2.5">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-[#EC4899] to-[#6D28D9]" />
+            <h3 className="text-xs sm:text-sm font-black text-slate-800">
+              {activeTab === 'today'
+                ? "Today's Celebrations"
+                : activeTab === 'upcoming'
+                  ? upcomingDaysFilter === 1
+                    ? "Tomorrow's Birthdays"
+                    : `Upcoming (${upcomingDaysFilter} Days)`
+                  : activeTab === 'calendar'
+                    ? `${MONTH_NAMES[calendarMonth - 1]} Birthday Calendar`
+                    : 'All Students DOB Directory'}
+            </h3>
+            <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold tabular-nums">
+              {activeTab === 'today'
+                ? filteredToday.length
+                : activeTab === 'upcoming'
+                  ? filteredUpcoming.length
+                  : activeTab === 'calendar'
+                    ? Object.values(calendarDayMap).reduce((sum, arr) => sum + arr.length, 0)
+                    : filteredDirectory.length}
             </span>
-          </button>
+          </div>
 
-          <button
-            onClick={() => setActiveTab('upcoming')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === 'upcoming'
-                ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            <span>Upcoming Birthdays</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-              activeTab === 'upcoming' ? 'bg-white/25 text-white' : 'bg-indigo-100 text-indigo-700'
-            }`}>
-              {upcomingList.length}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('calendar')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === 'calendar'
-                ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            <span>Monthly Calendar</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('directory')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === 'directory'
-                ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-            }`}
-          >
-            <Filter className="w-3.5 h-3.5" />
-            <span>All Students Directory</span>
-          </button>
+          {activeTab === 'upcoming' && (
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto">
+              {[
+                { days: 1, label: 'Tomorrow' },
+                { days: 7, label: '7 Days' },
+                { days: 14, label: '14 Days' },
+                { days: 30, label: '30 Days' },
+              ].map((opt) => (
+                <button
+                  key={opt.days}
+                  type="button"
+                  onClick={() => setUpcomingDaysFilter(opt.days)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                    upcomingDaysFilter === opt.days
+                      ? 'bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Global Class Filter Dropdown */}
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-bold text-slate-500 whitespace-nowrap">Filter Class:</label>
+        {/* Search + Class Filter */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          {activeTab !== 'calendar' && (
+            <div className="relative flex-1 sm:w-56">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search student or roll no..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#F8FAFF] border border-indigo-100 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+          )}
+
           <select
             value={selectedClassId}
             onChange={(e) => setSelectedClassId(e.target.value)}
-            className="px-3.5 py-2 rounded-xl bg-[#F8FAFF] hover:bg-indigo-50/70 border border-indigo-100 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer min-w-[150px]"
+            className="px-3 py-1.5 rounded-xl bg-[#F8FAFF] hover:bg-indigo-50/70 border border-indigo-100 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer sm:min-w-[155px]"
           >
             <option value="">All Classes</option>
             {(classesData || []).map((c: any) => (
@@ -781,135 +858,135 @@ export const StudentBirthdayPage: React.FC = () => {
       ) : (
         <>
           {/* ═════════════════════════════════════════════════════════════════ */}
-          {/* ── TAB 1: TODAY'S CELEBRATIONS ── */}
+          {/* ── VIEW 1: TODAY'S CELEBRATIONS ── */}
           {/* ═════════════════════════════════════════════════════════════════ */}
           {activeTab === 'today' && (
             <div className="space-y-4">
-              {todayList.length === 0 ? (
-                <div className="bg-white rounded-[26px] p-12 text-center border border-slate-100 flex flex-col items-center justify-center">
-                  <div className="w-20 h-20 rounded-full bg-pink-50 text-pink-500 flex items-center justify-center mb-4">
-                    <Cake className="w-10 h-10" />
+              {filteredToday.length === 0 ? (
+                <div className="bg-white rounded-[24px] p-8 sm:p-12 text-center border border-pink-100 shadow-xs flex flex-col items-center justify-center">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-100 to-rose-100 text-pink-600 flex items-center justify-center mb-3 shadow-inner">
+                    <Cake className="w-8 h-8" />
                   </div>
-                  <h3 className="text-lg font-black text-slate-800">No Birthdays Today!</h3>
-                  <p className="text-xs text-slate-400 font-medium max-w-sm mt-1">
-                    None of the students are celebrating their birthday today. You can view upcoming birthdays to plan ahead!
+                  <h3 className="text-base sm:text-lg font-black text-slate-800">No Birthdays Today</h3>
+                  <p className="text-xs text-slate-500 font-medium max-w-sm mt-1">
+                    {stats.tomorrowCount > 0
+                      ? `${stats.tomorrowCount} student${stats.tomorrowCount === 1 ? '' : 's'} celebrating tomorrow! Jump to Upcoming to prepare posters & wishes.`
+                      : 'Check upcoming birthdays or the monthly calendar to plan upcoming celebrations.'}
                   </p>
                   <button
-                    onClick={() => setActiveTab('upcoming')}
-                    className="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+                    onClick={() => {
+                      setActiveTab('upcoming');
+                      setUpcomingDaysFilter(7);
+                    }}
+                    className="mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#EC4899] to-[#7C3AED] hover:opacity-95 text-white text-xs font-black shadow-md transition-all cursor-pointer"
                   >
-                    View Upcoming Birthdays →
+                    View Upcoming Birthdays ({upcomingList.length}) →
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {todayList.map((student) => {
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+                  {filteredToday.map((student) => {
                     const isWishSent = sentWishes[student.id];
                     return (
                       <div
                         key={student.id}
-                        className="relative overflow-hidden bg-white rounded-[22px] shadow-[0_8px_24px_-6px_rgba(79,70,229,0.10)] border border-indigo-100/90 hover:shadow-[0_14px_30px_-6px_rgba(79,70,229,0.16)] hover:-translate-y-0.5 transition-all duration-300 group flex flex-col justify-between"
+                        className="relative overflow-hidden bg-white rounded-[22px] shadow-[0_8px_24px_-6px_rgba(236,72,153,0.14)] border border-pink-200/80 hover:shadow-[0_14px_30px_-6px_rgba(236,72,153,0.22)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between"
                       >
-                        {/* Dashboard Light Pastel Header Strip */}
-                        <div className="bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#FCE7F3] px-4 py-2.5 border-b border-indigo-100/80 flex items-center justify-between">
-                          <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-gradient-to-r from-[#EC4899] via-[#8B5CF6] to-[#4F46E5] text-white shadow-xs flex items-center gap-1.5">
-                            <Sparkles className="w-3 h-3" />
-                            <span>Today&apos;s Birthday</span>
+                        {/* Festive Top Colourful Ribbon Banner */}
+                        <div className="relative h-16 bg-gradient-to-r from-[#EC4899] via-[#A855F7] to-[#6366F1] px-4 pt-3 flex items-start justify-between">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-white/95 text-[#BE185D] shadow-xs flex items-center gap-1">
+                            <Sparkles className="w-3 h-3 text-pink-600" />
+                            <span>Birthday Today!</span>
                           </span>
-                          <span className="text-[11px] font-extrabold text-indigo-700 bg-white px-2.5 py-0.5 rounded-full border border-indigo-200/80 shadow-2xs">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-white/20 backdrop-blur-xs text-white border border-white/30">
                             Turning {student.ageTurning} Yrs
                           </span>
                         </div>
 
-                        <div className="p-5 flex-1 flex flex-col justify-between">
-                          {/* Large Centered Student Photo & Core Info (Name, Class, DOB) */}
-                          <div className="flex flex-col items-center text-center mb-4">
-                            <StudentBirthdayAvatar
-                              photoUrl={student.photoUrl}
-                              name={student.name}
-                              sizeClass="w-32 h-36 sm:w-36 sm:h-40 rounded-[22px] border-[3px] border-indigo-200/90 shadow-md ring-4 ring-[#EEF2FF]"
-                              badge="JY"
-                              textSize="text-4xl"
-                            />
+                        <div className="px-4 pb-4 flex-1 flex flex-col justify-between">
+                          {/* Circular Floating Portrait Avatar */}
+                          <div className="flex flex-col items-center text-center -mt-9 mb-3">
+                            <div className="p-1 rounded-full bg-white shadow-lg ring-2 ring-pink-300/70">
+                              <StudentBirthdayAvatar
+                                photoUrl={student.photoUrl}
+                                name={student.name}
+                                sizeClass="w-20 h-20 rounded-full"
+                                textSize="text-2xl"
+                              />
+                            </div>
 
-                            {/* Full Student Name */}
-                            <h4 className="mt-3.5 text-base sm:text-[17px] font-black text-[#1E1B4B] leading-snug tracking-tight uppercase break-words px-1">
+                            <h4 className="mt-2.5 text-sm sm:text-[15.5px] font-black text-[#1E1B4B] leading-snug tracking-tight uppercase break-words px-1">
                               {student.name}
                             </h4>
 
-                            {/* Class & Date of Birth Pills */}
-                            <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
-                              <span className="px-3 py-1 rounded-xl bg-[#EEF2FF] text-indigo-700 text-xs font-extrabold border border-indigo-200/80 shadow-2xs">
+                            <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
+                              <span className="px-2.5 py-0.5 rounded-lg bg-[#EEF2FF] text-indigo-700 text-[11px] font-extrabold border border-indigo-200/80">
                                 Class: {student.className}
                               </span>
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#FFF0F6] text-[#BE185D] text-xs font-extrabold border border-pink-200/80 shadow-2xs">
-                                <Calendar className="w-3.5 h-3.5 text-pink-600" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#FFF0F6] text-[#BE185D] text-[11px] font-extrabold border border-pink-200/80">
+                                <Calendar className="w-3 h-3 text-pink-600" />
                                 <span>
-                                  DOB: {String(student.birthDay).padStart(2, '0')} {MONTH_NAMES[student.birthMonth - 1]?.slice(0, 3)} {student.birthYear}
+                                  {String(student.birthDay).padStart(2, '0')} {MONTH_NAMES[student.birthMonth - 1]?.slice(0, 3)} {student.birthYear}
                                 </span>
                               </span>
                             </div>
                           </div>
 
-                          {/* Mobile App Poster Status Indicator */}
+                          {/* Poster Status Chip */}
                           {student.birthdayPosterUrl ? (
                             <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#BBF7D0] text-[11px] font-bold text-[#15803D] mb-3">
-                              <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="flex items-center gap-1.5 truncate">
                                 <CheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                <span className="truncate">Mobile App Poster Active</span>
-                              </div>
-                              <span className="text-[9px] uppercase tracking-wider font-black px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900">
-                                LIVE
+                                App Poster Active
                               </span>
+                              <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900">LIVE</span>
                             </div>
                           ) : (
-                            <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#FFF6E5] border border-[#FAD79B] text-[11px] font-semibold text-[#9A3412] mb-3">
-                              <span className="truncate">No Custom Poster Uploaded</span>
-                              <span className="text-[9px] font-bold text-amber-700">Optional</span>
+                            <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/80 text-[11px] font-semibold text-amber-800 mb-3">
+                              <span className="truncate">Tap Poster Studio to Design</span>
+                              <span className="text-[9px] font-bold text-amber-700">9:16 HD</span>
                             </div>
                           )}
 
-                          {/* Action Buttons: Wish WhatsApp & Download/Upload Poster */}
-                          <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-indigo-100/80">
-                            {/* 1-Click WhatsApp Wish */}
+                          {/* Touch-Friendly Action Buttons */}
+                          <div className="flex items-center gap-2 pt-2.5 border-t border-slate-100">
                             <button
                               onClick={() => handleSendWish(student)}
-                              className={`px-3 py-2 rounded-xl font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                              className={`flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                                 isWishSent
                                   ? 'bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] hover:bg-emerald-100'
-                                  : 'bg-[#22C55E] hover:bg-[#16A34A] text-white'
+                                  : 'bg-gradient-to-r from-[#16A34A] to-[#059669] hover:opacity-95 text-white'
                               }`}
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
-                              <span>{isWishSent ? 'Wish Sent' : 'Wish WhatsApp'}</span>
+                              <span>{isWishSent ? 'Wish Sent' : 'WhatsApp'}</span>
                             </button>
 
-                            {/* Poster Action: Download/Manage or Upload */}
                             {student.birthdayPosterUrl ? (
-                              <div className="flex items-center gap-1">
+                              <>
                                 <button
                                   onClick={() => handleDownloadDirectPoster(student)}
-                                  className="flex-1 px-2.5 py-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer truncate"
+                                  className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] hover:opacity-95 text-white font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
                                   title="Download Active Poster"
                                 >
                                   <Download className="w-3.5 h-3.5" />
-                                  <span className="truncate">Download</span>
+                                  <span>Poster</span>
                                 </button>
                                 <button
                                   onClick={() => handleOpenPosterModal(student)}
-                                  className="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 font-black text-xs transition-all flex items-center justify-center cursor-pointer shrink-0"
-                                  title="Manage / Change Poster"
+                                  className="p-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-all cursor-pointer shrink-0"
+                                  title="Edit Poster"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                 </button>
-                              </div>
+                              </>
                             ) : (
                               <button
                                 onClick={() => handleOpenPosterModal(student)}
-                                className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] hover:opacity-95 text-white font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                                className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] hover:opacity-95 text-white font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                               >
                                 <ImagePlus className="w-3.5 h-3.5" />
-                                <span>Upload Poster</span>
+                                <span>Poster</span>
                               </button>
                             )}
                           </div>
@@ -923,102 +1000,96 @@ export const StudentBirthdayPage: React.FC = () => {
           )}
 
           {/* ═════════════════════════════════════════════════════════════════ */}
-          {/* ── TAB 2: UPCOMING BIRTHDAYS ── */}
+          {/* ── VIEW 2: UPCOMING BIRTHDAYS ── */}
           {/* ═════════════════════════════════════════════════════════════════ */}
           {activeTab === 'upcoming' && (
             <div className="space-y-4">
-              {/* Upcoming Sub-filter */}
-              <div className="flex items-center justify-between bg-white rounded-2xl p-3 px-4 shadow-sm border border-slate-100">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                  <Clock className="w-4 h-4 text-indigo-600" />
-                  <span>Forecast Range:</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {[7, 14, 30].map((days) => (
-                    <button
-                      key={days}
-                      onClick={() => setUpcomingDaysFilter(days)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                        upcomingDaysFilter === days
-                          ? 'bg-indigo-600 text-white shadow-sm'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      Next {days} Days
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {filteredUpcoming.length === 0 ? (
-                <div className="bg-white rounded-[26px] p-12 text-center border border-slate-100">
-                  <Cake className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                  <h3 className="text-base font-black text-slate-700">No Upcoming Birthdays in Next {upcomingDaysFilter} Days</h3>
-                  <p className="text-xs text-slate-400 font-medium mt-1">Try expanding the range to 30 days or select All Classes.</p>
+                <div className="bg-white rounded-[24px] p-10 text-center border border-slate-100 shadow-xs">
+                  <Cake className="w-10 h-10 text-pink-300 mx-auto mb-2" />
+                  <h3 className="text-base font-black text-slate-700">
+                    No Upcoming Birthdays {upcomingDaysFilter === 1 ? 'Tomorrow' : `in Next ${upcomingDaysFilter} Days`}
+                  </h3>
+                  <p className="text-xs text-slate-400 font-medium mt-1">
+                    Try selecting 14 Days / 30 Days above or clear the class/search filter.
+                  </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                   {filteredUpcoming.map((student) => {
                     const isTomorrow = student.daysLeft === 1;
+                    const isSoon = (student.daysLeft || 0) <= 3;
+                    const isWishSent = sentWishes[student.id];
+                    const headerGradient = isTomorrow
+                      ? 'from-[#F43F5E] via-[#EC4899] to-[#FB7185]'
+                      : isSoon
+                        ? 'from-[#6366F1] via-[#8B5CF6] to-[#EC4899]'
+                        : 'from-[#0EA5E9] via-[#3B82F6] to-[#6366F1]';
+
                     return (
                       <div
                         key={student.id}
-                        className="bg-white rounded-[22px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(79,70,229,0.08)] border border-indigo-100/90 hover:shadow-[0_14px_30px_-6px_rgba(79,70,229,0.14)] hover:-translate-y-0.5 transition-all flex flex-col justify-between group"
+                        className="bg-white rounded-[22px] overflow-hidden shadow-[0_8px_22px_-6px_rgba(79,70,229,0.10)] border border-indigo-100/90 hover:shadow-[0_14px_28px_-6px_rgba(79,70,229,0.16)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group"
                       >
-                        {/* Top Pastel Status Strip */}
-                        <div className="bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#FCE7F3] px-4 py-2.5 border-b border-indigo-100/80 flex items-center justify-between">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                        {/* Vibrant Coloured Gradient Top Strip */}
+                        <div className={`relative h-14 bg-gradient-to-r ${headerGradient} px-3.5 pt-2.5 flex items-start justify-between`}>
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black shadow-2xs flex items-center gap-1 ${
                             isTomorrow
-                              ? 'bg-rose-500 text-white animate-pulse shadow-xs'
-                              : 'bg-white text-indigo-700 border border-indigo-200/80'
+                              ? 'bg-white text-[#BE123C]'
+                              : 'bg-white/95 text-[#312E81]'
                           }`}>
-                            {isTomorrow ? 'Tomorrow 🎂' : `In ${student.daysLeft} days`}
+                            {isTomorrow ? '🎂 Tomorrow' : `🗓️ In ${student.daysLeft} days`}
                           </span>
-                          <span className="text-[11px] font-extrabold text-indigo-700 bg-white px-2.5 py-0.5 rounded-full border border-indigo-200/80">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-white/20 backdrop-blur-xs text-white border border-white/30">
                             Turning {student.ageTurning} Yrs
                           </span>
                         </div>
 
-                        {/* Large Photo + Full Name, Class & DOB */}
-                        <div className="p-4 flex flex-col items-center text-center flex-1 justify-between">
-                          <div className="flex flex-col items-center">
-                            <StudentBirthdayAvatar
-                              photoUrl={student.photoUrl}
-                              name={student.name}
-                              sizeClass="w-28 h-32 rounded-[20px] border-[3px] border-indigo-200/90 shadow-md ring-4 ring-[#EEF2FF]"
-                              badge="JY"
-                              textSize="text-3xl"
-                            />
-                            <h4 className="mt-3 text-base font-black text-[#1E1B4B] leading-snug uppercase break-words px-1">
+                        {/* Floating Circular Photo + Student Details */}
+                        <div className="px-4 pb-4 flex flex-col items-center text-center flex-1 justify-between">
+                          <div className="flex flex-col items-center -mt-8 w-full">
+                            <div className="p-1 rounded-full bg-white shadow-md ring-2 ring-indigo-100">
+                              <StudentBirthdayAvatar
+                                photoUrl={student.photoUrl}
+                                name={student.name}
+                                sizeClass="w-[74px] h-[74px] rounded-full"
+                                textSize="text-2xl"
+                              />
+                            </div>
+                            <h4 className="mt-2.5 text-sm sm:text-[15px] font-black text-[#1E1B4B] leading-snug uppercase break-words px-1">
                               {student.name}
                             </h4>
                             <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
-                              <span className="px-2.5 py-1 rounded-xl bg-[#EEF2FF] text-indigo-700 text-xs font-extrabold border border-indigo-200/80">
+                              <span className="px-2.5 py-0.5 rounded-lg bg-[#EEF2FF] text-indigo-700 text-[11px] font-extrabold border border-indigo-200/80">
                                 Class: {student.className}
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFF0F6] text-[#BE185D] text-xs font-extrabold border border-pink-200/80">
-                                <Calendar className="w-3.5 h-3.5 text-pink-600" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#FFF0F6] text-[#BE185D] text-[11px] font-extrabold border border-pink-200/80">
+                                <Calendar className="w-3 h-3 text-pink-600" />
                                 <span>
-                                  DOB: {String(student.birthDay).padStart(2, '0')} {MONTH_NAMES[student.birthMonth - 1]?.slice(0, 3)} {student.birthYear}
+                                  {String(student.birthDay).padStart(2, '0')} {MONTH_NAMES[student.birthMonth - 1]?.slice(0, 3)} {student.birthYear}
                                 </span>
                               </span>
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-center gap-2 w-full pt-3 mt-3 border-t border-indigo-100/80">
+                          <div className="flex items-center justify-center gap-2 w-full pt-3 mt-3 border-t border-slate-100">
                             <button
                               onClick={() => handleSendWish(student)}
-                              className="flex-1 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                              title="Send Early WhatsApp Wish"
+                              className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                                isWishSent
+                                  ? 'bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]'
+                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                              }`}
+                              title="Send WhatsApp Wish"
                             >
                               <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>Wish</span>
+                              <span>{isWishSent ? 'Wished ✓' : 'Wish'}</span>
                             </button>
 
                             {student.birthdayPosterUrl && (
                               <button
                                 onClick={() => handleDownloadDirectPoster(student)}
-                                className="py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-extrabold transition-all flex items-center justify-center gap-1 cursor-pointer"
+                                className="py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-extrabold transition-all flex items-center justify-center cursor-pointer"
                                 title="Download Active Poster (HD)"
                               >
                                 <Download className="w-3.5 h-3.5 text-purple-600" />
@@ -1027,17 +1098,17 @@ export const StudentBirthdayPage: React.FC = () => {
 
                             <button
                               onClick={() => handleOpenPosterModal(student)}
-                              className="flex-1 py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] hover:opacity-95 text-white text-xs font-extrabold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                               title={student.birthdayPosterUrl ? 'Manage / Change Poster' : 'Upload / Design Poster'}
                             >
                               {student.birthdayPosterUrl ? (
                                 <>
-                                  <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
+                                  <Edit3 className="w-3.5 h-3.5" />
                                   <span>Poster</span>
                                 </>
                               ) : (
                                 <>
-                                  <Upload className="w-3.5 h-3.5 text-indigo-600" />
+                                  <ImagePlus className="w-3.5 h-3.5" />
                                   <span>Poster</span>
                                 </>
                               )}
@@ -1148,27 +1219,14 @@ export const StudentBirthdayPage: React.FC = () => {
           {/* ── TAB 4: ALL STUDENTS DIRECTORY ── */}
           {/* ═════════════════════════════════════════════════════════════════ */}
           {activeTab === 'directory' && (
-            <div className="bg-white rounded-[26px] p-5 sm:p-6 shadow-sm border border-slate-100 space-y-4">
-              {/* Directory Filter Bar */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                {/* Search Input */}
-                <div className="relative flex-1 max-w-md">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search by student name or roll number..."
-                    className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-500"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {/* Month Filter */}
+            <div className="bg-white rounded-[24px] p-4 sm:p-5 shadow-xs border border-slate-100 space-y-3.5">
+              {/* Directory Sub-Filters */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={directoryMonth}
                     onChange={(e) => setDirectoryMonth(e.target.value)}
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-[#F8FAFF] border border-indigo-100 text-xs font-bold text-slate-700 cursor-pointer"
                   >
                     <option value="all">All Months</option>
                     {MONTH_NAMES.map((m, idx) => (
@@ -1176,30 +1234,78 @@ export const StudentBirthdayPage: React.FC = () => {
                     ))}
                   </select>
 
-                  {/* Gender Filter */}
                   <select
                     value={directoryGender}
                     onChange={(e) => setDirectoryGender(e.target.value)}
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-[#F8FAFF] border border-indigo-100 text-xs font-bold text-slate-700 cursor-pointer"
                   >
                     <option value="all">All Genders</option>
                     <option value="MALE">Boys Only</option>
                     <option value="FEMALE">Girls Only</option>
                   </select>
-
-                  {/* Excel Export Button */}
-                  <button
-                    onClick={handleExportExcel}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Export Excel</span>
-                  </button>
                 </div>
+
+                <button
+                  onClick={handleExportExcel}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#059669] to-[#10B981] hover:opacity-95 text-white text-xs font-extrabold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export Excel</span>
+                </button>
               </div>
 
-              {/* Table */}
-              <div className="overflow-x-auto rounded-[18px] border border-[#DDD7F3] shadow-[0_8px_24px_-6px_rgba(91,33,182,0.08)]">
+              {/* Mobile-Friendly Directory Card List (< md) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 md:hidden">
+                {filteredDirectory.length === 0 ? (
+                  <p className="col-span-full py-8 text-center text-xs text-slate-400 font-bold">
+                    No students match the criteria.
+                  </p>
+                ) : (
+                  filteredDirectory.map((student) => (
+                    <div
+                      key={student.id}
+                      className="p-3 rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-[#F8FAFF] flex items-center justify-between gap-2.5 shadow-2xs"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <StudentBirthdayAvatar
+                          photoUrl={student.photoUrl}
+                          name={student.name}
+                          sizeClass="w-11 h-11 rounded-full border-2 border-indigo-100"
+                          textSize="text-sm"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-black text-slate-900 truncate">{student.name}</p>
+                          <p className="text-[11px] font-bold text-indigo-600 truncate">
+                            {student.className} • {MONTH_NAMES[student.birthMonth - 1]?.slice(0, 3)} {student.birthDay}, {student.birthYear}
+                          </p>
+                          <p className="text-[10px] font-semibold text-pink-600">
+                            Turning {student.ageTurning} Yrs
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          onClick={() => handleSendWish(student)}
+                          className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer"
+                          title="Wish"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleOpenPosterModal(student)}
+                          className="p-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 cursor-pointer"
+                          title="Poster"
+                        >
+                          <ImagePlus className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Table (>= md) */}
+              <div className="hidden md:block overflow-x-auto rounded-[18px] border border-[#DDD7F3] shadow-[0_8px_24px_-6px_rgba(91,33,182,0.08)]">
                 <table className="w-full text-left text-xs border-collapse student-grid-table">
                   <thead>
                     <tr className="bg-gradient-to-r from-[#5B21B6] via-[#6D28D9] to-[#7C3AED] !text-white text-[11px] font-extrabold uppercase tracking-wider">
@@ -1385,16 +1491,16 @@ export const StudentBirthdayPage: React.FC = () => {
                     <div className="pt-3 px-3 text-center relative z-10">
                       <div className="flex items-center justify-between gap-1 mb-1">
                         <div className="w-13 h-13 rounded-full bg-white p-0.5 shadow-md border border-amber-300 overflow-hidden shrink-0">
-                          <img src={getSchoolBranding().logoUrl || '/logo.png'} alt="School Logo" className="w-full h-full object-contain" />
+                          <img src={brand.logoUrl || '/logo.png'} alt="School Logo" className="w-full h-full object-contain" />
                         </div>
 
                         <div className="flex-1 text-center px-1">
                           <h2 className="text-[14px] font-black text-[#1E1B4B] tracking-tight leading-tight uppercase font-serif drop-shadow-xs">
-                            {getSchoolBranding().schoolName}
+                            {brand.schoolName}
                           </h2>
-                          {getSchoolBranding().city && (
+                          {brand.city && (
                             <div className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full bg-[#E11D48] text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
-                              {getSchoolBranding().city.toUpperCase()}
+                              {brand.city.toUpperCase()}
                             </div>
                           )}
                         </div>
@@ -1483,7 +1589,7 @@ export const StudentBirthdayPage: React.FC = () => {
                           Best Wishes from
                         </p>
                         <p className="text-[9px] font-black text-white uppercase tracking-wider leading-tight mt-0.2">
-                          ★ {SCHOOL_SHORT_NAME} Management & Staff ★
+                          ★ {brand.shortName} Management & Staff ★
                         </p>
                       </div>
                     </div>
