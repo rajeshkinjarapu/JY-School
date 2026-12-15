@@ -158,3 +158,5 @@
   - `frontend/src/pages/settings/WebsiteManagerPage.tsx`: Website Control Studio లో `SRI VENKATESWARA JY SCHOOL — NARASANNAPETA`, `Srikakulam`, `+91 95029 24437` హార్డ్‌కోడెడ్ డిఫాల్ట్‌లు తొలగించి యాక్టివ్ టెనంట్ `schoolProfile` (`/site/<schoolCode>`, స్కూల్ పేరు, సిటీ, WhatsApp మెసేజ్) డైనమిక్‌గా చూపేలా అప్‌డేట్ చేశాము.
   - `backend/src/utils/demoTenantSeed.ts`: DEMO శాండ్‌బాక్స్ డేటాను 100 మంది విద్యార్థులు, 50 మంది టీచర్లు (శాలరీలతో), 150+ ఫీజు పేమెంట్లు, మరియు 100 మంది విద్యార్థుల SA-1/FA-1 మార్కులకు పెంచి పాత DEMO DBకి ఆటోమేటిక్ బ్యాక్‌ఫిల్ యాడ్ చేశాము.
   - `frontend/src/pages/dashboard/DashboardPage.tsx`: `SECURITY` రోల్ `/api/dashboard/admin` (403) కు కాల్ చేయకుండా నేరుగా `/gate-pass` పేజీకి రీడైరెక్ట్ అయ్యేలా ఫిక్స్ చేశాము.
+  - `backend/src/utils/demoTenantSeed.ts`: DEMO శాండ్‌బాక్స్ డేటాను 100 మంది విద్యార్థులు, 50 మంది టీచర్లు (శాలరీలతో), 150+ ఫీజు పేమెంట్లు, మరియు 100 మంది విద్యార్థుల SA-1/FA-1 మార్కులకు పెంచి పాత DEMO DBకి ఆటోమేటిక్ బ్యాక్‌ఫిల్ యాడ్ చేశాము.
+  - `frontend/src/pages/dashboard/DashboardPage.tsx`: `SECURITY` రోల్ `/api/dashboard/admin` (403) కు కాల్ చేయకుండా నేరుగా `/gate-pass` పేజీకి రీడైరెక్ట్ అయ్యేలా ఫిక్స్ చేశాము.
