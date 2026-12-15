@@ -196,7 +196,10 @@ const resolvePdfAssetUrl = (url?: string | null): string => {
   return getPhotoUrl(raw) || raw;
 };
 
-const fetchImageWithAspect = async (rawUrl?: string | null): Promise<LoadedPdfImage | null> => {
+const fetchImageWithAspect = async (
+  rawUrl?: string | null,
+  trimWhitespace = false
+): Promise<LoadedPdfImage | null> => {
   const url = resolvePdfAssetUrl(rawUrl);
   if (!url) return null;
   try {
@@ -221,7 +224,7 @@ const fetchImageWithAspect = async (rawUrl?: string | null): Promise<LoadedPdfIm
 
     const natW = img.naturalWidth || 300;
     const natH = img.naturalHeight || 150;
-    const w = Math.min(480, natW);
+    const w = Math.min(640, natW);
     const h = Math.max(1, Math.round(w * (natH / natW)));
     const canvas = document.createElement('canvas');
     canvas.width = w;
@@ -231,6 +234,49 @@ const fetchImageWithAspect = async (rawUrl?: string | null): Promise<LoadedPdfIm
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
+
+    if (trimWhitespace) {
+      try {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        let minX = w, minY = h, maxX = -1, maxY = -1;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            if (d[idx] < 242 || d[idx + 1] < 242 || d[idx + 2] < 242) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX - minX > 8 && maxY - minY > 8) {
+          const pad = 4;
+          const sx = Math.max(0, minX - pad);
+          const sy = Math.max(0, minY - pad);
+          const sw = Math.min(w - sx, maxX - minX + 1 + pad * 2);
+          const sh = Math.min(h - sy, maxY - minY + 1 + pad * 2);
+          const trimCanvas = document.createElement('canvas');
+          trimCanvas.width = sw;
+          trimCanvas.height = sh;
+          const tctx = trimCanvas.getContext('2d');
+          if (tctx) {
+            tctx.fillStyle = '#FFFFFF';
+            tctx.fillRect(0, 0, sw, sh);
+            tctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+            return {
+              dataUrl: trimCanvas.toDataURL('image/jpeg', 0.92),
+              width: sw,
+              height: sh,
+            };
+          }
+        }
+      } catch {
+        // Ignore CORS pixel inspection issues and use untrimmed canvas
+      }
+    }
+
     return {
       dataUrl: canvas.toDataURL('image/jpeg', 0.9),
       width: w,
@@ -271,7 +317,7 @@ export async function downloadHallTicketsPDF(
 
   const [portraitInfo, signatureInfo] = await Promise.all([
     fetchImageWithAspect(heroUrl),
-    signatureRawUrl ? fetchImageWithAspect(signatureRawUrl) : Promise.resolve(null),
+    signatureRawUrl ? fetchImageWithAspect(signatureRawUrl, true) : Promise.resolve(null),
   ]);
   const portraitDataUrl = portraitInfo?.dataUrl || null;
 
@@ -487,46 +533,46 @@ export async function downloadHallTicketsPDF(
     doc.setFillColor(255, 253, 247);
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.4);
-    doc.roundedRect(17, 127.8, 263, 42.5, 2.5, 2.5, 'FD');
+    doc.roundedRect(17, 127.0, 263, 39.2, 2.5, 2.5, 'FD');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10.5);
     doc.setTextColor(ar, ag, ab);
-    doc.text('IMPORTANT INSTRUCTIONS FOR CANDIDATES', 22, 134.5);
+    doc.text('IMPORTANT INSTRUCTIONS FOR CANDIDATES', 22, 133.4);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.8);
+    doc.setFontSize(9.6);
     doc.setTextColor(30, 41, 59);
     instructionPoints.forEach((pt, idx) => {
-      const lineY = 141.2 + idx * 6.2;
+      const lineY = 139.6 + idx * 5.8;
       const singleLine = doc.splitTextToSize(`${idx + 1}. ${pt}`, 250)[0] || `${idx + 1}. ${pt}`;
       doc.text(singleLine, 22, lineY);
     });
 
-    // 7. 3 Symmetrical Signature Lines
-    doc.setDrawColor(100, 116, 139);
-    doc.setLineWidth(0.45);
-    doc.line(24, 186.5, 88, 186.5);
-    doc.line(116.5, 186.5, 180.5, 186.5);
-    doc.line(209, 186.5, 273, 186.5);
-
+    // 7. 3 Symmetrical Signature Lines + Double-Sized Authority Signature
     if (signatureInfo) {
-      const maxSigW = 46;
-      const maxSigH = 13.5;
+      const maxSigW = 68;
+      const maxSigH = 21.5;
       const scale = Math.min(maxSigW / signatureInfo.width, maxSigH / signatureInfo.height);
-      const drawW = Math.max(8, signatureInfo.width * scale);
-      const drawH = Math.max(4, signatureInfo.height * scale);
+      const drawW = Math.max(12, signatureInfo.width * scale);
+      const drawH = Math.max(8, signatureInfo.height * scale);
       const sigX = 241 - drawW / 2;
-      const sigY = 185.7 - drawH;
+      const sigY = 188.4 - drawH;
       doc.addImage(signatureInfo.dataUrl, 'JPEG', sigX, sigY, drawW, drawH);
     }
+
+    doc.setDrawColor(100, 116, 139);
+    doc.setLineWidth(0.45);
+    doc.line(24, 189.0, 88, 189.0);
+    doc.line(116.5, 189.0, 180.5, 189.0);
+    doc.line(209, 189.0, 273, 189.0);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(15, 23, 42);
-    doc.text('Student Signature', 56, 192.5, { align: 'center' });
-    doc.text('Invigilator Signature', 148.5, 192.5, { align: 'center' });
-    doc.text(convenorLabel, 241, 192.5, { align: 'center' });
+    doc.text('Student Signature', 56, 194.2, { align: 'center' });
+    doc.text('Invigilator Signature', 148.5, 194.2, { align: 'center' });
+    doc.text(convenorLabel, 241, 194.2, { align: 'center' });
   }
 
   const slugPart = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
