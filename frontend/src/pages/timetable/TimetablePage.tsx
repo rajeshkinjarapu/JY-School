@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/axios";
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from "../../config/branding";
+import { getSchoolBranding } from "../../config/branding";
+import { getPhotoUrl } from "../../utils/photo";
 import { PageHeader } from "../../components/UI/PageHeader";
 import { LoadingSpinner } from "../../components/UI/LoadingSpinner";
 import { useAuth } from "../../hooks/useAuth";
@@ -151,6 +152,14 @@ const calcDurationMins = (start: string, end: string): number | null => {
   const diff = eh * 60 + em - (sh * 60 + sm);
   return diff > 0 ? diff : null;
 };
+
+const escapeHtml = (val: unknown): string =>
+  String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 export const TimetablePage: React.FC = () => {
   const { user } = useAuth();
@@ -758,6 +767,500 @@ export const TimetablePage: React.FC = () => {
 
   const selectedClassObj = classes.find((c) => c.id === selectedClassId);
   const selectedClassCategory = getClassCategory();
+  const selectedClassLabel = selectedClassObj
+    ? `${selectedClassObj.name}${selectedClassObj.section ? `-${selectedClassObj.section}` : ""}`
+    : "All Classes";
+  const selectedClassTeacherName = selectedClassObj?.classTeacher?.user?.name || "";
+  const selectedClassTeacherPhone = selectedClassObj?.classTeacher?.user?.phone || "";
+  const selectedTeacherObj = teachers.find((t) => t.id === selectedTeacherId);
+
+  /* ─── Dedicated A4 Landscape Sheet Print Engine ─── */
+  const handlePrintTimetable = () => {
+    if (activeTab === "settings") {
+      toast.error("Switch to Class Timetable, Teacher Timetable, or Workload Matrix to print");
+      return;
+    }
+
+    const branding = getSchoolBranding();
+    const resolvedLogo = getPhotoUrl(branding.logoUrl || "");
+    const absLogoUrl = resolvedLogo
+      ? resolvedLogo.startsWith("http") || resolvedLogo.startsWith("data:")
+        ? resolvedLogo
+        : `${window.location.origin}${resolvedLogo.startsWith("/") ? "" : "/"}${resolvedLogo}`
+      : "";
+    const periods = currentPeriods();
+    const printedOn = new Date().toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+
+    let docTitle = `${branding.schoolName} - Timetable`;
+    let sheetHeading = "";
+    let metaCardsHtml = "";
+    let tableHtml = "";
+    let middleSignatureLabel = "Exam / Academic Coordinator";
+
+    if (activeTab === "workload") {
+      docTitle = `${branding.schoolName} - Faculty Workload Matrix`;
+      sheetHeading = "FACULTY WEEKLY WORKLOAD MATRIX";
+      metaCardsHtml = `
+        <div class="meta-chip"><span>Total Faculty</span><strong>${teachers.length} Teachers</strong></div>
+        <div class="meta-chip"><span>Scheduled Slots</span><strong>${allSlots.length} Periods / Wk</strong></div>
+        <div class="meta-chip"><span>Printed Date</span><strong>${escapeHtml(printedOn)}</strong></div>
+      `;
+      const rowsHtml = teachers
+        .map((t, idx) => {
+          const tSlots = allSlots.filter((s) => s.teacherId === t.id);
+          const count = tSlots.length;
+          const uniqueClasses = [...new Set(tSlots.map((s) => `${s.class?.name || ""}-${s.class?.section || ""}`))].join(", ") || "—";
+          const status = count > 30 ? "Overloaded" : count >= 20 ? "Optimal" : "Light";
+          return `
+            <tr>
+              <td style="text-align:center;font-weight:800;">${idx + 1}</td>
+              <td><strong>${escapeHtml(t.user?.name || "—")}</strong><div class="sub">${escapeHtml(t.specialization || "General")}</div></td>
+              <td style="text-align:center;">${escapeHtml(t.employeeId || "—")}</td>
+              <td style="text-align:center;font-weight:900;color:#4338CA;">${count}</td>
+              <td>${escapeHtml(uniqueClasses)}</td>
+              <td style="text-align:center;font-weight:800;">${status}</td>
+            </tr>
+          `;
+        })
+        .join("");
+      tableHtml = `
+        <table class="tt-table workload-table">
+          <thead>
+            <tr>
+              <th style="width:42px;">#</th>
+              <th>Faculty Name</th>
+              <th style="width:110px;">Employee ID</th>
+              <th style="width:110px;">Periods / Wk</th>
+              <th>Classes Covered</th>
+              <th style="width:110px;">Load Status</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    } else {
+      const isClassMode = activeTab === "class";
+      const source = isClassMode ? classTimetable : teacherTimetable;
+      const teacherDisplayName = isTeacher
+        ? user?.name || "Teacher"
+        : selectedTeacherObj?.user?.name || "Faculty";
+      const bellLabel = isClassMode ? selectedClassCategory : activeCategory;
+      const teachingCount = periods.filter((p) => !p.isBreak).length;
+
+      if (isClassMode) {
+        docTitle = `${branding.schoolName} - ${selectedClassLabel} Timetable`;
+        sheetHeading = `CLASS TIMETABLE — ${selectedClassLabel}`;
+        middleSignatureLabel = selectedClassTeacherName
+          ? `Class Teacher (${selectedClassTeacherName})`
+          : "Class Teacher Signature";
+        metaCardsHtml = `
+          <div class="meta-chip accent-purple"><span>Class &amp; Section</span><strong>${escapeHtml(selectedClassLabel)}</strong></div>
+          <div class="meta-chip accent-emerald"><span>Class Teacher</span><strong>${escapeHtml(selectedClassTeacherName || "Not Assigned")}${selectedClassTeacherPhone ? ` (${escapeHtml(selectedClassTeacherPhone)})` : ""}</strong></div>
+          <div class="meta-chip accent-blue"><span>Academic Session</span><strong>${escapeHtml(selectedClassObj?.academicYear || "2026-2027")}</strong></div>
+          <div class="meta-chip accent-amber"><span>Bell Schedule</span><strong>${escapeHtml(bellLabel)} (${teachingCount} Periods/Day)</strong></div>
+        `;
+      } else {
+        docTitle = `${branding.schoolName} - ${teacherDisplayName} Timetable`;
+        sheetHeading = `FACULTY TIMETABLE — ${teacherDisplayName}`;
+        middleSignatureLabel = `Faculty Signature (${teacherDisplayName})`;
+        metaCardsHtml = `
+          <div class="meta-chip accent-purple"><span>Faculty Name</span><strong>${escapeHtml(teacherDisplayName)}</strong></div>
+          <div class="meta-chip accent-blue"><span>Employee ID</span><strong>${escapeHtml(selectedTeacherObj?.employeeId || (user as any)?.teacher?.employeeId || "Staff")}</strong></div>
+          <div class="meta-chip accent-emerald"><span>Weekly Load</span><strong>${teacherWeeklyCount} Periods / Week</strong></div>
+          <div class="meta-chip accent-amber"><span>Bell Schedule</span><strong>${escapeHtml(bellLabel)} (${teachingCount} Periods/Day)</strong></div>
+        `;
+      }
+
+      const thCols = periods
+        .map(
+          (p) => `
+            <th class="${p.isBreak ? "break-th" : ""}">
+              <div class="th-label">${escapeHtml(p.label)}</div>
+              <div class="th-time">${escapeHtml(p.startTime)} – ${escapeHtml(p.endTime)}</div>
+            </th>
+          `
+        )
+        .join("");
+
+      const bodyRows = DAYS.map((day, idx) => {
+        const daySlots = source[day] || [];
+        const cells = periods
+          .map((p) => {
+            if (p.isBreak) {
+              const isLunch = p.label.toLowerCase().includes("lunch");
+              return `
+                <td class="break-td ${isLunch ? "lunch-td" : ""}">
+                  <div class="break-pill">${escapeHtml(p.label.toUpperCase())}</div>
+                </td>
+              `;
+            }
+            const slot = daySlots.find((s) => s.periodNumber === p.periodNumber);
+            if (!slot) {
+              return `<td class="slot-td empty-td"><div class="empty-dash">—</div></td>`;
+            }
+            const color = getColor(slot.subject?.name || "");
+            const subLine = isClassMode
+              ? slot.teacher?.user?.name || "Unassigned"
+              : `${slot.class?.name || ""}${slot.class?.section ? `-${slot.class.section}` : ""}`;
+            const roomHtml = slot.room ? `<div class="slot-room">Room: ${escapeHtml(slot.room)}</div>` : "";
+            return `
+              <td class="slot-td">
+                <div class="slot-card" style="background:${color.bg};color:${color.text};border-color:${color.border};">
+                  <div class="slot-subject">${escapeHtml(slot.subject?.name || "Subject")}</div>
+                  <div class="slot-meta">${escapeHtml(subLine)}</div>
+                  ${roomHtml}
+                </div>
+              </td>
+            `;
+          })
+          .join("");
+
+        return `
+          <tr class="${idx % 2 === 1 ? "alt-row" : ""}">
+            <td class="day-td">
+              <div class="day-name">${escapeHtml(day.toUpperCase())}</div>
+            </td>
+            ${cells}
+          </tr>
+        `;
+      }).join("");
+
+      tableHtml = `
+        <table class="tt-table">
+          <thead>
+            <tr>
+              <th class="day-th">DAY \\ PERIOD</th>
+              ${thCols}
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyRows}
+          </tbody>
+        </table>
+      `;
+    }
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(docTitle)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 7mm 8mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #1E1B4B;
+      background: #ffffff;
+    }
+    .sheet {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1.5px solid #C4B5FD;
+      border-radius: 12px;
+      padding: 8px 11px;
+      background: #ffffff;
+    }
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #5B21B6;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid #DDD6FE;
+      background: #ffffff;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4338CA, #7C3AED);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .school-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: #1E1B4B;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .school-sub {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .title-pill {
+      background: linear-gradient(135deg, #5B21B6, #7C3AED);
+      color: #ffffff;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .meta-strip {
+      display: flex;
+      gap: 8px;
+      margin: 6px 0;
+    }
+    .meta-chip {
+      flex: 1;
+      border: 1px solid #E2E8F0;
+      background: #F8FAFC;
+      border-radius: 7px;
+      padding: 4px 9px;
+      display: flex;
+      flex-direction: column;
+    }
+    .meta-chip.accent-purple { background: #F5F3FF; border-color: #DDD6FE; }
+    .meta-chip.accent-emerald { background: #ECFDF5; border-color: #A7F3D0; }
+    .meta-chip.accent-blue { background: #EFF6FF; border-color: #BFDBFE; }
+    .meta-chip.accent-amber { background: #FFFBEB; border-color: #FDE68A; }
+    .meta-chip span {
+      font-size: 8px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #64748B;
+    }
+    .meta-chip strong {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #0F172A;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .table-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .tt-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 1px solid #CBD5E1;
+    }
+    .tt-table th {
+      background: linear-gradient(135deg, #6D28D9, #5B21B6);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 4px;
+      text-align: center;
+    }
+    .tt-table th.day-th { width: 88px; font-size: 9.5px; font-weight: 900; letter-spacing: 0.4px; }
+    .tt-table th.break-th { width: 58px; background: #B45309; }
+    .th-label { font-size: 9.5px; font-weight: 900; text-transform: uppercase; }
+    .th-time { font-size: 7.8px; font-weight: 700; opacity: 0.9; margin-top: 1px; }
+    .tt-table td {
+      border: 1px solid #CBD5E1;
+      vertical-align: middle;
+      padding: 3px;
+    }
+    .tt-table tr.alt-row { background: #FAF9FF; }
+    .day-td {
+      background: #F5F3FF;
+      text-align: center;
+      padding: 4px !important;
+    }
+    .day-name {
+      font-size: 10px;
+      font-weight: 900;
+      color: #4C1D95;
+      letter-spacing: 0.3px;
+    }
+    .break-td {
+      background: #FFFBEB;
+      text-align: center;
+    }
+    .lunch-td {
+      background: #FFF7ED;
+    }
+    .break-pill {
+      font-size: 7.5px;
+      font-weight: 900;
+      color: #B45309;
+      letter-spacing: 0.3px;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      margin: 0 auto;
+    }
+    .slot-card {
+      border: 1.2px solid transparent;
+      border-radius: 6px;
+      padding: 4px 5px;
+      height: 100%;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+    .slot-subject {
+      font-size: 9.5px;
+      font-weight: 900;
+      line-height: 1.15;
+      text-transform: uppercase;
+      word-break: break-word;
+    }
+    .slot-meta {
+      font-size: 8px;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 2px;
+      line-height: 1.15;
+      word-break: break-word;
+    }
+    .slot-room {
+      font-size: 7px;
+      font-weight: 700;
+      color: #64748B;
+      margin-top: 1px;
+    }
+    .empty-dash {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #CBD5E1;
+    }
+    .workload-table { height: auto; table-layout: auto; }
+    .workload-table td { padding: 5px 8px; font-size: 10px; }
+    .workload-table .sub { font-size: 8.5px; color: #64748B; }
+    .footer-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed #CBD5E1;
+      font-size: 9px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .sig-box {
+      text-align: center;
+      min-width: 170px;
+    }
+    .sig-line {
+      border-top: 1px solid #334155;
+      margin-top: 16px;
+      padding-top: 2px;
+      font-size: 9px;
+      font-weight: 800;
+      color: #0F172A;
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div>
+      <div class="header-bar">
+        <div class="brand-left">
+          ${
+            absLogoUrl
+              ? `<img src="${escapeHtml(absLogoUrl)}" class="brand-logo" alt="Logo" />`
+              : `<div class="brand-badge">${escapeHtml((branding.shortName || "JY").slice(0, 2).toUpperCase())}</div>`
+          }
+          <div>
+            <div class="school-title">${escapeHtml(branding.schoolName)}</div>
+            <div class="school-sub">${escapeHtml([branding.address, branding.phone].filter(Boolean).join(" • ") || branding.tagline || "Academic Timetable")}</div>
+          </div>
+        </div>
+        <div class="title-pill">${escapeHtml(sheetHeading)}</div>
+      </div>
+      <div class="meta-strip">${metaCardsHtml}</div>
+    </div>
+    <div class="table-wrap">${tableHtml}</div>
+    <div class="footer-bar">
+      <div>Printed on: ${escapeHtml(printedOn)}</div>
+      <div class="sig-box"><div class="sig-line">${escapeHtml(middleSignatureLabel)}</div></div>
+      <div class="sig-box"><div class="sig-line">Principal / Head of Institution</div></div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const existingFrame = document.getElementById("timetable-print-iframe");
+    if (existingFrame) existingFrame.remove();
+
+    const iframe = document.createElement("iframe");
+    iframe.id = "timetable-print-iframe";
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    iframe.style.visibility = "hidden";
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc || !iframe.contentWindow) {
+      toast.error("Unable to initialize print frame");
+      return;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    let triggered = false;
+    const triggerPrint = () => {
+      if (triggered) return;
+      triggered = true;
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      }, 180);
+    };
+
+    const img = doc.querySelector("img");
+    if (img && !img.complete) {
+      img.addEventListener("load", triggerPrint, { once: true });
+      img.addEventListener("error", triggerPrint, { once: true });
+      setTimeout(triggerPrint, 700);
+    } else {
+      triggerPrint();
+    }
+  };
 
   /* Teacher Schedule Weekly Load */
   const teacherWeeklyCount = useMemo(() => {
@@ -771,13 +1274,43 @@ export const TimetablePage: React.FC = () => {
 
   const tabs = [
     ...(!isTeacher
-      ? [{ key: "class", label: "Class Timetable", icon: Layers }]
+      ? [
+          {
+            key: "class",
+            label: "Class Timetable",
+            icon: Layers,
+            activeGrad: "from-[#5B21B6] via-[#6D28D9] to-[#7C3AED] shadow-violet-500/25",
+            idleBadge: "bg-[#EFEAFE] text-[#5B21B6]",
+            idleHover: "hover:bg-[#F5F2FF] hover:text-[#5B21B6]",
+          },
+        ]
       : []),
-    { key: "teacher", label: isTeacher ? "My Timetable" : "Teacher Timetable", icon: User },
+    {
+      key: "teacher",
+      label: isTeacher ? "My Timetable" : "Teacher Timetable",
+      icon: User,
+      activeGrad: "from-[#2563EB] via-[#1D4ED8] to-[#0284C7] shadow-blue-500/25",
+      idleBadge: "bg-[#EFF6FF] text-[#2563EB]",
+      idleHover: "hover:bg-[#EFF6FF] hover:text-[#1D4ED8]",
+    },
     ...(isAdmin
       ? [
-          { key: "workload", label: "Workload Matrix", icon: BarChart3 },
-          { key: "settings", label: "Period Settings", icon: Settings },
+          {
+            key: "workload",
+            label: "Workload Matrix",
+            icon: BarChart3,
+            activeGrad: "from-[#059669] via-[#10B981] to-[#0D9488] shadow-emerald-500/25",
+            idleBadge: "bg-[#ECFDF5] text-[#059669]",
+            idleHover: "hover:bg-[#ECFDF5] hover:text-[#047857]",
+          },
+          {
+            key: "settings",
+            label: "Period Settings",
+            icon: Settings,
+            activeGrad: "from-[#EA580C] via-[#F59E0B] to-[#D97706] shadow-amber-500/25",
+            idleBadge: "bg-[#FFF7ED] text-[#EA580C]",
+            idleHover: "hover:bg-[#FFF7ED] hover:text-[#C2410C]",
+          },
         ]
       : []),
   ];
@@ -815,22 +1348,31 @@ export const TimetablePage: React.FC = () => {
             )}
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={handlePrintTimetable}
               className="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
+              title="Print A4 Landscape Timetable"
             >
-              <Printer className="w-3.5 h-3.5" /> Print
+              <Printer className="w-3.5 h-3.5" /> Print A4
             </button>
           </div>
         }
       />
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 lg:px-6 py-2.5 print:p-0">
-        <div className="space-y-2.5 w-full print:max-w-none print:w-full print:space-y-2">
+      <div
+        className={`flex-1 min-h-0 px-2 sm:px-3 pt-2 pb-1.5 flex flex-col print:p-0 ${
+          activeTab === "class" || activeTab === "teacher" ? "overflow-y-auto md:overflow-hidden" : "overflow-y-auto"
+        }`}
+      >
+        <div
+          className={`flex flex-col gap-2 w-full print:max-w-none print:w-full ${
+            activeTab === "class" || activeTab === "teacher" ? "md:flex-1 md:min-h-0" : "pb-6"
+          }`}
+        >
 
-          {/* ══ NAVIGATION PILLS ══ */}
+          {/* ══ COLORFUL STUDIO NAVIGATION TABS ══ */}
           {!isTeacher && !isStudent && (
-            <div className="bg-white/95 rounded-[16px] border border-[#DDD7F3] shadow-[0_4px_14px_-6px_rgba(79,70,229,0.1)] p-1.5 no-print flex items-center justify-between gap-2 overflow-x-auto custom-scrollbar">
-              <div className="flex items-center gap-1">
+            <div className="bg-white/95 backdrop-blur-md rounded-[18px] border border-[#DDD7F3] shadow-[0_6px_18px_-6px_rgba(91,33,182,0.10)] px-2 py-1.5 no-print flex items-center justify-between gap-2 overflow-x-auto custom-scrollbar shrink-0">
+              <div className="flex items-center gap-1.5">
                 {tabs.map((t) => {
                   const Icon = t.icon;
                   const isSelected = activeTab === t.key;
@@ -838,14 +1380,25 @@ export const TimetablePage: React.FC = () => {
                     <button
                       key={t.key}
                       type="button"
-                      onClick={() => setActiveTab(t.key as any)}
-                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${
+                      onClick={() => {
+                        if (t.key === "settings") {
+                          setSettingsCategory(activeTab === "class" ? selectedClassCategory : activeCategory);
+                        }
+                        setActiveTab(t.key as any);
+                      }}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${
                         isSelected
-                          ? "bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-sm shadow-indigo-500/25"
-                          : "text-slate-600 hover:bg-[#F8FAFF] hover:text-[#5B21B6]"
+                          ? `bg-gradient-to-r ${t.activeGrad} text-white shadow-md`
+                          : `text-slate-600 ${t.idleHover}`
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5" />
+                      <span
+                        className={`w-6 h-6 rounded-lg flex items-center justify-center transition-colors ${
+                          isSelected ? "bg-white/20 text-white" : t.idleBadge
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                      </span>
                       <span>{t.label}</span>
                     </button>
                   );
@@ -853,9 +1406,9 @@ export const TimetablePage: React.FC = () => {
               </div>
 
               {isAdmin && (
-                <div className="hidden lg:flex items-center gap-2 pr-2 text-[11px] font-extrabold text-slate-500 shrink-0">
-                  <span className="px-2.5 py-1 rounded-lg bg-[#F5F3FF] text-[#5B21B6] border border-[#DDD6FE]">
-                    {classes.length} Classes • {teachers.length} Faculty
+                <div className="hidden lg:flex items-center gap-2 pr-1 text-[11px] font-extrabold shrink-0">
+                  <span className="px-3 py-1 rounded-xl bg-gradient-to-r from-[#F5F3FF] to-[#EEF2FF] text-[#5B21B6] border border-[#DDD6FE]">
+                    {classes.length} Classes &bull; {teachers.length} Faculty
                   </span>
                 </div>
               )}
@@ -864,7 +1417,7 @@ export const TimetablePage: React.FC = () => {
 
           {/* ══ COMPACT COMMAND TOOLBAR ══ */}
           {(activeTab === "class" || activeTab === "teacher") && (
-            <div className="bg-white/95 px-3 py-2 rounded-[16px] shadow-[0_6px_18px_-8px_rgba(79,70,229,0.1)] border border-[#DDD7F3] flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2 no-print">
+            <div className="bg-white/95 px-3 py-1.5 rounded-[16px] shadow-[0_4px_14px_-6px_rgba(79,70,229,0.10)] border border-[#DDD7F3] flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2 no-print shrink-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 {isAdmin && activeTab === "class" && (
                   <>
@@ -898,13 +1451,6 @@ export const TimetablePage: React.FC = () => {
                     >
                       <Copy className="w-3.5 h-3.5 text-indigo-500" /> Duplicate
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("workload")}
-                      className="px-3 py-1.5 bg-[#F8FAFF] hover:bg-[#F2EDFF] border border-indigo-100 text-[#1E1B4B] hover:text-[#5B21B6] rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <BarChart3 className="w-3.5 h-3.5 text-blue-600" /> Workload
-                    </button>
                   </>
                 )}
                 <button
@@ -914,22 +1460,10 @@ export const TimetablePage: React.FC = () => {
                 >
                   <Download className="w-3.5 h-3.5 text-emerald-600" /> Export CSV
                 </button>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSettingsCategory(activeTab === "class" ? selectedClassCategory : activeCategory);
-                      setActiveTab("settings");
-                    }}
-                    className="px-3 py-1.5 bg-[#F8FAFF] hover:bg-[#F2EDFF] border border-indigo-100 text-[#1E1B4B] hover:text-[#5B21B6] rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <Settings className="w-3.5 h-3.5 text-slate-600" /> Period Settings
-                  </button>
-                )}
               </div>
 
-              {/* Filter Selector */}
-              <div className="flex flex-wrap items-center gap-2 bg-[#F8FAFF] px-3 py-1.5 rounded-xl border border-indigo-100">
+              {/* Filter Selector + Class Teacher Indicator */}
+              <div className="flex flex-wrap items-center gap-2 bg-[#F8FAFF] px-3 py-1 rounded-xl border border-indigo-100">
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
                   {activeTab === "class" ? "Class:" : "Faculty:"}
                 </span>
@@ -943,7 +1477,7 @@ export const TimetablePage: React.FC = () => {
                       value={selectedClassId}
                       onChange={(e) => setSelectedClassId(e.target.value)}
                       disabled={isStudent}
-                      className="bg-white border border-indigo-100 rounded-lg px-2.5 py-1 text-xs font-black text-[#1E1B4B] outline-none focus:border-[#5B21B6] cursor-pointer"
+                      className="bg-white border border-indigo-200 rounded-lg px-2.5 py-1 text-xs font-black text-[#1E1B4B] outline-none focus:border-[#5B21B6] cursor-pointer"
                     >
                       {classes.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -951,9 +1485,13 @@ export const TimetablePage: React.FC = () => {
                         </option>
                       ))}
                     </select>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10.5px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <User className="w-3 h-3 text-emerald-600" />
+                      <span>CT: {selectedClassTeacherName || "Unassigned"}</span>
+                    </span>
                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase border ${
                       selectedClassCategory === "PRIMARY"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        ? "bg-blue-50 text-blue-700 border-blue-200"
                         : "bg-[#F2EDFF] text-[#5B21B6] border-[#DDD7F3]"
                     }`}>
                       {selectedClassCategory} BELLS
@@ -964,7 +1502,7 @@ export const TimetablePage: React.FC = () => {
                     <select
                       value={selectedTeacherId}
                       onChange={(e) => setSelectedTeacherId(e.target.value)}
-                      className="bg-white border border-indigo-100 rounded-lg px-2.5 py-1 text-xs font-black text-[#1E1B4B] outline-none focus:border-[#5B21B6] cursor-pointer max-w-[230px]"
+                      className="bg-white border border-indigo-200 rounded-lg px-2.5 py-1 text-xs font-black text-[#1E1B4B] outline-none focus:border-[#5B21B6] cursor-pointer max-w-[230px]"
                     >
                       {teachers.map((t) => (
                         <option key={t.id} value={t.id}>
@@ -988,18 +1526,7 @@ export const TimetablePage: React.FC = () => {
             <>
               {/* ── TAB 1: CLASS TIMETABLE GRID ── */}
               {activeTab === "class" && (
-                <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-[0_6px_24px_-8px_rgba(79,70,229,0.1)] overflow-hidden print:border-0 print:shadow-none">
-                  {/* Print Only Header */}
-                  <div className="hidden print:block text-center mb-3 pt-2">
-                    <h1 className="text-2xl font-black text-[#5B21B6]">{SCHOOL_NAME}</h1>
-                    <h2 className="text-base font-bold text-slate-800 mt-0.5">
-                      Class Timetable —{" "}
-                      {selectedClassObj
-                        ? `${selectedClassObj.name}${selectedClassObj.section ? `-${selectedClassObj.section}` : ""}`
-                        : "All Classes"}
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">Academic Year: {selectedClassObj?.academicYear || "2026-2027"}</p>
-                  </div>
+                <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-[0_10px_28px_-8px_rgba(79,70,229,0.12)] overflow-hidden md:flex-1 md:min-h-0 md:flex md:flex-col">
 
                   {/* Mobile Day Switcher */}
                   <div className="md:hidden p-3 border-b border-indigo-50 bg-[#F8FAFF] no-print">
@@ -1079,33 +1606,33 @@ export const TimetablePage: React.FC = () => {
                     })}
                   </div>
 
-                  {/* Desktop Weekly Grid Table (Tuned to fit all 6 days on 1 screen) */}
-                  <div className="hidden md:block overflow-x-auto">
-                    <table className="student-grid-table w-full border-collapse min-w-[920px]">
+                  {/* Desktop Weekly Grid Table (Full-Viewport 1-Screen Fit) */}
+                  <div className="hidden md:flex md:flex-col md:flex-1 md:min-h-0 overflow-auto">
+                    <table className="student-grid-table w-full border-collapse min-w-[920px] md:h-full">
                       <thead>
                         <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
-                          <th className="px-3 py-2 text-left text-[10.5px] font-black uppercase tracking-wider !text-white w-28 sticky left-0 bg-[#6D38EA] z-20 border-r border-white/15">
+                          <th className="px-3 py-2.5 text-left text-[10.5px] font-black uppercase tracking-wider !text-white w-28 sticky left-0 top-0 bg-[#6D38EA] z-30 border-r border-white/15">
                             Day \ Period
                           </th>
                           {currentPeriods().map((period) => (
                             <th
                               key={period.periodNumber}
-                              className={`px-2 py-2 text-center border-l border-white/15 ${
-                                period.isBreak ? "bg-amber-500/30 min-w-[78px]" : "min-w-[110px]"
+                              className={`px-2 py-2.5 text-center border-l border-white/15 sticky top-0 z-20 ${
+                                period.isBreak ? "bg-[#D97706] min-w-[78px] w-[84px]" : "bg-[#6D38EA] min-w-[110px]"
                               }`}
                             >
-                              <div className="text-[11px] print:text-[9px] font-black !text-white uppercase tracking-wide flex items-center justify-center gap-1">
-                                {period.isBreak && <Coffee className="w-3 h-3 text-amber-200" />}
+                              <div className="text-[11px] font-black !text-white uppercase tracking-wide flex items-center justify-center gap-1">
+                                {period.isBreak && <Coffee className="w-3 h-3 text-amber-100" />}
                                 {period.label}
                               </div>
-                              <div className="text-[9.5px] print:text-[7px] !text-white/80 font-bold mt-0.5">
+                              <div className="text-[9.5px] !text-white/85 font-bold mt-0.5">
                                 {period.startTime} – {period.endTime}
                               </div>
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody className="h-full">
                         {currentPeriods().length === 0 ? (
                           <tr>
                             <td colSpan={12} className="p-10 text-center text-sm font-bold text-slate-400">
@@ -1117,10 +1644,10 @@ export const TimetablePage: React.FC = () => {
                             const daySlots = classTimetable[day] || [];
                             const teachTotal = currentPeriods().filter((p) => !p.isBreak).length;
                             return (
-                              <tr key={day} className={`${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAFBFD]"} border-b border-indigo-50`}>
-                                <td className={`px-3 py-2 print:p-1.5 border-r border-indigo-100 sticky left-0 z-10 ${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAFBFD]"}`}>
-                                  <div className="text-[11.5px] print:text-[9px] font-black text-[#1E1B4B] uppercase tracking-wider">{day}</div>
-                                  <div className="text-[9.5px] font-bold text-slate-400 mt-0.5 no-print">
+                              <tr key={day} className={`${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]"} border-b border-indigo-100/80 md:h-[calc(100%/6)]`}>
+                                <td className={`px-3 py-2 border-r border-indigo-100 sticky left-0 z-10 align-middle ${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]"}`}>
+                                  <div className="text-xs font-black text-[#1E1B4B] uppercase tracking-wider">{day}</div>
+                                  <div className="text-[10px] font-bold text-slate-400 mt-0.5">
                                     {daySlots.length}/{teachTotal} filled
                                   </div>
                                 </td>
@@ -1131,14 +1658,14 @@ export const TimetablePage: React.FC = () => {
                                     return (
                                       <td
                                         key={period.periodNumber}
-                                        className={`px-1.5 py-1.5 print:p-1 border-l border-indigo-50 text-center ${
-                                          isLunch ? "bg-orange-50/50" : "bg-amber-50/40"
+                                        className={`px-1.5 py-2 border-l border-indigo-100/80 text-center align-middle ${
+                                          isLunch ? "bg-orange-50/55" : "bg-amber-50/45"
                                         }`}
                                       >
-                                        <span className={`inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-[9.5px] print:text-[8px] font-black uppercase tracking-wide ${
+                                        <span className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase tracking-wide ${
                                           isLunch
-                                            ? "bg-orange-100/80 text-orange-700"
-                                            : "bg-amber-100/80 text-amber-700"
+                                            ? "bg-orange-100 text-orange-700 border border-orange-200/80"
+                                            : "bg-amber-100 text-amber-700 border border-amber-200/80"
                                         }`}>
                                           {isLunch ? <Utensils className="w-3 h-3" /> : <Coffee className="w-3 h-3" />}
                                           {period.label}
@@ -1152,10 +1679,10 @@ export const TimetablePage: React.FC = () => {
                                     const color = getColor(slot.subject?.name || "");
                                     const conflict = isConflicting(slot);
                                     return (
-                                      <td key={period.periodNumber} className="p-1 print:p-0.5 border-l border-indigo-50 align-middle">
+                                      <td key={period.periodNumber} className="p-1.5 border-l border-indigo-100/80 h-full align-middle">
                                         <div
                                           onClick={() => isAdmin && openSlotModal(day, period.periodNumber, slot)}
-                                          className={`rounded-xl px-2 py-1.5 print:p-1.5 relative group transition-all border shadow-2xs ${
+                                          className={`rounded-xl px-2.5 py-2 h-full min-h-[58px] flex flex-col justify-center relative group transition-all border shadow-2xs ${
                                             isAdmin ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-sm" : ""
                                           } ${conflict ? "ring-2 ring-rose-500" : ""}`}
                                           style={{
@@ -1164,17 +1691,17 @@ export const TimetablePage: React.FC = () => {
                                             borderColor: conflict ? "#EF4444" : color.border,
                                           }}
                                         >
-                                          <div className="font-black text-[11px] print:text-[9px] leading-tight truncate flex items-center gap-1">
+                                          <div className="font-black text-[11.5px] leading-tight truncate flex items-center gap-1">
                                             {conflict && <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />}
                                             <span className="hidden lg:inline">{slot.subject?.name}</span>
                                             <span className="lg:hidden">{abbreviateSubject(slot.subject?.name || "")}</span>
                                           </div>
-                                          <div className="text-[9.5px] print:text-[8px] font-bold text-slate-600 mt-0.5 truncate flex items-center gap-1">
+                                          <div className="text-[10px] font-bold text-slate-600 mt-1 truncate flex items-center gap-1">
                                             <User className="w-2.5 h-2.5 opacity-60 shrink-0" />
                                             {slot.teacher?.user?.name || "Unassigned"}
                                           </div>
                                           {slot.room && (
-                                            <div className="text-[8.5px] print:text-[7px] font-bold text-slate-500 flex items-center gap-0.5 truncate">
+                                            <div className="text-[8.5px] font-bold text-slate-500 flex items-center gap-0.5 truncate mt-0.5">
                                               <Building className="w-2 h-2 shrink-0" /> {slot.room}
                                             </div>
                                           )}
@@ -1185,7 +1712,7 @@ export const TimetablePage: React.FC = () => {
                                                 e.stopPropagation();
                                                 handleDeleteSlot(slot.id);
                                               }}
-                                              className="absolute top-1 right-1 p-0.5 rounded-md bg-white/90 text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-50 cursor-pointer no-print shadow-xs"
+                                              className="absolute top-1.5 right-1.5 p-0.5 rounded-md bg-white/90 text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-50 cursor-pointer no-print shadow-xs"
                                               title="Remove slot"
                                             >
                                               <Trash2 className="w-3 h-3" />
@@ -1197,15 +1724,15 @@ export const TimetablePage: React.FC = () => {
                                   }
 
                                   return (
-                                    <td key={period.periodNumber} className="p-1 print:p-0.5 border-l border-indigo-50">
+                                    <td key={period.periodNumber} className="p-1.5 border-l border-indigo-100/80 h-full align-middle">
                                       <div
                                         onClick={() => isAdmin && openSlotModal(day, period.periodNumber)}
-                                        className={`rounded-xl border border-dashed border-indigo-200/80 bg-[#F8FAFF]/60 h-[44px] print:h-8 flex flex-col items-center justify-center transition-all ${
+                                        className={`rounded-xl border border-dashed border-indigo-200/80 bg-[#F8FAFF]/65 h-full min-h-[58px] flex flex-col items-center justify-center transition-all ${
                                           isAdmin ? "cursor-pointer hover:bg-[#F2EDFF] hover:border-[#5B21B6]/50 group" : ""
                                         }`}
                                       >
                                         {isAdmin ? (
-                                          <Plus className="w-3.5 h-3.5 text-indigo-300 group-hover:text-[#5B21B6] transition-colors no-print" />
+                                          <Plus className="w-4 h-4 text-indigo-300 group-hover:text-[#5B21B6] transition-colors no-print" />
                                         ) : (
                                           <span className="text-[10px] font-bold text-slate-300">—</span>
                                         )}
@@ -1225,14 +1752,7 @@ export const TimetablePage: React.FC = () => {
 
               {/* ── TAB 2: TEACHER TIMETABLE GRID ── */}
               {activeTab === "teacher" && (
-                <div className="bg-white rounded-[24px] border border-[#DDD7F3] shadow-[0_6px_24px_-8px_rgba(79,70,229,0.1)] overflow-hidden print:border-0 print:shadow-none">
-                  <div className="hidden print:block text-center mb-4 pt-2">
-                    <h1 className="text-2xl font-black text-[#5B21B6]">{SCHOOL_NAME}</h1>
-                    <h2 className="text-base font-bold text-slate-800 mt-0.5">
-                      Teacher Timetable — {teachers.find((t) => t.id === selectedTeacherId)?.user?.name || user?.name || ""}
-                    </h2>
-                    <p className="text-xs text-slate-500">Bell Schedule: {activeCategory}</p>
-                  </div>
+                <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-[0_10px_28px_-8px_rgba(79,70,229,0.12)] overflow-hidden md:flex-1 md:min-h-0 md:flex md:flex-col">
 
                   {/* Category toggle */}
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-indigo-50 bg-[#F8FAFF] no-print">
@@ -1326,38 +1846,54 @@ export const TimetablePage: React.FC = () => {
                     })}
                   </div>
 
-                  {/* Desktop Teacher Matrix (1-Page Fit) */}
-                  <div className="hidden md:block overflow-x-auto">
-                    <table className="student-grid-table w-full border-collapse min-w-[900px]">
+                  {/* Desktop Teacher Matrix (Full-Viewport 1-Page Fit) */}
+                  <div className="hidden md:flex md:flex-col md:flex-1 md:min-h-0 overflow-auto">
+                    <table className="student-grid-table w-full border-collapse min-w-[900px] md:h-full">
                       <thead>
-                        <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
-                          <th className="px-3 py-2 text-left text-[10.5px] font-black uppercase tracking-wider !text-white w-28 sticky left-0 bg-[#6D38EA] z-20 border-r border-white/15">
+                        <tr className="bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#5B21B6]">
+                          <th className="px-3 py-2.5 text-left text-[10.5px] font-black uppercase tracking-wider !text-white w-28 sticky left-0 top-0 bg-[#2563EB] z-30 border-r border-white/15">
                             Day \ Period
                           </th>
                           {getPeriodsForCategory(activeCategory).map((period) => (
                             <th
                               key={period.periodNumber}
-                              className={`px-2 py-2 text-center border-l border-white/15 ${
-                                period.isBreak ? "bg-amber-500/30 min-w-[78px]" : "min-w-[110px]"
+                              className={`px-2 py-2.5 text-center border-l border-white/15 sticky top-0 z-20 ${
+                                period.isBreak ? "bg-[#D97706] min-w-[78px] w-[84px]" : "bg-[#4F46E5] min-w-[110px]"
                               }`}
                             >
-                              <div className="text-[11px] print:text-[9px] font-black !text-white uppercase">{period.label}</div>
-                              <div className="text-[9.5px] print:text-[7px] !text-white/80 font-bold mt-0.5">{period.startTime} – {period.endTime}</div>
+                              <div className="text-[11px] font-black !text-white uppercase flex items-center justify-center gap-1">
+                                {period.isBreak && <Coffee className="w-3 h-3 text-amber-100" />}
+                                {period.label}
+                              </div>
+                              <div className="text-[9.5px] !text-white/85 font-bold mt-0.5">{period.startTime} – {period.endTime}</div>
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody className="h-full">
                         {DAYS.map((day, dIdx) => (
-                          <tr key={day} className={`${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAFBFD]"} border-b border-indigo-50`}>
-                            <td className="px-3 py-2 border-r border-indigo-100">
-                              <div className="text-[11.5px] font-black text-[#1E1B4B] uppercase tracking-wider">{day}</div>
+                          <tr key={day} className={`${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]"} border-b border-indigo-100/80 md:h-[calc(100%/6)]`}>
+                            <td className={`px-3 py-2 border-r border-indigo-100 sticky left-0 z-10 align-middle ${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]"}`}>
+                              <div className="text-xs font-black text-[#1E1B4B] uppercase tracking-wider">{day}</div>
                             </td>
                             {getPeriodsForCategory(activeCategory).map((period) => {
                               if (period.isBreak) {
+                                const isLunch = period.label.toLowerCase().includes("lunch");
                                 return (
-                                  <td key={period.periodNumber} className="px-1.5 py-1.5 border-l border-indigo-50 text-center bg-amber-50/40">
-                                    <span className="text-[9.5px] font-black text-amber-700 uppercase">{period.label}</span>
+                                  <td
+                                    key={period.periodNumber}
+                                    className={`px-1.5 py-2 border-l border-indigo-100/80 text-center align-middle ${
+                                      isLunch ? "bg-orange-50/55" : "bg-amber-50/45"
+                                    }`}
+                                  >
+                                    <span className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase ${
+                                      isLunch
+                                        ? "bg-orange-100 text-orange-700 border border-orange-200/80"
+                                        : "bg-amber-100 text-amber-700 border border-amber-200/80"
+                                    }`}>
+                                      {isLunch ? <Utensils className="w-3 h-3" /> : <Coffee className="w-3 h-3" />}
+                                      {period.label}
+                                    </span>
                                   </td>
                                 );
                               }
@@ -1366,16 +1902,16 @@ export const TimetablePage: React.FC = () => {
                                 const color = getColor(slot.subject?.name || "");
                                 const conflict = isConflicting(slot);
                                 return (
-                                  <td key={period.periodNumber} className="p-1 border-l border-indigo-50">
+                                  <td key={period.periodNumber} className="p-1.5 border-l border-indigo-100/80 h-full align-middle">
                                     <div
-                                      className={`rounded-xl px-2 py-1.5 border ${conflict ? "ring-2 ring-rose-500" : ""}`}
+                                      className={`rounded-xl px-2.5 py-2 h-full min-h-[58px] flex flex-col justify-center border shadow-2xs ${conflict ? "ring-2 ring-rose-500" : ""}`}
                                       style={{ backgroundColor: color.bg, color: color.text, borderColor: conflict ? "#EF4444" : color.border }}
                                     >
-                                      <div className="font-black text-[11px] truncate flex items-center gap-1">
+                                      <div className="font-black text-[11.5px] truncate flex items-center gap-1">
                                         {conflict && <AlertTriangle className="w-3 h-3 text-rose-600" />}
                                         {slot.subject?.name}
                                       </div>
-                                      <div className="text-[9.5px] font-bold text-slate-600 mt-0.5 truncate">
+                                      <div className="text-[10px] font-bold text-slate-600 mt-1 truncate">
                                         {slot.class?.name}-{slot.class?.section}
                                       </div>
                                     </div>
@@ -1383,8 +1919,8 @@ export const TimetablePage: React.FC = () => {
                                 );
                               }
                               return (
-                                <td key={period.periodNumber} className="p-1 border-l border-indigo-50">
-                                  <div className="rounded-xl border border-dashed border-indigo-100 bg-[#F8FAFF]/60 h-[44px] flex items-center justify-center text-[10px] font-bold text-slate-300">
+                                <td key={period.periodNumber} className="p-1.5 border-l border-indigo-100/80 h-full align-middle">
+                                  <div className="rounded-xl border border-dashed border-indigo-100 bg-[#F8FAFF]/65 h-full min-h-[58px] flex items-center justify-center text-[10px] font-bold text-slate-300">
                                     Free
                                   </div>
                                 </td>
