@@ -12,6 +12,7 @@ import {
   FileText,
   ImagePlus,
   Layers,
+  Lock,
   Maximize,
   Palette,
   Pencil,
@@ -50,6 +51,7 @@ import {
   type SectionTypeId,
 } from './academicPaperPresets';
 import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
+import { DEMO_ACADEMIC_100_SECTIONS } from './demoAcademic100Paper';
 
 const SUBJECT_OPTIONS = [
   'Mathematics',
@@ -225,11 +227,13 @@ export const QuestionPaperGeneratorPage = () => {
       localStorage.getItem('qpg_school_address') ||
       navBranding.address,
   );
+  const isDemoSandbox = String(getSchoolBranding().schoolCode || '').toUpperCase() === 'DEMO';
+
   const [examName, setExamName] = useState<string>(
-    () => localStorage.getItem('qpg_exam_name') || 'SUMMATIVE ASSESSMENT EXAMINATION',
+    () => (isDemoSandbox ? 'SUMMATIVE ASSESSMENT EXAMINATION (100 MARKS)' : localStorage.getItem('qpg_exam_name') || 'SUMMATIVE ASSESSMENT EXAMINATION'),
   );
   const [examSubject, setExamSubject] = useState<string>(
-    () => localStorage.getItem('qpg_exam_subject') || 'Science',
+    () => (isDemoSandbox ? 'Mathematics & Science' : localStorage.getItem('qpg_exam_subject') || 'Science'),
   );
   const [examClass, setExamClass] = useState<string>(
     () => localStorage.getItem('qpg_exam_class') || '10th Class',
@@ -244,7 +248,7 @@ export const QuestionPaperGeneratorPage = () => {
     () => localStorage.getItem('qpg_academic_year') || '',
   );
   const [maxMarks, setMaxMarks] = useState<string>(
-    () => localStorage.getItem('qpg_max_marks') || '80',
+    () => (isDemoSandbox ? '100' : localStorage.getItem('qpg_max_marks') || '80'),
   );
   const [time, setTime] = useState<string>(
     () => localStorage.getItem('qpg_exam_time') || '3 Hours',
@@ -361,7 +365,7 @@ export const QuestionPaperGeneratorPage = () => {
 
   // Structured Paper Data (Primary engine for click-to-edit + parallel AI + page guides)
   const [sections, setSections] = useState<PaperSection[]>(() =>
-    BLUEPRINT_STARTERS[0].sections.map((s) => ({ ...s })),
+    (isDemoSandbox ? DEMO_ACADEMIC_100_SECTIONS : BLUEPRINT_STARTERS[0].sections).map((s) => ({ ...s })),
   );
   const [rawLatexFallback, setRawLatexFallback] = useState<string>('');
   const [previewSource, setPreviewSource] = useState<'ai-sections' | 'latex'>('ai-sections');
@@ -2088,6 +2092,10 @@ export const QuestionPaperGeneratorPage = () => {
 
   // Single-Question AI inside the Question Editor / AI Add Modal (never touches rest of paper)
   const handleGenerateInsideQuestionModal = async () => {
+    if (isDemoSandbox) {
+      toast.error('AI Question Generation is locked in the Live Demo Sandbox. It does not work in Demo mode.');
+      return;
+    }
     if (!editingTarget) return;
     const targetSec = sections.find((s) => s.id === editingTarget.sectionId);
     if (!targetSec) return;
@@ -2450,6 +2458,10 @@ export const QuestionPaperGeneratorPage = () => {
   // Handle Unified Bottom Bar Submit
   const handleCommandBarSubmit = () => {
     if (isGenerating || commandMode === 'manual') return;
+    if (isDemoSandbox && (commandMode === 'new' || commandMode === 'section' || commandMode === 'edit')) {
+      toast.error('AI Paper Generation & Editing are locked in the Live Demo Sandbox. It does not work in Demo mode.');
+      return;
+    }
     if (commandMode === 'new') {
       runParallelPaperBuilder();
       return;
@@ -2648,6 +2660,10 @@ export const QuestionPaperGeneratorPage = () => {
 
   // Print clean A4 via isolated iframe (awaits full CSS stylesheet, font & image load before opening print dialog)
   const handlePrintElement = async (elementId: string, docTitle: string) => {
+    if (isDemoSandbox) {
+      toast.error('Print & PDF Export are locked in the Live Demo Sandbox. It does not work in Demo mode.');
+      return;
+    }
     const paperEl = document.getElementById(elementId);
     if (!paperEl) {
       window.print();
@@ -4454,9 +4470,10 @@ export const QuestionPaperGeneratorPage = () => {
             <button
               type="button"
               onClick={() => handlePrintElement('a4-preview-paper', `${examName} - ${examSubject}`)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white text-[#5B21B6] hover:bg-[#F5F3FF] text-xs font-extrabold shadow-md cursor-pointer transition-all"
+              title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Print / Save A4 PDF'}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white text-[#5B21B6] hover:bg-[#F5F3FF] text-xs font-extrabold shadow-md cursor-pointer transition-all ${isDemoSandbox ? 'opacity-85' : ''}`}
             >
-              <Printer className="w-4 h-4" />
+              {isDemoSandbox ? <Lock className="w-4 h-4 text-amber-500" /> : <Printer className="w-4 h-4" />}
               <span>Print A4</span>
             </button>
           </div>
@@ -4907,6 +4924,10 @@ export const QuestionPaperGeneratorPage = () => {
                           type="button"
                           disabled={isGenerating}
                           onClick={() => {
+                            if (isDemoSandbox) {
+                              toast.error('AI Question Generation is locked in the Live Demo Sandbox. It does not work in Demo mode.');
+                              return;
+                            }
                             if (manualQStem.trim()) {
                               runTargetedQuestionGeneration(
                                 resolvedManualSection.id,
@@ -5557,6 +5578,8 @@ export const QuestionPaperGeneratorPage = () => {
               >
                 {isGenerating ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : isDemoSandbox && (commandMode === 'new' || commandMode === 'section' || commandMode === 'edit') ? (
+                  <Lock className="w-4 h-4 text-amber-300" />
                 ) : (
                   <Send className="w-4 h-4" />
                 )}
