@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, Sparkles, Upload, Save, Printer, Download, FileText, Settings, Maximize, X, Wand2, BookOpen, ImagePlus, HelpCircle, PenTool, Eye, ZoomIn, ZoomOut, Database, Square, Menu, CheckSquare, Sliders, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight, Move, Pin, Loader2, Plus, Check, Type } from 'lucide-react';
+import { ChevronLeft, Sparkles, Upload, Save, Printer, Download, FileText, Settings, Maximize, X, Wand2, BookOpen, ImagePlus, HelpCircle, PenTool, Eye, ZoomIn, ZoomOut, Database, Square, Menu, CheckSquare, Sliders, ArrowUp, ArrowDown, AlignLeft, AlignCenter, AlignRight, Move, Pin, Loader2, Plus, Check, Type, Lock } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { LiveLatexPreview } from '../../components/QuestionBank/LiveLatexPreview';
@@ -11,6 +11,7 @@ import { triggerDownloadNotification } from '../../utils/downloadNotification';
 
 import { PageHeader } from '../../components/UI/PageHeader';
 import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
+import { DEMO_MPC_75_PAPER, DEMO_MPC_75_SUBJECTS } from './demoMcqPaperData';
 
 const AVAILABLE_SUBJECTS = ['Telugu', 'Hindi', 'English', 'Maths', 'Science', 'Biology', 'Physics', 'Chemistry', 'Social'];
 
@@ -244,11 +245,16 @@ export const MCQPaperGeneratorPage = () => {
   const [isOptionLayoutModalOpen, setIsOptionLayoutModalOpen] = useState(false);
   const [optionLayoutSearch, setOptionLayoutSearch] = useState('');
   const [optionLayoutFilter, setOptionLayoutFilter] = useState<'all' | 'custom'>('all');
-  const [examName, setExamName] = useState<string>(() => localStorage.getItem('mcq_exam_name') || 'GRAND TEST');
+  const isDemoSandbox = String(getSchoolBranding().schoolCode || '').toUpperCase() === 'DEMO';
+
+  const [examName, setExamName] = useState<string>(() =>
+    isDemoSandbox ? 'IIT-JEE & FOUNDATION GRAND TEST (75 MARKS)' : localStorage.getItem('mcq_exam_name') || 'GRAND TEST'
+  );
   const [examClass, setExamClass] = useState<string>(() => localStorage.getItem('mcq_exam_class') || '10th Class');
   const [headerSubject, setHeaderSubject] = useState<string>(() => localStorage.getItem('mcq_exam_header_subject') || '');
   const [customSubjectInput, setCustomSubjectInput] = useState<string>('');
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>(() => {
+    if (isDemoSandbox) return DEMO_MPC_75_SUBJECTS;
     try {
       const stored = localStorage.getItem('mcq_exam_subjects');
       return stored ? JSON.parse(stored) : [];
@@ -257,8 +263,12 @@ export const MCQPaperGeneratorPage = () => {
     }
   });
   const [examDate, setExamDate] = useState<string>(() => localStorage.getItem('mcq_exam_date') || '');
-  const [maxMarks, setMaxMarks] = useState<string>(() => localStorage.getItem('mcq_exam_max_marks') || '100');
-  const [time, setTime] = useState<string>(() => localStorage.getItem('mcq_exam_marks') || '3 Hours');
+  const [maxMarks, setMaxMarks] = useState<string>(() =>
+    isDemoSandbox ? '75' : localStorage.getItem('mcq_exam_max_marks') || '100'
+  );
+  const [time, setTime] = useState<string>(() =>
+    isDemoSandbox ? '90 Mins' : localStorage.getItem('mcq_exam_marks') || '3 Hours'
+  );
   const [instructions, setInstructions] = useState<string>(() =>
     localStorage.getItem('mcq_exam_instructions') || 'Answer all questions.\nEach question carries equal marks.\nRead questions carefully before answering.'
   );
@@ -556,6 +566,9 @@ export const MCQPaperGeneratorPage = () => {
 
   // Editor State
   const [subjectContents, setSubjectContents] = useState<Record<string, string>>(() => {
+    if (isDemoSandbox) {
+      return { ...DEMO_MPC_75_PAPER };
+    }
     try {
       const stored = localStorage.getItem('mcq_exam_subjects');
       const parsed = stored ? JSON.parse(stored) : [];
@@ -570,6 +583,7 @@ export const MCQPaperGeneratorPage = () => {
     }
   });
   const [activeSubjectTab, setActiveSubjectTab] = useState<string>(() => {
+    if (isDemoSandbox) return 'Maths';
     try {
       const stored = localStorage.getItem('mcq_exam_subjects');
       const parsed = stored ? JSON.parse(stored) : [];
@@ -1127,6 +1141,10 @@ export const MCQPaperGeneratorPage = () => {
   };
 
   const handleDownloadPdf = async () => {
+    if (isDemoSandbox) {
+      toast.error('PDF Download is locked in the Live Demo Sandbox. It does not work in Demo mode.');
+      return;
+    }
     const paperEl = document.getElementById('a4-preview-paper');
     if (!paperEl) {
       toast.error('Preview not loaded yet. Please wait.');
@@ -1151,6 +1169,10 @@ export const MCQPaperGeneratorPage = () => {
   };
 
   const handlePrint = async () => {
+    if (isDemoSandbox) {
+      toast.error('Print A4 is locked in the Live Demo Sandbox. It does not work in Demo mode.');
+      return;
+    }
     await printPaper('a4-preview-paper');
   };
 
@@ -1432,6 +1454,19 @@ export const MCQPaperGeneratorPage = () => {
         } catch {
           // fallback to default initialization
         }
+      }
+      if (isDemoSandbox) {
+        setExamName('IIT-JEE & FOUNDATION GRAND TEST (75 MARKS)');
+        setExamClass('10th Class');
+        setHeaderSubject('Maths • Physics • Chemistry');
+        setSelectedSubjects(DEMO_MPC_75_SUBJECTS);
+        setExamDate(localStorage.getItem('mcq_exam_date') || '');
+        setMaxMarks('75');
+        setTime('90 Mins');
+        setSubjectContents({ ...DEMO_MPC_75_PAPER });
+        setAnswerKeys({});
+        setActiveSubjectTab('Maths');
+        return;
       }
       setExamName(localStorage.getItem('mcq_exam_name') || 'GRAND TEST');
       setExamClass(localStorage.getItem('mcq_exam_class') || '10th Class');
@@ -2643,20 +2678,30 @@ export const MCQPaperGeneratorPage = () => {
                 </button>
 
                 <button
-                  onClick={() => setIsAiModalOpen(true)}
-                  className="px-3 py-1.5 md:px-4 md:py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg md:rounded-xl hover:shadow-lg hover:shadow-purple-500/30 font-bold text-xs md:text-sm md:font-medium transition-all flex items-center gap-1.5 md:gap-2 shadow-sm cursor-pointer"
+                  onClick={() => {
+                    if (isDemoSandbox) {
+                      toast.error('AI Question Generation is locked in the Live Demo Sandbox. It does not work in Demo mode.');
+                      return;
+                    }
+                    setIsAiModalOpen(true);
+                  }}
+                  title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Generate questions with AI'}
+                  className={`px-3 py-1.5 md:px-4 md:py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg md:rounded-xl hover:shadow-lg hover:shadow-purple-500/30 font-bold text-xs md:text-sm md:font-medium transition-all flex items-center gap-1.5 md:gap-2 shadow-sm cursor-pointer ${isDemoSandbox ? 'opacity-80' : ''}`}
                 >
-                  <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  {isDemoSandbox ? <Lock className="w-3.5 h-3.5 md:w-4 md:h-4 text-amber-300" /> : <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4" />}
                   <span className="hidden sm:inline">AI Gen</span>
                 </button>
 
                 <button
                   onClick={handleDownloadPdf}
                   disabled={isDownloadingPdf}
-                  className="px-3 py-1.5 md:hidden bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg shadow-sm font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60 active:scale-95"
+                  title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Download PDF'}
+                  className={`px-3 py-1.5 md:hidden bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg shadow-sm font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60 active:scale-95 ${isDemoSandbox ? 'opacity-80' : ''}`}
                 >
                   {isDownloadingPdf ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : isDemoSandbox ? (
+                    <Lock className="w-3.5 h-3.5 text-amber-200" />
                   ) : (
                     <Download className="w-3.5 h-3.5" />
                   )}
@@ -2675,11 +2720,13 @@ export const MCQPaperGeneratorPage = () => {
                 <button
                   onClick={handleDownloadPdf}
                   disabled={isDownloadingPdf}
-                  className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl font-bold text-sm shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/30 transition-all items-center gap-2 hidden md:flex disabled:opacity-60 cursor-pointer active:scale-95"
-                  title="Download PDF directly to device (Instant Vector PDF)"
+                  className={`px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl font-bold text-sm shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/30 transition-all items-center gap-2 hidden md:flex disabled:opacity-60 cursor-pointer active:scale-95 ${isDemoSandbox ? 'opacity-80' : ''}`}
+                  title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Download PDF directly to device (Instant Vector PDF)'}
                 >
                   {isDownloadingPdf ? (
                     <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  ) : isDemoSandbox ? (
+                    <Lock className="w-4 h-4 text-amber-200" />
                   ) : (
                     <Download className="w-4 h-4" />
                   )}
@@ -2689,9 +2736,10 @@ export const MCQPaperGeneratorPage = () => {
                 <button
                   onClick={handlePrint}
                   disabled={isDownloadingPdf}
-                  className="px-4 py-2 bg-slate-800 text-white rounded-xl hover:bg-slate-900 font-medium transition-all items-center gap-2 hidden md:flex cursor-pointer"
+                  title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Print A4'}
+                  className={`px-4 py-2 bg-slate-800 text-white rounded-xl hover:bg-slate-900 font-medium transition-all items-center gap-2 hidden md:flex cursor-pointer ${isDemoSandbox ? 'opacity-80' : ''}`}
                 >
-                  <Printer className="w-4 h-4" />
+                  {isDemoSandbox ? <Lock className="w-4 h-4 text-amber-300" /> : <Printer className="w-4 h-4" />}
                   Print A4
                 </button>
               </div>
