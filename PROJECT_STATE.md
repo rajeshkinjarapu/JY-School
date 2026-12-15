@@ -151,3 +151,4 @@
   - `frontend/src/pages/website/PublicSchoolWebsitePage.tsx`: `Visit Campus / Contact` సెక్షన్ (`#contact-section`) మరియు ఫుటర్‌లోని `ERP Login ({schoolProfile.schoolCode})` నుండి కోడ్ లేబుల్‌ను తొలగించాము.
   - `frontend/src/pages/website/PublicSchoolWebsitePage.tsx`: ఫుటర్ తొలగించి డెస్క్‌టాప్ స్క్రీన్‌కు పూర్తిగా ఫిట్ అయ్యేలా (`lg:h-screen flex-col` + హీరో `lg:flex-1`) సర్దాము; Demo/డిఫాల్ట్ WhatsApp నంబర్ `9502924437` సెట్ చేశాము.
   - `frontend/public/default-school-hero.jpg`: పాత హీరో ఇమేజ్‌ను తొలగించి కొత్త క్యాంపస్ & స్టూడెంట్స్ ఫోటోతో రీప్లేస్ చేయడానికి PowerShell కాపీ & డిప్లాయ్ కమాండ్‌లు అందించాము.
+  - `frontend/src/pages/website/PublicSchoolWebsitePage.tsx`: హెడర్, నావిగేషన్ బార్, హీరో టెక్స్ట్ మరియు 6 క్విక్ కార్డుల `max-w-7xl` పరిమితి తొలగించి ఎడమ-కుడి ఖాళీ స్పేస్ లేకుండా ఫుల్-విడ్త్ (`w-full px-4 sm:px-6 lg:px-8`) డిజైన్ చేశాము.

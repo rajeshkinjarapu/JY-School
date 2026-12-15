@@ -578,7 +578,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
     <div className="min-h-screen lg:h-screen w-full overflow-y-auto lg:overflow-hidden overflow-x-hidden bg-[#F7F9FC] text-slate-800 scroll-smooth flex flex-col">
       {/* 1. Top White Brand & Quick Actions Bar (Exact jyschool.vercel.app Match) */}
       <header className="bg-white border-b border-slate-200/90 relative z-40 shrink-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
           {/* Left: Circular Logo + School Name + City */}
           <button
             type="button"
@@ -633,7 +633,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
 
       {/* 2. Sticky Dark Navy Navigation Bar */}
       <nav className="sticky top-0 z-30 shrink-0 bg-gradient-to-r from-[#071B4B] via-[#0B2A6B] to-[#0E3380] text-white shadow-md border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 hidden lg:flex items-center justify-between py-2 text-[13px] font-bold">
+        <div className="w-full px-4 sm:px-6 lg:px-8 hidden lg:flex items-center justify-between py-2 text-[13px] font-bold">
           <button
             type="button"
             onClick={() => scrollToSection('hero-section')}
@@ -781,7 +781,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
         )}
 
         {/* Left Hero Typography */}
-        <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-8 lg:px-14 py-12 sm:py-16">
+        <div className="relative z-10 w-full px-6 sm:px-10 lg:px-12 py-10 sm:py-14">
           <div className="max-w-xl space-y-4">
             <div className="border-l-4 border-[#F5C542] pl-4 space-y-1">
               <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.08] drop-shadow-sm">
@@ -826,7 +826,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
       </section>
 
       {/* 4. Overlapping 6 Quick Feature Cards (Exact jyschool.vercel.app Dock) */}
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 -mt-8 pb-5 sm:pb-6 relative z-20 shrink-0">
+      <section className="w-full px-4 sm:px-6 lg:px-8 -mt-8 pb-5 sm:pb-6 relative z-20 shrink-0">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
           {[
             {
