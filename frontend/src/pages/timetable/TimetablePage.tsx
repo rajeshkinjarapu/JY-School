@@ -820,7 +820,6 @@ export const TimetablePage: React.FC = () => {
     ? `${selectedClassObj.name}${selectedClassObj.section ? `-${selectedClassObj.section}` : ""}`
     : "All Classes";
   const selectedClassTeacherName = selectedClassObj?.classTeacher?.user?.name || "";
-  const selectedClassTeacherPhone = selectedClassObj?.classTeacher?.user?.phone || "";
   const selectedTeacherObj = teachers.find((t) => t.id === selectedTeacherId);
 
   /* ─── Dedicated A4 Landscape Sheet Print Engine ─── */
@@ -838,25 +837,24 @@ export const TimetablePage: React.FC = () => {
         : `${window.location.origin}${resolvedLogo.startsWith("/") ? "" : "/"}${resolvedLogo}`
       : "";
     const periods = currentPeriods();
-    const printedOn = new Date().toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
 
     let docTitle = `${branding.schoolName} - Timetable`;
     let sheetHeading = "";
     let metaCardsHtml = "";
     let tableHtml = "";
-    let middleSignatureLabel = "Exam / Academic Coordinator";
 
     if (activeTab === "workload") {
+      const printedOn = new Date().toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
       docTitle = `${branding.schoolName} - Faculty Workload Matrix`;
       sheetHeading = "FACULTY WEEKLY WORKLOAD MATRIX";
       metaCardsHtml = `
         <div class="meta-chip"><span>Total Faculty</span><strong>${teachers.length} Teachers</strong></div>
         <div class="meta-chip"><span>Scheduled Slots</span><strong>${allSlots.length} Periods / Wk</strong></div>
-        <div class="meta-chip"><span>Printed Date</span><strong>${escapeHtml(printedOn)}</strong></div>
+        <div class="meta-chip"><span>Date</span><strong>${escapeHtml(printedOn)}</strong></div>
       `;
       const rowsHtml = teachers
         .map((t, idx) => {
@@ -869,7 +867,7 @@ export const TimetablePage: React.FC = () => {
               <td style="text-align:center;font-weight:800;">${idx + 1}</td>
               <td><strong>${escapeHtml(t.user?.name || "—")}</strong><div class="sub">${escapeHtml(t.specialization || "General")}</div></td>
               <td style="text-align:center;">${escapeHtml(t.employeeId || "—")}</td>
-              <td style="text-align:center;font-weight:900;color:#4338CA;">${count}</td>
+              <td style="text-align:center;font-weight:900;">${count}</td>
               <td>${escapeHtml(uniqueClasses)}</td>
               <td style="text-align:center;font-weight:800;">${status}</td>
             </tr>
@@ -903,24 +901,20 @@ export const TimetablePage: React.FC = () => {
       if (isClassMode) {
         docTitle = `${branding.schoolName} - ${selectedClassLabel} Timetable`;
         sheetHeading = `CLASS TIMETABLE — ${selectedClassLabel}`;
-        middleSignatureLabel = selectedClassTeacherName
-          ? `Class Teacher (${selectedClassTeacherName})`
-          : "Class Teacher Signature";
         metaCardsHtml = `
-          <div class="meta-chip accent-purple"><span>Class &amp; Section</span><strong>${escapeHtml(selectedClassLabel)}</strong></div>
-          <div class="meta-chip accent-emerald"><span>Class Teacher</span><strong>${escapeHtml(selectedClassTeacherName || "Not Assigned")}${selectedClassTeacherPhone ? ` (${escapeHtml(selectedClassTeacherPhone)})` : ""}</strong></div>
-          <div class="meta-chip accent-blue"><span>Academic Session</span><strong>${escapeHtml(selectedClassObj?.academicYear || "2026-2027")}</strong></div>
-          <div class="meta-chip accent-amber"><span>Bell Schedule</span><strong>${escapeHtml(bellLabel)} (${teachingCount} Periods/Day)</strong></div>
+          <div class="meta-chip"><span>Class &amp; Section</span><strong>${escapeHtml(selectedClassLabel)}</strong></div>
+          <div class="meta-chip"><span>Class Teacher</span><strong>${escapeHtml(selectedClassTeacherName || "Not Assigned")}</strong></div>
+          <div class="meta-chip"><span>Academic Session</span><strong>${escapeHtml(selectedClassObj?.academicYear || "2026-2027")}</strong></div>
+          <div class="meta-chip"><span>Bell Schedule</span><strong>${escapeHtml(bellLabel)} (${teachingCount} Periods/Day)</strong></div>
         `;
       } else {
         docTitle = `${branding.schoolName} - ${teacherDisplayName} Timetable`;
         sheetHeading = `FACULTY TIMETABLE — ${teacherDisplayName}`;
-        middleSignatureLabel = `Faculty Signature (${teacherDisplayName})`;
         metaCardsHtml = `
-          <div class="meta-chip accent-purple"><span>Faculty Name</span><strong>${escapeHtml(teacherDisplayName)}</strong></div>
-          <div class="meta-chip accent-blue"><span>Employee ID</span><strong>${escapeHtml(selectedTeacherObj?.employeeId || (user as any)?.teacher?.employeeId || "Staff")}</strong></div>
-          <div class="meta-chip accent-emerald"><span>Weekly Load</span><strong>${teacherWeeklyCount} Periods / Week</strong></div>
-          <div class="meta-chip accent-amber"><span>Bell Schedule</span><strong>${escapeHtml(bellLabel)} (${teachingCount} Periods/Day)</strong></div>
+          <div class="meta-chip"><span>Faculty Name</span><strong>${escapeHtml(teacherDisplayName)}</strong></div>
+          <div class="meta-chip"><span>Employee ID</span><strong>${escapeHtml(selectedTeacherObj?.employeeId || (user as any)?.teacher?.employeeId || "Staff")}</strong></div>
+          <div class="meta-chip"><span>Weekly Load</span><strong>${teacherWeeklyCount} Periods / Week</strong></div>
+          <div class="meta-chip"><span>Bell Schedule</span><strong>${escapeHtml(bellLabel)} (${teachingCount} Periods/Day)</strong></div>
         `;
       }
 
@@ -940,9 +934,9 @@ export const TimetablePage: React.FC = () => {
         const cells = periods
           .map((p) => {
             if (p.isBreak) {
-              const isLunch = p.label.toLowerCase().includes("lunch");
+              if (idx !== 0) return "";
               return `
-                <td class="break-td ${isLunch ? "lunch-td" : ""}">
+                <td class="break-td" rowspan="${DAYS.length}">
                   <div class="break-pill">${escapeHtml(p.label.toUpperCase())}</div>
                 </td>
               `;
@@ -951,14 +945,13 @@ export const TimetablePage: React.FC = () => {
             if (!slot) {
               return `<td class="slot-td empty-td"><div class="empty-dash">—</div></td>`;
             }
-            const color = getColor(slot.subject?.name || "");
             const shortSubj = formatShortSubjectForPrint(slot.subject?.name || "Subject");
             const subLine = isClassMode
               ? slot.teacher?.user?.name || "Unassigned"
               : `${slot.class?.name || ""}${slot.class?.section ? `-${slot.class.section}` : ""}`;
             return `
               <td class="slot-td">
-                <div class="slot-card" style="background:${color.bg};color:${color.text};border-color:${color.border};">
+                <div class="slot-card">
                   <div class="slot-subject">${escapeHtml(shortSubj)}</div>
                   <div class="slot-meta">${escapeHtml(subLine)}</div>
                 </div>
@@ -968,7 +961,7 @@ export const TimetablePage: React.FC = () => {
           .join("");
 
         return `
-          <tr class="${idx % 2 === 1 ? "alt-row" : ""}">
+          <tr>
             <td class="day-td">
               <div class="day-name">${escapeHtml(day.toUpperCase())}</div>
             </td>
@@ -999,23 +992,22 @@ export const TimetablePage: React.FC = () => {
   <title>${escapeHtml(docTitle)}</title>
   <style>
     @page { size: A4 landscape; margin: 7mm 8mm; }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
       font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-      color: #1E1B4B;
+      color: #000000;
       background: #ffffff;
     }
     .sheet {
       width: 100%;
-      height: 192mm;
+      height: 193mm;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      border: 1.5px solid #C4B5FD;
-      border-radius: 12px;
-      padding: 8px 11px;
+      border: 1.5px solid #000000;
+      border-radius: 8px;
+      padding: 8px 10px;
       background: #ffffff;
     }
     .header-bar {
@@ -1024,7 +1016,7 @@ export const TimetablePage: React.FC = () => {
       justify-content: space-between;
       gap: 12px;
       padding-bottom: 6px;
-      border-bottom: 2px solid #5B21B6;
+      border-bottom: 2px solid #000000;
     }
     .brand-left {
       display: flex;
@@ -1033,48 +1025,44 @@ export const TimetablePage: React.FC = () => {
       min-width: 0;
     }
     .brand-logo {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       object-fit: contain;
-      border-radius: 8px;
-      border: 1px solid #DDD6FE;
+      border-radius: 6px;
+      border: 1px solid #000000;
       background: #ffffff;
       padding: 2px;
       flex-shrink: 0;
     }
     .brand-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #4338CA, #7C3AED);
-      color: #ffffff;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1.5px solid #000000;
+      color: #000000;
       font-weight: 900;
-      font-size: 16px;
+      font-size: 15px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
     .school-title {
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 900;
-      color: #1E1B4B;
-      letter-spacing: 0.3px;
+      color: #000000;
+      letter-spacing: 0.4px;
       text-transform: uppercase;
       line-height: 1.15;
     }
-    .school-sub {
-      font-size: 9.5px;
-      font-weight: 600;
-      color: #475569;
-      margin-top: 2px;
-    }
     .title-pill {
-      background: linear-gradient(135deg, #5B21B6, #7C3AED);
-      color: #ffffff;
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-size: 12px;
+      background: #ffffff;
+      color: #000000;
+      border: 1.5px solid #000000;
+      padding: 5px 14px;
+      border-radius: 6px;
+      font-size: 12.5px;
       font-weight: 900;
       letter-spacing: 0.5px;
       text-transform: uppercase;
@@ -1088,28 +1076,24 @@ export const TimetablePage: React.FC = () => {
     }
     .meta-chip {
       flex: 1;
-      border: 1px solid #E2E8F0;
-      background: #F8FAFC;
-      border-radius: 7px;
+      border: 1px solid #000000;
+      background: #ffffff;
+      border-radius: 6px;
       padding: 4px 9px;
       display: flex;
       flex-direction: column;
     }
-    .meta-chip.accent-purple { background: #F5F3FF; border-color: #DDD6FE; }
-    .meta-chip.accent-emerald { background: #ECFDF5; border-color: #A7F3D0; }
-    .meta-chip.accent-blue { background: #EFF6FF; border-color: #BFDBFE; }
-    .meta-chip.accent-amber { background: #FFFBEB; border-color: #FDE68A; }
     .meta-chip span {
-      font-size: 8px;
+      font-size: 7.5px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.4px;
-      color: #64748B;
+      color: #334155;
     }
     .meta-chip strong {
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 900;
-      color: #0F172A;
+      color: #000000;
       margin-top: 1px;
       white-space: nowrap;
       overflow: hidden;
@@ -1126,109 +1110,87 @@ export const TimetablePage: React.FC = () => {
       height: 100%;
       border-collapse: collapse;
       table-layout: fixed;
-      border: 1px solid #CBD5E1;
+      border: 1.5px solid #000000;
+      background: #ffffff;
     }
     .tt-table th {
-      background: linear-gradient(135deg, #6D28D9, #5B21B6);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 5px 4px;
+      background: #ffffff;
+      color: #000000;
+      border: 1.2px solid #000000;
+      padding: 6px 4px;
       text-align: center;
     }
-    .tt-table th.day-th { width: 88px; font-size: 9.5px; font-weight: 900; letter-spacing: 0.4px; }
-    .tt-table th.break-th { width: 58px; background: #B45309; }
-    .th-label { font-size: 9.5px; font-weight: 900; text-transform: uppercase; }
-    .th-time { font-size: 7.8px; font-weight: 700; opacity: 0.9; margin-top: 1px; }
+    .tt-table th.day-th { width: 88px; font-size: 10px; font-weight: 900; letter-spacing: 0.4px; }
+    .tt-table th.break-th { width: 46px; }
+    .th-label { font-size: 10px; font-weight: 900; text-transform: uppercase; color: #000000; }
+    .th-time { font-size: 8px; font-weight: 700; color: #1E293B; margin-top: 2px; }
     .tt-table td {
-      border: 1px solid #CBD5E1;
+      background: #ffffff;
+      border: 1.2px solid #000000;
       vertical-align: middle;
       padding: 3px;
     }
-    .tt-table tr.alt-row { background: #FAF9FF; }
     .day-td {
-      background: #F5F3FF;
+      background: #ffffff;
       text-align: center;
       padding: 4px !important;
     }
     .day-name {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 900;
-      color: #4C1D95;
+      color: #000000;
       letter-spacing: 0.3px;
     }
     .break-td {
-      background: #FFFBEB;
+      background: #ffffff;
       text-align: center;
-    }
-    .lunch-td {
-      background: #FFF7ED;
+      vertical-align: middle;
+      padding: 4px !important;
     }
     .break-pill {
-      font-size: 7.5px;
+      font-size: 14px;
       font-weight: 900;
-      color: #B45309;
-      letter-spacing: 0.3px;
+      color: #000000;
+      letter-spacing: 4px;
       writing-mode: vertical-rl;
       transform: rotate(180deg);
+      display: inline-block;
       margin: 0 auto;
     }
     .slot-card {
-      border: 1.2px solid transparent;
-      border-radius: 7px;
-      padding: 4px 5px;
+      background: #ffffff;
+      padding: 3px 4px;
       height: 100%;
-      min-height: 21mm;
+      min-height: 23mm;
       display: flex;
       flex-direction: column;
       justify-content: center;
       text-align: center;
     }
     .slot-subject {
-      font-size: 16px;
+      font-size: 18px;
       font-weight: 900;
       line-height: 1.1;
       letter-spacing: 0.2px;
+      color: #000000;
     }
     .slot-meta {
-      font-size: 9px;
-      font-weight: 800;
-      color: #1E293B;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #111827;
       margin-top: 3px;
       line-height: 1.15;
       word-break: break-word;
     }
     .empty-dash {
       text-align: center;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
-      color: #CBD5E1;
+      color: #94A3B8;
     }
     .workload-table { height: auto; table-layout: auto; }
     .workload-table td { padding: 5px 8px; font-size: 10px; }
-    .workload-table .sub { font-size: 8.5px; color: #64748B; }
-    .footer-bar {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      margin-top: 8px;
-      padding-top: 6px;
-      border-top: 1px dashed #CBD5E1;
-      font-size: 9px;
-      font-weight: 700;
-      color: #475569;
-    }
-    .sig-box {
-      text-align: center;
-      min-width: 170px;
-    }
-    .sig-line {
-      border-top: 1px solid #334155;
-      margin-top: 16px;
-      padding-top: 2px;
-      font-size: 9px;
-      font-weight: 800;
-      color: #0F172A;
-    }
+    .workload-table .sub { font-size: 8.5px; color: #475569; }
   </style>
 </head>
 <body>
@@ -1241,21 +1203,13 @@ export const TimetablePage: React.FC = () => {
               ? `<img src="${escapeHtml(absLogoUrl)}" class="brand-logo" alt="Logo" />`
               : `<div class="brand-badge">${escapeHtml((branding.shortName || "JY").slice(0, 2).toUpperCase())}</div>`
           }
-          <div>
-            <div class="school-title">${escapeHtml(branding.schoolName)}</div>
-            <div class="school-sub">${escapeHtml([branding.address, branding.phone].filter(Boolean).join(" • ") || branding.tagline || "Academic Timetable")}</div>
-          </div>
+          <div class="school-title">${escapeHtml(branding.schoolName)}</div>
         </div>
         <div class="title-pill">${escapeHtml(sheetHeading)}</div>
       </div>
       <div class="meta-strip">${metaCardsHtml}</div>
     </div>
     <div class="table-wrap">${tableHtml}</div>
-    <div class="footer-bar">
-      <div>Printed on: ${escapeHtml(printedOn)}</div>
-      <div class="sig-box"><div class="sig-line">${escapeHtml(middleSignatureLabel)}</div></div>
-      <div class="sig-box"><div class="sig-line">Principal / Head of Institution</div></div>
-    </div>
   </div>
 </body>
 </html>`;
