@@ -408,14 +408,14 @@ export const SaasAdminPage: React.FC = () => {
   return (
     <div className="flex-1 bg-[#F4F7FC] flex flex-col">
       {/* Executive Top Bar */}
-      <header className="bg-white border-b border-slate-200/90 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-[0_1px_3px_rgba(11,31,84,0.04)]">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0E2666] to-[#143A8C] text-[#F5C542] flex items-center justify-center shadow-sm shrink-0">
-            <SectionIcon className="w-5 h-5" />
+      <header className="bg-white border-b border-slate-200/90 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0 shadow-[0_1px_3px_rgba(11,31,84,0.04)]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0E2666] to-[#143A8C] text-[#F5C542] flex items-center justify-center shadow-sm shrink-0">
+            <SectionIcon className="w-4.5 h-4.5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-black text-[#0B1F54] tracking-tight truncate">
+              <h1 className="text-base sm:text-lg font-black text-[#0B1F54] tracking-tight truncate">
                 {sectionMeta.title}
               </h1>
               <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EEF3FF] text-[#0E2666] border border-blue-200">
@@ -423,32 +423,42 @@ export const SaasAdminPage: React.FC = () => {
                 {schools.length} Tenants
               </span>
             </div>
-            <p className="text-xs text-slate-500 truncate mt-0.5">{sectionMeta.subtitle}</p>
+            <p className="text-[11px] text-slate-500 truncate">{sectionMeta.subtitle}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
+          <a
+            href="/s/DEMO"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition"
+            title="Open Live Demo Showroom (/s/DEMO)"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>Live Demo</span>
+          </a>
           <button
             type="button"
             onClick={() => navigate('/saas-admin/payments/new')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0B1F54] text-xs sm:text-sm font-bold border border-slate-200 shadow-2xs transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-[#0B1F54] text-xs font-bold border border-slate-200 shadow-2xs transition cursor-pointer"
           >
-            <Receipt className="w-4 h-4 text-indigo-600" />
+            <Receipt className="w-3.5 h-3.5 text-indigo-600" />
             <span className="hidden sm:inline">Record Payment</span>
           </button>
           <button
             type="button"
             onClick={() => navigate('/saas-admin/schools/new')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0E2666] to-[#153C92] hover:from-[#0B1F54] hover:to-[#0E2666] text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#0E2666] to-[#153C92] hover:from-[#0B1F54] hover:to-[#0E2666] text-white text-xs font-bold shadow-sm transition cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-[#F5C542]" />
+            <Plus className="w-3.5 h-3.5 text-[#F5C542]" />
             <span>Onboard School</span>
           </button>
           <button
             type="button"
             onClick={() => fetchOverview(true)}
             disabled={refreshing}
-            className="inline-flex items-center justify-center p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 transition cursor-pointer"
+            className="inline-flex items-center justify-center p-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 transition cursor-pointer"
             title="Refresh Data"
           >
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
@@ -456,46 +466,46 @@ export const SaasAdminPage: React.FC = () => {
         </div>
       </header>
 
-      <div className="flex-1 w-full px-4 sm:px-8 py-5 flex flex-col gap-5">
+      <div className="flex-1 w-full px-4 sm:px-6 py-3 flex flex-col gap-3">
         {/* SECTION 1: EXECUTIVE OVERVIEW */}
         {activeSection === 'overview' && (
           <>
             {/* Executive Royal Navy Command Hero */}
-            <div className="rounded-2xl bg-gradient-to-r from-[#08193A] via-[#0B2B5E] to-[#153E8C] text-white p-5 sm:p-6 shadow-md relative overflow-hidden">
+            <div className="rounded-2xl bg-gradient-to-r from-[#08193A] via-[#0B2B5E] to-[#153E8C] text-white px-5 py-3.5 shadow-md relative overflow-hidden">
               <div
-                className="absolute -right-12 -top-12 w-56 h-56 rounded-full opacity-20 pointer-events-none"
+                className="absolute -right-12 -top-12 w-48 h-48 rounded-full opacity-20 pointer-events-none"
                 style={{ background: 'radial-gradient(circle, #f5c542 0%, transparent 70%)' }}
               />
-              <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-[#F5C542]">
-                    <Crown className="w-3.5 h-3.5" />
+              <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold text-[#F5C542]">
+                    <Crown className="w-3 h-3" />
                     <span>RAJESH SAAS CLOUD • EXECUTIVE TELEMETRY</span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                  <h2 className="text-lg sm:text-xl font-black tracking-tight text-white">
                     Multi-School Platform Command Center
                   </h2>
-                  <p className="text-xs sm:text-sm text-blue-100/80 max-w-2xl">
+                  <p className="text-xs text-blue-100/80 max-w-2xl truncate">
                     Real-time visibility across client institutions, 14-day evaluation guardrails, seat licensing, and recurring SaaS revenue.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-                  <div className="px-3.5 py-3 rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs">
+                <div className="grid grid-cols-3 gap-2.5 shrink-0">
+                  <div className="px-3 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Monthly MRR</div>
-                    <div className="text-lg sm:text-xl font-black text-[#F5C542] mt-0.5 tabular-nums">
+                    <div className="text-base sm:text-lg font-black text-[#F5C542] tabular-nums">
                       {formatINR(stats?.mrr ?? 0)}
                     </div>
                   </div>
-                  <div className="px-3.5 py-3 rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs">
+                  <div className="px-3 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Annual ARR</div>
-                    <div className="text-lg sm:text-xl font-black text-white mt-0.5 tabular-nums">
+                    <div className="text-base sm:text-lg font-black text-white tabular-nums">
                       {formatINR(stats?.arr ?? 0)}
                     </div>
                   </div>
-                  <div className="px-3.5 py-3 rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs">
+                  <div className="px-3 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-xs">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Collected</div>
-                    <div className="text-lg sm:text-xl font-black text-emerald-300 mt-0.5 tabular-nums">
+                    <div className="text-base sm:text-lg font-black text-emerald-300 tabular-nums">
                       {formatINR(stats?.totalPaidRevenue ?? 0)}
                     </div>
                   </div>
@@ -504,29 +514,29 @@ export const SaasAdminPage: React.FC = () => {
             </div>
 
             {/* Interactive High-Contrast KPI Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               <button
                 type="button"
                 onClick={() => {
                   setStatusFilter('ALL');
                   goToSection('schools');
                 }}
-                className="text-left rounded-2xl bg-white border border-slate-200 border-t-4 border-t-[#0E2666] p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+                className="text-left rounded-xl bg-white border border-slate-200 border-t-4 border-t-[#0E2666] p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Schools</span>
-                  <div className="w-9 h-9 rounded-xl bg-[#EEF3FF] border border-blue-200 flex items-center justify-center text-[#0E2666]">
-                    <Building2 className="w-4 h-4" />
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Total Schools</span>
+                  <div className="w-7 h-7 rounded-lg bg-[#EEF3FF] border border-blue-200 flex items-center justify-center text-[#0E2666]">
+                    <Building2 className="w-3.5 h-3.5" />
                   </div>
                 </div>
-                <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-black text-slate-900 tabular-nums">{stats?.totalSchools ?? 0}</span>
+                <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                  <span className="text-xl font-black text-slate-900 tabular-nums">{stats?.totalSchools ?? 0}</span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EEF3FF] text-[#0E2666]">
                     {seatUtilPct}% capacity
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1 font-medium">
-                  {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')} student seats
+                <p className="text-[11px] text-slate-500 mt-0.5 font-medium truncate">
+                  {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')} seats
                 </p>
               </button>
 
@@ -536,61 +546,61 @@ export const SaasAdminPage: React.FC = () => {
                   setStatusFilter('ACTIVE');
                   goToSection('schools');
                 }}
-                className="text-left rounded-2xl bg-white border border-slate-200 border-t-4 border-t-emerald-500 p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+                className="text-left rounded-xl bg-white border border-slate-200 border-t-4 border-t-emerald-500 p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Active Paid</span>
-                  <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-                    <CheckCircle2 className="w-4 h-4" />
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Active Paid</span>
+                  <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
                   </div>
                 </div>
-                <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-black text-slate-900 tabular-nums">{stats?.activeSchools ?? 0}</span>
+                <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                  <span className="text-xl font-black text-slate-900 tabular-nums">{stats?.activeSchools ?? 0}</span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
                     Verified
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1 font-medium">Live paying institutions</p>
+                <p className="text-[11px] text-slate-500 mt-0.5 font-medium truncate">Live paying institutions</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => goToSection('trials')}
-                className="text-left rounded-2xl bg-white border border-slate-200 border-t-4 border-t-amber-500 p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+                className="text-left rounded-xl bg-white border border-slate-200 border-t-4 border-t-amber-500 p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">14-Day Trials</span>
-                  <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
-                    <Clock className="w-4 h-4" />
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">14-Day Trials</span>
+                  <div className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                    <Clock className="w-3.5 h-3.5" />
                   </div>
                 </div>
-                <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-black text-slate-900 tabular-nums">{stats?.trialSchools ?? 0}</span>
+                <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                  <span className="text-xl font-black text-slate-900 tabular-nums">{stats?.trialSchools ?? 0}</span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
                     Pipeline
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1 font-medium">Active trial evaluations</p>
+                <p className="text-[11px] text-slate-500 mt-0.5 font-medium truncate">Active trial evaluations</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => goToSection('invoices')}
-                className="text-left rounded-2xl bg-white border border-slate-200 border-t-4 border-t-indigo-600 p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+                className="text-left rounded-xl bg-white border border-slate-200 border-t-4 border-t-indigo-600 p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Monthly Revenue</span>
-                  <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-                    <TrendingUp className="w-4 h-4" />
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Monthly Revenue</span>
+                  <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+                    <TrendingUp className="w-3.5 h-3.5" />
                   </div>
                 </div>
-                <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-black text-slate-900 tabular-nums">{formatINR(stats?.mrr ?? 0)}</span>
+                <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                  <span className="text-xl font-black text-slate-900 tabular-nums">{formatINR(stats?.mrr ?? 0)}</span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">
                     MRR
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1 font-medium truncate">
+                <p className="text-[11px] text-slate-500 mt-0.5 font-medium truncate">
                   ARR {formatINR(stats?.arr ?? 0)} • {invoices.length} invoices
                 </p>
               </button>
@@ -601,16 +611,16 @@ export const SaasAdminPage: React.FC = () => {
                   setStatusFilter('SUSPENDED');
                   goToSection('schools');
                 }}
-                className="text-left rounded-2xl bg-white border border-slate-200 border-t-4 border-t-rose-500 p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
+                className="text-left rounded-xl bg-white border border-slate-200 border-t-4 border-t-rose-500 p-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Suspended</span>
-                  <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
-                    <Ban className="w-4 h-4" />
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Suspended</span>
+                  <div className="w-7 h-7 rounded-lg bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
+                    <Ban className="w-3.5 h-3.5" />
                   </div>
                 </div>
-                <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-black text-slate-900 tabular-nums">{stats?.suspendedSchools ?? 0}</span>
+                <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                  <span className="text-xl font-black text-slate-900 tabular-nums">{stats?.suspendedSchools ?? 0}</span>
                   {(stats?.expiringSoonCount ?? 0) > 0 ? (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
                       {stats?.expiringSoonCount} alert
@@ -621,21 +631,21 @@ export const SaasAdminPage: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-500 mt-1 font-medium">Locked / expired tenants</p>
+                <p className="text-[11px] text-slate-500 mt-0.5 font-medium truncate">Locked / expired tenants</p>
               </button>
             </div>
 
             {/* Row 2: Client Schools Snapshot & Capacity/Tier Mix */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
               {/* Client Schools Snapshot */}
               <div className="xl:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex flex-col justify-between">
                 <div>
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-[#F8FAFF]">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-[#0E2666] text-[#F5C542] flex items-center justify-center">
-                        <Building2 className="w-4 h-4" />
+                  <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-[#F8FAFF]">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-lg bg-[#0E2666] text-[#F5C542] flex items-center justify-center">
+                        <Building2 className="w-3.5 h-3.5" />
                       </div>
-                      <h3 className="text-sm font-extrabold text-[#0B1F54]">Onboarded School Tenants</h3>
+                      <h3 className="text-xs sm:text-sm font-extrabold text-[#0B1F54]">Onboarded School Tenants</h3>
                     </div>
                     <button
                       type="button"
@@ -648,19 +658,24 @@ export const SaasAdminPage: React.FC = () => {
                   </div>
 
                   <div className="divide-y divide-slate-100">
-                    {schools.slice(0, 5).map((s) => {
+                    {(schools.filter((item) => item.schoolCode !== 'DEMO').length > 0
+                      ? schools.filter((item) => item.schoolCode !== 'DEMO')
+                      : schools
+                    )
+                      .slice(0, 3)
+                      .map((s) => {
                       const usagePct =
                         s.maxStudents > 0 ? Math.min(100, Math.round((s.currentStudents / s.maxStudents) * 100)) : 0;
                       return (
                         <div
                           key={s.id}
-                          className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/90 transition"
+                          className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 hover:bg-slate-50/90 transition"
                         >
-                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
                             <SchoolLogoAvatar
                               school={s}
                               fallbackText={s.schoolCode.slice(0, 4)}
-                              boxClass="w-10 h-10 rounded-xl text-xs border"
+                              boxClass="w-8 h-8 rounded-lg text-[11px] border"
                               fallbackClass={
                                 s.isPrimary
                                   ? 'bg-gradient-to-br from-amber-100 to-amber-50 text-amber-800 border-amber-300'
@@ -668,19 +683,19 @@ export const SaasAdminPage: React.FC = () => {
                               }
                             />
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="font-extrabold text-sm text-slate-900 truncate">{s.schoolName}</span>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">{s.schoolName}</span>
                                 <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-mono font-bold">
                                   {s.schoolCode}
                                 </span>
                                 {s.isPrimary && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                                     <Crown className="w-2.5 h-2.5" />
                                     PRIMARY
                                   </span>
                                 )}
                               </div>
-                              <div className="flex items-center gap-3 mt-1 text-xs text-slate-500">
+                              <div className="flex items-center gap-2 text-[11px] text-slate-500">
                                 <span>
                                   {s.currentStudents} / {s.maxStudents} seats ({usagePct}%)
                                 </span>
@@ -690,7 +705,7 @@ export const SaasAdminPage: React.FC = () => {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-1.5 shrink-0">
                             {getStatusPill(s.status)}
                             <button
                               type="button"
@@ -720,7 +735,7 @@ export const SaasAdminPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="px-5 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs">
+                <div className="px-4 py-2 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-[11px]">
                   <span className="text-slate-600 font-medium">
                     Trials needing attention:{' '}
                     <strong className="text-amber-700">{trialWatchlist.length}</strong>
@@ -736,26 +751,26 @@ export const SaasAdminPage: React.FC = () => {
               </div>
 
               {/* Seat Utilization & Plan Distribution */}
-              <div className="xl:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4">
+              <div className="xl:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col justify-between space-y-3">
                 <div>
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center justify-between mb-2">
                     <div>
-                      <h3 className="text-sm font-extrabold text-[#0B1F54]">Seat Capacity &amp; Tier Mix</h3>
+                      <h3 className="text-xs sm:text-sm font-extrabold text-[#0B1F54]">Seat Capacity &amp; Tier Mix</h3>
                       <p className="text-[11px] text-slate-500">Aggregate licensing across all client campuses</p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#EEF3FF] text-[#0E2666] border border-blue-200">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#EEF3FF] text-[#0E2666] border border-blue-200">
                       {seatUtilPct}% Used
                     </span>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-gradient-to-br from-[#F8FAFF] to-slate-50 border border-slate-200 space-y-2.5">
+                  <div className="p-3 rounded-xl bg-gradient-to-br from-[#F8FAFF] to-slate-50 border border-slate-200 space-y-1.5">
                     <div className="flex justify-between text-xs font-bold text-slate-700">
                       <span>Active Student Seats</span>
                       <span className="text-[#0B1F54] tabular-nums">
                         {activeStudents.toLocaleString('en-IN')} / {totalSeats.toLocaleString('en-IN')}
                       </span>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                    <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-[#0E2666] via-indigo-600 to-sky-500"
                         style={{ width: `${Math.max(seatUtilPct, activeStudents > 0 ? 4 : 0)}%` }}
@@ -764,42 +779,42 @@ export const SaasAdminPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                       Subscription Tiers
                     </span>
                     <button
                       type="button"
                       onClick={() => goToSection('plans')}
-                      className="text-xs font-bold text-[#0E2666] hover:text-indigo-700 cursor-pointer"
+                      className="text-[11px] font-bold text-[#0E2666] hover:text-indigo-700 cursor-pointer"
                     >
                       Configure Plans →
                     </button>
                   </div>
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-3 gap-2">
                     {plans.map((p) => {
                       const count = schools.filter((s) => s.planCode === p.code).length;
                       return (
                         <div
                           key={p.id}
-                          className={`rounded-xl p-3 border transition ${
+                          className={`rounded-xl p-2.5 border transition ${
                             p.isPopular
                               ? 'bg-gradient-to-br from-[#0B2B5E] to-[#133D87] text-white border-[#0B2B5E] shadow-sm'
                               : 'bg-slate-50/80 border-slate-200 text-slate-900'
                           }`}
                         >
                           {p.isPopular ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#F5C542] text-[#08193A]">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#F5C542] text-[#08193A]">
                               {p.code}
                             </span>
                           ) : (
                             getPlanBadge(p.code)
                           )}
-                          <div className={`mt-2 text-base font-black tabular-nums ${p.isPopular ? 'text-white' : 'text-slate-900'}`}>
+                          <div className={`mt-1.5 text-sm font-black tabular-nums ${p.isPopular ? 'text-white' : 'text-slate-900'}`}>
                             {formatINR(p.monthlyPrice)}
                           </div>
-                          <div className={`text-[11px] font-medium ${p.isPopular ? 'text-blue-200' : 'text-slate-500'}`}>
+                          <div className={`text-[10px] font-medium ${p.isPopular ? 'text-blue-200' : 'text-slate-500'}`}>
                             {count} {count === 1 ? 'school' : 'schools'}
                           </div>
                         </div>
@@ -827,60 +842,48 @@ export const SaasAdminPage: React.FC = () => {
               ].join('\n');
 
               return (
-                <div className="bg-white border border-indigo-200/80 rounded-2xl p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                  <div className="space-y-1.5">
+                <div className="bg-white border border-indigo-200/90 rounded-2xl px-4 py-3 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
                         All-in-One Demo Showroom
                       </span>
                       {demoTenant ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          Active &amp; Isolated ({(demoTenant as any)?.dbName || 'jy_tenant_demo'})
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Active ({(demoTenant as any)?.dbName || 'jy_tenant_demo'}) • {demoTenant.currentStudents} Students
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                           Ready to Provision
                         </span>
                       )}
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
                         Rs 0 MRR Impact • Zero Extra RAM
                       </span>
                     </div>
-                    <h3 className="text-base font-bold text-[#0B1F54]">
-                      RAJESH INTERNATIONAL ACADEMY (Code: DEMO)
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
-                      Showcase every module (Students, Finance, Exams, LaTeX Paper Studio, CBT Mock Tests, Transport &amp; Gate Pass) in a safe isolated tenant DB. Visitors at{' '}
-                      <span className="font-mono font-semibold text-indigo-700">/s/DEMO</span> get 1-click Quick Login buttons.
-                    </p>
-                    {demoTenant && (
-                      <div className="flex flex-wrap items-center gap-2.5 pt-1 text-[11px] font-semibold text-slate-600">
-                        <span className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
-                          Students: <strong className="text-slate-900">{demoTenant.currentStudents}</strong>
-                        </span>
-                        <span className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
-                          Admin: <strong className="text-slate-900">admin@demo.school</strong>
-                        </span>
-                        <span className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
-                          Pass: <strong className="text-slate-900">Demo@123</strong>
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                      <h3 className="text-sm font-extrabold text-[#0B1F54]">
+                        RAJESH INTERNATIONAL ACADEMY (Code: DEMO)
+                      </h3>
+                      <span className="text-[11px] text-slate-600">
+                        Isolated SaaS showcase (<span className="font-mono font-semibold text-indigo-700">/s/DEMO</span>) • Logins: <strong className="text-slate-800">admin@demo.school</strong> / <strong className="text-slate-800">Demo@123</strong>
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={handleSetupOrResetDemo}
                       disabled={demoActionLoading}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold shadow-xs transition cursor-pointer"
                     >
-                      <svg className={`w-4 h-4 ${demoActionLoading ? 'animate-spin' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg className={`w-3.5 h-3.5 ${demoActionLoading ? 'animate-spin' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
                         <path d="M21 3v5h-5" />
                       </svg>
                       {demoActionLoading
-                        ? 'Seeding Demo DB...'
+                        ? 'Seeding...'
                         : demoTenant
                           ? 'Reset Demo Data'
                           : 'Launch Live Demo'}
@@ -890,9 +893,9 @@ export const SaasAdminPage: React.FC = () => {
                       href="/s/DEMO"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition"
                     >
-                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                         <polyline points="15 3 21 3 21 9" />
                         <line x1="10" y1="14" x2="21" y2="3" />
@@ -903,9 +906,9 @@ export const SaasAdminPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => copyText(shareText, 'Demo link & credentials')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition cursor-pointer"
                     >
-                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
                         <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                       </svg>
