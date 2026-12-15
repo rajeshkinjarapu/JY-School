@@ -13,6 +13,7 @@ import {
   Plus,
   Receipt,
   ShieldCheck,
+  Sparkles,
   X,
 } from 'lucide-react';
 import api from '../../api/axios';
@@ -117,6 +118,13 @@ export const SaasOwnerLayout: React.FC = () => {
           isActive: path === '/saas-admin' && currentSection === 'trials',
           badge: counts.trialsAttention > 0 ? counts.trialsAttention : undefined,
           badgeTone: 'amber',
+        },
+        {
+          id: 'demo',
+          label: 'Sales Demo (DEMO)',
+          to: '/saas-admin?section=demo',
+          icon: Sparkles,
+          isActive: path === '/saas-admin' && currentSection === 'demo',
         },
         {
           id: 'onboard',
