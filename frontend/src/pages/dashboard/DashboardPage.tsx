@@ -19,7 +19,8 @@ import {
   FileText, Award, ArrowUpRight, Clock, Activity,
   PieChart as PieChartIcon, TrendingUp, BarChart3,
   BookOpen, CheckCircle2, XCircle, Megaphone, Star, Check,
-  ChevronRight, Zap, Target, BookMarked, UserCheck, PenTool, CreditCard, Key, UserPlus, Sparkles, User
+  ChevronRight, Zap, Target, BookMarked, UserCheck, PenTool, CreditCard, Key, UserPlus, Sparkles, User,
+  Bus, BedDouble, Settings, LayoutGrid, BellRing, ClipboardList
 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid,
@@ -63,7 +64,7 @@ export const DashboardPage: React.FC = () => {
       const payload = res.data || res;
       try {
         localStorage.setItem(dashboardCacheKey, JSON.stringify(payload));
-      } catch {}
+      } catch { }
       return payload;
     },
     initialData: () => {
@@ -336,8 +337,8 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
-            window.requestAnimationFrame(updateLayout);
-          })
+          window.requestAnimationFrame(updateLayout);
+        })
         : null;
 
     if (resizeObserver) {
@@ -392,107 +393,64 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
   const teacherTotalCount = teacherAtt ? (teacherAtt.totalTeachers || totalTeachersCount) : totalTeachersCount;
   const teacherAttendancePct = teacherAtt ? teacherAtt.percentage : 0;
 
-  const actionCards: ActionCardData[] = [
+  const monthlySeries = Array.isArray(data.monthlyFeeCollection) ? data.monthlyFeeCollection : [];
+  const thisMonthRevenue = monthlySeries.length > 0 ? Number(monthlySeries[monthlySeries.length - 1]?.amount || 0) : 0;
+  const totalExamsCount = Number(data.totalExams ?? 0);
+  const pendingApprovalsCount = Number(data.pendingApprovalsCount ?? 0);
+
+  const topKpis = [
     {
-      label: 'TOTAL STUDENTS',
-      value: totalStudentsCount,
+      label: 'Total Students',
+      value: totalStudentsCount.toLocaleString('en-IN'),
       icon: Users,
-      cardBg: 'from-[#EAF2FF] to-[#CBE0FF] border-[#B6D2FF]',
-      iconBg: 'from-[#2563EB] to-[#1D4ED8]',
-      valueColor: 'text-slate-900',
-      arrowColor: 'text-[#2563EB]',
+      gradient: 'from-[#1D4ED8] via-[#2563EB] to-[#0284C7]',
       link: '/students',
     },
     {
-      label: 'TOTAL TEACHERS',
-      value: totalTeachersCount,
+      label: 'Total Teachers',
+      value: totalTeachersCount.toLocaleString('en-IN'),
       icon: GraduationCap,
-      cardBg: 'from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0]',
-      iconBg: 'from-[#10B981] to-[#059669]',
-      valueColor: 'text-slate-900',
-      arrowColor: 'text-[#059669]',
+      gradient: 'from-[#5B21B6] via-[#7C3AED] to-[#6366F1]',
       link: '/teachers',
     },
     {
-      label: 'TOTAL CLASSES',
-      value: totalClassesCount,
+      label: 'Total Classes',
+      value: totalClassesCount.toLocaleString('en-IN'),
       icon: School,
-      cardBg: 'from-[#FFF6E5] to-[#FFE4B8] border-[#FAD79B]',
-      iconBg: 'from-[#F59E0B] to-[#D97706]',
-      valueColor: 'text-[#9A3412]',
-      arrowColor: 'text-[#D97706]',
+      gradient: 'from-[#047857] via-[#059669] to-[#10B981]',
       link: '/classes',
     },
     {
-      label: 'TOTAL INCOME',
+      label: 'Total Income',
       value: totalRevenueFormatted,
       icon: Wallet,
-      cardBg: 'from-[#FFEFEF] to-[#FFD2D7] border-[#FFC0C7]',
-      iconBg: 'from-[#EF4444] to-[#DC2626]',
-      valueColor: 'text-[#991B1B]',
-      arrowColor: 'text-[#DC2626]',
+      gradient: 'from-[#EA580C] via-[#F97316] to-[#F59E0B]',
       link: '/finance?tab=transaction',
     },
     {
-      label: 'COLLECT PAYMENT',
-      value: 'Fees',
+      label: 'Collect Payment',
+      value: 'Collect Fee →',
       icon: CreditCard,
-      cardBg: 'from-[#F2EDFF] to-[#DDD2FF] border-[#CEC0FF]',
-      iconBg: 'from-[#8B5CF6] to-[#6D28D9]',
-      valueColor: 'text-slate-900',
-      arrowColor: 'text-[#6D28D9]',
+      gradient: 'from-[#BE123C] via-[#E11D48] to-[#F43F5E]',
       link: '/collect-payment',
     },
-    {
-      label: 'RESULTS',
-      value: 'Exams',
-      icon: FileText,
-      cardBg: 'from-[#E6FAFC] to-[#C4F1F9] border-[#B0E9F5]',
-      iconBg: 'from-[#06B6D4] to-[#0891B2]',
-      valueColor: 'text-slate-900',
-      arrowColor: 'text-[#0891B2]',
-      link: '/exams?tab=results',
-    },
-    {
-      label: 'FEE DETAILS',
-      value: 'Student Fees',
-      icon: BookMarked,
-      cardBg: 'from-[#FFEBF3] to-[#FFD0E4] border-[#FFBDDA]',
-      iconBg: 'from-[#EC4899] to-[#DB2777]',
-      valueColor: 'text-[#9D174D]',
-      arrowColor: 'text-[#DB2777]',
-      link: '/finance?tab=student-fee-details',
-    },
-    {
-      label: 'PROGRESS CARDS',
-      value: 'Reports',
-      icon: Award,
-      cardBg: 'from-[#EEF0FF] to-[#D8DEFF] border-[#C6CEFE]',
-      iconBg: 'from-[#7C3AED] to-[#4F46E5]',
-      valueColor: 'text-slate-900',
-      arrowColor: 'text-[#5B3DF5]',
-      link: '/exams?tab=progress-card',
-    },
-    {
-      label: 'APP INSTALLS',
-      value: appInstallsStr,
-      icon: Zap,
-      cardBg: 'from-[#E6F4FF] to-[#C5E5FF] border-[#B2DCFF]',
-      iconBg: 'from-[#38BDF8] to-[#0284C7]',
-      valueColor: 'text-slate-900',
-      arrowColor: 'text-[#0284C7]',
-      link: '/app-installs',
-    },
-    {
-      label: 'ADMISSIONS',
-      value: 'Manage',
-      icon: UserPlus,
-      cardBg: 'from-[#ECFDF2] to-[#C8F7D6] border-[#B2EEC6]',
-      iconBg: 'from-[#22C55E] to-[#16A34A]',
-      valueColor: 'text-slate-900',
-      arrowColor: 'text-[#16A34A]',
-      link: '/admissions',
-    },
+  ];
+
+  const schoolModules = [
+    { label: 'Admissions', icon: UserPlus, bg: 'bg-[#EEF4FF] hover:bg-[#E0ECFF] border-[#D8E5FF]', iconColor: 'text-[#2563EB]', link: '/admissions' },
+    { label: 'Students', icon: Users, bg: 'bg-[#F3EEFF] hover:bg-[#E7DCFF] border-[#DFD2FF]', iconColor: 'text-[#6D28D9]', link: '/students' },
+    { label: 'Attendance', icon: CalendarCheck, bg: 'bg-[#EAFBF0] hover:bg-[#D5F7E1] border-[#C4F1D4]', iconColor: 'text-[#16A34A]', link: '/attendance' },
+    { label: 'Fee Details', icon: Wallet, bg: 'bg-[#FFF6E5] hover:bg-[#FFECC7] border-[#FDE2B0]', iconColor: 'text-[#D97706]', link: '/finance?tab=student-fee-details' },
+    { label: 'Examinations', icon: ClipboardList, bg: 'bg-[#FFF0F2] hover:bg-[#FFE0E5] border-[#FFD3DB]', iconColor: 'text-[#E11D48]', link: '/exams' },
+    { label: 'Timetable', icon: CalendarDays, bg: 'bg-[#E9F6FF] hover:bg-[#D3EEFF] border-[#BFE4FF]', iconColor: 'text-[#0284C7]', link: '/timetable' },
+    { label: 'Question Bank', icon: BookOpen, bg: 'bg-[#F5EEFF] hover:bg-[#E9DAFF] border-[#DFC7FF]', iconColor: 'text-[#7C3AED]', link: user?.role === 'SUPER_ADMIN' ? '/question-bank' : '/question-bank/academic' },
+    { label: 'Staff / HR', icon: UserCheck, bg: 'bg-[#EEF2FF] hover:bg-[#E0E7FF] border-[#CFD9FF]', iconColor: 'text-[#4F46E5]', link: '/hr' },
+    { label: 'Gate Pass', icon: BellRing, bg: 'bg-[#FFF3E8] hover:bg-[#FFE6D0] border-[#FAD7BA]', iconColor: 'text-[#EA580C]', link: '/gate-pass' },
+    { label: 'Transport', icon: Bus, bg: 'bg-[#E8F9FC] hover:bg-[#CFF3FA] border-[#BBEBF5]', iconColor: 'text-[#0891B2]', link: '/transport' },
+    { label: 'Hostel', icon: BedDouble, bg: 'bg-[#FAEFFF] hover:bg-[#F3DFFF] border-[#E9CAFF]', iconColor: 'text-[#9333EA]', link: '/hostel' },
+    { label: 'Finance', icon: TrendingUp, bg: 'bg-[#E9FCF2] hover:bg-[#D0F8E3] border-[#BDEFD5]', iconColor: 'text-[#059669]', link: '/finance' },
+    { label: 'Reports', icon: BarChart3, bg: 'bg-[#EFF5FF] hover:bg-[#DDEAFF] border-[#CBE0FF]', iconColor: 'text-[#1D4ED8]', link: '/reports' },
+    { label: 'Settings', icon: Settings, bg: 'bg-[#F1F5F9] hover:bg-[#E2E8F0] border-[#CBD5E1]', iconColor: 'text-[#475569]', link: '/settings' },
   ];
 
   const displaySchoolName =
@@ -501,7 +459,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
       : SCHOOL_SHORT_NAME;
 
   const recentPayments = (data.recentPayments && data.recentPayments.length > 0)
-    ? data.recentPayments.slice(0, 5).map((p: any) => {
+    ? data.recentPayments.slice(0, 4).map((p: any) => {
       const classObj = p.student?.class;
       const className = classObj?.name
         ? `${classObj.name}${classObj.section ? ` - ${classObj.section}` : ''}`
@@ -512,7 +470,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
         date: p.paymentDate
           ? new Date(p.paymentDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
           : 'Today',
-        amount: `₹${Number(p.amountPaid || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        amount: `₹${Number(p.amountPaid || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
         status: 'Paid',
         avatar: getPhotoUrl(p.student?.user?.photoUrl || p.student?.photoUrl),
       };
@@ -530,28 +488,20 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
       >
         <div
           ref={canvasRef}
-          className="dashboard-admin-view space-y-5"
+          className="dashboard-admin-view space-y-3.5"
           style={{
             width: viewportLayout.canvasWidth ? `${viewportLayout.canvasWidth}px` : '100%',
             transform: viewportLayout.scale < 0.999 ? `scale(${viewportLayout.scale})` : undefined,
             transformOrigin: 'top left',
           }}
         >
-          {/* ── 1. Top Light Colourful Hero Banner ── */}
-          <div className="relative w-full rounded-[22px] overflow-hidden bg-gradient-to-r from-[#EBF3FF] via-[#F4EBFF] to-[#FFF0F6] px-6 py-4 shadow-[0_8px_24px_-6px_rgba(79,70,229,0.14)] border border-indigo-200/75 text-slate-800">
-            {/* Soft Colourful Pastel Glows */}
-            <div className="absolute -right-16 -top-16 w-72 h-72 bg-gradient-to-br from-rose-300/35 to-amber-200/35 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -left-16 -bottom-16 w-72 h-72 bg-gradient-to-tr from-sky-300/35 to-indigo-300/35 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute right-1/3 top-0 w-56 h-40 bg-emerald-200/25 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/65 to-transparent pointer-events-none" />
-
+          {/* ── 1. Compact Identity Bar ── */}
+          <div className="relative w-full rounded-[18px] overflow-hidden bg-gradient-to-r from-[#EBF3FF] via-[#F4EBFF] to-[#FFF0F6] px-5 py-2.5 shadow-[0_6px_18px_-6px_rgba(79,70,229,0.12)] border border-indigo-200/75 text-slate-800">
             <div className="relative z-10 flex items-center justify-between gap-4">
-              {/* Left: Logged-in Person Photo + Name + School - Role Subtitle */}
-              <div className="flex items-center gap-4 min-w-0">
-                {/* User Profile Photo with Vibrant Colourful Ring */}
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="relative shrink-0">
-                  <div className="w-14 h-14 rounded-2xl p-[2.5px] bg-gradient-to-tr from-[#3B82F6] via-[#8B5CF6] to-[#EC4899] shadow-md">
-                    <div className="w-full h-full rounded-[13px] overflow-hidden bg-white flex items-center justify-center border-2 border-white shadow-inner">
+                  <div className="w-10 h-10 rounded-xl p-[2px] bg-gradient-to-tr from-[#3B82F6] via-[#8B5CF6] to-[#EC4899] shadow-sm">
+                    <div className="w-full h-full rounded-[10px] overflow-hidden bg-white flex items-center justify-center border border-white">
                       {user?.photoUrl ? (
                         <img
                           src={getPhotoUrl(user.photoUrl)}
@@ -563,126 +513,220 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                           }}
                         />
                       ) : null}
-                      <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-2xl ${user?.photoUrl ? 'hidden' : ''}`}>
+                      <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-base ${user?.photoUrl ? 'hidden' : ''}`}>
                         {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
                       </div>
                     </div>
                   </div>
-                  <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full shadow-sm" title="Active" />
+                  <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full shadow-xs" title="Active" />
                 </div>
 
-                {/* User Name & School - Role */}
-                <div className="min-w-0">
-                  <h1 className="text-[25px] font-black tracking-tight text-slate-900 leading-tight truncate">
+                <div className="min-w-0 flex items-center gap-3 flex-wrap">
+                  <h1 className="text-lg font-black tracking-tight text-slate-900 leading-tight truncate">
                     {user?.name || 'Administrator'}
                   </h1>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#DB2777] text-xs font-bold text-white shadow-xs">
-                      <span className="w-1.5 h-1.5 rounded-full bg-white/90" />
-                      <span>{displaySchoolName} - {roleDisplay}</span>
-                    </span>
-                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#DB2777] text-[11px] font-bold text-white shadow-xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/90" />
+                    <span>{displaySchoolName} - {roleDisplay}</span>
+                  </span>
                 </div>
               </div>
 
-              {/* Right: Sleek Light Colourful Date Badge */}
-              <div className="shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-white/90 hover:bg-white border border-indigo-200/80 text-slate-800 shadow-xs transition-colors">
-                <CalendarDays className="w-4 h-4 text-indigo-600" />
-                <span className="text-[13px] font-extrabold tracking-wide text-slate-800">{todayFormatted}</span>
+              <div className="shrink-0 flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/90 border border-indigo-200/80 text-slate-800 shadow-2xs">
+                <CalendarDays className="w-3.5 h-3.5 text-indigo-600" />
+                <span className="text-xs font-extrabold tracking-wide text-slate-800">{todayFormatted}</span>
               </div>
             </div>
           </div>
 
-          {/* ── 2. 10 Soft Pastel Metric Cards (Locked 5 per row across all viewports) ── */}
+          {/* ── 2. Top 5 Vibrant Gradient KPI Cards ── */}
           <div className="grid grid-cols-5 gap-3.5">
-            {actionCards.map((card, idx) => {
-              const valStr = String(card.value);
-              const isLargeValue = valStr.length > 10;
-              const isMediumValue = valStr.length > 7 && valStr.length <= 10;
-
+            {topKpis.map((kpi) => {
+              const valStr = String(kpi.value);
+              const isActionText = valStr.includes('Collect');
+              const isCompactNum = valStr.length > 8;
               return (
                 <Link
-                  key={idx}
-                  to={card.link}
-                  className={`relative overflow-hidden rounded-[20px] px-3.5 py-4 border bg-gradient-to-br ${card.cardBg} shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12)] hover:shadow-[0_12px_24px_-6px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-between gap-1.5 group`}
+                  key={kpi.label}
+                  to={kpi.link}
+                  className={`group relative overflow-hidden rounded-[18px] px-4 py-3.5 bg-gradient-to-br ${kpi.gradient} text-white shadow-[0_10px_22px_-8px_rgba(15,23,42,0.32)] hover:shadow-[0_14px_28px_-8px_rgba(15,23,42,0.4)] hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-3`}
                 >
-                  {/* Subtle top glossy highlight */}
-                  <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+                  <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
+                  <kpi.icon className="absolute -right-2 -bottom-2 w-16 h-16 text-white/10 pointer-events-none group-hover:scale-110 transition-transform" />
 
-                  {/* Icon & Details */}
-                  <div className="relative z-10 flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${card.iconBg} flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform`}>
-                      <card.icon className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[9.5px] font-extrabold uppercase tracking-tight text-slate-600 leading-tight whitespace-nowrap">
-                        {card.label}
-                      </p>
-                      <p
-                        className={`font-black ${card.valueColor} tracking-tight leading-tight mt-0.5 ${isLargeValue
-                            ? 'text-[14px] whitespace-nowrap'
-                            : isMediumValue
-                              ? 'text-[17px] whitespace-nowrap'
-                              : 'text-[22px]'
-                          }`}
-                      >
-                        {card.value}
-                      </p>
-                    </div>
+                  <div className="relative z-10 w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-105 transition-transform">
+                    <kpi.icon className="w-5.5 h-5.5 text-white" strokeWidth={2.2} />
                   </div>
 
-                  {/* Crisp White Circular Arrow */}
-                  <div className={`relative z-10 w-6 h-6 rounded-full bg-white/95 shadow-xs flex items-center justify-center ${card.arrowColor} group-hover:translate-x-0.5 transition-all shrink-0`}>
-                    <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.6} />
+                  <div className="relative z-10 min-w-0 flex-1">
+                    <p
+                      className={`font-black tracking-tight leading-tight truncate ${isActionText
+                        ? 'text-[17px]'
+                        : isCompactNum
+                          ? 'text-[19px]'
+                          : 'text-[23px]'
+                        }`}
+                    >
+                      {kpi.value}
+                    </p>
+                    <p className="text-[11.5px] font-bold text-white/90 tracking-tight truncate mt-0.5">
+                      {kpi.label}
+                    </p>
                   </div>
                 </Link>
               );
             })}
           </div>
 
-          {/* ── 3. Bottom Two Master Cards (Recent Payments & Today's Attendance - Locked Side-by-Side) ── */}
-          <div className="dashboard-bottom-grid grid grid-cols-12 gap-5 items-stretch">
-            {/* Left Card: Recent Payments (~58% / col-span-7) with Signature Purple Header */}
-            <div className="dashboard-payment-card col-span-7 bg-white rounded-[22px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(91,33,182,0.12)] border border-indigo-100/90 flex flex-col">
-          {/* Purple Gradient Header Banner */}
-          <div className="bg-gradient-to-r from-[#5B21B6] via-[#6D28D9] to-[#7C3AED] px-5 py-3.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-xs">
-                <Wallet className="w-4.5 h-4.5" />
+          {/* ── 3. School Modules (14 Pastel Quick-Launch Tiles in 7x2 Grid) ── */}
+          <div className="bg-white rounded-[20px] p-4 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.08)] border border-slate-200/80">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-white flex items-center justify-center shadow-xs">
+                  <LayoutGrid className="w-4 h-4" />
+                </div>
+                <h2 className="text-[15px] font-black text-slate-800 tracking-tight">School Modules</h2>
               </div>
-              <h2 className="text-base font-black text-white tracking-tight">Recent Payments</h2>
+              <span className="px-3 py-1 rounded-full bg-[#EEF4FF] border border-[#D8E5FF] text-[11px] font-bold italic text-[#2563EB]">
+                Manage Your School Operations
+              </span>
             </div>
-            <Link
-              to="/fee-payment"
-              className="px-4 py-1.5 rounded-full bg-white hover:bg-indigo-50 text-xs font-extrabold text-slate-800 shadow-xs transition-colors flex items-center gap-1"
-            >
-              View All <span className="text-[11px]">→</span>
-            </Link>
+
+            <div className="grid grid-cols-7 gap-2.5">
+              {schoolModules.map((mod) => (
+                <Link
+                  key={mod.label}
+                  to={mod.link}
+                  className={`group rounded-2xl border px-2 py-3 flex flex-col items-center justify-center gap-1.5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
+                >
+                  <div className="w-9 h-9 rounded-xl bg-white/85 border border-white shadow-2xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <mod.icon className={`w-5 h-5 ${mod.iconColor}`} strokeWidth={2.1} />
+                  </div>
+                  <span className="text-[12px] font-extrabold text-slate-800 tracking-tight leading-tight">
+                    {mod.label}
+                  </span>
+                </Link>
+              ))}
+            </div>
           </div>
 
-          {/* Payments Table */}
-          <div className="p-5 flex-1">
-            <div className="w-full overflow-hidden rounded-xl border border-slate-200/70">
-              <table className="w-full table-fixed text-left">
-                <thead>
-                  <tr className="bg-[#F3F5FC] text-[10px] font-black uppercase text-slate-500 tracking-wider">
-                    <th className="py-2.5 px-4 w-[42%]">STUDENT</th>
-                    <th className="py-2.5 px-3 w-[20%]">DATE</th>
-                    <th className="py-2.5 px-3 w-[20%]">AMOUNT</th>
-                    <th className="py-2.5 px-3 w-[18%] text-center">STATUS</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs bg-white">
-                  {recentPayments.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="py-10 px-4 text-center text-slate-400 font-semibold">
-                        No fee payments recorded yet.
-                      </td>
-                    </tr>
-                  ) : recentPayments.map((p: any, idx: number) => (
-                    <tr key={idx} className="hover:bg-indigo-50/30 transition-colors">
-                      <td className="py-2.5 px-4">
-                        <div className="flex items-center gap-2.5 min-w-0">
+          {/* ── 4. Bottom 3 Equal Executive Boxes (Attendance + Recent Payments + Campus Overview) ── */}
+          <div className="dashboard-bottom-grid grid grid-cols-12 gap-4 items-stretch">
+            {/* Box 1 (col-span-4): Today's Attendance */}
+            <div className="col-span-4 bg-white rounded-[20px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(2,132,199,0.12)] border border-sky-100 flex flex-col">
+              <div className="bg-gradient-to-r from-[#0369A1] via-[#0284C7] to-[#2563EB] px-4 py-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-white/20 border border-white/25 text-white flex items-center justify-center">
+                    <CalendarCheck className="w-4 h-4" />
+                  </div>
+                  <h2 className="text-sm font-black text-white tracking-tight flex items-center gap-1.5">
+                    <span>Today&apos;s Attendance</span>
+                    <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
+                  </h2>
+                </div>
+                <Link
+                  to="/attendance"
+                  className="px-3 py-1 rounded-full bg-white hover:bg-sky-50 text-[11px] font-extrabold text-slate-800 shadow-2xs transition-colors"
+                >
+                  Details →
+                </Link>
+              </div>
+
+              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div className="flex items-center gap-4 my-auto">
+                  {/* Donut Gauge */}
+                  <div className="relative w-28 h-28 flex items-center justify-center shrink-0">
+                    <svg className="w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
+                      <defs>
+                        <linearGradient id="attendanceGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#16A34A" />
+                          <stop offset="55%" stopColor="#10B981" />
+                          <stop offset="100%" stopColor="#0D9488" />
+                        </linearGradient>
+                      </defs>
+                      <circle cx="50" cy="50" r="39" stroke="#EEF2F7" strokeWidth="10" fill="transparent" />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="39"
+                        stroke="url(#attendanceGradient)"
+                        strokeWidth="10"
+                        strokeDasharray="245.04"
+                        strokeDashoffset={245.04 * (1 - (displayAttendancePct / 100))}
+                        strokeLinecap="round"
+                        fill="transparent"
+                        className="transition-all duration-1000 ease-out"
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                      <span className="text-2xl font-black text-slate-900 tracking-tight">
+                        {displayAttendancePct}%
+                      </span>
+                      <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-emerald-700 -mt-0.5">
+                        Present
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Clean Breakdown List */}
+                  <div className="flex-1 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-2 font-bold text-slate-600">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                        Present
+                      </span>
+                      <span className="font-black text-slate-900 text-sm tabular-nums">{presentCount}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-2 font-bold text-slate-600">
+                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                        Absent
+                      </span>
+                      <span className="font-black text-slate-900 text-sm tabular-nums">{absentCount}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-2 font-bold text-slate-600">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                        On Leave
+                      </span>
+                      <span className="font-black text-slate-900 text-sm tabular-nums">{leaveCount}</span>
+                    </div>
+                    <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between">
+                      <span className="font-extrabold text-slate-700">Total Students</span>
+                      <span className="font-black text-indigo-700 text-sm tabular-nums">{totalStudentsCount}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Box 2 (col-span-4): Recent Payments (Preserved with Purple Signature Header) */}
+            <div className="dashboard-payment-card col-span-4 bg-white rounded-[20px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(91,33,182,0.12)] border border-indigo-100 flex flex-col">
+              <div className="bg-gradient-to-r from-[#5B21B6] via-[#6D28D9] to-[#7C3AED] px-4 py-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-white/20 border border-white/25 text-white flex items-center justify-center">
+                    <Wallet className="w-4 h-4" />
+                  </div>
+                  <h2 className="text-sm font-black text-white tracking-tight">Recent Payments</h2>
+                </div>
+                <Link
+                  to="/fee-payment"
+                  className="px-3 py-1 rounded-full bg-white hover:bg-indigo-50 text-[11px] font-extrabold text-slate-800 shadow-2xs transition-colors"
+                >
+                  View All →
+                </Link>
+              </div>
+
+              <div className="p-3.5 flex-1 flex flex-col justify-between">
+                {recentPayments.length === 0 ? (
+                  <div className="flex-1 flex items-center justify-center text-xs text-slate-400 font-semibold py-6">
+                    No fee payments recorded yet.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {recentPayments.map((p: any, idx: number) => (
+                      <div key={idx} className="py-2 first:pt-0.5 last:pb-0.5 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <div className="w-8 h-8 rounded-full overflow-hidden bg-indigo-50 border border-indigo-200/80 shrink-0 flex items-center justify-center">
                             {p.avatar ? (
                               <img src={p.avatar} alt={p.name} className="w-full h-full object-cover" />
@@ -692,179 +736,140 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                           </div>
                           <div className="min-w-0">
                             <p className="text-xs font-extrabold text-slate-800 truncate">{p.name}</p>
-                            <p className="text-[10px] text-slate-500 font-semibold truncate">{p.stream}</p>
+                            <p className="text-[10px] text-slate-500 font-semibold truncate">
+                              {p.stream} • {p.date}
+                            </p>
                           </div>
                         </div>
-                      </td>
-                      <td className="py-2.5 px-3 text-xs font-semibold text-slate-600">
-                        {p.date}
-                      </td>
-                      <td className="py-2.5 px-3 text-xs font-black text-slate-800">
-                        {p.amount}
-                      </td>
-                      <td className="py-2.5 px-3 text-center">
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] inline-flex items-center justify-center gap-1">
-                          <Check className="w-3 h-3" strokeWidth={3} />
-                          <span>{p.status}</span>
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
 
-        {/* Right Card: Today's Attendance (~42% / col-span-5) */}
-        <div className="dashboard-attendance-card col-span-5 relative overflow-hidden bg-white rounded-[22px] p-6 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.08)] border border-slate-200/80 flex flex-col justify-between">
-          {/* Card Header */}
-          <div className="relative z-10 flex items-center justify-between mb-2">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#6D28D9] to-[#4F46E5] text-white flex items-center justify-center shadow-sm shrink-0">
-                <CalendarCheck className="w-4.5 h-4.5" />
-              </div>
-              <h2 className="text-base font-black text-slate-800 leading-tight flex items-center gap-2">
-                <span>Today's Attendance</span>
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" title="Live Today" />
-              </h2>
-            </div>
-            <Link
-              to="/attendance"
-              className="px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-50 text-xs font-extrabold text-slate-700 border border-slate-200 shadow-2xs transition-all flex items-center gap-1"
-            >
-              <span>View Details</span>
-              <span className="text-[11px]">→</span>
-            </Link>
-          </div>
-
-          {/* Gauge & Metrics Body */}
-          <div className="relative z-10 flex flex-row items-center gap-5 my-auto py-3">
-            {/* Donut Gauge */}
-            <div className="flex flex-col items-center justify-center shrink-0">
-              <div className="relative w-32 h-32 flex items-center justify-center">
-                <svg className="w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
-                  <defs>
-                    <linearGradient id="attendanceGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#16A34A" />
-                      <stop offset="55%" stopColor="#10B981" />
-                      <stop offset="100%" stopColor="#0D9488" />
-                    </linearGradient>
-                  </defs>
-                  <circle cx="50" cy="50" r="39" stroke="#EEF2F7" strokeWidth="10" fill="transparent" />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="39"
-                    stroke="url(#attendanceGradient)"
-                    strokeWidth="10"
-                    strokeDasharray="245.04"
-                    strokeDashoffset={245.04 * (1 - (displayAttendancePct / 100))}
-                    strokeLinecap="round"
-                    fill="transparent"
-                    className="transition-all duration-1000 ease-out"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-3xl font-black text-slate-900 tracking-tight">
-                    {displayAttendancePct}%
-                  </span>
-                  <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 -mt-0.5">RATE</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 mt-2.5 px-3 py-1 rounded-full bg-[#DCFCE7]/80 text-[10.5px] font-extrabold text-[#166534] border border-[#BBF7D0]">
-                <BarChart3 className="w-3.5 h-3.5 text-[#16A34A]" />
-                <span>Overall Performance</span>
-              </div>
-            </div>
-
-            {/* Metrics 2x2 Grid */}
-            <div className="flex-1 w-full grid grid-cols-2 gap-2.5">
-              {/* Tile 1: Total */}
-              <div className="bg-[#EEF4FF] rounded-2xl p-3 border border-[#D8E6FF] flex flex-col justify-between">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-black text-[#2563EB] uppercase tracking-wider">TOTAL</p>
-                  <div className="w-6 h-6 rounded-lg bg-white/80 text-[#2563EB] flex items-center justify-center">
-                    <Users className="w-3.5 h-3.5" />
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-xs font-black text-slate-900 tabular-nums">{p.amount}</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]">
+                            {p.status}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </div>
-                <p className="text-2xl font-black text-[#1E3A8A] my-0.5 tracking-tight">{totalStudentsCount}</p>
-                <p className="text-[10px] font-bold text-[#2563EB]/90">Students</p>
-              </div>
-
-              {/* Tile 2: Present */}
-              <div className="bg-[#EBFBF2] rounded-2xl p-3 border border-[#C6F4D8] flex flex-col justify-between">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-black text-[#15803D] uppercase tracking-wider">PRESENT</p>
-                  <div className="w-6 h-6 rounded-lg bg-white/80 text-[#16A34A] flex items-center justify-center">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-                <p className="text-2xl font-black text-[#14532D] my-0.5 tracking-tight">{presentCount}</p>
-                <p className="text-[10px] font-bold text-[#15803D]/90">Present</p>
-              </div>
-
-              {/* Tile 3: Absent */}
-              <div className="bg-[#FFF0F2] rounded-2xl p-3 border border-[#FFD6DC] flex flex-col justify-between">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-black text-[#DC2626] uppercase tracking-wider">ABSENT</p>
-                  <div className="w-6 h-6 rounded-lg bg-white/80 text-[#DC2626] flex items-center justify-center">
-                    <XCircle className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-                <p className="text-2xl font-black text-[#991B1B] my-0.5 tracking-tight">{absentCount}</p>
-                <p className="text-[10px] font-bold text-[#DC2626]/90">Absent</p>
-              </div>
-
-              {/* Tile 4: On Leave */}
-              <div className="bg-[#FFF8EB] rounded-2xl p-3 border border-[#FDE5B8] flex flex-col justify-between">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-black text-[#D97706] uppercase tracking-wider">ON LEAVE</p>
-                  <div className="w-6 h-6 rounded-lg bg-white/80 text-[#D97706] flex items-center justify-center">
-                    <Clock className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-                <p className="text-2xl font-black text-[#92400E] my-0.5 tracking-tight">{leaveCount}</p>
-                <p className="text-[10px] font-bold text-[#D97706]/90">Students</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Bar: Live Teacher Attendance Pill Strip */}
-          <div className="relative z-10 mt-2 px-3.5 py-2.5 rounded-2xl bg-[#F4F6FD] border border-[#E4E9F7] flex flex-nowrap items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#6D28D9] to-[#4F46E5] text-white flex items-center justify-center shadow-xs shrink-0">
-                <GraduationCap className="w-4 h-4" />
-              </div>
-              <div className="whitespace-nowrap">
-                <span className="font-bold text-slate-600 text-xs">Teachers: </span>
-                {isTeacherAttMarked ? (
-                  <span className="font-black text-slate-900 text-sm">
-                    {teacherPresentCount} / {teacherTotalCount} Present
-                  </span>
-                ) : (
-                  <span className="font-bold text-amber-700 text-sm bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-                    Today Not Marked ({totalTeachersCount} Staff)
-                  </span>
                 )}
               </div>
             </div>
-            {isTeacherAttMarked ? (
-              <span className={`px-3.5 py-1.5 rounded-full text-white text-[11px] font-extrabold shadow-sm flex items-center gap-1.5 shrink-0 ${teacherAttendancePct >= 90 ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`}>
-                <Check className="w-3.5 h-3.5" strokeWidth={3} />
-                <span>{teacherAttendancePct}% Present</span>
-              </span>
-            ) : (
-              <Link
-                to="/teacher-attendance"
-                className="px-3 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-black border border-indigo-200 transition-all flex items-center gap-1 shrink-0 whitespace-nowrap"
-              >
-                <span>Mark Attendance →</span>
-              </Link>
-            )}
+
+            {/* Box 3 (col-span-4): Campus Overview (Teal Signature Header + 4 Live Pastel Metric Tiles) */}
+            <div className="col-span-4 bg-white rounded-[20px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(13,148,136,0.12)] border border-teal-100 flex flex-col">
+              <div className="bg-gradient-to-r from-[#0F766E] via-[#0D9488] to-[#059669] px-4 py-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-white/20 border border-white/25 text-white flex items-center justify-center">
+                    <BookOpen className="w-4 h-4" />
+                  </div>
+                  <h2 className="text-sm font-black text-white tracking-tight">Campus Overview</h2>
+                </div>
+                <Link
+                  to="/teacher-attendance"
+                  className="px-3 py-1 rounded-full bg-white hover:bg-teal-50 text-[11px] font-extrabold text-slate-800 shadow-2xs transition-colors"
+                >
+                  Staff Att. →
+                </Link>
+              </div>
+
+              <div className="p-3.5 flex-1 grid grid-cols-2 gap-2.5">
+                {/* Sub-card 1: Staff Attendance */}
+                <Link
+                  to="/teacher-attendance"
+                  className="rounded-2xl bg-[#EBFBF2] hover:bg-[#DCF7E8] border border-[#C6F4D8] p-3 flex flex-col justify-between transition-colors"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#15803D]">Staff Present</span>
+                    <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                      <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                    </div>
+                  </div>
+                  <div className="mt-1">
+                    <p className="text-xl font-black text-[#14532D] leading-tight tabular-nums">
+                      {isTeacherAttMarked ? `${teacherPresentCount}/${teacherTotalCount}` : `0/${teacherTotalCount}`}
+                    </p>
+                    <p className="text-[10.5px] font-bold text-[#15803D]/90 mt-0.5">
+                      {isTeacherAttMarked ? `${teacherAttendancePct}% Today` : 'Mark Attendance →'}
+                    </p>
+                  </div>
+                </Link>
+
+                {/* Sub-card 2: This Month Collection */}
+                <Link
+                  to="/finance?tab=transaction"
+                  className="rounded-2xl bg-[#EEF4FF] hover:bg-[#E0ECFF] border border-[#D8E6FF] p-3 flex flex-col justify-between transition-colors"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1D4ED8]">This Month</span>
+                    <div className="w-6 h-6 rounded-full bg-[#2563EB] text-white flex items-center justify-center">
+                      <TrendingUp className="w-3.5 h-3.5" />
+                    </div>
+                  </div>
+                  <div className="mt-1">
+                    <p className="text-lg font-black text-[#1E3A8A] leading-tight truncate tabular-nums">
+                      ₹{thisMonthRevenue.toLocaleString('en-IN')}
+                    </p>
+                    <p className="text-[10.5px] font-bold text-[#2563EB]/90 mt-0.5">Monthly Income</p>
+                  </div>
+                </Link>
+
+                {/* Sub-card 3: Total Exams */}
+                <Link
+                  to="/exams"
+                  className="rounded-2xl bg-[#FFF8EB] hover:bg-[#FFEFD2] border border-[#FDE5B8] p-3 flex flex-col justify-between transition-colors"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#B45309]">Examinations</span>
+                    <div className="w-6 h-6 rounded-full bg-[#F59E0B] text-white flex items-center justify-center">
+                      <FileText className="w-3.5 h-3.5" />
+                    </div>
+                  </div>
+                  <div className="mt-1">
+                    <p className="text-xl font-black text-[#92400E] leading-tight tabular-nums">{totalExamsCount}</p>
+                    <p className="text-[10.5px] font-bold text-[#D97706]/90 mt-0.5">Total Exams</p>
+                  </div>
+                </Link>
+
+                {/* Sub-card 4: Pending UPI or App Installs */}
+                <Link
+                  to={pendingApprovalsCount > 0 ? '/finance/pending-approvals' : '/app-installs'}
+                  className={`rounded-2xl p-3 flex flex-col justify-between transition-colors border ${pendingApprovalsCount > 0
+                    ? 'bg-[#FFF0F2] hover:bg-[#FFE2E7] border-[#FFD6DC]'
+                    : 'bg-[#F5EEFF] hover:bg-[#EBE0FF] border-[#DFC7FF]'
+                    }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`text-[10px] font-extrabold uppercase tracking-wider ${pendingApprovalsCount > 0 ? 'text-[#BE123C]' : 'text-[#6D28D9]'
+                        }`}
+                    >
+                      {pendingApprovalsCount > 0 ? 'Pending UPI' : 'App Installs'}
+                    </span>
+                    <div
+                      className={`w-6 h-6 rounded-full text-white flex items-center justify-center ${pendingApprovalsCount > 0 ? 'bg-[#E11D48]' : 'bg-[#7C3AED]'
+                        }`}
+                    >
+                      {pendingApprovalsCount > 0 ? <Clock className="w-3.5 h-3.5" /> : <Zap className="w-3.5 h-3.5" />}
+                    </div>
+                  </div>
+                  <div className="mt-1">
+                    <p
+                      className={`text-xl font-black leading-tight tabular-nums ${pendingApprovalsCount > 0 ? 'text-[#881337]' : 'text-[#4C1D95]'
+                        }`}
+                    >
+                      {pendingApprovalsCount > 0 ? pendingApprovalsCount : appInstallsStr}
+                    </p>
+                    <p
+                      className={`text-[10.5px] font-bold mt-0.5 ${pendingApprovalsCount > 0 ? 'text-[#E11D48]' : 'text-[#7C3AED]/90'
+                        }`}
+                    >
+                      {pendingApprovalsCount > 0 ? 'Verify Approvals →' : 'Mobile Active'}
+                    </p>
+                  </div>
+                </Link>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
         </div>
       </div>
     </div>

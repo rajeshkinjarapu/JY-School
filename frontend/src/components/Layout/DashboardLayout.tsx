@@ -122,9 +122,11 @@ export const DashboardLayout: React.FC = () => {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const brandName = user?.tenant?.schoolName || 'JY School';
-    document.title = `${brandName} — ${getPageTitle(location.pathname)}`;
-  }, [user?.tenant?.schoolName, location.pathname, dynamicTitle]);
+    document.title =
+      user?.tenant && !user.tenant.isPrimary && user.tenant.schoolName
+        ? user.tenant.schoolName
+        : 'JY School';
+  }, [user?.tenant]);
 
   // Hide sidebar on desktop layout for Teachers and Students on mobile screens
   const isTeacherMobile = user?.role === 'TEACHER' && isMobile;

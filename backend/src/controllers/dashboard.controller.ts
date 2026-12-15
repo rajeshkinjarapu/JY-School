@@ -68,7 +68,9 @@ export const getAdminDashboard = async (req: AuthRequest, res: Response, next: N
       recentPaymentsRaw,
       recentAnnouncements,
       weekAttendanceRows,
-      totalAppInstalls
+      totalAppInstalls,
+      totalExams,
+      pendingApprovalsCount
     ] = await Promise.all([
       prisma.student.count({ where: studentCountWhere }),
       prisma.teacher.count(),
@@ -148,7 +150,14 @@ export const getAdminDashboard = async (req: AuthRequest, res: Response, next: N
           isAppInstalled: true,
           ...(academicYear ? { student: { class: { academicYear } } } : {})
         }
-      })
+      }),
+      prisma.exam.count().catch(() => 0),
+      prisma.feePayment.count({
+        where: {
+          status: 'PENDING',
+          ...studentFilterWhere
+        }
+      }).catch(() => 0)
     ]);
 
     const totalRevenue = revenueResult._sum.amountPaid || 0;
@@ -300,7 +309,9 @@ export const getAdminDashboard = async (req: AuthRequest, res: Response, next: N
       todayBirthdays: [],
       upcomingBirthdays: [],
       thisMonthBirthdays: [],
-      totalAppInstalls
+      totalAppInstalls,
+      totalExams,
+      pendingApprovalsCount
     };
 
     // Cache for 3 minutes (180000 ms) to make dashboard lightning fast

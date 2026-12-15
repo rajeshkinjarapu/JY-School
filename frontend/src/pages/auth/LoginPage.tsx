@@ -92,13 +92,13 @@ export const LoginPage: React.FC = () => {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     if (activeTenant && !activeTenant.isPrimary && activeTenant.schoolName) {
-      document.title = `${activeTenant.schoolName} — School ERP`;
+      document.title = activeTenant.schoolName;
     } else if (isDemoPortal || requestedSlug === 'DEMO') {
-      document.title = 'RAJESH INTERNATIONAL ACADEMY — Live Demo ERP';
+      document.title = 'RAJESH INTERNATIONAL ACADEMY';
     } else if (requestedSlug) {
-      document.title = `${requestedSlug} — School ERP Portal`;
+      document.title = requestedSlug;
     } else if (!tenantLoading) {
-      document.title = 'SRI VENKATESWARA JY SCHOOL — ERP Portal';
+      document.title = 'JY School';
     }
   }, [activeTenant, requestedSlug, isDemoPortal, tenantLoading]);
 
