@@ -1606,146 +1606,169 @@ export const TimetablePage: React.FC = () => {
                     })}
                   </div>
 
-                  {/* Desktop Weekly Grid Table (Full-Viewport 1-Screen Fit) */}
+                  {/* Desktop Weekly Matrix (Equal-Row CSS Grid for 100% Uniform 6-Day Fit) */}
                   <div className="hidden md:flex md:flex-col md:flex-1 md:min-h-0 overflow-auto">
-                    <table className="student-grid-table w-full border-collapse min-w-[920px] md:h-full">
-                      <thead>
-                        <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
-                          <th className="px-3 py-2.5 text-left text-[10.5px] font-black uppercase tracking-wider !text-white w-28 sticky left-0 top-0 bg-[#6D38EA] z-30 border-r border-white/15">
-                            Day \ Period
-                          </th>
-                          {currentPeriods().map((period) => (
-                            <th
-                              key={period.periodNumber}
-                              className={`px-2 py-2.5 text-center border-l border-white/15 sticky top-0 z-20 ${
-                                period.isBreak ? "bg-[#D97706] min-w-[78px] w-[84px]" : "bg-[#6D38EA] min-w-[110px]"
-                              }`}
-                            >
-                              <div className="text-[11px] font-black !text-white uppercase tracking-wide flex items-center justify-center gap-1">
-                                {period.isBreak && <Coffee className="w-3 h-3 text-amber-100" />}
-                                {period.label}
+                    {currentPeriods().length === 0 ? (
+                      <div className="flex-1 flex items-center justify-center p-10 text-center text-sm font-bold text-slate-400">
+                        No period configuration found. Go to <strong className="mx-1">Period Settings</strong> tab to set up periods first.
+                      </div>
+                    ) : (
+                      (() => {
+                        const periods = currentPeriods();
+                        const teachTotal = periods.filter((p) => !p.isBreak).length;
+                        const gridCols = `114px ${periods
+                          .map((p) => (p.isBreak ? "84px" : "minmax(108px, 1fr)"))
+                          .join(" ")}`;
+                        const gridRows = `auto repeat(${DAYS.length}, minmax(64px, 1fr))`;
+
+                        return (
+                          <div
+                            className="grid w-full min-w-[900px] flex-1"
+                            style={{ gridTemplateColumns: gridCols, gridTemplateRows: gridRows }}
+                          >
+                            {/* Header Row */}
+                            <div className="px-3 py-2.5 flex items-center text-[10.5px] font-black uppercase tracking-wider text-white bg-gradient-to-r from-[#7D3CEF] to-[#6D38EA] sticky left-0 top-0 z-30 border-r border-white/15">
+                              Day \ Period
+                            </div>
+                            {periods.map((period) => (
+                              <div
+                                key={`h-${period.periodNumber}`}
+                                className={`px-2 py-2.5 flex flex-col items-center justify-center text-center border-l border-white/15 sticky top-0 z-20 ${
+                                  period.isBreak
+                                    ? "bg-gradient-to-b from-[#F59E0B] to-[#D97706]"
+                                    : "bg-gradient-to-r from-[#6D38EA] to-[#5B21B6]"
+                                }`}
+                              >
+                                <div className="text-[11px] font-black text-white uppercase tracking-wide flex items-center justify-center gap-1">
+                                  {period.isBreak && <Coffee className="w-3 h-3 text-amber-100" />}
+                                  {period.label}
+                                </div>
+                                <div className="text-[9.5px] text-white/85 font-bold mt-0.5">
+                                  {period.startTime} – {period.endTime}
+                                </div>
                               </div>
-                              <div className="text-[9.5px] !text-white/85 font-bold mt-0.5">
-                                {period.startTime} – {period.endTime}
-                              </div>
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody className="h-full">
-                        {currentPeriods().length === 0 ? (
-                          <tr>
-                            <td colSpan={12} className="p-10 text-center text-sm font-bold text-slate-400">
-                              No period configuration found. Go to <strong>Period Settings</strong> tab to set up periods first.
-                            </td>
-                          </tr>
-                        ) : (
-                          DAYS.map((day, dIdx) => {
-                            const daySlots = classTimetable[day] || [];
-                            const teachTotal = currentPeriods().filter((p) => !p.isBreak).length;
-                            return (
-                              <tr key={day} className={`${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]"} border-b border-indigo-100/80 md:h-[calc(100%/6)]`}>
-                                <td className={`px-3 py-2 border-r border-indigo-100 sticky left-0 z-10 align-middle ${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]"}`}>
-                                  <div className="text-xs font-black text-[#1E1B4B] uppercase tracking-wider">{day}</div>
-                                  <div className="text-[10px] font-bold text-slate-400 mt-0.5">
-                                    {daySlots.length}/{teachTotal} filled
+                            ))}
+
+                            {/* 6 Uniform Day Rows */}
+                            {DAYS.map((day, dIdx) => {
+                              const daySlots = classTimetable[day] || [];
+                              const rowBg = dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]";
+                              const borderB = dIdx === DAYS.length - 1 ? "" : "border-b border-indigo-100/80";
+
+                              return (
+                                <React.Fragment key={day}>
+                                  <div
+                                    className={`px-3 py-2 flex flex-col justify-center border-r border-indigo-100 sticky left-0 z-10 ${rowBg} ${borderB}`}
+                                  >
+                                    <div className="text-xs font-black text-[#1E1B4B] uppercase tracking-wider">{day}</div>
+                                    <div className="text-[10px] font-bold text-slate-400 mt-0.5">
+                                      {daySlots.length}/{teachTotal} filled
+                                    </div>
                                   </div>
-                                </td>
 
-                                {currentPeriods().map((period) => {
-                                  if (period.isBreak) {
-                                    const isLunch = period.label.toLowerCase().includes("lunch");
-                                    return (
-                                      <td
-                                        key={period.periodNumber}
-                                        className={`px-1.5 py-2 border-l border-indigo-100/80 text-center align-middle ${
-                                          isLunch ? "bg-orange-50/55" : "bg-amber-50/45"
-                                        }`}
-                                      >
-                                        <span className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase tracking-wide ${
-                                          isLunch
-                                            ? "bg-orange-100 text-orange-700 border border-orange-200/80"
-                                            : "bg-amber-100 text-amber-700 border border-amber-200/80"
-                                        }`}>
-                                          {isLunch ? <Utensils className="w-3 h-3" /> : <Coffee className="w-3 h-3" />}
-                                          {period.label}
-                                        </span>
-                                      </td>
-                                    );
-                                  }
-
-                                  const slot = daySlots.find((s) => s.periodNumber === period.periodNumber);
-                                  if (slot) {
-                                    const color = getColor(slot.subject?.name || "");
-                                    const conflict = isConflicting(slot);
-                                    return (
-                                      <td key={period.periodNumber} className="p-1.5 border-l border-indigo-100/80 h-full align-middle">
+                                  {periods.map((period) => {
+                                    if (period.isBreak) {
+                                      const isLunch = period.label.toLowerCase().includes("lunch");
+                                      return (
                                         <div
-                                          onClick={() => isAdmin && openSlotModal(day, period.periodNumber, slot)}
-                                          className={`rounded-xl px-2.5 py-2 h-full min-h-[58px] flex flex-col justify-center relative group transition-all border shadow-2xs ${
-                                            isAdmin ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-sm" : ""
-                                          } ${conflict ? "ring-2 ring-rose-500" : ""}`}
-                                          style={{
-                                            backgroundColor: color.bg,
-                                            color: color.text,
-                                            borderColor: conflict ? "#EF4444" : color.border,
-                                          }}
+                                          key={`${day}-${period.periodNumber}`}
+                                          className={`px-1.5 py-2 border-l border-indigo-100/80 ${borderB} flex items-center justify-center ${
+                                            isLunch ? "bg-orange-50/55" : "bg-amber-50/45"
+                                          }`}
                                         >
-                                          <div className="font-black text-[11.5px] leading-tight truncate flex items-center gap-1">
-                                            {conflict && <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />}
-                                            <span className="hidden lg:inline">{slot.subject?.name}</span>
-                                            <span className="lg:hidden">{abbreviateSubject(slot.subject?.name || "")}</span>
-                                          </div>
-                                          <div className="text-[10px] font-bold text-slate-600 mt-1 truncate flex items-center gap-1">
-                                            <User className="w-2.5 h-2.5 opacity-60 shrink-0" />
-                                            {slot.teacher?.user?.name || "Unassigned"}
-                                          </div>
-                                          {slot.room && (
-                                            <div className="text-[8.5px] font-bold text-slate-500 flex items-center gap-0.5 truncate mt-0.5">
-                                              <Building className="w-2 h-2 shrink-0" /> {slot.room}
+                                          <span
+                                            className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase tracking-wide ${
+                                              isLunch
+                                                ? "bg-orange-100 text-orange-700 border border-orange-200/80"
+                                                : "bg-amber-100 text-amber-700 border border-amber-200/80"
+                                            }`}
+                                          >
+                                            {isLunch ? <Utensils className="w-3 h-3" /> : <Coffee className="w-3 h-3" />}
+                                            {period.label}
+                                          </span>
+                                        </div>
+                                      );
+                                    }
+
+                                    const slot = daySlots.find((s) => s.periodNumber === period.periodNumber);
+                                    if (slot) {
+                                      const color = getColor(slot.subject?.name || "");
+                                      const conflict = isConflicting(slot);
+                                      return (
+                                        <div
+                                          key={`${day}-${period.periodNumber}`}
+                                          className={`p-1.5 border-l border-indigo-100/80 ${rowBg} ${borderB}`}
+                                        >
+                                          <div
+                                            onClick={() => isAdmin && openSlotModal(day, period.periodNumber, slot)}
+                                            className={`rounded-xl px-2.5 py-2 h-full w-full flex flex-col justify-center relative group transition-all border shadow-2xs ${
+                                              isAdmin ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-sm" : ""
+                                            } ${conflict ? "ring-2 ring-rose-500" : ""}`}
+                                            style={{
+                                              backgroundColor: color.bg,
+                                              color: color.text,
+                                              borderColor: conflict ? "#EF4444" : color.border,
+                                            }}
+                                          >
+                                            <div className="font-black text-[11.5px] leading-tight truncate flex items-center gap-1">
+                                              {conflict && <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />}
+                                              <span className="hidden lg:inline">{slot.subject?.name}</span>
+                                              <span className="lg:hidden">{abbreviateSubject(slot.subject?.name || "")}</span>
                                             </div>
-                                          )}
-                                          {isAdmin && (
-                                            <button
-                                              type="button"
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleDeleteSlot(slot.id);
-                                              }}
-                                              className="absolute top-1.5 right-1.5 p-0.5 rounded-md bg-white/90 text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-50 cursor-pointer no-print shadow-xs"
-                                              title="Remove slot"
-                                            >
-                                              <Trash2 className="w-3 h-3" />
-                                            </button>
+                                            <div className="text-[10px] font-bold text-slate-600 mt-1 truncate flex items-center gap-1">
+                                              <User className="w-2.5 h-2.5 opacity-60 shrink-0" />
+                                              {slot.teacher?.user?.name || "Unassigned"}
+                                            </div>
+                                            {slot.room && (
+                                              <div className="text-[8.5px] font-bold text-slate-500 flex items-center gap-0.5 truncate mt-0.5">
+                                                <Building className="w-2 h-2 shrink-0" /> {slot.room}
+                                              </div>
+                                            )}
+                                            {isAdmin && (
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  handleDeleteSlot(slot.id);
+                                                }}
+                                                className="absolute top-1.5 right-1.5 p-0.5 rounded-md bg-white/90 text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-50 cursor-pointer no-print shadow-xs"
+                                                title="Remove slot"
+                                              >
+                                                <Trash2 className="w-3 h-3" />
+                                              </button>
+                                            )}
+                                          </div>
+                                        </div>
+                                      );
+                                    }
+
+                                    return (
+                                      <div
+                                        key={`${day}-${period.periodNumber}`}
+                                        className={`p-1.5 border-l border-indigo-100/80 ${rowBg} ${borderB}`}
+                                      >
+                                        <div
+                                          onClick={() => isAdmin && openSlotModal(day, period.periodNumber)}
+                                          className={`rounded-xl border border-dashed border-indigo-200/80 bg-[#F8FAFF]/65 h-full w-full flex flex-col items-center justify-center transition-all ${
+                                            isAdmin ? "cursor-pointer hover:bg-[#F2EDFF] hover:border-[#5B21B6]/50 group" : ""
+                                          }`}
+                                        >
+                                          {isAdmin ? (
+                                            <Plus className="w-4 h-4 text-indigo-300 group-hover:text-[#5B21B6] transition-colors no-print" />
+                                          ) : (
+                                            <span className="text-[10px] font-bold text-slate-300">—</span>
                                           )}
                                         </div>
-                                      </td>
-                                    );
-                                  }
-
-                                  return (
-                                    <td key={period.periodNumber} className="p-1.5 border-l border-indigo-100/80 h-full align-middle">
-                                      <div
-                                        onClick={() => isAdmin && openSlotModal(day, period.periodNumber)}
-                                        className={`rounded-xl border border-dashed border-indigo-200/80 bg-[#F8FAFF]/65 h-full min-h-[58px] flex flex-col items-center justify-center transition-all ${
-                                          isAdmin ? "cursor-pointer hover:bg-[#F2EDFF] hover:border-[#5B21B6]/50 group" : ""
-                                        }`}
-                                      >
-                                        {isAdmin ? (
-                                          <Plus className="w-4 h-4 text-indigo-300 group-hover:text-[#5B21B6] transition-colors no-print" />
-                                        ) : (
-                                          <span className="text-[10px] font-bold text-slate-300">—</span>
-                                        )}
                                       </div>
-                                    </td>
-                                  );
-                                })}
-                              </tr>
-                            );
-                          })
-                        )}
-                      </tbody>
-                    </table>
+                                    );
+                                  })}
+                                </React.Fragment>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()
+                    )}
                   </div>
                 </div>
               )}
@@ -1846,90 +1869,107 @@ export const TimetablePage: React.FC = () => {
                     })}
                   </div>
 
-                  {/* Desktop Teacher Matrix (Full-Viewport 1-Page Fit) */}
+                  {/* Desktop Teacher Matrix (Equal-Row CSS Grid for 100% Uniform 6-Day Fit) */}
                   <div className="hidden md:flex md:flex-col md:flex-1 md:min-h-0 overflow-auto">
-                    <table className="student-grid-table w-full border-collapse min-w-[900px] md:h-full">
-                      <thead>
-                        <tr className="bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#5B21B6]">
-                          <th className="px-3 py-2.5 text-left text-[10.5px] font-black uppercase tracking-wider !text-white w-28 sticky left-0 top-0 bg-[#2563EB] z-30 border-r border-white/15">
+                    {(() => {
+                      const periods = getPeriodsForCategory(activeCategory);
+                      const gridCols = `114px ${periods
+                        .map((p) => (p.isBreak ? "84px" : "minmax(108px, 1fr)"))
+                        .join(" ")}`;
+                      const gridRows = `auto repeat(${DAYS.length}, minmax(64px, 1fr))`;
+
+                      return (
+                        <div
+                          className="grid w-full min-w-[900px] flex-1"
+                          style={{ gridTemplateColumns: gridCols, gridTemplateRows: gridRows }}
+                        >
+                          <div className="px-3 py-2.5 flex items-center text-[10.5px] font-black uppercase tracking-wider text-white bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] sticky left-0 top-0 z-30 border-r border-white/15">
                             Day \ Period
-                          </th>
-                          {getPeriodsForCategory(activeCategory).map((period) => (
-                            <th
-                              key={period.periodNumber}
-                              className={`px-2 py-2.5 text-center border-l border-white/15 sticky top-0 z-20 ${
-                                period.isBreak ? "bg-[#D97706] min-w-[78px] w-[84px]" : "bg-[#4F46E5] min-w-[110px]"
+                          </div>
+                          {periods.map((period) => (
+                            <div
+                              key={`th-${period.periodNumber}`}
+                              className={`px-2 py-2.5 flex flex-col items-center justify-center text-center border-l border-white/15 sticky top-0 z-20 ${
+                                period.isBreak
+                                  ? "bg-gradient-to-b from-[#F59E0B] to-[#D97706]"
+                                  : "bg-gradient-to-r from-[#4F46E5] to-[#5B21B6]"
                               }`}
                             >
-                              <div className="text-[11px] font-black !text-white uppercase flex items-center justify-center gap-1">
+                              <div className="text-[11px] font-black text-white uppercase flex items-center justify-center gap-1">
                                 {period.isBreak && <Coffee className="w-3 h-3 text-amber-100" />}
                                 {period.label}
                               </div>
-                              <div className="text-[9.5px] !text-white/85 font-bold mt-0.5">{period.startTime} – {period.endTime}</div>
-                            </th>
+                              <div className="text-[9.5px] text-white/85 font-bold mt-0.5">{period.startTime} – {period.endTime}</div>
+                            </div>
                           ))}
-                        </tr>
-                      </thead>
-                      <tbody className="h-full">
-                        {DAYS.map((day, dIdx) => (
-                          <tr key={day} className={`${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]"} border-b border-indigo-100/80 md:h-[calc(100%/6)]`}>
-                            <td className={`px-3 py-2 border-r border-indigo-100 sticky left-0 z-10 align-middle ${dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]"}`}>
-                              <div className="text-xs font-black text-[#1E1B4B] uppercase tracking-wider">{day}</div>
-                            </td>
-                            {getPeriodsForCategory(activeCategory).map((period) => {
-                              if (period.isBreak) {
-                                const isLunch = period.label.toLowerCase().includes("lunch");
-                                return (
-                                  <td
-                                    key={period.periodNumber}
-                                    className={`px-1.5 py-2 border-l border-indigo-100/80 text-center align-middle ${
-                                      isLunch ? "bg-orange-50/55" : "bg-amber-50/45"
-                                    }`}
-                                  >
-                                    <span className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase ${
-                                      isLunch
-                                        ? "bg-orange-100 text-orange-700 border border-orange-200/80"
-                                        : "bg-amber-100 text-amber-700 border border-amber-200/80"
-                                    }`}>
-                                      {isLunch ? <Utensils className="w-3 h-3" /> : <Coffee className="w-3 h-3" />}
-                                      {period.label}
-                                    </span>
-                                  </td>
-                                );
-                              }
-                              const slot = (teacherTimetable[day] || []).find((s) => s.periodNumber === period.periodNumber);
-                              if (slot) {
-                                const color = getColor(slot.subject?.name || "");
-                                const conflict = isConflicting(slot);
-                                return (
-                                  <td key={period.periodNumber} className="p-1.5 border-l border-indigo-100/80 h-full align-middle">
-                                    <div
-                                      className={`rounded-xl px-2.5 py-2 h-full min-h-[58px] flex flex-col justify-center border shadow-2xs ${conflict ? "ring-2 ring-rose-500" : ""}`}
-                                      style={{ backgroundColor: color.bg, color: color.text, borderColor: conflict ? "#EF4444" : color.border }}
-                                    >
-                                      <div className="font-black text-[11.5px] truncate flex items-center gap-1">
-                                        {conflict && <AlertTriangle className="w-3 h-3 text-rose-600" />}
-                                        {slot.subject?.name}
+
+                          {DAYS.map((day, dIdx) => {
+                            const rowBg = dIdx % 2 === 0 ? "bg-white" : "bg-[#FAF9FF]";
+                            const borderB = dIdx === DAYS.length - 1 ? "" : "border-b border-indigo-100/80";
+
+                            return (
+                              <React.Fragment key={day}>
+                                <div className={`px-3 py-2 flex items-center border-r border-indigo-100 sticky left-0 z-10 ${rowBg} ${borderB}`}>
+                                  <div className="text-xs font-black text-[#1E1B4B] uppercase tracking-wider">{day}</div>
+                                </div>
+                                {periods.map((period) => {
+                                  if (period.isBreak) {
+                                    const isLunch = period.label.toLowerCase().includes("lunch");
+                                    return (
+                                      <div
+                                        key={`${day}-${period.periodNumber}`}
+                                        className={`px-1.5 py-2 border-l border-indigo-100/80 ${borderB} flex items-center justify-center ${
+                                          isLunch ? "bg-orange-50/55" : "bg-amber-50/45"
+                                        }`}
+                                      >
+                                        <span
+                                          className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[9.5px] font-black uppercase ${
+                                            isLunch
+                                              ? "bg-orange-100 text-orange-700 border border-orange-200/80"
+                                              : "bg-amber-100 text-amber-700 border border-amber-200/80"
+                                          }`}
+                                        >
+                                          {isLunch ? <Utensils className="w-3 h-3" /> : <Coffee className="w-3 h-3" />}
+                                          {period.label}
+                                        </span>
                                       </div>
-                                      <div className="text-[10px] font-bold text-slate-600 mt-1 truncate">
-                                        {slot.class?.name}-{slot.class?.section}
+                                    );
+                                  }
+                                  const slot = (teacherTimetable[day] || []).find((s) => s.periodNumber === period.periodNumber);
+                                  if (slot) {
+                                    const color = getColor(slot.subject?.name || "");
+                                    const conflict = isConflicting(slot);
+                                    return (
+                                      <div key={`${day}-${period.periodNumber}`} className={`p-1.5 border-l border-indigo-100/80 ${rowBg} ${borderB}`}>
+                                        <div
+                                          className={`rounded-xl px-2.5 py-2 h-full w-full flex flex-col justify-center border shadow-2xs ${conflict ? "ring-2 ring-rose-500" : ""}`}
+                                          style={{ backgroundColor: color.bg, color: color.text, borderColor: conflict ? "#EF4444" : color.border }}
+                                        >
+                                          <div className="font-black text-[11.5px] truncate flex items-center gap-1">
+                                            {conflict && <AlertTriangle className="w-3 h-3 text-rose-600" />}
+                                            {slot.subject?.name}
+                                          </div>
+                                          <div className="text-[10px] font-bold text-slate-600 mt-1 truncate">
+                                            {slot.class?.name}-{slot.class?.section}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  }
+                                  return (
+                                    <div key={`${day}-${period.periodNumber}`} className={`p-1.5 border-l border-indigo-100/80 ${rowBg} ${borderB}`}>
+                                      <div className="rounded-xl border border-dashed border-indigo-100 bg-[#F8FAFF]/65 h-full w-full flex items-center justify-center text-[10px] font-bold text-slate-300">
+                                        Free
                                       </div>
                                     </div>
-                                  </td>
-                                );
-                              }
-                              return (
-                                <td key={period.periodNumber} className="p-1.5 border-l border-indigo-100/80 h-full align-middle">
-                                  <div className="rounded-xl border border-dashed border-indigo-100 bg-[#F8FAFF]/65 h-full min-h-[58px] flex items-center justify-center text-[10px] font-bold text-slate-300">
-                                    Free
-                                  </div>
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                                  );
+                                })}
+                              </React.Fragment>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
