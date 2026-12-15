@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
-import { Printer, FileDown } from 'lucide-react';
+import { Printer, FileDown, Lock } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { LiveLatexPreview, type PaperSection } from '../../components/QuestionBank/LiveLatexPreview';
+import { getSchoolBranding } from '../../config/branding';
 
 export interface AcademicPreviewQuestion {
   id: string;
@@ -167,7 +169,13 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
 
   const examClassLabel = [className, subjectName].filter(Boolean).join(' · ');
 
+  const isDemoSandbox = String(getSchoolBranding().schoolCode || '').toUpperCase() === 'DEMO';
+
   const handlePrintPaper = () => {
+    if (isDemoSandbox) {
+      toast.error('Print & PDF Export are locked in the Live Demo Sandbox. It does not work in Demo mode.');
+      return;
+    }
     const el = document.getElementById('academic-paper-print-area');
     if (!el) {
       window.print();
@@ -215,6 +223,10 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
   };
 
   const handleDownloadDocx = () => {
+    if (isDemoSandbox) {
+      toast.error('Document (DOCX) Download is locked in the Live Demo Sandbox. It does not work in Demo mode.');
+      return;
+    }
     const esc = (s: any) =>
       String(s ?? '')
         .replace(/&/g, '&amp;')
@@ -326,16 +338,18 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
           <button
             type="button"
             onClick={handleDownloadDocx}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border-2 border-indigo-200 text-indigo-700 font-bold text-sm shadow-sm hover:bg-indigo-50 cursor-pointer"
+            title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Download DOCX'}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border-2 border-indigo-200 text-indigo-700 font-bold text-sm shadow-sm hover:bg-indigo-50 cursor-pointer ${isDemoSandbox ? 'opacity-80' : ''}`}
           >
-            <FileDown className="w-4 h-4" /> Download DOCX
+            {isDemoSandbox ? <Lock className="w-4 h-4 text-amber-500" /> : <FileDown className="w-4 h-4" />} Download DOCX
           </button>
           <button
             type="button"
             onClick={handlePrintPaper}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white font-bold text-sm shadow-md hover:shadow-lg cursor-pointer"
+            title={isDemoSandbox ? 'Locked in Demo Sandbox' : 'Print / Save PDF'}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white font-bold text-sm shadow-md hover:shadow-lg cursor-pointer ${isDemoSandbox ? 'opacity-80' : ''}`}
           >
-            <Printer className="w-4 h-4" /> Print / Save PDF
+            {isDemoSandbox ? <Lock className="w-4 h-4 text-amber-300" /> : <Printer className="w-4 h-4" />} Print / Save PDF
           </button>
         </div>
       )}

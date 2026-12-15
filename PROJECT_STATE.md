@@ -165,3 +165,4 @@
   - `frontend/src/pages/question-bank/demoMcqPaperData.ts`, `MCQPaperGeneratorPage.tsx`: DEMO లో Maths/Physics/Chemistry (75 ప్రశ్నలు / 75 మార్కులు) LaTeX డెమో పేపర్ ఆటో-లోడ్ అయ్యేలా మరియు Download PDF, Print A4, AI Gen బటన్లు లాక్ అయ్యేలా (క్లిక్ చేస్తే Demo లో పనిచేయదని మెసేజ్ వచ్చేలా) అప్‌డేట్ చేశాము.
   - `frontend/src/pages/question-bank/demoAcademic100Paper.ts`, `NavodayaPaperGeneratorPage.tsx`: DEMO లో Question Paper Studio కు 100 మార్కుల శాంపిల్ పేపర్ (Sections A–F) ఆటో-లోడ్ మరియు Print A4 + AI బటన్ల లాక్ యాడ్ చేశాము.
   - `frontend/src/pages/question-bank/demoMcqPaperData.ts`: DEMO MCQ Paper Generator కోసం Maths, Physics, Chemistry (25-25-25 = 75) కఠినమైన IIT-JEE స్థాయి LaTeX ఈక్వేషన్లతో అప్‌గ్రేడ్ చేశాము.
+  - `frontend/src/pages/question-bank/AcademicPaperPreview.tsx`: DEMO లో `Download DOCX` మరియు `Print / Save PDF` బటన్లకు Lock ఐకాన్ మరియు బ్లాక్ మెసేజ్ యాడ్ చేశాము.
