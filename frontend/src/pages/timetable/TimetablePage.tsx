@@ -125,6 +125,55 @@ const abbreviateSubject = (name: string) => {
   return name.substring(0, 4) + ".";
 };
 
+const PRINT_SUBJECT_SHORT_MAP: Record<string, string> = {
+  telugu: "Tel",
+  hindi: "Hin",
+  sanskrit: "San",
+  english: "Eng",
+  mathematics: "Mat",
+  maths: "Mat",
+  math: "Mat",
+  evs: "EVS",
+  "environmental studies": "EVS",
+  science: "Sci",
+  "general science": "Sci",
+  "physical science": "Phy",
+  physics: "Phy",
+  chemistry: "Che",
+  biology: "Bio",
+  "biological science": "Bio",
+  social: "Soc",
+  "social studies": "Soc",
+  history: "His",
+  geography: "Geo",
+  civics: "Civ",
+  economics: "Eco",
+  computer: "Comp",
+  "computer science": "CS",
+  "general knowledge": "GK",
+  gk: "GK",
+  "moral science": "Mor",
+  "moral values": "Mor",
+  art: "Art",
+  "art & craft": "Art",
+  drawing: "Drw",
+  music: "Mus",
+  "physical education": "PE",
+  pt: "PT",
+  sports: "PT",
+};
+
+const formatShortSubjectForPrint = (rawName: string): string => {
+  const clean = (rawName || "").trim();
+  if (!clean) return "Sub";
+  const key = clean.toLowerCase();
+  if (PRINT_SUBJECT_SHORT_MAP[key]) return PRINT_SUBJECT_SHORT_MAP[key];
+  if (clean.length <= 4) return clean;
+  const firstWord = clean.split(/\s+/)[0];
+  const abbr = firstWord.slice(0, 3);
+  return abbr.charAt(0).toUpperCase() + abbr.slice(1).toLowerCase();
+};
+
 /* Properly classifies NUR, LKG, UKG, PP1, PP2, 1st-5th as PRIMARY and 6th-10th+ as HIGHER */
 const resolveClassCategory = (className?: string): "PRIMARY" | "HIGHER" => {
   const n = (className || "").toLowerCase().trim();
@@ -903,16 +952,15 @@ export const TimetablePage: React.FC = () => {
               return `<td class="slot-td empty-td"><div class="empty-dash">—</div></td>`;
             }
             const color = getColor(slot.subject?.name || "");
+            const shortSubj = formatShortSubjectForPrint(slot.subject?.name || "Subject");
             const subLine = isClassMode
               ? slot.teacher?.user?.name || "Unassigned"
               : `${slot.class?.name || ""}${slot.class?.section ? `-${slot.class.section}` : ""}`;
-            const roomHtml = slot.room ? `<div class="slot-room">Room: ${escapeHtml(slot.room)}</div>` : "";
             return `
               <td class="slot-td">
                 <div class="slot-card" style="background:${color.bg};color:${color.text};border-color:${color.border};">
-                  <div class="slot-subject">${escapeHtml(slot.subject?.name || "Subject")}</div>
+                  <div class="slot-subject">${escapeHtml(shortSubj)}</div>
                   <div class="slot-meta">${escapeHtml(subLine)}</div>
-                  ${roomHtml}
                 </div>
               </td>
             `;
@@ -961,7 +1009,7 @@ export const TimetablePage: React.FC = () => {
     }
     .sheet {
       width: 100%;
-      height: 100%;
+      height: 192mm;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -1126,35 +1174,28 @@ export const TimetablePage: React.FC = () => {
     }
     .slot-card {
       border: 1.2px solid transparent;
-      border-radius: 6px;
+      border-radius: 7px;
       padding: 4px 5px;
       height: 100%;
-      min-height: 44px;
+      min-height: 21mm;
       display: flex;
       flex-direction: column;
       justify-content: center;
       text-align: center;
     }
     .slot-subject {
-      font-size: 9.5px;
+      font-size: 16px;
       font-weight: 900;
-      line-height: 1.15;
-      text-transform: uppercase;
-      word-break: break-word;
+      line-height: 1.1;
+      letter-spacing: 0.2px;
     }
     .slot-meta {
-      font-size: 8px;
-      font-weight: 700;
-      color: #334155;
-      margin-top: 2px;
+      font-size: 9px;
+      font-weight: 800;
+      color: #1E293B;
+      margin-top: 3px;
       line-height: 1.15;
       word-break: break-word;
-    }
-    .slot-room {
-      font-size: 7px;
-      font-weight: 700;
-      color: #64748B;
-      margin-top: 1px;
     }
     .empty-dash {
       text-align: center;
