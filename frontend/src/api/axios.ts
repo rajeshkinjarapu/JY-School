@@ -2,24 +2,30 @@ import axios from 'axios';
 import { cacheSchoolSettingsBranding } from '../config/branding';
 
 export const getApiUrl = (): string => {
-  if (import.meta.env.VITE_API_URL) {
-    return String(import.meta.env.VITE_API_URL).replace(/\/+$/, '');
-  }
+  const envUrl = import.meta.env.VITE_API_URL
+    ? String(import.meta.env.VITE_API_URL).replace(/\/+$/, '')
+    : '';
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
     const port = window.location.port;
     const protocol = window.location.protocol;
+    // On HTTPS domains (like https://royalkuberaa.online), never call insecure http:// VITE_API_URL (causes Mixed Content Network Error)
+    if (protocol === 'https:') {
+      if (envUrl.startsWith('https://')) {
+        return envUrl;
+      }
+      return '';
+    }
     if (port === '19997') {
       return `${protocol}//${host}:19996`;
     }
     if (port === '19999') {
       return `${protocol}//${host}:19998`;
     }
-    if (
-      protocol === 'https:' ||
-      host.includes('vercel.app') ||
-      host.includes('duckdns.org')
-    ) {
+    if (envUrl) {
+      return envUrl;
+    }
+    if (host.includes('vercel.app') || host.includes('duckdns.org')) {
       return '';
     }
     if (host === 'localhost' || host === '127.0.0.1') {
@@ -27,7 +33,7 @@ export const getApiUrl = (): string => {
     }
     return '';
   }
-  return '';
+  return envUrl;
 };
 
 const API_URL = getApiUrl();
