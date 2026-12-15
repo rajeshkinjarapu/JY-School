@@ -1,11 +1,10 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
-import { 
-  School, User, Users, Plus, Edit3, Search, Filter, 
-  GraduationCap, Calendar, Sparkles, CheckCircle2, 
-  AlertCircle, ArrowRight, LayoutGrid, List, RefreshCw,
-  X, Check, ShieldCheck, ChevronRight, UserCheck, BookOpen
+import {
+  School, Users, Plus, Edit3, Search,
+  Calendar, CheckCircle2, AlertCircle, ArrowRight,
+  LayoutGrid, List, RefreshCw, X, UserCheck
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
@@ -13,69 +12,159 @@ import { useAuth } from '../../hooks/useAuth';
 import { DataCache } from '../../services/dataCache';
 import { useAcademicYear } from '../../contexts/AcademicYearContext';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { getPhotoUrl } from '../../utils/photo';
 
-// Dynamic Color Theme Generator per Class/Grade
+const getWhatsAppUrl = (rawPhone: string) => {
+  const digits = String(rawPhone || '').replace(/\D/g, '');
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${normalized}`;
+};
+
+const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+    <path
+      fill="#25D366"
+      d="M16 3C8.82 3 3 8.82 3 16c0 2.31.61 4.56 1.77 6.55L3 29l6.61-1.73A12.94 12.94 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3z"
+    />
+    <path
+      fill="#FFFFFF"
+      d="M23.06 19.63c-.36-.18-2.14-1.06-2.47-1.18-.33-.12-.57-.18-.81.18-.24.36-.93 1.18-1.14 1.42-.21.24-.42.27-.78.09-.36-.18-1.52-.56-2.9-1.79-1.07-.96-1.8-2.14-2.01-2.5-.21-.36-.02-.55.16-.73.16-.16.36-.42.54-.63.18-.21.24-.36.36-.6.12-.24.06-.45-.03-.63-.09-.18-.81-1.95-1.11-2.67-.29-.7-.59-.61-.81-.62h-.69c-.24 0-.63.09-.96.45-.33.36-1.26 1.23-1.26 3s1.29 3.48 1.47 3.72c.18.24 2.54 3.88 6.15 5.44.86.37 1.53.59 2.05.76.86.27 1.65.23 2.27.14.69-.1 2.14-.87 2.44-1.72.3-.84.3-1.56.21-1.72-.09-.15-.33-.24-.69-.42z"
+    />
+  </svg>
+);
+
+// Dynamic Color & Stage Theme Generator per Class/Grade
 const getClassTheme = (name: string) => {
   const lower = (name || '').toLowerCase();
   if (lower.includes('nur') || lower.includes('lkg') || lower.includes('ukg') || lower.includes('pp')) {
     return {
-      gradient: 'from-pink-500 via-rose-500 to-red-500',
-      softBg: 'bg-pink-50/90 dark:bg-pink-950/20',
-      border: 'border-pink-200 dark:border-pink-900/40',
-      text: 'text-pink-700 dark:text-pink-300',
-      badge: 'bg-pink-100 text-pink-800 dark:bg-pink-900/60 dark:text-pink-200',
-      iconBg: 'bg-gradient-to-br from-pink-500 to-rose-600 text-white shadow-pink-500/25',
-      accentGlow: 'shadow-pink-500/10',
-      progressFill: 'bg-gradient-to-r from-pink-500 to-rose-500'
+      stage: 'Pre-Primary',
+      gradient: 'from-[#EC4899] via-[#F43F5E] to-[#E11D48]',
+      softBg: 'bg-pink-50',
+      border: 'border-pink-200/90',
+      text: 'text-[#BE185D]',
+      badge: 'bg-[#FFF0F6] text-[#BE185D] border border-pink-200/80',
+      iconBg: 'bg-gradient-to-br from-[#EC4899] to-[#E11D48] text-white shadow-pink-500/25',
+      progressFill: 'bg-gradient-to-r from-[#EC4899] to-[#F43F5E]',
+    };
+  }
+  if (lower.includes('10') || lower.includes('9')) {
+    return {
+      stage: 'High School',
+      gradient: 'from-[#10B981] via-[#059669] to-[#0D9488]',
+      softBg: 'bg-emerald-50',
+      border: 'border-emerald-200/90',
+      text: 'text-[#047857]',
+      badge: 'bg-[#ECFDF5] text-[#047857] border border-emerald-200/80',
+      iconBg: 'bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white shadow-emerald-500/25',
+      progressFill: 'bg-gradient-to-r from-[#10B981] to-[#0D9488]',
     };
   }
   if (lower.includes('1') || lower.includes('2') || lower.includes('3')) {
     return {
-      gradient: 'from-blue-500 via-indigo-500 to-cyan-500',
-      softBg: 'bg-blue-50/90 dark:bg-blue-950/20',
-      border: 'border-blue-200 dark:border-blue-900/40',
-      text: 'text-blue-700 dark:text-blue-300',
-      badge: 'bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200',
-      iconBg: 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-blue-500/25',
-      accentGlow: 'shadow-blue-500/10',
-      progressFill: 'bg-gradient-to-r from-blue-500 to-indigo-600'
+      stage: 'Primary',
+      gradient: 'from-[#3B82F6] via-[#4F46E5] to-[#4338CA]',
+      softBg: 'bg-indigo-50',
+      border: 'border-indigo-200/90',
+      text: 'text-[#3730A3]',
+      badge: 'bg-[#EEF2FF] text-[#3730A3] border border-indigo-200/80',
+      iconBg: 'bg-gradient-to-br from-[#3B82F6] to-[#4F46E5] text-white shadow-indigo-500/25',
+      progressFill: 'bg-gradient-to-r from-[#3B82F6] to-[#4F46E5]',
     };
   }
   if (lower.includes('4') || lower.includes('5') || lower.includes('6')) {
     return {
-      gradient: 'from-violet-500 via-purple-500 to-indigo-600',
-      softBg: 'bg-purple-50/90 dark:bg-purple-950/20',
-      border: 'border-purple-200 dark:border-purple-900/40',
-      text: 'text-purple-700 dark:text-purple-300',
-      badge: 'bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-200',
-      iconBg: 'bg-gradient-to-br from-purple-600 to-violet-700 text-white shadow-purple-500/25',
-      accentGlow: 'shadow-purple-500/10',
-      progressFill: 'bg-gradient-to-r from-purple-500 to-indigo-600'
+      stage: 'Upper Primary',
+      gradient: 'from-[#8B5CF6] via-[#7C3AED] to-[#6D28D9]',
+      softBg: 'bg-violet-50',
+      border: 'border-violet-200/90',
+      text: 'text-[#5B21B6]',
+      badge: 'bg-[#F5F3FF] text-[#5B21B6] border border-violet-200/80',
+      iconBg: 'bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] text-white shadow-violet-500/25',
+      progressFill: 'bg-gradient-to-r from-[#8B5CF6] to-[#6D28D9]',
     };
   }
-  if (lower.includes('7') || lower.includes('8')) {
-    return {
-      gradient: 'from-amber-500 via-orange-500 to-amber-600',
-      softBg: 'bg-amber-50/90 dark:bg-amber-950/20',
-      border: 'border-amber-200 dark:border-amber-900/40',
-      text: 'text-amber-800 dark:text-amber-300',
-      badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200',
-      iconBg: 'bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-amber-500/25',
-      accentGlow: 'shadow-amber-500/10',
-      progressFill: 'bg-gradient-to-r from-amber-500 to-orange-500'
-    };
-  }
-  // 9th, 10th or higher
   return {
-    gradient: 'from-emerald-500 via-teal-500 to-cyan-600',
-    softBg: 'bg-emerald-50/90 dark:bg-emerald-950/20',
-    border: 'border-emerald-200 dark:border-emerald-900/40',
-    text: 'text-emerald-700 dark:text-emerald-300',
-    badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200',
-    iconBg: 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-emerald-500/25',
-    accentGlow: 'shadow-emerald-500/10',
-    progressFill: 'bg-gradient-to-r from-emerald-500 to-teal-600'
+    stage: 'Middle School',
+    gradient: 'from-[#F59E0B] via-[#EA580C] to-[#D97706]',
+    softBg: 'bg-amber-50',
+    border: 'border-amber-200/90',
+    text: 'text-[#B45309]',
+    badge: 'bg-[#FFFBEB] text-[#B45309] border border-amber-200/80',
+    iconBg: 'bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white shadow-amber-500/25',
+    progressFill: 'bg-gradient-to-r from-[#F59E0B] to-[#EA580C]',
   };
+};
+
+const getClassMonogram = (name: string) => {
+  const clean = (name || '').trim().toUpperCase();
+  if (!clean) return 'CL';
+  if (clean.startsWith('NUR')) return 'NUR';
+  if (clean.startsWith('PP')) return clean.slice(0, 3);
+  const numMatch = clean.match(/\d+/);
+  if (numMatch) return numMatch[0];
+  return clean.slice(0, 3);
+};
+
+const ClassTeacherBadge: React.FC<{ name?: string; phone?: string; photoUrl?: string }> = ({
+  name,
+  phone,
+  photoUrl,
+}) => {
+  const [imgErr, setImgErr] = useState(false);
+  const resolvedPhoto = useMemo(() => getPhotoUrl(photoUrl), [photoUrl]);
+  const initials = useMemo(
+    () =>
+      (name || 'T')
+        .trim()
+        .split(/\s+/)
+        .map((p) => p[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase(),
+    [name]
+  );
+
+  return (
+    <div className="flex items-center gap-2.5 min-w-0">
+      <div className="w-8 h-8 rounded-xl overflow-hidden bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white font-black text-[11px] flex items-center justify-center shrink-0 shadow-2xs border border-indigo-200/80">
+        {resolvedPhoto && !imgErr ? (
+          <img
+            src={resolvedPhoto}
+            alt={name || 'Class Teacher'}
+            onError={() => setImgErr(true)}
+            className="w-full h-full object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <span>{initials}</span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-extrabold text-xs text-[#1E1B4B] uppercase truncate">{name}</p>
+        {phone && (
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <a
+              href={getWhatsAppUrl(phone)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center w-4 h-4 rounded-full hover:scale-110 transition-transform shrink-0"
+              title={`WhatsApp ${name}`}
+            >
+              <WhatsAppIcon className="w-4 h-4" />
+            </a>
+            <a
+              href={`tel:${phone}`}
+              className="text-[11px] text-[#5B21B6] hover:underline font-mono font-bold truncate"
+              title={`Call ${phone}`}
+            >
+              {phone}
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 };
 
 export const ClassManagementPage: React.FC = () => {
@@ -129,6 +218,14 @@ export const ClassManagementPage: React.FC = () => {
   useEffect(() => {
     fetchInitialData(true);
   }, [selectedYear]);
+
+  const teachersById = useMemo(() => {
+    const map: Record<string, any> = {};
+    teachers.forEach((t) => {
+      if (t?.id) map[t.id] = t;
+    });
+    return map;
+  }, [teachers]);
 
   // Filtered classes calculation
   const filteredClasses = useMemo(() => {
@@ -223,7 +320,7 @@ export const ClassManagementPage: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/20 to-purple-50/20">
+    <div className="flex flex-col h-full bg-gradient-to-br from-[#F3F4FC] via-[#F7F5FF] to-[#EEF2FC] overflow-hidden">
       <PageHeader
         title="Classes Directory"
         icon={<School className="w-5 h-5" />}
@@ -253,168 +350,169 @@ export const ClassManagementPage: React.FC = () => {
       />
 
       {/* ============================================================ */}
-      {/* MAIN CONTAINER                                               */}
+      {/* MAIN BODY SHELL (FULL-WIDTH & STICKY SCROLL)                 */}
       {/* ============================================================ */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1 w-full">
-        
+      <div className="flex-1 min-h-0 flex flex-col px-3 sm:px-6 lg:px-7 py-3.5 space-y-3.5 overflow-hidden">
+
         {/* ============================================================ */}
-        {/* 4 VIBRANT COLORFUL STAT CARDS                                */}
+        {/* 4 VIBRANT PASTEL KPI CARDS (CLICK TO FILTER)                 */}
         {/* ============================================================ */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
           {/* Total Classes */}
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-indigo-100 dark:border-indigo-900/40 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-indigo-500/10 to-transparent rounded-bl-3xl group-hover:scale-110 transition-transform" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Classes</p>
-                <h3 className="text-2xl font-black text-indigo-700 dark:text-indigo-300 mt-1">
-                  {stats.totalClasses}
-                </h3>
-                <p className="text-[11px] font-bold text-slate-500 mt-0.5">Pre-Primary to 10th</p>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/25">
-                <School className="w-6 h-6" />
-              </div>
+          <button
+            type="button"
+            onClick={() => setSelectedTeacherFilter('all')}
+            className={`text-left relative overflow-hidden rounded-[20px] px-4 py-3 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer bg-gradient-to-br from-[#EEF2FF] via-[#E0E7FF] to-[#DBEAFE] border ${
+              selectedTeacherFilter === 'all'
+                ? 'border-[#4F46E5] ring-2 ring-[#4F46E5]/25 shadow-[0_10px_24px_-6px_rgba(79,70,229,0.22)] -translate-y-0.5'
+                : 'border-[#C7D2FE] shadow-xs hover:-translate-y-0.5'
+            }`}
+          >
+            <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
+            <div className="relative z-10 min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-900/70">Total Classes</p>
+              <h3 className="text-xl sm:text-2xl font-black text-[#312E81] tracking-tight mt-0.5 tabular-nums">
+                {stats.totalClasses}
+              </h3>
+              <p className="text-[10.5px] font-bold text-indigo-700/80 mt-0.5 truncate">Pre-Primary to 10th</p>
             </div>
-          </div>
+            <div className="relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#6366F1] to-[#4338CA] text-white flex items-center justify-center shadow-md shrink-0 group-hover:scale-105 transition-transform">
+              <School className="w-5 h-5" />
+            </div>
+          </button>
 
           {/* Enrolled Students */}
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-emerald-100 dark:border-emerald-900/40 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-emerald-500/10 to-transparent rounded-bl-3xl group-hover:scale-110 transition-transform" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Students</p>
-                <h3 className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-                  {stats.totalStudents}
-                </h3>
-                <p className="text-[11px] font-bold text-emerald-600/80 mt-0.5 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Enrolled across classes
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/25">
-                <Users className="w-6 h-6" />
-              </div>
+          <div className="relative overflow-hidden rounded-[20px] px-4 py-3 flex items-center justify-between gap-2 bg-gradient-to-br from-[#ECFDF5] via-[#D1FAE5] to-[#CCFBF1] border border-[#A7F3D0] shadow-xs">
+            <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
+            <div className="relative z-10 min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900/70">Total Students</p>
+              <h3 className="text-xl sm:text-2xl font-black text-[#065F46] tracking-tight mt-0.5 tabular-nums">
+                {stats.totalStudents}
+              </h3>
+              <p className="text-[10.5px] font-bold text-emerald-700/85 mt-0.5 flex items-center gap-1 truncate">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Enrolled across classes</span>
+              </p>
+            </div>
+            <div className="relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white flex items-center justify-center shadow-md shrink-0">
+              <Users className="w-5 h-5" />
             </div>
           </div>
 
-          {/* Teachers Assigned */}
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-amber-100 dark:border-amber-900/40 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-amber-500/10 to-transparent rounded-bl-3xl group-hover:scale-110 transition-transform" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Class Teachers</p>
-                <h3 className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
-                  {stats.classesWithTeacher} / {stats.totalClasses}
-                </h3>
-                <p className="text-[11px] font-bold text-amber-700/80 mt-0.5">
-                  {stats.unassignedTeachers > 0 ? `${stats.unassignedTeachers} Needs assignment` : 'All assigned'}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-lg shadow-amber-500/25">
-                <UserCheck className="w-6 h-6" />
-              </div>
+          {/* Class Teachers */}
+          <button
+            type="button"
+            onClick={() =>
+              setSelectedTeacherFilter((prev) =>
+                prev === 'assigned' ? 'unassigned' : prev === 'unassigned' ? 'all' : 'assigned'
+              )
+            }
+            className={`text-left relative overflow-hidden rounded-[20px] px-4 py-3 transition-all duration-300 flex items-center justify-between gap-2 group cursor-pointer bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7] to-[#FFEDD5] border ${
+              selectedTeacherFilter !== 'all'
+                ? 'border-[#D97706] ring-2 ring-[#F59E0B]/30 shadow-[0_10px_24px_-6px_rgba(245,158,11,0.24)] -translate-y-0.5'
+                : 'border-[#FDE68A] shadow-xs hover:-translate-y-0.5'
+            }`}
+          >
+            <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
+            <div className="relative z-10 min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900/70">Class Teachers</p>
+              <h3 className="text-xl sm:text-2xl font-black text-[#92400E] tracking-tight mt-0.5 tabular-nums">
+                {stats.classesWithTeacher} / {stats.totalClasses}
+              </h3>
+              <p className="text-[10.5px] font-bold text-amber-800/85 mt-0.5 truncate">
+                {stats.unassignedTeachers > 0 ? `${stats.unassignedTeachers} Needs assignment` : 'All classes assigned'}
+              </p>
             </div>
-          </div>
+            <div className="relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white flex items-center justify-center shadow-md shrink-0 group-hover:scale-105 transition-transform">
+              <UserCheck className="w-5 h-5" />
+            </div>
+          </button>
 
           {/* Academic Session */}
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-purple-100 dark:border-purple-900/40 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-purple-500/10 to-transparent rounded-bl-3xl group-hover:scale-110 transition-transform" />
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Academic Year</p>
-                <h3 className="text-xl font-black text-purple-700 dark:text-purple-300 mt-1">
-                  {stats.activeAcademicYear}
-                </h3>
-                <p className="text-[11px] font-bold text-slate-500 mt-0.5">Active Academic Session</p>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-600 text-white flex items-center justify-center shadow-lg shadow-purple-500/25">
-                <Calendar className="w-6 h-6" />
-              </div>
+          <div className="relative overflow-hidden rounded-[20px] px-4 py-3 flex items-center justify-between gap-2 bg-gradient-to-br from-[#FAF5FF] via-[#F3E8FF] to-[#FCE7F3] border border-[#E9D5FF] shadow-xs">
+            <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
+            <div className="relative z-10 min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-purple-900/70">Academic Year</p>
+              <h3 className="text-lg sm:text-xl font-black text-[#581C87] tracking-tight mt-0.5 tabular-nums">
+                {stats.activeAcademicYear}
+              </h3>
+              <p className="text-[10.5px] font-bold text-purple-700/80 mt-0.5 truncate">Active Session</p>
+            </div>
+            <div className="relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#A855F7] to-[#EC4899] text-white flex items-center justify-center shadow-md shrink-0">
+              <Calendar className="w-5 h-5" />
             </div>
           </div>
-
         </div>
 
         {/* ============================================================ */}
-        {/* SEARCH & FILTER CONTROLS BAR                                 */}
+        {/* FROSTED SEARCH & VIEW FILTER BAR                             */}
         {/* ============================================================ */}
-        <div className="bg-white dark:bg-gray-900 rounded-2xl p-3 sm:p-4 border border-slate-200/80 dark:border-gray-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
-          
+        <div className="bg-white/90 backdrop-blur-md border border-[#E2DDF5] rounded-[18px] p-2 sm:px-3.5 sm:py-2.5 shadow-[0_6px_20px_rgba(91,33,182,0.06)] flex flex-col md:flex-row md:items-center justify-between gap-2.5 shrink-0">
           {/* Search Box */}
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search by class name, section, teacher..."
+              placeholder="Search by class name, section or class teacher..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium"
+              className="w-full pl-10 pr-8 py-2 text-xs sm:text-sm rounded-xl bg-[#F8F7FF] border border-[#E7E4F6] text-slate-800 placeholder:text-slate-400 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 transition-all"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {/* Teacher Assignment Filter & View Mode */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-gray-800 rounded-xl text-xs font-bold">
-              <button
-                onClick={() => setSelectedTeacherFilter('all')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  selectedTeacherFilter === 'all'
-                    ? 'bg-white dark:bg-gray-900 text-indigo-600 shadow-sm'
-                    : 'text-slate-600 hover:text-indigo-600'
-                }`}
-              >
-                All ({classes.length})
-              </button>
-              <button
-                onClick={() => setSelectedTeacherFilter('assigned')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  selectedTeacherFilter === 'assigned'
-                    ? 'bg-white dark:bg-gray-900 text-emerald-600 shadow-sm'
-                    : 'text-slate-600 hover:text-emerald-600'
-                }`}
-              >
-                Assigned ({stats.classesWithTeacher})
-              </button>
-              <button
-                onClick={() => setSelectedTeacherFilter('unassigned')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  selectedTeacherFilter === 'unassigned'
-                    ? 'bg-white dark:bg-gray-900 text-amber-600 shadow-sm'
-                    : 'text-slate-600 hover:text-amber-600'
-                }`}
-              >
-                Unassigned ({stats.unassignedTeachers})
-              </button>
+          {/* Filter Tabs & View Mode Toggle */}
+          <div className="flex items-center justify-between sm:justify-end gap-2">
+            <div className="flex items-center gap-1 p-1 bg-[#F3F1FC] border border-[#E5E0F8] rounded-xl text-[11px] font-extrabold">
+              {[
+                { key: 'all', label: `All (${classes.length})` },
+                { key: 'assigned', label: `Assigned (${stats.classesWithTeacher})` },
+                { key: 'unassigned', label: `Unassigned (${stats.unassignedTeachers})` },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setSelectedTeacherFilter(tab.key as any)}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                    selectedTeacherFilter === tab.key
+                      ? 'bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#4F46E5] hover:bg-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
 
-            {/* View Switcher: Table vs Cards */}
-            <div className="flex items-center p-1 bg-slate-100 dark:bg-gray-800 rounded-xl">
+            {/* View Switcher (Desktop) */}
+            <div className="hidden md:flex items-center gap-0.5 p-1 bg-[#F3F1FC] border border-[#E5E0F8] rounded-xl">
               <button
+                type="button"
                 onClick={() => setViewMode('table')}
-                className={`p-1.5 rounded-lg transition-all ${
+                className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                   viewMode === 'table'
-                    ? 'bg-white dark:bg-gray-900 text-indigo-600 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-600'
+                    ? 'bg-white text-[#5B21B6] shadow-xs border border-[#DDD6FE]'
+                    : 'text-slate-500 hover:text-[#5B21B6]'
                 }`}
                 title="Table View"
               >
                 <List className="w-4 h-4" />
               </button>
               <button
+                type="button"
                 onClick={() => setViewMode('grid')}
-                className={`p-1.5 rounded-lg transition-all ${
+                className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-white dark:bg-gray-900 text-indigo-600 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-600'
+                    ? 'bg-white text-[#5B21B6] shadow-xs border border-[#DDD6FE]'
+                    : 'text-slate-500 hover:text-[#5B21B6]'
                 }`}
                 title="Grid Cards View"
               >
@@ -422,27 +520,26 @@ export const ClassManagementPage: React.FC = () => {
               </button>
             </div>
           </div>
-
         </div>
 
         {/* ============================================================ */}
-        {/* VIEW 1: VIBRANT & COLORFUL TABLE VIEW                        */}
+        {/* DESKTOP VIEW 1: PURPLE STICKY HEADER DIRECTORY TABLE         */}
         {/* ============================================================ */}
         {viewMode === 'table' && (
-          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-gray-800 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-50/80 dark:bg-gray-800/60 border-b border-slate-200 dark:border-gray-800 text-[11px] font-black uppercase tracking-wider text-slate-500">
-                    <th className="px-5 py-3.5 text-center w-14">#</th>
-                    <th className="px-5 py-3.5">Class Info</th>
-                    <th className="px-5 py-3.5">Academic Year</th>
-                    <th className="px-5 py-3.5">Students Enrolled</th>
-                    <th className="px-5 py-3.5">Class Teacher</th>
-                    <th className="px-5 py-3.5 text-center w-28">Actions</th>
+          <div className="flex-1 min-h-0 hidden md:flex flex-col">
+            <div className="flex-1 min-h-0 overflow-auto bg-white rounded-[20px] shadow-[0_12px_32px_-6px_rgba(91,33,182,0.10)] border border-[#DDD7F3]">
+              <table className="min-w-[920px] w-full text-sm text-left border-separate border-spacing-0">
+                <thead className="sticky top-0 z-20 bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
+                  <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white font-extrabold uppercase tracking-wider text-[11px]">
+                    <th className="px-4 py-3 text-center w-14 border-r border-white/20 border-b border-[#5B21B6] !text-white first:rounded-tl-[19px]">#</th>
+                    <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Class &amp; Stage</th>
+                    <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Session</th>
+                    <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Enrollment</th>
+                    <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Class Teacher</th>
+                    <th className="px-4 py-3 text-center border-b border-[#5B21B6] !text-white last:rounded-tr-[19px] w-32">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-gray-800 text-xs font-medium">
+                <tbody>
                   {loading ? (
                     <tr>
                       <td colSpan={6} className="py-16 text-center">
@@ -452,7 +549,7 @@ export const ClassManagementPage: React.FC = () => {
                     </tr>
                   ) : filteredClasses.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-16 text-center text-slate-400 font-bold">
+                      <td colSpan={6} className="py-16 text-center text-slate-400 font-bold text-xs">
                         {searchQuery ? 'No classes matched your search criteria.' : 'No classes configured yet.'}
                       </td>
                     </tr>
@@ -461,101 +558,99 @@ export const ClassManagementPage: React.FC = () => {
                       const theme = getClassTheme(cls.name);
                       const studentCount = cls._count?.students || 0;
                       const capacityLimit = cls.capacity || 40;
+                      const fillPct = Math.min(100, Math.round((studentCount / capacityLimit) * 100));
                       const hasTeacher = !!cls.classTeacherId;
+                      const teacherRecord = hasTeacher ? teachersById[cls.classTeacherId] : null;
+                      const teacherPhoto = cls.classTeacher?.user?.photoUrl || teacherRecord?.user?.photoUrl;
+                      const rowBorderBottom = idx === filteredClasses.length - 1 ? '' : 'border-b border-[#EAE7F6]';
 
                       return (
-                        <tr 
-                          key={cls.id} 
-                          className="hover:bg-slate-50/70 dark:hover:bg-gray-800/40 transition-colors group"
+                        <tr
+                          key={cls.id}
+                          className="even:bg-[#FAF9FF] hover:bg-[#F3EFFE]/60 transition-colors bg-white group"
                         >
-                          {/* Index */}
-                          <td className="px-5 py-4 text-center font-bold text-slate-400">
+                          <td className={`px-4 py-2.5 text-center text-xs font-bold text-[#1E1B4B] border-r border-[#EAE7F6] ${rowBorderBottom}`}>
                             {idx + 1}
                           </td>
 
-                          {/* Class Info */}
-                          <td className="px-5 py-4">
-                            <Link 
-                              to={`/classes/${cls.id}`} 
-                              className="flex items-center gap-3.5 group/link"
-                            >
-                              <div className={`w-11 h-11 rounded-2xl ${theme.iconBg} flex items-center justify-center font-black text-sm shrink-0 transition-transform group-hover/link:scale-105 shadow-md`}>
-                                <School className="w-5 h-5" />
+                          <td className={`px-5 py-2.5 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                            <Link to={`/classes/${cls.id}`} className="flex items-center gap-3 group/link">
+                              <div className={`w-10 h-10 rounded-xl ${theme.iconBg} flex items-center justify-center font-black text-xs shrink-0 transition-transform group-hover/link:scale-105 shadow-sm`}>
+                                {getClassMonogram(cls.name)}
                               </div>
                               <div>
-                                <h4 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white group-hover/link:text-indigo-600 transition-colors flex items-center gap-1.5">
-                                  <span>{cls.name}-{cls.section}</span>
-                                </h4>
-                                <span className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center gap-0.5 mt-0.5">
-                                  <span>View details</span>
+                                <div className="flex items-center gap-2">
+                                  <h4 className="font-black text-sm text-[#1E1B4B] group-hover/link:text-[#6D28D9] transition-colors">
+                                    {cls.name}-{cls.section}
+                                  </h4>
+                                  <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${theme.badge}`}>
+                                    {theme.stage}
+                                  </span>
+                                </div>
+                                <span className="text-[11px] font-bold text-[#5B21B6] group-hover/link:underline inline-flex items-center gap-0.5 mt-0.5">
+                                  <span>Open Class Portal</span>
                                   <ArrowRight className="w-3 h-3" />
                                 </span>
                               </div>
                             </Link>
                           </td>
 
-                          {/* Academic Year */}
-                          <td className="px-5 py-4">
-                            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-black uppercase bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200/80 shadow-xs">
-                              <Calendar className="w-3 h-3 text-fuchsia-600" />
+                          <td className={`px-5 py-2.5 border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold text-[#5B21B6] bg-[#EFEAFE] border border-[#DDD6FE]/80">
+                              <Calendar className="w-3 h-3 text-[#6D28D9]" />
                               <span>{cls.academicYear}</span>
                             </span>
                           </td>
 
-                          {/* Students Count with Progress */}
-                          <td className="px-5 py-4">
-                            <div className="flex flex-col gap-1.5 max-w-[140px]">
-                              <div className="flex items-center justify-between text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                                <span className="flex items-center gap-1.5">
+                          <td className={`px-5 py-2.5 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
+                            <div className="flex flex-col gap-1.5 max-w-[165px]">
+                              <div className="flex items-center justify-between text-[11.5px] font-extrabold text-slate-700">
+                                <span className="flex items-center gap-1">
                                   <Users className="w-3.5 h-3.5 text-indigo-500" />
-                                  <span>{studentCount} Students</span>
+                                  <span>{studentCount} / {capacityLimit}</span>
                                 </span>
+                                <span className={`text-[10px] font-black ${theme.text}`}>{fillPct}%</span>
                               </div>
-                              <div className="w-full bg-slate-100 dark:bg-gray-800 rounded-full h-1.5 overflow-hidden">
-                                <div 
-                                  className={`h-full rounded-full ${theme.progressFill}`}
-                                  style={{ width: `${Math.min(100, Math.round((studentCount / capacityLimit) * 100))}%` }}
-                                />
+                              <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                                <div className={`h-full rounded-full ${theme.progressFill}`} style={{ width: `${fillPct}%` }} />
                               </div>
                             </div>
                           </td>
 
-                          {/* Class Teacher */}
-                          <td className="px-5 py-4">
+                          <td className={`px-5 py-2.5 border-r border-[#EAE7F6] ${rowBorderBottom}`}>
                             {hasTeacher ? (
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-200/70">
-                                  👨‍🏫
-                                </div>
-                                <div>
-                                  <p className="font-extrabold text-xs text-slate-800 dark:text-white">
-                                    {cls.classTeacher?.user?.name}
-                                  </p>
-                                  {cls.classTeacher?.user?.phone && (
-                                    <p className="text-[10px] text-slate-400 font-mono">
-                                      {cls.classTeacher?.user?.phone}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
+                              <ClassTeacherBadge
+                                name={cls.classTeacher?.user?.name || teacherRecord?.user?.name || 'Teacher'}
+                                phone={cls.classTeacher?.user?.phone || teacherRecord?.user?.phone}
+                                photoUrl={teacherPhoto}
+                              />
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">
                                 <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
-                                <span>No Teacher Assigned</span>
+                                <span>Needs Teacher</span>
                               </span>
                             )}
                           </td>
 
-                          {/* Actions (ONLY EDIT, DELETE REMOVED AS REQUESTED) */}
-                          <td className="px-5 py-4 text-center">
-                            <div className="flex items-center justify-center gap-1.5">
-                              <button
-                                onClick={() => openEditModal(cls)}
-                                className="p-2 rounded-xl text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-gray-800 transition-colors cursor-pointer"
-                                title="Edit Class"
+                          <td className={`px-4 py-2.5 text-center whitespace-nowrap ${rowBorderBottom}`}>
+                            <div className="inline-flex items-center gap-1.5">
+                              <Link
+                                to={`/classes/${cls.id}`}
+                                className="px-2.5 py-1.5 rounded-lg bg-[#EFEAFE] hover:bg-[#5B21B6] text-[#5B21B6] hover:text-white text-[11px] font-extrabold transition-colors inline-flex items-center gap-1"
+                                title="Open Class Roster"
                               >
-                                <Edit3 className="w-4 h-4" />
-                              </button>
+                                <span>View</span>
+                              </Link>
+                              {isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(cls)}
+                                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition-colors cursor-pointer"
+                                  title="Edit Class"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -569,17 +664,17 @@ export const ClassManagementPage: React.FC = () => {
         )}
 
         {/* ============================================================ */}
-        {/* VIEW 2: VIBRANT & COLORFUL GRID CARDS VIEW                   */}
+        {/* DESKTOP VIEW 2 & MOBILE: 4-COLUMN VIBRANT CLASS CARDS        */}
         {/* ============================================================ */}
-        {viewMode === 'grid' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className={`flex-1 min-h-0 overflow-y-auto pb-4 ${viewMode === 'grid' ? 'block' : 'block md:hidden'}`}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
             {loading ? (
               <div className="col-span-full py-16 text-center">
                 <LoadingSpinner size="lg" />
                 <p className="text-xs text-slate-400 font-bold mt-2">Loading classes...</p>
               </div>
             ) : filteredClasses.length === 0 ? (
-              <div className="col-span-full py-16 text-center text-slate-400 font-bold">
+              <div className="col-span-full py-16 text-center text-slate-400 font-bold bg-white rounded-2xl border border-[#DDD7F3]">
                 No classes found matching your criteria.
               </div>
             ) : (
@@ -587,131 +682,145 @@ export const ClassManagementPage: React.FC = () => {
                 const theme = getClassTheme(cls.name);
                 const studentCount = cls._count?.students || 0;
                 const capacityLimit = cls.capacity || 40;
+                const fillPct = Math.min(100, Math.round((studentCount / capacityLimit) * 100));
                 const hasTeacher = !!cls.classTeacherId;
+                const teacherRecord = hasTeacher ? teachersById[cls.classTeacherId] : null;
+                const teacherPhoto = cls.classTeacher?.user?.photoUrl || teacherRecord?.user?.photoUrl;
 
                 return (
                   <div
                     key={cls.id}
-                    className="bg-white dark:bg-gray-900 rounded-3xl border border-slate-200/80 dark:border-gray-800 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col group"
+                    className={`bg-white rounded-[22px] border ${theme.border} shadow-[0_8px_22px_-6px_rgba(79,70,229,0.10)] hover:shadow-[0_14px_28px_-6px_rgba(79,70,229,0.18)] hover:-translate-y-0.5 transition-all duration-300 overflow-hidden flex flex-col justify-between group`}
                   >
-                    {/* Vibrant Top Header */}
-                    <div className={`p-5 bg-gradient-to-r ${theme.gradient} text-white relative overflow-hidden`}>
-                      <div className="absolute right-0 top-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none -mr-10 -mt-10" />
-                      
-                      <div className="flex items-center justify-between relative z-10">
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md border border-white/20 text-white">
-                          Academic {cls.academicYear}
+                    {/* Gradient Ribbon Top */}
+                    <div className={`p-3.5 bg-gradient-to-r ${theme.gradient} text-white relative overflow-hidden`}>
+                      <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/15 rounded-full blur-xl pointer-events-none" />
+                      <div className="flex items-center justify-between gap-2 relative z-10">
+                        <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs border border-white/25 text-[10px] font-black uppercase tracking-wide">
+                          {theme.stage}
                         </span>
-                        
-                        <button
-                          onClick={() => openEditModal(cls)}
-                          className="w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md text-white flex items-center justify-center transition-colors cursor-pointer"
-                          title="Edit Class"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-extrabold bg-white/95 text-[#1E1B4B] px-2 py-0.5 rounded-full shadow-2xs">
+                            {cls.academicYear}
+                          </span>
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(cls)}
+                              className="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
+                              title="Edit Class"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
 
-                      <div className="mt-4 flex items-center gap-3 relative z-10">
-                        <div className="w-12 h-12 rounded-2xl bg-white text-slate-800 flex items-center justify-center font-black text-base shadow-md">
-                          <School className="w-6 h-6 text-indigo-600" />
+                      <div className="mt-3 flex items-center gap-2.5 relative z-10">
+                        <div className="w-10 h-10 rounded-xl bg-white text-[#1E1B4B] flex items-center justify-center font-black text-xs shadow-sm shrink-0">
+                          {getClassMonogram(cls.name)}
                         </div>
-                        <div>
-                          <h3 className="text-xl font-black text-white leading-tight">
+                        <div className="min-w-0">
+                          <h3 className="text-base font-black text-white leading-tight truncate">
                             Class {cls.name}-{cls.section}
                           </h3>
-                          <p className="text-xs text-white/80 font-medium">Standard & Section</p>
+                          <p className="text-[10.5px] text-white/85 font-semibold">
+                            {studentCount} of {capacityLimit} seats filled ({fillPct}%)
+                          </p>
                         </div>
                       </div>
                     </div>
 
-                    {/* Card Body */}
-                    <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
-                      
-                      {/* Student Enrollment Progress */}
-                      <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-gray-800/50 border border-slate-100 dark:border-gray-800 space-y-2">
-                        <div className="flex items-center justify-between text-xs font-black">
-                          <span className="text-slate-500 uppercase tracking-wider text-[10px]">Enrollment</span>
-                          <span className="text-slate-800 dark:text-white font-extrabold">
-                            {studentCount} / {capacityLimit} Students
-                          </span>
+                    {/* Body */}
+                    <div className="p-3.5 space-y-3 flex-1 flex flex-col justify-between">
+                      <div className="space-y-2.5">
+                        {/* Enrollment Bar */}
+                        <div className="p-2.5 rounded-xl bg-[#F8FAFF] border border-indigo-100/80 space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
+                            <span className="text-slate-500 uppercase text-[9.5px] tracking-wider">Strength</span>
+                            <span>{studentCount} / {capacityLimit} Students</span>
+                          </div>
+                          <div className="w-full bg-slate-200/80 rounded-full h-1.5 overflow-hidden">
+                            <div className={`h-full rounded-full ${theme.progressFill}`} style={{ width: `${fillPct}%` }} />
+                          </div>
                         </div>
-                        <div className="w-full bg-slate-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
-                          <div 
-                            className={`h-full rounded-full transition-all duration-700 ${theme.progressFill}`}
-                            style={{ width: `${Math.min(100, Math.round((studentCount / capacityLimit) * 100))}%` }}
-                          />
+
+                        {/* Class Teacher Box */}
+                        <div className="p-2.5 rounded-xl bg-[#F8FAFF] border border-indigo-100/80">
+                          <p className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Class Teacher</p>
+                          {hasTeacher ? (
+                            <ClassTeacherBadge
+                              name={cls.classTeacher?.user?.name || teacherRecord?.user?.name || 'Teacher'}
+                              phone={cls.classTeacher?.user?.phone || teacherRecord?.user?.phone}
+                              photoUrl={teacherPhoto}
+                            />
+                          ) : (
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-amber-700 flex items-center gap-1">
+                                <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
+                                Not Assigned
+                              </span>
+                              {isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(cls)}
+                                  className="text-[10.5px] font-extrabold text-indigo-600 hover:underline cursor-pointer"
+                                >
+                                  Assign →
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
 
-                      {/* Class Teacher Card */}
-                      <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-gray-800/50 border border-slate-100 dark:border-gray-800">
-                        <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-sm shrink-0">
-                          👨‍🏫
-                        </div>
-                        <div className="overflow-hidden flex-1">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Class Teacher</p>
-                          <p className="text-xs font-black text-slate-800 dark:text-white truncate">
-                            {hasTeacher ? cls.classTeacher?.user?.name : 'Not Assigned'}
-                          </p>
-                        </div>
-                        {!hasTeacher && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">
-                            Pending
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Card Footer: View Details Action */}
                       <Link
                         to={`/classes/${cls.id}`}
-                        className={`w-full py-2.5 rounded-xl bg-gradient-to-r ${theme.gradient} text-white font-black text-xs text-center shadow-md hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
+                        className={`w-full py-2 rounded-xl bg-gradient-to-r ${theme.gradient} text-white font-black text-xs text-center shadow-sm hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1.5`}
                       >
                         <span>View Class Details</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
-
                     </div>
                   </div>
                 );
               })
             )}
           </div>
-        )}
-
+        </div>
       </div>
 
       {/* ============================================================ */}
       {/* ADD / EDIT CLASS MODAL                                       */}
       {/* ============================================================ */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-md bg-white dark:bg-gray-900 rounded-3xl shadow-2xl p-6 md:p-8 border border-slate-100 dark:border-gray-800 space-y-6">
-            
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-gray-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs animate-fade-in">
+          <div className="relative w-full max-w-md bg-white rounded-[26px] shadow-2xl border border-indigo-100 overflow-hidden">
+            <div className="bg-gradient-to-r from-[#1E1B4B] via-[#312E81] to-[#4338CA] px-6 py-4 flex items-center justify-between text-white">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black">
+                <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-black">
                   <School className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                  <h3 className="text-base font-black">
                     {editingClassId ? 'Edit Class Details' : 'Register New Class'}
                   </h3>
-                  <p className="text-xs text-slate-400">Configure grade, section and class teacher</p>
+                  <p className="text-[11px] text-indigo-200 font-medium">Configure grade, section &amp; class teacher</p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+                className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
                     Class / Grade Name *
                   </label>
                   <input
@@ -720,12 +829,12 @@ export const ClassManagementPage: React.FC = () => {
                     placeholder="e.g. 5th, PP1"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl bg-[#F8FAFF] border border-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 font-bold text-slate-800"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
                     Section *
                   </label>
                   <input
@@ -734,14 +843,14 @@ export const ClassManagementPage: React.FC = () => {
                     placeholder="e.g. A, B"
                     value={section}
                     onChange={(e) => setSection(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold uppercase"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl bg-[#F8FAFF] border border-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 font-bold uppercase text-slate-800"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
                     Academic Year *
                   </label>
                   <input
@@ -749,12 +858,12 @@ export const ClassManagementPage: React.FC = () => {
                     required
                     value={academicYear}
                     onChange={(e) => setAcademicYear(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl bg-[#F8FAFF] border border-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 font-bold text-slate-800"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
                     Max Capacity
                   </label>
                   <input
@@ -763,19 +872,19 @@ export const ClassManagementPage: React.FC = () => {
                     max={100}
                     value={capacity}
                     onChange={(e) => setCapacity(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl bg-[#F8FAFF] border border-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 font-bold text-slate-800"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
                   Assigned Class Teacher
                 </label>
                 <select
                   value={classTeacherId}
                   onChange={(e) => setClassTeacherId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl bg-[#F8FAFF] border border-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 font-bold text-slate-800"
                 >
                   <option value="">-- No Class Teacher Assigned --</option>
                   {teachers.map((t) => (
@@ -786,7 +895,7 @@ export const ClassManagementPage: React.FC = () => {
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-gray-800">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
@@ -797,7 +906,7 @@ export const ClassManagementPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-extrabold shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white text-xs font-extrabold shadow-md hover:opacity-95 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? 'Saving...' : editingClassId ? 'Save Changes' : 'Create Class'}
                 </button>
@@ -806,7 +915,6 @@ export const ClassManagementPage: React.FC = () => {
           </div>
         </div>
       )}
-
     </div>
   );
 };
