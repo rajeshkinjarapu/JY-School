@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import api from "../../api/axios";
 import {
-  Search, UserPlus, FileDown, Eye, Menu, Users, Phone,
+  Search, UserPlus, FileDown, Eye, Menu, Users,
   Filter, ChevronDown, CalendarCheck, IdCard
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -10,6 +10,25 @@ import { useAuth } from "../../hooks/useAuth";
 import { getPhotoUrl } from "../../utils/photo";
 import { DataCache } from "../../services/dataCache";
 import { SCHOOL_NAME } from "../../config/branding";
+
+const getWhatsAppUrl = (rawPhone: string) => {
+  const digits = String(rawPhone || "").replace(/\D/g, "");
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${normalized}`;
+};
+
+const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = "w-[18px] h-[18px]" }) => (
+  <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+    <path
+      fill="#25D366"
+      d="M16 3C8.82 3 3 8.82 3 16c0 2.31.61 4.56 1.77 6.55L3 29l6.61-1.73A12.94 12.94 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3z"
+    />
+    <path
+      fill="#FFFFFF"
+      d="M23.06 19.63c-.36-.18-2.14-1.06-2.47-1.18-.33-.12-.57-.18-.81.18-.24.36-.93 1.18-1.14 1.42-.21.24-.42.27-.78.09-.36-.18-1.52-.56-2.9-1.79-1.07-.96-1.8-2.14-2.01-2.5-.21-.36-.02-.55.16-.73.16-.16.36-.42.54-.63.18-.21.24-.36.36-.6.12-.24.06-.45-.03-.63-.09-.18-.81-1.95-1.11-2.67-.29-.7-.59-.61-.81-.62h-.69c-.24 0-.63.09-.96.45-.33.36-1.26 1.23-1.26 3s1.29 3.48 1.47 3.72c.18.24 2.54 3.88 6.15 5.44.86.37 1.53.59 2.05.76.86.27 1.65.23 2.27.14.69-.1 2.14-.87 2.44-1.72.3-.84.3-1.56.21-1.72-.09-.15-.33-.24-.69-.42z"
+    />
+  </svg>
+);
 
 const avatarColors = [
   "from-[#8B5CF6] to-[#6D28D9]",
@@ -387,22 +406,23 @@ export const TeacherListPage: React.FC = () => {
                       </td>
                       <td className={`px-5 py-2.5 text-left border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
                         {phone ? (
-                          <div className="flex items-center gap-2.5">
+                          <div className="inline-flex items-center gap-2">
                             <a
-                              href={`tel:${phone}`}
-                              className="text-[#5B21B6] hover:text-[#4C1D95] text-xs font-bold inline-flex items-center gap-1.5 transition-colors font-mono"
-                            >
-                              <Phone className="w-3.5 h-3.5" />
-                              {phone}
-                            </a>
-                            <a
-                              href={`https://wa.me/${phone.replace(/\D/g, "").length === 10 ? "91" + phone.replace(/\D/g, "") : phone.replace(/\D/g, "")}`}
+                              href={getWhatsAppUrl(phone)}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D] border border-[#BBF7D0] text-[10.5px] font-extrabold transition-colors cursor-pointer"
-                              title="Message on WhatsApp"
+                              className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white hover:bg-[#DCFCE7] border border-[#25D366]/35 shadow-2xs hover:scale-110 transition-all cursor-pointer shrink-0"
+                              title={`Message ${name} on WhatsApp`}
+                              aria-label={`Message ${name} on WhatsApp`}
                             >
-                              WhatsApp
+                              <WhatsAppIcon className="w-[19px] h-[19px]" />
+                            </a>
+                            <a
+                              href={`tel:${phone}`}
+                              className="text-[#5B21B6] hover:text-[#4C1D95] text-xs font-bold transition-colors font-mono"
+                              title={`Call ${phone}`}
+                            >
+                              {phone}
                             </a>
                           </div>
                         ) : (
@@ -487,21 +507,23 @@ export const TeacherListPage: React.FC = () => {
 
                   <div className="pt-2.5 border-t border-indigo-50 flex items-center justify-between gap-2">
                     {phone ? (
-                      <div className="flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-1.5 bg-[#F8F6FF] border border-[#E6E1F8] pl-1.5 pr-3 py-1 rounded-xl">
                         <a
-                          href={`tel:${phone}`}
-                          className="flex items-center gap-1 text-xs font-bold text-[#5B21B6] bg-[#EFEAFE] px-3 py-1.5 rounded-xl"
-                        >
-                          <Phone className="w-3.5 h-3.5" />
-                          <span>{phone}</span>
-                        </a>
-                        <a
-                          href={`https://wa.me/${phone.replace(/\D/g, "").length === 10 ? "91" + phone.replace(/\D/g, "") : phone.replace(/\D/g, "")}`}
+                          href={getWhatsAppUrl(phone)}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-2.5 py-1.5 rounded-xl bg-[#DCFCE7] text-[#15803D] text-xs font-extrabold"
+                          className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white hover:bg-[#DCFCE7] border border-[#25D366]/35 shadow-2xs active:scale-95 transition-all shrink-0"
+                          title={`Message ${name} on WhatsApp`}
+                          aria-label={`Message ${name} on WhatsApp`}
                         >
-                          WhatsApp
+                          <WhatsAppIcon className="w-[19px] h-[19px]" />
+                        </a>
+                        <a
+                          href={`tel:${phone}`}
+                          className="text-xs font-bold text-[#5B21B6] hover:text-[#4C1D95] font-mono"
+                          title={`Call ${phone}`}
+                        >
+                          {phone}
                         </a>
                       </div>
                     ) : (
