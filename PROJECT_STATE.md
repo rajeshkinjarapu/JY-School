@@ -1,5 +1,10 @@
 # JY School Project State
 
+> ⏳ **PENDING REMINDER (User Request — December 14, 2026):**
+> **SaaS Phase 4 — Universal SaaS Flutter App (`School Code Login & Dynamic Branding`):** దీనిని తర్వాత బిల్డ్ చేయాలని యూజర్ చెప్పారు — **మర్చిపోకుండా యూజర్‌కు గుర్తు చేయాలి!**
+> - **Shorebird స్థితి:** పూర్తిగా Dart కోడ్ (`flutter_mobile/lib/`) లోనే మార్పులు కాబట్టి **Shorebird Patch (OTA)** ద్వారా అప్‌డేట్ అవుతుంది (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చాల్సిన అవసరం లేదు).
+> - **Pre-Approval నియమం:** కోడ్ మొదలుపెట్టే ముందు **Shorebird Patch** పై యూజర్ నుండి మళ్ళీ కన్ఫర్మేషన్ తీసుకొని ప్రారంభించాలి.
+
 > ⚠️ **CRITICAL — ఈ ప్రాజెక్ట్‌లో `npx prisma db push` / `prisma migrate` ఎప్పుడూ run చేయకూడదు.**
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
