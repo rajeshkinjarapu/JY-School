@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import { randomUUID } from 'crypto';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { SCHOOL_NAME } from '../config/branding';
 
-let websiteTablesEnsured = false;
+const ensuredWebsiteDbs = new Set<string>();
 
 const WEBSITE_DDL_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS "WebsiteSettings" (
@@ -140,7 +140,8 @@ const WEBSITE_DDL_STATEMENTS = [
 ];
 
 const ensureWebsiteTablesExist = async () => {
-  if (websiteTablesEnsured) return;
+  const dbKey = getCurrentDbKey();
+  if (ensuredWebsiteDbs.has(dbKey)) return;
   let allOk = true;
   for (const sql of WEBSITE_DDL_STATEMENTS) {
     try {
@@ -151,7 +152,7 @@ const ensureWebsiteTablesExist = async () => {
     }
   }
   if (allOk) {
-    websiteTablesEnsured = true;
+    ensuredWebsiteDbs.add(dbKey);
     await seedDefaultPagesIfEmpty();
   }
 };

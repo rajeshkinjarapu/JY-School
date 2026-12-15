@@ -1,27 +1,54 @@
 import { Request, Response } from 'express';
-import { prisma, prismaLocal } from '../utils/prisma';
+import { prisma, prismaLocal, getCurrentDbKey } from '../utils/prisma';
+
+let questionPaperTenantColumnEnsured = false;
+async function ensureQuestionPaperTenantColumn() {
+  if (questionPaperTenantColumnEnsured) return;
+  try {
+    await prismaLocal.$executeRawUnsafe(`ALTER TABLE "QuestionPaper" ADD COLUMN IF NOT EXISTS "dbKey" TEXT`);
+    await prismaLocal.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "QuestionPaper_dbKey_idx" ON "QuestionPaper"("dbKey")`);
+    questionPaperTenantColumnEnsured = true;
+  } catch (err: any) {
+    console.warn('Notice ensuring QuestionPaper.dbKey column:', err?.message);
+  }
+}
+
+function getTenantPaperWhere(dbKey = getCurrentDbKey()): any {
+  return dbKey === 'MASTER'
+    ? { OR: [{ dbKey: 'MASTER' }, { dbKey: null }] }
+    : { dbKey };
+}
+
+function isPaperOwnedByTenant(paperDbKey?: string | null, dbKey = getCurrentDbKey()): boolean {
+  if (dbKey === 'MASTER') return paperDbKey === 'MASTER' || paperDbKey == null;
+  return paperDbKey === dbKey;
+}
 
 export const getAllQuestionPapers = async (req: Request, res: Response) => {
   try {
+    await ensureQuestionPaperTenantColumn();
     const userRole = (req as any).user?.role;
     const userId = (req as any).user?.id;
+    const tenantWhere = getTenantPaperWhere();
 
-    let filter: any = {};
+    const andClauses: any[] = [tenantWhere];
 
     // Filter based on roles
     if (userRole === 'STUDENT' || userRole === 'PARENT') {
-      filter.status = 'PUBLISHED';
+      andClauses.push({ status: 'PUBLISHED' });
     } else if (userRole === 'TEACHER') {
       // Teachers can see approved/published papers, or drafts they uploaded themselves
-      filter.OR = [
-        { status: 'PUBLISHED' },
-        { status: 'APPROVED' },
-        { uploadedBy: userId }
-      ];
-    } // ADMIN and SUPER_ADMIN see all
+      andClauses.push({
+        OR: [
+          { status: 'PUBLISHED' },
+          { status: 'APPROVED' },
+          { uploadedBy: userId }
+        ]
+      });
+    } // ADMIN and SUPER_ADMIN see all within their tenant
 
     const papers = await prismaLocal.questionPaper.findMany({
-      where: filter,
+      where: andClauses.length === 1 ? tenantWhere : { AND: andClauses },
       orderBy: { uploadedAt: 'desc' }
     });
 
@@ -52,6 +79,7 @@ export const getAllQuestionPapers = async (req: Request, res: Response) => {
 
 export const createQuestionPaper = async (req: Request, res: Response) => {
   try {
+    await ensureQuestionPaperTenantColumn();
     const { title, classId, subjectId, fileUrl, examId, section, scheduledFor } = req.body;
     const userRole = (req as any).user?.role;
     const userId = (req as any).user?.id;
@@ -67,6 +95,7 @@ export const createQuestionPaper = async (req: Request, res: Response) => {
     }
 
     const data: any = {
+      dbKey: getCurrentDbKey(),
       title,
       fileUrl,
       classId,
@@ -102,7 +131,12 @@ export const createQuestionPaper = async (req: Request, res: Response) => {
 
 export const deleteQuestionPaper = async (req: Request, res: Response) => {
   try {
+    await ensureQuestionPaperTenantColumn();
     const { id } = req.params;
+    const existing = await prismaLocal.questionPaper.findUnique({ where: { id }, select: { dbKey: true } });
+    if (!existing || !isPaperOwnedByTenant(existing.dbKey)) {
+      return res.status(404).json({ message: 'Question paper not found' });
+    }
     await prismaLocal.questionPaper.delete({
       where: { id }
     });
@@ -115,8 +149,13 @@ export const deleteQuestionPaper = async (req: Request, res: Response) => {
 
 export const updateAnswerKey = async (req: Request, res: Response) => {
   try {
+    await ensureQuestionPaperTenantColumn();
     const { id } = req.params;
     const { answerKey, answerKeyUrl } = req.body;
+    const existing = await prismaLocal.questionPaper.findUnique({ where: { id }, select: { dbKey: true } });
+    if (!existing || !isPaperOwnedByTenant(existing.dbKey)) {
+      return res.status(404).json({ message: 'Question paper not found' });
+    }
 
     const updatedPaper = await prismaLocal.questionPaper.update({
       where: { id },
@@ -132,8 +171,13 @@ export const updateAnswerKey = async (req: Request, res: Response) => {
 
 export const approveQuestionPaper = async (req: Request, res: Response) => {
   try {
+    await ensureQuestionPaperTenantColumn();
     const { id } = req.params;
     const userId = (req as any).user?.id;
+    const existing = await prismaLocal.questionPaper.findUnique({ where: { id }, select: { dbKey: true } });
+    if (!existing || !isPaperOwnedByTenant(existing.dbKey)) {
+      return res.status(404).json({ message: 'Question paper not found' });
+    }
 
     const updatedPaper = await prismaLocal.questionPaper.update({
       where: { id },
@@ -151,7 +195,12 @@ export const approveQuestionPaper = async (req: Request, res: Response) => {
 
 export const rejectQuestionPaper = async (req: Request, res: Response) => {
   try {
+    await ensureQuestionPaperTenantColumn();
     const { id } = req.params;
+    const existing = await prismaLocal.questionPaper.findUnique({ where: { id }, select: { dbKey: true } });
+    if (!existing || !isPaperOwnedByTenant(existing.dbKey)) {
+      return res.status(404).json({ message: 'Question paper not found' });
+    }
     const updatedPaper = await prismaLocal.questionPaper.update({
       where: { id },
       data: { status: 'REJECTED' }
@@ -165,7 +214,12 @@ export const rejectQuestionPaper = async (req: Request, res: Response) => {
 
 export const publishQuestionPaper = async (req: Request, res: Response) => {
   try {
+    await ensureQuestionPaperTenantColumn();
     const { id } = req.params;
+    const existing = await prismaLocal.questionPaper.findUnique({ where: { id }, select: { dbKey: true } });
+    if (!existing || !isPaperOwnedByTenant(existing.dbKey)) {
+      return res.status(404).json({ message: 'Question paper not found' });
+    }
     const updatedPaper = await prismaLocal.questionPaper.update({
       where: { id },
       data: { status: 'PUBLISHED' }
@@ -179,13 +233,18 @@ export const publishQuestionPaper = async (req: Request, res: Response) => {
 
 export const getQuestionPaperDashboardStats = async (req: Request, res: Response) => {
   try {
+    await ensureQuestionPaperTenantColumn();
+    const tenantWhere = getTenantPaperWhere();
     const [totalPapers, publishedPapers, answerKeys, scheduledPapers, totalQuestions] = await Promise.all([
-      prismaLocal.questionPaper.count(),
-      prismaLocal.questionPaper.count({ where: { status: 'PUBLISHED' } }),
-      prismaLocal.questionPaper.count({ where: { answerKeyUrl: { not: null } } }),
+      prismaLocal.questionPaper.count({ where: tenantWhere }),
+      prismaLocal.questionPaper.count({ where: { AND: [tenantWhere, { status: 'PUBLISHED' }] } }),
+      prismaLocal.questionPaper.count({ where: { AND: [tenantWhere, { answerKeyUrl: { not: null } }] } }),
       prismaLocal.questionPaper.count({
         where: {
-          scheduledFor: { not: null, gt: new Date() }
+          AND: [
+            tenantWhere,
+            { scheduledFor: { not: null, gt: new Date() } }
+          ]
         }
       }),
       prisma.questionBank.count()

@@ -12,6 +12,7 @@ datasource db {
 
 model QuestionPaper {
   id           String   @id @default(uuid())
+  dbKey        String?
   classId      String
   subjectId    String?
   examId       String?
@@ -32,4 +33,6 @@ model QuestionPaper {
   uploadedAt   DateTime @default(now())
   uploadedBy   String
   approvedBy   String?
+
+  @@index([dbKey])
 }

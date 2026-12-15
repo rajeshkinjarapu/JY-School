@@ -1,11 +1,11 @@
 import { Response, NextFunction } from 'express';
 import { randomUUID } from 'crypto';
 import { AuthRequest } from '../middlewares/auth';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { createError } from '../middlewares/errorHandler';
 
-let submissionTableEnsured = false;
+const ensuredSubmissionDbs = new Set<string>();
 
 const HOMEWORK_DDL_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS "HomeworkSubmission" (
@@ -24,7 +24,8 @@ const HOMEWORK_DDL_STATEMENTS = [
 ];
 
 const ensureSubmissionTable = async () => {
-  if (submissionTableEnsured) return;
+  const dbKey = getCurrentDbKey();
+  if (ensuredSubmissionDbs.has(dbKey)) return;
   let allOk = true;
   for (const sql of HOMEWORK_DDL_STATEMENTS) {
     try {
@@ -34,7 +35,7 @@ const ensureSubmissionTable = async () => {
       console.warn('Notice ensuring HomeworkSubmission DDL:', err?.message);
     }
   }
-  if (allOk) submissionTableEnsured = true;
+  if (allOk) ensuredSubmissionDbs.add(dbKey);
 };
 
 const parseAttachments = (raw?: string | null): { title: string; url: string }[] => {

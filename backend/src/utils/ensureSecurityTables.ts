@@ -1,4 +1,4 @@
-import { prisma } from './prisma';
+import { prisma, getCurrentDbKey } from './prisma';
 
 /**
  * Ensures the Security Officer app tables (Visitor, Incident) exist in
@@ -12,7 +12,7 @@ import { prisma } from './prisma';
  *
  * See Security_Officer_App_Plan.md §4.3 (Visitor Management) and §4.4 (Incidents).
  */
-let securityTablesReady = false;
+const ensuredSecurityDbs = new Set<string>();
 
 const SECURITY_DDL: string[] = [
   `CREATE TABLE IF NOT EXISTS "Visitor" (
@@ -56,7 +56,8 @@ const SECURITY_DDL: string[] = [
 ];
 
 export const ensureSecurityTables = async (): Promise<void> => {
-  if (securityTablesReady) return;
+  const dbKey = getCurrentDbKey();
+  if (ensuredSecurityDbs.has(dbKey)) return;
 
   for (const statement of SECURITY_DDL) {
     try {
@@ -66,5 +67,5 @@ export const ensureSecurityTables = async (): Promise<void> => {
     }
   }
 
-  securityTablesReady = true;
+  ensuredSecurityDbs.add(dbKey);
 };

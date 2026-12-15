@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { cache } from '../utils/cache';
 import { successResponse, paginatedResponse } from '../utils/response';
 import { generateRollNo } from '../utils/helpers';
@@ -1326,10 +1326,16 @@ export const getStudentsCredentialsForExport = async (req: AuthRequest, res: Res
   }
 };
 
-const postersFilePath = path.join(__dirname, '../../uploads/birthday_posters.json');
+const getPostersFilePath = (): string => {
+  const dbKey = getCurrentDbKey();
+  if (dbKey === 'MASTER') return path.join(__dirname, '../../uploads/birthday_posters.json');
+  const safeKey = dbKey.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return path.join(__dirname, `../../uploads/birthday_posters_${safeKey}.json`);
+};
 
 const getPosterMap = (): Record<string, { posterUrl: string; updatedAt: string }> => {
   try {
+    const postersFilePath = getPostersFilePath();
     if (fs.existsSync(postersFilePath)) {
       const data = fs.readFileSync(postersFilePath, 'utf-8');
       return JSON.parse(data);
@@ -1342,6 +1348,7 @@ const getPosterMap = (): Record<string, { posterUrl: string; updatedAt: string }
 
 const savePosterMap = (map: Record<string, { posterUrl: string; updatedAt: string }>) => {
   try {
+    const postersFilePath = getPostersFilePath();
     const dir = path.dirname(postersFilePath);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(postersFilePath, JSON.stringify(map, null, 2), 'utf-8');

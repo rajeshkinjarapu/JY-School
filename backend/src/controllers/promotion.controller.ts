@@ -1,15 +1,16 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { cache } from '../utils/cache';
 import { successResponse } from '../utils/response';
 import { sortClasses } from '../utils/sortClasses';
 import { v4 as uuidv4 } from 'uuid';
 
-let hasCheckedTable = false;
+const ensuredPromotionDbs = new Set<string>();
 export const ensurePromotionTableExists = async () => {
-  if (hasCheckedTable) return;
+  const dbKey = getCurrentDbKey();
+  if (ensuredPromotionDbs.has(dbKey)) return;
   try {
     // PostgreSQL cannot run multiple commands inside one prepared statement, so each DDL runs separately.
     const statements = [
@@ -35,7 +36,7 @@ export const ensurePromotionTableExists = async () => {
     for (const stmt of statements) {
       await prisma.$executeRawUnsafe(stmt);
     }
-    hasCheckedTable = true;
+    ensuredPromotionDbs.add(dbKey);
   } catch (err) {
     console.error('Error ensuring StudentPromotionHistory table exists:', err);
   }

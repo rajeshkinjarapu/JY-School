@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { generateQuizQuestions, parseRawExamTextToMCQs } from '../utils/gemini';
 
 // ==========================================
@@ -131,10 +131,11 @@ const SAMPLE_NEET_QUESTIONS = [
   }
 ];
 
-// Helper to ensure database tables & extended exam columns exist in PostgreSQL
-let tablesEnsured = false;
+// Helper to ensure database tables & extended exam columns exist in PostgreSQL (per tenant DB)
+const ensuredCompExamDbs = new Set<string>();
 async function ensureTablesExist() {
-  if (tablesEnsured) return;
+  const dbKey = getCurrentDbKey();
+  if (ensuredCompExamDbs.has(dbKey)) return;
   const statements = [
     `CREATE TABLE IF NOT EXISTS "CompetitiveExam" (
       "id" TEXT PRIMARY KEY,
@@ -214,7 +215,7 @@ async function ensureTablesExist() {
   for (const stmt of statements) {
     await prisma.$executeRawUnsafe(stmt).catch(() => {});
   }
-  tablesEnsured = true;
+  ensuredCompExamDbs.add(dbKey);
 }
 
 // Helper: Match student's chosen answer against both exact text and letter keys (A/B/C/D)

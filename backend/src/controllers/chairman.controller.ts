@@ -1,12 +1,15 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { createError } from '../middlewares/errorHandler';
 import { SCHOOL_SHORT_NAME } from '../config/branding';
 
-// In-memory store for demo approvals & circulars so it is fully dynamic without requiring schema migration
-let pendingApprovals = [
+// Per-tenant in-memory store for dynamic approvals & transfers
+const pendingApprovalsByDb = new Map<string, any[]>();
+const interBranchTransfersByDb = new Map<string, any[]>();
+
+const createMasterSeedApprovals = () => [
   {
     id: 'app-001',
     branchId: 'branch-2',
@@ -45,7 +48,7 @@ let pendingApprovals = [
   },
 ];
 
-let interBranchTransfers = [
+const createMasterSeedTransfers = () => [
   {
     id: 'trf-101',
     studentName: 'G. Hemanth Kumar',
@@ -59,22 +62,81 @@ let interBranchTransfers = [
   },
 ];
 
+const getTenantApprovals = (): any[] => {
+  const dbKey = getCurrentDbKey();
+  if (!pendingApprovalsByDb.has(dbKey)) {
+    pendingApprovalsByDb.set(dbKey, dbKey === 'MASTER' ? createMasterSeedApprovals() : []);
+  }
+  return pendingApprovalsByDb.get(dbKey)!;
+};
+
+const getTenantTransfers = (): any[] => {
+  const dbKey = getCurrentDbKey();
+  if (!interBranchTransfersByDb.has(dbKey)) {
+    interBranchTransfersByDb.set(dbKey, dbKey === 'MASTER' ? createMasterSeedTransfers() : []);
+  }
+  return interBranchTransfersByDb.get(dbKey)!;
+};
+
 export const getChairmanOverview = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
+    const dbKey = getCurrentDbKey();
     // 1. Fetch real counts from local DB (Current Branch)
-    const [studentCount, teacherCount, classCount] = await Promise.all([
+    const [studentCount, teacherCount, classCount, settings] = await Promise.all([
       prisma.student.count(),
       prisma.teacher.count(),
       prisma.class.count(),
+      prisma.settings.findFirst(),
     ]);
 
     // Calculate real fee stats from local DB
     const feeAggregate = await prisma.feePayment.aggregate({
       _sum: { amountPaid: true },
     });
-    const currentBranchRevenue = feeAggregate._sum.amountPaid || 1245000;
+    const currentBranchRevenue = feeAggregate._sum.amountPaid || 0;
+    const tenantApprovals = getTenantApprovals();
+    const tenantTransfers = getTenantTransfers();
 
-    // 2. Synthesize multi-branch group telemetry
+    if (dbKey !== 'MASTER') {
+      const schoolTitle = settings?.schoolName || 'Main Campus';
+      const branches = [
+        {
+          id: 'branch-main',
+          name: `${schoolTitle} (Main Campus)`,
+          code: 'MAIN-01',
+          type: 'SCHOOL',
+          location: settings?.schoolAddress || 'Main Campus',
+          principal: 'School Administration',
+          students: studentCount,
+          faculty: teacherCount,
+          classes: classCount,
+          grossFee: `₹${(currentBranchRevenue / 100000).toFixed(2)} L`,
+          collectedFee: `₹${(currentBranchRevenue / 100000).toFixed(2)} L`,
+          collectionRate: 100,
+          status: 'EXCELLENT',
+          todayAttendancePercent: 0,
+        },
+      ];
+      successResponse(res, {
+        societyName: schoolTitle,
+        totalBranches: branches.length,
+        totalStudents: studentCount,
+        totalFaculty: teacherCount,
+        consolidatedGrossRevenue: `₹${(currentBranchRevenue / 100000).toFixed(2)} L`,
+        consolidatedCollectedFee: `₹${(currentBranchRevenue / 100000).toFixed(2)} L`,
+        consolidatedPendingFee: '₹0',
+        overallCollectionRate: 100,
+        todayGroupAttendanceAverage: 0,
+        pendingApprovalsCount: tenantApprovals.filter(a => a.status === 'PENDING').length,
+        branches,
+        recentTransfers: tenantTransfers,
+      }, 'Chairman overview loaded successfully');
+      return;
+    }
+
+    const masterRevenue = currentBranchRevenue || 1245000;
+
+    // 2. Synthesize multi-branch group telemetry (flagship SVJY)
     const branches = [
       {
         id: 'branch-1',
@@ -87,7 +149,7 @@ export const getChairmanOverview = async (req: AuthRequest, res: Response, next:
         faculty: teacherCount || 42,
         classes: classCount || 18,
         grossFee: '₹1.85 Cr',
-        collectedFee: `₹${((currentBranchRevenue / 10000000) + 1.2).toFixed(2)} Cr`,
+        collectedFee: `₹${((masterRevenue / 10000000) + 1.2).toFixed(2)} Cr`,
         collectionRate: 88,
         status: 'EXCELLENT',
         todayAttendancePercent: 94.6,
@@ -171,9 +233,9 @@ export const getChairmanOverview = async (req: AuthRequest, res: Response, next:
       consolidatedPendingFee: '₹2.53 Cr',
       overallCollectionRate: 86.1,
       todayGroupAttendanceAverage: 93.6,
-      pendingApprovalsCount: pendingApprovals.filter(a => a.status === 'PENDING').length,
+      pendingApprovalsCount: tenantApprovals.filter(a => a.status === 'PENDING').length,
       branches,
-      recentTransfers: interBranchTransfers,
+      recentTransfers: tenantTransfers,
     }, 'Chairman overview loaded successfully');
   } catch (error: any) {
     next(createError(`Failed to fetch chairman overview: ${error.message}`, 500));
@@ -182,7 +244,7 @@ export const getChairmanOverview = async (req: AuthRequest, res: Response, next:
 
 export const getChairmanApprovals = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    successResponse(res, { approvals: pendingApprovals }, 'Approvals loaded');
+    successResponse(res, { approvals: getTenantApprovals() }, 'Approvals loaded');
   } catch (err: any) {
     next(createError(err.message, 500));
   }
@@ -193,7 +255,7 @@ export const updateChairmanApproval = async (req: AuthRequest, res: Response, ne
     const { id } = req.params;
     const { status, remarks } = req.body; // 'APPROVED' | 'REJECTED'
 
-    const item = pendingApprovals.find(a => a.id === id);
+    const item = getTenantApprovals().find(a => a.id === id);
     if (!item) return next(createError('Approval request not found', 404));
 
     item.status = status;
@@ -225,7 +287,7 @@ export const createInterBranchTransfer = async (req: AuthRequest, res: Response,
       status: 'APPROVED',
     };
 
-    interBranchTransfers.unshift(newTransfer);
+    getTenantTransfers().unshift(newTransfer);
     successResponse(res, { transfer: newTransfer }, 'Inter-branch transfer processed successfully');
   } catch (err: any) {
     next(createError(err.message, 500));

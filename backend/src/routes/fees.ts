@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../middlewares/auth';
+import { prisma } from '../utils/prisma';
 import {
   getStructures, createStructure, updateStructure, deleteStructure,
   getPayments, createPayment, updateFeePayment, getStudentFeeStatus, getOverdue,
@@ -46,9 +47,7 @@ router.put('/payments/:id', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEA
 router.delete('/payments/:id', authorize('SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER'), deleteFeePayment);
 router.get('/payments/:paymentId/invoice', downloadInvoice);
 
-router.get('/fix-1970-dates', async (req, res) => {
-  const { PrismaClient } = require('@prisma/client');
-  const prisma = new PrismaClient();
+router.get('/fix-1970-dates', authorize('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   const invalidDate = new Date(1970, 0, 1);
   const now = new Date();
   

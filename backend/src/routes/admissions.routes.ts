@@ -1,14 +1,14 @@
 import express from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { authenticate, authorize } from '../middlewares/auth';
 
 const router = express.Router();
-const prisma = new PrismaClient();
 
-// Ensure table and columns exist in Postgres safely
-let tableChecked = false;
+// Ensure table and columns exist in Postgres safely (per tenant DB)
+const checkedAdmissionDbs = new Set<string>();
 async function ensureAdmissionsTable() {
-  if (tableChecked) return;
+  const dbKey = getCurrentDbKey();
+  if (checkedAdmissionDbs.has(dbKey)) return;
   try {
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "AdmissionInquiry" (
@@ -66,7 +66,7 @@ async function ensureAdmissionsTable() {
     await prisma.$executeRawUnsafe(`ALTER TABLE "AdmissionInquiry" ADD COLUMN IF NOT EXISTS "siblingsData" TEXT;`);
     await prisma.$executeRawUnsafe(`ALTER TABLE "AdmissionInquiry" ADD COLUMN IF NOT EXISTS "termsAccepted" BOOLEAN DEFAULT true;`);
 
-    tableChecked = true;
+    checkedAdmissionDbs.add(dbKey);
   } catch (err: any) {
     console.warn('Admission table check notice:', err?.message || err);
   }

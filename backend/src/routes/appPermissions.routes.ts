@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { authenticate, authorize } from '../middlewares/auth';
 import { Role } from '../types/enums';
+import { getCurrentDbKey } from '../utils/prisma';
 
 const router = Router();
 
@@ -207,7 +208,12 @@ interface AppPermissionsStore {
 }
 
 const DATA_DIR = path.join(__dirname, '../../data');
-const STORE_PATH = path.join(DATA_DIR, 'app-permissions.json');
+const getStorePath = (): string => {
+  const dbKey = getCurrentDbKey();
+  if (dbKey === 'MASTER') return path.join(DATA_DIR, 'app-permissions.json');
+  const safeKey = dbKey.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return path.join(DATA_DIR, `app-permissions-${safeKey}.json`);
+};
 
 function buildInitialDefaults(items: FeatureCatalogItem[]): Record<string, boolean> {
   const map: Record<string, boolean> = {};
@@ -262,10 +268,11 @@ function readStore(): AppPermissionsStore {
   };
 
   try {
-    if (!fs.existsSync(STORE_PATH)) {
+    const storePath = getStorePath();
+    if (!fs.existsSync(storePath)) {
       return defaultStore;
     }
-    const raw = fs.readFileSync(STORE_PATH, 'utf8');
+    const raw = fs.readFileSync(storePath, 'utf8');
     const parsed = JSON.parse(raw) as Partial<AppPermissionsStore>;
     const mergedDefaults = { ...defaultStore.defaults };
     const mergedLayoutDefaults = { ...defaultStore.layoutDefaults };
@@ -294,7 +301,7 @@ function writeStore(store: AppPermissionsStore): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-  fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
+  fs.writeFileSync(getStorePath(), JSON.stringify(store, null, 2), 'utf8');
 }
 
 router.use(authenticate);

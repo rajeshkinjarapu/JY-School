@@ -1,11 +1,12 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middlewares/auth';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 
-let feedbackTableReady = false;
+const ensuredFeedbackDbs = new Set<string>();
 
 export const ensureStudentFeedbackTableExists = async () => {
-  if (feedbackTableReady) return;
+  const dbKey = getCurrentDbKey();
+  if (ensuredFeedbackDbs.has(dbKey)) return;
   try {
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "StudentFeedback" (
@@ -41,7 +42,7 @@ export const ensureStudentFeedbackTableExists = async () => {
     await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "StudentFeedback_status_idx" ON "StudentFeedback"("status")`);
     await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "StudentFeedback_priority_idx" ON "StudentFeedback"("priority")`);
     await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "StudentFeedback_createdAt_idx" ON "StudentFeedback"("createdAt")`);
-    feedbackTableReady = true;
+    ensuredFeedbackDbs.add(dbKey);
   } catch (err: any) {
     console.warn('[StudentFeedback] Table check warning:', err?.message);
   }

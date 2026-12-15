@@ -1,21 +1,24 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey, runWithTenantDb } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 
-let lastPendingExamsCheckTime = 0;
-const PENDING_EXAMS_CHECK_INTERVAL = 10 * 60 * 1000; // Only check once every 10 minutes
+const lastPendingExamsCheckTimeByDb = new Map<string, number>();
+const PENDING_EXAMS_CHECK_INTERVAL = 10 * 60 * 1000; // Only check once every 10 minutes per tenant DB
 
 export const getNotifications = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const userId = req.user?.id;
     const userRole = req.user?.role;
     const now = Date.now();
+    const dbKey = getCurrentDbKey();
+    const activeDbName = dbKey === 'MASTER' ? undefined : dbKey;
+    const lastCheckTime = lastPendingExamsCheckTimeByDb.get(dbKey) || 0;
 
-    // Check pending exam notifications only once every 10 minutes asynchronously
-    if ((userRole === 'SUPER_ADMIN' || userRole === 'ADMIN') && (now - lastPendingExamsCheckTime > PENDING_EXAMS_CHECK_INTERVAL)) {
-      lastPendingExamsCheckTime = now;
-      (async () => {
+    // Check pending exam notifications only once every 10 minutes asynchronously per tenant DB
+    if ((userRole === 'SUPER_ADMIN' || userRole === 'ADMIN') && (now - lastCheckTime > PENDING_EXAMS_CHECK_INTERVAL)) {
+      lastPendingExamsCheckTimeByDb.set(dbKey, now);
+      runWithTenantDb(activeDbName, async () => {
         try {
           const activeExams = await prisma.exam.findMany({
             take: 5,
@@ -60,7 +63,7 @@ export const getNotifications = async (req: AuthRequest, res: Response, next: Ne
         } catch (err) {
           console.error('Error generating pending marks notifications:', err);
         }
-      })();
+      });
     }
 
     const notifications = await prisma.notification.findMany({

@@ -1,7 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { calculateGrade } from '../utils/helpers';
 import { sortClasses } from '../utils/sortClasses';
@@ -22,11 +22,12 @@ export const inferExamCategory = (name?: string | null, term?: string | null): E
   return 'SA';
 };
 
-let examSchemaReady = false;
-let examAutoClassified = false;
+const ensuredExamSchemaDbs = new Set<string>();
+const autoClassifiedExamDbs = new Set<string>();
 
 export const ensureExamSchemaSetup = async (): Promise<void> => {
-  if (!examSchemaReady) {
+  const dbKey = getCurrentDbKey();
+  if (!ensuredExamSchemaDbs.has(dbKey)) {
     const stmts = [
       `CREATE TABLE IF NOT EXISTS "ExamTemplate" (
         "id" TEXT PRIMARY KEY,
@@ -56,11 +57,11 @@ export const ensureExamSchemaSetup = async (): Promise<void> => {
     for (const s of stmts) {
       await prisma.$executeRawUnsafe(s).catch(() => {});
     }
-    examSchemaReady = true;
+    ensuredExamSchemaDbs.add(dbKey);
   }
 
-  if (!examAutoClassified) {
-    examAutoClassified = true;
+  if (!autoClassifiedExamDbs.has(dbKey)) {
+    autoClassifiedExamDbs.add(dbKey);
     try {
       // Zero-loss one-time auto-classification for legacy exams still marked default 'SA'
       const allExams = await prisma.$queryRawUnsafe<Array<{ id: string; name: string; term: string; category: string }>>(

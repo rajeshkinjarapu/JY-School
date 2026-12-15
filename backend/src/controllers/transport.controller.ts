@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { randomUUID } from 'crypto';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 
-let transportTablesEnsured = false;
+const ensuredTransportDbs = new Set<string>();
 
 const TRANSPORT_DDL_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS "VehicleCompliance" (
@@ -41,7 +41,8 @@ const TRANSPORT_DDL_STATEMENTS = [
 ];
 
 const ensureTransportTables = async () => {
-  if (transportTablesEnsured) return;
+  const dbKey = getCurrentDbKey();
+  if (ensuredTransportDbs.has(dbKey)) return;
   let allOk = true;
   for (const sql of TRANSPORT_DDL_STATEMENTS) {
     try {
@@ -51,7 +52,7 @@ const ensureTransportTables = async () => {
       console.warn('Notice ensuring Transport DDL:', err?.message);
     }
   }
-  if (allOk) transportTablesEnsured = true;
+  if (allOk) ensuredTransportDbs.add(dbKey);
 };
 
 const toDateOrNull = (val: any): Date | null => {

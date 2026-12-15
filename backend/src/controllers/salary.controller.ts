@@ -1,14 +1,15 @@
 import { Response, NextFunction } from 'express';
 import { randomUUID } from 'crypto';
 import { AuthRequest } from '../middlewares/auth';
-import { prisma } from '../utils/prisma';
+import { prisma, getCurrentDbKey } from '../utils/prisma';
 import { successResponse } from '../utils/response';
 import { createError } from '../middlewares/errorHandler';
 
-let payrollSchemaEnsured = false;
+const ensuredPayrollDbs = new Set<string>();
 
 async function ensurePayrollSchema(): Promise<void> {
-  if (payrollSchemaEnsured) return;
+  const dbKey = getCurrentDbKey();
+  if (ensuredPayrollDbs.has(dbKey)) return;
   const statements = [
     `CREATE TABLE IF NOT EXISTS "StaffSalaryProfile" (
       "id" TEXT PRIMARY KEY,
@@ -53,7 +54,7 @@ async function ensurePayrollSchema(): Promise<void> {
   for (const sql of statements) {
     await prisma.$executeRawUnsafe(sql).catch(() => {});
   }
-  payrollSchemaEnsured = true;
+  ensuredPayrollDbs.add(dbKey);
 }
 
 const num = (v: any, fallback = 0): number => {
