@@ -606,7 +606,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
 
   const handleConfigAssetUpload = async (
     file: File,
-    field: 'qrCodeUrl' | 'posterUrl' | 'heroImageUrl'
+    field: 'qrCodeUrl' | 'posterUrl' | 'heroImageUrl' | 'convenorSignatureUrl'
   ) => {
     setUploadingAsset(field);
     const toastId = toast.loading('Uploading image...');
@@ -618,7 +618,17 @@ export const RamanujanTalentTestPage: React.FC = () => {
       });
       const url = res.data?.url || res.data?.data?.url;
       if (!url) throw new Error('No URL returned');
-      setSettingsForm((prev) => ({ ...prev, [field]: url }));
+      if (field === 'convenorSignatureUrl') {
+        setSettingsForm((prev) => ({
+          ...prev,
+          formConfig: {
+            ...(prev.formConfig || {}),
+            convenorSignatureUrl: url,
+          },
+        }));
+      } else {
+        setSettingsForm((prev) => ({ ...prev, [field]: url }));
+      }
       toast.success('Image uploaded! Click Save Event Studio Configuration to apply.', {
         id: toastId,
       });
@@ -2259,6 +2269,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
               onSaveSettings={handleSaveSettings}
               onDeleteEvent={handleDeleteCurrentEvent}
               resolveFileUrl={resolveFileUrl}
+              schoolPrincipalSignatureUrl={school.principalSignatureUrl}
             />
           </div>
         )}

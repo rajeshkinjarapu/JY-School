@@ -40,6 +40,8 @@ export interface DynamicFormConfig {
   showHallTicketDownload?: boolean;
   enableMarksAndRanks?: boolean;
   defaultSchoolName?: string;
+  convenorSignatureUrl?: string;
+  convenorSignatureLabel?: string;
   customFields?: DynamicCustomFieldDef[];
 }
 
@@ -55,6 +57,8 @@ const DEFAULT_FORM_CONFIG: DynamicFormConfig = {
   showHallTicketDownload: true,
   enableMarksAndRanks: true,
   defaultSchoolName: '',
+  convenorSignatureUrl: '',
+  convenorSignatureLabel: 'Exam Convenor',
   customFields: [],
 };
 
@@ -365,10 +369,11 @@ async function getSchoolBrandingAndUpi() {
   const schoolAddress = schoolSettings?.address || (isMaster ? 'Opp. Hero Showroom, SVL Paradise Campus, Narasannapeta' : '');
   const schoolPhone = schoolSettings?.phone || legacySettings?.phone || '';
   const schoolLogo = schoolSettings?.logoUrl || '';
+  const principalSignatureUrl = schoolSettings?.principalSignatureUrl || legacySettings?.principalSignatureUrl || '';
   const upiId = legacySettings?.upiId || schoolSettings?.upiId || '';
   const qrCodeUrl = legacySettings?.qrCodeUrl || schoolSettings?.qrCodeUrl || '';
 
-  return { schoolName, schoolAddress, schoolPhone, schoolLogo, upiId, qrCodeUrl };
+  return { schoolName, schoolAddress, schoolPhone, schoolLogo, principalSignatureUrl, upiId, qrCodeUrl };
 }
 
 async function getActiveReferenceTeachers(): Promise<

@@ -9,6 +9,13 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Talent Test Hall Ticket లో Authority Signature Upload (December 15, 2026)
+- **యూజర్ అభ్యర్థన (`media_1797305367332_8159eaf6.jpg`):** టాలెంట్ టెస్ట్ / ఈవెంట్ Hall Ticket PDF కిందిభాగంలో **Exam Convenor** పైన డిజిటల్ సంతకం అప్‌లోడ్ చేసుకునే ఆప్షన్ కావాలని కోరారు.
+- **అమలు చేసిన మార్పులు:**
+  - **[talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts):** `DynamicFormConfig` లో `convenorSignatureUrl`, `convenorSignatureLabel` మరియు `getSchoolBrandingAndUpi()` లో `principalSignatureUrl` సపోర్ట్ జోడించాము (`formConfigJson` లోనే సురక్షితంగా సేవ్ అవుతుంది).
+  - **[talentTestPdf.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/talentTestPdf.ts):** అప్‌లోడ్ చేసిన Signature ఇమేజ్‌ను (`getPhotoUrl` తో ప్రొడక్షన్/డెమో/టెనంట్‌లకు సపోర్ట్ చేస్తూ) `Exam Convenor` లైన్ పైభాగంలో యాస్పెక్ట్ రేషియోతో PDF లో ముద్రించేలా అప్‌డేట్ చేశాము (పబ్లిక్ స్టూడెంట్ డౌన్‌లోడ్ & బల్క్ Hall Tickets PDF రెండింటికీ పనిచేస్తుంది).
+  - **[EventStudioSettingsTab.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventStudioSettingsTab.tsx), [RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx), [EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx):** Event Studio Settings లో మరియు Registered Candidates (`Bulk Hall Tickets PDF` పక్కనే **`Upload Signature / Signature ✓`** బటన్) పేజీలో డైరెక్ట్ Signature Image అప్‌లోడ్, `Use Principal Sign`, మరియు Designation Label ఆప్షన్లు జోడించాము.
+
 ## చివరి సంభాషణ - Admin Dashboard అన్ని స్క్రీన్‌లలో ఒకేలా ఫిట్ అయ్యే Proportional Layout (December 15, 2026)
 - **సమస్య:** చిన్న ల్యాప్‌టాప్/ట్యాబ్లెట్/మొబైల్ లేదా resized విండోలలో [DashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/dashboard/DashboardPage.tsx) లోని KPI కార్డులు 5 నుండి 2/3 కాలమ్‌లకు, కింది `Recent Payments` & `Today's Attendance` కార్డులు ఒకదాని కింద ఒకటిగా మారిపోతుండేవి.
 - **అమలు చేసిన మార్పులు:**

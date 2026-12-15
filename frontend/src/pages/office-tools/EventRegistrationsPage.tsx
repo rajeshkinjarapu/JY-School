@@ -14,6 +14,7 @@ import {
   Layers,
   MapPin,
   MessageCircle,
+  PenTool,
   Phone,
   Printer,
   RefreshCw,
@@ -22,6 +23,7 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  Upload,
   Users,
   X,
   XCircle,
@@ -121,6 +123,11 @@ export const EventRegistrationsPage: React.FC = () => {
   const [proofModalReg, setProofModalReg] = useState<TalentTestRegistrationData | null>(null);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const [showEnrollSchoolModal, setShowEnrollSchoolModal] = useState(false);
+  const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [signatureUrlInput, setSignatureUrlInput] = useState('');
+  const [signatureLabelInput, setSignatureLabelInput] = useState('Exam Convenor');
+  const [uploadingSig, setUploadingSig] = useState(false);
+  const [savingSig, setSavingSig] = useState(false);
   const [editingReg, setEditingReg] = useState<TalentTestRegistrationData | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -514,6 +521,54 @@ export const EventRegistrationsPage: React.FC = () => {
     printWin.print();
   };
 
+  const openSignatureModal = () => {
+    setSignatureUrlInput(config.formConfig?.convenorSignatureUrl || '');
+    setSignatureLabelInput(config.formConfig?.convenorSignatureLabel || 'Exam Convenor');
+    setShowSignatureModal(true);
+  };
+
+  const handleUploadHallTicketSignature = async (file: File) => {
+    setUploadingSig(true);
+    const toastId = toast.loading('Uploading signature...');
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res: any = await api.post('/api/uploads/share', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const url = res.data?.url || res.data?.data?.url;
+      if (!url) throw new Error('Upload failed');
+      setSignatureUrlInput(url);
+      toast.success('Signature uploaded! Click Save Signature to apply on Hall Tickets.', { id: toastId });
+    } catch {
+      toast.error('Failed to upload signature image', { id: toastId });
+    } finally {
+      setUploadingSig(false);
+    }
+  };
+
+  const handleSaveHallTicketSignature = async () => {
+    setSavingSig(true);
+    try {
+      const nextFormConfig = {
+        ...(config.formConfig || {}),
+        convenorSignatureUrl: signatureUrlInput,
+        convenorSignatureLabel: signatureLabelInput.trim() || 'Exam Convenor',
+      };
+      const res: any = await api.put(`/api/talent-test/events/${selectedEventId}`, {
+        formConfig: nextFormConfig,
+      });
+      const updated = res.data?.data || res.data || { ...config, formConfig: nextFormConfig };
+      setConfig(updated);
+      toast.success('Hall Ticket signature updated!');
+      setShowSignatureModal(false);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to save signature');
+    } finally {
+      setSavingSig(false);
+    }
+  };
+
   const handleDeleteRegistration = async (reg: TalentTestRegistrationData) => {
     if (!window.confirm(`Delete registration for ${reg.studentName} (${reg.hallTicketNo})?`)) return;
     try {
@@ -744,6 +799,19 @@ export const EventRegistrationsPage: React.FC = () => {
                 >
                   <Printer className="w-3.5 h-3.5" />
                   Print Preview
+                </button>
+                <button
+                  type="button"
+                  onClick={openSignatureModal}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-extrabold transition cursor-pointer ${
+                    config.formConfig?.convenorSignatureUrl
+                      ? 'bg-violet-50 hover:bg-violet-100 text-violet-800 border-violet-200'
+                      : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                  }`}
+                  title="Upload Authority Signature for Hall Ticket PDF"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  {config.formConfig?.convenorSignatureUrl ? 'Signature ✓' : 'Upload Signature'}
                 </button>
                 <button
                   type="button"
@@ -1923,6 +1991,115 @@ export const EventRegistrationsPage: React.FC = () => {
           loadData(selectedEventId);
         }}
       />
+
+      {showSignatureModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 bg-[#EFF6FF] border-b border-blue-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <PenTool className="w-4 h-4 text-indigo-700" />
+                <h3 className="text-sm font-black text-slate-900">Hall Ticket Official Signature</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSignatureModal(false)}
+                className="p-1 rounded-lg hover:bg-blue-100 text-slate-500 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center gap-3">
+                {signatureUrlInput ? (
+                  <div className="w-52 h-20 rounded-xl bg-white border border-indigo-200 p-2 flex items-center justify-center">
+                    <img
+                      src={resolveFileUrl(signatureUrlInput)}
+                      alt="Hall Ticket Signature"
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-52 h-20 rounded-xl bg-white border border-dashed border-slate-300 flex items-center justify-center text-xs font-bold text-slate-400">
+                    No Signature Uploaded
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploadingSig ? 'Uploading...' : 'Choose Signature Image'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadHallTicketSignature(f);
+                      }}
+                    />
+                  </label>
+
+                  {school.principalSignatureUrl && !signatureUrlInput && (
+                    <button
+                      type="button"
+                      onClick={() => setSignatureUrlInput(school.principalSignatureUrl || '')}
+                      className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer"
+                    >
+                      Use Principal Sign
+                    </button>
+                  )}
+
+                  {signatureUrlInput && (
+                    <button
+                      type="button"
+                      onClick={() => setSignatureUrlInput('')}
+                      className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500 text-center">
+                  PNG or JPG with clean white/transparent background works best on Hall Ticket PDFs.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-slate-600 uppercase mb-1">
+                  Authority Title (Below Signature Line)
+                </label>
+                <input
+                  type="text"
+                  value={signatureLabelInput}
+                  onChange={(e) => setSignatureLabelInput(e.target.value)}
+                  placeholder="Exam Convenor"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowSignatureModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={savingSig || uploadingSig}
+                  onClick={handleSaveHallTicketSignature}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer disabled:opacity-60"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {savingSig ? 'Saving...' : 'Save Signature'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import { getEffectiveSchoolAddress } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
 
 export interface DynamicCustomFieldDef {
   key: string;
@@ -21,6 +22,8 @@ export interface DynamicFormConfig {
   showHallTicketDownload?: boolean;
   enableMarksAndRanks?: boolean;
   defaultSchoolName?: string;
+  convenorSignatureUrl?: string;
+  convenorSignatureLabel?: string;
   customFields?: DynamicCustomFieldDef[];
 }
 
@@ -107,6 +110,7 @@ export interface SchoolBrandingInfo {
   address?: string;
   schoolPhone?: string;
   schoolLogo?: string;
+  principalSignatureUrl?: string;
 }
 
 const ACCENT_RGB: Record<string, [number, number, number]> = {
@@ -174,24 +178,52 @@ const formatDobDisplay = (raw?: string | null): string => {
   return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
 };
 
-const fetchPortraitAsJpegDataUrl = async (url: string): Promise<string | null> => {
+interface LoadedPdfImage {
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
+const resolvePdfAssetUrl = (url?: string | null): string => {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (raw === 'ramanujan-tribute.svg') {
+    return 'https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg';
+  }
+  if (raw.startsWith('http') || raw.startsWith('data:') || raw.startsWith('blob:')) {
+    return raw;
+  }
+  return getPhotoUrl(raw) || raw;
+};
+
+const fetchImageWithAspect = async (rawUrl?: string | null): Promise<LoadedPdfImage | null> => {
+  const url = resolvePdfAssetUrl(rawUrl);
   if (!url) return null;
   try {
-    const res = await fetch(url, { mode: 'cors' });
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    const objUrl = URL.createObjectURL(blob);
+    let imgSrc = url;
+    let objectUrlToRevoke: string | null = null;
+    if (!url.startsWith('data:') && !url.startsWith('blob:')) {
+      const res = await fetch(url, { mode: 'cors' });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      objectUrlToRevoke = URL.createObjectURL(blob);
+      imgSrc = objectUrlToRevoke;
+    }
+
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.crossOrigin = 'anonymous';
       el.onload = () => resolve(el);
       el.onerror = reject;
-      el.src = objUrl;
+      el.src = imgSrc;
     });
-    URL.revokeObjectURL(objUrl);
+    if (objectUrlToRevoke) URL.revokeObjectURL(objectUrlToRevoke);
+
+    const natW = img.naturalWidth || 300;
+    const natH = img.naturalHeight || 150;
+    const w = Math.min(480, natW);
+    const h = Math.max(1, Math.round(w * (natH / natW)));
     const canvas = document.createElement('canvas');
-    const w = Math.min(360, img.naturalWidth || 300);
-    const h = Math.max(1, Math.round(w * ((img.naturalHeight || 360) / (img.naturalWidth || 300))));
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
@@ -199,7 +231,11 @@ const fetchPortraitAsJpegDataUrl = async (url: string): Promise<string | null> =
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
-    return canvas.toDataURL('image/jpeg', 0.85);
+    return {
+      dataUrl: canvas.toDataURL('image/jpeg', 0.9),
+      width: w,
+      height: h,
+    };
   } catch {
     return null;
   }
@@ -230,7 +266,14 @@ export async function downloadHallTicketsPDF(
     config.heroImageUrl && config.heroImageUrl !== 'ramanujan-tribute.svg'
       ? config.heroImageUrl
       : 'https://upload.wikimedia.org/wikipedia/commons/c/c1/Srinivasa_Ramanujan_-_OPC_-_1.jpg';
-  const portraitDataUrl = await fetchPortraitAsJpegDataUrl(heroUrl);
+  const signatureRawUrl = config.formConfig?.convenorSignatureUrl || '';
+  const convenorLabel = String(config.formConfig?.convenorSignatureLabel || 'Exam Convenor').trim() || 'Exam Convenor';
+
+  const [portraitInfo, signatureInfo] = await Promise.all([
+    fetchImageWithAspect(heroUrl),
+    signatureRawUrl ? fetchImageWithAspect(signatureRawUrl) : Promise.resolve(null),
+  ]);
+  const portraitDataUrl = portraitInfo?.dataUrl || null;
 
   for (let i = 0; i < registrations.length; i++) {
     const reg = registrations[i];
@@ -467,12 +510,23 @@ export async function downloadHallTicketsPDF(
     doc.line(116.5, 186.5, 180.5, 186.5);
     doc.line(209, 186.5, 273, 186.5);
 
+    if (signatureInfo) {
+      const maxSigW = 46;
+      const maxSigH = 13.5;
+      const scale = Math.min(maxSigW / signatureInfo.width, maxSigH / signatureInfo.height);
+      const drawW = Math.max(8, signatureInfo.width * scale);
+      const drawH = Math.max(4, signatureInfo.height * scale);
+      const sigX = 241 - drawW / 2;
+      const sigY = 185.7 - drawH;
+      doc.addImage(signatureInfo.dataUrl, 'JPEG', sigX, sigY, drawW, drawH);
+    }
+
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(15, 23, 42);
     doc.text('Student Signature', 56, 192.5, { align: 'center' });
     doc.text('Invigilator Signature', 148.5, 192.5, { align: 'center' });
-    doc.text('Exam Convenor', 241, 192.5, { align: 'center' });
+    doc.text(convenorLabel, 241, 192.5, { align: 'center' });
   }
 
   const slugPart = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');

@@ -24,11 +24,12 @@ interface EventStudioSettingsTabProps {
   uploadingAsset: string | null;
   onUploadAsset: (
     file: File,
-    field: 'qrCodeUrl' | 'posterUrl' | 'heroImageUrl'
+    field: 'qrCodeUrl' | 'posterUrl' | 'heroImageUrl' | 'convenorSignatureUrl'
   ) => void;
   onSaveSettings: (e: React.FormEvent) => void;
   onDeleteEvent?: () => void;
   resolveFileUrl: (url?: string | null) => string;
+  schoolPrincipalSignatureUrl?: string;
 }
 
 const THEME_OPTIONS = [
@@ -55,10 +56,12 @@ export const EventStudioSettingsTab: React.FC<EventStudioSettingsTabProps> = ({
   onSaveSettings,
   onDeleteEvent,
   resolveFileUrl,
+  schoolPrincipalSignatureUrl,
 }) => {
   const qrInputRef = useRef<HTMLInputElement>(null);
   const posterInputRef = useRef<HTMLInputElement>(null);
   const heroInputRef = useRef<HTMLInputElement>(null);
+  const convenorSigInputRef = useRef<HTMLInputElement>(null);
 
   const formCfg: DynamicFormConfig = {
     showMedium: true,
@@ -71,7 +74,9 @@ export const EventStudioSettingsTab: React.FC<EventStudioSettingsTabProps> = ({
     showPhotoUpload: false,
     showHallTicketDownload: true,
     enableMarksAndRanks: true,
-    defaultSchoolName: SCHOOL_NAME,
+    defaultSchoolName: getSchoolBranding().schoolName,
+    convenorSignatureUrl: '',
+    convenorSignatureLabel: 'Exam Convenor',
     customFields: [],
     ...(settingsForm.formConfig || {}),
   };
@@ -512,6 +517,76 @@ export const EventStudioSettingsTab: React.FC<EventStudioSettingsTabProps> = ({
             >
               <Upload className="w-3.5 h-3.5" />
               {uploadingAsset === 'heroImageUrl' ? 'Uploading...' : 'Upload Image'}
+            </button>
+          </div>
+        </div>
+
+        {/* Official Hall Ticket Authority Signature Upload Card */}
+        <div className="p-4 rounded-2xl bg-[#FAF9FF] border border-indigo-100 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          <div className="flex items-center gap-3 md:col-span-2">
+            {formCfg.convenorSignatureUrl ? (
+              <div className="w-32 h-16 rounded-xl border border-indigo-200 bg-white flex items-center justify-center p-1.5 shrink-0">
+                <img
+                  src={resolveFileUrl(formCfg.convenorSignatureUrl)}
+                  alt="Exam Convenor Signature"
+                  className="max-w-full max-h-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="w-32 h-16 rounded-xl border border-dashed border-indigo-200 bg-white flex flex-col items-center justify-center text-indigo-400 shrink-0 text-[10px] font-bold">
+                <span>NO SIGNATURE</span>
+              </div>
+            )}
+            <div className="space-y-2 flex-1">
+              <div className="text-xs font-black text-slate-900">
+                Hall Ticket Digital Signature (Printed Above Exam Convenor)
+              </div>
+              <input
+                type="text"
+                value={formCfg.convenorSignatureLabel ?? 'Exam Convenor'}
+                onChange={(e) => updateFormCfg({ convenorSignatureLabel: e.target.value })}
+                placeholder="Signature Designation (e.g. Exam Convenor / Principal)"
+                className="w-full px-3 py-2 bg-white border border-indigo-100 rounded-xl text-xs font-bold outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap md:justify-end items-center gap-2">
+            <input
+              type="file"
+              ref={convenorSigInputRef}
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onUploadAsset(f, 'convenorSignatureUrl');
+              }}
+            />
+            {schoolPrincipalSignatureUrl && !formCfg.convenorSignatureUrl && (
+              <button
+                type="button"
+                onClick={() => updateFormCfg({ convenorSignatureUrl: schoolPrincipalSignatureUrl })}
+                className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer hover:bg-emerald-100"
+              >
+                Use Principal Sign
+              </button>
+            )}
+            {formCfg.convenorSignatureUrl && (
+              <button
+                type="button"
+                onClick={() => updateFormCfg({ convenorSignatureUrl: '' })}
+                className="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+              >
+                Remove
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => convenorSigInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              {uploadingAsset === 'convenorSignatureUrl' ? 'Uploading...' : 'Upload Signature'}
             </button>
           </div>
         </div>
