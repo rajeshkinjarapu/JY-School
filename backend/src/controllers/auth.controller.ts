@@ -168,9 +168,9 @@ async function findUserInCurrentDb(searchTerm: string) {
   let user = await prisma.user.findFirst({
     where: {
       OR: [
-        { email: searchTerm },
-        { student: { rollNo: searchTerm } },
-        { teacher: { employeeId: searchTerm } },
+        { email: { equals: searchTerm, mode: 'insensitive' } },
+        { student: { rollNo: { equals: searchTerm, mode: 'insensitive' } } },
+        { teacher: { employeeId: { equals: searchTerm, mode: 'insensitive' } } },
       ],
     },
     include: {

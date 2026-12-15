@@ -886,38 +886,71 @@ export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) 
       return res.status(404).json({ message: 'School tenant not found' });
     }
     const school = rows[0];
-    if (!school.adminUserId && !school.adminEmail) {
-      return res.status(400).json({ message: 'No linked tenant admin user found for this school' });
-    }
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
-    const targetDbName = school.isPrimary ? null : school.dbName || null;
+    const targetDbName = school.isPrimary ? null : await ensureNonPrimaryTenantDb(school);
+    const explicitEmail = String(req.body?.email || '').trim().toLowerCase();
+    const requestedEmail = (explicitEmail || String(school.adminEmail || school.contactEmail || '').trim().toLowerCase());
+
+    let resolvedAdminId: string | null = school.adminUserId || null;
+    let resolvedAdminEmail: string = requestedEmail || `admin.${String(school.schoolCode || 'school').toLowerCase()}@rajeshcloud.in`;
 
     await runWithTenantDb(
       targetDbName,
       async () => {
-        const targetUser = school.adminUserId
+        let targetUser = school.adminUserId
           ? await prisma.user.findUnique({ where: { id: school.adminUserId } })
-          : await prisma.user.findUnique({ where: { email: school.adminEmail } });
+          : null;
 
-        if (!targetUser && school.adminEmail) {
-          const byEmail = await prisma.user.findUnique({ where: { email: school.adminEmail } });
-          if (byEmail) {
-            await prisma.user.update({
-              where: { id: byEmail.id },
-              data: { password: hashedPassword, plainPassword: newPassword },
-            });
-            return;
-          }
+        if (!targetUser && resolvedAdminEmail) {
+          targetUser = await prisma.user.findFirst({
+            where: { email: { equals: resolvedAdminEmail, mode: 'insensitive' } },
+          });
+        }
+
+        if (!targetUser) {
+          targetUser = await prisma.user.findFirst({
+            where: { role: { in: ['ADMIN', 'SUPER_ADMIN'] } },
+            orderBy: { createdAt: 'asc' },
+          });
         }
 
         if (targetUser) {
           await prisma.user.update({
             where: { id: targetUser.id },
-            data: { password: hashedPassword, plainPassword: newPassword },
+            data: {
+              ...(explicitEmail ? { email: explicitEmail } : {}),
+              password: hashedPassword,
+              plainPassword: newPassword,
+              isActive: true,
+            },
           });
+          resolvedAdminId = targetUser.id;
+          resolvedAdminEmail = explicitEmail || targetUser.email;
+        } else {
+          // Self-heal: create primary ADMIN inside tenant DB if missing
+          const created = await prisma.user.create({
+            data: {
+              name: String(school.contactName || `${school.schoolName} Admin`).trim(),
+              email: resolvedAdminEmail,
+              password: hashedPassword,
+              plainPassword: newPassword,
+              role: 'ADMIN',
+              phone: school.contactPhone ? String(school.contactPhone).trim() : null,
+              isActive: true,
+            },
+          });
+          resolvedAdminId = created.id;
+          resolvedAdminEmail = created.email;
         }
       },
+      school.id
+    );
+
+    await masterPrisma.$executeRawUnsafe(
+      `UPDATE "SaasSchool" SET "adminUserId" = $1, "adminEmail" = $2, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $3`,
+      resolvedAdminId,
+      resolvedAdminEmail,
       school.id
     );
 

@@ -58,16 +58,25 @@ const unwrapResponseData = (payload: any) => {
 
 api.interceptors.request.use(
   (config) => {
+    const reqUrl = String(config.url || '');
+    const isPublicAuthCall =
+      reqUrl.includes('/api/auth/login') ||
+      reqUrl.includes('/api/auth/refresh') ||
+      reqUrl.includes('/api/auth/forgot-password') ||
+      reqUrl.includes('/api/auth/reset-password') ||
+      reqUrl.includes('/api/saas/tenant-info') ||
+      reqUrl.includes('/api/saas/tenant-by-host');
+
     const token = localStorage.getItem('accessToken');
-    if (token) {
+    if (token && !isPublicAuthCall) {
       config.headers.Authorization = `Bearer ${token}`;
     } else if (typeof window !== 'undefined') {
       const match = window.location.pathname.match(/^\/s\/([^/?#]+)/i);
       const slug = match?.[1] ? decodeURIComponent(match[1]).toUpperCase() : '';
-      if (slug) {
+      if (slug && !config.headers['X-Tenant-Code']) {
         config.headers['X-Tenant-Code'] = slug;
       }
-      if (window.location.hostname) {
+      if (window.location.hostname && !config.headers['X-Tenant-Host']) {
         config.headers['X-Tenant-Host'] = window.location.hostname;
       }
     }
@@ -103,8 +112,10 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // If 401 and not already retrying
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // If 401 and not already retrying (skip refresh attempt on login/refresh calls themselves)
+    const reqUrl = String(originalRequest?.url || '');
+    const isAuthAttempt = reqUrl.includes('/api/auth/login') || reqUrl.includes('/api/auth/refresh');
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthAttempt) {
       // If no token at all → go to login (fresh session)
       const refreshToken = localStorage.getItem('refreshToken');
       if (!refreshToken) {

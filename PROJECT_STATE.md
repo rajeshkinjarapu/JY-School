@@ -9,6 +9,14 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - టెనెంట్ పోర్టల్ (`/s/RK0305`) లాగిన్ `Invalid credentials` ఫిక్స్ (December 15, 2026)
+- **సమస్య:** `http://66.116.252.191:19999/s/RK0305` లో `admin@suryanarayana.com` + `RK0305@2026` తో లాగిన్ చేస్తుండగా `Invalid credentials` వచ్చింది (మరియు `Signed in on another portal` స్థితి లో ఉంది).
+- **అమలు చేసిన మార్పులు:**
+  - **[axios.ts](file:///d:/JY%20School/JY-School-main/frontend/src/api/axios.ts):** పబ్లిక్ Auth కాల్స్ (`/api/auth/login`, `/api/auth/refresh`, `/api/auth/forgot-password`, `/api/auth/reset-password`, `/api/saas/tenant-info`) పై పాత పోర్టల్ `Authorization` హెడర్ పంపకుండా ఆపి `X-Tenant-Code` పంపేలా, మరియు `/api/auth/login` 401 పై టోకెన్ refresh లూప్ రాకుండా ఫిక్స్ చేశాము.
+  - **[auth.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/auth.controller.ts):** `findUserInCurrentDb` లో email / rollNo / employeeId లకు **`mode: 'insensitive'`** అమలు చేశాము.
+  - **[saas.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/saas.controller.ts):** `resetSchoolAdminPassword` లో DB ఆటో-ప్రొవిజన్, `isActive: true` రీస్టోర్, missing `ADMIN` సెల్ఫ్-హీల్ క్రియేషన్, మరియు `SaasSchool.adminEmail` సింక్ జోడించాము.
+- **గమనిక:** VPS పై `RK0305` అసలైన `adminEmail` & `dbName` తనిఖీ చేయడానికి Read-Only PostgreSQL కమాండ్ + Git/VPS అప్‌డేట్ కమాండ్లు User కు అందించబడ్డాయి.
+
 ## చివరి సంభాషణ - Academic Paper Templates (Phase 1 & Phase 2) పూర్తి తొలగింపు / రివర్ట్ (December 15, 2026)
 - **యూజర్ అభ్యర్థన:** Phase 1 & Phase 2 నచ్చలేదని, Git నుండి మరియు VPS నుండి పూర్తిగా డిలీట్ చేయాలని కోరారు.
 - **చర్యలు:**
