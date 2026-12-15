@@ -167,6 +167,8 @@ export const SaasAdminPage: React.FC = () => {
   const [submittingPlan, setSubmittingPlan] = useState(false);
 
   const [resetPassSchool, setResetPassSchool] = useState<SaasSchool | null>(null);
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminName, setNewAdminName] = useState('');
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [submittingReset, setSubmittingReset] = useState(false);
 
@@ -326,23 +328,43 @@ export const SaasAdminPage: React.FC = () => {
     }
   };
 
+  const openCredentialsModal = (s: SaasSchool) => {
+    setResetPassSchool(s);
+    setNewAdminEmail(s.adminEmail || `admin.${s.schoolCode.toLowerCase()}@jyschool.com`);
+    setNewAdminName(s.contactName || `${s.schoolName} Admin`);
+    setNewAdminPassword('');
+  };
+
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetPassSchool) return;
-    if (newAdminPassword.trim().length < 6) {
+    const trimmedEmail = newAdminEmail.trim().toLowerCase();
+    const trimmedName = newAdminName.trim();
+    const trimmedPassword = newAdminPassword.trim();
+
+    if (!trimmedEmail && !trimmedName && !trimmedPassword) {
+      toast.error('Enter an admin email, name, or new password');
+      return;
+    }
+    if (trimmedPassword && trimmedPassword.length < 6) {
       toast.error('Password must be at least 6 characters');
       return;
     }
     try {
       setSubmittingReset(true);
       await api.post(`/api/saas/schools/${resetPassSchool.id}/reset-password`, {
-        password: newAdminPassword.trim(),
+        email: trimmedEmail || undefined,
+        name: trimmedName || undefined,
+        password: trimmedPassword || undefined,
       });
-      toast.success(`Admin password updated for ${resetPassSchool.schoolCode}`);
+      toast.success(`Admin credentials updated for ${resetPassSchool.schoolCode}`);
       setResetPassSchool(null);
+      setNewAdminEmail('');
+      setNewAdminName('');
       setNewAdminPassword('');
+      await fetchOverview(true);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to reset password');
+      toast.error(err?.response?.data?.message || 'Failed to update admin credentials');
     } finally {
       setSubmittingReset(false);
     }
@@ -1509,20 +1531,15 @@ export const SaasAdminPage: React.FC = () => {
                         </div>
 
                         <div className="flex items-center gap-1.5">
-                          {s.adminUserId && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setResetPassSchool(s);
-                                setNewAdminPassword(`${s.schoolCode}@2026`);
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold transition cursor-pointer"
-                              title="Reset Tenant Admin Password"
-                            >
-                              <KeyRound className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">Password</span>
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => openCredentialsModal(s)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold transition cursor-pointer"
+                            title="Edit Admin Login Email, Name & Password"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Credentials</span>
+                          </button>
 
                           <button
                             type="button"
@@ -1772,19 +1789,14 @@ export const SaasAdminPage: React.FC = () => {
                                   <CreditCard className="w-4 h-4" />
                                 </button>
 
-                                {s.adminUserId && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setResetPassSchool(s);
-                                      setNewAdminPassword(`${s.schoolCode}@2026`);
-                                    }}
-                                    className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
-                                    title="Reset Tenant Admin Password"
-                                  >
-                                    <KeyRound className="w-4 h-4" />
-                                  </button>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => openCredentialsModal(s)}
+                                  className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition cursor-pointer"
+                                  title="Edit Admin Login Email, Name & Password"
+                                >
+                                  <KeyRound className="w-4 h-4" />
+                                </button>
 
                                 <button
                                   type="button"
@@ -2227,14 +2239,14 @@ export const SaasAdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* RESET ADMIN PASSWORD MODAL */}
+      {/* EDIT ADMIN CREDENTIALS MODAL (USERNAME / EMAIL, NAME & PASSWORD) */}
       {resetPassSchool && (
         <div className="fixed inset-0 z-50 bg-blue-950/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
             <div className="px-5 py-3.5 bg-gradient-to-r from-[#0B2B5E] to-[#133D87] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-[#F5C542]" />
-                <h3 className="text-sm font-extrabold">Reset Admin Password</h3>
+                <h3 className="text-sm font-extrabold">Update Admin Credentials</h3>
               </div>
               <button
                 type="button"
@@ -2245,19 +2257,60 @@ export const SaasAdminPage: React.FC = () => {
               </button>
             </div>
             <div className="p-5 space-y-4">
-              <p className="text-xs text-slate-600">
-                Setting new password for <strong>{resetPassSchool.schoolName}</strong> ({resetPassSchool.adminEmail})
-              </p>
-              <form onSubmit={handleResetPassword} className="space-y-4">
-                <input
-                  type="text"
-                  value={newAdminPassword}
-                  onChange={(e) => setNewAdminPassword(e.target.value)}
-                  placeholder="Enter new password (min 6 chars)"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono"
-                  required
-                />
-                <div className="flex justify-end gap-2">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs">
+                <div className="font-extrabold text-slate-900">{resetPassSchool.schoolName}</div>
+                <div className="text-slate-500 mt-0.5">
+                  School Code: <span className="font-mono font-bold text-[#0E2666]">{resetPassSchool.schoolCode}</span>
+                </div>
+              </div>
+              <form onSubmit={handleResetPassword} className="space-y-3.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                    Admin Login Email / Username *
+                  </label>
+                  <input
+                    type="email"
+                    value={newAdminEmail}
+                    onChange={(e) => setNewAdminEmail(e.target.value)}
+                    placeholder={`admin.${resetPassSchool.schoolCode.toLowerCase()}@jyschool.com`}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                    Admin Display Name
+                  </label>
+                  <input
+                    type="text"
+                    value={newAdminName}
+                    onChange={(e) => setNewAdminName(e.target.value)}
+                    placeholder="e.g. Principal / School Admin"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      New Password (Optional)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setNewAdminPassword(`${resetPassSchool.schoolCode}@2026`)}
+                      className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                    >
+                      Use {resetPassSchool.schoolCode}@2026
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={newAdminPassword}
+                    onChange={(e) => setNewAdminPassword(e.target.value)}
+                    placeholder="Leave blank to keep existing password (min 6 chars)"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setResetPassSchool(null)}
@@ -2268,9 +2321,9 @@ export const SaasAdminPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={submittingReset}
-                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-[#0E2666] hover:bg-[#0B1F54] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
                   >
-                    {submittingReset ? 'Updating...' : 'Update Password'}
+                    {submittingReset ? 'Saving...' : 'Save Credentials'}
                   </button>
                 </div>
               </form>

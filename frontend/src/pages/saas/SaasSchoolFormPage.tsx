@@ -211,6 +211,14 @@ export const SaasSchoolFormPage: React.FC = () => {
     try {
       setSubmitting(true);
       if (isEditing && editingSchool) {
+        const nextAdminEmail = form.adminEmail.trim().toLowerCase();
+        const nextAdminPassword = form.adminPassword.trim();
+        if (nextAdminPassword && nextAdminPassword.length < 6) {
+          toast.error('New admin password must be at least 6 characters');
+          setSubmitting(false);
+          return;
+        }
+
         await api.put(`/api/saas/schools/${editingSchool.id}`, {
           schoolName: form.schoolName,
           tagline: form.tagline,
@@ -227,7 +235,17 @@ export const SaasSchoolFormPage: React.FC = () => {
           maxStudents: Number(form.maxStudents),
           monthlyFee: Number(form.monthlyFee),
         });
-        toast.success('School tenant updated successfully');
+
+        const prevEmail = String(editingSchool.adminEmail || '').trim().toLowerCase();
+        if ((nextAdminEmail && nextAdminEmail !== prevEmail) || nextAdminPassword) {
+          await api.post(`/api/saas/schools/${editingSchool.id}/reset-password`, {
+            ...(nextAdminEmail ? { email: nextAdminEmail } : {}),
+            ...(form.adminName.trim() ? { name: form.adminName.trim() } : {}),
+            ...(nextAdminPassword ? { password: nextAdminPassword } : {}),
+          });
+        }
+
+        toast.success('School tenant & credentials updated successfully');
         window.dispatchEvent(new Event('saasOverviewUpdated'));
         navigate('/saas-admin');
       } else {
@@ -789,19 +807,23 @@ export const SaasSchoolFormPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Section 4: Auto-create Admin Account */}
-            {!isEditing && (
-              <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-                <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
-                      <KeyRound className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-extrabold">4. Tenant School Admin Credentials</h2>
-                      <p className="text-[11px] text-blue-200">Automatically provision primary ADMIN user for this school</p>
-                    </div>
+            {/* Section 4: Admin Credentials (Create or Update) */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0B2B5E] text-white flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#F5C542]">
+                    <KeyRound className="w-4 h-4" />
                   </div>
+                  <div>
+                    <h2 className="text-sm font-extrabold">4. Tenant School Admin Credentials</h2>
+                    <p className="text-[11px] text-blue-200">
+                      {isEditing
+                        ? 'Update admin login email / username or set a new password'
+                        : 'Automatically provision primary ADMIN user for this school'}
+                    </p>
+                  </div>
+                </div>
+                {!isEditing && (
                   <label className="inline-flex items-center gap-2 text-xs font-bold text-white bg-white/15 px-3 py-1.5 rounded-xl border border-white/20 cursor-pointer">
                     <input
                       type="checkbox"
@@ -811,47 +833,57 @@ export const SaasSchoolFormPage: React.FC = () => {
                     />
                     Auto-create Admin Login
                   </label>
-                </div>
-
-                {form.createAdminAccount && (
-                  <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Admin Email</label>
-                      <input
-                        type="email"
-                        value={form.adminEmail}
-                        onChange={(e) => setForm({ ...form, adminEmail: e.target.value })}
-                        placeholder={
-                          form.schoolCode
-                            ? `admin.${form.schoolCode.toLowerCase()}@rajeshcloud.in`
-                            : 'admin.school@rajeshcloud.in'
-                        }
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Initial Password</label>
-                      <div className="relative">
-                        <input
-                          type={showAdminPass ? 'text' : 'password'}
-                          value={form.adminPassword}
-                          onChange={(e) => setForm({ ...form, adminPassword: e.target.value })}
-                          placeholder={form.schoolCode ? `${form.schoolCode}@2026` : 'Auto-generated'}
-                          className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 bg-white text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowAdminPass(!showAdminPass)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                        >
-                          {showAdminPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
                 )}
               </div>
-            )}
+
+              {(isEditing || form.createAdminAccount) && (
+                <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">
+                      Admin Login Email / Username
+                    </label>
+                    <input
+                      type="email"
+                      value={form.adminEmail}
+                      onChange={(e) => setForm({ ...form, adminEmail: e.target.value })}
+                      placeholder={
+                        form.schoolCode
+                          ? `admin.${form.schoolCode.toLowerCase()}@jyschool.com`
+                          : 'admin.school@jyschool.com'
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">
+                      {isEditing ? 'New Password (Optional)' : 'Initial Password'}
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showAdminPass ? 'text' : 'password'}
+                        value={form.adminPassword}
+                        onChange={(e) => setForm({ ...form, adminPassword: e.target.value })}
+                        placeholder={
+                          isEditing
+                            ? 'Leave blank to keep current password'
+                            : form.schoolCode
+                            ? `${form.schoolCode}@2026`
+                            : 'Auto-generated'
+                        }
+                        className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 bg-white text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAdminPass(!showAdminPass)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {showAdminPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* Bottom Action Bar */}
             <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 shadow-xs flex flex-wrap items-center justify-between gap-3">

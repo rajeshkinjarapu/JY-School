@@ -873,8 +873,13 @@ export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) 
     await ensureSaasTables();
     const { id } = req.params;
     const newPassword = String(req.body?.password || '').trim();
+    const explicitEmail = String(req.body?.email || '').trim().toLowerCase();
+    const explicitName = String(req.body?.name || '').trim();
 
-    if (!newPassword || newPassword.length < 6) {
+    if (!newPassword && !explicitEmail && !explicitName) {
+      return res.status(400).json({ message: 'Please enter a new email, name, or password to update' });
+    }
+    if (newPassword && newPassword.length < 6) {
       return res.status(400).json({ message: 'Password must be at least 6 characters' });
     }
 
@@ -887,13 +892,12 @@ export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) 
     }
     const school = rows[0];
 
-    const hashedPassword = await bcrypt.hash(newPassword, 12);
     const targetDbName = school.isPrimary ? null : await ensureNonPrimaryTenantDb(school);
-    const explicitEmail = String(req.body?.email || '').trim().toLowerCase();
-    const requestedEmail = (explicitEmail || String(school.adminEmail || school.contactEmail || '').trim().toLowerCase());
+    const requestedEmail = explicitEmail || String(school.adminEmail || school.contactEmail || '').trim().toLowerCase();
 
     let resolvedAdminId: string | null = school.adminUserId || null;
-    let resolvedAdminEmail: string = requestedEmail || `admin.${String(school.schoolCode || 'school').toLowerCase()}@rajeshcloud.in`;
+    let resolvedAdminEmail: string = requestedEmail || `admin.${String(school.schoolCode || 'school').toLowerCase()}@jyschool.com`;
+    let conflictMessage: string | null = null;
 
     await runWithTenantDb(
       targetDbName,
@@ -902,9 +906,15 @@ export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) 
           ? await prisma.user.findUnique({ where: { id: school.adminUserId } })
           : null;
 
-        if (!targetUser && resolvedAdminEmail) {
+        if (!targetUser && school.adminEmail) {
           targetUser = await prisma.user.findFirst({
-            where: { email: { equals: resolvedAdminEmail, mode: 'insensitive' } },
+            where: { email: { equals: String(school.adminEmail).trim(), mode: 'insensitive' } },
+          });
+        }
+
+        if (!targetUser && explicitEmail) {
+          targetUser = await prisma.user.findFirst({
+            where: { email: { equals: explicitEmail, mode: 'insensitive' } },
           });
         }
 
@@ -916,25 +926,44 @@ export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) 
         }
 
         if (targetUser) {
+          if (explicitEmail && explicitEmail !== String(targetUser.email || '').toLowerCase()) {
+            const clash = await prisma.user.findFirst({
+              where: {
+                email: { equals: explicitEmail, mode: 'insensitive' },
+                NOT: { id: targetUser.id },
+              },
+              select: { id: true },
+            });
+            if (clash) {
+              conflictMessage = `Another user with email "${explicitEmail}" already exists in this school.`;
+              return;
+            }
+          }
+
+          const updateData: any = { isActive: true };
+          if (explicitEmail) updateData.email = explicitEmail;
+          if (explicitName) updateData.name = explicitName;
+          if (newPassword) {
+            updateData.password = await bcrypt.hash(newPassword, 12);
+            updateData.plainPassword = newPassword;
+          }
+
           await prisma.user.update({
             where: { id: targetUser.id },
-            data: {
-              ...(explicitEmail ? { email: explicitEmail } : {}),
-              password: hashedPassword,
-              plainPassword: newPassword,
-              isActive: true,
-            },
+            data: updateData,
           });
           resolvedAdminId = targetUser.id;
           resolvedAdminEmail = explicitEmail || targetUser.email;
         } else {
           // Self-heal: create primary ADMIN inside tenant DB if missing
+          const finalPass = newPassword || `${school.schoolCode}@2026`;
+          const hashedPassword = await bcrypt.hash(finalPass, 12);
           const created = await prisma.user.create({
             data: {
-              name: String(school.contactName || `${school.schoolName} Admin`).trim(),
+              name: explicitName || String(school.contactName || `${school.schoolName} Admin`).trim(),
               email: resolvedAdminEmail,
               password: hashedPassword,
-              plainPassword: newPassword,
+              plainPassword: finalPass,
               role: 'ADMIN',
               phone: school.contactPhone ? String(school.contactPhone).trim() : null,
               isActive: true,
@@ -946,6 +975,10 @@ export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) 
       },
       school.id
     );
+
+    if (conflictMessage) {
+      return res.status(400).json({ message: conflictMessage });
+    }
 
     await masterPrisma.$executeRawUnsafe(
       `UPDATE "SaasSchool" SET "adminUserId" = $1, "adminEmail" = $2, "updatedAt" = CURRENT_TIMESTAMP WHERE id = $3`,
@@ -960,15 +993,18 @@ export async function resetSchoolAdminPassword(req: AuthRequest, res: Response) 
       `log-${crypto.randomUUID().slice(0, 12)}`,
       school.id,
       school.schoolName,
-      'ADMIN_PASSWORD_RESET',
-      `Reset tenant admin password for ${school.adminEmail || school.schoolCode}`,
+      'ADMIN_CREDENTIALS_UPDATED',
+      `Updated admin credentials (${resolvedAdminEmail})${newPassword ? ' + password reset' : ''}`,
       getActorName(req)
     );
 
-    return res.json({ message: 'Tenant admin password updated successfully' });
+    return res.json({
+      message: 'Tenant admin credentials updated successfully',
+      adminEmail: resolvedAdminEmail,
+    });
   } catch (error: any) {
     console.error('Reset school admin password error:', error);
-    return res.status(500).json({ message: error?.message || 'Failed to reset admin password' });
+    return res.status(500).json({ message: error?.message || 'Failed to update admin credentials' });
   }
 }
 
