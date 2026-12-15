@@ -142,6 +142,7 @@ const QuestionPaperGeneratorPage = lazy(() => import('../pages/question-bank/Que
 const MCQPaperGeneratorPage = lazy(() => import('../pages/question-bank/MCQPaperGeneratorPage'));
 const AcademicQuestionBankPage = lazy(() => import('../pages/question-bank/AcademicQuestionBankPage').then(m => ({ default: m.default || m.AcademicQuestionBankPage })));
 const AcademicPaperBuilderPage = lazy(() => import('../pages/question-bank/AcademicPaperBuilderPage').then(m => ({ default: m.default || m.AcademicPaperBuilderPage })));
+const PaperTemplatesPage = lazy(() => import('../pages/question-bank/PaperTemplatesPage').then(m => ({ default: m.default || m.PaperTemplatesPage })));
 const AcademicPaperDetailPage = lazy(() => import('../pages/question-bank/AcademicPaperDetailPage').then(m => ({ default: m.default || m.AcademicPaperDetailPage })));
 const AcademicPapersListPage = lazy(() => import('../pages/question-bank/AcademicPapersListPage').then(m => ({ default: m.default || m.AcademicPapersListPage })));
 const AcademicBulkImportPage = lazy(() => import('../pages/question-bank/AcademicBulkImportPage').then(m => ({ default: m.default || m.AcademicBulkImportPage })));
@@ -1026,6 +1027,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <AcademicPaperBuilderPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'question-bank/academic/templates',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
+            <PaperTemplatesPage />
           </ProtectedRoute>
         ),
       },

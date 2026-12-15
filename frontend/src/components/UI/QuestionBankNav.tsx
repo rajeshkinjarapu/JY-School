@@ -7,6 +7,7 @@ import {
   BarChart3,
   FileText,
   Layers,
+  LayoutTemplate,
   Upload,
   Plus,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', to: '/question-bank/academic/dashboard', Icon: LayoutDashboard },
   { label: 'Review', to: '/question-bank/academic/review', Icon: ShieldCheck },
   { label: 'Reports', to: '/question-bank/academic/reports', Icon: BarChart3 },
+  { label: 'Paper Templates', to: '/question-bank/academic/templates', Icon: LayoutTemplate },
   { label: 'Saved Papers', to: '/question-bank/academic/papers', Icon: FileText },
   { label: 'Paper Builder', to: '/question-bank/academic/builder', Icon: Layers },
   { label: 'Bulk Import', to: '/question-bank/academic/bulk-import', Icon: Upload },

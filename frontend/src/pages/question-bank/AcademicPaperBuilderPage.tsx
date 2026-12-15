@@ -20,6 +20,7 @@ import {
   Upload,
   RefreshCw,
   Building2,
+  LayoutTemplate,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -111,9 +112,11 @@ export const AcademicPaperBuilderPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editingId = searchParams.get('id') || '';
+  const templateIdParam = searchParams.get('templateId') || '';
 
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [appliedTemplate, setAppliedTemplate] = useState<any | null>(null);
 
   const [meta, setMeta] = useState(() => {
     const b = getSchoolBranding();
@@ -332,6 +335,76 @@ export const AcademicPaperBuilderPage: React.FC = () => {
 
   useEffect(() => { loadClassesSubjects(); }, [loadClassesSubjects]);
   useEffect(() => { if (editingId) loadPaper(editingId); }, [editingId, loadPaper]);
+  useEffect(() => {
+    if (!templateIdParam || editingId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res: any = await api.get(`/api/academic-question-bank/templates/${templateIdParam}`);
+        const tpl = res.data?.data ?? res.data;
+        if (!tpl || cancelled) return;
+        setAppliedTemplate(tpl);
+        setMeta((prev) => ({
+          ...prev,
+          title: tpl.headerConfig?.examHeading || tpl.name || prev.title,
+          examType: tpl.examType || prev.examType,
+          totalMarks: Number(tpl.totalMarks) || prev.totalMarks,
+          duration: Number(tpl.durationMinutes) || prev.duration,
+          instructions: tpl.instructions || prev.instructions,
+        }));
+        const tplSections: BuilderSection[] = (tpl.sections || []).map((sec: any, sIdx: number) => {
+          const slots: any[] = Array.isArray(sec.slots) ? sec.slots : [];
+          const qTotal = slots.reduce((sum, sl) => sum + Math.max(1, (Number(sl.qEnd) || 1) - (Number(sl.qStart) || 1) + 1), 0);
+          const firstSlot = slots[0];
+          const secMarks = slots.reduce((sum, sl) => sum + (Number(sl.totalMarks) || 0), 0) || Number(sec.totalMarks) || 0;
+          const avgMarks = qTotal > 0 ? Number((secMarks / qTotal).toFixed(2)) : 1;
+          const slotSummary = slots
+            .map((sl) => `Q.${sl.qStart}${sl.qEnd && sl.qEnd !== sl.qStart ? `-${sl.qEnd}` : ''}: ${sl.title} (${sl.marksLabel || `${sl.totalMarks}M`})`)
+            .join(' | ');
+          return {
+            id: sec.id || uid(),
+            name: sec.name || `SECTION - ${String.fromCharCode(65 + sIdx)}`,
+            type: firstSlot?.questionTypeFilter || 'MIXED',
+            marksPerQuestion: avgMarks,
+            totalQuestions: qTotal || 1,
+            attemptCount: null,
+            layout: '1-col',
+            numberingMode: sIdx === 0 ? 'restart' : 'continue',
+            instructions: [sec.subtitle, sec.sectionNote, slotSummary].filter(Boolean).join(' — '),
+            questions: [],
+          };
+        });
+        if (tplSections.length > 0) {
+          setSections(tplSections);
+          setActiveSectionId(tplSections[0].id);
+        }
+      } catch (e) {
+        console.error('Failed to load blueprint template:', e);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [templateIdParam, editingId]);
+
+  useEffect(() => {
+    if (!appliedTemplate || editingId || classGroups.length === 0) return;
+    setMeta((prev) => {
+      if (prev.classId) return prev;
+      const tplCls = String(appliedTemplate.className || '').trim().toLowerCase();
+      const matchedClass = classGroups.find((g) => g.name.trim().toLowerCase() === tplCls);
+      if (!matchedClass) return prev;
+      const clsIds = new Set(matchedClass.ids);
+      const tplSub = String(appliedTemplate.subjectName || '').trim().toLowerCase();
+      const matchedSub = subjects.find(
+        (s) => s.name?.trim().toLowerCase() === tplSub && (!s.classId || clsIds.has(s.classId)),
+      );
+      return {
+        ...prev,
+        classId: matchedClass.ids[0] || '',
+        subjectId: matchedSub?.id || '',
+      };
+    });
+  }, [appliedTemplate, editingId, classGroups, subjects]);
+
   useEffect(() => { if (step === 3) loadBank(); }, [step, loadBank]);
 
   // Load distinct chapters for the selected class + subject (used by the Chapter dropdown).
@@ -501,6 +574,10 @@ export const AcademicPaperBuilderPage: React.FC = () => {
         totalMarks: Number(meta.totalMarks),
         duration: Number(meta.duration),
         instructions: meta.instructions,
+        templateId: appliedTemplate?.id || undefined,
+        paperMeta: appliedTemplate
+          ? { headerConfig: appliedTemplate.headerConfig, templateSections: appliedTemplate.sections }
+          : undefined,
         sections: sections.map((s) => ({
           id: s.id,
           name: s.name,
@@ -595,9 +672,40 @@ export const AcademicPaperBuilderPage: React.FC = () => {
         {/* STEP 1 — Paper details */}
         {step === 1 && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
-            <div className="flex items-center gap-2">
-              <Settings2 className="w-4 h-4 text-indigo-600" />
-              <h3 className="font-bold text-slate-700">Paper Details</h3>
+            {appliedTemplate && (
+              <div className="rounded-xl bg-indigo-50 border border-indigo-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <LayoutTemplate className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <div className="text-xs">
+                    <span className="font-extrabold text-indigo-900">Active Blueprint: {appliedTemplate.name}</span>
+                    <span className="text-indigo-700 ml-2">
+                      ({appliedTemplate.totalMarks}M · {appliedTemplate.durationLabel} · {(appliedTemplate.sections || []).length} Sections)
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/question-bank/academic/templates')}
+                  className="text-xs font-bold text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
+                >
+                  Change Template
+                </button>
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Settings2 className="w-4 h-4 text-indigo-600" />
+                <h3 className="font-bold text-slate-700">Paper Details</h3>
+              </div>
+              {!appliedTemplate && !editingId && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/question-bank/academic/templates')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer"
+                >
+                  <LayoutTemplate className="w-3.5 h-3.5" /> Choose Class/Subject Blueprint
+                </button>
+              )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">

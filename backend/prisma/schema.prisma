@@ -1483,6 +1483,8 @@ model AcademicPaper {
   duration      Int      @default(180)        // minutes
   instructions  String?  @db.Text
   sectionsJson  String   @db.Text             // [{id,name,type,marksPerQuestion,totalQuestions,attemptCount,instructions,layout,numberingMode,questionIds:[...]}]
+  templateId    String?
+  paperMetaJson String?  @db.Text
   isPublished   Boolean  @default(false)
   createdById   String?
   createdBy     User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
@@ -1494,6 +1496,33 @@ model AcademicPaper {
   @@index([classId])
   @@index([examType])
   @@index([isPublished])
+  @@index([templateId])
+}
+
+model AcademicPaperTemplate {
+  id               String   @id @default(uuid())
+  name             String
+  description      String?  @db.Text
+  className        String   // e.g. "10th", "9th", "ALL"
+  subjectName      String   // e.g. "ENGLISH", "MATHEMATICS", "ALL"
+  boardType        String   @default("SCHOOL_CUSTOM") // AP_SSC | CBSE | TELANGANA_SSC | SCHOOL_CUSTOM
+  examType         String   @default("MODEL")
+  totalMarks       Float    @default(100)
+  durationMinutes  Int      @default(195)
+  durationLabel    String   @default("3.15 Hours")
+  instructions     String?  @db.Text
+  headerConfigJson String   @default("{}") @db.Text
+  blueprintJson    String   @default("[]") @db.Text
+  isBuiltIn        Boolean  @default(false)
+  isDefault        Boolean  @default(false)
+  createdById      String?
+  createdByName    String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([className, subjectName])
+  @@index([examType])
+  @@index([isBuiltIn])
 }
 
 model AcademicPaperItem {

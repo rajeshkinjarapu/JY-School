@@ -9,6 +9,19 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Academic Paper Generator Phase 1: Class & Subject Paper Templates Studio (December 15, 2026)
+- **యూజర్ అభ్యర్థన:** AP SSC Class 10 English మోడల్ పేపర్ PDF లాగా Academic Paper Generator లో క్లాస్ & సబ్జెక్ట్ వారీగా టెంప్లేట్ బ్లూప్రింట్ సిస్టమ్ (**Phase 1**) నిర్మించాలని కోరారు.
+- **అమలు చేసిన మార్పులు:**
+  - **Database & Built-In Blueprints ([schema.prisma](file:///d:/JY%20School/JY-School-main/backend/prisma/schema.prisma), [ensureAcademicQuestionBankTables.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/ensureAcademicQuestionBankTables.ts), [builtInPaperBlueprints.ts](file:///d:/JY%20School/JY-School-main/backend/src/utils/builtInPaperBlueprints.ts)):**
+    - `AcademicPaperTemplate` టేబుల్ + ఇడెంపొటెంట్ Auto-DDL, మరియు `AcademicPaper` లో `templateId` & `paperMetaJson` కాలమ్స్ జోడించాము (`prisma db push` అవసరం లేకుండా per-tenant DB లకు ఆటో-అప్లై అవుతుంది).
+    - **AP SSC Class X — Third Language English (100 Marks · Q.1–37 · Sections A 30M / B 40M / C 30M)** ఖచ్చితమైన స్లాట్ బ్లూప్రింట్‌తో పాటు `10th Maths (100M)`, `10th Biology/Science (50M)`, `Universal Unit Test (25M)` ప్రీసెట్స్ జోడించాము.
+  - **Backend APIs ([academicTemplate.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/academic-question-bank/academicTemplate.controller.ts), [academicPaper.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/academic-question-bank/academicPaper.controller.ts), [academicQuestionBank.ts](file:///d:/JY%20School/JY-School-main/backend/src/routes/academicQuestionBank.ts)):**
+    - `/api/academic-question-bank/templates` CRUD + `POST /templates/:id/clone` (Built-in ప్రీసెట్లను సురక్షితంగా లాక్ చేసి కాపీ ద్వారా కస్టమైజ్ చేసుకునేలా) + ఆటోమేటిక్ సీడింగ్ అమలు చేశాము.
+  - **Frontend Paper Templates Studio ([PaperTemplatesPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/PaperTemplatesPage.tsx), [blueprintTypes.ts](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/blueprintTypes.ts), [QuestionBankNav.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/UI/QuestionBankNav.tsx), [router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx), [AcademicPaperBuilderPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/question-bank/AcademicPaperBuilderPage.tsx)):**
+    - `/question-bank/academic/templates` లో Class/Subject/Board ఫిల్టర్లు, Blueprint Inspector Modal (Q.1–37 పూర్తి మ్యాట్రిక్స్), Clone Modal, మరియు Custom Section/Slot Builder Modal నిర్మించాము; `Use in Builder` (`?templateId=...`) తో Builder Step 1 & Sections ఆటో-లోడ్ అయ్యేలా కనెక్ట్ చేశాము.
+  - **తదుపరి దశలు:** User గ్రీన్ సిగ్నల్ తర్వాత **Phase 2** (Slot-based Inline Editor, Passage/Poem/Dictionary/WordBox/SVG Pie-Bar-Tree Chart Renderers, `A OR B` Internal Choice, మరియు AP SSC Board-style Print/DOCX Layout).
+- **గమనిక:** `No Direct Terminal Execution` నియమం ప్రకారం User కు Git Push + VPS Build కమాండ్‌లు ఇవ్వబడ్డాయి.
+
 ## చివరి సంభాషణ - Teachers & Student Birthdays UI మెరుగుదలలు (December 15, 2026)
 - **యూజర్ అభ్యర్థన:**
   1. `TeacherListPage` (`/teachers`) లో మొబైల్ నంబర్ పక్కన ఉన్న `"WhatsApp"` టెక్స్ట్ బటన్‌ను తీసివేసి, నంబర్ ముందున్న కాల్ సింబల్ స్థానంలో **Real WhatsApp Icon Button** పెట్టాలని కోరారు.
