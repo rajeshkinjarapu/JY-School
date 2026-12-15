@@ -1391,6 +1391,207 @@ export async function ensureExtraDemoRoleAccounts(dbName: string, schoolId: stri
         }
       }
 
+      // Backfill Teachers up to 50 in existing DEMO DB
+      const curTeacherCount = await prisma.teacher.count().catch(() => 0);
+      if (curTeacherCount < 50) {
+        const EXTRA_T_FIRST = ['Suresh', 'Ramesh', 'Kavitha', 'Lakshmi', 'Venkatesh', 'Padma', 'Nagesh', 'Sunitha', 'Harish', 'Deepika', 'Prasad', 'Swapna', 'Srinivas', 'Divya', 'Mahesh', 'Bhavana', 'Naveen', 'Archana', 'Kiran', 'Sowmya'];
+        const EXTRA_T_LAST = ['Rao', 'Reddy', 'Sharma', 'Naidu', 'Murthy', 'Kulkarni', 'Verma', 'Iyer', 'Nair', 'Gupta', 'Patel', 'Deshmukh', 'Joshi', 'Menon', 'Chowdary'];
+        const EXTRA_SPECS = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'Telugu', 'Hindi', 'Social Studies', 'Computer Science'];
+        const curDate = new Date();
+        const curMonth = curDate.getMonth() + 1;
+        const curYear = curDate.getFullYear();
+        for (let ti = 5; ti <= 50; ti++) {
+          const email = `faculty${ti}@demo.school`;
+          const exists = await prisma.user.findUnique({ where: { email } });
+          if (exists) continue;
+          const fn = EXTRA_T_FIRST[(ti * 3) % EXTRA_T_FIRST.length];
+          const ln = EXTRA_T_LAST[(ti * 7) % EXTRA_T_LAST.length];
+          const u = await prisma.user.create({
+            data: {
+              name: `${ti % 2 === 0 ? 'Mrs.' : 'Mr.'} ${fn} ${ln}`,
+              email,
+              password: hashedPassword,
+              plainPassword: 'Demo@123',
+              role: 'TEACHER',
+              phone: `+91 98480 ${11000 + ti}`,
+              isActive: true,
+            },
+          });
+          const t = await prisma.teacher.create({
+            data: {
+              userId: u.id,
+              employeeId: `RIA-FAC-${String(ti).padStart(2, '0')}`,
+              specialization: EXTRA_SPECS[ti % EXTRA_SPECS.length],
+              designation: ti % 2 === 0 ? 'PGT Faculty' : 'TGT Faculty',
+              qualification: 'M.Sc, B.Ed',
+              gender: ti % 2 === 0 ? 'FEMALE' : 'MALE',
+              address: 'Banjara Hills, Hyderabad',
+              canEditStudents: true,
+              canUploadQuestionPapers: true,
+              canViewAllStudents: true,
+            },
+          });
+          const basic = 42000 + (ti % 6) * 3000;
+          await prisma.salary
+            .create({
+              data: {
+                teacherId: t.id,
+                month: curMonth,
+                year: curYear,
+                basicSalary: basic,
+                allowances: 4000,
+                deductions: 1500,
+                netSalary: basic + 2500,
+                status: ti <= 35 ? 'PAID' : 'PENDING',
+                paidOn: ti <= 35 ? new Date(Date.now() - 3 * 86400000) : null,
+                remarks: ti <= 35 ? 'NEFT Bank Transfer' : 'Scheduled for Payroll Run',
+              },
+            })
+            .catch(() => {});
+        }
+      }
+
+      // Backfill Students up to 100 + FeePayments (>100) + Marks in existing DEMO DB
+      const curStudentCount = await prisma.student.count().catch(() => 0);
+      if (curStudentCount < 100) {
+        const classes = await prisma.class.findMany({ orderBy: { name: 'asc' } });
+        const feeStructures = await prisma.feeStructure.findMany();
+        const subjects = await prisma.subject.findMany();
+        const sa1Exam = await prisma.exam.findFirst({ where: { category: 'SA' } });
+        const fa1Exam = await prisma.exam.findFirst({ where: { name: 'FA-1 Formative Assessment' } });
+        const adminUser = await prisma.user.findFirst({ where: { role: 'SUPER_ADMIN' } });
+        const firstTeacher = await prisma.teacher.findFirst({ include: { user: true } });
+
+        const STU_BOYS = ['Rishabh', 'Karthik', 'Nikhil', 'Varun', 'Sai', 'Harsha', 'Tarun', 'Abhinav', 'Praneeth', 'Vikram', 'Teja', 'Surya', 'Dev', 'Yash', 'Manoj'];
+        const STU_GIRLS = ['Keerthi', 'Snigdha', 'Pooja', 'Nandini', 'Harika', 'Vaishnavi', 'Aishwarya', 'Shreya', 'Bhavya', 'Sruthi', 'Lasya', 'Moksha', 'Sahithi', 'Roshni', 'Jahnavi'];
+        const STU_LAST = ['Reddy', 'Rao', 'Sharma', 'Naidu', 'Verma', 'Patel', 'Nair', 'Iyer', 'Gupta', 'Kulkarni', 'Chowdary', 'Menon', 'Joshi', 'Deshmukh', 'Babu'];
+        const CLASS_PREFIXES = ['08A', '09A', '10A', '10B'];
+
+        if (classes.length > 0) {
+          for (let si = 17; si <= 100; si++) {
+            const email = `student${si}@demo.school`;
+            const exists = await prisma.user.findUnique({ where: { email } });
+            if (exists) continue;
+            const classIdx = (si - 1) % classes.length;
+            const cls = classes[classIdx];
+            const isFemale = si % 2 === 0;
+            const first = isFemale ? STU_GIRLS[(si * 3) % STU_GIRLS.length] : STU_BOYS[(si * 5) % STU_BOYS.length];
+            const last = STU_LAST[(si * 7) % STU_LAST.length];
+            const seq = String(Math.ceil(si / 4)).padStart(2, '0');
+
+            const u = await prisma.user.create({
+              data: {
+                name: `${first} ${last}`,
+                email,
+                password: hashedPassword,
+                plainPassword: 'Demo@123',
+                role: 'STUDENT',
+                phone: String(9848100000 + si),
+                isActive: true,
+              },
+            });
+            const stu = await prisma.student.create({
+              data: {
+                userId: u.id,
+                rollNo: `RIA-${CLASS_PREFIXES[classIdx] || '10A'}-${seq}`,
+                classId: cls.id,
+                gender: isFemale ? 'FEMALE' : 'MALE',
+                dob: new Date(Date.UTC(2010 + (si % 3), (si * 2) % 12, 5 + (si % 20), 0, 0, 0)),
+                fatherName: `Ramesh ${last}`,
+                motherName: `Lakshmi ${last}`,
+                fatherPhone: String(9848100000 + si),
+                bloodGroup: si % 2 === 0 ? 'O+' : 'B+',
+                address: `Plot ${12 + si}, Jubilee Hills, Hyderabad`,
+              },
+            });
+
+            const classFees = feeStructures.filter((f) => f.classId === cls.id);
+            if (si <= 70 && classFees[0]) {
+              await prisma.feePayment
+                .create({
+                  data: {
+                    studentId: stu.id,
+                    feeStructureId: classFees[0].id,
+                    amountPaid: 18000,
+                    method: si % 2 === 0 ? 'UPI' : 'ONLINE',
+                    status: 'PAID',
+                    receiptNo: `RIA-REC-${1000 + si}`,
+                    verifiedBy: adminUser?.name || 'Admin',
+                  },
+                })
+                .catch(() => {});
+              if (classFees[1]) {
+                await prisma.feePayment
+                  .create({
+                    data: {
+                      studentId: stu.id,
+                      feeStructureId: classFees[1].id,
+                      amountPaid: 3500,
+                      method: 'UPI',
+                      status: 'PAID',
+                      receiptNo: `RIA-LAB-${1000 + si}`,
+                      verifiedBy: adminUser?.name || 'Admin',
+                    },
+                  })
+                  .catch(() => {});
+              }
+            } else if (si <= 90 && classFees[0]) {
+              await prisma.feePayment
+                .create({
+                  data: {
+                    studentId: stu.id,
+                    feeStructureId: classFees[0].id,
+                    amountPaid: 9000,
+                    method: 'CASH',
+                    status: 'PARTIAL',
+                    receiptNo: `RIA-REC-${1000 + si}`,
+                    verifiedBy: adminUser?.name || 'Admin',
+                  },
+                })
+                .catch(() => {});
+            }
+
+            const clsSubs = subjects.filter((s) => s.classId === cls.id).slice(0, 4);
+            for (let subIdx = 0; subIdx < clsSubs.length; subIdx++) {
+              if (sa1Exam) {
+                const saScore = Math.min(98, 70 + ((si * 5 + subIdx * 3) % 28));
+                await prisma.mark
+                  .create({
+                    data: {
+                      studentId: stu.id,
+                      examId: sa1Exam.id,
+                      subjectId: clsSubs[subIdx].id,
+                      marksObtained: saScore,
+                      maxMarks: 100,
+                      grade: saScore >= 91 ? 'A1' : saScore >= 81 ? 'A2' : saScore >= 71 ? 'B1' : 'B2',
+                      enteredByTeacherId: firstTeacher?.id || null,
+                      enteredByName: firstTeacher?.user?.name || 'Faculty',
+                    },
+                  })
+                  .catch(() => {});
+              }
+              if (fa1Exam) {
+                const faScore = Math.min(49, 35 + ((si * 3 + subIdx * 2) % 15));
+                await prisma.mark
+                  .create({
+                    data: {
+                      studentId: stu.id,
+                      examId: fa1Exam.id,
+                      subjectId: clsSubs[subIdx].id,
+                      marksObtained: faScore,
+                      maxMarks: 50,
+                      grade: faScore >= 45 ? 'A1' : faScore >= 40 ? 'A2' : 'B1',
+                      enteredByTeacherId: firstTeacher?.id || null,
+                      enteredByName: firstTeacher?.user?.name || 'Faculty',
+                    },
+                  })
+                  .catch(() => {});
+              }
+            }
+          }
+        }
+      }
+
       extraDemoRolesSynced = true;
     },
     schoolId

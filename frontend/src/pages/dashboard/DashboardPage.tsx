@@ -38,6 +38,8 @@ export const DashboardPage: React.FC = () => {
   useEffect(() => {
     if (user?.role === 'GROUP_CHAIRMAN') {
       navigate('/chairman', { replace: true });
+    } else if (user?.role === 'SECURITY') {
+      navigate('/gate-pass', { replace: true });
     }
   }, [user, navigate]);
 
@@ -76,7 +78,7 @@ export const DashboardPage: React.FC = () => {
       }
     },
     initialDataUpdatedAt: 0, // Immediately render cached dashboard while background refresh updates seamlessly
-    enabled: !!user && user.role !== 'ACCOUNTANT' && user.role !== 'TRANSPORT_MANAGER',
+    enabled: !!user && user.role !== 'ACCOUNTANT' && user.role !== 'TRANSPORT_MANAGER' && user.role !== 'SECURITY',
     staleTime: 1000 * 60 * 2, // 2 minutes fresh cache
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
@@ -84,6 +86,7 @@ export const DashboardPage: React.FC = () => {
 
   if (user?.role === 'ACCOUNTANT') return <AccountantDashboard />;
   if (user?.role === 'TRANSPORT_MANAGER') return <TransportDashboard />;
+  if (user?.role === 'SECURITY') return <LoadingSpinner size="lg" className="h-[70vh]" />;
 
   if (loading) return <LoadingSpinner size="lg" className="h-[70vh]" />;
   if (!data)
