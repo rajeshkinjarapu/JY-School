@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
 
 export const ChairmanDashboardPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'branches' | 'approvals' | 'transfers' | 'circular'>('branches');
@@ -269,7 +269,7 @@ export const ChairmanDashboardPage: React.FC = () => {
               Board of Trustees & Chancellor Command Center
             </div>
             <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-white">
-              {overview?.societyName || 'Sri Venkateswara Educational Society & Group'}
+              {overview?.societyName || `${getSchoolBranding().schoolName} Group`}
             </h1>
             <p className="text-slate-300 text-sm max-w-3xl leading-relaxed">
               Consolidated governance, multi-campus financial telemetry, high-value budget approvals, and inter-branch transfers.

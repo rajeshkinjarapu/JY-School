@@ -8,21 +8,25 @@ interface FeeReceiptPrintProps {
   schoolName?: string;
 }
 
-export const FeeReceiptPrint: React.FC<FeeReceiptPrintProps> = ({ payment, schoolName = SCHOOL_SHORT_NAME }) => {
+export const FeeReceiptPrint: React.FC<FeeReceiptPrintProps> = ({ payment, schoolName }) => {
   if (!payment) return null;
+
+  const resolvedBranding = getSchoolBranding();
+  const effectiveSchoolName = schoolName || getEffectiveSchoolShortName() || resolvedBranding.schoolName;
+  const receiptPrefix = resolvedBranding.isPrimary ? 'JY' : (resolvedBranding.schoolCode || 'RCP').slice(0, 4).toUpperCase();
 
   const formatReceiptNumber = (rNo: string) => {
     if (!rNo) return '';
     if (rNo.includes('-')) {
       const clean = rNo.replace(/[^a-zA-Z0-9]/g, '');
-      return 'JY' + clean.substring(0, 8).toUpperCase();
+      return receiptPrefix + clean.substring(0, 8).toUpperCase();
     }
     return rNo;
   };
 
   const receiptNumber = payment?.receiptNo 
     ? formatReceiptNumber(payment.receiptNo) 
-    : ('JY26' + Math.floor(10000000 + Math.random() * 90000000));
+    : (`${receiptPrefix}26` + Math.floor(10000000 + Math.random() * 90000000));
 
   const pendingBalance = payment.feeStructure 
     ? (payment.feeStructure.amount - (payment.feeStructure.feePayments?.reduce((sum: number, p: any) => sum + p.amountPaid, 0) || payment.amountPaid))
@@ -64,7 +68,7 @@ export const FeeReceiptPrint: React.FC<FeeReceiptPrintProps> = ({ payment, schoo
                   <img src="/logo.png" alt="Logo" className="w-full h-full object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                 </div>
                 <div>
-                  <h1 className="text-xl font-black uppercase tracking-widest drop-shadow-md whitespace-nowrap">{schoolName}</h1>
+                  <h1 className="text-xl font-black uppercase tracking-widest drop-shadow-md whitespace-nowrap">{effectiveSchoolName}</h1>
                   <p className="text-[9px] font-black uppercase tracking-[0.3em] text-indigo-100 mt-0.5">Fee Payment Receipt</p>
                 </div>
               </div>

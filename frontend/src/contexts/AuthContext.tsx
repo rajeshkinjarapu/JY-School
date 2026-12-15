@@ -177,12 +177,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return;
     }
-    const isDemoOrLocal =
-      typeof window !== 'undefined' &&
-      (window.location.port === '19997' ||
-        window.location.hostname === 'localhost' ||
-        window.location.hostname === '127.0.0.1');
-    window.location.href = isDemoOrLocal ? '/login' : 'https://jyschool.vercel.app/';
+    window.location.href = '/login';
   };
 
   const updateUser = (updatedUser: User) => {

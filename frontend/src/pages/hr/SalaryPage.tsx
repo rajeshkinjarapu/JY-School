@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { getPhotoUrl } from '../../utils/photo';
 import {
@@ -56,10 +56,10 @@ export const SalaryPage: React.FC = () => {
     phone: string;
     email: string;
   }>({
-    schoolName: SCHOOL_NAME,
-    address: '',
-    phone: '',
-    email: '',
+    schoolName: getSchoolBranding().schoolName,
+    address: getSchoolBranding().address || '',
+    phone: getSchoolBranding().phone || '',
+    email: getSchoolBranding().email || '',
   });
   const [loading, setLoading] = useState(true);
   const [profilesLoading, setProfilesLoading] = useState(false);
@@ -109,7 +109,7 @@ export const SalaryPage: React.FC = () => {
       const d = res.data?.data || res.data;
       if (d) {
         setSchoolInfo({
-          schoolName: d.schoolName || SCHOOL_NAME,
+          schoolName: d.schoolName || getSchoolBranding().schoolName,
           address: d.address || '',
           phone: d.phone || '',
           email: d.email || '',

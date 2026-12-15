@@ -86,7 +86,7 @@ export const getChairmanOverview = async (req: AuthRequest, res: Response, next:
       prisma.student.count(),
       prisma.teacher.count(),
       prisma.class.count(),
-      prisma.settings.findFirst(),
+      prisma.schoolSettings.findFirst(),
     ]);
 
     // Calculate real fee stats from local DB
@@ -105,7 +105,7 @@ export const getChairmanOverview = async (req: AuthRequest, res: Response, next:
           name: `${schoolTitle} (Main Campus)`,
           code: 'MAIN-01',
           type: 'SCHOOL',
-          location: settings?.schoolAddress || 'Main Campus',
+          location: settings?.address || 'Main Campus',
           principal: 'School Administration',
           students: studentCount,
           faculty: teacherCount,

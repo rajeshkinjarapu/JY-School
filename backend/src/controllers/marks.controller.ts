@@ -453,8 +453,10 @@ export const downloadReportCard = async (req: AuthRequest, res: Response, next: 
   res.setHeader('Content-Disposition', `attachment; filename=report-card-${student.rollNo}.pdf`);
   doc.pipe(res);
 
+  const schoolSettings = await prisma.schoolSettings.findFirst().catch(() => null);
+
   // Header
-  doc.fontSize(24).fillColor('#4f46e5').text(SCHOOL_SHORT_NAME, { align: 'center' });
+  doc.fontSize(24).fillColor('#4f46e5').text(schoolSettings?.schoolName || SCHOOL_SHORT_NAME, { align: 'center' });
   doc.fontSize(12).fillColor('#64748b').text('Student Report Card', { align: 'center' });
   doc.moveDown();
   doc.moveTo(50, doc.y).lineTo(550, doc.y).stroke('#e2e8f0');

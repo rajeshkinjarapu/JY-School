@@ -2232,7 +2232,7 @@ export const LiveLatexPreview: React.FC<LiveLatexPreviewProps> = ({
                 </div>
                 <div className="text-center">
                   <h1 className="font-bold uppercase tracking-wider mb-0.5 whitespace-nowrap" style={{ fontSize: `${(24.8 * hScale).toFixed(1)}px` }}>
-                    {schoolName || SCHOOL_NAME}
+                    {schoolName || getSchoolBranding().schoolName}
                   </h1>
                   {schoolSubtitle && (
                     <h2 className="font-semibold mb-0.5" style={{ fontSize: `${(14 * hScale).toFixed(1)}px` }}>{schoolSubtitle}</h2>

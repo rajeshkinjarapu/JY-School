@@ -536,7 +536,7 @@ export const ProgressCardTemplate: React.FC<ProgressCardTemplateProps> = ({
 
           {/* 6. Footer bar */}
           <div className="text-white text-[9.5px] font-semibold text-center py-1.5 px-3 rounded-b -mx-5 -mb-5 mt-2 tracking-wide" style={{ backgroundColor: theme.headerBg }}>
-            {cfg.footerText?.trim() || `★ Official ${cardBadgeTitle} issued by ${settings?.schoolName || SCHOOL_NAME} ★`}
+            {cfg.footerText?.trim() || `★ Official ${cardBadgeTitle} issued by ${getEffectiveSchoolName(settings?.schoolName)} ★`}
           </div>
 
         </div>

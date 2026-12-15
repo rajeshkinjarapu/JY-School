@@ -249,7 +249,6 @@ router.get('/', authenticate, authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), asyn
   } catch (error: any) {
     console.error('Fetch admissions error:', error);
     try {
-      tableChecked = false;
       await ensureAdmissionsTable();
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore

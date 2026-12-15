@@ -199,17 +199,17 @@ export const PrintablePaper: React.FC<PrintablePaperProps> = ({
                         {/* Institute Details */}
                         <div className="flex-1 text-center">
                             <h1 className="text-xl md:text-2xl font-black tracking-wide uppercase leading-none text-black font-sans">
-                                {paper.instituteName || SCHOOL_NAME}
+                                {paper.instituteName || getSchoolBranding().schoolName}
                             </h1>
                             <div className="text-xs md:text-sm font-serif italic text-slate-800 leading-tight mt-1">
                                 {paper.subHeader1 !== undefined && paper.subHeader1 !== null
                                     ? paper.subHeader1
-                                    : '(IIT-JEE/NEET Foundation – Olympiads)'}
+                                    : (getSchoolBranding().tagline || '(IIT-JEE/NEET Foundation – Olympiads)')}
                             </div>
                             <div className="text-xs md:text-sm font-serif text-slate-700 leading-tight">
                                 {paper.subHeader2 !== undefined && paper.subHeader2 !== null
                                     ? paper.subHeader2
-                                    : 'Opp. Hero Showroom, SVL Paradise Campus, Narasimhapatna'}
+                                    : (getSchoolBranding().address || '')}
                             </div>
                         </div>
                     </div>

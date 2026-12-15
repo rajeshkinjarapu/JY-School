@@ -1,6 +1,6 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
-import { masterPrisma, prisma } from '../utils/prisma';
+import { masterPrisma, prisma, tenantStorage } from '../utils/prisma';
 import { invalidateTenantRoutingCache } from '../middlewares/tenantContext';
 import { successResponse } from '../utils/response';
 import { SCHOOL_NAME } from '../config/branding';
@@ -9,9 +9,32 @@ export const getSettings = async (req: AuthRequest, res: Response, next: NextFun
   try {
     let settings: any = await prisma.schoolSettings.findFirst();
     if (!settings) {
+      let resolvedName = SCHOOL_NAME;
+      let resolvedAddress: string | null = null;
+      let resolvedPhone: string | null = null;
+      let resolvedEmail: string | null = null;
+      let resolvedLogo: string | null = null;
+      const schoolId = req.user?.schoolId || tenantStorage.getStore()?.schoolId;
+      if (schoolId) {
+        const sRows = (await masterPrisma.$queryRawUnsafe(
+          `SELECT "schoolName", "city", "state", "contactPhone", "contactEmail", "logoUrl" FROM "SaasSchool" WHERE "id" = $1 LIMIT 1`,
+          schoolId
+        ).catch(() => [])) as any[];
+        if (sRows?.[0]) {
+          resolvedName = sRows[0].schoolName || resolvedName;
+          resolvedAddress = [sRows[0].city, sRows[0].state].filter(Boolean).join(', ') || null;
+          resolvedPhone = sRows[0].contactPhone || null;
+          resolvedEmail = sRows[0].contactEmail || null;
+          resolvedLogo = sRows[0].logoUrl || null;
+        }
+      }
       settings = await prisma.schoolSettings.create({
         data: {
-          schoolName: SCHOOL_NAME,
+          schoolName: resolvedName,
+          address: resolvedAddress,
+          phone: resolvedPhone,
+          email: resolvedEmail,
+          logoUrl: resolvedLogo,
           currentYear: '2026-2027'
         }
       });

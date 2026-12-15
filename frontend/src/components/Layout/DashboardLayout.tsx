@@ -7,6 +7,7 @@ import { MobileNotificationToast } from '../UI/MobileNotificationToast';
 import { registerPushNotifications } from '../../utils/pushNotifications';
 import { PullToRefresh } from '../UI/PullToRefresh';
 import { TenantSubscriptionBanner, TenantSubscriptionLockScreen } from './TenantSubscriptionGuard';
+import { getSchoolBranding } from '../../config/branding';
 
 export const DashboardLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -125,7 +126,7 @@ export const DashboardLayout: React.FC = () => {
     document.title =
       user?.tenant && !user.tenant.isPrimary && user.tenant.schoolName
         ? user.tenant.schoolName
-        : 'JY School';
+        : getSchoolBranding().schoolName;
   }, [user?.tenant]);
 
   // Hide sidebar on desktop layout for Teachers and Students on mobile screens
