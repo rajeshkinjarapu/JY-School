@@ -15,10 +15,8 @@ import {
   Clock,
   ArrowRight,
   RefreshCw,
-  X,
   Check,
   BookMarked,
-  TrendingUp,
   BarChart3,
 } from 'lucide-react';
 import api from '../../api/axios';
@@ -92,10 +90,10 @@ const formatTime = (ts: string) => {
 };
 
 const activityIcon = (row: ActivityRow) => {
-  if (row.type === 'PAPER') return { Icon: FileText, cls: 'bg-blue-50 text-blue-600 border-blue-100' };
-  if (row.status === 'PENDING') return { Icon: Hourglass, cls: 'bg-violet-50 text-violet-600 border-violet-100' };
-  if (row.status === 'REJECTED') return { Icon: Clock, cls: 'bg-rose-50 text-rose-600 border-rose-100' };
-  return { Icon: PlusCircle, cls: 'bg-emerald-50 text-emerald-600 border-emerald-100' };
+  if (row.type === 'PAPER') return { Icon: FileText, cls: 'bg-blue-50 text-blue-600' };
+  if (row.status === 'PENDING') return { Icon: Hourglass, cls: 'bg-violet-50 text-violet-600' };
+  if (row.status === 'REJECTED') return { Icon: Clock, cls: 'bg-rose-50 text-rose-600' };
+  return { Icon: PlusCircle, cls: 'bg-emerald-50 text-emerald-600' };
 };
 
 export const AcademicQuestionBankDashboardPage: React.FC = () => {
@@ -273,33 +271,33 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
       label: 'Total Questions',
       value: summary.totalQuestions,
       Icon: Layers,
-      gradient: 'from-indigo-500 to-purple-600',
-      bgGradient: 'from-indigo-50 to-purple-50',
-      iconBg: 'bg-gradient-to-br from-indigo-500 to-purple-600',
+      soft: 'bg-indigo-50',
+      iconColor: 'text-indigo-600',
+      accent: 'bg-indigo-500',
     },
     {
       label: 'Subjects',
       value: summary.totalSubjects,
       Icon: BookOpen,
-      gradient: 'from-emerald-500 to-teal-600',
-      bgGradient: 'from-emerald-50 to-teal-50',
-      iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+      soft: 'bg-emerald-50',
+      iconColor: 'text-emerald-600',
+      accent: 'bg-emerald-500',
     },
     {
       label: 'Generated Papers',
       value: summary.totalPapers,
       Icon: FileText,
-      gradient: 'from-amber-500 to-orange-600',
-      bgGradient: 'from-amber-50 to-orange-50',
-      iconBg: 'bg-gradient-to-br from-amber-500 to-orange-600',
+      soft: 'bg-amber-50',
+      iconColor: 'text-amber-600',
+      accent: 'bg-amber-500',
     },
     {
       label: 'Pending Review',
       value: summary.pendingQuestions,
       Icon: Hourglass,
-      gradient: 'from-rose-500 to-pink-600',
-      bgGradient: 'from-rose-50 to-pink-50',
-      iconBg: 'bg-gradient-to-br from-rose-500 to-pink-600',
+      soft: 'bg-rose-50',
+      iconColor: 'text-rose-600',
+      accent: 'bg-rose-500',
     },
   ];
 
@@ -316,15 +314,33 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
     { label: 'Manage Question Types', Icon: Settings2, to: '/question-bank/academic/settings', primary: false },
   ];
 
+  const sectionHeader = (
+    Icon: React.ComponentType<{ className?: string }>,
+    tint: string,
+    iconColor: string,
+    title: React.ReactNode,
+    trailing?: React.ReactNode,
+  ) => (
+    <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-100 shrink-0">
+      <div className="flex items-center gap-3">
+        <div className={`w-9 h-9 rounded-lg ${tint} flex items-center justify-center`}>
+          <Icon className={`w-[18px] h-[18px] ${iconColor}`} />
+        </div>
+        <h2 className="text-[15px] font-semibold text-slate-900">{title}</h2>
+      </div>
+      {trailing}
+    </div>
+  );
+
   return (
-    <div className="h-full bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 flex flex-col overflow-hidden">
+    <div className="h-full bg-slate-50 flex flex-col overflow-hidden">
       <PageHeader
         title="Academic Question Bank"
         icon={<Layers className="w-5 h-5" />}
         action={
           <button
             onClick={fetchData}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/90 backdrop-blur-sm hover:bg-white text-indigo-900 text-xs font-bold border border-white/40 shadow-lg shadow-indigo-900/10 transition-all hover:shadow-xl hover:-translate-y-0.5"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/20 backdrop-blur transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
@@ -332,40 +348,35 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
       />
       <QuestionBankNav />
 
-      <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto p-4 md:p-6 flex flex-col gap-6">
-        {/* Summary cards - Modern gradient design */}
+      <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto p-4 md:p-6 flex flex-col gap-5">
+        {/* KPI cards - refined premium tiles */}
         <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-4">
           {statCards.map((card) => (
             <div
               key={card.label}
-              className={`group relative rounded-2xl bg-gradient-to-br ${card.bgGradient} border border-white/60 p-5 shadow-lg shadow-black/5 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden`}
+              className="group relative rounded-2xl bg-white border border-slate-200/70 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_32px_-14px_rgba(15,23,42,0.22)] hover:-translate-y-0.5 transition-all duration-300"
             >
-              {/* Background decoration */}
-              <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${card.gradient} opacity-10 rounded-full blur-3xl -translate-y-16 translate-x-16`} />
-              
-              <div className="relative flex items-start justify-between">
-                <div className="flex-1">
-                  <div className={`inline-flex items-center justify-center w-12 h-12 rounded-xl ${card.iconBg} text-white shadow-lg mb-3 group-hover:scale-110 transition-transform`}>
-                    <card.Icon className="w-6 h-6" />
-                  </div>
-                  <div className={`text-3xl font-black bg-gradient-to-r ${card.gradient} bg-clip-text text-transparent mb-1`}>
-                    {formatNumber(card.value)}
-                  </div>
-                  <div className="text-xs font-bold text-slate-600">{card.label}</div>
+              <div className="flex items-start justify-between">
+                <div className={`w-11 h-11 rounded-xl ${card.soft} flex items-center justify-center`}>
+                  <card.Icon className={`w-5 h-5 ${card.iconColor}`} />
                 </div>
-                <TrendingUp className="w-5 h-5 text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <span className={`h-1.5 w-9 rounded-full ${card.accent} opacity-80`} />
               </div>
+              <div className="mt-4 text-3xl font-bold tracking-tight text-slate-900">
+                {formatNumber(card.value)}
+              </div>
+              <div className="mt-1 text-sm font-medium text-slate-500">{card.label}</div>
             </div>
           ))}
         </div>
 
-        {/* Quick Actions - Enhanced visual */}
-        <div className="shrink-0 card bg-white/80 backdrop-blur-sm border-white/60 shadow-xl p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg">
-              <Zap className="w-5 h-5 text-white" />
+        {/* Quick Actions */}
+        <div className="shrink-0 rounded-2xl bg-white border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
+          <div className="flex items-center gap-2.5 mb-4">
+            <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
+              <Zap className="w-4 h-4 text-amber-500" />
             </div>
-            <h2 className="text-base font-black text-slate-800">Quick Actions</h2>
+            <h2 className="text-[15px] font-semibold text-slate-900">Quick Actions</h2>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
             {quickActions.map((action) => (
@@ -374,37 +385,35 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                 to={action.to}
                 className={
                   action.primary
-                    ? 'group flex flex-col items-center justify-center gap-2 px-4 py-6 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-900/30 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border border-indigo-500/50'
-                    : 'group flex flex-col items-center justify-center gap-2 px-4 py-6 rounded-xl bg-white/80 border-2 border-slate-200 text-slate-700 hover:border-indigo-300 hover:shadow-lg hover:-translate-y-1 transition-all duration-300'
+                    ? 'group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-slate-900 text-white shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all'
+                    : 'group flex items-center gap-3 px-4 py-3.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:shadow-md hover:-translate-y-0.5 transition-all'
                 }
               >
-                <div className={action.primary ? 'p-3 rounded-xl bg-white/20' : 'p-3 rounded-xl bg-gradient-to-br from-indigo-50 to-purple-50 group-hover:from-indigo-100 group-hover:to-purple-100 transition-colors'}>
-                  <action.Icon className={`w-6 h-6 ${action.primary ? 'text-white' : 'text-indigo-600'}`} />
+                <div
+                  className={
+                    action.primary
+                      ? 'w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center shrink-0'
+                      : 'w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0 group-hover:bg-indigo-100 transition-colors'
+                  }
+                >
+                  <action.Icon className={action.primary ? 'w-4 h-4 text-white' : 'w-4 h-4 text-indigo-600'} />
                 </div>
-                <span className={`text-xs font-bold text-center leading-tight ${action.primary ? 'text-white' : 'text-slate-800'}`}>
-                  {action.label}
-                </span>
+                <span className="text-[13px] font-semibold leading-tight">{action.label}</span>
               </Link>
             ))}
           </div>
         </div>
 
-        {/* Bottom row - Enhanced grid */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-6">
-          {/* Classes & Subjects - Modern redesign */}
-          <div className="xl:col-span-5 card bg-white/80 backdrop-blur-sm border-white/60 shadow-xl overflow-hidden flex flex-col min-h-0">
-            <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-100 shrink-0 bg-gradient-to-r from-indigo-50 to-purple-50">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg">
-                <BookMarked className="w-5 h-5 text-white" />
-              </div>
-              <h2 className="text-sm font-black text-slate-800">Classes &amp; Subjects</h2>
-            </div>
-            
+        {/* Bottom row */}
+        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-5">
+          {/* Classes & Subjects */}
+          <div className="xl:col-span-5 rounded-2xl bg-white border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col min-h-0">
+            {sectionHeader(BookMarked, 'bg-indigo-50', 'text-indigo-600', 'Classes & Subjects')}
             <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
-              {/* Classes Section */}
+              {/* Classes */}
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <p className="text-xs font-black text-slate-600 uppercase tracking-wider">Select Class</p>
+                  <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Select Class</p>
                   {isAdmin && (
                     <button
                       onClick={() => {
@@ -414,16 +423,16 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                           addClass();
                         }
                       }}
-                      className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" /> Add Class
                     </button>
                   )}
                 </div>
-                
+
                 {classGroups.length === 0 ? (
                   <div className="text-center py-8 text-slate-400 text-sm">
-                    <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                    <BookOpen className="w-10 h-10 mx-auto mb-2 opacity-40" />
                     <p className="font-medium">No classes yet</p>
                     <p className="text-xs mt-1">Add your first class to get started</p>
                   </div>
@@ -435,16 +444,16 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                         <button
                           key={group.name}
                           onClick={() => setSelectedClassName(group.name)}
-                          className={`relative group px-4 py-3 rounded-xl font-bold text-sm transition-all duration-300 ${
+                          className={`relative px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
                             active
-                              ? 'bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-900/30 scale-105'
-                              : 'bg-white border-2 border-slate-200 text-slate-700 hover:border-indigo-300 hover:shadow-md hover:-translate-y-0.5'
+                              ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 hover:shadow-sm'
                           }`}
                         >
                           {active && (
-                            <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white shadow-lg flex items-center justify-center">
-                              <Check className="w-3 h-3 text-indigo-600" />
-                            </div>
+                            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-white shadow ring-1 ring-indigo-100 flex items-center justify-center">
+                              <Check className="w-2.5 h-2.5 text-indigo-600" />
+                            </span>
                           )}
                           {group.name}
                         </button>
@@ -454,33 +463,29 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Subjects Section */}
-              <div className="border-t-2 border-slate-100 pt-5">
-                <div className="flex items-center justify-between mb-3">
-                  <p className="text-xs font-black text-slate-600 uppercase tracking-wider">
-                    Subjects {selectedClassName && <span className="text-indigo-600">— {selectedClassName}</span>}
-                  </p>
-                </div>
+              {/* Subjects */}
+              <div className="border-t border-slate-100 pt-5">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-3">
+                  Subjects {selectedClassName && <span className="text-indigo-600">— {selectedClassName}</span>}
+                </p>
 
                 {!selectedClassName ? (
                   <div className="text-center py-8 text-slate-400 text-sm">
-                    <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                    <BookOpen className="w-10 h-10 mx-auto mb-2 opacity-40" />
                     <p className="font-medium">Select a class first</p>
                   </div>
                 ) : (
                   <>
-                    {/* Add Subject Interface */}
                     {isAdmin && (
-                      <div className="mb-4 p-4 rounded-xl bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 space-y-3">
-                        <p className="text-xs font-bold text-slate-600 mb-2">Add Subject to {selectedClassName}</p>
-                        
-                        {/* Select from existing */}
+                      <div className="mb-4 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                        <p className="text-xs font-semibold text-slate-600">Add subject to {selectedClassName}</p>
+
                         {availableSubjectNames.length > 0 && (
                           <div className="flex items-center gap-2">
                             <select
                               value={subjectPick}
                               onChange={(e) => setSubjectPick(e.target.value)}
-                              className="flex-1 input-field text-sm font-semibold py-2.5 rounded-lg border-2 border-indigo-200 focus:border-indigo-400"
+                              className="flex-1 px-3 py-2 text-sm bg-white rounded-lg border border-slate-200 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition"
                             >
                               <option value="">Choose existing subject...</option>
                               {availableSubjectNames.map((name) => (
@@ -496,14 +501,13 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                                 }
                               }}
                               disabled={busy || !subjectPick}
-                              className="btn-primary px-4 py-2.5 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                               <Plus className="w-4 h-4" />
                             </button>
                           </div>
                         )}
-                        
-                        {/* Or create new */}
+
                         <div className="flex items-center gap-2">
                           <input
                             value={newSubjectName}
@@ -514,12 +518,12 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                               }
                             }}
                             placeholder="Or type new subject name..."
-                            className="flex-1 input-field text-sm font-semibold py-2.5 rounded-lg border-2 border-emerald-200 focus:border-emerald-400"
+                            className="flex-1 px-3 py-2 text-sm bg-white rounded-lg border border-slate-200 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 outline-none transition"
                           />
                           <button
                             onClick={() => addSubject()}
                             disabled={busy || !newSubjectName.trim()}
-                            className="btn-secondary bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-4 py-2.5 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                           >
                             <Plus className="w-4 h-4" />
                           </button>
@@ -527,10 +531,9 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Subjects List */}
                     {selectedSubjects.length === 0 ? (
                       <div className="text-center py-8 text-slate-400 text-sm">
-                        <BookOpen className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                        <BookOpen className="w-10 h-10 mx-auto mb-2 opacity-40" />
                         <p className="font-medium">No subjects added yet</p>
                         <p className="text-xs mt-1">Add subjects to this class</p>
                       </div>
@@ -541,12 +544,12 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                           return (
                             <div
                               key={subject.id}
-                              className="group relative flex items-center justify-between gap-3 p-3 rounded-xl bg-white border-2 border-slate-200 hover:border-indigo-300 hover:shadow-md transition-all"
+                              className="group flex items-center justify-between gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all"
                             >
                               <div className="flex-1 min-w-0">
-                                <p className="font-bold text-sm text-slate-800 truncate">{subject.name}</p>
+                                <p className="font-semibold text-sm text-slate-800 truncate">{subject.name}</p>
                                 {qCount > 0 && (
-                                  <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                                  <p className="text-xs text-slate-500 mt-0.5">
                                     {qCount} question{qCount !== 1 && 's'}
                                   </p>
                                 )}
@@ -570,27 +573,22 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Subject wise summary - Enhanced table */}
-          <div className="xl:col-span-4 card bg-white/80 backdrop-blur-sm border-white/60 shadow-xl overflow-hidden flex flex-col min-h-0">
-            <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-100 shrink-0 bg-gradient-to-r from-emerald-50 to-teal-50">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg">
-                <BarChart3 className="w-5 h-5 text-white" />
-              </div>
-              <h2 className="text-sm font-black text-slate-800">Subject Summary</h2>
-            </div>
+          {/* Subject Summary */}
+          <div className="xl:col-span-4 rounded-2xl bg-white border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col min-h-0">
+            {sectionHeader(BarChart3, 'bg-emerald-50', 'text-emerald-600', 'Subject Summary')}
             <div className="flex-1 min-h-0 overflow-auto">
               {loading ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center">
-                    <div className="w-12 h-12 rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin mx-auto mb-3" />
-                    <p className="text-sm font-semibold text-slate-500">Loading...</p>
+                    <div className="w-10 h-10 rounded-full border-[3px] border-slate-200 border-t-emerald-500 animate-spin mx-auto mb-3" />
+                    <p className="text-sm font-medium text-slate-500">Loading...</p>
                   </div>
                 </div>
               ) : subjectWise.length === 0 ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center p-8">
-                    <BookOpen className="w-16 h-16 mx-auto mb-3 text-slate-300" />
-                    <p className="font-bold text-slate-600 mb-1">No questions yet</p>
+                    <BookOpen className="w-14 h-14 mx-auto mb-3 text-slate-300" />
+                    <p className="font-semibold text-slate-600 mb-1">No questions yet</p>
                     <p className="text-xs text-slate-400">Start by adding questions to subjects</p>
                   </div>
                 </div>
@@ -599,94 +597,95 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                   {subjectWise.map((subject, index) => (
                     <div
                       key={subject.subjectId}
-                      className="group relative p-4 rounded-xl bg-gradient-to-r from-white to-slate-50 border-2 border-slate-200 hover:border-indigo-300 hover:shadow-lg transition-all duration-300"
+                      className="group flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50/70 border border-slate-200 hover:border-indigo-300 hover:bg-white hover:shadow-sm transition-all duration-200"
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-2">
-                            <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-700 text-xs font-black">
-                              {index + 1}
-                            </div>
-                            <h3 className="font-black text-slate-800 truncate">{subject.subjectName}</h3>
-                          </div>
-                          <div className="flex items-center gap-4 text-xs font-semibold">
-                            <div className="flex items-center gap-1.5">
-                              <div className="w-2 h-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500" />
-                              <span className="text-slate-600">{formatNumber(subject.questions)} Questions</span>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <div className="w-2 h-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500" />
-                              <span className="text-slate-600">{subject.chapters} Chapters</span>
-                            </div>
-                          </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <span className="flex items-center justify-center w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-500 text-xs font-semibold">
+                            {index + 1}
+                          </span>
+                          <h3 className="font-semibold text-slate-800 truncate">{subject.subjectName}</h3>
                         </div>
-                        <button
-                          onClick={() => navigate(`/question-bank/academic?subjectId=${subject.subjectId}`)}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-bold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          View
-                        </button>
+                        <div className="flex items-center gap-4 text-xs font-medium text-slate-500 pl-8">
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            {formatNumber(subject.questions)} Questions
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                            {subject.chapters} Chapters
+                          </span>
+                        </div>
                       </div>
+                      <button
+                        onClick={() => navigate(`/question-bank/academic?subjectId=${subject.subjectId}`)}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        View
+                      </button>
                     </div>
                   ))}
                 </div>
               )}
             </div>
-            <div className="px-5 py-3 border-t border-slate-100 shrink-0 bg-slate-50">
+            <div className="px-5 py-3 border-t border-slate-100 shrink-0">
               <Link
                 to="/question-bank/academic"
-                className="inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition-colors"
               >
                 View All Questions <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
 
-          {/* Recent activity - Enhanced timeline */}
-          <div className="xl:col-span-3 card bg-white/80 backdrop-blur-sm border-white/60 shadow-xl overflow-hidden flex flex-col min-h-0">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0 bg-gradient-to-r from-rose-50 to-pink-50">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 shadow-lg">
-                  <Clock className="w-5 h-5 text-white" />
-                </div>
-                <h2 className="text-sm font-black text-slate-800">Recent Activity</h2>
-              </div>
+          {/* Recent Activity */}
+          <div className="xl:col-span-3 rounded-2xl bg-white border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col min-h-0">
+            {sectionHeader(
+              Clock,
+              'bg-rose-50',
+              'text-rose-600',
+              'Recent Activity',
               <Link
                 to="/question-bank/academic/papers"
-                className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-rose-600 transition-colors"
               >
                 All <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+              </Link>,
+            )}
             <div className="flex-1 min-h-0 overflow-y-auto p-4">
               {loading ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center">
-                    <div className="w-12 h-12 rounded-full border-4 border-rose-200 border-t-rose-600 animate-spin mx-auto mb-3" />
-                    <p className="text-sm font-semibold text-slate-500">Loading...</p>
+                    <div className="w-10 h-10 rounded-full border-[3px] border-slate-200 border-t-rose-500 animate-spin mx-auto mb-3" />
+                    <p className="text-sm font-medium text-slate-500">Loading...</p>
                   </div>
                 </div>
               ) : activity.length === 0 ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center p-6">
-                    <Clock className="w-16 h-16 mx-auto mb-3 text-slate-300" />
-                    <p className="font-bold text-slate-600 mb-1">No activity yet</p>
+                    <Clock className="w-14 h-14 mx-auto mb-3 text-slate-300" />
+                    <p className="font-semibold text-slate-600 mb-1">No activity yet</p>
                     <p className="text-xs text-slate-400">Recent actions will appear here</p>
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {activity.map((item, index) => {
                     const { Icon, cls } = activityIcon(item);
                     return (
-                      <div key={index} className="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:shadow-md transition-all">
-                        <div className={`flex items-center justify-center w-10 h-10 rounded-xl border-2 ${cls} shrink-0`}>
-                          <Icon className="w-5 h-5" />
+                      <div
+                        key={index}
+                        className="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all"
+                      >
+                        <div className={`flex items-center justify-center w-9 h-9 rounded-lg ${cls} shrink-0`}>
+                          <Icon className="w-4 h-4" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-slate-800 leading-snug mb-1 line-clamp-2">{item.message}</p>
-                          <p className="text-[10px] text-slate-500 font-semibold">{formatTime(item.timestamp)}</p>
+                          <p className="text-xs font-semibold text-slate-800 leading-snug mb-1 line-clamp-2">
+                            {item.message}
+                          </p>
+                          <p className="text-[10px] text-slate-400 font-medium">{formatTime(item.timestamp)}</p>
                         </div>
                       </div>
                     );
@@ -697,24 +696,25 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Pending review alert - Enhanced */}
+        {/* Pending review alert */}
         {isAdmin && summary.pendingQuestions > 0 && (
-          <div className="shrink-0 card bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border-2 border-amber-200 shadow-lg p-5">
+          <div className="shrink-0 rounded-2xl bg-amber-50 border border-amber-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg animate-pulse">
-                  <Hourglass className="w-6 h-6 text-white" />
+                <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-amber-100">
+                  <Hourglass className="w-5 h-5 text-amber-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-black text-amber-900">Pending Questions</p>
-                  <p className="text-xs font-semibold text-amber-700">
-                    {formatNumber(summary.pendingQuestions)} question{summary.pendingQuestions !== 1 && 's'} awaiting your review
+                  <p className="text-sm font-semibold text-amber-900">Pending Questions</p>
+                  <p className="text-xs text-amber-700">
+                    {formatNumber(summary.pendingQuestions)} question
+                    {summary.pendingQuestions !== 1 && 's'} awaiting your review
                   </p>
                 </div>
               </div>
               <Link
                 to="/question-bank/academic/review"
-                className="btn-primary bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 px-5 py-3 rounded-xl font-bold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
+                className="inline-flex items-center px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
               >
                 Review Now
               </Link>
