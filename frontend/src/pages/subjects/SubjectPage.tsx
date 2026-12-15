@@ -3,74 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import {
-  Plus, BookOpen, Search, LayoutGrid, List, ArrowUpRight,
-  Calculator, FlaskConical, Globe2, Languages, Palette, Leaf,
-  Atom, Sparkles, GraduationCap, X
+  Plus, BookOpen, Search, ArrowUpRight,
+  Sparkles, X
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { DataCache } from '../../services/dataCache';
 import { compareSubjects } from '../../utils/sortSubjects';
-
-interface SubjectPalette {
-  cardGlow: string;
-  badgeBg: string;
-  softPill: string;
-  accentText: string;
-  hoverBorder: string;
-  barGradient: string;
-}
-
-const SUBJECT_PALETTES: SubjectPalette[] = [
-  {
-    cardGlow: 'from-[#F4F0FF] via-[#FAF8FF] to-white',
-    badgeBg: 'from-[#8B5CF6] to-[#6D28D9]',
-    softPill: 'bg-[#F2EDFF] text-[#5B21B6] border-[#DDD2FF]',
-    accentText: 'text-[#5B21B6]',
-    hoverBorder: 'hover:border-[#C4B5FD]',
-    barGradient: 'from-[#8B5CF6] to-[#6D28D9]',
-  },
-  {
-    cardGlow: 'from-[#EDF4FF] via-[#F6FAFF] to-white',
-    badgeBg: 'from-[#3B82F6] to-[#1D4ED8]',
-    softPill: 'bg-[#EAF2FF] text-[#1D4ED8] border-[#BFDBFE]',
-    accentText: 'text-[#1D4ED8]',
-    hoverBorder: 'hover:border-[#93C5FD]',
-    barGradient: 'from-[#3B82F6] to-[#1D4ED8]',
-  },
-  {
-    cardGlow: 'from-[#E8FBF2] via-[#F4FDF9] to-white',
-    badgeBg: 'from-[#10B981] to-[#059669]',
-    softPill: 'bg-[#E5FAEF] text-[#047857] border-[#A7F3D0]',
-    accentText: 'text-[#047857]',
-    hoverBorder: 'hover:border-[#6EE7B7]',
-    barGradient: 'from-[#10B981] to-[#059669]',
-  },
-  {
-    cardGlow: 'from-[#FFF0F4] via-[#FFF8FA] to-white',
-    badgeBg: 'from-[#F43F5E] to-[#E11D48]',
-    softPill: 'bg-[#FFEFF3] text-[#BE123C] border-[#FECDD3]',
-    accentText: 'text-[#BE123C]',
-    hoverBorder: 'hover:border-[#FDA4AF]',
-    barGradient: 'from-[#F43F5E] to-[#E11D48]',
-  },
-  {
-    cardGlow: 'from-[#FFF6E8] via-[#FFFBF4] to-white',
-    badgeBg: 'from-[#F59E0B] to-[#D97706]',
-    softPill: 'bg-[#FFF5E5] text-[#B45309] border-[#FDE68A]',
-    accentText: 'text-[#B45309]',
-    hoverBorder: 'hover:border-[#FCD34D]',
-    barGradient: 'from-[#F59E0B] to-[#D97706]',
-  },
-  {
-    cardGlow: 'from-[#E9FAFD] via-[#F5FCFE] to-white',
-    badgeBg: 'from-[#06B6D4] to-[#0891B2]',
-    softPill: 'bg-[#E6FAFC] text-[#0E7490] border-[#A5F3FC]',
-    accentText: 'text-[#0E7490]',
-    hoverBorder: 'hover:border-[#67E8F9]',
-    barGradient: 'from-[#06B6D4] to-[#0891B2]',
-  },
-];
 
 const getClassRank = (clsName: string = ''): number => {
   const lower = clsName.toLowerCase().trim();
@@ -81,17 +20,17 @@ const getClassRank = (clsName: string = ''): number => {
   return m ? 10 + parseInt(m[1], 10) : 999;
 };
 
-const getSubjectMeta = (subjectName: string) => {
+const getSubjectCategory = (subjectName: string): string => {
   const s = subjectName.toUpperCase();
-  if (s.includes('MATH')) return { icon: Calculator, category: 'Core Mathematics' };
-  if (s.includes('PHYS') && !s.includes('PHYSICAL')) return { icon: Atom, category: 'Physical Science' };
-  if (s.includes('CHEM')) return { icon: FlaskConical, category: 'Chemical Science' };
-  if (s.includes('BIO') || s.includes('EVS')) return { icon: Leaf, category: 'Life & Nature' };
-  if (s.includes('SCI')) return { icon: FlaskConical, category: 'General Science' };
-  if (s.includes('ART') || s.includes('CRAFT') || s.includes('DRAW')) return { icon: Palette, category: 'Creative Arts' };
-  if (s.includes('SOCIAL') || s.includes('GENERAL') || s.includes('GK')) return { icon: Globe2, category: 'Humanities & GK' };
-  if (s.includes('ENG') || s.includes('HINDI') || s.includes('TELUGU')) return { icon: Languages, category: 'Language Arts' };
-  return { icon: BookOpen, category: 'Academic Subject' };
+  if (s.includes('MATH')) return 'Core Mathematics';
+  if (s.includes('PHYS') && !s.includes('PHYSICAL')) return 'Physical Science';
+  if (s.includes('CHEM')) return 'Chemical Science';
+  if (s.includes('BIO') || s.includes('EVS')) return 'Life & Nature';
+  if (s.includes('SCI')) return 'General Science';
+  if (s.includes('ART') || s.includes('CRAFT') || s.includes('DRAW')) return 'Creative Arts';
+  if (s.includes('SOCIAL') || s.includes('GENERAL') || s.includes('GK')) return 'Humanities & GK';
+  if (s.includes('ENG') || s.includes('HINDI') || s.includes('TELUGU')) return 'Language Arts';
+  return 'Academic Subject';
 };
 
 export const SubjectPage: React.FC = () => {
@@ -103,7 +42,6 @@ export const SubjectPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [saving, setSaving] = useState(false);
 
   const [name, setName] = useState('');
@@ -186,7 +124,7 @@ export const SubjectPage: React.FC = () => {
           )
         );
 
-        const meta = getSubjectMeta(subjectName);
+        const category = getSubjectCategory(subjectName);
 
         return {
           subjectName,
@@ -195,8 +133,7 @@ export const SubjectPage: React.FC = () => {
           sortedClasses,
           gradeRange,
           teacherNames,
-          Icon: meta.icon,
-          category: meta.category,
+          category,
         };
       });
   }, [subjects]);
@@ -311,31 +248,6 @@ export const SubjectPage: React.FC = () => {
                 />
               </div>
             </div>
-
-            <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
-              <div className="inline-flex items-center bg-[#F3F5FC] p-1 rounded-xl border border-indigo-100">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('cards')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
-                    viewMode === 'cards' ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-xs' : 'text-slate-600 hover:text-[#1E1B4B]'
-                  }`}
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                  <span>Grid</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('table')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
-                    viewMode === 'table' ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] text-white shadow-xs' : 'text-slate-600 hover:text-[#1E1B4B]'
-                  }`}
-                >
-                  <List className="w-3.5 h-3.5" />
-                  <span>List</span>
-                </button>
-              </div>
-            </div>
           </div>
 
           {loading ? (
@@ -354,63 +266,6 @@ export const SubjectPage: React.FC = () => {
                   ? 'Click "New Subject" above to add your first curriculum subject.'
                   : 'Try searching with a different keyword.'}
               </p>
-            </div>
-          ) : viewMode === 'cards' ? (
-            /* ── ULTRA-CLEAN MODERN SUBJECT CARDS ── */
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredSummaries.map((item, idx) => {
-                const pal = SUBJECT_PALETTES[idx % SUBJECT_PALETTES.length];
-                const SubjectIcon = item.Icon;
-
-                return (
-                  <div
-                    key={item.subjectName}
-                    onClick={() => navigate('/subjects/' + encodeURIComponent(item.subjectName))}
-                    className={`group relative bg-gradient-to-b ${pal.cardGlow} rounded-[22px] border border-[#E5E0FA] ${pal.hoverBorder} shadow-[0_6px_22px_-8px_rgba(91,33,182,0.10)] hover:shadow-[0_18px_36px_-10px_rgba(91,33,182,0.18)] hover:-translate-y-1 transition-all duration-200 overflow-hidden cursor-pointer flex flex-col`}
-                  >
-                    {/* Top Subtle Accent Bar */}
-                    <div className={`h-1.5 w-full bg-gradient-to-r ${pal.barGradient}`} />
-
-                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                      {/* Header: Icon Badge + Category + Arrow */}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${pal.badgeBg} flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform`}>
-                          <SubjectIcon className="w-6 h-6" />
-                        </div>
-
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${pal.softPill}`}>
-                          {item.abbr} &bull; {item.classCount} {item.classCount === 1 ? 'Sec' : 'Secs'}
-                        </span>
-                      </div>
-
-                      {/* Subject Title & Category */}
-                      <div>
-                        <p className={`text-[10px] font-extrabold uppercase tracking-wider ${pal.accentText} opacity-80`}>
-                          {item.category}
-                        </p>
-                        <h3 className="text-base sm:text-[17px] font-black text-[#1E1B4B] tracking-tight leading-snug mt-0.5 truncate">
-                          {item.subjectName}
-                        </h3>
-                      </div>
-
-                      {/* Footer: Grade Span + Open Trigger */}
-                      <div className="pt-3 border-t border-indigo-100/70 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <GraduationCap className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="text-xs font-bold text-slate-600 truncate">
-                            {item.gradeRange}
-                          </span>
-                        </div>
-
-                        <span className={`inline-flex items-center gap-0.5 text-[11px] font-black ${pal.accentText} group-hover:translate-x-0.5 transition-transform shrink-0`}>
-                          <span>Open</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           ) : (
             /* ── PURPLE GRID LIST TABLE VIEW ── */

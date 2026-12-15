@@ -305,7 +305,7 @@ export const getSubjects = async (req: AuthRequest, res: Response, next: NextFun
     include: {
       classSubjectTeachers: {
         where: { classId: id },
-        include: { teacher: { include: { user: { select: { name: true, photoUrl: true } } } } },
+        include: { teacher: { include: { user: { select: { name: true, phone: true, photoUrl: true } } } } },
       },
       _count: {
         select: {

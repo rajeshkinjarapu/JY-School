@@ -11,7 +11,7 @@ import { sortSubjects } from '../../utils/sortSubjects';
 import {
   ArrowLeft, BookOpen, Users, Search, Eye,
   School, RefreshCw, Sparkles, X, CheckCircle2, AlertCircle,
-  CheckSquare, Plus, Trash2, ShieldAlert, Check, Edit3
+  CheckSquare, Plus, Trash2, ShieldAlert, Check, Edit3, Clock
 } from 'lucide-react';
 
 const getWhatsAppUrl = (rawPhone: string) => {
@@ -327,9 +327,9 @@ export const ClassDetailPage: React.FC = () => {
     if (!q) return ordered;
     return ordered.filter((sub) => {
       const name = (sub.name || '').toLowerCase();
-      const code = (sub.code || '').toLowerCase();
       const teacherName = (sub.classSubjectTeachers?.[0]?.teacher?.user?.name || '').toLowerCase();
-      return name.includes(q) || code.includes(q) || teacherName.includes(q);
+      const teacherPhone = (sub.classSubjectTeachers?.[0]?.teacher?.user?.phone || '').toLowerCase();
+      return name.includes(q) || teacherName.includes(q) || teacherPhone.includes(q);
     });
   }, [subjects, searchQuery]);
 
@@ -728,13 +728,14 @@ export const ClassDetailPage: React.FC = () => {
           <>
             <div className="flex-1 min-h-0 hidden md:flex flex-col">
               <div className="flex-1 min-h-0 overflow-auto bg-white rounded-[20px] shadow-[0_12px_32px_-6px_rgba(91,33,182,0.10)] border border-[#DDD7F3]">
-                <table className="min-w-[760px] w-full text-sm text-left border-separate border-spacing-0">
+                <table className="min-w-[820px] w-full text-sm text-left border-separate border-spacing-0">
                   <thead className="sticky top-0 z-20 bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6]">
                     <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white font-extrabold uppercase tracking-wider text-[11px]">
                       <th className="px-4 py-3 text-center w-14 border-r border-white/20 border-b border-[#5B21B6] !text-white first:rounded-tl-[19px]">#</th>
                       <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Subject Name</th>
                       <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Assigned Teacher</th>
-                      <th className="px-4 py-3 text-center border-r border-white/20 border-b border-[#5B21B6] !text-white">Records</th>
+                      <th className="px-5 py-3 text-left border-r border-white/20 border-b border-[#5B21B6] !text-white">Mobile No</th>
+                      <th className="px-4 py-3 text-center border-r border-white/20 border-b border-[#5B21B6] !text-white">Timetable</th>
                       {isAdmin && (
                         <th className="px-4 py-3 text-center border-b border-[#5B21B6] !text-white last:rounded-tr-[19px] w-36">Actions</th>
                       )}
@@ -746,7 +747,7 @@ export const ClassDetailPage: React.FC = () => {
                   <tbody>
                     {filteredSubjects.length === 0 ? (
                       <tr>
-                        <td colSpan={isAdmin ? 5 : 4} className="py-16 text-center text-slate-400 font-bold text-xs">
+                        <td colSpan={6} className="py-16 text-center text-slate-400 font-bold text-xs">
                           {searchQuery ? 'No subjects matched your search.' : 'No subjects configured for this class yet. Use Manage Subjects above to select.'}
                         </td>
                       </tr>
@@ -754,9 +755,8 @@ export const ClassDetailPage: React.FC = () => {
                       filteredSubjects.map((sub, idx) => {
                         const rowBorderBottom = idx === filteredSubjects.length - 1 ? '' : 'border-b border-[#EAE7F6]';
                         const teacher = sub.classSubjectTeachers?.[0]?.teacher;
-                        const marksCount = sub._count?.marks || 0;
+                        const teacherPhone = teacher?.user?.phone || '';
                         const ttCount = sub._count?.timetableSlots || 0;
-                        const hasSavedRecords = marksCount > 0 || ttCount > 0;
                         return (
                           <tr
                             key={sub.id}
@@ -794,22 +794,40 @@ export const ClassDetailPage: React.FC = () => {
                                 </span>
                               )}
                             </td>
-                            <td className={`px-4 py-3 text-center border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
-                              {hasSavedRecords ? (
-                                <div className="inline-flex items-center gap-1 flex-wrap justify-center">
-                                  {marksCount > 0 && (
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                      {marksCount} Marks
-                                    </span>
-                                  )}
-                                  {ttCount > 0 && (
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                      {ttCount} Periods
-                                    </span>
-                                  )}
+                            <td className={`px-5 py-3 border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
+                              {teacher && teacherPhone ? (
+                                <div className="inline-flex items-center gap-2">
+                                  <a
+                                    href={getWhatsAppUrl(teacherPhone)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white hover:bg-[#DCFCE7] border border-[#25D366]/35 shadow-2xs hover:scale-110 transition-all shrink-0"
+                                    title={`Message ${teacher.user?.name || 'Teacher'} on WhatsApp`}
+                                  >
+                                    <WhatsAppIcon className="w-4 h-4" />
+                                  </a>
+                                  <a
+                                    href={`tel:${teacherPhone}`}
+                                    className="text-xs font-mono font-bold text-[#5B21B6] hover:underline"
+                                    title={`Call ${teacherPhone}`}
+                                  >
+                                    {teacherPhone}
+                                  </a>
                                 </div>
                               ) : (
-                                <span className="text-[11px] font-semibold text-slate-400">No data</span>
+                                <span className="text-xs font-semibold text-slate-400">—</span>
+                              )}
+                            </td>
+                            <td className={`px-4 py-3 text-center border-r border-[#EAE7F6] whitespace-nowrap ${rowBorderBottom}`}>
+                              {ttCount > 0 ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-indigo-50 text-[#4338CA] border border-indigo-200">
+                                  <Clock className="w-3 h-3" />
+                                  <span>{ttCount} {ttCount === 1 ? 'Period' : 'Periods'} / wk</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-50 text-slate-400 border border-slate-200/80">
+                                  Not Scheduled
+                                </span>
                               )}
                             </td>
                             {isAdmin ? (
@@ -870,6 +888,8 @@ export const ClassDetailPage: React.FC = () => {
               ) : (
                 filteredSubjects.map((sub, idx) => {
                   const teacher = sub.classSubjectTeachers?.[0]?.teacher;
+                  const teacherPhone = teacher?.user?.phone || '';
+                  const ttCount = sub._count?.timetableSlots || 0;
                   return (
                     <div
                       key={sub.id}
@@ -883,9 +903,27 @@ export const ClassDetailPage: React.FC = () => {
                           <h4 className="text-xs font-black text-[#1E1B4B] uppercase truncate">
                             {idx + 1}. {sub.name}
                           </h4>
-                          <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                            <span className="text-[10.5px] font-bold text-slate-500 truncate">
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
+                            <span className="text-[10.5px] font-bold text-slate-600 truncate">
                               {teacher ? teacher.user?.name : 'Unassigned'}
+                            </span>
+                            {teacher && teacherPhone && (
+                              <a
+                                href={getWhatsAppUrl(teacherPhone)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#5B21B6]"
+                              >
+                                <WhatsAppIcon className="w-3.5 h-3.5" />
+                                <span>{teacherPhone}</span>
+                              </a>
+                            )}
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                              ttCount > 0
+                                ? 'bg-indigo-50 text-[#4338CA] border-indigo-200'
+                                : 'bg-slate-50 text-slate-400 border-slate-200'
+                            }`}>
+                              {ttCount > 0 ? `${ttCount} Periods / wk` : 'Not Scheduled'}
                             </span>
                           </div>
                         </div>

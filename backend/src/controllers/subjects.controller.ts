@@ -61,7 +61,7 @@ export const getAll = async (req: AuthRequest, res: Response): Promise<void> => 
     include: {
       class: { select: { name: true, section: true } },
       classSubjectTeachers: {
-        include: { teacher: { include: { user: { select: { name: true } } } } },
+        include: { teacher: { include: { user: { select: { name: true, phone: true, photoUrl: true } } } } },
       },
     },
     orderBy: { name: 'asc' },
@@ -357,7 +357,7 @@ export const assignTeacher = async (req: AuthRequest, res: Response, next: NextF
     include: {
       class: { select: { name: true, section: true } },
       subject: { select: { name: true, code: true } },
-      teacher: { include: { user: { select: { name: true } } } },
+      teacher: { include: { user: { select: { name: true, phone: true, photoUrl: true } } } },
     },
   });
   await invalidateSubjectCaches();
