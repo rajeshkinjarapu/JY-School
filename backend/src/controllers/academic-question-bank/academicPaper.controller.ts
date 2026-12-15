@@ -140,8 +140,6 @@ export const createPaper = async (req: AuthRequest, res: Response) => {
       duration: body.duration !== undefined ? Number(body.duration) : 180,
       instructions: body.instructions ? String(body.instructions) : null,
       sectionsJson: JSON.stringify(body.sections),
-      templateId: body.templateId ? String(body.templateId) : null,
-      paperMetaJson: body.paperMetaJson ? String(body.paperMetaJson) : (body.paperMeta ? JSON.stringify(body.paperMeta) : null),
       createdById: req.user?.id,
     };
 
@@ -178,14 +176,6 @@ export const updatePaper = async (req: AuthRequest, res: Response) => {
     if (body.totalMarks !== undefined) data.totalMarks = Number(body.totalMarks);
     if (body.duration !== undefined) data.duration = Number(body.duration);
     if (body.instructions !== undefined) data.instructions = body.instructions ? String(body.instructions) : null;
-    if (body.templateId !== undefined) data.templateId = body.templateId ? String(body.templateId) : null;
-    if (body.paperMetaJson !== undefined || body.paperMeta !== undefined) {
-      data.paperMetaJson = body.paperMetaJson
-        ? String(body.paperMetaJson)
-        : body.paperMeta
-          ? JSON.stringify(body.paperMeta)
-          : null;
-    }
 
     if (Array.isArray(body.sections)) {
       data.sectionsJson = JSON.stringify(body.sections);

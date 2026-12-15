@@ -8,7 +8,6 @@ import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { useAuth } from '../../hooks/useAuth';
 import { AcademicPaperPreview, type AcademicPreviewSection } from './AcademicPaperPreview';
-import type { PaperMetaPayload } from './boardSlotTypes';
 
 interface PaperDetail {
   id: string;
@@ -17,7 +16,6 @@ interface PaperDetail {
   totalMarks: number;
   duration: number;
   instructions: string | null;
-  paperMetaJson?: string | null;
   isPublished: boolean;
   class?: { name: string; section: string };
   subject?: { name: string };
@@ -113,15 +111,7 @@ export const AcademicPaperDetailPage: React.FC = () => {
   }
 
   const classLabel = paper.class ? paper.class.name : '—';
-  const parsedPaperMeta: PaperMetaPayload | null = (() => {
-    if (!paper.paperMetaJson) return null;
-    try {
-      return JSON.parse(paper.paperMetaJson) as PaperMetaPayload;
-    } catch {
-      return null;
-    }
-  })();
-  const sectionCount = parsedPaperMeta?.templateSections?.length ?? paper.sections?.length ?? 0;
+  const sectionCount = paper.sections?.length ?? 0;
 
   return (
     <div className="h-full bg-slate-100 flex flex-col overflow-hidden">
@@ -161,7 +151,6 @@ export const AcademicPaperDetailPage: React.FC = () => {
               instructions={paper.instructions || ''}
               paperCode={`SET ${setCode}`}
               sections={paper.sections || []}
-              paperMeta={parsedPaperMeta}
               showPrintButton
             />
           </div>

@@ -1,8 +1,6 @@
 import React, { useMemo } from 'react';
 import { Printer, FileDown } from 'lucide-react';
 import { LiveLatexPreview, type PaperSection } from '../../components/QuestionBank/LiveLatexPreview';
-import { BoardPaperPreview } from './BoardPaperPreview';
-import type { PaperMetaPayload } from './boardSlotTypes';
 
 export interface AcademicPreviewQuestion {
   id: string;
@@ -46,7 +44,6 @@ export interface AcademicPaperPreviewProps {
   schoolAddress?: string;
   logoUrl?: string;
   sections: AcademicPreviewSection[];
-  paperMeta?: PaperMetaPayload | null;
   showPrintButton?: boolean;
 }
 
@@ -126,7 +123,6 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
   schoolAddress,
   logoUrl,
   sections,
-  paperMeta,
   showPrintButton = true,
 }) => {
   let storedBranding: any = {};
@@ -322,26 +318,6 @@ export const AcademicPaperPreview: React.FC<AcademicPaperPreviewProps> = ({
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-
-  if (paperMeta && Array.isArray(paperMeta.templateSections) && paperMeta.templateSections.length > 0) {
-    return (
-      <BoardPaperPreview
-        title={title}
-        className={className}
-        subjectName={subjectName}
-        totalMarks={totalMarks}
-        duration={duration}
-        instructions={instructions}
-        paperCode={paperCode}
-        schoolName={schoolName}
-        schoolSubtitle={schoolSubtitle}
-        schoolAddress={schoolAddress}
-        logoUrl={logoUrl}
-        paperMeta={paperMeta}
-        showPrintButton={showPrintButton}
-      />
-    );
-  }
 
   return (
     <div className="w-full">

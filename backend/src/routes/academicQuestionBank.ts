@@ -24,14 +24,6 @@ import {
   getScrambledPaperSet,
   getPaperStats,
 } from '../controllers/academic-question-bank/academicPaper.controller';
-import {
-  getTemplates,
-  getTemplateById,
-  createTemplate,
-  updateTemplate,
-  cloneTemplate,
-  deleteTemplate,
-} from '../controllers/academic-question-bank/academicTemplate.controller';
 
 const router = Router();
 
@@ -65,15 +57,5 @@ router.post('/papers', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), createPaper
 router.put('/papers/:id', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), updatePaper);
 router.put('/papers/:id/publish', authorize('SUPER_ADMIN', 'ADMIN'), publishPaper);
 router.delete('/papers/:id', authorize('SUPER_ADMIN', 'ADMIN'), deletePaper);
-
-// ============================
-// Blueprint Templates
-// ============================
-router.get('/templates', getTemplates);
-router.get('/templates/:id', getTemplateById);
-router.post('/templates', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), createTemplate);
-router.post('/templates/:id/clone', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), cloneTemplate);
-router.put('/templates/:id', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), updateTemplate);
-router.delete('/templates/:id', authorize('SUPER_ADMIN', 'ADMIN', 'TEACHER'), deleteTemplate);
 
 export default router;

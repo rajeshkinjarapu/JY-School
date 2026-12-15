@@ -20,7 +20,6 @@ import {
   Upload,
   RefreshCw,
   Building2,
-  LayoutTemplate,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
@@ -30,21 +29,6 @@ import { SECTION_TYPE_META, type SectionTypeId } from './academicPaperPresets';
 import { EXAM_TYPES } from './AcademicQuestionForm';
 import { getClassOrderIndex } from '../../utils/sortClasses';
 import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
-import { BoardSlotEditorCard } from './BoardSlotEditorCard';
-import {
-  type AcademicPaperTemplateItem,
-  type BlueprintSection,
-  type BlueprintSlot,
-  computeSectionMarks,
-  computeTemplateMarks,
-  formatSlotRange,
-} from './blueprintTypes';
-import {
-  createStarterSlotContent,
-  extractQuestionIntoSlotContent,
-  type PaperMetaPayload,
-  type SlotContent,
-} from './boardSlotTypes';
 
 interface ClassObj { id: string; name: string; section: string; }
 interface Subject { id: string; name: string; classId?: string; }
@@ -127,16 +111,9 @@ export const AcademicPaperBuilderPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editingId = searchParams.get('id') || '';
-  const templateIdParam = searchParams.get('templateId') || '';
 
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
-  const [appliedTemplate, setAppliedTemplate] = useState<any | null>(null);
-  const [matchingTemplates, setMatchingTemplates] = useState<AcademicPaperTemplateItem[]>([]);
-  const [slotContents, setSlotContents] = useState<Record<string, SlotContent>>({});
-  const [activeBoardSectionId, setActiveBoardSectionId] = useState('');
-  const [activeSlotId, setActiveSlotId] = useState('');
-  const [expandedSlots, setExpandedSlots] = useState<Record<string, boolean>>({});
 
   const [meta, setMeta] = useState(() => {
     const b = getSchoolBranding();
@@ -317,30 +294,6 @@ export const AcademicPaperBuilderPage: React.FC = () => {
       }));
       setSections(loaded);
       setActiveSectionId(loaded[0]?.id || '');
-
-      if (paper.paperMetaJson) {
-        try {
-          const parsedMeta = JSON.parse(paper.paperMetaJson) as PaperMetaPayload;
-          if (parsedMeta && Array.isArray(parsedMeta.templateSections) && parsedMeta.templateSections.length > 0) {
-            setAppliedTemplate({
-              id: paper.templateId || 'saved',
-              name: parsedMeta.headerConfig?.examHeading || paper.title,
-              totalMarks: paper.totalMarks,
-              durationLabel: parsedMeta.headerConfig?.timeDisplay || `${paper.duration} Min`,
-              headerConfig: parsedMeta.headerConfig || {},
-              sections: parsedMeta.templateSections,
-            });
-            setSlotContents(parsedMeta.slotContents || {});
-            const firstSec = parsedMeta.templateSections[0];
-            setActiveBoardSectionId(firstSec?.id || '');
-            const firstSlot = firstSec?.slots?.[0];
-            if (firstSlot) {
-              setActiveSlotId(firstSlot.id);
-              setExpandedSlots({ [firstSlot.id]: true });
-            }
-          }
-        } catch {}
-      }
     } catch (e: any) {
       alert('Failed to load paper: ' + (e?.response?.data?.message ?? e.message));
     }
@@ -377,116 +330,8 @@ export const AcademicPaperBuilderPage: React.FC = () => {
     }
   }, [selectedClassLabel, selectedSubjectName, pickFilters]);
 
-  const applyBlueprintTemplate = useCallback((tpl: any, skipMetaClassOverwrite = false) => {
-    setAppliedTemplate(tpl);
-    setMeta((prev) => ({
-      ...prev,
-      title: tpl.headerConfig?.examHeading || tpl.name || prev.title,
-      examType: tpl.examType || prev.examType,
-      totalMarks: Number(tpl.totalMarks) || prev.totalMarks,
-      duration: Number(tpl.durationMinutes) || prev.duration,
-      instructions: tpl.instructions || prev.instructions,
-      ...(skipMetaClassOverwrite ? {} : {}),
-    }));
-    const bpSections: BlueprintSection[] = Array.isArray(tpl.sections) ? tpl.sections : [];
-    const tplSections: BuilderSection[] = bpSections.map((sec: any, sIdx: number) => {
-      const slots: any[] = Array.isArray(sec.slots) ? sec.slots : [];
-      const qTotal = slots.reduce((sum, sl) => sum + Math.max(1, (Number(sl.qEnd) || 1) - (Number(sl.qStart) || 1) + 1), 0);
-      const firstSlot = slots[0];
-      const secMarks = slots.reduce((sum, sl) => sum + (Number(sl.totalMarks) || 0), 0) || Number(sec.totalMarks) || 0;
-      const avgMarks = qTotal > 0 ? Number((secMarks / qTotal).toFixed(2)) : 1;
-      const slotSummary = slots
-        .map((sl) => `Q.${sl.qStart}${sl.qEnd && sl.qEnd !== sl.qStart ? `-${sl.qEnd}` : ''}: ${sl.title} (${sl.marksLabel || `${sl.totalMarks}M`})`)
-        .join(' | ');
-      return {
-        id: sec.id || uid(),
-        name: sec.name || `SECTION - ${String.fromCharCode(65 + sIdx)}`,
-        type: firstSlot?.questionTypeFilter || 'MIXED',
-        marksPerQuestion: avgMarks,
-        totalQuestions: qTotal || 1,
-        attemptCount: null,
-        layout: '1-col',
-        numberingMode: sIdx === 0 ? 'restart' : 'continue',
-        instructions: [sec.subtitle, sec.sectionNote, slotSummary].filter(Boolean).join(' — '),
-        questions: [],
-      };
-    });
-    if (tplSections.length > 0) {
-      setSections(tplSections);
-      setActiveSectionId(tplSections[0].id);
-    }
-    const initSlots: Record<string, SlotContent> = {};
-    bpSections.forEach((sec) => {
-      (sec.slots || []).forEach((sl) => {
-        initSlots[sl.id] = createStarterSlotContent(sl);
-      });
-    });
-    setSlotContents(initSlots);
-    const firstSec = bpSections[0];
-    setActiveBoardSectionId(firstSec?.id || '');
-    const firstSlot = firstSec?.slots?.[0];
-    if (firstSlot) {
-      setActiveSlotId(firstSlot.id);
-      setExpandedSlots({ [firstSlot.id]: true });
-    }
-  }, []);
-
   useEffect(() => { loadClassesSubjects(); }, [loadClassesSubjects]);
   useEffect(() => { if (editingId) loadPaper(editingId); }, [editingId, loadPaper]);
-  useEffect(() => {
-    if (!templateIdParam || editingId) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const res: any = await api.get(`/api/academic-question-bank/templates/${templateIdParam}`);
-        const tpl = res.data?.data ?? res.data;
-        if (!tpl || cancelled) return;
-        applyBlueprintTemplate(tpl);
-      } catch (e) {
-        console.error('Failed to load blueprint template:', e);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [templateIdParam, editingId, applyBlueprintTemplate]);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const params = new URLSearchParams();
-        if (selectedClassLabel) params.set('className', selectedClassLabel);
-        if (selectedSubjectName) params.set('subjectName', selectedSubjectName);
-        if (selectedClassLabel || selectedSubjectName) params.set('matchForPaper', 'true');
-        const res: any = await api.get(`/api/academic-question-bank/templates?${params.toString()}`);
-        const list = res.data?.data ?? res.data ?? [];
-        if (!cancelled) setMatchingTemplates(Array.isArray(list) ? list : []);
-      } catch {
-        if (!cancelled) setMatchingTemplates([]);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [selectedClassLabel, selectedSubjectName]);
-
-  useEffect(() => {
-    if (!appliedTemplate || editingId || classGroups.length === 0) return;
-    setMeta((prev) => {
-      if (prev.classId) return prev;
-      const tplCls = String(appliedTemplate.className || '').trim().toLowerCase();
-      const matchedClass = classGroups.find((g) => g.name.trim().toLowerCase() === tplCls);
-      if (!matchedClass) return prev;
-      const clsIds = new Set(matchedClass.ids);
-      const tplSub = String(appliedTemplate.subjectName || '').trim().toLowerCase();
-      const matchedSub = subjects.find(
-        (s) => s.name?.trim().toLowerCase() === tplSub && (!s.classId || clsIds.has(s.classId)),
-      );
-      return {
-        ...prev,
-        classId: matchedClass.ids[0] || '',
-        subjectId: matchedSub?.id || '',
-      };
-    });
-  }, [appliedTemplate, editingId, classGroups, subjects]);
-
   useEffect(() => { if (step === 3) loadBank(); }, [step, loadBank]);
 
   // Load distinct chapters for the selected class + subject (used by the Chapter dropdown).
@@ -518,39 +363,8 @@ export const AcademicPaperBuilderPage: React.FC = () => {
     return set;
   }, [sections]);
 
-  const isBlueprintMode = Boolean(appliedTemplate?.sections?.length);
-  const blueprintSections: BlueprintSection[] = useMemo(
-    () => (Array.isArray(appliedTemplate?.sections) ? appliedTemplate.sections : []),
-    [appliedTemplate],
-  );
-  const activeBoardSection = useMemo(
-    () => blueprintSections.find((s) => s.id === activeBoardSectionId) || blueprintSections[0] || null,
-    [blueprintSections, activeBoardSectionId],
-  );
-  const activeSlot: BlueprintSlot | null = useMemo(() => {
-    for (const s of blueprintSections) {
-      const found = (s.slots || []).find((sl) => sl.id === activeSlotId);
-      if (found) return found;
-    }
-    return activeBoardSection?.slots?.[0] || null;
-  }, [blueprintSections, activeSlotId, activeBoardSection]);
-
-  const pickQuestionIntoActiveSlot = (q: AcademicQuestion) => {
-    if (!activeSlot) return;
-    setSlotContents((prev) => ({
-      ...prev,
-      [activeSlot.id]: extractQuestionIntoSlotContent(q, activeSlot, prev[activeSlot.id]),
-    }));
-    setExpandedSlots((prev) => ({ ...prev, [activeSlot.id]: true }));
-    if (activeBoardSection) {
-      addQuestionToSection(activeBoardSection.id, q);
-    }
-  };
-
   const sectionMarks = (sec: BuilderSection) => sec.questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0);
-  const actualTotal = isBlueprintMode
-    ? computeTemplateMarks(blueprintSections)
-    : sections.reduce((sum, s) => sum + sectionMarks(s), 0);
+  const actualTotal = sections.reduce((sum, s) => sum + sectionMarks(s), 0);
 
   // ---- section ops ----
   const addSection = () => {
@@ -687,14 +501,6 @@ export const AcademicPaperBuilderPage: React.FC = () => {
         totalMarks: Number(meta.totalMarks),
         duration: Number(meta.duration),
         instructions: meta.instructions,
-        templateId: appliedTemplate?.id && appliedTemplate.id !== 'saved' ? appliedTemplate.id : undefined,
-        paperMeta: isBlueprintMode
-          ? {
-              headerConfig: appliedTemplate.headerConfig,
-              templateSections: blueprintSections,
-              slotContents,
-            }
-          : undefined,
         sections: sections.map((s) => ({
           id: s.id,
           name: s.name,
@@ -789,40 +595,9 @@ export const AcademicPaperBuilderPage: React.FC = () => {
         {/* STEP 1 — Paper details */}
         {step === 1 && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
-            {appliedTemplate && (
-              <div className="rounded-xl bg-indigo-50 border border-indigo-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <LayoutTemplate className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <div className="text-xs">
-                    <span className="font-extrabold text-indigo-900">Active Blueprint: {appliedTemplate.name}</span>
-                    <span className="text-indigo-700 ml-2">
-                      ({appliedTemplate.totalMarks}M · {appliedTemplate.durationLabel} · {(appliedTemplate.sections || []).length} Sections)
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/question-bank/academic/templates')}
-                  className="text-xs font-bold text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
-                >
-                  Change Template
-                </button>
-              </div>
-            )}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Settings2 className="w-4 h-4 text-indigo-600" />
-                <h3 className="font-bold text-slate-700">Paper Details</h3>
-              </div>
-              {!appliedTemplate && !editingId && (
-                <button
-                  type="button"
-                  onClick={() => navigate('/question-bank/academic/templates')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer"
-                >
-                  <LayoutTemplate className="w-3.5 h-3.5" /> Choose Class/Subject Blueprint
-                </button>
-              )}
+            <div className="flex items-center gap-2">
+              <Settings2 className="w-4 h-4 text-indigo-600" />
+              <h3 className="font-bold text-slate-700">Paper Details</h3>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
@@ -869,53 +644,6 @@ export const AcademicPaperBuilderPage: React.FC = () => {
                 <textarea rows={4} className={inputCls} value={meta.instructions} onChange={(e) => setMeta({ ...meta, instructions: e.target.value })} />
               </div>
             </div>
-
-            {/* Quick Class & Subject Blueprint Picker */}
-            {!editingId && matchingTemplates.length > 0 && (
-              <div className="pt-4 border-t border-gray-100 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
-                    <LayoutTemplate className="w-3.5 h-3.5" />
-                    Available Blueprints {selectedClassLabel ? `for ${selectedClassLabel}` : ''}{selectedSubjectName ? ` · ${selectedSubjectName}` : ''}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/question-bank/academic/templates')}
-                    className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
-                  >
-                    Open Blueprint Studio →
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {matchingTemplates.slice(0, 6).map((tpl) => {
-                    const isSelected = appliedTemplate?.id === tpl.id;
-                    return (
-                      <button
-                        key={tpl.id}
-                        type="button"
-                        onClick={() => applyBlueprintTemplate(tpl, true)}
-                        className={`text-left p-3 rounded-xl border-2 transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-indigo-600 bg-indigo-50/80 shadow-xs'
-                            : 'border-slate-200 hover:border-indigo-300 bg-slate-50/50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-                            {tpl.className} · {tpl.subjectName}
-                          </span>
-                          <span className="text-xs font-black text-indigo-700">{tpl.totalMarks}M</span>
-                        </div>
-                        <div className="text-xs font-bold text-slate-800 mt-1.5 line-clamp-1">{tpl.name}</div>
-                        <div className="text-[10.5px] text-slate-500 mt-0.5">
-                          {(tpl.sections || []).length} Sections · {tpl.durationLabel}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
 
             {/* School Heading & Logo Branding Card */}
             <div className="pt-5 border-t border-gray-100 space-y-4">
@@ -1057,62 +785,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
         )}
 
         {/* STEP 2 — Sections */}
-        {step === 2 && isBlueprintMode && (
-          <div className="space-y-4">
-            <div className="bg-white rounded-2xl border border-indigo-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-              <div>
-                <h3 className="font-extrabold text-slate-800 text-sm">
-                  Blueprint Structure: {appliedTemplate?.name}
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  All sections and exact question slots below are pre-configured from your selected Class & Subject template. Fill content in Step 3!
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm('Switch from Blueprint Template to manual custom sections?')) {
-                    setAppliedTemplate(null);
-                  }
-                }}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold cursor-pointer"
-              >
-                Switch to Manual Sections
-              </button>
-            </div>
-
-            {blueprintSections.map((sec) => (
-              <div key={sec.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-                <div className="px-4 py-3 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="font-extrabold text-sm text-indigo-950">
-                      {sec.name} {sec.subtitle ? `— ${sec.subtitle}` : ''}
-                    </div>
-                    {sec.sectionNote && <div className="text-xs italic text-indigo-700 mt-0.5">{sec.sectionNote}</div>}
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold">
-                    {computeSectionMarks(sec)} Marks
-                  </span>
-                </div>
-                <div className="divide-y divide-slate-100">
-                  {(sec.slots || []).map((sl) => (
-                    <div key={sl.id} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-extrabold shrink-0">
-                          {formatSlotRange(sl)}
-                        </span>
-                        <span className="font-bold text-slate-800 truncate">{sl.title}</span>
-                      </div>
-                      <span className="font-extrabold text-slate-700 shrink-0">{sl.marksLabel || `${sl.totalMarks}M`}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {step === 2 && !isBlueprintMode && (
+        {step === 2 && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-700">Sections ({sections.length})</h3>
@@ -1239,18 +912,15 @@ export const AcademicPaperBuilderPage: React.FC = () => {
                             <p className="text-sm text-slate-800 line-clamp-2">{q.questionText}</p>
                           </div>
                           <div className="shrink-0 flex flex-col items-end gap-1">
-                            {used && !isBlueprintMode ? (
+                            {used ? (
                               <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600"><Check className="w-3.5 h-3.5" /> Added</span>
                             ) : (
                               <button
-                                onClick={() => {
-                                  if (isBlueprintMode) pickQuestionIntoActiveSlot(q);
-                                  else if (activeSection) addQuestionToSection(activeSection.id, q);
-                                }}
-                                disabled={isBlueprintMode ? !activeSlot : !activeSection}
+                                onClick={() => activeSection && addQuestionToSection(activeSection.id, q)}
+                                disabled={!activeSection}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
                               >
-                                <Plus className="w-3.5 h-3.5" /> {isBlueprintMode && activeSlot ? `Fill ${formatSlotRange(activeSlot)}` : 'Add'}
+                                <Plus className="w-3.5 h-3.5" /> Add
                               </button>
                             )}
                           </div>
@@ -1262,92 +932,8 @@ export const AcademicPaperBuilderPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Right: selected per section OR Blueprint Slot Studio */}
-            {isBlueprintMode ? (
-              <div className="space-y-4">
-                <div className="bg-white rounded-2xl border border-slate-200 p-2 flex flex-wrap items-center gap-1.5 shadow-xs">
-                  {blueprintSections.map((bSec) => {
-                    const isSecActive = (activeBoardSection?.id || '') === bSec.id;
-                    return (
-                      <button
-                        key={bSec.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveBoardSectionId(bSec.id);
-                          const firstSl = bSec.slots?.[0];
-                          if (firstSl) {
-                            setActiveSlotId(firstSl.id);
-                            setExpandedSlots((prev) => ({ ...prev, [firstSl.id]: true }));
-                          }
-                        }}
-                        className={`px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
-                          isSecActive
-                            ? 'bg-indigo-600 text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100'
-                        }`}
-                      >
-                        {bSec.name} ({computeSectionMarks(bSec)}M)
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {activeBoardSection && (
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                      <div className="text-xs font-bold text-slate-600">
-                        {activeBoardSection.subtitle || activeBoardSection.name} · {(activeBoardSection.slots || []).length} Slots
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next: Record<string, boolean> = { ...expandedSlots };
-                            (activeBoardSection.slots || []).forEach((s) => { next[s.id] = true; });
-                            setExpandedSlots(next);
-                          }}
-                          className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
-                        >
-                          Expand All
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next: Record<string, boolean> = { ...expandedSlots };
-                            (activeBoardSection.slots || []).forEach((s) => { next[s.id] = false; });
-                            setExpandedSlots(next);
-                          }}
-                          className="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer"
-                        >
-                          Collapse All
-                        </button>
-                      </div>
-                    </div>
-
-                    {(activeBoardSection.slots || []).map((slot) => (
-                      <BoardSlotEditorCard
-                        key={slot.id}
-                        slot={slot}
-                        content={slotContents[slot.id] || createStarterSlotContent(slot)}
-                        isActiveTarget={activeSlot?.id === slot.id}
-                        isExpanded={Boolean(expandedSlots[slot.id])}
-                        onToggleExpand={() =>
-                          setExpandedSlots((prev) => ({ ...prev, [slot.id]: !prev[slot.id] }))
-                        }
-                        onSelectTarget={() => {
-                          setActiveSlotId(slot.id);
-                          setExpandedSlots((prev) => ({ ...prev, [slot.id]: true }));
-                        }}
-                        onChange={(nextContent) =>
-                          setSlotContents((prev) => ({ ...prev, [slot.id]: nextContent }))
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-4">
+            {/* Right: selected per section */}
+            <div className="space-y-4">
               {sections.map((sec) => (
                 <div
                   key={sec.id}
@@ -1391,8 +977,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
                   Add sections in Step 2 first.
                 </div>
               )}
-              </div>
-            )}
+            </div>
           </div>
         )}
 
@@ -1408,17 +993,13 @@ export const AcademicPaperBuilderPage: React.FC = () => {
                   <span className="text-xs font-bold text-amber-700">⚠ Marks do not match the paper total</span>
                 )}
                 <div className="ml-auto flex items-center gap-3 text-xs text-slate-600">
-                  <span>{isBlueprintMode ? blueprintSections.length : sections.length} sections</span>
-                  <span>
-                    {isBlueprintMode
-                      ? `${blueprintSections.reduce((n, s) => n + (s.slots?.length || 0), 0)} blueprint slots`
-                      : `${sections.reduce((n, s) => n + s.questions.length, 0)} questions`}
-                  </span>
+                  <span>{sections.length} sections</span>
+                  <span>{sections.reduce((n, s) => n + s.questions.length, 0)} questions</span>
                 </div>
               </div>
             </div>
 
-            {!isBlueprintMode && sections.every((s) => s.questions.length === 0) ? (
+            {sections.every((s) => s.questions.length === 0) ? (
               <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-400">
                 Add questions to sections (Step 3) to see the preview.
               </div>
@@ -1437,15 +1018,6 @@ export const AcademicPaperBuilderPage: React.FC = () => {
                   schoolAddress={meta.schoolAddress}
                   logoUrl={meta.logoUrl}
                   sections={previewSections}
-                  paperMeta={
-                    isBlueprintMode
-                      ? {
-                          headerConfig: appliedTemplate.headerConfig,
-                          templateSections: blueprintSections,
-                          slotContents,
-                        }
-                      : null
-                  }
                   showPrintButton
                 />
               </div>
