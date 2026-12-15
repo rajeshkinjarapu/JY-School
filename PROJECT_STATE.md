@@ -10,7 +10,7 @@
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
 ## చివరి సంభాషణ - Question Paper Studio 40% Editor / 60% Live Preview (December 15, 2026)
-- **మార్పు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L4477-L4479)):** Question Paper Studio లో ఎడమ వైపు ఎడిటర్ (`<aside>`) పై ఉన్న `lg:max-w-[560px]` క్యాప్ తొలగించి **ఖచ్చితంగా 40% (`lg:w-[40%]`)**, మరియు కుడి వైపు Live A4 Print Preview (`<main>`) ను **60% (`lg:w-[60%] lg:flex-1 min-w-0`)** వెడల్పుకు మార్చాము. (`handlePrintElement`, `LiveLatexPreview` లో ఎలాంటి మార్పులు చేయలేదు).
+- **మార్పు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L4477-L4479)):** Question Paper Studio లో ఎడమ వైపు ఎడిటర్ (`<aside>`) పై ఉన్న `lg:max-w-[560px]` క్యాప్ తొలగించి **ఖచ్చితంగా 40% (`lg:w-[40%]`)**, మరియు కుడి వైపు Live A4 Print Preview (`<main>`) ను **60% (`lg:w-[60%] lg:flex-1 min-w-0`)** వెడల్పుకు మార్చాము; అలాగే ఎడిటర్ పైభాగంలోని డూప్లికేట్ `Configure` సమ్మరీ బాక్స్ & `Medium/Print Font` బాక్స్ తొలగించి ఎడిటర్‌ను క్లీన్ చేశాము (`Setup, Types & Settings` లో ఆ ఆప్షన్లు అలాగే ఉన్నాయి).
 
 ## చివరి సంభాషణ - Built-in Multi-Tenant Public School Website (/site/:schoolCode + Custom Domain) (December 15, 2026)
 - **యూజర్ అభ్యర్థన:** ఆప్షన్ A ప్రకారం SaaS లోని ప్రతి స్కూల్‌కు Admin నుండే ఆటోమేటిక్‌గా ప్రత్యేక పబ్లిక్ Website Link (`/site/:schoolCode` మరియు Custom Domain సపోర్ట్) ఇవ్వాలని కోరారు.
