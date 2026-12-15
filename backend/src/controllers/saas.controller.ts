@@ -1187,7 +1187,7 @@ export async function provisionAndSeedDemoTenant(
       schoolId
     );
 
-    invalidateTenantRoutingCache('DEMO');
+    invalidateTenantRoutingCache();
 
     await masterPrisma.$executeRawUnsafe(
       `INSERT INTO "SaasActivityLog" ("id", "schoolId", "schoolName", "action", "details", "actorName", "createdAt")
