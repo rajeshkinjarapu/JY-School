@@ -9,6 +9,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - SaaS Admin Client Schools లో Card View తొలగింపు (December 15, 2026)
+- **యూజర్ అభ్యర్థన:** SaaS Admin లోని `All Client Schools` (`/saas-admin?section=schools`) మరియు `Trials & Expiring` పేజీలలో ఉన్న Card View ను తీసేసి టేబుల్ వ్యూ మాత్రమే ఉంచమని అడిగారు.
+- **తీసుకున్న నిర్ణయాలు & చేసిన పనులు:**
+  - [SaasAdminPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/saas/SaasAdminPage.tsx) లో `schoolViewMode` state, `Cards | Table` టోగుల్ బటన్లు మరియు పెద్ద Campus Cards View బ్లాక్ మొత్తాన్ని తొలగించాము.
+  - ఉపయోగించని `LayoutGrid`, `List` imports తీసివేసి, టేబుల్ వ్యూ లోనే నేరుగా `Open /s/{schoolCode}` లింక్ (`ExternalLink`) మరియు `Activate`/`Suspend` యాక్షన్ బటన్లను స్పష్టమైన ఐకాన్లతో ఉంచాము.
+
 ## చివరి సంభాషణ - SaaS Admin లో స్కూల్ Admin Username/Email & Password ఎడిట్ సదుపాయం (December 15, 2026)
 - **యూజర్ అభ్యర్థన:** SaaS Admin నుండే ప్రతి స్కూల్ యొక్క Admin Password మాత్రమే కాకుండా Username/Login Email కూడా మార్చుకునే ఆప్షన్ కావాలని అడిగారు.
 - **అమలు చేసిన మార్పులు:**

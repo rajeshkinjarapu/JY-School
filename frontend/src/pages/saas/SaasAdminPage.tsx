@@ -19,9 +19,7 @@ import {
   KeyRound,
   Layers,
   LayoutDashboard,
-  LayoutGrid,
   Link2,
-  List,
   Mail,
   MapPin,
   Phone,
@@ -160,7 +158,6 @@ export const SaasAdminPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'TRIAL' | 'EXPIRING' | 'SUSPENDED'>('ALL');
   const [planFilter, setPlanFilter] = useState<string>('ALL');
-  const [schoolViewMode, setSchoolViewMode] = useState<'cards' | 'table'>('cards');
 
   // Quick Inline Dialog States
   const [editingPlan, setEditingPlan] = useState<SaasPlan | null>(null);
@@ -1201,34 +1198,6 @@ export const SaasAdminPage: React.FC = () => {
                     </button>
                   </div>
                 )}
-
-                {/* View Mode Toggle */}
-                <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => setSchoolViewMode('cards')}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      schoolViewMode === 'cards'
-                        ? 'bg-[#0E2666] text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Cards</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSchoolViewMode('table')}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      schoolViewMode === 'table'
-                        ? 'bg-[#0E2666] text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <List className="w-3.5 h-3.5" />
-                    <span>Table</span>
-                  </button>
-                </div>
               </div>
             </div>
 
@@ -1237,335 +1206,6 @@ export const SaasAdminPage: React.FC = () => {
                 <Building2 className="w-12 h-12 mx-auto text-slate-300 mb-3" />
                 <p className="font-bold text-base text-slate-700">No matching schools found</p>
                 <p className="text-xs mt-1">Click &quot;Onboard School&quot; to register a new client institution.</p>
-              </div>
-            ) : schoolViewMode === 'cards' ? (
-              /* COLOURFUL CAMPUS CARDS VIEW */
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-                {filteredSchools.map((s) => {
-                  const usagePct =
-                    s.maxStudents > 0 ? Math.min(100, Math.round((s.currentStudents / s.maxStudents) * 100)) : 0;
-                  const initials = s.schoolName
-                    .split(' ')
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map((w) => w[0])
-                    .join('')
-                    .toUpperCase();
-                  const portalPath = `/s/${encodeURIComponent(s.schoolCode)}`;
-                  const portalUrl = `${window.location.origin}${portalPath}`;
-
-                  const headerGradient = s.isPrimary
-                    ? 'from-[#08193A] via-[#0B2B5E] to-[#17469C]'
-                    : s.status === 'ACTIVE'
-                    ? 'from-emerald-700 via-teal-700 to-cyan-700'
-                    : s.status === 'SUSPENDED'
-                    ? 'from-rose-700 via-red-700 to-pink-700'
-                    : activeSection === 'trials' || s.isExpiringSoon
-                    ? 'from-amber-600 via-orange-600 to-rose-600'
-                    : 'from-indigo-700 via-blue-700 to-sky-600';
-
-                  const trialPct =
-                    typeof s.daysRemaining === 'number'
-                      ? Math.min(100, Math.max(0, Math.round((s.daysRemaining / 14) * 100)))
-                      : 0;
-
-                  return (
-                    <div
-                      key={s.id}
-                      className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col justify-between"
-                    >
-                      {/* Vibrant Top Campus Banner */}
-                      <div>
-                        <div className={`bg-gradient-to-r ${headerGradient} p-5 text-white relative overflow-hidden`}>
-                          <div
-                            className="absolute -right-10 -top-10 w-36 h-36 rounded-full opacity-20 pointer-events-none"
-                            style={{ background: 'radial-gradient(circle, #f5c542 0%, transparent 70%)' }}
-                          />
-                          <div className="relative z-10 flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-3.5 min-w-0">
-                              <SchoolLogoAvatar
-                                school={s}
-                                fallbackText={initials || 'SC'}
-                                boxClass="w-12 h-12 rounded-2xl text-base shadow-md ring-2 ring-white/40"
-                                fallbackClass={
-                                  s.isPrimary
-                                    ? 'bg-gradient-to-br from-[#F5C542] to-[#D99E12] text-[#08193A]'
-                                    : 'bg-white text-[#0B1F54]'
-                                }
-                              />
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <h3 className="text-base sm:text-lg font-black tracking-tight text-white truncate">
-                                    {s.schoolName}
-                                  </h3>
-                                  {s.isPrimary && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#F5C542] text-[#08193A] shadow-xs">
-                                      <Crown className="w-2.5 h-2.5" />
-                                      PRIMARY
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-white/85">
-                                  <button
-                                    type="button"
-                                    onClick={() => copyText(s.schoolCode, 'School Code')}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 text-white font-mono font-bold cursor-pointer"
-                                    title="Copy School Code"
-                                  >
-                                    {s.schoolCode}
-                                    <Copy className="w-2.5 h-2.5" />
-                                  </button>
-                                  <span>{s.boardType || 'CBSE / State'}</span>
-                                  {(s.city || s.state) && (
-                                    <span className="inline-flex items-center gap-1">
-                                      <MapPin className="w-3 h-3 text-[#F5C542]" />
-                                      {[s.city, s.state].filter(Boolean).join(', ')}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="shrink-0 flex flex-col items-end gap-1.5">
-                              {getStatusPill(s.status)}
-                              {!s.isPrimary && s.isExpired && s.status !== 'SUSPENDED' && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-                                  EXPIRED
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Card Details Body */}
-                        <div className="p-5 space-y-4">
-                          {/* Plan, Price & Seat Progress Bar */}
-                          <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#F8FAFF] via-white to-indigo-50/40 border border-slate-200/90 space-y-2.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
-                                {getPlanBadge(s.planCode)}
-                                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold uppercase text-slate-600">
-                                  {s.billingCycle}
-                                </span>
-                              </div>
-                              <div className="text-base font-black text-[#0B1F54] tabular-nums">
-                                {formatINR(s.monthlyFee)}
-                                <span className="text-xs font-semibold text-slate-500">/mo</span>
-                              </div>
-                            </div>
-
-                            {activeSection === 'trials' && !s.isPrimary && (
-                              <div className="pt-1 border-t border-amber-100">
-                                <div className="flex justify-between text-xs font-semibold text-amber-900 mb-1.5">
-                                  <span className="inline-flex items-center gap-1.5">
-                                    <Clock className="w-3.5 h-3.5 text-amber-600" />
-                                    <span>14-Day Trial Countdown</span>
-                                  </span>
-                                  <span className="font-extrabold">
-                                    {s.isExpired
-                                      ? 'Expired'
-                                      : typeof s.daysRemaining === 'number'
-                                      ? `${s.daysRemaining} days left`
-                                      : 'Active'}
-                                  </span>
-                                </div>
-                                <div className="w-full h-2 rounded-full bg-amber-100 overflow-hidden">
-                                  <div
-                                    className={`h-full rounded-full ${
-                                      s.isExpired
-                                        ? 'bg-rose-500'
-                                        : s.isExpiringSoon
-                                        ? 'bg-gradient-to-r from-orange-500 to-rose-500'
-                                        : 'bg-gradient-to-r from-amber-500 to-emerald-500'
-                                    }`}
-                                    style={{ width: `${Math.max(trialPct, s.isExpired ? 8 : 10)}%` }}
-                                  />
-                                </div>
-                              </div>
-                            )}
-
-                            <div>
-                              <div className="flex justify-between text-xs font-semibold text-slate-600 mb-1.5">
-                                <span className="inline-flex items-center gap-1.5">
-                                  <Users className="w-3.5 h-3.5 text-indigo-600" />
-                                  <span>
-                                    <strong className="text-slate-900">{s.currentStudents.toLocaleString('en-IN')}</strong> /{' '}
-                                    {s.maxStudents.toLocaleString('en-IN')} Student Seats
-                                  </span>
-                                </span>
-                                <span className="font-extrabold text-[#0E2666]">{usagePct}% used</span>
-                              </div>
-                              <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full ${
-                                    usagePct > 90
-                                      ? 'bg-gradient-to-r from-rose-500 to-red-600'
-                                      : usagePct > 70
-                                      ? 'bg-gradient-to-r from-amber-500 to-orange-500'
-                                      : 'bg-gradient-to-r from-[#0E2666] via-indigo-600 to-sky-500'
-                                  }`}
-                                  style={{ width: `${Math.max(usagePct, s.currentStudents > 0 ? 4 : 0)}%` }}
-                                />
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Contact & Branded Portal Grid */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                                Management &amp; Admin Login
-                              </div>
-                              <div className="font-extrabold text-slate-900 truncate">{s.contactName || '—'}</div>
-                              {s.contactPhone && (
-                                <div className="text-slate-600 flex items-center gap-1.5">
-                                  <Phone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                  <span>{s.contactPhone}</span>
-                                </div>
-                              )}
-                              {s.adminEmail && (
-                                <button
-                                  type="button"
-                                  onClick={() => copyText(s.adminEmail, 'Admin Email')}
-                                  className="text-[#0E2666] hover:text-indigo-700 flex items-center gap-1.5 font-bold cursor-pointer max-w-full"
-                                  title="Click to copy Admin Login Email"
-                                >
-                                  <Mail className="w-3.5 h-3.5 shrink-0" />
-                                  <span className="truncate">{s.adminEmail}</span>
-                                </button>
-                              )}
-                            </div>
-
-                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                                Validity &amp; Branded Portal
-                              </div>
-                              <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                                <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                                <span className="truncate">
-                                  {s.isPrimary
-                                    ? 'Lifetime Flagship'
-                                    : s.status === 'TRIAL'
-                                    ? `Trial ends ${formatDate(s.trialEndsAt)}${
-                                        typeof s.daysRemaining === 'number' && !s.isExpired
-                                          ? ` (${s.daysRemaining}d left)`
-                                          : ''
-                                      }`
-                                    : `Valid till ${formatDate(s.subscriptionEndsAt)}`}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1.5 text-[#0E2666] font-mono text-[11px] font-bold">
-                                <Globe className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                                <span className="truncate">{s.customDomain || portalPath}</span>
-                              </div>
-                              <div className="pt-0.5 flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => copyText(portalUrl, 'School Login URL')}
-                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:text-sky-900 cursor-pointer"
-                                >
-                                  <Copy className="w-3 h-3" />
-                                  Copy URL
-                                </button>
-                                <span className="text-slate-300">•</span>
-                                <a
-                                  href={portalUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900"
-                                >
-                                  Open Login
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Colourful Labelled Action Bar */}
-                      <div className="px-5 py-3 bg-[#F8FAFF] border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {s.status !== 'ACTIVE' ? (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleStatus(s, 'ACTIVE')}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Activate
-                            </button>
-                          ) : !s.isPrimary ? (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleStatus(s, 'SUSPENDED')}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer"
-                            >
-                              <Ban className="w-3.5 h-3.5" />
-                              Suspend
-                            </button>
-                          ) : null}
-
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/saas-admin/payments/new?schoolId=${s.id}`)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
-                          >
-                            <CreditCard className="w-3.5 h-3.5" />
-                            <span>{s.status === 'TRIAL' ? 'Convert / Pay' : 'Payment'}</span>
-                          </button>
-
-                          {!s.isPrimary && (s.status === 'TRIAL' || s.isExpired) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setExtendTrialSchool(s);
-                                setExtendTrialDays(14);
-                              }}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition cursor-pointer"
-                            >
-                              <CalendarClock className="w-3.5 h-3.5" />
-                              <span>+Trial</span>
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openCredentialsModal(s)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold transition cursor-pointer"
-                            title="Edit Admin Login Email, Name & Password"
-                          >
-                            <KeyRound className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Credentials</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/saas-admin/schools/${s.id}/edit`)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-[#0E2666] border border-slate-200 text-xs font-bold transition cursor-pointer"
-                            title="Edit School"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>Edit</span>
-                          </button>
-
-                          {!s.isPrimary && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSchool(s)}
-                              className="p-1.5 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition cursor-pointer"
-                              title="Remove Tenant"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
               </div>
             ) : (
               /* COMPACT DIRECTORY TABLE VIEW */
@@ -1727,6 +1367,15 @@ export const SaasAdminPage: React.FC = () => {
                                     <span className="truncate max-w-[180px]">{s.adminEmail}</span>
                                   </button>
                                 )}
+                                <a
+                                  href={`/s/${encodeURIComponent(s.schoolCode)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  Open /s/{s.schoolCode}
+                                </a>
                               </div>
                             </td>
 
@@ -1736,19 +1385,21 @@ export const SaasAdminPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => handleToggleStatus(s, 'ACTIVE')}
-                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer"
                                     title="Activate Subscription"
                                   >
-                                    Activate
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    <span>Activate</span>
                                   </button>
                                 ) : !s.isPrimary ? (
                                   <button
                                     type="button"
                                     onClick={() => handleToggleStatus(s, 'SUSPENDED')}
-                                    className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer"
                                     title="Suspend School"
                                   >
-                                    Suspend
+                                    <Ban className="w-3.5 h-3.5" />
+                                    <span>Suspend</span>
                                   </button>
                                 ) : null}
 
