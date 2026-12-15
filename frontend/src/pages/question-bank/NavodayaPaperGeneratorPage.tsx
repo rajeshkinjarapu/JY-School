@@ -4544,43 +4544,110 @@ export const QuestionPaperGeneratorPage = () => {
           {/* 100% ZERO-AI MANUAL SECTION & QUESTION ENTRY STUDIO */}
           {commandMode === 'manual' && (
             <div className="flex-1 flex flex-col gap-3">
-              {/* Manual Header & Quick Actions */}
-              <div className="rounded-2xl p-3 bg-gradient-to-r from-[#ECFDF5] via-white to-[#F0FDFA] border border-[#A7F3D0] shadow-xs flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-xs font-extrabold text-emerald-900">
-                    Manual Builder (Zero AI Needed)
-                  </div>
-                  <div className="text-[10px] font-semibold text-emerald-700">
-                    Create sections, add/edit questions slot-by-slot anytime
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setManualShowNewSectionForm((v) => !v)}
-                    className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-xs cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>New Section</span>
-                  </button>
-                  {sections.length > 0 && (
+              {/* Step 1: Compact Section Switcher & New Section Controls */}
+              <div className="rounded-2xl p-3 bg-white border border-emerald-200/90 shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                    <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-black inline-flex items-center justify-center">
+                      1
+                    </span>
+                    <span>Select Section</span>
+                  </span>
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={handleClearPaperForFreshStart}
-                      className="px-2 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold cursor-pointer"
+                      onClick={() => setManualShowNewSectionForm((v) => !v)}
+                      className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-xs cursor-pointer transition-colors"
                     >
-                      Clear
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>New Section</span>
                     </button>
-                  )}
+                    {sections.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleClearPaperForFreshStart}
+                        className="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold cursor-pointer transition-colors"
+                        title="Clear all sections and start fresh"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {sections.length > 0 && resolvedManualSection && (
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={resolvedManualSection.id}
+                      onChange={(e) => setManualSelectedSectionId(e.target.value)}
+                      className="flex-1 min-w-0 rounded-xl border border-indigo-200 bg-[#F8FAFF] px-3 py-2 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
+                    >
+                      {sections.map((sec, idx) => {
+                        const cnt = splitSectionContentBlocks(sec.content).length;
+                        return (
+                          <option key={sec.id} value={sec.id}>
+                            {idx + 1}. {sec.name} ({cnt}Q • {sec.marksPerQuestion}M each)
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveSection(resolvedManualSection.id, -1)}
+                      className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer"
+                      title="Move Section Up"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveSection(resolvedManualSection.id, 1)}
+                      className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer"
+                      title="Move Section Down"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingSectionMeta({
+                          sectionId: resolvedManualSection.id,
+                          name: resolvedManualSection.name,
+                          instructions: (resolvedManualSection.instructions || '').replace(
+                            /^\s*Note\s*:\s*/i,
+                            '',
+                          ),
+                          attemptCount: String(
+                            resolvedManualSection.attemptCount ||
+                              resolvedManualSection.totalQuestions ||
+                              '1',
+                          ),
+                          marksPerQuestion: String(resolvedManualSection.marksPerQuestion || '1'),
+                        })
+                      }
+                      className="px-2.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] font-extrabold text-indigo-700 hover:bg-indigo-100 cursor-pointer shrink-0"
+                      title="Edit section title, instruction & marks"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSectionById(resolvedManualSection.id)}
+                      className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 cursor-pointer shrink-0"
+                      title="Delete Section"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {/* Create New Manual Section Form */}
+              {/* Create New Manual Section Card (Collapsible) */}
               {(manualShowNewSectionForm || sections.length === 0) && (
-                <div className="rounded-2xl p-3.5 bg-white border border-emerald-200 shadow-xs space-y-2.5">
+                <div className="rounded-2xl p-3.5 bg-gradient-to-br from-[#ECFDF5]/70 via-white to-white border border-emerald-300 shadow-xs space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
-                      Create Manual Section
+                      Create New Section
                     </span>
                     {sections.length > 0 && (
                       <button
@@ -4588,7 +4655,7 @@ export const QuestionPaperGeneratorPage = () => {
                         onClick={() => setManualShowNewSectionForm(false)}
                         className="text-slate-400 hover:text-slate-600 cursor-pointer"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     )}
                   </div>
@@ -4602,10 +4669,10 @@ export const QuestionPaperGeneratorPage = () => {
                           key={tid}
                           type="button"
                           onClick={() => handleSelectSectionBuilderType(tid)}
-                          className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border cursor-pointer transition-all ${
+                          className={`px-2 py-1 rounded-lg text-[10.5px] font-extrabold border cursor-pointer transition-all ${
                             active
                               ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-emerald-50'
                           }`}
                         >
                           {meta.shortLabel}
@@ -4624,7 +4691,7 @@ export const QuestionPaperGeneratorPage = () => {
                         value={manualNewSecName}
                         onChange={(e) => setManualNewSecName(e.target.value)}
                         placeholder={`SECTION - ${String.fromCharCode(65 + sections.length)}`}
-                        className="w-full rounded-xl border border-emerald-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500"
+                        className="w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500"
                       />
                     </div>
                     <div className="col-span-3">
@@ -4637,7 +4704,7 @@ export const QuestionPaperGeneratorPage = () => {
                         max={40}
                         value={sectionBuilderCount}
                         onChange={(e) => setSectionBuilderCount(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-emerald-500"
+                        className="w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-emerald-500"
                       />
                     </div>
                     <div className="col-span-3">
@@ -4650,31 +4717,26 @@ export const QuestionPaperGeneratorPage = () => {
                         step={0.5}
                         value={sectionBuilderMarks}
                         onChange={(e) => setSectionBuilderMarks(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-extrabold text-indigo-800 focus:outline-none focus:border-emerald-500"
+                        className="w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-extrabold text-indigo-800 focus:outline-none focus:border-emerald-500"
                       />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
-                      Section Instruction
-                    </label>
-                    <input
-                      type="text"
-                      value={sectionBuilderInstr}
-                      onChange={(e) => setSectionBuilderInstr(e.target.value)}
-                      placeholder="Answer the following questions."
-                      className="w-full rounded-xl border border-emerald-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={sectionBuilderInstr}
+                    onChange={(e) => setSectionBuilderInstr(e.target.value)}
+                    placeholder="Section instruction (e.g. Answer the following questions)..."
+                    className="w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500"
+                  />
 
-                  <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => handleCreateManualSection(false)}
                       className="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-xs cursor-pointer"
                     >
-                      + Blank Section (No AI)
+                      + Empty Section
                     </button>
                     <button
                       type="button"
@@ -4687,337 +4749,271 @@ export const QuestionPaperGeneratorPage = () => {
                 </div>
               )}
 
-              {/* Active Sections Switcher & Manual Question Entry */}
-              {sections.length > 0 && resolvedManualSection && (
-                <div className="rounded-2xl p-3.5 bg-white border border-indigo-100 shadow-xs space-y-3 flex-1 flex flex-col">
-                  {/* Section Selector Strip */}
-                  <div className="flex flex-wrap gap-1.5">
-                    {sections.map((sec, idx) => {
-                      const active = sec.id === resolvedManualSection.id;
-                      const cnt = splitSectionContentBlocks(sec.content).length;
-                      return (
-                        <button
-                          key={sec.id}
-                          type="button"
-                          onClick={() => setManualSelectedSectionId(sec.id)}
-                          className={`px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold border cursor-pointer transition-all ${
-                            active
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50'
-                          }`}
-                        >
-                          Sec {idx + 1}: {sec.name} ({cnt}Q)
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Selected Section Header Toolbar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F8FAFF] border border-indigo-100">
-                    <div className="min-w-0">
-                      <div className="text-xs font-extrabold text-slate-800 truncate">
-                        {resolvedManualSection.name} • {resolvedManualSection.marksPerQuestion}M each
-                      </div>
-                      <div className="text-[10px] font-medium text-slate-500 truncate">
-                        {resolvedManualSection.instructions}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleMoveSection(resolvedManualSection.id, -1)}
-                        className="p-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-indigo-50 cursor-pointer"
-                        title="Move Section Up"
-                      >
-                        <ArrowUp className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleMoveSection(resolvedManualSection.id, 1)}
-                        className="p-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-indigo-50 cursor-pointer"
-                        title="Move Section Down"
-                      >
-                        <ArrowDown className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditingSectionMeta({
-                            sectionId: resolvedManualSection.id,
-                            name: resolvedManualSection.name,
-                            instructions: (resolvedManualSection.instructions || '').replace(
-                              /^\s*Note\s*:\s*/i,
-                              '',
-                            ),
-                            attemptCount: String(
-                              resolvedManualSection.attemptCount ||
-                                resolvedManualSection.totalQuestions ||
-                                '1',
-                            ),
-                            marksPerQuestion: String(resolvedManualSection.marksPerQuestion || '1'),
-                          })
-                        }
-                        className="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-[10px] font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
-                      >
-                        Edit Header
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSectionById(resolvedManualSection.id)}
-                        className="p-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                        title="Delete Section"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Existing Questions List Inside This Section */}
-                  {(() => {
-                    const secBlocks = splitSectionContentBlocks(resolvedManualSection.content);
-                    const nextNum = secBlocks.length + 1;
-                    const secType = resolvedManualSection.sectionType || 'MIXED';
-                    return (
-                      <>
-                        {secBlocks.length > 0 && (
-                          <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
-                            {secBlocks.map((blk, qIdx) => {
-                              const firstLine = blk.split('\n')[0] || blk;
-                              return (
-                                <div
-                                  key={`${resolvedManualSection.id}-q-${qIdx}`}
-                                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300"
-                                >
-                                  <span className="text-[11px] font-semibold text-slate-700 truncate flex-1">
-                                    {firstLine}
-                                  </span>
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setSingleQAiPrompt('');
-                                        setEditingTarget({
-                                          sectionId: resolvedManualSection.id,
-                                          originalBlock: blk,
-                                          draftText: blk,
-                                          targetSlotNum: qIdx + 1,
-                                        });
-                                      }}
-                                      className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-700 hover:text-indigo-700 hover:border-indigo-300 cursor-pointer"
-                                    >
-                                      Edit
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setSingleQAiPrompt('');
-                                        setEditingTarget({
-                                          sectionId: resolvedManualSection.id,
-                                          originalBlock: blk,
-                                          draftText: blk,
-                                          targetSlotNum: qIdx + 1,
-                                          focusAi: true,
-                                        });
-                                      }}
-                                      className="px-2 py-0.5 rounded-lg bg-violet-50 border border-violet-200 text-[10px] font-bold text-violet-700 hover:bg-violet-100 cursor-pointer"
-                                      title="Ask AI to write/replace ONLY this question"
-                                    >
-                                      AI
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        handleDeleteSingleQuestion(resolvedManualSection.id, blk)
-                                      }
-                                      className="px-1.5 py-0.5 rounded-lg text-rose-500 hover:bg-rose-50 text-xs font-black cursor-pointer"
-                                    >
-                                      ×
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            })}
+              {/* Step 2: Clean Question Composer + Section Questions List */}
+              {sections.length > 0 && resolvedManualSection && (() => {
+                const secBlocks = splitSectionContentBlocks(resolvedManualSection.content);
+                const nextNum = secBlocks.length + 1;
+                const secType = resolvedManualSection.sectionType || 'MIXED';
+                return (
+                  <div className="flex-1 flex flex-col gap-3">
+                    {/* Step 2: Add Question Card (Main Focus) */}
+                    <div className="rounded-2xl p-3.5 bg-white border border-indigo-200 shadow-xs space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
+                          <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center">
+                            2
+                          </span>
+                          <span>
+                            Add Q#{nextNum} ({SECTION_TYPE_META[(secType as SectionTypeId)]?.shortLabel || secType})
+                          </span>
+                        </span>
+                        {(secType === 'MCQ' || secType === 'ASSERTION_REASON') && (
+                          <div className="flex rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-[10px] font-bold">
+                            <button
+                              type="button"
+                              onClick={() => setManualInputMode('form')}
+                              className={`px-2.5 py-0.5 rounded-md cursor-pointer transition-colors ${
+                                manualInputMode === 'form'
+                                  ? 'bg-indigo-600 text-white shadow-2xs'
+                                  : 'text-slate-600 hover:text-slate-900'
+                              }`}
+                            >
+                              Form
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setManualInputMode('raw')}
+                              className={`px-2.5 py-0.5 rounded-md cursor-pointer transition-colors ${
+                                manualInputMode === 'raw'
+                                  ? 'bg-indigo-600 text-white shadow-2xs'
+                                  : 'text-slate-600 hover:text-slate-900'
+                              }`}
+                            >
+                              Text
+                            </button>
                           </div>
                         )}
+                      </div>
 
-                        {/* Manual Question Composer */}
-                        <div className="rounded-xl p-3 bg-[#F8FAFF] border border-indigo-200 space-y-2.5 mt-auto">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-extrabold text-indigo-900">
-                              Type Question #{nextNum} ({SECTION_TYPE_META[(secType as SectionTypeId)]?.shortLabel || secType})
-                            </span>
-                            {(secType === 'MCQ' || secType === 'ASSERTION_REASON') && (
-                              <div className="flex rounded-lg bg-white border border-indigo-200 p-0.5 text-[10px] font-bold">
-                                <button
-                                  type="button"
-                                  onClick={() => setManualInputMode('form')}
-                                  className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                                    manualInputMode === 'form'
-                                      ? 'bg-indigo-600 text-white'
-                                      : 'text-slate-600'
-                                  }`}
-                                >
-                                  Form
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setManualInputMode('raw')}
-                                  className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                                    manualInputMode === 'raw'
-                                      ? 'bg-indigo-600 text-white'
-                                      : 'text-slate-600'
-                                  }`}
-                                >
-                                  Raw
-                                </button>
-                              </div>
-                            )}
-                          </div>
-
-                          {manualInputMode === 'form' && secType === 'MCQ' ? (
-                            <div className="space-y-2">
-                              <textarea
-                                rows={2}
-                                value={manualQStem}
-                                onChange={(e) => setManualQStem(e.target.value)}
-                                placeholder={`Type question #${nextNum} text (math uses $...$)...`}
-                                className="w-full rounded-xl border border-indigo-200 bg-white p-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                              />
-                              <div className="grid grid-cols-2 gap-1.5">
-                                <input
-                                  type="text"
-                                  value={manualOptA}
-                                  onChange={(e) => setManualOptA(e.target.value)}
-                                  placeholder="(A) Option 1"
-                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-800 focus:outline-none focus:border-indigo-500"
-                                />
-                                <input
-                                  type="text"
-                                  value={manualOptB}
-                                  onChange={(e) => setManualOptB(e.target.value)}
-                                  placeholder="(B) Option 2"
-                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-800 focus:outline-none focus:border-indigo-500"
-                                />
-                                <input
-                                  type="text"
-                                  value={manualOptC}
-                                  onChange={(e) => setManualOptC(e.target.value)}
-                                  placeholder="(C) Option 3"
-                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-800 focus:outline-none focus:border-indigo-500"
-                                />
-                                <input
-                                  type="text"
-                                  value={manualOptD}
-                                  onChange={(e) => setManualOptD(e.target.value)}
-                                  placeholder="(D) Option 4"
-                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-800 focus:outline-none focus:border-indigo-500"
-                                />
-                              </div>
-                            </div>
-                          ) : manualInputMode === 'form' && secType === 'ASSERTION_REASON' ? (
-                            <div className="space-y-1.5">
-                              <input
-                                type="text"
-                                value={manualQStem}
-                                onChange={(e) => setManualQStem(e.target.value)}
-                                placeholder="Assertion (A): Write statement..."
-                                className="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                              />
-                              <input
-                                type="text"
-                                value={manualQReason}
-                                onChange={(e) => setManualQReason(e.target.value)}
-                                placeholder="Reason (R): Write reason..."
-                                className="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                              />
-                              <p className="text-[10px] text-slate-500">
-                                Standard (A)-(D) options are added automatically unless customized.
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="space-y-1.5">
-                              <div className="flex flex-wrap gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setManualQStem((p) => `${p} _____ `)}
-                                  className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600 hover:bg-indigo-50 cursor-pointer"
-                                >
-                                  + Blank
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setManualQStem((p) => `${p}\n[OR]\n(b) `)}
-                                  className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600 hover:bg-indigo-50 cursor-pointer"
-                                >
-                                  + [OR]
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setManualQStem((p) =>
-                                      `${p.trimEnd()}\nList - A | List - B\n1. Item 1 | (a) Match A\n2. Item 2 | (b) Match B\n3. Item 3 | (c) Match C\n4. Item 4 | (d) Match D`.trim(),
-                                    )
-                                  }
-                                  className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-teal-700 hover:bg-teal-50 cursor-pointer"
-                                >
-                                  + Match Table
-                                </button>
-                              </div>
-                              <textarea
-                                rows={3}
-                                value={manualQStem}
-                                onChange={(e) => setManualQStem(e.target.value)}
-                                placeholder={`Type or paste question #${nextNum} text manually (zero AI)...`}
-                                className="w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
-                              />
-                            </div>
-                          )}
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <button
-                              type="button"
-                              onClick={handleAddManualQuestionToSection}
-                              className="py-2 px-3 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Add Q#{nextNum} (No AI)</span>
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isGenerating}
-                              onClick={() => {
-                                if (manualQStem.trim()) {
-                                  runTargetedQuestionGeneration(
-                                    resolvedManualSection.id,
-                                    [nextNum],
-                                    manualQStem,
-                                    false,
-                                  );
-                                  setManualQStem('');
-                                } else {
-                                  setSingleQAiPrompt('');
-                                  setEditingTarget({
-                                    sectionId: resolvedManualSection.id,
-                                    originalBlock: '__NEW_QUESTION__',
-                                    draftText: `${nextNum}. `,
-                                    targetSlotNum: nextNum,
-                                    focusAi: true,
-                                  });
-                                }
-                              }}
-                              className="py-2 px-3 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
-                              title="Ask AI for ONLY this single question without changing the rest of the paper"
-                            >
-                              <Sparkles className="w-3.5 h-3.5" />
-                              <span>Ask AI for Q#{nextNum} Only</span>
-                            </button>
+                      {manualInputMode === 'form' && secType === 'MCQ' ? (
+                        <div className="space-y-2">
+                          <textarea
+                            rows={2}
+                            value={manualQStem}
+                            onChange={(e) => setManualQStem(e.target.value)}
+                            placeholder={`Type question #${nextNum} here (math uses $...$)...`}
+                            className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white p-2.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                          />
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                              type="text"
+                              value={manualOptA}
+                              onChange={(e) => setManualOptA(e.target.value)}
+                              placeholder="(A) Option 1"
+                              className="rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                            />
+                            <input
+                              type="text"
+                              value={manualOptB}
+                              onChange={(e) => setManualOptB(e.target.value)}
+                              placeholder="(B) Option 2"
+                              className="rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                            />
+                            <input
+                              type="text"
+                              value={manualOptC}
+                              onChange={(e) => setManualOptC(e.target.value)}
+                              placeholder="(C) Option 3"
+                              className="rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                            />
+                            <input
+                              type="text"
+                              value={manualOptD}
+                              onChange={(e) => setManualOptD(e.target.value)}
+                              placeholder="(D) Option 4"
+                              className="rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                            />
                           </div>
                         </div>
-                      </>
-                    );
-                  })()}
-                </div>
-              )}
+                      ) : manualInputMode === 'form' && secType === 'ASSERTION_REASON' ? (
+                        <div className="space-y-1.5">
+                          <input
+                            type="text"
+                            value={manualQStem}
+                            onChange={(e) => setManualQStem(e.target.value)}
+                            placeholder="Assertion (A): Write statement..."
+                            className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                          />
+                          <input
+                            type="text"
+                            value={manualQReason}
+                            onChange={(e) => setManualQReason(e.target.value)}
+                            placeholder="Reason (R): Write reason..."
+                            className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white px-2.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                          />
+                          <p className="text-[10px] text-slate-500">
+                            Standard (A)-(D) options are added automatically.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setManualQStem((p) => `${p} _____ `)}
+                              className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-600 hover:bg-indigo-50 cursor-pointer"
+                            >
+                              + Blank
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setManualQStem((p) => `${p}\n[OR]\n(b) `)}
+                              className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-600 hover:bg-indigo-50 cursor-pointer"
+                            >
+                              + [OR]
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setManualQStem((p) =>
+                                  `${p.trimEnd()}\nList - A | List - B\n1. Item 1 | (a) Match A\n2. Item 2 | (b) Match B\n3. Item 3 | (c) Match C\n4. Item 4 | (d) Match D`.trim(),
+                                )
+                              }
+                              className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold text-teal-700 hover:bg-teal-50 cursor-pointer"
+                            >
+                              + Match Table
+                            </button>
+                          </div>
+                          <textarea
+                            rows={3}
+                            value={manualQStem}
+                            onChange={(e) => setManualQStem(e.target.value)}
+                            placeholder={`Type or paste question #${nextNum} text manually...`}
+                            className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] focus:bg-white p-2.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                          />
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={handleAddManualQuestionToSection}
+                          className="py-2 px-3 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Question #{nextNum}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isGenerating}
+                          onClick={() => {
+                            if (manualQStem.trim()) {
+                              runTargetedQuestionGeneration(
+                                resolvedManualSection.id,
+                                [nextNum],
+                                manualQStem,
+                                false,
+                              );
+                              setManualQStem('');
+                            } else {
+                              setSingleQAiPrompt('');
+                              setEditingTarget({
+                                sectionId: resolvedManualSection.id,
+                                originalBlock: '__NEW_QUESTION__',
+                                draftText: `${nextNum}. `,
+                                targetSlotNum: nextNum,
+                                focusAi: true,
+                              });
+                            }
+                          }}
+                          className="py-2 px-3 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                          title="Ask AI to write only this question"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>AI Write Q#{nextNum}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Section Questions List */}
+                    <div className="rounded-2xl p-3 bg-white border border-slate-200 shadow-xs space-y-2 flex-1 flex flex-col min-h-0">
+                      <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
+                        <span>
+                          Questions in {resolvedManualSection.name} ({secBlocks.length})
+                        </span>
+                        <span className="text-[10px] font-semibold text-slate-400">
+                          Click Edit to modify any question
+                        </span>
+                      </div>
+                      {secBlocks.length === 0 ? (
+                        <div className="py-5 text-center text-xs text-slate-400 font-medium">
+                          No questions in this section yet. Use the form above to add Q#1!
+                        </div>
+                      ) : (
+                        <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1.5 pr-1 max-h-56">
+                          {secBlocks.map((blk, qIdx) => {
+                            const firstLine = blk.split('\n')[0] || blk;
+                            return (
+                              <div
+                                key={`${resolvedManualSection.id}-q-${qIdx}`}
+                                className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-indigo-300 transition-colors"
+                              >
+                                <span className="text-[11.5px] font-semibold text-slate-700 truncate flex-1">
+                                  {firstLine}
+                                </span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSingleQAiPrompt('');
+                                      setEditingTarget({
+                                        sectionId: resolvedManualSection.id,
+                                        originalBlock: blk,
+                                        draftText: blk,
+                                        targetSlotNum: qIdx + 1,
+                                      });
+                                    }}
+                                    className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-700 hover:text-indigo-700 hover:border-indigo-300 cursor-pointer"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSingleQAiPrompt('');
+                                      setEditingTarget({
+                                        sectionId: resolvedManualSection.id,
+                                        originalBlock: blk,
+                                        draftText: blk,
+                                        targetSlotNum: qIdx + 1,
+                                        focusAi: true,
+                                      });
+                                    }}
+                                    className="px-2 py-0.5 rounded-lg bg-violet-50 border border-violet-200 text-[10px] font-bold text-violet-700 hover:bg-violet-100 cursor-pointer"
+                                    title="Ask AI to replace only this question"
+                                  >
+                                    AI
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleDeleteSingleQuestion(resolvedManualSection.id, blk)
+                                    }
+                                    className="px-1.5 py-0.5 rounded-lg text-rose-500 hover:bg-rose-50 text-xs font-black cursor-pointer"
+                                    title="Delete question"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -5589,17 +5585,6 @@ export const QuestionPaperGeneratorPage = () => {
           </div>
           )}
 
-          {/* Direct Edit & Design Tip Card */}
-          <div className="rounded-2xl p-3 bg-gradient-to-r from-[#D1FAE5]/70 via-[#ECFDF5] to-white border border-[#A7F3D0] text-[11px] text-emerald-900 leading-relaxed space-y-1 shadow-sm">
-            <div className="font-extrabold text-emerald-800">⚡ Studio Quick Tips:</div>
-            <p>
-              • Hover over any question on the A4 sheet to <strong>✏️ Edit</strong>,{' '}
-              <strong>Pin Diagram</strong>, or <strong>↻ Swap AI</strong>.
-            </p>
-            <p>
-              • Open <strong>Setup, Types &amp; Settings</strong> in the top header to choose Class, Question Types, Fonts, Fit &amp; Borders.
-            </p>
-          </div>
         </aside>
 
         {/* RIGHT SIDE: Auto-Fitted Full-Height Live A4 Paper Preview (Exact 60% Width on Desktop) */}
