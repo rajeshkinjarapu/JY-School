@@ -10,6 +10,7 @@ import {
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { DataCache } from '../../services/dataCache';
+import { compareSubjects } from '../../utils/sortSubjects';
 
 interface SubjectPalette {
   cardGlow: string;
@@ -148,7 +149,7 @@ export const SubjectPage: React.FC = () => {
     });
 
     return Object.keys(grouped)
-      .sort()
+      .sort(compareSubjects)
       .map((subjectName) => {
         const entries = grouped[subjectName];
 

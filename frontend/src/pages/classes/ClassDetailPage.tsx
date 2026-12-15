@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { getPhotoUrl } from '../../utils/photo';
+import { sortSubjects } from '../../utils/sortSubjects';
 import {
   ArrowLeft, BookOpen, Users, Calendar, Search, Eye,
   School, UserCheck, RefreshCw, Sparkles, X, CheckCircle2, AlertCircle,
@@ -297,7 +298,7 @@ export const ClassDetailPage: React.FC = () => {
       if (n) combined.add(n);
     });
     checkedSubjectNames.forEach((n) => combined.add(n));
-    return Array.from(combined).sort();
+    return sortSubjects(Array.from(combined));
   }, [catalogSubjects, subjects, checkedSubjectNames]);
 
   const subjectByNameMap = useMemo(() => {
@@ -321,9 +322,10 @@ export const ClassDetailPage: React.FC = () => {
   }, [students, searchQuery]);
 
   const filteredSubjects = useMemo(() => {
+    const ordered = sortSubjects(subjects);
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return subjects;
-    return subjects.filter((sub) => {
+    if (!q) return ordered;
+    return ordered.filter((sub) => {
       const name = (sub.name || '').toLowerCase();
       const code = (sub.code || '').toLowerCase();
       const teacherName = (sub.classSubjectTeachers?.[0]?.teacher?.user?.name || '').toLowerCase();

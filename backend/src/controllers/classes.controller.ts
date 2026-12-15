@@ -6,6 +6,7 @@ import { cache } from '../utils/cache';
 import { successResponse, paginatedResponse } from '../utils/response';
 import * as XLSX from 'xlsx';
 import { sortClasses } from '../utils/sortClasses';
+import { sortSubjects } from '../utils/sortSubjects';
 import { clearCache } from '../middlewares/cacheMiddleware';
 
 const invalidateClassesCache = async () => {
@@ -69,6 +70,7 @@ export const getById = async (req: AuthRequest, res: Response, next: NextFunctio
     },
   });
   if (!cls) return next(createError('Class not found', 404));
+  cls.subjects = sortSubjects(cls.subjects || []);
   successResponse(res, cls, 'Class fetched');
 };
 
@@ -315,7 +317,7 @@ export const getSubjects = async (req: AuthRequest, res: Response, next: NextFun
     },
     orderBy: { name: 'asc' },
   });
-  successResponse(res, subjects, 'Class subjects fetched');
+  successResponse(res, sortSubjects(subjects), 'Class subjects fetched');
 };
 
 export const bulkImport = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {

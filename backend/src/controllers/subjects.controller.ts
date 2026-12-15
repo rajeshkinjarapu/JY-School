@@ -6,6 +6,7 @@ import { cache } from '../utils/cache';
 import { clearCache } from '../middlewares/cacheMiddleware';
 import { successResponse } from '../utils/response';
 import { sortClasses } from '../utils/sortClasses';
+import { sortSubjects } from '../utils/sortSubjects';
 import { getCanonicalSubjectName } from './exams.controller';
 import * as XLSX from 'xlsx';
 
@@ -65,7 +66,7 @@ export const getAll = async (req: AuthRequest, res: Response): Promise<void> => 
     },
     orderBy: { name: 'asc' },
   });
-  successResponse(res, subjects, 'Subjects fetched');
+  successResponse(res, sortSubjects(subjects), 'Subjects fetched');
 };
 
 export const getCatalog = async (_req: AuthRequest, res: Response): Promise<void> => {
@@ -80,7 +81,7 @@ export const getCatalog = async (_req: AuthRequest, res: Response): Promise<void
     if (clean) merged.add(clean);
   });
 
-  successResponse(res, Array.from(merged).sort(), 'Subject catalog fetched');
+  successResponse(res, sortSubjects(Array.from(merged)), 'Subject catalog fetched');
 };
 
 export const create = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
