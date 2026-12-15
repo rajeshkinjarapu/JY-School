@@ -3,6 +3,7 @@ import api from '../../api/axios';
 import { Trash2, AlertTriangle, School, Users, User, ShieldAlert, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { DataCache } from '../../services/dataCache';
+import { queryClient } from '../../utils/queryClient';
 
 export const DeleteRecordsTab: React.FC = () => {
   const [subTab, setSubTab] = useState<'classes' | 'students' | 'teachers'>('classes');
@@ -11,7 +12,7 @@ export const DeleteRecordsTab: React.FC = () => {
   // Classes state
   const [classes, setClasses] = useState<any[]>([]);
   const [loadingClasses, setLoadingClasses] = useState(false);
-  const [selectedClassId, setSelectedClassId] = useState('');
+  const [selectedClassId, setSelectedClassId] = useState('ALL');
 
   // Students state
   const [students, setStudents] = useState<any[]>([]);
@@ -27,17 +28,25 @@ export const DeleteRecordsTab: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (selectedClassId) {
-      fetchStudents(selectedClassId);
-    } else {
-      setStudents([]);
+    if (subTab === 'students') {
+      fetchStudents(selectedClassId || 'ALL');
     }
-  }, [selectedClassId]);
+  }, [subTab, selectedClassId]);
+
+  const clearLocalListCaches = () => {
+    try {
+      Object.keys(localStorage).forEach((k) => {
+        if (k.startsWith('sl_') || k === 'tl_teachers_cache') {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch {}
+  };
 
   const fetchClasses = async () => {
     setLoadingClasses(true);
     try {
-      const res: any = await api.get('/api/classes');
+      const res: any = await api.get('/api/classes', { params: { limit: 200, refresh: 'true' } });
       setClasses(res.data?.data || res.data || []);
     } catch (error) {
       console.error('Error fetching classes', error);
@@ -47,13 +56,20 @@ export const DeleteRecordsTab: React.FC = () => {
     }
   };
 
-  const fetchStudents = async (classId: string) => {
+  const fetchStudents = async (classFilter: string) => {
     setLoadingStudents(true);
     try {
-      const res: any = await api.get(`/api/students?classId=${classId}&limit=1000`);
+      const params: any = { limit: 1000, refresh: 'true' };
+      if (classFilter === '__unassigned__') {
+        params.unassigned = true;
+      } else if (classFilter && classFilter !== 'ALL') {
+        params.classId = classFilter;
+      }
+      const res: any = await api.get('/api/students', { params });
       setStudents(res.data?.data || res.data || []);
     } catch (error) {
       console.error('Error fetching students', error);
+      toast.error('Failed to load students');
     } finally {
       setLoadingStudents(false);
     }
@@ -84,9 +100,12 @@ export const DeleteRecordsTab: React.FC = () => {
       await api.delete(`/api/classes/${classId}`);
       toast.success(`Class "${className}" deleted successfully`);
       DataCache.invalidate('classes');
+      DataCache.invalidate('students');
+      clearLocalListCaches();
+      queryClient.invalidateQueries({ queryKey: ['all-students'] });
       fetchClasses();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to delete class');
+      toast.error(error?.response?.data?.message || error.message || 'Failed to delete class');
     }
   };
 
@@ -97,6 +116,10 @@ export const DeleteRecordsTab: React.FC = () => {
       toast.success('Student deleted successfully');
       setStudents((prev) => prev.filter((s) => s.id !== studentId));
       DataCache.invalidate('students');
+      DataCache.invalidate('classes');
+      clearLocalListCaches();
+      queryClient.invalidateQueries({ queryKey: ['all-students'] });
+      fetchClasses();
     } catch (error: any) {
       toast.error(error?.response?.data?.message || error?.message || 'Failed to delete student');
     }
@@ -109,8 +132,9 @@ export const DeleteRecordsTab: React.FC = () => {
       toast.success('Teacher deleted successfully');
       setTeachers((prev) => prev.filter((t) => t.id !== teacherId));
       DataCache.invalidate('teachers');
+      clearLocalListCaches();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to delete teacher');
+      toast.error(error?.response?.data?.message || error.message || 'Failed to delete teacher');
     }
   };
 
@@ -273,13 +297,17 @@ export const DeleteRecordsTab: React.FC = () => {
       {subTab === 'students' && (
         <div className="space-y-3.5">
           <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <span className="text-xs font-extrabold text-slate-700">Select Class to View Students</span>
+            <div>
+              <span className="text-xs font-extrabold text-slate-700">Filter Students by Class</span>
+              <p className="text-[11px] text-slate-400">Shows {filteredStudents.length} student(s) including unassigned records</p>
+            </div>
             <select
               className="w-full sm:w-72 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-rose-400 cursor-pointer"
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
             >
-              <option value="">Select a class...</option>
+              <option value="ALL">All Students</option>
+              <option value="__unassigned__">Unassigned (No Class)</option>
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
                   Class {c.name}-{c.section} ({c._count?.students || 0} students)
@@ -288,11 +316,7 @@ export const DeleteRecordsTab: React.FC = () => {
             </select>
           </div>
 
-          {!selectedClassId ? (
-            <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center text-xs font-bold text-slate-400">
-              Please select a class above to manage its students.
-            </div>
-          ) : loadingStudents ? (
+          {loadingStudents ? (
             <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center text-xs font-bold text-slate-400">
               Loading student records...
             </div>
@@ -316,7 +340,9 @@ export const DeleteRecordsTab: React.FC = () => {
                         {student.user?.name || 'Unknown Name'}
                       </p>
                       <p className="text-[11px] text-slate-500 font-mono truncate">
-                        {student.rollNo} {student.aadharNo ? `· ****${student.aadharNo.slice(-4)}` : ''}
+                        {student.rollNo}
+                        {student.class ? ` · ${student.class.name}-${student.class.section}` : ' · Unassigned'}
+                        {student.aadharNo ? ` · ****${student.aadharNo.slice(-4)}` : ''}
                       </p>
                     </div>
                   </div>

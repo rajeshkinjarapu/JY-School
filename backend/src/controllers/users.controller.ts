@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { createError } from '../middlewares/errorHandler';
-import { prisma } from '../utils/prisma';
+import { prisma, masterPrisma, runWithTenantDb, getCurrentDbKey } from '../utils/prisma';
 import { successResponse, paginatedResponse } from '../utils/response';
 import { generateEmployeeId } from '../utils/helpers';
 import bcrypt from 'bcryptjs';
@@ -194,6 +194,34 @@ export const getUserPhoto = async (req: Request, res: Response, next: NextFuncti
       });
       if (student?.user?.photoUrl) {
         user = { photoUrl: student.user.photoUrl };
+      }
+    }
+
+    // Fallback: If photo wasn't found in Master DB (e.g. <img> URL loaded without ?schoolCode=), check active tenant DBs
+    if ((!user || !user.photoUrl) && getCurrentDbKey() === 'MASTER') {
+      const tenantSchools = (await masterPrisma.$queryRawUnsafe(
+        `SELECT "id", "dbName" FROM "SaasSchool" WHERE "isPrimary" = false AND "dbName" IS NOT NULL`
+      ).catch(() => [])) as Array<{ id: string; dbName: string }>;
+
+      for (const t of tenantSchools) {
+        if (!t.dbName) continue;
+        const foundPhoto = await runWithTenantDb(
+          t.dbName,
+          async () => {
+            const tu = await prisma.user.findUnique({ where: { id }, select: { photoUrl: true } });
+            if (tu?.photoUrl) return tu.photoUrl;
+            const ts = await prisma.student.findUnique({
+              where: { id },
+              select: { user: { select: { photoUrl: true } } },
+            });
+            return ts?.user?.photoUrl || null;
+          },
+          t.id
+        ).catch(() => null);
+        if (foundPhoto) {
+          user = { photoUrl: foundPhoto };
+          break;
+        }
       }
     }
 

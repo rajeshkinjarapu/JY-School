@@ -52,6 +52,13 @@ export const AcademicYearProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   useEffect(() => {
     fetchYears();
+    const handleTenantSwitch = () => {
+      setAcademicYears(['2024-2025', '2025-2026', '2026-2027', '2027-2028']);
+      setSelectedYearState('2026-2027');
+      fetchYears();
+    };
+    window.addEventListener('authTenantChanged', handleTenantSwitch);
+    return () => window.removeEventListener('authTenantChanged', handleTenantSwitch);
   }, [fetchYears]);
 
   const setSelectedYear = (year: string) => {

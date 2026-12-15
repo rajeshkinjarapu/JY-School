@@ -2,6 +2,7 @@ import React, { createContext, useEffect, useState } from 'react';
 import type { User } from '../types';
 import { getMe } from '../api/auth';
 import { DataCache } from '../services/dataCache';
+import { clearReactQueryPersistence } from '../utils/queryClient';
 
 interface AuthContextType {
   user: User | null;
@@ -71,9 +72,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const clearDashboardCaches = () => {
     try {
       DataCache.invalidateAll();
+      clearReactQueryPersistence();
+      const prefixes = [
+        'jy_dashboard_cache_',
+        'jy_exams_cache_',
+        'sl_',
+        'fin_',
+      ];
+      const exactKeys = [
+        'tl_teachers_cache',
+        'jy_rbac_matrix_v1',
+        'selected_academic_year',
+        'jy_classes_cache_exam',
+        'jy_students_cache',
+      ];
       Object.keys(localStorage).forEach((k) => {
-        if (k.startsWith('jy_dashboard_cache_')) {
+        if (exactKeys.includes(k) || prefixes.some((p) => k.startsWith(p))) {
           localStorage.removeItem(k);
+        }
+      });
+      Object.keys(sessionStorage).forEach((k) => {
+        if (k.startsWith('student_profile_')) {
+          sessionStorage.removeItem(k);
         }
       });
     } catch {}
@@ -96,6 +116,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       localStorage.removeItem('tenant_branding');
     }
+    window.dispatchEvent(new CustomEvent('authTenantChanged'));
   };
 
   const logout = () => {

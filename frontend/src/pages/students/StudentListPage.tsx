@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import api from "../../api/axios";
-import { Search, UserPlus, GraduationCap, Trash2, Edit, FileDown, Eye, Filter, ChevronLeft, ChevronRight, ChevronDown, Upload, Image as ImageIcon, X, CheckCircle2, AlertCircle, FileText, FileSpreadsheet, Phone, IdCard, Menu, Printer, Users } from "lucide-react";
+import { Search, UserPlus, GraduationCap, Edit, FileDown, Eye, Filter, ChevronLeft, ChevronRight, ChevronDown, Upload, Image as ImageIcon, X, CheckCircle2, AlertCircle, FileText, FileSpreadsheet, Phone, IdCard, Menu, Printer, Users } from "lucide-react";
 import toast from "react-hot-toast";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { DataCache } from '../../services/dataCache';
 import { getPhotoUrl } from "../../utils/photo";
@@ -83,26 +83,28 @@ const StudentAvatar = ({ name, photoUrl, isActive }: { name?: string, photoUrl?:
 
 export const StudentListPage: React.FC = () => {
   const { user } = useAuth();
-  const isSuperAdmin = user?.role === "SUPER_ADMIN";
+  const isSuperAdmin = user?.role === "SUPER_ADMIN" || user?.role === "ADMIN";
+  const tenantKey = (user?.tenant?.schoolCode || user?.schoolId || "PRIMARY").toUpperCase();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { selectedYear } = useAcademicYear();
 
   const [students, setStudents] = useState<any[]>(() => {
     try { 
-      const raw = JSON.parse(localStorage.getItem('sl_students_cache') || '[]'); 
+      const raw = JSON.parse(localStorage.getItem(`sl_students_cache_${tenantKey}`) || '[]');
       return sortStudentsClassWiseAndAlphabetical(raw);
     } catch { return []; }
   });
   const [classes, setClasses] = useState<any[]>(() => {
-    try { return JSON.parse(localStorage.getItem('sl_classes_cache') || '[]'); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem(`sl_classes_cache_${tenantKey}`) || '[]'); } catch { return []; }
   });
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
-  const [classId, setClassId] = useState("");
+  const [classId, setClassId] = useState(() => (searchParams.get('filter') === 'unassigned' ? '__unassigned__' : ""));
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(() => {
-    try { return parseInt(localStorage.getItem('sl_total_cache') || '0'); } catch { return 0; }
+    try { return parseInt(localStorage.getItem(`sl_total_cache_${tenantKey}`) || '0'); } catch { return 0; }
   });
 
   const [exportDialog, setExportDialog] = useState<{ open: boolean; type: 'pdf' | 'excel' }>({ open: false, type: 'pdf' });
@@ -131,8 +133,9 @@ export const StudentListPage: React.FC = () => {
 
   const fetchClasses = useCallback(async () => {
     try {
-      const res = await api.get('/api/classes', { params: { academicYear: selectedYear, limit: 100 } });
+      const res = await api.get('/api/classes', { params: { academicYear: selectedYear, limit: 200, refresh: 'true' } });
       const classList = res.data?.data || res.data || [];
+      try { localStorage.setItem(`sl_classes_cache_${tenantKey}`, JSON.stringify(classList)); } catch {}
       setClasses(classList);
     } catch {
       try {
@@ -142,11 +145,13 @@ export const StudentListPage: React.FC = () => {
     }
   }, [selectedYear]);
 
-  const fetchStudents = useCallback(async () => {
+  const fetchStudents = useCallback(async (forceFresh = false) => {
     if (students.length === 0) setLoading(true);
     
     try {
+      const isFreshNav = forceFresh || searchParams.get('fresh') === '1';
       const params: any = { search, limit: LIMIT, page };
+      if (isFreshNav) params.refresh = 'true';
       if (classId === UNASSIGNED_VALUE) {
         params.unassigned = true;
       } else {
@@ -156,13 +161,21 @@ export const StudentListPage: React.FC = () => {
       const response: any = await api.get("/api/students", { params });
       const data = response.data.data || response.data || [];
       const sortedData = sortStudentsClassWiseAndAlphabetical(data);
-      const totalCount = response.data.pagination?.total || response.data.meta?.total || sortedData.length;
+      const totalCount = response.data?.meta?.total ?? response.data?.pagination?.total ?? sortedData.length;
       
       setStudents(sortedData);
       setTotal(totalCount);
+      if (searchParams.get('fresh') === '1') {
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('fresh');
+        setSearchParams(nextParams, { replace: true });
+      }
       
       if (!search && !classId && page === 1) {
-        localStorage.setItem(`sl_total_${selectedYear}`, String(totalCount));
+        try {
+          localStorage.setItem(`sl_total_cache_${tenantKey}`, String(totalCount));
+          localStorage.setItem(`sl_students_cache_${tenantKey}`, JSON.stringify(sortedData));
+        } catch {}
         DataCache.set('students', sortedData);
       }
     } catch (err: any) {
@@ -171,17 +184,19 @@ export const StudentListPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [search, classId, page, selectedYear]);
+  }, [search, classId, page, selectedYear, tenantKey, searchParams, setSearchParams]);
 
   useEffect(() => {
     setPage(1);
-    setClassId("");
+    if (searchParams.get('filter') !== 'unassigned') {
+      setClassId("");
+    }
   }, [selectedYear]);
 
   useEffect(() => { fetchClasses(); }, [fetchClasses]);
 
   useEffect(() => {
-    const timer = setTimeout(fetchStudents, search || classId ? 400 : 0);
+    const timer = setTimeout(() => fetchStudents(), search || classId ? 400 : 0);
     return () => clearTimeout(timer);
   }, [fetchStudents]);
 
@@ -208,7 +223,7 @@ export const StudentListPage: React.FC = () => {
       toast.success(res.data?.message || "Students assigned", { id: t });
       setSelectedIds([]);
       setAssignClassId("");
-      fetchStudents();
+      fetchStudents(true);
     } catch (e: any) {
       toast.error(e?.response?.data?.message || e.message || "Failed to assign", { id: t });
     } finally {
@@ -221,7 +236,7 @@ export const StudentListPage: React.FC = () => {
     try {
       await api.delete(`/api/students/${id}`);
       toast.success("Student deleted");
-      fetchStudents();
+      fetchStudents(true);
     } catch (e: any) {
       toast.error(e.message || "Failed to delete");
     }
@@ -313,7 +328,7 @@ export const StudentListPage: React.FC = () => {
       const data = res.data?.data || res.data;
       setImportResult(data);
       toast.success(`Import complete! 🆕 ${data.created || 0} Added, ✏️ ${data.updated || 0} Updated`, { id: t, duration: 5000 });
-      fetchStudents();
+      fetchStudents(true);
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Import failed', { id: t });
     } finally {
@@ -334,7 +349,7 @@ export const StudentListPage: React.FC = () => {
       const data = res.data?.data || res.data;
       setPhotoUploadResult(data);
       toast.success(`Photos uploaded! ${data.success || 0} students updated.`, { id: t, duration: 5000 });
-      fetchStudents();
+      fetchStudents(true);
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Photo upload failed', { id: t });
     } finally {
@@ -548,6 +563,15 @@ export const StudentListPage: React.FC = () => {
                     </div>
                     <p className="font-bold text-gray-500">No students found</p>
                     <p className="text-sm text-gray-400 mt-1">Try adjusting your search or filter</p>
+                    {!isUnassigned && !search && (
+                      <button
+                        type="button"
+                        onClick={() => { setClassId(UNASSIGNED_VALUE); setPage(1); }}
+                        className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold cursor-pointer transition"
+                      >
+                        View Unassigned (No Class) Students
+                      </button>
+                    )}
                   </td>
                 </tr>
               ) : (

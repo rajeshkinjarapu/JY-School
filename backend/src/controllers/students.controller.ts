@@ -15,6 +15,19 @@ import fs from 'fs';
 import { clearDashboardCache } from './dashboard.controller';
 import { createSystemNotification } from './notifications.controller';
 import { sortStudentsClassWiseAndAlphabetical } from '../utils/sortClasses';
+import { clearCache } from '../middlewares/cacheMiddleware';
+
+const invalidateStudentCaches = async () => {
+  clearCache('/api/students');
+  clearCache('/api/classes');
+  await Promise.allSettled([
+    cache.delPattern('students:list:*'),
+    cache.delPattern('student:*'),
+    cache.delPattern('class:students:*'),
+    cache.delPattern('classes:list:*'),
+  ]);
+  clearDashboardCache();
+};
 
 export const getAll = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -27,7 +40,7 @@ export const getAll = async (req: AuthRequest, res: Response, next: NextFunction
     const unassigned = (req.query.unassigned as string) === 'true';
     const skip = (page - 1) * limit;
 
-    const useCache = limit <= 100;
+    const useCache = limit <= 100 && req.query.refresh !== 'true';
     const cacheKey = `students:list:${page}:${limit}:${search}:${classId}:${gender}:${academicYear}:${unassigned}:class_alpha_v5`;
 
     if (useCache) {
@@ -360,9 +373,7 @@ export const create = async (req: Request, res: Response, next: NextFunction): P
     },
   });
 
-  cache.delPattern('students:list:*');
-  cache.delPattern('student:*');
-  clearDashboardCache();
+  await invalidateStudentCaches();
 
   const creatorName = (req as any).user?.name || 'System';
   createSystemNotification({
@@ -447,9 +458,7 @@ export const update = async (req: AuthRequest, res: Response, next: NextFunction
     },
   });
 
-  cache.delPattern('students:list:*');
-  cache.delPattern('student:*');
-  clearDashboardCache();
+  await invalidateStudentCaches();
 
   const updaterName = req.user?.name || 'System';
   createSystemNotification({
@@ -502,8 +511,7 @@ export const changeName = async (req: AuthRequest, res: Response, next: NextFunc
     link: `/students/${student.id}`
   });
 
-  cache.delPattern('student:*');
-  cache.delPattern('students:list:*');
+  await invalidateStudentCaches();
   successResponse(res, updatedStudent, 'Student name updated');
 };
 
@@ -535,8 +543,7 @@ export const changeClass = async (req: AuthRequest, res: Response, next: NextFun
     link: `/students/${student.id}`
   });
 
-  cache.delPattern('student:*');
-  cache.delPattern('students:list:*');
+  await invalidateStudentCaches();
   successResponse(res, updated, 'Student section/class updated');
 };
 
@@ -558,10 +565,7 @@ export const bulkAssignClass = async (req: AuthRequest, res: Response, next: Nex
     data: { classId },
   });
 
-  cache.delPattern('students:list:*');
-  cache.delPattern('student:*');
-  cache.delPattern('class:students:*');
-  clearDashboardCache();
+  await invalidateStudentCaches();
   successResponse(
     res,
     { count: result.count },
@@ -578,9 +582,13 @@ export const deleteStudent = async (req: AuthRequest, res: Response, next: NextF
   if (!student) return next(createError('Student not found', 404));
 
   try {
-    // Clean optional raw-table CBT sessions if table exists
+    // Clean optional raw/lazy tables before transaction so missing tables never abort PG transaction
     await prisma.$executeRawUnsafe(
       `DELETE FROM "CompetitiveExamSession" WHERE "studentId" = $1`,
+      id
+    ).catch(() => {});
+    await prisma.$executeRawUnsafe(
+      `DELETE FROM "StudentFeedback" WHERE "studentId" = $1`,
       id
     ).catch(() => {});
 
@@ -615,10 +623,7 @@ export const deleteStudent = async (req: AuthRequest, res: Response, next: NextF
       }
     });
 
-    cache.delPattern('students:list:*');
-    cache.delPattern('student:*');
-    cache.delPattern('class:students:*');
-    clearDashboardCache();
+    await invalidateStudentCaches();
     successResponse(res, null, 'Student deleted');
   } catch (err) {
     next(err);
@@ -1090,9 +1095,7 @@ export const bulkImport = async (req: AuthRequest, res: Response, next: NextFunc
       require('fs').unlinkSync(filePath);
     } catch (_) {}
 
-    clearDashboardCache();
-    cache.delPattern('students:list:*');
-    cache.delPattern('student:*');
+    await invalidateStudentCaches();
 
     successResponse(res, {
       success: created + updated,
@@ -1223,10 +1226,7 @@ export const bulkUploadPhotos = async (req: AuthRequest, res: Response, next: Ne
 
     fs.unlinkSync(zipPath);
 
-    cache.delPattern('students:list:*');
-    cache.delPattern('student:*');
-    cache.delPattern('class:students:*');
-    clearDashboardCache();
+    await invalidateStudentCaches();
 
     successResponse(res, { success, failed }, `Bulk photo upload complete. ${success} uploaded.`);
   } catch (error) {
@@ -1529,6 +1529,8 @@ export const uploadBirthdayPoster = async (req: AuthRequest, res: Response, next
       console.warn('DB birthdayPosterUrl update notice:', dbErr);
     }
 
+    await invalidateStudentCaches();
+
     successResponse(res, {
       studentId,
       studentName: student.user.name,
@@ -1556,6 +1558,8 @@ export const deleteBirthdayPoster = async (req: AuthRequest, res: Response, next
     try {
       await prisma.$executeRawUnsafe(`UPDATE "Student" SET "birthdayPosterUrl" = NULL WHERE "id" = $1;`, studentId);
     } catch {}
+
+    await invalidateStudentCaches();
 
     successResponse(res, null, 'Birthday poster deleted successfully');
   } catch (error) {

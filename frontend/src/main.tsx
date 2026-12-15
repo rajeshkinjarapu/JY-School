@@ -2,9 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
-import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { get, set, del } from 'idb-keyval';
+import { queryClient, idbPersister } from './utils/queryClient';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AcademicYearProvider } from './contexts/AcademicYearContext';
@@ -40,29 +39,6 @@ const isFastModeEnabled = isDesktop || isSuperAdmin;
 if (Capacitor.isNativePlatform()) {
   document.body.classList.add('is-native');
 }
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      retry: 1,
-      staleTime: 1000 * 60 * 2, // 2 minutes — prevents unnecessary refetches on navigation
-      gcTime: 1000 * 60 * 60 * 24, // 24 hours
-    },
-  },
-});
-
-const idbPersister = {
-  persistClient: async (client: any) => {
-    await set('react-query-cache', client);
-  },
-  restoreClient: async () => {
-    return await get('react-query-cache');
-  },
-  removeClient: async () => {
-    await del('react-query-cache');
-  },
-};
 
 // Handle Vite dynamic import errors (e.g. after a new deployment)
 window.addEventListener('vite:preloadError', (event: any) => {

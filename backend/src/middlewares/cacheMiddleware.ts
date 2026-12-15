@@ -48,15 +48,25 @@ export const cacheMiddleware = (duration: number = CACHE_DURATION) => {
   };
 };
 
-// Clear cache function
-export const clearCache = (pattern?: string) => {
+// Clear cache function (scoped to active tenant DB unless allTenants=true)
+export const clearCache = (pattern?: string, allTenants = false) => {
+  const dbPrefix = allTenants ? '' : `${getCurrentDbKey()}:`;
+
   if (!pattern) {
-    cache.clear();
+    if (allTenants) {
+      cache.clear();
+      return;
+    }
+    for (const key of cache.keys()) {
+      if (key.startsWith(dbPrefix)) {
+        cache.delete(key);
+      }
+    }
     return;
   }
 
   for (const key of cache.keys()) {
-    if (key.includes(pattern)) {
+    if ((!dbPrefix || key.startsWith(dbPrefix)) && key.includes(pattern)) {
       cache.delete(key);
     }
   }

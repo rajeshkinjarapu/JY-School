@@ -7,10 +7,16 @@ import { ArrowLeft, Save, UserPlus, User, Users, ShieldCheck, MapPin, Camera, Lo
 import { getPhotoUrl } from '../../utils/photo';
 import { compressImage } from '../../utils/imageCompressor';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { useAcademicYear } from '../../contexts/AcademicYearContext';
+import { DataCache } from '../../services/dataCache';
+import { queryClient } from '../../utils/queryClient';
+import { useAuth } from '../../hooks/useAuth';
 
 export const StudentFormPage: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { selectedYear } = useAcademicYear();
   const [classes, setClasses] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
@@ -20,8 +26,10 @@ export const StudentFormPage: React.FC = () => {
 
   const fetchClassesAndParents = async () => {
     try {
-      const classRes: any = await api.get('/api/classes');
-      setClasses(classRes.data || classRes || []);
+      const classRes: any = await api.get('/api/classes', {
+        params: { academicYear: selectedYear, limit: 200, refresh: 'true' },
+      });
+      setClasses(classRes.data?.data || classRes.data || classRes || []);
     } catch (e) {
       console.error(e);
     }
@@ -67,7 +75,7 @@ export const StudentFormPage: React.FC = () => {
   useEffect(() => {
     fetchClassesAndParents();
     fetchStudentData();
-  }, [id]);
+  }, [id, selectedYear]);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -102,7 +110,20 @@ export const StudentFormPage: React.FC = () => {
         await api.post('/api/students', payload);
         toast.success('New student added successfully!');
       }
-      navigate(id ? `/students/${id}` : '/students');
+      DataCache.invalidate('students');
+      queryClient.invalidateQueries({ queryKey: ['all-students'] });
+      try {
+        const tenantKey = (user?.tenant?.schoolCode || user?.schoolId || 'PRIMARY').toUpperCase();
+        localStorage.removeItem(`sl_students_cache_${tenantKey}`);
+        localStorage.removeItem(`sl_total_cache_${tenantKey}`);
+        localStorage.removeItem('sl_students_cache');
+        localStorage.removeItem('sl_total_cache');
+      } catch {}
+      if (id) {
+        navigate(`/students/${id}`);
+      } else {
+        navigate(!payload.classId ? '/students?filter=unassigned&fresh=1' : '/students?fresh=1');
+      }
     } catch (error: any) {
       toast.error(error.response?.data?.message || error.message || 'Error saving student profile');
     }
@@ -191,11 +212,16 @@ export const StudentFormPage: React.FC = () => {
                       <input type="text" placeholder="Auto-generate if blank" className={inputClass} {...register('studentId')} />
                     </div>
                     <div>
-                      <label className={labelClass}>Assign Class</label>
+                      <label className={labelClass}>Assign Class ({selectedYear})</label>
                       <select className={inputClass} {...register('classId')}>
                         <option value="">Select Class</option>
                         {classes.map(c => <option key={c.id} value={c.id}>{c.name}-{c.section}</option>)}
                       </select>
+                      {classes.length === 0 && (
+                        <p className="text-[10px] font-semibold text-amber-700 mt-1">
+                          No classes found for {selectedYear}. Leave blank to save under Unassigned.
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className={labelClass}>Date of Birth</label>

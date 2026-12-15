@@ -33,7 +33,7 @@ import { AdmitCardTemplate, AdmitCardSheetPair, getAutoExamSchedule } from "../.
 export const AdmitCardTab: React.FC<{ exams: any[] }> = ({ exams }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const isSuperAdmin = user?.role === "SUPER_ADMIN";
+  const isSuperAdmin = user?.role === "SUPER_ADMIN" || user?.role === "ADMIN";
   const isTeacher = user?.role === "TEACHER";
   const isStudent = user?.role === "STUDENT";
   const [selectedExamId, setSelectedExamId] = useState("");
