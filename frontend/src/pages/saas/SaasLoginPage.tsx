@@ -69,8 +69,8 @@ export const SaasLoginPage: React.FC = () => {
       document.title = 'Rajesh SaaS Cloud — Platform Owner Login';
       const icon = document.querySelector('link[rel="icon"]');
       if (icon) {
-        icon.setAttribute('type', 'image/svg+xml');
-        icon.setAttribute('href', '/saas-favicon.svg');
+        icon.setAttribute('type', 'image/jpeg');
+        icon.setAttribute('href', '/saas-logo.jpg');
       }
       return () => {
         if (icon) {
@@ -150,8 +150,12 @@ export const SaasLoginPage: React.FC = () => {
         {/* Brand Header */}
         <div className="relative z-10 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 xl:w-20 xl:h-20 rounded-2xl bg-white/10 border border-white/25 backdrop-blur-md flex items-center justify-center shadow-lg shrink-0">
-              <Crown className="w-8 h-8 xl:w-10 xl:h-10" style={{ color: GOLD }} />
+            <div className="w-16 h-16 xl:w-20 xl:h-20 rounded-full overflow-hidden bg-white border-2 border-white/40 shadow-lg shrink-0">
+              <img
+                src="/saas-logo.jpg"
+                alt="Rajesh SaaS Cloud"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div className="w-px h-14 xl:h-16 bg-white/35" />
             <div>
@@ -218,8 +222,12 @@ export const SaasLoginPage: React.FC = () => {
         <div className="w-full flex-1 bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-6 sm:px-8 py-5 xl:py-7 flex flex-col justify-between overflow-y-auto">
           {/* Top Brand Crest */}
           <div className="flex flex-col items-center text-center pt-1">
-            <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shadow-xs">
-              <Crown className="w-7 h-7" style={{ color: NAVY }} />
+            <div className="w-16 h-16 rounded-full overflow-hidden bg-white border-2 border-indigo-200 shadow-md">
+              <img
+                src="/saas-logo.jpg"
+                alt="Rajesh SaaS Cloud"
+                className="w-full h-full object-cover"
+              />
             </div>
             <span className="mt-2.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
               SaaS Founder Access

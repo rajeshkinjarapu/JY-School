@@ -54,8 +54,8 @@ export const SaasOwnerLayout: React.FC = () => {
       document.title = 'Rajesh SaaS Cloud — Control Plane';
       const icon = document.querySelector('link[rel="icon"]');
       if (icon) {
-        icon.setAttribute('type', 'image/svg+xml');
-        icon.setAttribute('href', '/saas-favicon.svg');
+        icon.setAttribute('type', 'image/jpeg');
+        icon.setAttribute('href', '/saas-logo.jpg');
       }
       return () => {
         if (icon) {
@@ -224,8 +224,12 @@ export const SaasOwnerLayout: React.FC = () => {
           onClick={() => setMobileOpen(false)}
           className="flex items-center gap-3 min-w-0 group"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F5C542] via-[#FACC15] to-[#D99E12] flex items-center justify-center text-[#08193A] shadow-[0_6px_18px_rgba(245,197,66,0.32)] ring-2 ring-white/25 shrink-0 transition-transform duration-200 group-hover:scale-105">
-            <Crown className="w-5 h-5" strokeWidth={2.4} />
+          <div className="w-11 h-11 rounded-full overflow-hidden bg-white shadow-[0_6px_18px_rgba(245,197,66,0.32)] ring-2 ring-white/40 shrink-0 transition-transform duration-200 group-hover:scale-105">
+            <img
+              src="/saas-logo.jpg"
+              alt="Rajesh SaaS Cloud"
+              className="w-full h-full object-cover"
+            />
           </div>
           <div className="min-w-0">
             <div className="text-[14px] font-black text-white tracking-tight leading-tight flex items-center gap-1.5">
