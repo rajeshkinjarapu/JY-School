@@ -9,7 +9,8 @@
 - **అమలు చేసిన మార్పులు:**
   - **[DashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/dashboard/DashboardPage.tsx) (`AdminView`):** `grid-cols-5`, `grid-cols-12` (`col-span-7` + `col-span-5`), Donut + 2×2 Metrics `flex-row`, మరియు `Teachers` బార్‌ను breakpoint రహితంగా లాక్ చేశాము; `ResizeObserver` తో `1140px` canonical డెస్క్‌టాప్ లేఅవుట్‌ను ఏ స్క్రీన్ సైజుకైనా edge-to-edge proportional గా scale చేసి చూపేలా అమలు చేశాము.
   - **[index.css](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/index.css):** `.dashboard-page-shell` లోని పాత `@media (max-height: 920px)` static `scale(0.92)` మరియు grid overrides తొలగించి `ResizeObserver` తో క్లీన్‌గా పనిచేసేలా సరిదిద్దాము.
-- **గమనిక:** `No Direct Terminal Execution` నియమం ప్రకారం User కు Git Push + VPS Build కమాండ్‌లు ఇవ్వబడ్డాయి (అలాగే Flutter SaaS Phases 1–4 ప్లాన్ అనుమతి కోసం వేచి ఉంది).
+- **గమనిక:** `No Direct Terminal Execution` నియమం ప్రకారం User కు Git Push + VPS Build కమాండ్‌లు ఇవ్వబడ్డాయి.
+- **Flutter SaaS ప్లాన్ సేవ్ ([FLUTTER_SAAS_MULTI_TENANT_PLAN.md](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/FLUTTER_SAAS_MULTI_TENANT_PLAN.md)):** యూజర్ అభ్యర్థన మేరకు `flutter_mobile/` లోని 5 flavors, Auth/Cache/Photo/Branding/FCM ఆడిట్ ఫలితాలు, **Phases F1–F4** అమలు ప్లాన్, మరియు **Shorebird Patch vs New APK Release** నియమాలతో పూర్తి డాక్యుమెంట్ ప్రాజెక్ట్ రూట్ లో సేవ్ చేయబడింది (Flutter కోడ్ ఎడిట్స్ యూజర్ pre-approval కోసం వేచి ఉన్నాయి).
 
 ## చివరి సంభాషణ - Phase 4 ఫిక్స్‌లు పూర్తి (డైనమిక్ వైట్-లేబుల్ బ్రాండింగ్ & URL/Axios క్లీనప్ — మొత్తం 4 Phases 100% పూర్తి!) (December 15, 2026)
 - **అమలు చేసిన మార్పులు:**
