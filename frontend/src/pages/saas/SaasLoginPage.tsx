@@ -149,23 +149,23 @@ export const SaasLoginPage: React.FC = () => {
 
         {/* Brand Header */}
         <div className="relative z-10 flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 xl:w-20 xl:h-20 rounded-full overflow-hidden bg-white border-2 border-white/40 shadow-lg shrink-0">
+          <div className="flex items-center gap-5">
+            <div className="w-24 h-24 xl:w-28 xl:h-28 rounded-full overflow-hidden bg-white border-2 border-amber-300/80 ring-4 ring-white/15 shadow-2xl shrink-0">
               <img
                 src="/saas-logo.jpg"
                 alt="Rajesh SaaS Cloud"
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="w-px h-14 xl:h-16 bg-white/35" />
+            <div className="w-px h-20 xl:h-24 bg-white/35" />
             <div>
-              <div className="text-[11px] xl:text-xs font-bold tracking-[0.22em] uppercase text-white/80">
+              <div className="text-xs xl:text-sm font-bold tracking-[0.22em] uppercase text-white/85">
                 PLATFORM CONTROL PLANE
               </div>
-              <div className="text-2xl xl:text-4xl font-black tracking-tight leading-tight" style={{ color: GOLD }}>
+              <div className="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight leading-tight" style={{ color: GOLD }}>
                 RAJESH SAAS CLOUD
               </div>
-              <div className="flex items-center gap-2 text-white/85 text-xs xl:text-sm mt-1">
+              <div className="flex items-center gap-2 text-white/90 text-sm xl:text-base mt-1">
                 <span className="w-6 h-px bg-white/60" />
                 <span>Multi-Tenant School ERP Engine</span>
                 <span className="w-6 h-px bg-white/60" />
@@ -222,7 +222,7 @@ export const SaasLoginPage: React.FC = () => {
         <div className="w-full flex-1 bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/70 px-6 sm:px-8 py-5 xl:py-7 flex flex-col justify-between overflow-y-auto">
           {/* Top Brand Crest */}
           <div className="flex flex-col items-center text-center pt-1">
-            <div className="w-16 h-16 rounded-full overflow-hidden bg-white border-2 border-indigo-200 shadow-md">
+            <div className="w-24 h-24 xl:w-28 xl:h-28 rounded-full overflow-hidden bg-white border-2 border-indigo-200 ring-4 ring-indigo-50 shadow-lg">
               <img
                 src="/saas-logo.jpg"
                 alt="Rajesh SaaS Cloud"
