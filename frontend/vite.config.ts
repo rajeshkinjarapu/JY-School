@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   // White-label branding. Override VITE_SCHOOL_SHORT_NAME in .env
-  const schoolShortName = (env.VITE_SCHOOL_SHORT_NAME || '').trim() || 'JY SCHOOL'
+  const schoolShortName = (env.VITE_SCHOOL_SHORT_NAME || '').trim() || 'Rajesh SaaS Cloud'
 
   return {
     plugins: [
