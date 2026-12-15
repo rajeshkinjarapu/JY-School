@@ -495,13 +495,15 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
             transformOrigin: 'top left',
           }}
         >
-          {/* ── 1. Compact Identity Bar ── */}
-          <div className="relative w-full rounded-[18px] overflow-hidden bg-gradient-to-r from-[#EBF3FF] via-[#F4EBFF] to-[#FFF0F6] px-5 py-2.5 shadow-[0_6px_18px_-6px_rgba(79,70,229,0.12)] border border-indigo-200/75 text-slate-800">
+          {/* ── 1. Elevated Executive Identity Hero Banner ── */}
+          <div className="relative w-full rounded-[20px] overflow-hidden bg-gradient-to-r from-[#EBF3FF] via-[#F4EBFF] to-[#FFF0F6] px-6 py-4 shadow-[0_8px_22px_-6px_rgba(79,70,229,0.14)] border border-indigo-200/75 text-slate-800">
+            <div className="absolute -right-12 -top-12 w-56 h-56 bg-gradient-to-br from-rose-300/30 to-amber-200/30 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -left-12 -bottom-12 w-56 h-56 bg-gradient-to-tr from-sky-300/30 to-indigo-300/30 rounded-full blur-3xl pointer-events-none" />
             <div className="relative z-10 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-3.5 min-w-0">
                 <div className="relative shrink-0">
-                  <div className="w-10 h-10 rounded-xl p-[2px] bg-gradient-to-tr from-[#3B82F6] via-[#8B5CF6] to-[#EC4899] shadow-sm">
-                    <div className="w-full h-full rounded-[10px] overflow-hidden bg-white flex items-center justify-center border border-white">
+                  <div className="w-13 h-13 rounded-2xl p-[2.5px] bg-gradient-to-tr from-[#3B82F6] via-[#8B5CF6] to-[#EC4899] shadow-md">
+                    <div className="w-full h-full rounded-[13px] overflow-hidden bg-white flex items-center justify-center border border-white">
                       {user?.photoUrl ? (
                         <img
                           src={getPhotoUrl(user.photoUrl)}
@@ -513,27 +515,29 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                           }}
                         />
                       ) : null}
-                      <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-base ${user?.photoUrl ? 'hidden' : ''}`}>
+                      <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-xl ${user?.photoUrl ? 'hidden' : ''}`}>
                         {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
                       </div>
                     </div>
                   </div>
-                  <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full shadow-xs" title="Active" />
+                  <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full shadow-xs" title="Active" />
                 </div>
 
-                <div className="min-w-0 flex items-center gap-3 flex-wrap">
-                  <h1 className="text-lg font-black tracking-tight text-slate-900 leading-tight truncate">
+                <div className="min-w-0">
+                  <h1 className="text-[22px] font-black tracking-tight text-slate-900 leading-tight truncate">
                     {user?.name || 'Administrator'}
                   </h1>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#DB2777] text-[11px] font-bold text-white shadow-xs">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/90" />
-                    <span>{displaySchoolName} - {roleDisplay}</span>
-                  </span>
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#DB2777] text-[11px] font-bold text-white shadow-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white/90" />
+                      <span>{displaySchoolName} - {roleDisplay}</span>
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div className="shrink-0 flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/90 border border-indigo-200/80 text-slate-800 shadow-2xs">
-                <CalendarDays className="w-3.5 h-3.5 text-indigo-600" />
+              <div className="shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-white/90 border border-indigo-200/80 text-slate-800 shadow-xs">
+                <CalendarDays className="w-4 h-4 text-indigo-600" />
                 <span className="text-xs font-extrabold tracking-wide text-slate-800">{todayFormatted}</span>
               </div>
             </div>
@@ -610,10 +614,13 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
             </div>
           </div>
 
-          {/* ── 4. Bottom 3 Equal Executive Boxes (Attendance + Recent Payments + Campus Overview) ── */}
-          <div className="dashboard-bottom-grid grid grid-cols-12 gap-4 items-stretch">
-            {/* Box 1 (col-span-4): Today's Attendance */}
-            <div className="col-span-4 bg-white rounded-[20px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(2,132,199,0.12)] border border-sky-100 flex flex-col">
+          {/* ── 4. Bottom 3 Executive Boxes (Compact Attendance + Wider Recent Payments + Campus Overview) ── */}
+          <div
+            className="dashboard-bottom-grid grid gap-4 items-stretch"
+            style={{ gridTemplateColumns: '3.45fr 4.75fr 3.8fr' }}
+          >
+            {/* Box 1: Today's Attendance (Compact & Polished Pastel Card Layout) */}
+            <div className="bg-white rounded-[20px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(2,132,199,0.14)] border border-sky-100 flex flex-col">
               <div className="bg-gradient-to-r from-[#0369A1] via-[#0284C7] to-[#2563EB] px-4 py-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-white/20 border border-white/25 text-white flex items-center justify-center">
@@ -626,16 +633,16 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                 </div>
                 <Link
                   to="/attendance"
-                  className="px-3 py-1 rounded-full bg-white hover:bg-sky-50 text-[11px] font-extrabold text-slate-800 shadow-2xs transition-colors"
+                  className="px-2.5 py-1 rounded-full bg-white hover:bg-sky-50 text-[11px] font-extrabold text-slate-800 shadow-2xs transition-colors shrink-0"
                 >
                   Details →
                 </Link>
               </div>
 
-              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                <div className="flex items-center gap-4 my-auto">
-                  {/* Donut Gauge */}
-                  <div className="relative w-28 h-28 flex items-center justify-center shrink-0">
+              <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5 bg-gradient-to-b from-white to-sky-50/35">
+                <div className="flex items-center gap-3 my-auto">
+                  {/* Donut Gauge with Soft Halo */}
+                  <div className="relative w-[104px] h-[104px] flex items-center justify-center shrink-0 rounded-full bg-sky-50/70 p-1 ring-1 ring-sky-100">
                     <svg className="w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
                       <defs>
                         <linearGradient id="attendanceGradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -644,7 +651,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                           <stop offset="100%" stopColor="#0D9488" />
                         </linearGradient>
                       </defs>
-                      <circle cx="50" cy="50" r="39" stroke="#EEF2F7" strokeWidth="10" fill="transparent" />
+                      <circle cx="50" cy="50" r="39" stroke="#E2E8F0" strokeWidth="10" fill="transparent" />
                       <circle
                         cx="50"
                         cy="50"
@@ -659,49 +666,55 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                       />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                      <span className="text-2xl font-black text-slate-900 tracking-tight">
+                      <span className="text-[21px] font-black text-slate-900 tracking-tight leading-none">
                         {displayAttendancePct}%
                       </span>
-                      <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-emerald-700 -mt-0.5">
+                      <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-emerald-700 mt-1 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/70">
                         Present
                       </span>
                     </div>
                   </div>
 
-                  {/* Clean Breakdown List */}
-                  <div className="flex-1 space-y-2 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2 font-bold text-slate-600">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                  {/* Pastel Status Pills */}
+                  <div className="flex-1 space-y-1.5">
+                    <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#EBFBF2] border border-[#C6F4D8]">
+                      <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#15803D]">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
                         Present
                       </span>
-                      <span className="font-black text-slate-900 text-sm tabular-nums">{presentCount}</span>
+                      <span className="font-black text-[#14532D] text-xs tabular-nums">{presentCount}</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2 font-bold text-slate-600">
-                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                    <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#FFF0F2] border border-[#FFD6DC]">
+                      <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#BE123C]">
+                        <span className="w-2 h-2 rounded-full bg-rose-500" />
                         Absent
                       </span>
-                      <span className="font-black text-slate-900 text-sm tabular-nums">{absentCount}</span>
+                      <span className="font-black text-[#881337] text-xs tabular-nums">{absentCount}</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2 font-bold text-slate-600">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                    <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#FFF8EB] border border-[#FDE5B8]">
+                      <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#B45309]">
+                        <span className="w-2 h-2 rounded-full bg-amber-500" />
                         On Leave
                       </span>
-                      <span className="font-black text-slate-900 text-sm tabular-nums">{leaveCount}</span>
-                    </div>
-                    <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between">
-                      <span className="font-extrabold text-slate-700">Total Students</span>
-                      <span className="font-black text-indigo-700 text-sm tabular-nums">{totalStudentsCount}</span>
+                      <span className="font-black text-[#78350F] text-xs tabular-nums">{leaveCount}</span>
                     </div>
                   </div>
+                </div>
+
+                {/* Bottom Total & Marked Summary Pill */}
+                <div className="px-3 py-1.5 rounded-xl bg-[#EEF4FF] border border-[#D8E6FF] flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-[#1E3A8A]">
+                    Marked: <strong>{studentAtt?.totalMarked ?? (presentCount + absentCount + leaveCount)}</strong>
+                  </span>
+                  <span className="font-extrabold text-[#1D4ED8] tabular-nums">
+                    Total: {totalStudentsCount} Students
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Box 2 (col-span-4): Recent Payments (Preserved with Purple Signature Header) */}
-            <div className="dashboard-payment-card col-span-4 bg-white rounded-[20px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(91,33,182,0.12)] border border-indigo-100 flex flex-col">
+            {/* Box 2: Recent Payments (Wider Room + Purple Signature Header) */}
+            <div className="dashboard-payment-card bg-white rounded-[20px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(91,33,182,0.12)] border border-indigo-100 flex flex-col">
               <div className="bg-gradient-to-r from-[#5B21B6] via-[#6D28D9] to-[#7C3AED] px-4 py-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-white/20 border border-white/25 text-white flex items-center justify-center">
@@ -755,8 +768,8 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
               </div>
             </div>
 
-            {/* Box 3 (col-span-4): Campus Overview (Teal Signature Header + 4 Live Pastel Metric Tiles) */}
-            <div className="col-span-4 bg-white rounded-[20px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(13,148,136,0.12)] border border-teal-100 flex flex-col">
+            {/* Box 3: Campus Overview (Teal Signature Header + 4 Live Pastel Metric Tiles) */}
+            <div className="bg-white rounded-[20px] overflow-hidden shadow-[0_8px_24px_-6px_rgba(13,148,136,0.12)] border border-teal-100 flex flex-col">
               <div className="bg-gradient-to-r from-[#0F766E] via-[#0D9488] to-[#059669] px-4 py-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-white/20 border border-white/25 text-white flex items-center justify-center">
