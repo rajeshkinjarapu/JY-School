@@ -67,6 +67,17 @@ export const SaasLoginPage: React.FC = () => {
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.title = 'Rajesh SaaS Cloud — Platform Owner Login';
+      const icon = document.querySelector('link[rel="icon"]');
+      if (icon) {
+        icon.setAttribute('type', 'image/svg+xml');
+        icon.setAttribute('href', '/saas-favicon.svg');
+      }
+      return () => {
+        if (icon) {
+          icon.setAttribute('type', 'image/png');
+          icon.setAttribute('href', '/logo.png');
+        }
+      };
     }
   }, []);
 

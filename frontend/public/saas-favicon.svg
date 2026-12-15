@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="saasBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b2b5e"/>
+      <stop offset="100%" stop-color="#173f82"/>
+    </linearGradient>
+    <linearGradient id="saasGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#saasBg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#f5c542" stroke-opacity="0.35" stroke-width="2"/>
+  <path d="M16 44h32l3-20-11 9-8-13-8 13-11-9 3 20zm2 4h28v4H18v-4z" fill="url(#saasGold)"/>
+</svg>

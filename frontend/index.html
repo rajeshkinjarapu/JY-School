@@ -23,6 +23,30 @@
   <title>School ERP &amp; SaaS Cloud Portal</title>
   <script>
     (function () {
+      try {
+        var host = (window.location.hostname || '').toLowerCase();
+        var path = window.location.pathname || '';
+        if (
+          host === 'royalkuberaa.online' ||
+          host === 'www.royalkuberaa.online' ||
+          path.indexOf('/saas-') === 0
+        ) {
+          document.title = 'Rajesh SaaS Cloud';
+          var icon = document.querySelector('link[rel="icon"]');
+          if (icon) {
+            icon.setAttribute('type', 'image/svg+xml');
+            icon.setAttribute('href', '/saas-favicon.svg');
+          }
+          var appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+          if (appleIcon) {
+            appleIcon.setAttribute('href', '/saas-favicon.svg');
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script>
+    (function () {
       function adjustDesktopScale() {
         if (window.innerWidth >= 1024) {
           // Scale the root font size based on a standard 1536px desktop width
