@@ -253,8 +253,32 @@ export async function seedDemoDataIntoTenant(
           email: 'transport@demo.school',
           password: hashedPassword,
           plainPassword: 'Demo@123',
-          role: 'TRANSPORT_ADMIN',
+          role: 'TRANSPORT_MANAGER',
           phone: '+91 90001 10004',
+          isActive: true,
+        },
+      });
+
+      await prisma.user.create({
+        data: {
+          name: 'Kiran Kumar (Accountant)',
+          email: 'accountant@demo.school',
+          password: hashedPassword,
+          plainPassword: 'Demo@123',
+          role: 'ACCOUNTANT',
+          phone: '+91 90001 10005',
+          isActive: true,
+        },
+      });
+
+      await prisma.user.create({
+        data: {
+          name: 'Sri Rajesh (Chairman)',
+          email: 'chairman@demo.school',
+          password: hashedPassword,
+          plainPassword: 'Demo@123',
+          role: 'GROUP_CHAIRMAN',
+          phone: '+91 90001 10006',
           isActive: true,
         },
       });
@@ -978,6 +1002,64 @@ export async function seedDemoDataIntoTenant(
         classes: classes.length,
         questions: createdMasterQuestions.length,
       };
+    },
+    schoolId
+  );
+}
+
+let extraDemoRolesSynced = false;
+
+/**
+ * Idempotently ensures Accountant, Chairman, and corrected Transport Manager accounts
+ * exist in an already-provisioned DEMO tenant DB without wiping existing demo data.
+ */
+export async function ensureExtraDemoRoleAccounts(dbName: string, schoolId: string): Promise<void> {
+  if (extraDemoRolesSynced) return;
+  await runWithTenantDb(
+    dbName,
+    async () => {
+      const hashedPassword = await bcrypt.hash('Demo@123', 10);
+
+      // Fix legacy TRANSPORT_ADMIN role on transport@demo.school if present
+      await prisma.user
+        .updateMany({
+          where: { email: 'transport@demo.school', role: 'TRANSPORT_ADMIN' },
+          data: { role: 'TRANSPORT_MANAGER' },
+        })
+        .catch(() => {});
+
+      const extras = [
+        {
+          name: 'Kiran Kumar (Accountant)',
+          email: 'accountant@demo.school',
+          role: 'ACCOUNTANT',
+          phone: '+91 90001 10005',
+        },
+        {
+          name: 'Sri Rajesh (Chairman)',
+          email: 'chairman@demo.school',
+          role: 'GROUP_CHAIRMAN',
+          phone: '+91 90001 10006',
+        },
+      ];
+
+      for (const acc of extras) {
+        const existing = await prisma.user.findUnique({ where: { email: acc.email } });
+        if (!existing) {
+          await prisma.user.create({
+            data: {
+              name: acc.name,
+              email: acc.email,
+              password: hashedPassword,
+              plainPassword: 'Demo@123',
+              role: acc.role,
+              phone: acc.phone,
+              isActive: true,
+            },
+          });
+        }
+      }
+      extraDemoRolesSynced = true;
     },
     schoolId
   );

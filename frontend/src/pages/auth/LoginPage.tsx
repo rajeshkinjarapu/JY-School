@@ -687,19 +687,23 @@ export const LoginPage: React.FC = () => {
                   </span>
                   <span className="text-xs font-bold text-slate-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">Pass: Demo@123</span>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   {[
                     { label: 'Admin', email: 'admin@demo.school', cls: 'bg-[#0b2b5e] hover:bg-[#123a80] text-white' },
+                    { label: 'Principal', email: 'principal@demo.school', cls: 'bg-indigo-600 hover:bg-indigo-700 text-white' },
                     { label: 'Teacher', email: 'teacher@demo.school', cls: 'bg-green-600 hover:bg-green-700 text-white' },
                     { label: 'Student', email: 'student@demo.school', cls: 'bg-blue-600 hover:bg-blue-700 text-white' },
+                    { label: 'Accountant', email: 'accountant@demo.school', cls: 'bg-purple-600 hover:bg-purple-700 text-white' },
+                    { label: 'Transport', email: 'transport@demo.school', cls: 'bg-teal-600 hover:bg-teal-700 text-white' },
                     { label: 'Security', email: 'security@demo.school', cls: 'bg-orange-600 hover:bg-orange-700 text-white' },
+                    { label: 'Chairman', email: 'chairman@demo.school', cls: 'bg-amber-600 hover:bg-amber-700 text-white' },
                   ].map((acc) => (
                     <button
                       key={acc.email}
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => handleQuickDemoLogin(acc.email)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${acc.cls} disabled:opacity-50`}
+                      className={`px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition ${acc.cls} disabled:opacity-50 truncate`}
                     >
                       {acc.label}
                     </button>

@@ -11,7 +11,7 @@ import {
   ensureTenantRuntimeSchema,
 } from '../utils/tenantDbProvisioner';
 import { invalidateTenantRoutingCache } from '../middlewares/tenantContext';
-import { seedDemoDataIntoTenant } from '../utils/demoTenantSeed';
+import { seedDemoDataIntoTenant, ensureExtraDemoRoleAccounts } from '../utils/demoTenantSeed';
 
 function parseFeatures(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map(String);
@@ -1032,6 +1032,8 @@ export async function getPublicTenantByCode(req: Request, res: Response) {
     if (rawCode === 'DEMO' && (!resolvedRow || !resolvedRow.dbName)) {
       const provisioned = await provisionAndSeedDemoTenant('Auto-Provision (/s/DEMO)');
       resolvedRow = provisioned.school;
+    } else if (rawCode === 'DEMO' && resolvedRow?.dbName) {
+      await ensureExtraDemoRoleAccounts(resolvedRow.dbName, resolvedRow.id).catch(() => {});
     }
 
     if (!resolvedRow) {
