@@ -271,21 +271,39 @@ export const PublicSchoolWebsitePage: React.FC = () => {
           slides: [
             {
               id: 'tenant-slide-1',
-              titleLine1: 'Welcome to',
-              titleHighlight: schoolProfile.schoolName,
-              titleLine3: schoolProfile.city ? `${schoolProfile.city}${schoolProfile.state ? `, ${schoolProfile.state}` : ''}` : 'Campus & Digital Portal',
-              subtitle: settings?.heroDescription || `${schoolProfile.tagline || schoolProfile.boardType || 'Academic Excellence & Holistic Student Development'}`,
+              titleLine1: 'Shape a',
+              titleHighlight: 'Brighter Future',
+              titleLine3: 'for Your Child',
+              subtitle: settings?.heroDescription || 'Academic Excellence with Values & Discipline',
               ctaTopLabel: settings?.admissionsBannerTitle || 'Admissions Open',
               ctaBottomLabel: settings?.admissionsYear || '2026 - 2027',
               ctaRoute: '#student-portal',
-              imageUrl: settings?.heroImageUrl || '',
+              imageUrl: settings?.heroImageUrl || '/default-school-hero.jpg',
+              visible: true,
+            },
+            {
+              id: 'tenant-slide-2',
+              titleLine1: 'Welcome to',
+              titleHighlight: schoolProfile.schoolName,
+              titleLine3: schoolProfile.city ? `${schoolProfile.city}${schoolProfile.state ? `, ${schoolProfile.state}` : ''}` : 'Campus & Digital Portal',
+              subtitle: schoolProfile.tagline || schoolProfile.boardType || 'Concept-First Learning & Holistic Student Development',
+              ctaTopLabel: 'Student & Parent Portal',
+              ctaBottomLabel: 'Results • Fees • Admissions',
+              ctaRoute: '#student-portal',
+              imageUrl: settings?.heroImageUrl || '/default-school-hero.jpg',
               visible: true,
             },
           ],
           dockCards: DEFAULT_HOME_CONFIG.dockCards,
         };
       }
-      return DEFAULT_HOME_CONFIG;
+      return {
+        ...DEFAULT_HOME_CONFIG,
+        slides: (DEFAULT_HOME_CONFIG.slides || []).map((s) => ({
+          ...s,
+          imageUrl: s.imageUrl || '/default-school-hero.jpg',
+        })),
+      };
     }
     return {
       ...DEFAULT_HOME_CONFIG,
@@ -554,66 +572,21 @@ export const PublicSchoolWebsitePage: React.FC = () => {
 
   return (
     <div className="h-full w-full overflow-y-auto overflow-x-hidden bg-[#F7F9FC] text-slate-800 scroll-smooth">
-      {/* Top Announcements & Helpline Strip */}
-      <div className="bg-[#081742] text-blue-100 text-[11px] border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F5C542] text-[#08193A] font-black text-[10px] shrink-0">
-              <Sparkles className="w-3 h-3" />
-              {tickerDownloads.length > 0 ? 'LATEST CIRCULAR' : `CODE: ${schoolProfile.schoolCode}`}
-            </span>
-            {tickerDownloads.length > 0 ? (
-              <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
-                {tickerDownloads.slice(0, 3).map((d: any) => (
-                  <a
-                    key={d.id}
-                    href={getPhotoUrl(d.fileUrl) || d.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-100 hover:text-[#F5C542] font-semibold truncate whitespace-nowrap"
-                  >
-                    {d.title}
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <span className="truncate font-medium text-blue-100/90">
-                {schoolProfile.tagline || schoolProfile.boardType || 'Welcome to our official campus portal'}
-              </span>
-            )}
-          </div>
-
-          <div className="hidden md:flex items-center gap-4 shrink-0">
-            {schoolProfile.phone && (
-              <a href={`tel:${schoolProfile.phone}`} className="inline-flex items-center gap-1 hover:text-white">
-                <Phone className="w-3 h-3 text-[#F5C542]" />
-                <span>{schoolProfile.phone}</span>
-              </a>
-            )}
-            {schoolProfile.email && (
-              <a href={`mailto:${schoolProfile.email}`} className="inline-flex items-center gap-1 hover:text-white">
-                <Mail className="w-3 h-3 text-[#F5C542]" />
-                <span>{schoolProfile.email}</span>
-              </a>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Main Branded Sticky Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+      {/* 1. Top White Brand & Quick Actions Bar (Exact jyschool.vercel.app Match) */}
+      <header className="bg-white border-b border-slate-200/90 relative z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          {/* Left: Circular Logo + School Name + City */}
           <button
             type="button"
             onClick={() => scrollToSection('hero-section')}
-            className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+            className="flex items-center gap-3 min-w-0 text-left cursor-pointer shrink-0"
           >
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-[#0E2666] to-[#1D4ED8] border-2 border-[#F5C542] shadow-sm flex items-center justify-center overflow-hidden shrink-0">
+            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#0E2666] to-[#1D4ED8] border-2 border-[#F5C542] shadow-sm flex items-center justify-center overflow-hidden shrink-0">
               {schoolProfile.logoUrl || !isClientTenant ? (
                 <img
                   src={getPhotoUrl(schoolProfile.logoUrl) || '/logo.png'}
                   alt={schoolProfile.schoolName}
-                  className="w-full h-full object-contain bg-white p-0.5"
+                  className="w-full h-full object-cover bg-white"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
                   }}
@@ -622,51 +595,37 @@ export const PublicSchoolWebsitePage: React.FC = () => {
                 <span className="text-sm font-black text-[#F5C542]">{siteInitials}</span>
               )}
             </div>
-            <div className="min-w-0">
-              <div className="text-sm sm:text-base font-black text-[#0B1F54] leading-tight truncate">
+            <div className="min-w-0 max-w-[220px] sm:max-w-[260px]">
+              <div className="text-sm sm:text-[15px] font-black text-[#B91C1C] leading-tight truncate uppercase tracking-tight">
                 {schoolProfile.schoolName}
               </div>
-              <div className="text-[11px] font-bold text-slate-500 truncate flex items-center gap-1.5 mt-0.5">
-                {schoolProfile.boardType && <span className="text-indigo-700">{schoolProfile.boardType}</span>}
-                {schoolProfile.boardType && (schoolProfile.city || schoolProfile.state) && <span>•</span>}
-                {(schoolProfile.city || schoolProfile.state) && (
-                  <span>{[schoolProfile.city, schoolProfile.state].filter(Boolean).join(', ')}</span>
-                )}
+              <div className="text-[11px] font-extrabold text-[#0B1F54] uppercase tracking-wider truncate mt-0.5">
+                {[schoolProfile.city, schoolProfile.state].filter(Boolean).join(', ') || `CODE: ${schoolProfile.schoolCode}`}
               </div>
             </div>
           </button>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 text-xs font-bold text-slate-700">
-            <button type="button" onClick={() => scrollToSection('hero-section')} className="px-3 py-2 rounded-xl hover:bg-slate-100 hover:text-[#0E2666] cursor-pointer">
-              Home
-            </button>
-            <button type="button" onClick={() => scrollToSection('about-section')} className="px-3 py-2 rounded-xl hover:bg-slate-100 hover:text-[#0E2666] cursor-pointer">
-              About
-            </button>
-            <button type="button" onClick={() => scrollToSection('programs-section')} className="px-3 py-2 rounded-xl hover:bg-slate-100 hover:text-[#0E2666] cursor-pointer">
-              Academics
-            </button>
-            <button type="button" onClick={() => scrollToSection('student-portal', 'results')} className="px-3 py-2 rounded-xl hover:bg-slate-100 hover:text-[#0E2666] cursor-pointer">
-              Results &amp; Hall Tickets
-            </button>
-            <button type="button" onClick={() => scrollToSection('faculty-section')} className="px-3 py-2 rounded-xl hover:bg-slate-100 hover:text-[#0E2666] cursor-pointer">
-              Faculty
-            </button>
-            <button type="button" onClick={() => scrollToSection('news-section')} className="px-3 py-2 rounded-xl hover:bg-slate-100 hover:text-[#0E2666] cursor-pointer">
-              News &amp; Gallery
-            </button>
-            <button type="button" onClick={() => scrollToSection('contact-section')} className="px-3 py-2 rounded-xl hover:bg-slate-100 hover:text-[#0E2666] cursor-pointer">
-              Contact
-            </button>
-          </nav>
+          {/* Center: Board / Curriculum Badge Pill */}
+          <div className="hidden xl:flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-2xs max-w-md">
+            <div className="w-8 h-8 rounded-full bg-[#0E2666] text-[#F5C542] flex items-center justify-center shrink-0">
+              <GraduationCap className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-black text-[#0B1F54] truncate">
+                {schoolProfile.boardType || 'IIT-JEE / NEET • Foundation - Olympiads'}
+              </div>
+              <div className="text-[10.5px] font-semibold text-slate-500 truncate">
+                {schoolProfile.tagline || 'Nursery to Class X • Concept-First English Medium'}
+              </div>
+            </div>
+          </div>
 
-          {/* Header CTA Buttons */}
+          {/* Right: Pay Fees, Apply Now, Login */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => scrollToSection('student-portal', 'fees')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold cursor-pointer transition"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-xs font-extrabold shadow-xs cursor-pointer transition"
             >
               <CreditCard className="w-3.5 h-3.5" />
               <span>Pay Fees</span>
@@ -674,17 +633,17 @@ export const PublicSchoolWebsitePage: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollToSection('student-portal', 'admission')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#08193A] text-xs font-black shadow-2xs cursor-pointer transition"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F5C542] hover:bg-amber-300 text-[#08193A] text-xs font-black shadow-xs cursor-pointer transition"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Apply Now</span>
             </button>
             <Link
               to={erpLoginPath}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0E2666] to-[#1D4ED8] hover:from-[#0B1F54] hover:to-[#0E2666] text-white text-xs font-extrabold shadow-sm transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0E2666] hover:bg-[#081742] text-white text-xs font-extrabold shadow-sm transition"
             >
               <LogIn className="w-3.5 h-3.5 text-[#F5C542]" />
-              <span>ERP Login</span>
+              <span>Login</span>
             </Link>
 
             <button
@@ -697,215 +656,297 @@ export const PublicSchoolWebsitePage: React.FC = () => {
             </button>
           </div>
         </div>
+      </header>
+
+      {/* 2. Sticky Dark Navy Navigation Bar */}
+      <nav className="sticky top-0 z-30 bg-gradient-to-r from-[#071B4B] via-[#0B2A6B] to-[#0E3380] text-white shadow-md border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 hidden lg:flex items-center justify-center gap-1.5 py-2 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => scrollToSection('hero-section')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#F5C542] text-[#08193A] font-black shadow-xs cursor-pointer"
+          >
+            <Building2 className="w-3.5 h-3.5" />
+            <span>Home</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('about-section')}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
+          >
+            <span>About Us</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('programs-section')}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
+          >
+            <span>Academics</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('student-portal', 'admission')}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
+          >
+            <span>Admissions</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('programs-section')}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
+          >
+            <span>Facilities</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('student-portal', 'results')}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20 cursor-pointer transition"
+          >
+            <span>Student Portal</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('news-section')}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
+          >
+            <span>Gallery</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('news-section')}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
+          >
+            <span>News &amp; Events</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('contact-section')}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
+          >
+            <span>Contact Us</span>
+          </button>
+        </div>
 
         {/* Mobile Drawer Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1.5 shadow-lg">
+          <div className="lg:hidden bg-[#081742] border-t border-white/10 px-4 py-3 space-y-1.5 shadow-lg">
             {[
               { label: 'Home', id: 'hero-section' },
-              { label: 'About & Vision', id: 'about-section' },
-              { label: 'Academic Programs', id: 'programs-section' },
+              { label: 'About Us & Vision', id: 'about-section' },
+              { label: 'Academics & Facilities', id: 'programs-section' },
               { label: 'Results & Hall Tickets', id: 'student-portal', tab: 'results' as PortalTab },
               { label: 'Pay School Fees', id: 'student-portal', tab: 'fees' as PortalTab },
               { label: 'Online Admission Form', id: 'student-portal', tab: 'admission' as PortalTab },
               { label: 'Faculty Directory', id: 'faculty-section' },
               { label: 'Gallery & News', id: 'news-section' },
-              { label: 'Contact & Campus Map', id: 'contact-section' },
+              { label: 'Contact Us', id: 'contact-section' },
             ].map((item) => (
               <button
                 key={item.label}
                 type="button"
                 onClick={() => scrollToSection(item.id, item.tab)}
-                className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer block"
+                className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer block"
               >
                 {item.label}
               </button>
             ))}
           </div>
         )}
-      </header>
+      </nav>
 
-      {/* HERO SHOWCASE */}
+      {/* 3. Full-Width Campus Hero Carousel (Exact jyschool.vercel.app Visual Style) */}
       <section
         id="hero-section"
-        className="relative overflow-hidden bg-gradient-to-br from-[#07163E] via-[#0E2666] to-[#173D96] text-white"
+        className="relative overflow-hidden bg-[#061844] text-white min-h-[420px] sm:min-h-[470px] flex items-center"
       >
-        <div
-          className="absolute -top-24 -right-24 w-96 h-96 rounded-full opacity-25 blur-3xl pointer-events-none"
-          style={{ background: 'radial-gradient(circle, #F5C542 0%, transparent 70%)' }}
-        />
-        <div
-          className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full opacity-20 blur-3xl pointer-events-none"
-          style={{ background: 'radial-gradient(circle, #38BDF8 0%, transparent 70%)' }}
+        {/* Right-Aligned Campus & Students Background Image */}
+        <img
+          src={getPhotoUrl(activeSlide?.imageUrl || settings?.heroImageUrl) || '/default-school-hero.jpg'}
+          alt={schoolProfile.schoolName}
+          className="absolute inset-0 w-full h-full object-cover object-center"
+          onError={(e) => {
+            if (!e.currentTarget.src.endsWith('/default-school-hero.jpg')) {
+              e.currentTarget.src = '/default-school-hero.jpg';
+            }
+          }}
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5C542] text-[#08193A] text-xs font-black tracking-wide shadow-sm">
-                <Sparkles className="w-3.5 h-3.5" />
-                {activeSlide?.ctaTopLabel || settings?.admissionsBannerTitle || 'ADMISSIONS OPEN'} •{' '}
-                {activeSlide?.ctaBottomLabel || settings?.admissionsYear || '2026 - 2027'}
-              </span>
-              {data?.nextUpcomingExam && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-blue-100 text-xs font-bold">
-                  <Calendar className="w-3.5 h-3.5 text-[#F5C542]" />
-                  Next Exam: {data.nextUpcomingExam.title}
-                </span>
-              )}
-            </div>
+        {/* Deep Navy Left-to-Right Gradient Overlay for Crisp Readability */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(6,24,68,0.97) 0%, rgba(7,28,80,0.92) 38%, rgba(10,36,99,0.58) 62%, rgba(10,36,99,0.12) 100%)',
+          }}
+        />
 
-            <div className="space-y-2">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.12]">
+        {/* Dynamic School Campus Nameplate Pill on Building Top-Right */}
+        <div className="hidden lg:flex absolute top-5 right-12 z-10 px-4 py-1.5 rounded-xl bg-[#B91C1C]/92 border border-white/30 text-white text-xs font-black tracking-wider uppercase shadow-lg backdrop-blur-xs">
+          {schoolProfile.schoolName}
+        </div>
+
+        {/* Left/Right Carousel Arrows */}
+        {visibleSlides.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => setSlideIdx((prev) => (prev - 1 + visibleSlides.length) % visibleSlides.length)}
+              className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/35 hover:bg-black/55 border border-white/25 text-white items-center justify-center cursor-pointer transition"
+              aria-label="Previous slide"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSlideIdx((prev) => (prev + 1) % visibleSlides.length)}
+              className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/35 hover:bg-black/55 border border-white/25 text-white items-center justify-center cursor-pointer transition"
+              aria-label="Next slide"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </>
+        )}
+
+        {/* Left Hero Typography */}
+        <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-8 lg:px-14 py-12 sm:py-16">
+          <div className="max-w-xl space-y-4">
+            <div className="border-l-4 border-[#F5C542] pl-4 space-y-1">
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.08] drop-shadow-sm">
                 {activeSlide ? (
                   <>
-                    <span>{activeSlide.titleLine1} </span>
-                    <span className="text-[#F5C542]">{activeSlide.titleHighlight} </span>
-                    <span>{activeSlide.titleLine3}</span>
+                    <span className="block text-white">{activeSlide.titleLine1}</span>
+                    <span className="block text-[#F5C542]">{activeSlide.titleHighlight}</span>
+                    <span className="block text-white">{activeSlide.titleLine3}</span>
                   </>
                 ) : (
-                  settings?.heroTitle || schoolProfile.schoolName
+                  <span className="text-white">{settings?.heroTitle || schoolProfile.schoolName}</span>
                 )}
               </h1>
-              <p className="text-sm sm:text-base text-blue-100/90 max-w-2xl leading-relaxed">
-                {activeSlide?.subtitle || settings?.heroDescription || schoolProfile.tagline}
-              </p>
+              <svg width="240" height="10" viewBox="0 0 240 10" className="pt-1" fill="none">
+                <path d="M2 7 Q 120 1 238 7" stroke="#F5C542" strokeWidth="3.5" strokeLinecap="round" />
+              </svg>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <p className="flex items-center gap-2 text-sm sm:text-base font-bold text-blue-50/95">
+              <GraduationCap className="w-4 h-4 text-[#F5C542] shrink-0" />
+              <span>{activeSlide?.subtitle || settings?.heroDescription || 'Academic Excellence with Values & Discipline'}</span>
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => scrollToSection('student-portal', 'admission')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#F5C542] hover:bg-amber-300 text-[#08193A] text-sm font-black shadow-lg shadow-amber-500/20 cursor-pointer transition"
+                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#F5C542] hover:bg-amber-300 text-[#08193A] shadow-xl cursor-pointer transition"
               >
-                <UserPlus className="w-4 h-4" />
-                <span>Apply Online</span>
+                <Calendar className="w-4 h-4 shrink-0" />
+                <div className="text-left leading-tight">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider">
+                    {activeSlide?.ctaTopLabel || settings?.admissionsBannerTitle || 'Admissions Open'}
+                  </div>
+                  <div className="text-xs font-black">
+                    {activeSlide?.ctaBottomLabel || settings?.admissionsYear || '2026 - 2027'}
+                  </div>
+                </div>
               </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('student-portal', 'results')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/12 hover:bg-white/20 text-white border border-white/20 text-sm font-extrabold cursor-pointer transition"
-              >
-                <Award className="w-4 h-4 text-[#F5C542]" />
-                <span>Results &amp; Hall Tickets</span>
-              </button>
+
               <Link
                 to={erpLoginPath}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-extrabold shadow-md transition"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs font-extrabold backdrop-blur-sm transition"
               >
-                <LogIn className="w-4 h-4" />
+                <LogIn className="w-4 h-4 text-[#F5C542]" />
                 <span>Parent / Staff Login</span>
               </Link>
             </div>
-
-            {visibleSlides.length > 1 && (
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setSlideIdx((prev) => (prev - 1 + visibleSlides.length) % visibleSlides.length)}
-                  className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-                  aria-label="Previous slide"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                {visibleSlides.map((s, idx) => (
-                  <button
-                    key={s.id || idx}
-                    type="button"
-                    onClick={() => setSlideIdx(idx)}
-                    className={`h-2 rounded-full transition-all cursor-pointer ${
-                      idx === slideIdx ? 'w-7 bg-[#F5C542]' : 'w-2 bg-white/35 hover:bg-white/60'
-                    }`}
-                    aria-label={`Slide ${idx + 1}`}
-                  />
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setSlideIdx((prev) => (prev + 1) % visibleSlides.length)}
-                  className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-                  aria-label="Next slide"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Right Hero Highlight Media or Campus Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 p-4 sm:p-5 shadow-2xl space-y-4">
-              {(activeSlide?.imageUrl || settings?.heroImageUrl) ? (
-                <div className="rounded-2xl overflow-hidden aspect-video bg-[#081742] border border-white/15">
-                  <img
-                    src={getPhotoUrl(activeSlide?.imageUrl || settings?.heroImageUrl)}
-                    alt={schoolProfile.schoolName}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ) : (
-                <div className="rounded-2xl bg-gradient-to-br from-white/15 to-white/5 border border-white/15 p-6 text-center space-y-3">
-                  <div className="w-16 h-16 mx-auto rounded-2xl bg-white p-1.5 shadow-md flex items-center justify-center">
-                    {schoolProfile.logoUrl || !isClientTenant ? (
-                      <img
-                        src={getPhotoUrl(schoolProfile.logoUrl) || '/logo.png'}
-                        alt={schoolProfile.schoolName}
-                        className="w-full h-full object-contain"
-                      />
-                    ) : (
-                      <span className="text-xl font-black text-[#0E2666]">{siteInitials}</span>
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-lg font-black text-white">{schoolProfile.schoolName}</div>
-                    <div className="text-xs text-blue-200 mt-0.5">
-                      {[schoolProfile.boardType, schoolProfile.city, schoolProfile.state].filter(Boolean).join(' • ') ||
-                        'Official Digital Campus'}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Quick Dock Shortcuts */}
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { title: 'Exam Results', icon: Trophy, tab: 'results' as PortalTab },
-                  { title: 'Hall Tickets', icon: Ticket, tab: 'hallticket' as PortalTab },
-                  { title: 'Pay Fees', icon: CreditCard, tab: 'fees' as PortalTab },
-                  { title: 'Attendance', icon: Calendar, tab: 'attendance' as PortalTab },
-                  { title: 'Apply Online', icon: UserPlus, tab: 'admission' as PortalTab },
-                ].map((q) => (
-                  <button
-                    key={q.title}
-                    type="button"
-                    onClick={() => scrollToSection('student-portal', q.tab)}
-                    className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-left transition cursor-pointer group"
-                  >
-                    <q.icon className="w-4 h-4 text-[#F5C542] mb-1 group-hover:scale-110 transition-transform" />
-                    <div className="text-[11px] font-extrabold text-white leading-tight">{q.title}</div>
-                  </button>
-                ))}
-                <Link
-                  to={erpLoginPath}
-                  className="p-2.5 rounded-xl bg-[#F5C542] hover:bg-amber-300 text-[#08193A] text-left transition group"
-                >
-                  <LogIn className="w-4 h-4 mb-1 group-hover:scale-110 transition-transform" />
-                  <div className="text-[11px] font-black leading-tight">ERP Portal</div>
-                </Link>
-              </div>
-            </div>
           </div>
         </div>
+
+        {/* Bottom Center Pagination Dots */}
+        {visibleSlides.length > 1 && (
+          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+            {visibleSlides.map((s, idx) => (
+              <button
+                key={s.id || idx}
+                type="button"
+                onClick={() => setSlideIdx(idx)}
+                className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                  idx === slideIdx ? 'w-7 bg-[#F5C542]' : 'w-2.5 bg-white/60 hover:bg-white'
+                }`}
+                aria-label={`Slide ${idx + 1}`}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* STATS STRIP */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-6 relative z-20">
+      {/* 4. Overlapping 6 Quick Feature Cards (Exact jyschool.vercel.app Dock) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-8 relative z-20 space-y-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          {[
+            {
+              title: 'Our Vision',
+              icon: Globe,
+              iconBg: 'bg-sky-50 text-sky-600',
+              cardBg: 'bg-white border-slate-200/90 hover:border-sky-300',
+              onClick: () => scrollToSection('about-section'),
+            },
+            {
+              title: 'Academics',
+              icon: BookOpen,
+              iconBg: 'bg-indigo-50 text-indigo-600',
+              cardBg: 'bg-white border-slate-200/90 hover:border-indigo-300',
+              onClick: () => scrollToSection('programs-section'),
+            },
+            {
+              title: 'Infrastructure',
+              icon: Building2,
+              iconBg: 'bg-blue-50 text-blue-700',
+              cardBg: 'bg-white border-slate-200/90 hover:border-blue-300',
+              onClick: () => scrollToSection('programs-section'),
+            },
+            {
+              title: 'Achievements',
+              icon: Trophy,
+              iconBg: 'bg-amber-50 text-amber-600',
+              cardBg: 'bg-white border-slate-200/90 hover:border-amber-300',
+              onClick: () => scrollToSection('student-portal', 'results'),
+            },
+            {
+              title: 'Student Life',
+              icon: Users,
+              iconBg: 'bg-purple-50 text-purple-600',
+              cardBg: 'bg-white border-slate-200/90 hover:border-purple-300',
+              onClick: () => scrollToSection('news-section'),
+            },
+            {
+              title: 'Apply Now',
+              icon: UserPlus,
+              iconBg: 'bg-rose-100 text-rose-600',
+              cardBg: 'bg-rose-50/80 border-rose-200 hover:border-rose-300',
+              onClick: () => scrollToSection('student-portal', 'admission'),
+            },
+          ].map((card) => (
+            <button
+              key={card.title}
+              type="button"
+              onClick={card.onClick}
+              className={`rounded-2xl border shadow-md hover:shadow-lg px-4 py-4 flex flex-col items-center justify-center gap-2.5 text-center transition-all hover:-translate-y-0.5 cursor-pointer ${card.cardBg}`}
+            >
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${card.iconBg}`}>
+                <card.icon className="w-5 h-5" />
+              </div>
+              <div className="text-xs font-extrabold text-slate-800">{card.title}</div>
+            </button>
+          ))}
+        </div>
+
+        {/* Live Campus Stats Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {visibleStats.slice(0, 4).map((st: any) => {
             const grad = STAT_TONE_CLASSES[String(st.color || '').toLowerCase()] || STAT_TONE_CLASSES.indigo;
             return (
               <div
                 key={st.id}
-                className="bg-white rounded-2xl border border-slate-200/90 shadow-md p-4 flex items-center gap-3.5"
+                className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex items-center gap-3.5"
               >
                 <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${grad} text-white flex items-center justify-center shrink-0 shadow-xs`}>
                   {renderCmsIcon(st.icon, 'w-5 h-5')}
