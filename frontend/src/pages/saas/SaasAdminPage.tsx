@@ -941,6 +941,16 @@ export const SaasAdminPage: React.FC = () => {
                       Open /s/DEMO
                     </a>
 
+                    <a
+                      href="/site/DEMO"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs sm:text-sm font-bold shadow-sm transition"
+                    >
+                      <Globe className="w-4 h-4" />
+                      Demo Website
+                    </a>
+
                     <button
                       type="button"
                       onClick={() => copyText(shareText, 'Demo link & credentials')}
@@ -1367,15 +1377,26 @@ export const SaasAdminPage: React.FC = () => {
                                     <span className="truncate max-w-[180px]">{s.adminEmail}</span>
                                   </button>
                                 )}
-                                <a
-                                  href={`/s/${encodeURIComponent(s.schoolCode)}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900"
-                                >
-                                  <ExternalLink className="w-3 h-3" />
-                                  Open /s/{s.schoolCode}
-                                </a>
+                                <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                                  <a
+                                    href={`/s/${encodeURIComponent(s.schoolCode)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900"
+                                  >
+                                    <ExternalLink className="w-3 h-3" />
+                                    ERP /s/{s.schoolCode}
+                                  </a>
+                                  <a
+                                    href={`/site/${encodeURIComponent(s.schoolCode)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900"
+                                  >
+                                    <Globe className="w-3 h-3" />
+                                    Website /site/{s.schoolCode}
+                                  </a>
+                                </div>
                               </div>
                             </td>
 
@@ -1415,6 +1436,20 @@ export const SaasAdminPage: React.FC = () => {
                                   title="Copy Branded School Login Link"
                                 >
                                   <Link2 className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    copyText(
+                                      `${window.location.origin}/site/${encodeURIComponent(s.schoolCode)}`,
+                                      'School Public Website URL'
+                                    )
+                                  }
+                                  className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition cursor-pointer"
+                                  title="Copy Public School Website Link"
+                                >
+                                  <Globe className="w-4 h-4" />
                                 </button>
 
                                 {!s.isPrimary && (s.status === 'TRIAL' || s.isExpired) && (

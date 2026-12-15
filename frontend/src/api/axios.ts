@@ -59,20 +59,40 @@ const unwrapResponseData = (payload: any) => {
 api.interceptors.request.use(
   (config) => {
     const reqUrl = String(config.url || '');
+    const queryCode =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('schoolCode') || ''
+        : '';
+    const isOnPublicSite =
+      typeof window !== 'undefined' &&
+      (/^\/site(?:\/|$)/i.test(window.location.pathname) ||
+        (Boolean(queryCode.trim()) &&
+          /^\/(?:admissions\/)?apply(?:\/|$)|^\/talent-test/i.test(window.location.pathname)));
+
+    const isPublicSiteEndpoint =
+      reqUrl.includes('/api/website/data') ||
+      reqUrl.includes('/api/website/public') ||
+      reqUrl.includes('/api/admissions/apply') ||
+      reqUrl.includes('/api/admissions/public') ||
+      reqUrl.includes('/api/talent-test/public');
+
     const isPublicAuthCall =
       reqUrl.includes('/api/auth/login') ||
       reqUrl.includes('/api/auth/refresh') ||
       reqUrl.includes('/api/auth/forgot-password') ||
       reqUrl.includes('/api/auth/reset-password') ||
       reqUrl.includes('/api/saas/tenant-info') ||
-      reqUrl.includes('/api/saas/tenant-by-host');
+      reqUrl.includes('/api/saas/tenant-by-host') ||
+      (isOnPublicSite && isPublicSiteEndpoint);
 
     const token = localStorage.getItem('accessToken');
     if (token && !isPublicAuthCall) {
       config.headers.Authorization = `Bearer ${token}`;
     } else if (typeof window !== 'undefined') {
-      const match = window.location.pathname.match(/^\/s\/([^/?#]+)/i);
-      const slug = match?.[1] ? decodeURIComponent(match[1]).toUpperCase() : '';
+      const pathMatch = window.location.pathname.match(/^\/(?:s|site)\/([^/?#]+)/i);
+      const slug = pathMatch?.[1]
+        ? decodeURIComponent(pathMatch[1]).toUpperCase()
+        : queryCode.trim().toUpperCase();
       if (slug && !config.headers['X-Tenant-Code']) {
         config.headers['X-Tenant-Code'] = slug;
       }

@@ -42,7 +42,7 @@ import {
   type WebsitePagesConfig,
   type WebsiteThemeConfig,
 } from './websiteCmsTypes';
-import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
 import { WebsiteFooterEditor, WebsiteHeaderEditor } from './WebsiteHeaderFooterEditor';
 import { WebsiteBuiltInPagesEditor, WebsiteHomeEditor } from './WebsiteHomeAndPagesEditor';
 
@@ -644,6 +644,14 @@ export const WebsiteManagerPage: React.FC = () => {
   ];
 
   const activeNavMeta = navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab);
+  const currentBranding = getSchoolBranding();
+  const originUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  const builtInSiteUrl = `${originUrl}/site/${encodeURIComponent(currentBranding.schoolCode || 'SVJY')}`;
+  const configuredPublicUrl = String(themeConfig.publicSiteUrl || '').trim();
+  const effectiveLiveWebsiteUrl =
+    configuredPublicUrl && !configuredPublicUrl.includes('jyschool.vercel.app') && configuredPublicUrl !== originUrl
+      ? configuredPublicUrl
+      : builtInSiteUrl;
 
   return (
     <div className="min-h-screen bg-[#F4F7FC] text-slate-800 pb-14">
@@ -653,7 +661,7 @@ export const WebsiteManagerPage: React.FC = () => {
         action={
           <div className="flex flex-wrap items-center gap-2">
             <a
-              href={themeConfig.publicSiteUrl || 'https://jyschool.vercel.app'}
+              href={effectiveLiveWebsiteUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-black flex items-center gap-1.5 shadow-sm transition"
@@ -661,6 +669,18 @@ export const WebsiteManagerPage: React.FC = () => {
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Open Live Website</span>
             </a>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(effectiveLiveWebsiteUrl);
+                toast.success('School website URL copied!');
+              }}
+              className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+              title={effectiveLiveWebsiteUrl}
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>Copy Website Link</span>
+            </button>
             <button
               type="button"
               onClick={fetchData}

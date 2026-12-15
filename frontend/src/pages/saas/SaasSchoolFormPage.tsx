@@ -158,6 +158,9 @@ export const SaasSchoolFormPage: React.FC = () => {
   const brandedPortalUrl = `${window.location.origin}/s/${encodeURIComponent(
     form.schoolCode || 'CODE'
   )}`;
+  const publicWebsiteUrl = `${window.location.origin}/site/${encodeURIComponent(
+    form.schoolCode || 'CODE'
+  )}`;
 
   const copyText = (text: string, label = 'Copied') => {
     navigator.clipboard.writeText(text);
@@ -292,7 +295,8 @@ export const SaasSchoolFormPage: React.FC = () => {
 
   if (createdResult) {
     const portalLink = `${window.location.origin}/s/${encodeURIComponent(createdResult.schoolCode)}`;
-    const welcomeText = `Welcome to ${createdResult.schoolName} ERP!\nPortal Link: ${portalLink}\nSchool Code: ${createdResult.schoolCode}\nAdmin Login: ${createdResult.email}\nPassword: ${createdResult.password}`;
+    const websiteLink = `${window.location.origin}/site/${encodeURIComponent(createdResult.schoolCode)}`;
+    const welcomeText = `Welcome to ${createdResult.schoolName} ERP!\nSchool Website: ${websiteLink}\nERP Login Link: ${portalLink}\nSchool Code: ${createdResult.schoolCode}\nAdmin Login: ${createdResult.email}\nPassword: ${createdResult.password}`;
 
     return (
       <div className="min-h-full flex-1 bg-[#F4F7FC] flex flex-col">
@@ -391,6 +395,21 @@ export const SaasSchoolFormPage: React.FC = () => {
                     className="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-indigo-700 shrink-0 cursor-pointer"
                   >
                     Copy URL
+                  </button>
+                </div>
+                <div className="pt-2 border-t border-indigo-200/70 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                      Public School Website URL
+                    </div>
+                    <div className="text-xs font-semibold text-emerald-700 truncate">{websiteLink}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyText(websiteLink, 'Website URL')}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-xs font-bold text-emerald-700 shrink-0 cursor-pointer"
+                  >
+                    Copy Website
                   </button>
                 </div>
               </div>
@@ -977,21 +996,40 @@ export const SaasSchoolFormPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1">
-                    <Globe className="w-3.5 h-3.5" />
-                    Auto Branded Login Link
+                <div className="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-2.5">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1">
+                      <KeyRound className="w-3.5 h-3.5" />
+                      Auto Branded Login Link
+                    </div>
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                      <span className="text-xs font-mono text-indigo-800 truncate">{brandedPortalUrl}</span>
+                      <button
+                        type="button"
+                        onClick={() => copyText(brandedPortalUrl, 'Branded Link')}
+                        className="p-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 shrink-0 cursor-pointer"
+                        title="Copy Branded Link"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-mono text-indigo-800 truncate">{brandedPortalUrl}</span>
-                    <button
-                      type="button"
-                      onClick={() => copyText(brandedPortalUrl, 'Branded Link')}
-                      className="p-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 shrink-0 cursor-pointer"
-                      title="Copy Branded Link"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="pt-2 border-t border-indigo-200/70">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
+                      <Globe className="w-3.5 h-3.5" />
+                      Auto Public Website Link
+                    </div>
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                      <span className="text-xs font-mono text-emerald-800 truncate">{publicWebsiteUrl}</span>
+                      <button
+                        type="button"
+                        onClick={() => copyText(publicWebsiteUrl, 'Public Website Link')}
+                        className="p-1.5 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50 shrink-0 cursor-pointer"
+                        title="Copy Public Website Link"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 

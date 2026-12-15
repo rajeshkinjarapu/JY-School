@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { randomUUID } from 'crypto';
-import { prisma, getCurrentDbKey } from '../utils/prisma';
+import { prisma, masterPrisma, tenantStorage, getCurrentDbKey } from '../utils/prisma';
 import { SCHOOL_NAME } from '../config/branding';
+import { findTenantRouteByCodeOrHost } from '../middlewares/tenantContext';
 
 const ensuredWebsiteDbs = new Set<string>();
 
@@ -9,20 +10,20 @@ const WEBSITE_DDL_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS "WebsiteSettings" (
     "id" TEXT PRIMARY KEY DEFAULT '1',
     "heroTitle" TEXT NOT NULL DEFAULT 'Shaping Brilliant Minds, Building Futures',
-    "heroSubtitle" TEXT NOT NULL DEFAULT 'IIT / NEET / OLYMPIAD FOUNDATION',
-    "heroDescription" TEXT NOT NULL DEFAULT 'At ${SCHOOL_NAME}, we nurture young minds with knowledge, values, and skills to become responsible global citizens.',
+    "heroSubtitle" TEXT NOT NULL DEFAULT 'ACADEMIC EXCELLENCE & MODERN LEARNING',
+    "heroDescription" TEXT NOT NULL DEFAULT 'Empowering every student with strong conceptual foundations, personal mentorship, and future-ready skills.',
     "heroImageUrl" TEXT,
     "heroVideoUrl" TEXT,
     "admissionsBannerTitle" TEXT NOT NULL DEFAULT 'ADMISSIONS OPEN FOR',
-    "admissionsYear" TEXT NOT NULL DEFAULT '2027 – 2028',
+    "admissionsYear" TEXT NOT NULL DEFAULT '2026 - 2027',
     "missionText" TEXT NOT NULL DEFAULT 'To provide a nurturing and inclusive environment that encourages academic excellence, creativity, and character development.',
     "visionText" TEXT NOT NULL DEFAULT 'To be a leading institution recognized for delivering quality education and inspiring students to achieve their full potential.',
     "principalName" TEXT DEFAULT 'Principal',
     "principalMessage" TEXT,
     "principalPhotoUrl" TEXT,
-    "contactPhone" TEXT NOT NULL DEFAULT '+91 98765 43210',
-    "contactEmail" TEXT NOT NULL DEFAULT 'info@svjyschool.edu.in',
-    "contactAddress" TEXT NOT NULL DEFAULT 'Opposite Hero Showroom, SVL Paradise, Narasannapeta',
+    "contactPhone" TEXT NOT NULL DEFAULT '',
+    "contactEmail" TEXT NOT NULL DEFAULT '',
+    "contactAddress" TEXT NOT NULL DEFAULT '',
     "whatsappNumber" TEXT,
     "googleMapEmbedUrl" TEXT,
     "facebookUrl" TEXT,
@@ -239,7 +240,48 @@ const calcGradeFromPct = (pct: number) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // PUBLIC COMBINED WEBSITE PAYLOAD
 // ─────────────────────────────────────────────────────────────────────────────
-export const getWebsiteData = async (_req: Request, res: Response) => {
+async function resolveCurrentSchoolMeta(req: Request) {
+  try {
+    const store = tenantStorage.getStore();
+    if (store?.schoolId) {
+      const rows = (await masterPrisma.$queryRawUnsafe(
+        `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "contactPhone", "contactEmail", "isPrimary"
+         FROM "SaasSchool" WHERE "id" = $1 LIMIT 1`,
+        store.schoolId
+      )) as any[];
+      if (rows[0]) return rows[0];
+    }
+    const headerCode =
+      (typeof req.headers['x-tenant-code'] === 'string' && req.headers['x-tenant-code']) ||
+      (typeof req.query.schoolCode === 'string' && req.query.schoolCode) ||
+      '';
+    const headerHost =
+      (typeof req.headers['x-tenant-host'] === 'string' && req.headers['x-tenant-host']) ||
+      req.headers.host ||
+      '';
+    const matched = await findTenantRouteByCodeOrHost(headerCode, headerHost).catch(() => null);
+    if (matched?.id) {
+      const rows = (await masterPrisma.$queryRawUnsafe(
+        `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "contactPhone", "contactEmail", "isPrimary"
+         FROM "SaasSchool" WHERE "id" = $1 LIMIT 1`,
+        matched.id
+      )) as any[];
+      if (rows[0]) return rows[0];
+    }
+    if (!store?.dbName) {
+      const primaryRows = (await masterPrisma.$queryRawUnsafe(
+        `SELECT "id", "schoolCode", "schoolName", "tagline", "boardType", "city", "state", "logoUrl", "customDomain", "contactPhone", "contactEmail", "isPrimary"
+         FROM "SaasSchool" WHERE "isPrimary" = true LIMIT 1`
+      )) as any[];
+      if (primaryRows[0]) return primaryRows[0];
+    }
+  } catch {
+    // Graceful fallback if SaasSchool table not yet initialized
+  }
+  return null;
+}
+
+export const getWebsiteData = async (req: Request, res: Response) => {
   try {
     await ensureWebsiteTablesExist();
 
@@ -267,6 +309,7 @@ export const getWebsiteData = async (_req: Request, res: Response) => {
       teachersCount,
       classesCount,
       schoolSettings,
+      tenantMeta,
     ] = await Promise.all([
       prisma.websiteStat.findMany({ orderBy: { order: 'asc' } }).catch(() => []),
       prisma.websiteProgram.findMany({ orderBy: { order: 'asc' } }).catch(() => []),
@@ -294,6 +337,7 @@ export const getWebsiteData = async (_req: Request, res: Response) => {
       prisma.teacher.count().catch(() => 0),
       prisma.class.count().catch(() => 0),
       prisma.schoolSettings.findFirst().catch(() => null),
+      resolveCurrentSchoolMeta(req),
     ]);
 
     const talentTestRows = await prisma.$queryRaw<any[]>`SELECT "title", "examDate", "examTime", "registrationFee", "isRegistrationOpen" FROM "TalentTestConfig" WHERE "id" = '1' LIMIT 1`.catch(() => []);
@@ -355,18 +399,72 @@ export const getWebsiteData = async (_req: Request, res: Response) => {
             };
           });
 
+    const isClientTenant = Boolean(tenantMeta && tenantMeta.isPrimary === false);
+    const resolvedSchoolName =
+      (isClientTenant
+        ? tenantMeta?.schoolName || schoolSettings?.schoolName
+        : schoolSettings?.schoolName || tenantMeta?.schoolName) || SCHOOL_NAME;
+    const resolvedLocation = [tenantMeta?.city, tenantMeta?.state].filter(Boolean).join(', ');
+    const resolvedAddress =
+      schoolSettings?.address ||
+      (isClientTenant && /Narasannapeta|SVL Paradise/i.test(String(settings?.contactAddress || ''))
+        ? resolvedLocation
+        : settings?.contactAddress || resolvedLocation) ||
+      '';
+    const resolvedPhone =
+      schoolSettings?.phone ||
+      (isClientTenant && String(settings?.contactPhone || '') === '+91 98765 43210'
+        ? tenantMeta?.contactPhone || ''
+        : settings?.contactPhone || tenantMeta?.contactPhone || '') ||
+      '';
+    const resolvedEmail =
+      schoolSettings?.email ||
+      (isClientTenant && /svjyschool\.edu\.in/i.test(String(settings?.contactEmail || ''))
+        ? tenantMeta?.contactEmail || ''
+        : settings?.contactEmail || tenantMeta?.contactEmail || '') ||
+      '';
+
+    let sanitizedSettings = settings;
+    if (settings && isClientTenant) {
+      const cleanDesc = /SRI VENKATESWARA|JY SCHOOL/i.test(String(settings.heroDescription || ''))
+        ? `At ${resolvedSchoolName}, we empower young learners with conceptual mastery, personal guidance, and modern campus life.`
+        : settings.heroDescription;
+      sanitizedSettings = {
+        ...settings,
+        heroDescription: cleanDesc,
+        contactAddress: resolvedAddress,
+        contactPhone: resolvedPhone,
+        contactEmail: resolvedEmail,
+      };
+    }
+
     res.status(200).json({
       success: true,
       data: {
-        settings: settings
+        schoolProfile: {
+          schoolId: tenantMeta?.id || null,
+          schoolCode: String(tenantMeta?.schoolCode || 'SVJY').toUpperCase(),
+          schoolName: resolvedSchoolName,
+          tagline: schoolSettings?.schoolSubtitle || tenantMeta?.tagline || '',
+          boardType: tenantMeta?.boardType || '',
+          city: tenantMeta?.city || '',
+          state: tenantMeta?.state || '',
+          logoUrl: schoolSettings?.logoUrl || tenantMeta?.logoUrl || '',
+          address: resolvedAddress,
+          phone: resolvedPhone,
+          email: resolvedEmail,
+          customDomain: tenantMeta?.customDomain || '',
+          isPrimary: tenantMeta ? Boolean(tenantMeta.isPrimary) : true,
+        },
+        settings: sanitizedSettings
           ? {
-              ...settings,
+              ...sanitizedSettings,
               publicResultExamIds: Array.from(publishedIds),
-              headerConfig: parseJsonObject(settings.headerConfigJson),
-              footerConfig: parseJsonObject(settings.footerConfigJson),
-              homeConfig: parseJsonObject(settings.homeConfigJson),
-              pagesConfig: parseJsonObject(settings.pagesConfigJson),
-              themeConfig: parseJsonObject(settings.themeConfigJson),
+              headerConfig: parseJsonObject(sanitizedSettings.headerConfigJson),
+              footerConfig: parseJsonObject(sanitizedSettings.footerConfigJson),
+              homeConfig: parseJsonObject(sanitizedSettings.homeConfigJson),
+              pagesConfig: parseJsonObject(sanitizedSettings.pagesConfigJson),
+              themeConfig: parseJsonObject(sanitizedSettings.themeConfigJson),
             }
           : null,
         stats,
@@ -394,7 +492,7 @@ export const getWebsiteData = async (_req: Request, res: Response) => {
         erpCounts: { studentsCount, teachersCount, classesCount },
         paymentConfig: schoolSettings
           ? {
-              schoolName: schoolSettings.schoolName || SCHOOL_NAME,
+              schoolName: schoolSettings.schoolName || resolvedSchoolName,
               upiId: schoolSettings.upiId || null,
               qrCodeUrl: schoolSettings.qrCodeUrl || null,
               bankName: schoolSettings.bankName || null,
@@ -525,7 +623,7 @@ export const lookupPublicResult = async (req: Request, res: Response) => {
           dob: storedDob,
         },
         school: {
-          schoolName: schoolMeta?.schoolName || SCHOOL_NAME,
+          schoolName: schoolMeta?.schoolName || 'School Portal',
           address: schoolMeta?.address || settings?.contactAddress || '',
           logoUrl: schoolMeta?.logoUrl || '',
           principalSignatureUrl: schoolMeta?.principalSignatureUrl || '',
@@ -608,7 +706,7 @@ export const lookupPublicHallTicket = async (req: Request, res: Response) => {
           room: p.room || 'Exam Hall',
         })),
         school: {
-          schoolName: schoolMeta?.schoolName || SCHOOL_NAME,
+          schoolName: schoolMeta?.schoolName || 'School Portal',
           address: schoolMeta?.address || '',
           logoUrl: schoolMeta?.logoUrl || '',
           principalSignatureUrl: schoolMeta?.principalSignatureUrl || '',
@@ -782,13 +880,13 @@ const buildPublicFeeDetailPayload = async (student: any) => {
       utrNumber: p.utrNumber,
     })),
     paymentConfig: {
-      schoolName: schoolMeta?.schoolName || SCHOOL_NAME,
+      schoolName: schoolMeta?.schoolName || 'School Portal',
       upiId: schoolMeta?.upiId || null,
       qrCodeUrl: schoolMeta?.qrCodeUrl || null,
       bankName: schoolMeta?.bankName || null,
       bankAccountNumber: schoolMeta?.bankAccountNumber || null,
       bankIfsc: schoolMeta?.bankIfsc || null,
-      phone: schoolMeta?.phone || '+91 95029 24437',
+      phone: schoolMeta?.phone || '',
     },
   };
 };

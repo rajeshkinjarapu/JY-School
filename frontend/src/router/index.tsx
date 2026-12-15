@@ -52,6 +52,7 @@ const _ignore: any = null;
 
 */
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
+const PublicSchoolWebsitePage = lazy(() => import('../pages/website/PublicSchoolWebsitePage'));
 const AppPermissionsPage = lazy(() => import('../pages/settings/AppPermissionsPage'));
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
@@ -225,6 +226,18 @@ export const router = createBrowserRouter([
   {
     path: '/s/:schoolSlug/login',
     element: withSuspense(<LoginPage />),
+  },
+  {
+    path: '/site',
+    element: withSuspense(<PublicSchoolWebsitePage />),
+  },
+  {
+    path: '/site/:schoolCode',
+    element: withSuspense(<PublicSchoolWebsitePage />),
+  },
+  {
+    path: '/site/:schoolCode/*',
+    element: withSuspense(<PublicSchoolWebsitePage />),
   },
   {
     path: '/saas-login',
