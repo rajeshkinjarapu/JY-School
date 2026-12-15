@@ -678,7 +678,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => scrollToSection('programs-section')}
+            onClick={() => scrollToSection('about-section')}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
           >
             <span>Academics</span>
@@ -692,7 +692,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => scrollToSection('programs-section')}
+            onClick={() => scrollToSection('about-section')}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
           >
             <span>Facilities</span>
@@ -706,17 +706,17 @@ export const PublicSchoolWebsitePage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => scrollToSection('news-section')}
+            onClick={() => scrollToSection('student-portal', 'hallticket')}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
           >
-            <span>Gallery</span>
+            <span>Hall Tickets</span>
           </button>
           <button
             type="button"
-            onClick={() => scrollToSection('news-section')}
+            onClick={() => scrollToSection('student-portal', 'fees')}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition"
           >
-            <span>News &amp; Events</span>
+            <span>Pay Fees</span>
           </button>
           <button
             type="button"
@@ -894,14 +894,14 @@ export const PublicSchoolWebsitePage: React.FC = () => {
               icon: BookOpen,
               iconBg: 'bg-indigo-50 text-indigo-600',
               cardBg: 'bg-white border-slate-200/90 hover:border-indigo-300',
-              onClick: () => scrollToSection('programs-section'),
+              onClick: () => scrollToSection('about-section'),
             },
             {
               title: 'Infrastructure',
               icon: Building2,
               iconBg: 'bg-blue-50 text-blue-700',
               cardBg: 'bg-white border-slate-200/90 hover:border-blue-300',
-              onClick: () => scrollToSection('programs-section'),
+              onClick: () => scrollToSection('about-section'),
             },
             {
               title: 'Achievements',
@@ -915,7 +915,7 @@ export const PublicSchoolWebsitePage: React.FC = () => {
               icon: Users,
               iconBg: 'bg-purple-50 text-purple-600',
               cardBg: 'bg-white border-slate-200/90 hover:border-purple-300',
-              onClick: () => scrollToSection('news-section'),
+              onClick: () => scrollToSection('student-portal', 'attendance'),
             },
             {
               title: 'Apply Now',
@@ -1056,74 +1056,6 @@ export const PublicSchoolWebsitePage: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
-      </section>
-
-      {/* ACADEMIC PROGRAMS & FEE STRUCTURE */}
-      <section id="programs-section" className="bg-white border-y border-slate-200/80 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
-          {Array.isArray(data?.programs) && data!.programs.length > 0 && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <span className="text-xs font-black uppercase tracking-widest text-indigo-600">Curriculum &amp; Streams</span>
-                  <h2 className="text-2xl font-black text-[#0B1F54] mt-1">Academic &amp; Co-Curricular Programs</h2>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {data!.programs.map((prog: any) => (
-                  <div key={prog.id} className="p-5 rounded-2xl bg-[#F8FAFF] border border-slate-200 hover:border-indigo-300 transition space-y-3">
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0E2666] to-indigo-600 text-[#F5C542] flex items-center justify-center shadow-xs">
-                      {renderCmsIcon(prog.icon, 'w-5 h-5')}
-                    </div>
-                    <h3 className="text-base font-black text-slate-900">{prog.title}</h3>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{prog.description}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Fee Structure Cards */}
-          {Array.isArray(pagesConfig.feeCards) && pagesConfig.feeCards.filter((f) => f.visible !== false).length > 0 && (
-            <div className="space-y-5">
-              <div>
-                <span className="text-xs font-black uppercase tracking-widest text-emerald-600">Admissions &amp; Fee Wings</span>
-                <h2 className="text-2xl font-black text-[#0B1F54] mt-1">Academic Wings &amp; Fee Highlights</h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {pagesConfig.feeCards
-                  .filter((f) => f.visible !== false)
-                  .map((fc) => (
-                    <div key={fc.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs flex flex-col justify-between space-y-4">
-                      <div className="space-y-2">
-                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-black uppercase">
-                          {fc.wingBadge}
-                        </span>
-                        <h3 className="text-base font-black text-slate-900">{fc.wingTitle}</h3>
-                        <p className="text-xs text-slate-600">{fc.description}</p>
-                        <div className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1 inline-block">
-                          {fc.highlightNote}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          scrollToSection(
-                            'student-portal',
-                            fc.ctaRoute?.includes('pay-fees') ? 'fees' : 'admission'
-                          )
-                        }
-                        className="w-full py-2.5 rounded-xl bg-[#0E2666] hover:bg-[#0B1F54] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition"
-                      >
-                        <span>{fc.ctaLabel || 'Apply / Enquire'}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
@@ -1716,234 +1648,6 @@ export const PublicSchoolWebsitePage: React.FC = () => {
             )}
           </div>
         </div>
-      </section>
-
-      {/* TOPPERS HALL OF FAME & FACULTY */}
-      <section id="faculty-section" className="bg-white border-y border-slate-200/80 py-12 space-y-12">
-        {Array.isArray(data?.toppers) && data!.toppers.length > 0 && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
-            <div>
-              <span className="text-xs font-black uppercase tracking-widest text-amber-600">Pride of Campus</span>
-              <h2 className="text-2xl font-black text-[#0B1F54] mt-1">Academic Toppers &amp; Achievers</h2>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-              {data!.toppers.map((tp: any) => (
-                <div key={tp.id} className="rounded-2xl border border-amber-200 bg-gradient-to-b from-amber-50/60 to-white p-4 text-center space-y-2.5 shadow-2xs">
-                  <div className="w-16 h-16 mx-auto rounded-2xl bg-white border-2 border-amber-300 overflow-hidden flex items-center justify-center">
-                    {tp.photoUrl ? (
-                      <img src={getPhotoUrl(tp.photoUrl)} alt={tp.studentName} className="w-full h-full object-cover" />
-                    ) : (
-                      <Trophy className="w-7 h-7 text-amber-500" />
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-sm font-black text-slate-900 truncate">{tp.studentName}</div>
-                    <div className="text-[11px] font-bold text-slate-500">{tp.className} • {tp.examTitle}</div>
-                    <div className="mt-1 inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-[#08193A] text-xs font-black">
-                      {tp.scoreOrRank}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {Array.isArray(data?.faculty) && data!.faculty.length > 0 && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <span className="text-xs font-black uppercase tracking-widest text-indigo-600">Dedicated Mentors</span>
-                <h2 className="text-2xl font-black text-[#0B1F54] mt-1">Our Faculty Team</h2>
-              </div>
-              <span className="text-xs font-bold text-slate-500">{data!.faculty.length} Educators</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {data!.faculty.slice(0, 12).map((f: any) => (
-                <div key={f.id} className="p-4 rounded-2xl border border-slate-200 bg-[#FAFBFD] flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-indigo-100 text-[#0E2666] overflow-hidden flex items-center justify-center font-black shrink-0">
-                    {f.photoUrl ? (
-                      <img src={getPhotoUrl(f.photoUrl)} alt={f.name} className="w-full h-full object-cover" />
-                    ) : (
-                      String(f.name || 'T').slice(0, 2).toUpperCase()
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-black text-slate-900 truncate">{f.name}</div>
-                    <div className="text-[11px] font-semibold text-indigo-700 truncate">
-                      {f.subjects?.slice(0, 2).join(', ') || f.specialization || f.qualification || 'Faculty'}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* NEWS, GALLERY, TESTIMONIALS & FAQS */}
-      <section id="news-section" className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-12">
-        {/* Media Gallery */}
-        {Array.isArray(data?.media) && data!.media.length > 0 && (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="text-xs font-black uppercase tracking-widest text-sky-600">Campus Moments</span>
-                <h2 className="text-2xl font-black text-[#0B1F54] mt-1">Photo &amp; Video Gallery</h2>
-              </div>
-              <div className="inline-flex rounded-xl bg-white border border-slate-200 p-1 gap-1">
-                {(['ALL', 'PHOTO', 'VIDEO'] as const).map((mf) => (
-                  <button
-                    key={mf}
-                    type="button"
-                    onClick={() => setMediaFilter(mf)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                      mediaFilter === mf ? 'bg-[#0E2666] text-white' : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    {mf}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {filteredMedia.slice(0, 8).map((m: any) => (
-                <a
-                  key={m.id}
-                  href={getPhotoUrl(m.url) || m.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-2xs hover:shadow-md transition block"
-                >
-                  <div className="aspect-video bg-slate-100 relative overflow-hidden flex items-center justify-center">
-                    {m.thumbnailUrl || m.mediaType === 'PHOTO' ? (
-                      <img
-                        src={getPhotoUrl(m.thumbnailUrl || m.url)}
-                        alt={m.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      <PlayCircle className="w-10 h-10 text-indigo-600" />
-                    )}
-                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-bold">
-                      {m.category || m.mediaType}
-                    </span>
-                  </div>
-                  <div className="p-3">
-                    <div className="text-xs font-extrabold text-slate-900 truncate">{m.title}</div>
-                  </div>
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* News & Downloads */}
-        {((data?.news && data.news.length > 0) || (data?.downloads && data.downloads.length > 0)) && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 space-y-4">
-              <h2 className="text-2xl font-black text-[#0B1F54]">Campus News &amp; Events</h2>
-              <div className="space-y-3">
-                {(data?.news || []).slice(0, 6).map((n: any) => (
-                  <div key={n.id} className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-extrabold">
-                        {n.tag || 'News'}
-                      </span>
-                      <span className="text-slate-500 font-semibold">
-                        {n.date ? new Date(n.date).toLocaleDateString('en-IN') : ''}
-                      </span>
-                    </div>
-                    <h3 className="text-sm font-black text-slate-900">{n.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{n.description}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="lg:col-span-5 space-y-4">
-              <h2 className="text-2xl font-black text-[#0B1F54]">Circulars &amp; Downloads</h2>
-              <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
-                {(data?.downloads || []).length === 0 ? (
-                  <div className="p-6 text-xs text-slate-500 text-center">No circulars uploaded yet.</div>
-                ) : (
-                  (data?.downloads || []).slice(0, 8).map((dl: any) => (
-                    <a
-                      key={dl.id}
-                      href={getPhotoUrl(dl.fileUrl) || dl.fileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 transition"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
-                        <div className="min-w-0">
-                          <div className="text-xs font-extrabold text-slate-900 truncate">{dl.title}</div>
-                          <div className="text-[11px] text-slate-500">{dl.category}</div>
-                        </div>
-                      </div>
-                      <Download className="w-4 h-4 text-slate-400 shrink-0" />
-                    </a>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Testimonials */}
-        {Array.isArray(data?.testimonials) && data!.testimonials.length > 0 && (
-          <div className="space-y-5">
-            <h2 className="text-2xl font-black text-[#0B1F54]">Parent &amp; Student Testimonials</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {data!.testimonials.slice(0, 6).map((tm: any) => (
-                <div key={tm.id} className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-3">
-                  <div className="flex items-center gap-1 text-amber-500">
-                    {Array.from({ length: tm.rating || 5 }).map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
-                    ))}
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-700 italic leading-relaxed">&ldquo;{tm.text}&rdquo;</p>
-                  <div>
-                    <div className="text-xs font-black text-slate-900">{tm.name}</div>
-                    <div className="text-[11px] text-slate-500">{tm.role}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* FAQs */}
-        {Array.isArray(pagesConfig.faqs) && pagesConfig.faqs.filter((f) => f.visible !== false).length > 0 && (
-          <div className="space-y-4">
-            <h2 className="text-2xl font-black text-[#0B1F54]">Frequently Asked Questions</h2>
-            <div className="space-y-2.5">
-              {pagesConfig.faqs
-                .filter((f) => f.visible !== false)
-                .map((faq) => {
-                  const open = activeFaqId === faq.id;
-                  return (
-                    <div key={faq.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() => setActiveFaqId(open ? null : faq.id)}
-                        className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
-                      >
-                        <span className="text-xs sm:text-sm font-extrabold text-slate-900">{faq.question}</span>
-                        <ChevronDown className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-                      </button>
-                      {open && (
-                        <div className="px-5 pb-4 text-xs sm:text-sm text-slate-600 border-t border-slate-100 pt-3">
-                          {faq.answer}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
-        )}
       </section>
 
       {/* CONTACT & GOOGLE MAP */}
