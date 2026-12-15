@@ -4474,8 +4474,8 @@ export const QuestionPaperGeneratorPage = () => {
 
       {/* Main Two-Pane Full-Screen Colorful Studio */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden print:overflow-visible print:h-auto print:block">
-        {/* LEFT SIDE: Ultra-Clean Focused AI Prompt / Paste Studio */}
-        <aside className="w-full lg:w-[42%] xl:w-[43%] lg:max-w-[560px] flex-shrink-0 bg-[#F4F7FC] border-b lg:border-b-0 lg:border-r border-[#DDD6FE] p-3.5 sm:p-4 overflow-y-auto custom-scrollbar print:hidden flex flex-col gap-3">
+        {/* LEFT SIDE: Ultra-Clean Focused AI Prompt / Paste Studio (Exact 40% Width on Desktop) */}
+        <aside className="w-full lg:w-[40%] flex-shrink-0 bg-[#F4F7FC] border-b lg:border-b-0 lg:border-r border-[#DDD6FE] p-3.5 sm:p-4 overflow-y-auto custom-scrollbar print:hidden flex flex-col gap-3">
           {/* Compact Active Setup Summary Chip -> Click to open Full-Screen Setup & Types Page */}
           <button
             type="button"
@@ -5706,8 +5706,8 @@ export const QuestionPaperGeneratorPage = () => {
           </div>
         </aside>
 
-        {/* RIGHT SIDE: Auto-Fitted Full-Height Live A4 Paper Preview */}
-        <main className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#EEF2F7] print:bg-white print:overflow-visible print:block">
+        {/* RIGHT SIDE: Auto-Fitted Full-Height Live A4 Paper Preview (Exact 60% Width on Desktop) */}
+        <main className="w-full lg:w-[60%] lg:flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-[#EEF2F7] print:bg-white print:overflow-visible print:block">
           {/* Fixed non-overlapping Preview Bar (sits above scroll container) */}
           <div className="flex-shrink-0 z-20 bg-gradient-to-r from-[#EEF2FF] via-white to-[#ECFDF5] border-b border-indigo-200/80 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 print:hidden">
             <div className="flex flex-wrap items-center gap-2">

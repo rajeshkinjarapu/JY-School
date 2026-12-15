@@ -9,6 +9,9 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Question Paper Studio 40% Editor / 60% Live Preview (December 15, 2026)
+- **మార్పు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L4477-L4479)):** Question Paper Studio లో ఎడమ వైపు ఎడిటర్ (`<aside>`) పై ఉన్న `lg:max-w-[560px]` క్యాప్ తొలగించి **ఖచ్చితంగా 40% (`lg:w-[40%]`)**, మరియు కుడి వైపు Live A4 Print Preview (`<main>`) ను **60% (`lg:w-[60%] lg:flex-1 min-w-0`)** వెడల్పుకు మార్చాము. (`handlePrintElement`, `LiveLatexPreview` లో ఎలాంటి మార్పులు చేయలేదు).
+
 ## చివరి సంభాషణ - Built-in Multi-Tenant Public School Website (/site/:schoolCode + Custom Domain) (December 15, 2026)
 - **యూజర్ అభ్యర్థన:** ఆప్షన్ A ప్రకారం SaaS లోని ప్రతి స్కూల్‌కు Admin నుండే ఆటోమేటిక్‌గా ప్రత్యేక పబ్లిక్ Website Link (`/site/:schoolCode` మరియు Custom Domain సపోర్ట్) ఇవ్వాలని కోరారు.
 - **తీసుకున్న నిర్ణయాలు & చేసిన పనులు:**
