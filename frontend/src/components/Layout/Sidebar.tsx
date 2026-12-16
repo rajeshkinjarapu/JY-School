@@ -123,6 +123,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       { to: '/reports',                   label: 'Reports',        icon: BarChart3 },
       { to: '/profile',                   label: 'Settings',       icon: Settings },
     ];
+    if (role === 'SECURITY') return [
+      { to: '/gate-pass',        label: 'Gate Pass & Visitors', icon: MapPin },
+      { to: '/hostel/gate-pass', label: 'Hostel Gate Pass',     icon: BedDouble },
+      { to: '/announcements',    label: 'Announcements',        icon: Megaphone },
+      { to: '/messages',         label: 'Messages',             icon: MessageSquare },
+      { to: '/profile',          label: 'My Profile',           icon: UserCheck },
+    ];
 
     const items: any[] = [...base];
 

@@ -170,3 +170,4 @@
   - `frontend/index.html`, `frontend/vite.config.ts`: WhatsApp లింక్ ప్రివ్యూలో `JY SCHOOL` / `/logo.png` బదులు `Rajesh SaaS Cloud` & `https://royalkuberaa.online/saas-logo.jpg` వచ్చేలా Open Graph ట్యాగ్స్ & డిఫాల్ట్ టైటిల్ అప్‌డేట్ చేశాము.
   - `frontend/src/pages/auth/LoginPage.tsx`: DEMO లాగిన్ పేజీలో మాన్యువల్ Username/Password ఫారమ్ తొలగించి కేవలం 8 రోల్స్ 1-క్లిక్ Sandbox Quick Login బటన్లు మాత్రమే కనిపించేలా మార్చాము.
   - `frontend/src/pages/auth/LoginPage.tsx`: DEMO శాండ్‌బాక్స్ బటన్ల ఎత్తు (`py-4 text-sm`) మరియు వాటి మధ్య స్పేస్ (`gap-3.5`) పెంచాము.
+  - `frontend/src/router/index.tsx`, `frontend/src/components/Layout/Sidebar.tsx`: `/gate-pass` `allowedRoles` లో `'SECURITY'` యాడ్ చేసి రీడైరెక్ట్ లూప్ (వైట్ స్క్రీన్) ఫిక్స్ చేశాము, అలాగే Security కు ప్రత్యేక సైడ్‌బార్ మెనూ (`Gate Pass & Visitors`, `Hostel Gate Pass`, `Announcements`, `Messages`, `My Profile`) పెట్టాము.

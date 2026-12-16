@@ -1328,7 +1328,7 @@ export const router = createBrowserRouter([
       {
         path: 'gate-pass',
         element: withSuspense(
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT']}>
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'SECURITY']}>
             <GatePassPage />
           </ProtectedRoute>
         ),
