@@ -22,6 +22,7 @@ import { InstallmentReportTab } from './InstallmentReportTab';
 import { FeeStructurePage } from './FeeStructurePage';
 import { FeeSettingsTabs } from './FeeSettingsTabs';
 import { SCHOOL_SHORT_NAME } from '../../config/branding';
+import { printFeeReceipt } from '../../components/fees/FeeReceiptPrint';
 
 export const FinancePage: React.FC = () => {
   const { user } = useAuth();
@@ -1159,7 +1160,7 @@ export const FinancePage: React.FC = () => {
 
                       <div className="print:hidden flex justify-end gap-2 pt-4 border-t">
                         <button onClick={() => setSelectedReceipt(null)} className="btn-secondary">Close</button>
-                        <button onClick={() => window.print()} className="btn-primary flex items-center gap-1.5">
+                        <button onClick={() => printFeeReceipt(selectedReceipt)} className="btn-primary flex items-center gap-1.5">
                           <Printer className="w-4 h-4" /> Print Receipt
                         </button>
                       </div>

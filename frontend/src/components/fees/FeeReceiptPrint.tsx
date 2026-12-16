@@ -1,36 +1,288 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { Scissors } from 'lucide-react';
-import { SCHOOL_SHORT_NAME, getSchoolBranding, getEffectiveSchoolShortName, getEffectiveSchoolAddress } from '../../config/branding';
+import { getSchoolBranding, getEffectiveSchoolShortName, getEffectiveSchoolAddress } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
 
 interface FeeReceiptPrintProps {
   payment: any;
   schoolName?: string;
 }
 
+function escapeHtml(raw: any): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function resolveReceiptLogoUrl(logoPath?: string | null): string {
+  const raw = getPhotoUrl(logoPath) || '/logo.png';
+  if (typeof window === 'undefined') return raw;
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('data:')) return raw;
+  return `${window.location.origin}${raw.startsWith('/') ? '' : '/'}${raw}`;
+}
+
+function resolveReceiptMeta(payment: any, schoolName?: string) {
+  const resolvedBranding = getSchoolBranding();
+  const effectiveSchoolName =
+    schoolName || getEffectiveSchoolShortName() || resolvedBranding.schoolName || 'School ERP';
+  const schoolAddress = getEffectiveSchoolAddress(resolvedBranding.address) || '';
+  const schoolPhone = resolvedBranding.phone || '';
+  const logoSrc = resolveReceiptLogoUrl(resolvedBranding.logoUrl);
+
+  const receiptPrefix = resolvedBranding.isPrimary
+    ? 'JY'
+    : (resolvedBranding.schoolCode || 'RCP').slice(0, 4).toUpperCase();
+
+  const rawRNo = String(payment?.receiptNo || '').trim();
+  let receiptNumber = rawRNo;
+  if (!receiptNumber) {
+    receiptNumber = `${receiptPrefix}26${Math.floor(10000000 + Math.random() * 90000000)}`;
+  } else if (receiptNumber.includes('-')) {
+    const clean = receiptNumber.replace(/[^a-zA-Z0-9]/g, '');
+    receiptNumber = `${receiptPrefix}${clean.substring(0, 8).toUpperCase()}`;
+  }
+
+  let dateObj = payment?.paymentDate ? new Date(payment.paymentDate) : null;
+  if (!dateObj || isNaN(dateObj.getTime()) || dateObj.getFullYear() <= 1970) {
+    dateObj = payment?.createdAt ? new Date(payment.createdAt) : new Date();
+  }
+  const formattedDate = isNaN(dateObj.getTime()) ? format(new Date(), 'dd MMM yyyy') : format(dateObj, 'dd MMM yyyy');
+
+  const amountPaid = Number(payment?.amountPaid || 0);
+  const feeTotal = Number(payment?.feeStructure?.amount || 0);
+  const totalFeePaid = Array.isArray(payment?.feeStructure?.feePayments)
+    ? payment.feeStructure.feePayments.reduce((sum: number, p: any) => sum + (Number(p?.amountPaid) || 0), 0)
+    : amountPaid;
+  const pendingBalance = feeTotal > 0 ? Math.max(0, feeTotal - totalFeePaid) : 0;
+
+  const st = payment?.student || {};
+  const studentMobile =
+    st.fatherPhone || st.motherPhone || st.guardianPhone || st.user?.phone || st.mobile || 'N/A';
+
+  return {
+    effectiveSchoolName,
+    schoolAddress,
+    schoolPhone,
+    logoSrc,
+    receiptNumber,
+    formattedDate,
+    amountPaid,
+    pendingBalance,
+    studentName: st.user?.name || st.name || 'N/A',
+    rollNo: st.rollNo || 'N/A',
+    classSection: st.class ? `${st.class.name || ''} - ${st.class.section || ''}`.replace(/^\s*-\s*|\s*-\s*$/g, '') : 'N/A',
+    fatherName: st.fatherName || 'N/A',
+    studentMobile,
+    description: payment?.feeStructure?.name || 'Tuition Fee',
+    method: payment?.method || 'CASH',
+    remarks: payment?.remarks || '',
+  };
+}
+
+export function printFeeReceipt(payment: any, schoolName?: string): void {
+  if (!payment || typeof window === 'undefined' || typeof document === 'undefined') return;
+  const meta = resolveReceiptMeta(payment, schoolName);
+
+  const buildCopyHtml = (copyType: string, showCutLine: boolean) => `
+    <div class="copy-wrap ${showCutLine ? 'copy-divider' : ''}">
+      ${showCutLine ? '<div class="cut-badge">&#9986; CUT HERE &#9986;</div>' : ''}
+      <div class="receipt-card">
+        <img class="watermark" src="${escapeHtml(meta.logoSrc)}" alt="" onerror="this.style.display='none'" />
+        <div class="banner">
+          <div class="banner-left">
+            <div class="logo-box">
+              <img src="${escapeHtml(meta.logoSrc)}" alt="Logo" onerror="this.style.display='none'" />
+            </div>
+            <div>
+              <h1>${escapeHtml(meta.effectiveSchoolName)}</h1>
+              <div class="sub">OFFICIAL FEE PAYMENT RECEIPT</div>
+              ${meta.schoolAddress ? `<div class="addr">${escapeHtml(meta.schoolAddress)}${meta.schoolPhone ? ` • Ph: ${escapeHtml(meta.schoolPhone)}` : ''}</div>` : ''}
+            </div>
+          </div>
+          <div class="banner-right">
+            <span class="copy-pill">${escapeHtml(copyType)}</span>
+            <div class="rcp-no">Receipt No: <strong>${escapeHtml(meta.receiptNumber)}</strong></div>
+            <div class="rcp-dt">Date: <strong>${escapeHtml(meta.formattedDate)}</strong></div>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="student-grid">
+            <div class="field">
+              <div class="lbl">Student Name</div>
+              <div class="val">${escapeHtml(meta.studentName)}</div>
+            </div>
+            <div class="field">
+              <div class="lbl">Roll / Admission No</div>
+              <div class="val">${escapeHtml(meta.rollNo)}</div>
+            </div>
+            <div class="field">
+              <div class="lbl">Class / Section</div>
+              <div class="val">${escapeHtml(meta.classSection)}</div>
+            </div>
+            <div class="field">
+              <div class="lbl">Father's Name</div>
+              <div class="val">${escapeHtml(meta.fatherName)}</div>
+            </div>
+            <div class="field">
+              <div class="lbl">Mobile Number</div>
+              <div class="val">${escapeHtml(meta.studentMobile)}</div>
+            </div>
+            <div class="field">
+              <div class="lbl">Payment Status</div>
+              <div class="val status-ok">PAID &#10003;</div>
+            </div>
+          </div>
+
+          <div class="table-box">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fee Description</th>
+                  <th style="text-align:center;">Payment Mode</th>
+                  <th style="text-align:right;">Amount Paid</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="font-weight:700;">${escapeHtml(meta.description)}</td>
+                  <td style="text-align:center;font-weight:800;text-transform:uppercase;">${escapeHtml(meta.method)}</td>
+                  <td style="text-align:right;font-weight:800;font-size:13px;">&#8377;${meta.amountPaid.toLocaleString('en-IN')}</td>
+                </tr>
+                ${meta.remarks ? `
+                <tr class="remarks-row">
+                  <td colspan="3">Remarks: <strong>${escapeHtml(meta.remarks)}</strong></td>
+                </tr>` : ''}
+                <tr class="total-row">
+                  <td colspan="2" style="text-align:right;text-transform:uppercase;letter-spacing:1px;">Total Paid</td>
+                  <td style="text-align:right;font-size:15px;color:#312e81;">&#8377;${meta.amountPaid.toLocaleString('en-IN')}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="balance-bar">
+              <span>Pending Balance for ${escapeHtml(meta.description)}:</span>
+              <strong style="color:${meta.pendingBalance > 0 ? '#e11d48' : '#059669'};">&#8377;${meta.pendingBalance.toLocaleString('en-IN')}</strong>
+            </div>
+          </div>
+
+          <div class="sigs">
+            <div class="sig">
+              <div class="sig-line"></div>
+              <div class="sig-lbl">Authorized Signatory</div>
+            </div>
+            <div class="sig">
+              <div class="sig-line"></div>
+              <div class="sig-lbl">Cashier / Office Seal</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Fee Receipt - ${escapeHtml(meta.receiptNumber)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 4mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    html, body { width: 202mm; background: #ffffff; font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; }
+    .sheet { width: 100%; display: flex; flex-direction: column; gap: 3mm; }
+    .copy-wrap { position: relative; height: 141mm; display: flex; align-items: stretch; padding: 2mm 0; }
+    .copy-divider { border-top: 1.5px dashed #818cf8; padding-top: 4mm; margin-top: 1mm; }
+    .cut-badge { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: #ffffff; padding: 0 10px; font-size: 9px; font-weight: 800; letter-spacing: 2px; color: #6366f1; }
+    .receipt-card { position: relative; width: 100%; border: 1.5px solid #cbd5e1; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; background: #ffffff; }
+    .watermark { position: absolute; top: 54%; left: 50%; transform: translate(-50%, -50%); width: 145px; height: 145px; object-fit: contain; opacity: 0.045; filter: grayscale(100%); pointer-events: none; z-index: 0; }
+    .banner { position: relative; z-index: 1; background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #4f46e5 100%); color: #ffffff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .banner-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-box { width: 42px; height: 42px; border-radius: 8px; background: #ffffff; padding: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .logo-box img { width: 100%; height: 100%; object-fit: contain; }
+    .banner h1 { font-size: 16px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px; line-height: 1.15; }
+    .banner .sub { font-size: 8.5px; font-weight: 800; letter-spacing: 2px; color: #fde68a; margin-top: 2px; }
+    .banner .addr { font-size: 8.5px; color: #e0e7ff; margin-top: 2px; }
+    .banner-right { text-align: right; flex-shrink: 0; }
+    .copy-pill { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); padding: 2px 8px; border-radius: 5px; font-size: 9px; font-weight: 900; letter-spacing: 1.2px; margin-bottom: 3px; }
+    .rcp-no { font-size: 10.5px; color: #e0e7ff; }
+    .rcp-no strong { color: #ffffff; font-size: 12px; }
+    .rcp-dt { font-size: 9.5px; color: #e0e7ff; margin-top: 1px; }
+    .card-body { position: relative; z-index: 1; padding: 10px 14px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
+    .student-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
+    .lbl { font-size: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; }
+    .val { font-size: 11px; font-weight: 800; color: #0f172a; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status-ok { color: #059669; }
+    .table-box { border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    thead th { background: #f1f5f9; border-bottom: 1px solid #cbd5e1; padding: 6px 10px; text-align: left; font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px; color: #475569; }
+    tbody td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; }
+    .remarks-row td { background: #fffbeb; font-size: 10px; color: #475569; padding: 5px 10px; }
+    .total-row td { background: #eef2ff; font-weight: 900; font-size: 11px; border-top: 1px solid #c7d2fe; border-bottom: none; padding: 7px 10px; }
+    .balance-bar { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 700; color: #475569; }
+    .balance-bar strong { font-size: 12px; }
+    .sigs { display: flex; justify-content: space-between; align-items: flex-end; padding: 10px 18px 2px; margin-top: auto; }
+    .sig { text-align: center; width: 150px; }
+    .sig-line { border-bottom: 1.5px dashed #94a3b8; height: 14px; margin-bottom: 3px; }
+    .sig-lbl { font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    ${buildCopyHtml('OFFICE COPY', false)}
+    ${buildCopyHtml('PARENT COPY', true)}
+  </div>
+</body>
+</html>`;
+
+  const oldFrame = document.getElementById('fee-receipt-print-iframe');
+  if (oldFrame) oldFrame.remove();
+
+  const iframe = document.createElement('iframe');
+  iframe.id = 'fee-receipt-print-iframe';
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc) return;
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  let printed = false;
+  const triggerPrint = () => {
+    if (printed) return;
+    printed = true;
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch {
+      window.print();
+    }
+    setTimeout(() => {
+      iframe.remove();
+    }, 3000);
+  };
+
+  iframe.onload = () => setTimeout(triggerPrint, 120);
+  setTimeout(triggerPrint, 450);
+}
+
 export const FeeReceiptPrint: React.FC<FeeReceiptPrintProps> = ({ payment, schoolName }) => {
   if (!payment) return null;
 
-  const resolvedBranding = getSchoolBranding();
-  const effectiveSchoolName = schoolName || getEffectiveSchoolShortName() || resolvedBranding.schoolName;
-  const receiptPrefix = resolvedBranding.isPrimary ? 'JY' : (resolvedBranding.schoolCode || 'RCP').slice(0, 4).toUpperCase();
-
-  const formatReceiptNumber = (rNo: string) => {
-    if (!rNo) return '';
-    if (rNo.includes('-')) {
-      const clean = rNo.replace(/[^a-zA-Z0-9]/g, '');
-      return receiptPrefix + clean.substring(0, 8).toUpperCase();
-    }
-    return rNo;
-  };
-
-  const receiptNumber = payment?.receiptNo 
-    ? formatReceiptNumber(payment.receiptNo) 
-    : (`${receiptPrefix}26` + Math.floor(10000000 + Math.random() * 90000000));
-
-  const pendingBalance = payment.feeStructure 
-    ? (payment.feeStructure.amount - (payment.feeStructure.feePayments?.reduce((sum: number, p: any) => sum + p.amountPaid, 0) || payment.amountPaid))
-    : 0;
+  const meta = resolveReceiptMeta(payment, schoolName);
+  const effectiveSchoolName = meta.effectiveSchoolName;
+  const receiptNumber = meta.receiptNumber;
+  const pendingBalance = meta.pendingBalance;
 
   return (
     <>
@@ -38,15 +290,18 @@ export const FeeReceiptPrint: React.FC<FeeReceiptPrintProps> = ({ payment, schoo
         {`
           @page { size: A4 portrait; margin: 0; }
           body { margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: white; }
+          #fee-receipt-inline-root { display: flex !important; visibility: visible !important; }
+          #fee-receipt-inline-root * { visibility: visible !important; }
         `}
       </style>
-      <div 
-        className="hidden print:flex print:flex-col w-[210mm] h-[297mm] text-slate-900 bg-white m-0 p-0 overflow-hidden box-border"
-        style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact', pageBreakAfter: 'always', pageBreakInside: 'avoid' }}
+      <div
+        id="fee-receipt-inline-root"
+        className="hidden print:flex print:flex-col w-[210mm] h-[290mm] text-slate-900 bg-white m-0 p-0 overflow-hidden box-border"
+        style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact', pageBreakInside: 'avoid' }}
       >
         {/* 2 Copies (Office Copy & Parent Copy) */}
         {[ 'OFFICE COPY', 'PARENT COPY' ].map((copyType, idx) => (
-          <div key={copyType} className={`relative h-[148.5mm] w-[210mm] flex flex-col justify-center px-[10mm] box-border ${idx === 1 ? 'border-t-[2px] border-dashed border-indigo-400/60' : ''}`}>
+          <div key={copyType} className={`relative h-[144mm] w-[210mm] flex flex-col justify-center px-[10mm] box-border ${idx === 1 ? 'border-t-[2px] border-dashed border-indigo-400/60' : ''}`}>
             
             {idx === 1 && (
                <div className="absolute top-[-10px] left-1/2 -translate-x-1/2 flex items-center justify-center bg-white px-4 text-indigo-500 text-[10px] uppercase tracking-[0.2em] font-black z-20">
@@ -58,14 +313,14 @@ export const FeeReceiptPrint: React.FC<FeeReceiptPrintProps> = ({ payment, schoo
             
             {/* Background Watermark */}
             <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none">
-              <img src="/logo.png" alt="" className="w-64 h-64 object-contain grayscale" />
+              <img src={meta.logoSrc} alt="" className="w-64 h-64 object-contain grayscale" />
             </div>
 
             {/* Header Banner */}
             <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 p-4 flex justify-between items-center text-white relative z-10 border-b-4 border-indigo-900/10">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl bg-white p-1 shadow-lg transform rotate-[-2deg]">
-                  <img src="/logo.png" alt="Logo" className="w-full h-full object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                  <img src={meta.logoSrc} alt="Logo" className="w-full h-full object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                 </div>
                 <div>
                   <h1 className="text-xl font-black uppercase tracking-widest drop-shadow-md whitespace-nowrap">{effectiveSchoolName}</h1>
@@ -106,7 +361,7 @@ export const FeeReceiptPrint: React.FC<FeeReceiptPrintProps> = ({ payment, schoo
                 </div>
                 <div>
                   <div className="text-[9px] font-black text-indigo-400 uppercase tracking-widest mb-1">Mobile Number</div>
-                  <div className="font-black text-slate-800 text-[13px] border-b border-indigo-100/50 pb-1">{payment.student?.mobile || 'N/A'}</div>
+                  <div className="font-black text-slate-800 text-[13px] border-b border-indigo-100/50 pb-1">{meta.studentMobile}</div>
                 </div>
                 <div>
                   <div className="text-[9px] font-black text-indigo-400 uppercase tracking-widest mb-1">Payment Status</div>

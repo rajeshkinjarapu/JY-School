@@ -17,7 +17,7 @@ import {
   Copy, ExternalLink, ShieldCheck, Award, FileText, HeartPulse, Clock, Check, Bus, Mail, ShieldAlert,
   Plus, Percent, Tag, Layers, Wallet, Hourglass, Menu, FolderOpen, History
 } from 'lucide-react';
-import { FeeReceiptPrint } from '../../components/fees/FeeReceiptPrint';
+import { printFeeReceipt } from '../../components/fees/FeeReceiptPrint';
 
 export const StudentProfilePage: React.FC = () => {
   const { id } = useParams();
@@ -385,14 +385,24 @@ export const StudentProfilePage: React.FC = () => {
   };
 
   const handlePrintReceipt = (payment: any) => {
+    const matchedStructure = relevantFeeStructures.find((s) => s.id === payment.feeStructureId);
+    const paymentsForStructure = (student?.feePayments || []).filter(
+      (p: any) => p.feeStructureId === payment.feeStructureId
+    );
     const paymentForPrint = {
       ...payment,
-      student: student
+      feeStructure: payment.feeStructure
+        ? {
+            ...payment.feeStructure,
+            amount: payment.feeStructure.amount ?? matchedStructure?.amount ?? 0,
+            feePayments: payment.feeStructure.feePayments ?? paymentsForStructure,
+          }
+        : matchedStructure
+          ? { ...matchedStructure, feePayments: paymentsForStructure }
+          : undefined,
+      student,
     };
-    setPrintPayment(paymentForPrint);
-    setTimeout(() => {
-      window.print();
-    }, 500);
+    printFeeReceipt(paymentForPrint);
   };
 
   const handleChangeSectionSubmit = async (e: React.FormEvent) => {
@@ -3037,14 +3047,6 @@ export const StudentProfilePage: React.FC = () => {
 
             <div className="h-1.5 bg-gradient-to-r from-indigo-900 via-blue-700 to-indigo-900 shrink-0"></div>
           </div>
-        </div>,
-        document.body
-      )}
-
-      {/* Hidden Print Component for Receipts */}
-      {printPayment && createPortal(
-        <div id="student-fee-receipt-print-root" className="hidden print:block">
-          <FeeReceiptPrint payment={printPayment} />
         </div>,
         document.body
       )}

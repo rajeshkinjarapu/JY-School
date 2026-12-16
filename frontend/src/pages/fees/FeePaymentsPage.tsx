@@ -8,7 +8,7 @@ import { Plus, FileDown, Trash2, Search, X, ChevronDown, FileText, Upload, Check
 import toast from 'react-hot-toast';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { FeeReceiptPrint, generateFeeStatementPDF } from '../../components/fees/FeeReceiptPrint';
+import { generateFeeStatementPDF, printFeeReceipt } from '../../components/fees/FeeReceiptPrint';
 
 export const FeePaymentsPage: React.FC = () => {
   const { user } = useAuth();
@@ -16,7 +16,6 @@ export const FeePaymentsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchParams] = useSearchParams();
 
-  const [printPayment, setPrintPayment] = useState<any>(null);
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
   
   // Settings Modal State (Edit & Delete)
@@ -170,10 +169,7 @@ export const FeePaymentsPage: React.FC = () => {
   const handlePrintReceipt = (paymentId: string) => {
     const payment = payments.find(p => p.id === paymentId);
     if (payment) {
-      setPrintPayment(payment);
-      setTimeout(() => {
-        window.print();
-      }, 500);
+      printFeeReceipt(payment);
     }
   };
 
@@ -779,8 +775,6 @@ export const FeePaymentsPage: React.FC = () => {
         document.body
       )}
 
-      {/* Hidden Print Component */}
-      <FeeReceiptPrint payment={printPayment} />
     </div>
   );
 };

@@ -18,6 +18,13 @@
 ## చివరి సంభాషణ - Question Paper Studio 40% Editor / 60% Live Preview (December 15, 2026)
 - **మార్పు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L4386-L4925)):** Question Paper Studio లో ఎడమ వైపు ఎడిటర్ (`<aside>`) పై ఉన్న `lg:max-w-[560px]` క్యాప్ తొలగించి **ఖచ్చితంగా 40% (`lg:w-[40%]`)**, మరియు కుడి వైపు Live A4 Print Preview (`<main>`) ను **60% (`lg:w-[60%] lg:flex-1 min-w-0`)** వెడల్పుకు మార్చాము; ఎడిటర్ పైభాగంలోని డూప్లికేట్ `Configure` సమ్మరీ బాక్స్, `Medium/Print Font` బాక్స్ & కింది `Studio Quick Tips` కార్డ్ తొలగించాము; `lg:h-[100dvh]` తో కింది 64px ఖాళీని తొలగించాము; మరియు **Manual ట్యాబ్‌ను** సింపుల్ **Step 1 (Section Dropdown) → Step 2 (Add Question #N Composer + Questions List)** గా రీ-డిజైన్ చేశాము.
 
+## చివరి సంభాషణ - Payment Receipt Print (2 ఖాళీ పేజీల సమస్య) ఫిక్స్ (December 16, 2026)
+- **యూజర్ అభ్యర్థన:** Student Profile లో పేమెంట్ రసీదు ప్రింట్ నొక్కినప్పుడు ప్రింట్ ప్రివ్యూలో 2 ఖాళీ తెల్ల పేజీలు వస్తున్నాయని స్క్రీన్‌షాట్ చూపించారు.
+- **మూల కారణం & పరిష్కారం:**
+  - `index.css` గ్లోబల్ `@media print` నియమాలు, Tailwind v4 `hidden`/`print:flex` క్లాస్ కాన్ఫ్లిక్ట్, మరియు `h-[297mm] + pageBreakAfter: always` వల్ల రసీదు ఖాళీగా 2 పేజీలకు వెళ్లిపోయింది.
+  - [FeeReceiptPrint.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/fees/FeeReceiptPrint.tsx) లో కొత్తగా `printFeeReceipt()` (isolated `<iframe>` A4 print) ఫంక్షన్ జోడించాము — ఇకపై ఒకే A4 షీట్‌లో `OFFICE COPY` + `PARENT COPY`, డైనమిక్ స్కూల్ లోగో/పేరు/అడ్రస్, విద్యార్థి తండ్రి మొబైల్, మరియు ఖచ్చితమైన Pending Balance తో ప్రింట్ వస్తుంది.
+  - [StudentProfilePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentProfilePage.tsx), [FeePaymentsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/FeePaymentsPage.tsx), మరియు [FinancePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/fees/FinancePage.tsx) లో `printFeeReceipt()` కనెక్ట్ చేశాము.
+
 ## చివరి సంభాషణ - DashboardLayout డూప్లికేట్ ఇంపోర్ట్ & Build Fix (December 16, 2026)
 - **యూజర్ అభ్యర్థన:** VPS లో `npm run build` చేసినప్పుడు `DashboardLayout.tsx` లో `getSchoolBranding` డూప్లికేట్ ఇంపోర్ట్ ఎర్రర్ చూపించారు.
 - **చేసిన పని:** [DashboardLayout.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/DashboardLayout.tsx#L10-L11) లో ఉన్న డూప్లికేట్ `import { getSchoolBranding } from '../../config/branding';` లైన్ ను తొలగించి బిల్డ్ ఎర్రర్ ను సరిచేశాము.
