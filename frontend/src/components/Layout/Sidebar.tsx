@@ -163,7 +163,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         { to: '/attendance', label: 'Attendance', icon: CalendarCheck },
         ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
           ? [
-              { to: '/teacher-attendance', label: 'Staff Attendance', icon: UserCheck },
               { to: '/attendance/missing-dates', label: 'Attendance Audit', icon: AlertCircle },
             ]
           : []),
