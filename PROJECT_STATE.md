@@ -9,6 +9,11 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Teacher Onboarding / Edit పేజీ ఫుల్-విడ్త్ రీడిజైన్ (December 16, 2026)
+- **Teacher Form రీడిజైన్ ([TeacherFormPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/teachers/TeacherFormPage.tsx)):**
+  - `/teachers/new` మరియు `/teachers/:id/edit` పేజీల కోసం ఇరుకైన `max-w-3xl` ఫామ్ బదులుగా `PageHeader` + 12-కాలమ్ ఫుల్-విడ్త్ Bento Grid (`max-w-7xl`) లేఅవుట్ నిర్మించాము.
+  - ఎడమవైపు Profile Photo & Credentials + Faculty Access Privileges (`canEditStudents`, `canViewAllStudents`), కుడివైపు 3-కాలమ్ గ్రిడ్‌లో Academic/Personal వివరాలు + క్రింద Save/Cancel బార్ స్క్రీన్‌పై స్క్రోల్ లేకుండా ఫిట్ అయ్యేలా డిజైన్ చేశాము (Password Show/Hide టోగుల్ & `saving` లోడింగ్ ఇండికేటర్‌తో).
+
 ## చివరి సంభాషణ - Staff Roles & Access Center కలర్‌ఫుల్ KPI-రహిత రీడిజైన్ (December 16, 2026)
 - **Staff Roles రీడిజైన్ ([StaffManagement.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/StaffManagement.tsx)):**
   - పైన ఉన్న 5 KPI కార్డులను తొలగించి, స్క్రీన్ స్పేస్‌ను శుభ్రంగా మరియు మోడర్న్ ERP లుక్‌తో మార్చాము.
