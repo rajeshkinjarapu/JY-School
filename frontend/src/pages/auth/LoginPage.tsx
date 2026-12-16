@@ -682,7 +682,7 @@ export const LoginPage: React.FC = () => {
 
             {/* Demo Portal Quick Login (Legacy Demo URL or SaaS /s/DEMO Isolated Tenant) */}
             {showQuickDemoLogin && (
-              <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-3">
+              <div className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-black uppercase text-slate-700">
                     {isDemoTenantActive ? 'Live Sandbox Quick Login' : 'Demo Quick Login'}
@@ -691,7 +691,7 @@ export const LoginPage: React.FC = () => {
                     1-Click Access
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-3.5">
                   {[
                     { label: 'Admin', email: 'admin@demo.school', cls: 'bg-[#0b2b5e] hover:bg-[#123a80] text-white' },
                     { label: 'Principal', email: 'principal@demo.school', cls: 'bg-indigo-600 hover:bg-indigo-700 text-white' },
@@ -707,7 +707,7 @@ export const LoginPage: React.FC = () => {
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => handleQuickDemoLogin(acc.email)}
-                      className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition shadow-sm ${acc.cls} disabled:opacity-50 truncate cursor-pointer`}
+                      className={`px-4 py-4 rounded-xl text-sm font-extrabold transition shadow-sm ${acc.cls} disabled:opacity-50 truncate cursor-pointer`}
                     >
                       {isSubmitting ? 'Signing in...' : acc.label}
                     </button>
