@@ -1403,7 +1403,7 @@ export const getAdminRegistrations = async (req: AuthRequest, res: Response): Pr
     const rawLimit = Number(req.query.limit || 0);
     const limitClause = rawLimit > 0 && Number.isFinite(rawLimit) ? ` LIMIT ${Math.min(500, Math.floor(rawLimit))}` : '';
 
-    const [regRows, totalRegCount, school, referenceTeachers] = await Promise.all([
+    const [regRows, summaryRows, school, referenceTeachers] = await Promise.all([
       (isTeacherUser
         ? prisma.$queryRawUnsafe(
             `SELECT * FROM "TalentTestRegistration"
@@ -1421,19 +1421,39 @@ export const getAdminRegistrations = async (req: AuthRequest, res: Response): Pr
             `SELECT * FROM "TalentTestRegistration" WHERE "eventId" = $1 ORDER BY "createdAt" DESC${limitClause};`,
             resolvedEventId
           )) as Promise<any[]>,
-      limitClause ? getEventRegistrationCount(resolvedEventId) : Promise.resolve(-1),
+      prisma.$queryRawUnsafe(
+        `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE "paymentStatus" = 'VERIFIED')::int AS verified,
+           COUNT(*) FILTER (WHERE "paymentStatus" = 'PENDING_VERIFICATION')::int AS pending,
+           COUNT(*) FILTER (WHERE "paymentStatus" = 'REJECTED')::int AS rejected,
+           COALESCE(SUM(CASE WHEN "paymentStatus" = 'VERIFIED' THEN "feeAmount" ELSE 0 END), 0)::int AS "totalFeesCollected"
+         FROM "TalentTestRegistration"
+         WHERE "eventId" = $1;`,
+        resolvedEventId
+      ).catch(() => []) as Promise<any[]>,
       getSchoolBrandingAndUpi(),
       getActiveReferenceTeachers(),
     ]);
 
     const registrations = (regRows || []).map(hydrateRegistration);
-    const effectiveCount = totalRegCount >= 0 ? totalRegCount : registrations.length;
+    const dbSummary = summaryRows?.[0] || null;
+    const effectiveCount = dbSummary && !isTeacherUser ? Number(dbSummary.total || 0) : registrations.length;
     const hydratedEvent = hydrateEvent({ ...rawEvent, registrationCount: effectiveCount }, school);
 
     res.json({
       success: true,
       data: {
         registrations,
+        summary: dbSummary
+          ? {
+              total: Number(dbSummary.total || 0),
+              verified: Number(dbSummary.verified || 0),
+              pending: Number(dbSummary.pending || 0),
+              rejected: Number(dbSummary.rejected || 0),
+              totalFeesCollected: Number(dbSummary.totalFeesCollected || 0),
+            }
+          : null,
         config: hydratedEvent,
         event: hydratedEvent,
         school,

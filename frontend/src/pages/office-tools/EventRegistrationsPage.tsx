@@ -154,7 +154,7 @@ export const EventRegistrationsPage: React.FC = () => {
     try {
       const [evRes, regRes]: any[] = await Promise.all([
         api.get('/api/talent-test/events').catch(() => ({ data: [] })),
-        api.get(`/api/talent-test/events/${encodeURIComponent(eventIdToLoad)}/registrations?limit=150`),
+        api.get(`/api/talent-test/events/${encodeURIComponent(eventIdToLoad)}/registrations`),
       ]);
       const evList: TalentTestConfigData[] = Array.isArray(evRes?.data)
         ? evRes.data
