@@ -18,6 +18,10 @@
 ## చివరి సంభాషణ - Question Paper Studio 40% Editor / 60% Live Preview (December 15, 2026)
 - **మార్పు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L4386-L4925)):** Question Paper Studio లో ఎడమ వైపు ఎడిటర్ (`<aside>`) పై ఉన్న `lg:max-w-[560px]` క్యాప్ తొలగించి **ఖచ్చితంగా 40% (`lg:w-[40%]`)**, మరియు కుడి వైపు Live A4 Print Preview (`<main>`) ను **60% (`lg:w-[60%] lg:flex-1 min-w-0`)** వెడల్పుకు మార్చాము; ఎడిటర్ పైభాగంలోని డూప్లికేట్ `Configure` సమ్మరీ బాక్స్, `Medium/Print Font` బాక్స్ & కింది `Studio Quick Tips` కార్డ్ తొలగించాము; `lg:h-[100dvh]` తో కింది 64px ఖాళీని తొలగించాము; మరియు **Manual ట్యాబ్‌ను** సింపుల్ **Step 1 (Section Dropdown) → Step 2 (Add Question #N Composer + Questions List)** గా రీ-డిజైన్ చేశాము.
 
+## చివరి సంభాషణ - SchoolStudentEnrollModal బిల్డ్ సింటాక్స్ ఎర్రర్ ఫిక్స్ (December 16, 2026)
+- **యూజర్ అభ్యర్థన:** VPS లో `npm run build` చేసినప్పుడు `SchoolStudentEnrollModal.tsx:77` లో వచ్చిన Vite build error ను సరిచేయమన్నారు.
+- **చేసిన పని:** [SchoolStudentEnrollModal.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/SchoolStudentEnrollModal.tsx) లోని డూప్లికేట్ props interface & component declaration ను క్లీన్‌గా సరిచేసి [EnrollSchoolStudentsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EnrollSchoolStudentsPage.tsx) తో సరిపోల్చాము.
+
 ## చివరి సంభాషణ - EventRegistrationsPage ఫాస్ట్ లోడింగ్ (?limit=150) (December 16, 2026)
 - **యూజర్ అభ్యర్థన:** `Registered Candidates` పేజీ ఇంకా లోడ్ అవుతూ ఉందని తెలిపారు.
 - **చేసిన పని:** [EventRegistrationsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/EventRegistrationsPage.tsx#L157) లో `/registrations?limit=150` పంపేలా అప్‌డేట్ చేశాము.

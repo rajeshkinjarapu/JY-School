@@ -89,7 +89,8 @@ export const EnrollSchoolStudentsPage: React.FC = () => {
             eventId={eventId}
             config={config}
             school={school}
-            onEnrolled={() => {}}
+            passLabel={config.passTitle || 'Hall Ticket'}
+            onEnrolledSuccess={() => {}}
           />
         </div>
       </div>

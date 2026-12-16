@@ -59,22 +59,9 @@ interface SchoolStudentEnrollModalProps {
   eventId: string;
   config: TalentTestConfigData;
   school: SchoolBrandingInfo;
-  onEnrolled: () => void;
+  passLabel?: string;
+  onEnrolledSuccess?: (newlyCreated: TalentTestRegistrationData[]) => void;
   asPage?: boolean;
-}
-
-export const SchoolStudentEnrollModal: React.FC<SchoolStudentEnrollModalProps> = ({
-  open,
-  onClose,
-  eventId,
-  config,
-  school,
-  onEnrolled,
-  asPage = false,
-}) => {
-  school: SchoolBrandingInfo;
-  passLabel: string;
-  onEnrolledSuccess: (newlyCreated: TalentTestRegistrationData[]) => void;
 }
 
 type BulkPaymentMode = 'CASH' | 'FREE' | 'PENDING';
@@ -88,8 +75,9 @@ export const SchoolStudentEnrollModal: React.FC<SchoolStudentEnrollModalProps> =
   eventId,
   config,
   school,
-  passLabel,
+  passLabel = 'Hall Ticket',
   onEnrolledSuccess,
+  asPage = false,
 }) => {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -279,7 +267,7 @@ export const SchoolStudentEnrollModal: React.FC<SchoolStudentEnrollModalProps> =
       setAvailableTotal((prev) => Math.max(0, prev - created.length));
       setSelectedIds(new Set());
       setEnrolledBatch(created);
-      onEnrolledSuccess(created);
+      onEnrolledSuccess?.(created);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to enroll selected students');
     } finally {
