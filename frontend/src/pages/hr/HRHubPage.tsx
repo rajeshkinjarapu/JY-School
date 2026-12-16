@@ -50,15 +50,15 @@ const MONTH_NAMES = [
 ];
 
 const HR_NAV_LINKS = [
-  { label: 'Staff Directory', path: '/hr/staff', icon: Users },
-  { label: 'Attendance', path: '/teacher-attendance', icon: CalendarCheck },
-  { label: 'Leaves', path: '/leave', icon: ClipboardCheck },
-  { label: 'Payroll & Salary', path: '/hr/salary', icon: Wallet },
-  { label: 'Depts & Docs', path: '/hr/setup', icon: FolderOpen },
-  { label: 'Biometric', path: '/hr/biometric', icon: UserCheck },
-  { label: 'PF & ESI', path: '/hr/pf-esi', icon: ShieldCheck },
-  { label: 'Performance', path: '/hr/performance', icon: TrendingUp },
-  { label: 'HR Reports', path: '/hr/reports', icon: BarChart3 },
+  { label: 'Staff Directory', path: '/hr/staff', icon: Users, badgeCls: 'bg-indigo-100 text-indigo-700', hoverCls: 'hover:border-indigo-300 hover:bg-indigo-50/70' },
+  { label: 'Attendance', path: '/teacher-attendance', icon: CalendarCheck, badgeCls: 'bg-emerald-100 text-emerald-700', hoverCls: 'hover:border-emerald-300 hover:bg-emerald-50/70' },
+  { label: 'Leaves', path: '/leave', icon: ClipboardCheck, badgeCls: 'bg-amber-100 text-amber-700', hoverCls: 'hover:border-amber-300 hover:bg-amber-50/70' },
+  { label: 'Payroll', path: '/hr/salary', icon: Wallet, badgeCls: 'bg-violet-100 text-violet-700', hoverCls: 'hover:border-violet-300 hover:bg-violet-50/70' },
+  { label: 'Depts & Docs', path: '/hr/setup', icon: FolderOpen, badgeCls: 'bg-sky-100 text-sky-700', hoverCls: 'hover:border-sky-300 hover:bg-sky-50/70' },
+  { label: 'Biometric', path: '/hr/biometric', icon: UserCheck, badgeCls: 'bg-teal-100 text-teal-700', hoverCls: 'hover:border-teal-300 hover:bg-teal-50/70' },
+  { label: 'PF & ESI', path: '/hr/pf-esi', icon: ShieldCheck, badgeCls: 'bg-rose-100 text-rose-700', hoverCls: 'hover:border-rose-300 hover:bg-rose-50/70' },
+  { label: 'Performance', path: '/hr/performance', icon: TrendingUp, badgeCls: 'bg-purple-100 text-purple-700', hoverCls: 'hover:border-purple-300 hover:bg-purple-50/70' },
+  { label: 'HR Reports', path: '/hr/reports', icon: BarChart3, badgeCls: 'bg-blue-100 text-blue-700', hoverCls: 'hover:border-blue-300 hover:bg-blue-50/70' },
 ];
 
 export const HRHubPage: React.FC = () => {
@@ -147,8 +147,8 @@ export const HRHubPage: React.FC = () => {
       />
 
       <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">
-        {/* Clean Horizontal HR Navigation Bar */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-2 flex items-center gap-1.5 overflow-x-auto shadow-2xs">
+        {/* Full-Width Colourful HR Navigation Dock */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-2 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2 shadow-2xs">
           {HR_NAV_LINKS.map((nav) => {
             const Icon = nav.icon;
             return (
@@ -156,10 +156,12 @@ export const HRHubPage: React.FC = () => {
                 key={nav.path}
                 type="button"
                 onClick={() => navigate(nav.path)}
-                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition cursor-pointer"
+                className={`w-full flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-xl text-xs font-extrabold text-slate-700 border border-slate-100 bg-slate-50/60 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-xs cursor-pointer ${nav.hoverCls}`}
               >
-                <Icon className="w-3.5 h-3.5 text-indigo-600" />
-                <span>{nav.label}</span>
+                <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${nav.badgeCls}`}>
+                  <Icon className="w-3.5 h-3.5" />
+                </span>
+                <span className="truncate">{nav.label}</span>
               </button>
             );
           })}

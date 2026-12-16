@@ -9,6 +9,12 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Staff Roles & Access Center కలర్‌ఫుల్ KPI-రహిత రీడిజైన్ (December 16, 2026)
+- **Staff Roles రీడిజైన్ ([StaffManagement.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/StaffManagement.tsx)):**
+  - పైన ఉన్న 5 KPI కార్డులను తొలగించి, స్క్రీన్ స్పేస్‌ను శుభ్రంగా మరియు మోడర్న్ ERP లుక్‌తో మార్చాము.
+  - డిఫాల్ట్ ట్యాబ్‌ను `Staff Directory`గా సెట్ చేసి, Gradient Tab Switcher + Compact Active/App స్టేటస్ పిల్స్ + Colour-coded Role Filter Chips + Search Clear బటన్ అందించాము.
+  - స్టాఫ్ టేబుల్‌లో `getPhotoUrl()` ఫోటో అవతార్‌లు, Role-gradient ఇనిషియల్ బ్యాడ్జ్‌లు, Email Copy బటన్, ఫోన్ నంబర్ల కోసం క్లిక్ చేయదగిన **WhatsApp** లింక్, అలాగే కలర్‌ఫుల్ యాక్షన్ బటన్లు మరియు RBAC Matrix కలర్ చిప్స్ అప్‌డేట్ చేశాము (అన్ని మోడల్స్, Password Reset, RBAC లైవ్ సేవ్ 100% సురక్షితం).
+
 ## చివరి సంభాషణ - `/site/DEMO` & Multi-Tenant Website `jyschool.vercel.app` డిజైన్‌కు రీ-డిజైన్ (December 15, 2026)
 - **మార్పు ([PublicSchoolWebsitePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/website/PublicSchoolWebsitePage.tsx#L264-L980)):** `https://royalkuberaa.online/site/DEMO` మరియు అన్ని క్లయింట్ స్కూల్స్ `/site/:schoolCode` వెబ్‌సైట్లను అచ్చం `jyschool.vercel.app` లాగా (వైట్ బ్రాండ్ హెడర్ + నేవీ నావిగేషన్ బార్ + ఫుల్-విడ్త్ క్యాంపస్ హీరో కరోసెల్ `/default-school-hero.jpg` + `Shape a Brighter Future for Your Child` + 6 క్విక్ కార్డులు + Stats + Contact/Footer) మాత్రమే ఉంచి, మిగిలిన `About`, `Principal's Desk`, `Self-Service Portal`, `Academic Wings`, `Faculty`, `News/Circulars`, `Testimonials`, `FAQs` సెక్షన్లను తొలగించాము (`Pay Fees`/`Login` → `/s/:schoolCode`, `Apply Now` → `/apply?schoolCode=...`).
 

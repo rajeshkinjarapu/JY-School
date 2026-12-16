@@ -18,7 +18,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Users,
-  Award,
+  MessageCircle,
   Smartphone,
   LayoutDashboard,
   ShieldCheck,
@@ -34,6 +34,7 @@ import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { getPhotoUrl } from '../../utils/photo';
 import {
   RBAC_MODULES,
   type RbacMatrixMap,
@@ -69,54 +70,91 @@ interface StaffMember {
   } | null;
 }
 
-const ROLE_META: Record<string, { label: string; badge: string; cardBg: string; desc: string }> = {
+const ROLE_META: Record<
+  string,
+  {
+    label: string;
+    badge: string;
+    cardBg: string;
+    chipIdle: string;
+    chipActive: string;
+    avatarBg: string;
+    desc: string;
+  }
+> = {
   SUPER_ADMIN: {
     label: 'Super Admin',
     badge: 'bg-purple-50 text-purple-700 border-purple-200',
     cardBg: 'from-[#F3EEFF] to-[#E5D9FF] border-[#D3BFFF]',
+    chipIdle: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100',
+    chipActive: 'bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white border-transparent shadow-sm',
+    avatarBg: 'from-purple-600 to-fuchsia-600',
     desc: 'Unrestricted school-wide control, system settings & danger zone',
   },
   ADMIN: {
     label: 'Admin',
     badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
     cardBg: 'from-[#EBF3FF] to-[#D8E7FF] border-[#C2DAFF]',
+    chipIdle: 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100',
+    chipActive: 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white border-transparent shadow-sm',
+    avatarBg: 'from-indigo-600 to-blue-600',
     desc: 'Students, admissions, exams, attendance, timetable & reports',
   },
   ACCOUNTANT: {
     label: 'Accountant',
     badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     cardBg: 'from-[#E5FAEF] to-[#C8F3DD] border-[#ADE8C9]',
+    chipIdle: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
+    chipActive: 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-transparent shadow-sm',
+    avatarBg: 'from-emerald-500 to-teal-600',
     desc: 'Fee collections, fee approvals, receipts & salary payroll',
   },
   TEACHER: {
     label: 'Teacher',
-    badge: 'bg-blue-50 text-blue-700 border-blue-200',
+    badge: 'bg-sky-50 text-blue-700 border-blue-200',
     cardBg: 'from-[#E0F2FE] to-[#C5E8FC] border-[#A5DBF8]',
+    chipIdle: 'bg-sky-50 text-blue-700 border-blue-200 hover:bg-sky-100',
+    chipActive: 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white border-transparent shadow-sm',
+    avatarBg: 'from-blue-600 to-cyan-600',
     desc: 'Attendance, homework, marks entry, exams & assigned classes',
   },
   TRANSPORT_MANAGER: {
     label: 'Transport Mgr',
     badge: 'bg-amber-50 text-amber-800 border-amber-200',
     cardBg: 'from-[#FFF4E0] to-[#FFE3B8] border-[#FAD496]',
+    chipIdle: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
+    chipActive: 'bg-gradient-to-r from-amber-500 to-orange-600 text-white border-transparent shadow-sm',
+    avatarBg: 'from-amber-500 to-orange-600',
     desc: 'Fleet vehicles, bus routes, fuel & maintenance logs',
   },
   SECURITY: {
     label: 'Security',
     badge: 'bg-rose-50 text-rose-700 border-rose-200',
     cardBg: 'from-[#FCE7F3] to-[#FBCFE8] border-[#F9A8D4]',
+    chipIdle: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100',
+    chipActive: 'bg-gradient-to-r from-rose-500 to-pink-600 text-white border-transparent shadow-sm',
+    avatarBg: 'from-rose-500 to-pink-600',
     desc: 'Campus gate pass verification & visitor entry logs',
   },
 };
 
+const formatWhatsAppHref = (phone?: string | null) => {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return null;
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${normalized}`;
+};
+
 const getAccessChip = (level: AccessLevel) => {
-  if (level === 'Full') return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
-  if (level === 'Manage') return 'bg-indigo-100 text-indigo-800 border border-indigo-200';
-  if (level === 'View') return 'bg-sky-100 text-sky-800 border border-sky-200';
-  return 'bg-slate-100 text-slate-500 border border-slate-200';
+  if (level === 'Full') return 'bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-2xs';
+  if (level === 'Manage') return 'bg-indigo-100 text-indigo-800 border border-indigo-300';
+  if (level === 'View') return 'bg-sky-100 text-sky-800 border border-sky-300';
+  return 'bg-rose-50/70 text-rose-500 border border-rose-200/80';
 };
 
 export const StaffManagement: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'directory' | 'matrix'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'directory' | 'matrix'>('directory');
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -493,136 +531,18 @@ export const StaffManagement: React.FC = () => {
         }
       />
 
-      <div className="p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full space-y-5">
+      <div className="p-3 sm:p-4 lg:p-5 max-w-7xl mx-auto w-full space-y-4">
 
-        {/* ── 5 EXECUTIVE PASTEL KPI CARDS ── */}
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5">
-
-          {/* KPI 1: Total Staff */}
-          <button
-            type="button"
-            onClick={() => jumpToRole('ALL')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#EBF3FF] to-[#D6E6FF] border-[#C5DBFF] shadow-[0_6px_18px_-6px_rgba(37,99,235,0.16)] hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-2.5"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-blue-800">Total Staff</span>
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm">
-                <Users className="w-4 h-4" />
-              </div>
-            </div>
-            <div>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900">{kpis.total}</p>
-              <p className="text-[11px] font-bold text-blue-700 mt-0.5">
-                {kpis.teachersCount} Faculty • {kpis.operationalCount} Ops
-              </p>
-            </div>
-          </button>
-
-          {/* KPI 2: Admin & Finance Governance */}
-          <button
-            type="button"
-            onClick={() => jumpToRole('ACCOUNTANT')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#F1EDFF] to-[#DFD5FF] border-[#D0C2FF] shadow-[0_6px_18px_-6px_rgba(109,40,217,0.16)] hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-2.5"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-violet-800">Admin &amp; Finance</span>
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-sm">
-                <ShieldCheck className="w-4 h-4" />
-              </div>
-            </div>
-            <div>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900">{kpis.privilegeAdmins}</p>
-              <p className="text-[11px] font-bold text-violet-800 mt-0.5">
-                High-privilege accounts
-              </p>
-            </div>
-          </button>
-
-          {/* KPI 3: Teaching Faculty & Special Perms */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('matrix')}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] shadow-[0_6px_18px_-6px_rgba(16,185,129,0.16)] hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-2.5"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800">Faculty Perms</span>
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm">
-                <Award className="w-4 h-4" />
-              </div>
-            </div>
-            <div>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900">{kpis.elevatedTeachers}</p>
-              <p className="text-[11px] font-bold text-emerald-800 mt-0.5">
-                of {kpis.teachersCount} teachers granted extras
-              </p>
-            </div>
-          </button>
-
-          {/* KPI 4: Account Status */}
-          <button
-            type="button"
-            onClick={() => {
-              setStatusFilter(kpis.suspended > 0 ? 'SUSPENDED' : 'ACTIVE');
-              setRoleFilter('ALL');
-              setActiveTab('directory');
-            }}
-            className="text-left relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#FFF4E0] to-[#FFE1B3] border-[#FAD496] shadow-[0_6px_18px_-6px_rgba(217,119,6,0.16)] hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-2.5"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-amber-800">Account Status</span>
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-sm">
-                <UserCheck className="w-4 h-4" />
-              </div>
-            </div>
-            <div>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900">{kpis.active}</p>
-              <p className="text-[11px] font-bold text-amber-800 mt-0.5">
-                Active • {kpis.suspended} Suspended
-              </p>
-            </div>
-          </button>
-
-          {/* KPI 5: Mobile App Adoption */}
-          <div className="col-span-2 md:col-span-1 relative overflow-hidden rounded-[22px] p-4 border bg-gradient-to-br from-[#FCE7F3] to-[#FBCFE8] border-[#F9A8D4] shadow-[0_6px_18px_-6px_rgba(219,39,119,0.16)] flex flex-col justify-between gap-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-pink-800">App Adoption</span>
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-pink-500 to-rose-600 text-white flex items-center justify-center shadow-sm">
-                <Smartphone className="w-4 h-4" />
-              </div>
-            </div>
-            <div>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900">{kpis.appAdoptionPct}%</p>
-              <p className="text-[11px] font-bold text-pink-800 mt-0.5">
-                {kpis.appInstalled} of {kpis.total} logged into app
-              </p>
-            </div>
-          </div>
-
-        </div>
-
-        {/* ── 3-TAB COMMAND SWITCHER ── */}
-        <div className="bg-white rounded-[22px] p-1.5 shadow-sm border border-indigo-100/90 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F3F5FC] rounded-2xl">
-            <button
-              type="button"
-              onClick={() => setActiveTab('dashboard')}
-              className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'dashboard'
-                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-indigo-700 hover:bg-white/70'
-              }`}
-            >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>Executive Dashboard</span>
-            </button>
-
+        {/* ── COLOURFUL COMMAND TAB BAR & QUICK INSIGHTS ── */}
+        <div className="bg-white rounded-[22px] p-2 shadow-sm border border-indigo-100/90 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#ECFEFF] rounded-2xl border border-indigo-100/60">
             <button
               type="button"
               onClick={() => setActiveTab('directory')}
               className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
                 activeTab === 'directory'
-                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-indigo-700 hover:bg-white/70'
+                  ? 'bg-gradient-to-r from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-indigo-700 hover:bg-white/80'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -639,20 +559,52 @@ export const StaffManagement: React.FC = () => {
               onClick={() => setActiveTab('matrix')}
               className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
                 activeTab === 'matrix'
-                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-indigo-700 hover:bg-white/70'
+                  ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-emerald-700 hover:bg-white/80'
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>RBAC Matrix &amp; Perms</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('dashboard')}
+              className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
+                activeTab === 'dashboard'
+                  ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-blue-700 hover:bg-white/80'
+              }`}
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>Role Overview</span>
+            </button>
           </div>
 
-          <div className="px-3 text-[11px] font-bold text-slate-500 hidden md:flex items-center gap-2">
-            <span>Quick Links:</span>
-            <Link to="/teachers/new" className="text-indigo-600 hover:underline font-extrabold">+ Add Teacher</Link>
-            <span>•</span>
-            <Link to="/app-installs" className="text-emerald-600 hover:underline font-extrabold">App Installs</Link>
+          <div className="flex flex-wrap items-center gap-2 px-1">
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span>{kpis.active} Active</span>
+              {kpis.suspended > 0 && <span className="text-rose-600">• {kpis.suspended} Susp</span>}
+            </span>
+            <span className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-extrabold">
+              <Smartphone className="w-3 h-3" />
+              <span>{kpis.appAdoptionPct}% App</span>
+            </span>
+            <Link
+              to="/teachers/new"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold transition-colors"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Add Teacher</span>
+            </Link>
+            <Link
+              to="/app-installs"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold transition-colors"
+            >
+              <Smartphone className="w-3 h-3" />
+              <span>App Installs</span>
+            </Link>
           </div>
         </div>
 
@@ -778,45 +730,74 @@ export const StaffManagement: React.FC = () => {
         {activeTab === 'directory' && (
           <div className="space-y-4">
 
-            {/* Search & Multi-Role Filters */}
+            {/* Search & Colourful Role Filter Strip */}
             <div className="bg-white rounded-[22px] border border-indigo-100/90 shadow-sm p-4 space-y-3">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="relative flex-1 max-w-md">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-indigo-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     placeholder="Search staff by name, email, phone or employee ID..."
-                    className="w-full pl-9 pr-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20"
+                    className="w-full pl-9 pr-9 py-2.5 bg-[#F8FAFF] border border-indigo-200/80 rounded-xl text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {(['ALL', 'ACTIVE', 'SUSPENDED'] as const).map(st => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setStatusFilter(st)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
-                        statusFilter === st
-                          ? 'bg-indigo-600 text-white shadow-2xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {st === 'ALL' ? 'All Status' : st === 'ACTIVE' ? 'Active Only' : 'Suspended Only'}
-                    </button>
-                  ))}
+                  {(['ALL', 'ACTIVE', 'SUSPENDED'] as const).map(st => {
+                    const isSelected = statusFilter === st;
+                    const activeClass =
+                      st === 'ACTIVE'
+                        ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm'
+                        : st === 'SUSPENDED'
+                          ? 'bg-gradient-to-r from-rose-500 to-red-600 text-white shadow-sm'
+                          : 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm';
+                    const idleClass =
+                      st === 'ACTIVE'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                        : st === 'SUSPENDED'
+                          ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200';
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setStatusFilter(st)}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
+                          isSelected ? activeClass : idleClass
+                        }`}
+                      >
+                        {st === 'ALL'
+                          ? `All Status (${kpis.total})`
+                          : st === 'ACTIVE'
+                            ? `Active (${kpis.active})`
+                            : `Suspended (${kpis.suspended})`}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Role Filter Chips */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+              {/* Colour-Coded Role Filter Chips */}
+              <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setRoleFilter('ALL')}
-                  className={`px-3 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer ${
-                    roleFilter === 'ALL' ? 'bg-indigo-600 text-white' : 'bg-[#F3F5FC] text-slate-600 hover:bg-indigo-50'
+                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-extrabold border cursor-pointer transition-all ${
+                    roleFilter === 'ALL'
+                      ? 'bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 text-white border-transparent shadow-sm'
+                      : 'bg-indigo-50/70 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
                   }`}
                 >
                   All Roles ({kpis.total})
@@ -826,8 +807,8 @@ export const StaffManagement: React.FC = () => {
                     key={roleKey}
                     type="button"
                     onClick={() => setRoleFilter(roleKey)}
-                    className={`px-3 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer ${
-                      roleFilter === roleKey ? 'bg-indigo-600 text-white' : 'bg-[#F3F5FC] text-slate-600 hover:bg-indigo-50'
+                    className={`px-3.5 py-1.5 rounded-full text-[11px] font-extrabold border cursor-pointer transition-all ${
+                      roleFilter === roleKey ? meta.chipActive : meta.chipIdle
                     }`}
                   >
                     {meta.label} ({kpis.roleCounts[roleKey] || 0})
@@ -841,9 +822,9 @@ export const StaffManagement: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full student-grid-table text-left border-collapse">
                   <thead>
-                    <tr className="bg-gradient-to-r from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                    <tr className="bg-gradient-to-r from-[#4338CA] via-[#6D28D9] to-[#7C3AED] text-white text-[11px] font-extrabold uppercase tracking-wider">
                       <th className="py-3.5 px-5 text-white">Staff Member</th>
-                      <th className="py-3.5 px-4 text-white">Contact Info</th>
+                      <th className="py-3.5 px-4 text-white">Contact &amp; WhatsApp</th>
                       <th className="py-3.5 px-4 text-white">Role &amp; Privileges</th>
                       <th className="py-3.5 px-4 text-white">Credentials</th>
                       <th className="py-3.5 px-4 text-white">Status &amp; App</th>
@@ -868,18 +849,40 @@ export const StaffManagement: React.FC = () => {
                       </tr>
                     ) : (
                       filteredStaff.map(s => {
-                        const meta = ROLE_META[s.role] || { label: s.role, badge: 'bg-slate-100 text-slate-700 border-slate-200' };
+                        const meta = ROLE_META[s.role] || {
+                          label: s.role,
+                          badge: 'bg-slate-100 text-slate-700 border-slate-200',
+                          avatarBg: 'from-slate-500 to-slate-600',
+                        };
                         const isPwdShown = revealedPasswords[s.id];
+                        const waHref = formatWhatsAppHref(s.phone);
                         return (
-                          <tr key={s.id} className="hover:bg-[#F8FAFF] transition-colors">
+                          <tr key={s.id} className="hover:bg-[#F5F7FF]/80 transition-colors">
                             <td className="py-3.5 px-5">
                               <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-700 font-black flex items-center justify-center shrink-0">
-                                  {(s.name || 'S').charAt(0).toUpperCase()}
+                                <div className="relative shrink-0">
+                                  {s.photoUrl ? (
+                                    <img
+                                      src={getPhotoUrl(s.photoUrl)}
+                                      alt={s.name}
+                                      className="w-10 h-10 rounded-2xl object-cover border-2 border-indigo-100 shadow-2xs"
+                                    />
+                                  ) : (
+                                    <div
+                                      className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${meta.avatarBg} text-white font-black flex items-center justify-center shadow-2xs`}
+                                    >
+                                      {(s.name || 'S').charAt(0).toUpperCase()}
+                                    </div>
+                                  )}
+                                  <span
+                                    className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${
+                                      s.isActive ? 'bg-emerald-500' : 'bg-rose-500'
+                                    }`}
+                                  />
                                 </div>
                                 <div>
                                   <p className="font-extrabold text-slate-900 leading-tight">{s.name}</p>
-                                  <p className="text-[11px] font-mono text-slate-400 mt-0.5">
+                                  <p className="text-[11px] font-mono text-indigo-600/80 font-bold mt-0.5">
                                     {s.teacher?.employeeId ? `EMP: ${s.teacher.employeeId}` : `ID: ${s.id.slice(0, 8)}`}
                                   </p>
                                 </div>
@@ -888,32 +891,55 @@ export const StaffManagement: React.FC = () => {
 
                             <td className="py-3.5 px-4 text-xs">
                               <div className="flex items-center gap-1.5 text-slate-700 font-semibold">
-                                <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                <span className="truncate max-w-[180px]">{s.email}</span>
+                                <Mail className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                <span className="truncate max-w-[185px]">{s.email}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyText(s.email, 'Email')}
+                                  className="text-slate-300 hover:text-indigo-600 cursor-pointer shrink-0"
+                                  title="Copy Email"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                </button>
                               </div>
-                              <div className="flex items-center gap-1.5 text-slate-500 mt-1">
-                                <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                <span>{s.phone || 'Not Set'}</span>
+                              <div className="flex items-center gap-1.5 mt-1.5">
+                                {waHref ? (
+                                  <a
+                                    href={waHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="Message on WhatsApp"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold transition-colors"
+                                  >
+                                    <MessageCircle className="w-3 h-3 text-emerald-600 shrink-0" />
+                                    <span>{s.phone}</span>
+                                  </a>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 text-slate-400 italic text-[11px]">
+                                    <Phone className="w-3 h-3 shrink-0" />
+                                    <span>Not Set</span>
+                                  </span>
+                                )}
                               </div>
                             </td>
 
                             <td className="py-3.5 px-4">
-                              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-black border ${meta.badge}`}>
+                              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black border ${meta.badge}`}>
                                 <Briefcase className="w-3 h-3" />
                                 <span>{meta.label}</span>
                               </span>
                               {s.teacher && (s.teacher.canEditStudents || s.teacher.canUploadQuestionPapers || s.teacher.canViewAllStudents) && (
                                 <div className="flex flex-wrap gap-1 mt-1.5">
-                                  {s.teacher.canEditStudents && <span className="text-[9px] font-extrabold bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">Edit Students</span>}
-                                  {s.teacher.canUploadQuestionPapers && <span className="text-[9px] font-extrabold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">Papers</span>}
-                                  {s.teacher.canViewAllStudents && <span className="text-[9px] font-extrabold bg-amber-50 text-amber-800 px-1.5 py-0.5 rounded">All View</span>}
+                                  {s.teacher.canEditStudents && <span className="text-[9px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-md">Edit Students</span>}
+                                  {s.teacher.canUploadQuestionPapers && <span className="text-[9px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded-md">Papers</span>}
+                                  {s.teacher.canViewAllStudents && <span className="text-[9px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-md">All View</span>}
                                 </div>
                               )}
                             </td>
 
                             <td className="py-3.5 px-4">
                               {s.plainPassword ? (
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F3F5FC] border border-indigo-100 text-xs font-mono font-bold text-indigo-900">
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gradient-to-r from-[#F3F5FC] to-[#EEF2FF] border border-indigo-100 text-xs font-mono font-bold text-indigo-900">
                                   <span>{isPwdShown ? s.plainPassword : '••••••••'}</span>
                                   <button
                                     type="button"
@@ -933,14 +959,23 @@ export const StaffManagement: React.FC = () => {
                                   </button>
                                 </div>
                               ) : (
-                                <span className="text-[11px] font-bold text-slate-400">Encrypted</span>
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-500">
+                                  <Lock className="w-3 h-3" />
+                                  <span>Encrypted</span>
+                                </span>
                               )}
                             </td>
 
                             <td className="py-3.5 px-4">
-                              <div className="space-y-1">
-                                <span className={`inline-flex items-center gap-1.5 text-xs font-extrabold ${s.isActive ? 'text-emerald-600' : 'text-rose-600'}`}>
-                                  <span className={`w-2 h-2 rounded-full ${s.isActive ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                              <div className="space-y-1.5">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
+                                    s.isActive
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                                  }`}
+                                >
+                                  <span className={`w-1.5 h-1.5 rounded-full ${s.isActive ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                                   <span>{s.isActive ? 'Active' : 'Suspended'}</span>
                                 </span>
                                 <div>
@@ -954,13 +989,13 @@ export const StaffManagement: React.FC = () => {
                               </div>
                             </td>
 
-                            {/* Always-Visible Clean Action Controls */}
+                            {/* Colourful Action Controls */}
                             <td className="py-3.5 px-5 text-right">
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(s)}
-                                  className="p-2 rounded-xl bg-[#F3F5FC] hover:bg-indigo-100 text-indigo-700 transition-colors cursor-pointer"
+                                  className="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-100 transition-colors cursor-pointer"
                                   title="Edit Profile & Role"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
@@ -971,7 +1006,7 @@ export const StaffManagement: React.FC = () => {
                                     setResetTarget(s);
                                     setNewPasswordValue('');
                                   }}
-                                  className="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 transition-colors cursor-pointer"
+                                  className="p-2 rounded-xl bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-100 transition-colors cursor-pointer"
                                   title="Reset Password"
                                 >
                                   <Key className="w-3.5 h-3.5" />
@@ -979,10 +1014,10 @@ export const StaffManagement: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleToggleActive(s)}
-                                  className={`p-2 rounded-xl transition-colors cursor-pointer ${
+                                  className={`p-2 rounded-xl border transition-colors cursor-pointer ${
                                     s.isActive
-                                      ? 'bg-orange-50 hover:bg-orange-100 text-orange-700'
-                                      : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                                      ? 'bg-orange-50 hover:bg-orange-500 text-orange-700 hover:text-white border-orange-100'
+                                      : 'bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border-emerald-100'
                                   }`}
                                   title={s.isActive ? 'Suspend Account' : 'Activate Account'}
                                 >
@@ -991,7 +1026,7 @@ export const StaffManagement: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleHardDelete(s)}
-                                  className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
+                                  className="p-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-100 transition-colors cursor-pointer"
                                   title="Permanent Delete"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -1083,10 +1118,14 @@ export const StaffManagement: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#F8FAFF] border-b border-slate-200 text-slate-600 font-black uppercase text-[10px] tracking-wider">
+                    <tr className="bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#ECFDF5] border-b border-indigo-200/80 text-slate-700 font-black uppercase text-[10px] tracking-wider">
                       <th className="py-3.5 px-5">ERP Module</th>
                       {Object.entries(ROLE_META).map(([rKey, meta]) => (
-                        <th key={rKey} className="py-3.5 px-3 text-center">{meta.label}</th>
+                        <th key={rKey} className="py-3.5 px-3 text-center">
+                          <span className={`inline-block px-2.5 py-0.5 rounded-full border ${meta.badge}`}>
+                            {meta.label}
+                          </span>
+                        </th>
                       ))}
                     </tr>
                   </thead>
@@ -1101,7 +1140,7 @@ export const StaffManagement: React.FC = () => {
                         SECURITY: 'None',
                       };
                       return (
-                        <tr key={mod.key} className="hover:bg-[#FAFBFD] transition-colors">
+                        <tr key={mod.key} className="hover:bg-indigo-50/35 transition-colors">
                           <td className="py-3 px-5 font-extrabold text-slate-800 whitespace-nowrap">{mod.label}</td>
                           {(['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'TRANSPORT_MANAGER', 'SECURITY'] as RbacRole[]).map(roleKey => {
                             const level: AccessLevel = roleKey === 'SUPER_ADMIN' ? 'Full' : (rowPerms[roleKey] || 'None');
