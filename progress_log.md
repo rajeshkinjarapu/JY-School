@@ -1,5 +1,18 @@
 # Progress Log
 
+## 2026-12-16 — Sidebar Label: "Attendance" → "Student Attendance"
+
+యూజర్ అభ్యర్థన: sidebar లోని **Attendance** menu పేరును **Student Attendance** గా మార్చాలి.
+
+### చేసిన మార్పు ([Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx))
+1. **[L163](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx#L163)** — మెయిన్ సైడ్‌బార్ (Admin/Teacher) → `label: 'Student Attendance'`.
+2. **[L107](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx#L107)** — STUDENT role సైడ్‌బార్ → consistency కోసం అదే label.
+
+### గమనిక
+- Route (`/attendance`), icon, order ఏదీ మార్చలేదు — కేవలం display label మాత్రమే.
+- `Attendance Audit`, HR `Attendance` (`/teacher-attendance`), Hostel attendance వేరే items — వాటిని తాకలేదు.
+- GetDiagnostics క్లీన్ (0 errors).
+
 ## 2026-12-16 — Staff Attendance: KPI Cards Information-Rich Improvement
 
 యూజర్ అడిగారు: "KPI cards ఈ Staff Attendance పేజీకి అవసరమా?" — professional developer perspective నుంచి analyze చేసి వివరించాను. యూజర్ నిర్ణయం: **"Improve, don't remove"** (cards ఉంచి information-rich చేయాలి).

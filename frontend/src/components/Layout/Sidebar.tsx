@@ -104,7 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       { to: '/university-demo', label: 'University View', icon: School },
     ];
     if (role === 'STUDENT') return [...base,
-      { to: '/attendance',        label: 'Attendance',     icon: CalendarCheck },
+      { to: '/attendance',        label: 'Student Attendance', icon: CalendarCheck },
       { to: '/homework',          label: 'Homework',       icon: BookOpen },
       { to: '/timetable',         label: 'Timetable',      icon: Calendar },
       { to: '/competitive-exams', label: 'Class Tests',    icon: PenTool },
@@ -160,7 +160,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
 
     if (canAccessModule('attendance')) {
       items.push(
-        { to: '/attendance', label: 'Attendance', icon: CalendarCheck },
+        { to: '/attendance', label: 'Student Attendance', icon: CalendarCheck },
         ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
           ? [
               { to: '/attendance/missing-dates', label: 'Attendance Audit', icon: AlertCircle },

@@ -5,9 +5,15 @@
 > - **Shorebird స్థితి:** పూర్తిగా Dart కోడ్ (`flutter_mobile/lib/`) లోనే మార్పులు కాబట్టి **Shorebird Patch (OTA)** ద్వారా అప్‌డేట్ అవుతుంది (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చాల్సిన అవసరం లేదు).
 > - **Pre-Approval నియమం:** కోడ్ మొదలుపెట్టే ముందు **Shorebird Patch** పై యూజర్ నుండి మళ్ళీ కన్ఫర్మేషన్ తీసుకొని ప్రారంభించాలి.
 
+> ⏳ **PENDING (User Request — December 16, 2026):**
+> **Dashboard "School Modules" — Real 3D Images:** ప్రస్తుతం 14 tiles లో lucide line-icons ఉన్నాయి ([DashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/dashboard/DashboardPage.tsx#L442-L457), render [L602-L617](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/dashboard/DashboardPage.tsx#L602-L617)). యూజర్ వాటి స్థానంలో real 3D images (reference style) కావాలని అడిగారు. Explanation ఇచ్చాను; **యూజర్ "Not now — later" అన్నారు (ఇంకా implement చేయలేదు).** Confirmed style: **3D Claymorphism (like reference)**. Recommended approach: **Local 3D images** → 14 images `frontend/public/modules/` లో generate/save చేసి `<img>` తో వాడడం (fallback ఇప్పటి icon). Implement చేయాలంటే మళ్ళీ confirm తీసుకోవాలి.
+>
 > ⚠️ **CRITICAL — ఈ ప్రాజెక్ట్‌లో `npx prisma db push` / `prisma migrate` ఎప్పుడూ run చేయకూడదు.**
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
+
+## చివరి సంభాషణ - Sidebar Label "Attendance" → "Student Attendance" (December 16, 2026)
+- **మార్పు ([Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx#L163)):** మెయిన్ సైడ్‌బార్ (L163) మరియు STUDENT role సైడ్‌బార్ (L107) లోని `Attendance` label ను `Student Attendance` గా మార్చాము. Route (`/attendance`), icon, order మార్చలేదు. `Attendance Audit`, HR Attendance (`/teacher-attendance`), Hostel Attendance items తాకలేదు.
 
 ## చివరి సంభాషణ - Staff Attendance KPI Cards Information-Rich Improvement (December 16, 2026)
 - **ప్రశ్న & నిర్ణయం:** యూజర్ "KPI cards ఈ Staff Attendance పేజీకి అవసరమా?" అని అడిగారు. Professional analysis తర్వాత యూజర్ **"Improve, don't remove"** ఎంచుకున్నారు.
