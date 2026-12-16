@@ -1,6 +1,21 @@
 import React from 'react';
-import { Menu, Home, PanelLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Menu, Home, PanelLeft, ArrowLeft } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+
+const HR_SUB_ROUTES = [
+  '/hr/staff',
+  '/teacher-attendance',
+  '/leave',
+  '/hr/salary',
+  '/hr/setup',
+  '/hr/biometric',
+  '/hr/pf-esi',
+  '/hr/resignations',
+  '/hr/performance',
+  '/hr/communication',
+  '/hr/reports',
+];
 
 interface PageHeaderProps {
   title: React.ReactNode;
@@ -15,6 +30,15 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   action,
   showDesktopSidebarToggle = false,
 }) => {
+  const { pathname } = useLocation();
+  const { user } = useAuth();
+  const isHrAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
+  const showHrHubBtn =
+    isHrAdmin &&
+    pathname !== '/hr' &&
+    !pathname.startsWith('/leave/gate-pass') &&
+    HR_SUB_ROUTES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
   return (
     <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gradient-to-r from-indigo-900 via-blue-800 to-indigo-900 px-3 py-3 sm:px-8 sm:py-3 shadow-md border-b border-indigo-900/50 shrink-0 print:hidden">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -66,8 +90,18 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
         </h1>
       </div>
 
-      {action && (
-        <div className="relative z-10 flex items-center shrink-0 w-full sm:w-auto justify-end sm:justify-start gap-2 mt-2 sm:mt-0">
+      {(action || showHrHubBtn) && (
+        <div className="relative z-10 flex items-center flex-wrap shrink-0 w-full sm:w-auto justify-end sm:justify-start gap-2 mt-2 sm:mt-0">
+          {showHrHubBtn && (
+            <Link
+              to="/hr"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold transition"
+              title="Back to HR & Staff Hub"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-amber-300" />
+              <span>HR Hub</span>
+            </Link>
+          )}
           {action}
         </div>
       )}
