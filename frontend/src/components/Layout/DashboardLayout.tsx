@@ -7,6 +7,8 @@ import { MobileNotificationToast } from '../UI/MobileNotificationToast';
 import { registerPushNotifications } from '../../utils/pushNotifications';
 import { PullToRefresh } from '../UI/PullToRefresh';
 import { TenantSubscriptionBanner, TenantSubscriptionLockScreen } from './TenantSubscriptionGuard';
+import { getSchoolBranding, setDocumentFavicon } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
 import { getSchoolBranding } from '../../config/branding';
 
 export const DashboardLayout: React.FC = () => {
@@ -123,10 +125,14 @@ export const DashboardLayout: React.FC = () => {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    const isClient = Boolean(user?.tenant && !user.tenant.isPrimary);
     document.title =
-      user?.tenant && !user.tenant.isPrimary && user.tenant.schoolName
+      isClient && user?.tenant?.schoolName
         ? user.tenant.schoolName
         : getSchoolBranding().schoolName;
+    setDocumentFavicon(
+      isClient && user?.tenant?.logoUrl ? getPhotoUrl(user.tenant.logoUrl) : '/logo.png'
+    );
   }, [user?.tenant]);
 
   // Hide sidebar on desktop layout for Teachers and Students on mobile screens

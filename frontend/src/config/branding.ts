@@ -195,6 +195,21 @@ export function getEffectiveSchoolPhone(override?: string | null): string {
   return b.phone;
 }
 
+export function setDocumentFavicon(iconUrl?: string | null): void {
+  if (typeof document === 'undefined') return;
+  const resolved = String(iconUrl || '').trim() || '/logo.png';
+  const type = /\.(jpe?g|webp)(\?|$)/i.test(resolved) ? 'image/jpeg' : 'image/png';
+
+  const oldLinks = document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="shortcut icon"]');
+  oldLinks.forEach((node) => node.parentNode?.removeChild(node));
+
+  const link = document.createElement('link');
+  link.rel = 'icon';
+  link.type = type;
+  link.href = resolved;
+  document.head.appendChild(link);
+}
+
 export function getEffectiveWebsiteUrl(override?: string | null): string {
   const b = getSchoolBranding();
   if (override && String(override).trim()) {

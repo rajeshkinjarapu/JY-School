@@ -24,6 +24,7 @@ import {
 import toast from 'react-hot-toast';
 import { login as loginApi } from '../../api/auth';
 import { useAuth } from '../../hooks/useAuth';
+import { setDocumentFavicon } from '../../config/branding';
 
 const NAVY = '#0b2b5e';
 const NAVY_LIGHT = '#123a80';
@@ -67,16 +68,9 @@ export const SaasLoginPage: React.FC = () => {
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.title = 'Rajesh SaaS Cloud — Platform Owner Login';
-      const icon = document.querySelector('link[rel="icon"]');
-      if (icon) {
-        icon.setAttribute('type', 'image/jpeg');
-        icon.setAttribute('href', '/saas-logo.jpg');
-      }
+      setDocumentFavicon('/saas-logo.jpg');
       return () => {
-        if (icon) {
-          icon.setAttribute('type', 'image/png');
-          icon.setAttribute('href', '/logo.png');
-        }
+        setDocumentFavicon('/logo.png');
       };
     }
   }, []);

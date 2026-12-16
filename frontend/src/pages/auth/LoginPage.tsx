@@ -14,7 +14,7 @@ import {
   ShieldCheck, Database, Cloud,
 } from 'lucide-react';
 import type { TenantBranding } from '../../types';
-import { SCHOOL_SHORT_NAME } from '../../config/branding';
+import { SCHOOL_SHORT_NAME, setDocumentFavicon } from '../../config/branding';
 import { getPhotoUrl } from '../../utils/photo';
 
 const loginSchema = z.object({
@@ -93,12 +93,16 @@ export const LoginPage: React.FC = () => {
     if (typeof document === 'undefined') return;
     if (activeTenant && !activeTenant.isPrimary && activeTenant.schoolName) {
       document.title = activeTenant.schoolName;
+      setDocumentFavicon(activeTenant.logoUrl ? getPhotoUrl(activeTenant.logoUrl) : '/logo.png');
     } else if (isDemoPortal || requestedSlug === 'DEMO') {
       document.title = 'RAJESH INTERNATIONAL ACADEMY';
+      setDocumentFavicon('/logo.png');
     } else if (requestedSlug) {
       document.title = requestedSlug;
+      setDocumentFavicon('/logo.png');
     } else if (!tenantLoading) {
       document.title = 'JY School';
+      setDocumentFavicon('/logo.png');
     }
   }, [activeTenant, requestedSlug, isDemoPortal, tenantLoading]);
 

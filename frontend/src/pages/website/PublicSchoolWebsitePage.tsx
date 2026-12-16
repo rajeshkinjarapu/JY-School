@@ -40,6 +40,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { getPhotoUrl } from '../../utils/photo';
+import { setDocumentFavicon } from '../../config/branding';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import {
   DEFAULT_FOOTER_CONFIG,
@@ -225,6 +226,9 @@ export const PublicSchoolWebsitePage: React.FC = () => {
         const profileName = payload?.schoolProfile?.schoolName || 'School Website';
         if (typeof document !== 'undefined') {
           document.title = `${profileName} — Official Website`;
+          setDocumentFavicon(
+            payload?.schoolProfile?.logoUrl ? getPhotoUrl(payload.schoolProfile.logoUrl) : '/logo.png'
+          );
         }
       } catch (err: any) {
         if (!mounted) return;

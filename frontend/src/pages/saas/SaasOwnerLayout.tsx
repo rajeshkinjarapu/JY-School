@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
+import { setDocumentFavicon } from '../../config/branding';
 import type { SaasOverviewResponse } from './saasTypes';
 
 interface SidebarItem {
@@ -52,16 +53,9 @@ export const SaasOwnerLayout: React.FC = () => {
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.title = 'Rajesh SaaS Cloud — Control Plane';
-      const icon = document.querySelector('link[rel="icon"]');
-      if (icon) {
-        icon.setAttribute('type', 'image/jpeg');
-        icon.setAttribute('href', '/saas-logo.jpg');
-      }
+      setDocumentFavicon('/saas-logo.jpg');
       return () => {
-        if (icon) {
-          icon.setAttribute('type', 'image/png');
-          icon.setAttribute('href', '/logo.png');
-        }
+        setDocumentFavicon('/logo.png');
       };
     }
   }, []);
