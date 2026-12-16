@@ -1400,8 +1400,10 @@ export const getAdminRegistrations = async (req: AuthRequest, res: Response): Pr
     const isTeacherUser = String(reqUser?.role || '').toUpperCase() === 'TEACHER';
     const teacherUserId = String(reqUser?.id || '').trim();
     const teacherName = String(reqUser?.name || '').trim();
+    const rawLimit = Number(req.query.limit || 0);
+    const limitClause = rawLimit > 0 && Number.isFinite(rawLimit) ? ` LIMIT ${Math.min(500, Math.floor(rawLimit))}` : '';
 
-    const [regRows, school, referenceTeachers] = await Promise.all([
+    const [regRows, totalRegCount, school, referenceTeachers] = await Promise.all([
       (isTeacherUser
         ? prisma.$queryRawUnsafe(
             `SELECT * FROM "TalentTestRegistration"
@@ -1410,21 +1412,23 @@ export const getAdminRegistrations = async (req: AuthRequest, res: Response): Pr
                  ("createdByUserId" IS NOT NULL AND "createdByUserId" = $2)
                  OR ($3 <> '' AND LOWER(TRIM("referenceTeacher")) = LOWER(TRIM($3)))
                )
-             ORDER BY "createdAt" DESC;`,
+             ORDER BY "createdAt" DESC${limitClause};`,
             resolvedEventId,
             teacherUserId,
             teacherName
           )
         : prisma.$queryRawUnsafe(
-            `SELECT * FROM "TalentTestRegistration" WHERE "eventId" = $1 ORDER BY "createdAt" DESC;`,
+            `SELECT * FROM "TalentTestRegistration" WHERE "eventId" = $1 ORDER BY "createdAt" DESC${limitClause};`,
             resolvedEventId
           )) as Promise<any[]>,
+      limitClause ? getEventRegistrationCount(resolvedEventId) : Promise.resolve(-1),
       getSchoolBrandingAndUpi(),
       getActiveReferenceTeachers(),
     ]);
 
     const registrations = (regRows || []).map(hydrateRegistration);
-    const hydratedEvent = hydrateEvent({ ...rawEvent, registrationCount: registrations.length }, school);
+    const effectiveCount = totalRegCount >= 0 ? totalRegCount : registrations.length;
+    const hydratedEvent = hydrateEvent({ ...rawEvent, registrationCount: effectiveCount }, school);
 
     res.json({
       success: true,

@@ -18,6 +18,14 @@
 ## చివరి సంభాషణ - Question Paper Studio 40% Editor / 60% Live Preview (December 15, 2026)
 - **మార్పు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L4386-L4925)):** Question Paper Studio లో ఎడమ వైపు ఎడిటర్ (`<aside>`) పై ఉన్న `lg:max-w-[560px]` క్యాప్ తొలగించి **ఖచ్చితంగా 40% (`lg:w-[40%]`)**, మరియు కుడి వైపు Live A4 Print Preview (`<main>`) ను **60% (`lg:w-[60%] lg:flex-1 min-w-0`)** వెడల్పుకు మార్చాము; ఎడిటర్ పైభాగంలోని డూప్లికేట్ `Configure` సమ్మరీ బాక్స్, `Medium/Print Font` బాక్స్ & కింది `Studio Quick Tips` కార్డ్ తొలగించాము; `lg:h-[100dvh]` తో కింది 64px ఖాళీని తొలగించాము; మరియు **Manual ట్యాబ్‌ను** సింపుల్ **Step 1 (Section Dropdown) → Step 2 (Add Question #N Composer + Questions List)** గా రీ-డిజైన్ చేశాము.
 
+## చివరి సంభాషణ - Talent Test Registrations API ఆప్టిమైజేషన్ (December 16, 2026)
+- **యూజర్ అభ్యర్థన:** `Events & Talent Test Studio` మరియు `Registered Candidates` పేజీలు త్వరగా లోడ్ అయ్యేలా ఆప్టిమైజ్ చేయమన్నారు.
+- **చేసిన పని:** [talentTest.controller.ts](file:///d:/JY%20School/JY-School-main/backend/src/controllers/talentTest.controller.ts#L1399-L1430) లోని `getAdminRegistrations` లో `?limit=` సపోర్ట్ జోడించాము.
+
+## చివరి సంభాషణ - HR Hub పై ట్యాబ్స్ Full-Width & Colourful డిజైన్ (December 16, 2026)
+- **యూజర్ అభ్యర్థన:** `HR & Staff Hub` లో పైనున్న ట్యాబ్‌లు పూర్తి స్క్రీన్ వెడల్పులో పర్ఫెక్ట్‌గా ఫిట్ అయ్యేలా మరియు అందంగా డిజైన్ చేయమన్నారు.
+- **చేసిన పని:** [HRHubPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/hr/HRHubPage.tsx) లోని 9 HR ట్యాబ్‌లను `lg:grid-cols-9` ఫుల్-విడ్త్ గ్రిడ్‌తో, కలర్‌ఫుల్ ఐకాన్ బ్యాడ్జ్‌లతో అప్‌గ్రేడ్ చేశాము.
+
 ## చివరి సంభాషణ - డబుల్ HR Hub బటన్ ఫిక్స్ (December 16, 2026)
 - **యూజర్ అభ్యర్థన:** `/hr/pf-esi` వంటి పేజీలలో రెండు `← HR Hub` బటన్లు వస్తున్నాయని చూపించారు.
 - **చేసిన పని:** [PageHeader.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/UI/PageHeader.tsx) లో `HR_SUB_ROUTES` ను కేవలం బటన్ లేని `/teacher-attendance`, `/leave`, `/hr/salary` కు మాత్రమే పరిమితం చేసి డూప్లికేట్ బటన్ తొలగించాము.
