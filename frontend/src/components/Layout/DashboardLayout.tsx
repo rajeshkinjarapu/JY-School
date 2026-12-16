@@ -7,6 +7,7 @@ import { MobileNotificationToast } from '../UI/MobileNotificationToast';
 import { registerPushNotifications } from '../../utils/pushNotifications';
 import { PullToRefresh } from '../UI/PullToRefresh';
 import { TenantSubscriptionBanner, TenantSubscriptionLockScreen } from './TenantSubscriptionGuard';
+import { HRNavBar } from '../HR/HRNavBar';
 import { getSchoolBranding, setDocumentFavicon } from '../../config/branding';
 import { getPhotoUrl } from '../../utils/photo';
 
@@ -146,6 +147,7 @@ export const DashboardLayout: React.FC = () => {
         <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
         <Header onMenuClick={() => setSidebarOpen(true)} title={getPageTitle(location.pathname)} />
         <TenantSubscriptionBanner />
+        <HRNavBar role={user?.role} />
         <main className="pb-4 print:overflow-visible print:h-auto print:block" style={{ flex: 1, overflow: 'hidden' }}>
           <PullToRefresh onRefresh={async () => {
             await new Promise(r => setTimeout(r, 600));
@@ -172,6 +174,7 @@ export const DashboardLayout: React.FC = () => {
       <div className="flex flex-col flex-1 overflow-hidden min-w-0 print:overflow-visible print:block">
         <Header onMenuClick={() => setSidebarOpen(true)} title={getPageTitle(location.pathname)} />
         <TenantSubscriptionBanner />
+        <HRNavBar role={user?.role} />
         <main
           className="flex-1 overflow-hidden print:overflow-visible print:h-auto print:bg-white print:block"
         >
