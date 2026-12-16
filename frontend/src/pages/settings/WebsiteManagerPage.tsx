@@ -689,18 +689,29 @@ export const WebsiteManagerPage: React.FC = () => {
       icon: any;
       badge?: string;
       tone: string;
+      activeGrad: string;
+      idleChip: string;
     }[];
   }[] = [
     {
       groupTitle: 'Design & Structure',
       items: [
-        { id: 'overview', label: 'Visual Blueprint', icon: LayoutDashboard, tone: 'text-indigo-600' },
+        {
+          id: 'overview',
+          label: 'Visual Blueprint',
+          icon: LayoutDashboard,
+          tone: 'text-indigo-600',
+          activeGrad: 'from-indigo-600 via-violet-600 to-purple-600',
+          idleChip: 'hover:bg-indigo-50 hover:text-indigo-700',
+        },
         {
           id: 'header',
           label: 'Header & Menus',
           icon: Layout,
           badge: `${headerConfig.navItems.filter((n) => n.visible !== false).length}`,
-          tone: 'text-indigo-600',
+          tone: 'text-blue-600',
+          activeGrad: 'from-blue-600 to-indigo-600',
+          idleChip: 'hover:bg-blue-50 hover:text-blue-700',
         },
         {
           id: 'footer',
@@ -708,20 +719,38 @@ export const WebsiteManagerPage: React.FC = () => {
           icon: PanelBottom,
           badge: `${footerConfig.columns.filter((c) => c.visible !== false).length}`,
           tone: 'text-sky-600',
+          activeGrad: 'from-sky-500 to-cyan-600',
+          idleChip: 'hover:bg-sky-50 hover:text-sky-700',
         },
-        { id: 'home_studio', label: 'Hero, Principal & Cards', icon: Sparkles, tone: 'text-amber-600' },
+        {
+          id: 'home_studio',
+          label: 'Hero, Principal & Cards',
+          icon: Sparkles,
+          tone: 'text-amber-600',
+          activeGrad: 'from-amber-500 to-orange-600',
+          idleChip: 'hover:bg-amber-50 hover:text-amber-800',
+        },
       ],
     },
     {
       groupTitle: 'Pages & Content',
       items: [
-        { id: 'builtin_pages', label: 'Built-In Pages & FAQs', icon: BookOpen, tone: 'text-emerald-600' },
+        {
+          id: 'builtin_pages',
+          label: 'Built-In Pages & FAQs',
+          icon: BookOpen,
+          tone: 'text-emerald-600',
+          activeGrad: 'from-emerald-500 to-teal-600',
+          idleChip: 'hover:bg-emerald-50 hover:text-emerald-700',
+        },
         {
           id: 'pages',
           label: 'Custom Pages',
           icon: FileText,
           badge: customPages.length ? `${customPages.length}` : undefined,
           tone: 'text-violet-600',
+          activeGrad: 'from-violet-600 to-purple-600',
+          idleChip: 'hover:bg-violet-50 hover:text-violet-700',
         },
         {
           id: 'media',
@@ -729,15 +758,38 @@ export const WebsiteManagerPage: React.FC = () => {
           icon: Video,
           badge: media.length + downloads.length ? `${media.length + downloads.length}` : undefined,
           tone: 'text-rose-600',
+          activeGrad: 'from-rose-500 to-pink-600',
+          idleChip: 'hover:bg-rose-50 hover:text-rose-700',
         },
-        { id: 'content', label: 'News, Programs & Reviews', icon: Newspaper, tone: 'text-teal-600' },
+        {
+          id: 'content',
+          label: 'News, Programs & Reviews',
+          icon: Newspaper,
+          tone: 'text-teal-600',
+          activeGrad: 'from-teal-500 to-emerald-600',
+          idleChip: 'hover:bg-teal-50 hover:text-teal-700',
+        },
       ],
     },
     {
       groupTitle: 'Exams & Contact',
       items: [
-        { id: 'results', label: 'Results & Toppers', icon: Award, tone: 'text-amber-600' },
-        { id: 'contact', label: 'Contact, Map & WhatsApp', icon: Phone, tone: 'text-emerald-600' },
+        {
+          id: 'results',
+          label: 'Results & Toppers',
+          icon: Award,
+          tone: 'text-orange-600',
+          activeGrad: 'from-orange-500 to-amber-600',
+          idleChip: 'hover:bg-orange-50 hover:text-orange-700',
+        },
+        {
+          id: 'contact',
+          label: 'Contact, Map & WhatsApp',
+          icon: Phone,
+          tone: 'text-green-600',
+          activeGrad: 'from-emerald-600 to-green-600',
+          idleChip: 'hover:bg-emerald-50 hover:text-emerald-700',
+        },
       ],
     },
   ];
@@ -754,7 +806,7 @@ export const WebsiteManagerPage: React.FC = () => {
       : builtInSiteUrl;
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] text-slate-800 pb-14">
+    <div className="min-h-full bg-[#F4F7FC] text-slate-800 flex flex-col pb-6">
       <PageHeader
         title="Website Control Studio"
         icon={<Globe className="w-5 h-5" />}
@@ -793,85 +845,73 @@ export const WebsiteManagerPage: React.FC = () => {
         }
       />
 
-      {/* CLEAN 2-COLUMN CMS WORKSPACE (Zero Wasted KPI Cards!) */}
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-5 flex flex-col lg:flex-row gap-5 items-start">
-        {/* LEFT STUDIO NAVIGATION RAIL */}
-        <aside className="w-full lg:w-72 shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden lg:sticky lg:top-4">
-          <div className="px-4 py-3.5 bg-gradient-to-r from-indigo-50 via-white to-emerald-50 border-b border-slate-200 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
-                <LayoutDashboard className="w-4 h-4" />
+      {/* FULL-WIDTH FIT-TO-SCREEN STUDIO WORKSPACE */}
+      <div className="max-w-7xl mx-auto w-full px-3 sm:px-5 pt-3.5 space-y-3.5">
+
+        {/* TOP HORIZONTAL STUDIO NAVIGATION RIBBON (Frees 100% Width!) */}
+        <div className="bg-white rounded-[20px] border border-indigo-100/90 shadow-sm p-2.5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-2">
+              <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0E2666] to-[#1D4ED8] text-white flex items-center justify-center shadow-2xs shrink-0">
+                <LayoutDashboard className="w-3.5 h-3.5" />
               </span>
-              <div className="leading-tight min-w-0">
-                <div className="text-[11px] font-black text-slate-900 uppercase tracking-wider truncate">
-                  Studio Sections
-                </div>
-                <div className="text-[10px] font-semibold text-slate-500">Live website editor</div>
-              </div>
+              <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                Studio Sections
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                <CheckCircle2 className="w-3 h-3" /> Live
+              </span>
             </div>
-            <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
-              <CheckCircle2 className="w-3 h-3" /> Live
-            </span>
+
+            <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+              <span>School Code:</span>
+              <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-black border border-indigo-100">
+                {activeSchoolCode}
+              </span>
+            </div>
           </div>
 
-          <nav className="p-2.5 space-y-3.5 max-h-[calc(100vh-180px)] overflow-y-auto">
-            {navGroups.map((grp) => (
-              <div key={grp.groupTitle}>
-                <div className="px-2 pb-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                  {grp.groupTitle}
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1">
-                  {grp.items.map((item) => {
-                    const Icon = item.icon;
-                    const active = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setActiveTab(item.id)}
-                        className={`w-full pl-2 pr-2.5 py-2 rounded-xl text-[11.5px] font-bold flex items-center gap-2.5 transition-all cursor-pointer text-left ${
-                          active
-                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
-                            : 'text-slate-600 hover:bg-slate-50 hover:text-indigo-700'
-                        }`}
-                      >
-                        <span
-                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
-                            active ? 'bg-white/20 border-white/25' : 'bg-slate-50 border-slate-200'
-                          }`}
-                        >
-                          <Icon className={`w-4 h-4 ${active ? 'text-white' : item.tone}`} />
-                        </span>
-                        <span className="truncate flex-1">{item.label}</span>
-                        {item.badge ? (
-                          <span
-                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
-                              active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        ) : active ? (
-                          <ChevronRight className="w-3.5 h-3.5 text-white/80 shrink-0" />
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
-        </aside>
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+            {navGroups.flatMap((grp) => grp.items).map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`px-3 py-1.5 rounded-xl text-[11.5px] font-extrabold flex items-center gap-1.5 transition-all cursor-pointer border ${
+                    active
+                      ? `bg-gradient-to-r ${item.activeGrad} text-white border-transparent shadow-sm`
+                      : `bg-[#F8FAFF] border-slate-200/80 text-slate-700 ${item.idleChip}`
+                  }`}
+                >
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : item.tone}`} />
+                  <span className="whitespace-nowrap">{item.label}</span>
+                  {item.badge && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-black shrink-0 ${
+                        active ? 'bg-white/25 text-white' : 'bg-white text-slate-700 border border-slate-200'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-        {/* RIGHT ACTIVE SECTION EDITOR CANVAS */}
-        <main className="flex-1 min-w-0 w-full space-y-4">
+        {/* ACTIVE SECTION EDITOR CANVAS (FULL WIDTH) */}
+        <main className="w-full space-y-3.5">
           {/* Active Workspace Context Header Strip */}
           {activeTab !== 'overview' && activeNavMeta && (
-            <div className="relative overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-sm py-3.5 pl-6 pr-5 flex flex-wrap items-center justify-between gap-3">
-              <span className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-indigo-600 to-violet-600" />
+            <div className="relative overflow-hidden bg-white rounded-2xl border border-indigo-100 shadow-sm py-3 pl-5 pr-4 flex flex-wrap items-center justify-between gap-3">
+              <span className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${activeNavMeta.activeGrad}`} />
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/30 shrink-0">
-                  <activeNavMeta.icon className="w-5 h-5" />
+                <span className={`w-9 h-9 rounded-xl bg-gradient-to-br ${activeNavMeta.activeGrad} text-white flex items-center justify-center shadow-sm shrink-0`}>
+                  <activeNavMeta.icon className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
                   <h2 className="text-sm font-black text-slate-900 leading-tight truncate">
@@ -885,73 +925,78 @@ export const WebsiteManagerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('overview')}
-                className="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[11px] font-extrabold text-slate-700 inline-flex items-center gap-1.5 px-3 py-2 cursor-pointer transition"
+                className="bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl text-[11px] font-extrabold text-indigo-700 inline-flex items-center gap-1.5 px-3 py-1.5 cursor-pointer transition"
               >
-                <LayoutDashboard className="w-3.5 h-3.5" /> Visual Blueprint
+                <LayoutDashboard className="w-3.5 h-3.5" /> Back to Blueprint
               </button>
             </div>
           )}
 
           {/* TAB 1: VISUAL BLUEPRINT OVERVIEW */}
           {activeTab === 'overview' && (
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               {/* Interactive Live Website Visual Skeleton Map */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+              <div className="bg-white rounded-[22px] border border-indigo-100/90 shadow-sm p-4 sm:p-5 space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-base font-black text-slate-900">
-                      Interactive Website Blueprint
+                    <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
+                      <span>Interactive Website Blueprint</span>
+                      <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">
+                        Click Any Block to Edit
+                      </span>
                     </h2>
                     <p className="text-xs font-medium text-slate-500">
-                      Click any visual block below to customize its text, buttons, menus, images, or visibility.
+                      Preview and customize your live header, hero banner, 6 shortcut dock cards, pages, and footer.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab('header')}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-black cursor-pointer shadow-sm hover:shadow-md hover:shadow-indigo-500/25 transition"
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] text-white text-xs font-black cursor-pointer shadow-sm hover:opacity-95 transition flex items-center gap-1.5"
                   >
-                    Customize Header &amp; Menus →
+                    <span>Customize Header &amp; Menus</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                {/* Block 1: Header Blueprint */}
+                {/* Block 1: Header Blueprint (Realistic Navy School Navbar Preview) */}
                 <button
                   type="button"
                   onClick={() => setActiveTab('header')}
-                  className="w-full text-left rounded-2xl border-2 border-indigo-200 hover:border-indigo-500 bg-gradient-to-b from-white to-[#F5F7FF] p-4 transition hover:shadow-md cursor-pointer group space-y-2.5"
+                  className="w-full text-left rounded-2xl border-2 border-indigo-200/80 hover:border-indigo-500 bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] p-3.5 transition hover:shadow-lg cursor-pointer group space-y-2.5 text-white"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black uppercase">
+                      <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-white text-[10px] font-black uppercase">
                         1. Header &amp; Navbar
                       </span>
-                      <span className="text-xs font-black text-slate-900">
+                      <span className="text-xs font-black text-white truncate max-w-xl">
                         {headerConfig.schoolSuperTitle} {headerConfig.schoolMainTitle} — {headerConfig.schoolSubTitle}
                       </span>
                     </div>
-                    <span className="text-[11px] font-black text-indigo-700 group-hover:underline">
-                      Edit Header &amp; Dropdowns →
+                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-amber-300 group-hover:underline">
+                      <span>Edit Header &amp; Dropdowns</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     {headerConfig.navItems
                       .filter((n) => n.visible !== false)
                       .map((n) => (
                         <span
                           key={n.id}
-                          className="px-2.5 py-1 rounded-lg bg-[#0E368B] text-white text-[10.5px] font-bold"
+                          className="px-2.5 py-1 rounded-lg bg-white/12 border border-white/15 text-white text-[10.5px] font-bold"
                         >
                           {n.label}
                         </span>
                       ))}
                     {headerConfig.showPayFeesBtn && (
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10.5px] font-black ml-auto">
+                      <span className="px-3 py-1 rounded-full bg-emerald-500 text-white text-[10.5px] font-black ml-auto shadow-xs">
                         {headerConfig.payFeesLabel}
                       </span>
                     )}
                     {headerConfig.showApplyNowBtn && (
-                      <span className="px-2.5 py-1 rounded-full bg-amber-400 text-slate-900 text-[10.5px] font-black">
+                      <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[10.5px] font-black shadow-xs">
                         {headerConfig.applyNowLabel}
                       </span>
                     )}
@@ -962,45 +1007,56 @@ export const WebsiteManagerPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('home_studio')}
-                  className="w-full text-left rounded-2xl border-2 border-amber-200 hover:border-amber-500 bg-gradient-to-br from-[#F0F7FF] via-[#FFFDF7] to-[#FEF3C7]/40 p-4 transition hover:shadow-md cursor-pointer group space-y-3"
+                  className="w-full text-left rounded-2xl border-2 border-amber-200 hover:border-amber-500 bg-gradient-to-br from-[#EEF6FF] via-[#FFFDF7] to-[#FEF3C7]/60 p-3.5 transition hover:shadow-md cursor-pointer group space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black uppercase">
+                      <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black uppercase shadow-2xs">
                         2. Home Hero Slides &amp; 6 Dock Cards
                       </span>
-                      <span className="text-xs font-bold text-slate-700">
-                        {homeConfig.slides.filter((s) => s.visible !== false).length} Active Hero Slides ·{' '}
+                      <span className="text-xs font-extrabold text-slate-700">
+                        {homeConfig.slides.filter((s) => s.visible !== false).length} Active Hero Slides •{' '}
                         {homeConfig.dockCards.filter((c) => c.visible !== false).length} Shortcut Cards
                       </span>
                     </div>
-                    <span className="text-[11px] font-black text-amber-800 group-hover:underline">
-                      Edit Slides, Photos &amp; Cards →
+                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-amber-800 group-hover:underline">
+                      <span>Edit Slides, Photos &amp; Cards</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                     {homeConfig.dockCards
                       .filter((c) => c.visible !== false)
                       .slice(0, 6)
-                      .map((c) => (
-                        <div
-                          key={c.id}
-                          className="p-2 rounded-xl bg-white border border-slate-200 text-center text-[10.5px] font-extrabold text-slate-800 truncate"
-                        >
-                          {c.title}
-                        </div>
-                      ))}
+                      .map((c, idx) => {
+                        const dockColors = [
+                          'border-indigo-200 bg-indigo-50/70 text-indigo-800',
+                          'border-blue-200 bg-blue-50/70 text-blue-800',
+                          'border-emerald-200 bg-emerald-50/70 text-emerald-800',
+                          'border-amber-200 bg-amber-50/70 text-amber-800',
+                          'border-purple-200 bg-purple-50/70 text-purple-800',
+                          'border-rose-200 bg-rose-50/70 text-rose-800',
+                        ];
+                        return (
+                          <div
+                            key={c.id}
+                            className={`px-2.5 py-2 rounded-xl border text-center text-[11px] font-extrabold truncate shadow-2xs ${dockColors[idx % dockColors.length]}`}
+                          >
+                            {c.title}
+                          </div>
+                        );
+                      })}
                   </div>
                 </button>
 
-                {/* Block 3: Built-In Pages + Custom Pages Row */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {/* Block 3, 4 & 5: Built-In Pages + Footer + Gallery/Results Row */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <button
                     type="button"
                     onClick={() => setActiveTab('builtin_pages')}
-                    className="text-left rounded-2xl border-2 border-emerald-200 hover:border-emerald-500 bg-gradient-to-br from-white to-[#ECFDF5]/60 p-4 transition hover:shadow-md cursor-pointer group space-y-1.5"
+                    className="text-left rounded-2xl border-2 border-emerald-200 hover:border-emerald-500 bg-gradient-to-br from-white to-[#ECFDF5]/80 p-3.5 transition hover:shadow-md cursor-pointer group space-y-1.5"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase">
                         3. Built-In Pages
                       </span>
@@ -1008,7 +1064,7 @@ export const WebsiteManagerPage: React.FC = () => {
                         Edit Content →
                       </span>
                     </div>
-                    <div className="text-xs font-black text-slate-900 pt-1">
+                    <div className="text-xs font-extrabold text-slate-800 pt-0.5 leading-snug">
                       Vision, Mission, History, {pagesConfig.feeCards.length} Fee Wings &amp; {pagesConfig.faqs.length} FAQs
                     </div>
                   </button>
@@ -1016,38 +1072,56 @@ export const WebsiteManagerPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab('footer')}
-                    className="text-left rounded-2xl border-2 border-sky-200 hover:border-sky-500 bg-gradient-to-br from-white to-[#EFF6FF]/70 p-4 transition hover:shadow-md cursor-pointer group space-y-1.5"
+                    className="text-left rounded-2xl border-2 border-sky-200 hover:border-sky-500 bg-gradient-to-br from-white to-[#EFF6FF]/85 p-3.5 transition hover:shadow-md cursor-pointer group space-y-1.5"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black uppercase">
                         4. Institutional Footer
                       </span>
                       <span className="text-[11px] font-black text-sky-700 group-hover:underline">
-                        Customize Footer →
+                        Customize →
                       </span>
                     </div>
-                    <div className="text-xs font-black text-slate-900 pt-1">
-                      {footerConfig.columns.filter((c) => c.visible !== false).length} Footer Columns · {footerConfig.phoneText} · {footerConfig.locationBadgeText}
+                    <div className="text-xs font-extrabold text-slate-800 pt-0.5 leading-snug truncate">
+                      {footerConfig.columns.filter((c) => c.visible !== false).length} Columns • {footerConfig.phoneText} • {footerConfig.locationBadgeText}
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('media')}
+                    className="text-left rounded-2xl border-2 border-rose-200 hover:border-rose-500 bg-gradient-to-br from-white to-[#FFF1F2]/80 p-3.5 transition hover:shadow-md cursor-pointer group space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase">
+                        5. Media &amp; Circulars
+                      </span>
+                      <span className="text-[11px] font-black text-rose-700 group-hover:underline">
+                        Manage →
+                      </span>
+                    </div>
+                    <div className="text-xs font-extrabold text-slate-800 pt-0.5 leading-snug">
+                      {media.length} Gallery Items • {downloads.length} Circulars • {customPages.length} Custom Pages
                     </div>
                   </button>
                 </div>
               </div>
 
               {/* Site URL & Floating WhatsApp Config */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-end text-xs">
+              <div className="bg-white rounded-[20px] border border-indigo-100/90 shadow-sm p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
                 <div className="md:col-span-5">
-                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
                     Public Website URL (Live Link)
                   </label>
                   <input
                     type="text"
                     value={themeConfig.publicSiteUrl}
                     onChange={(e) => setThemeConfig({ ...themeConfig, publicSiteUrl: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
+                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-mono text-[11px] font-bold text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
                 <div className="md:col-span-5 space-y-1">
-                  <label className="inline-flex items-center gap-2 font-black text-emerald-900 cursor-pointer">
+                  <label className="inline-flex items-center gap-2 font-black text-emerald-800 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={themeConfig.showFloatingWhatsApp}
@@ -1063,7 +1137,7 @@ export const WebsiteManagerPage: React.FC = () => {
                     placeholder="Default WhatsApp greeting..."
                     value={themeConfig.whatsAppGreeting}
                     onChange={(e) => setThemeConfig({ ...themeConfig, whatsAppGreeting: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
+                    className="w-full px-3.5 py-2 bg-[#F8FAFF] border border-indigo-100 rounded-xl font-bold text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -1071,7 +1145,7 @@ export const WebsiteManagerPage: React.FC = () => {
                     type="button"
                     onClick={() => persistAllSettings({}, 'Website theme settings saved!')}
                     disabled={savingSettings}
-                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-black cursor-pointer shadow-sm hover:shadow-md hover:shadow-indigo-500/25 transition flex items-center justify-center gap-1.5"
+                    className="w-full py-2 px-4 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white font-black cursor-pointer shadow-sm hover:opacity-95 transition flex items-center justify-center gap-1.5"
                   >
                     <Save className="w-4 h-4" /> Save
                   </button>
