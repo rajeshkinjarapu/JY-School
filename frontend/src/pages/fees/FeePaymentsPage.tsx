@@ -310,7 +310,7 @@ export const FeePaymentsPage: React.FC = () => {
     <div className="animate-fade-in-up pb-24 overflow-x-hidden space-y-6">
       <div className="print:hidden">
       {user?.role !== 'TEACHER' && (
-        <div className="hidden md:flex flex-col sm:flex-row sm:items-center justify-end gap-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 p-3 sm:p-4 shadow-xl text-white">
+        <div className="hidden md:flex flex-col sm:flex-row sm:items-center justify-end gap-4 bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] border-b border-blue-950/60 p-3 sm:p-4 shadow-md text-white">
           <div className="flex flex-nowrap overflow-x-auto hide-scrollbar gap-2.5 w-full justify-start md:justify-end px-2 sm:px-4 pb-2 -mb-2">
             {(user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN' || user?.role === 'ACCOUNTANT') && (
               <>

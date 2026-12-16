@@ -981,7 +981,7 @@ export const StudentReportPrintPage: React.FC = () => {
       `}</style>
 
       {/* ── 1. CLEAN DARK BLUE TOP BAR (NO SUBTITLE, UNIFIED ACTIONS) ── */}
-      <header className="shrink-0 bg-gradient-to-r from-[#0E2666] via-[#13338A] to-[#0E2666] text-white px-3 sm:px-5 py-2.5 border-b border-blue-900/60 shadow-md flex items-center justify-between gap-3 print:hidden">
+      <header className="shrink-0 bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] text-white px-3 sm:px-5 py-2.5 border-b border-blue-950/60 shadow-md flex items-center justify-between gap-3 print:hidden">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"

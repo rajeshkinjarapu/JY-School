@@ -481,7 +481,7 @@ export const StudentProfilePage: React.FC = () => {
   if (loading && !student) {
     return (
       <div className="min-h-screen bg-[#F5F7FB] flex flex-col">
-        <div className="h-16 w-full bg-gradient-to-r from-indigo-900 via-blue-800 to-indigo-900 opacity-90 animate-pulse" />
+        <div className="h-16 w-full bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] opacity-90 animate-pulse" />
         <div className="p-4 sm:p-6 max-w-7xl mx-auto w-full space-y-5 animate-pulse">
           <div className="h-5 w-52 bg-indigo-100 rounded-lg" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

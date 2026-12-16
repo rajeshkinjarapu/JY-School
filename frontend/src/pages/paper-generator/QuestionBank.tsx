@@ -172,7 +172,7 @@ export const QuestionBank: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 text-white font-sans pb-12">
       {/* Header Banner */}
-      <nav className="border-b border-slate-200 bg-gradient-to-r from-indigo-700 via-purple-700 to-indigo-800 text-white shadow-md">
+      <nav className="border-b border-blue-950/60 bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] text-white shadow-md">
         <div className="w-full mx-auto px-2 lg:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link to="/question-bank" className="p-2 hover:bg-slate-100 border border-slate-200 hover:border-slate-350 rounded-xl transition-colors text-white">

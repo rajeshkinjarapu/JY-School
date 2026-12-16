@@ -369,7 +369,7 @@ export const HolidayCalendarPage: React.FC = () => {
       {/* ============================================================ */}
       {/* ── 1. ULTRA-PREMIUM COLORFUL HERO BANNER (HIDDEN IN PRINT) ── */}
       {/* ============================================================ */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-[#0F172A] via-[#1E1B4B] to-[#312E81] text-white p-5 sm:p-7 shadow-xl border-b border-indigo-950 print:hidden">
+      <div className="relative overflow-hidden bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] text-white p-5 sm:p-7 shadow-xl border-b border-blue-950/60 print:hidden">
         
         {/* Ambient lighting bubbles */}
         <div className="absolute -top-12 right-1/4 w-80 h-80 rounded-full bg-blue-500/15 blur-3xl pointer-events-none" />

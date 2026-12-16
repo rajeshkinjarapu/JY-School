@@ -365,7 +365,7 @@ export const SaasOwnerLayout: React.FC = () => {
       </aside>
 
       {/* Mobile Top Bar */}
-      <div className="lg:hidden shrink-0 z-30 bg-gradient-to-r from-[#0E2666] to-[#0B1F54] border-b border-blue-900/50 text-white px-4 h-14 flex items-center justify-between gap-3 shadow-md">
+      <div className="lg:hidden shrink-0 z-30 bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] border-b border-blue-950/60 text-white px-4 h-14 flex items-center justify-between gap-3 shadow-md">
         <div className="flex items-center gap-2.5">
           <button
             type="button"

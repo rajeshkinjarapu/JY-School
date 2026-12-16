@@ -114,7 +114,7 @@ export const Dashboard: React.FC = () => {
       <div className="absolute top-[-100px] right-[-100px] w-[500px] h-[500px] bg-accentPurple/5 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-[-150px] left-[-150px] w-[600px] h-[600px] bg-teal-500/4 rounded-full blur-[160px] pointer-events-none" />
       {/* Top Navigation */}
-      <nav className="border-b border-slate-200 bg-gradient-to-r from-indigo-700 via-purple-700 to-indigo-800 text-white text-white">
+      <nav className="border-b border-blue-950/60 bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] text-white shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-tr from-indigo-600 to-accentPurple rounded-xl flex items-center justify-center">

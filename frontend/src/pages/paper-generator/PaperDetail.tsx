@@ -198,7 +198,7 @@ export const PaperDetail: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 text-indigo-950 font-medium font-sans pb-16 print:bg-white print:pb-0">
       {/* Interactive Controls Nav (Hidden in print) */}
-      <header className="border-b border-slate-200 bg-gradient-to-r from-indigo-700 via-purple-700 to-indigo-800 text-white shadow-md print:hidden">
+      <header className="border-b border-blue-950/60 bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] text-white shadow-md print:hidden">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link to="/question-bank" className="p-2 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 rounded-xl transition-colors text-white/80 hover:text-white">

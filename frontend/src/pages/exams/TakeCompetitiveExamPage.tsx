@@ -861,7 +861,7 @@ const TakeCompetitiveExamPage = () => {
       <div className="min-h-screen w-full bg-slate-50 flex flex-col font-sans select-none">
         <div className="w-full flex-1 bg-white flex flex-col min-h-screen">
           {/* Institutional School Branding Header */}
-          <div className="w-full bg-gradient-to-r from-indigo-600 via-indigo-700 to-blue-700 text-white px-5 py-5 sm:px-8 sm:py-6 border-b border-indigo-500/20 shrink-0 shadow-sm">
+          <div className="w-full bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] text-white px-5 py-5 sm:px-8 sm:py-6 border-b border-blue-950/60 shrink-0 shadow-sm">
             <div className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div className="flex items-center gap-4 sm:gap-5">
                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center shrink-0 border border-white/20">
@@ -1035,7 +1035,7 @@ const TakeCompetitiveExamPage = () => {
         }
       `}</style>
       {/* Institutional School Branding Header */}
-      <header className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-blue-700 text-white px-4 py-2.5 sm:px-6 sm:py-3 flex justify-between items-center shadow-lg shrink-0 border-b border-indigo-500/20 w-full">
+      <header className="bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] text-white px-4 py-2.5 sm:px-6 sm:py-3 flex justify-between items-center shadow-lg shrink-0 border-b border-blue-950/60 w-full">
         <div className="flex items-center gap-3 sm:gap-4">
           <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white p-1 shadow-md flex items-center justify-center shrink-0 border border-white/20">
             <img

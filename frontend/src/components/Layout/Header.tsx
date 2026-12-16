@@ -377,7 +377,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick, title, forceShow, h
   }
 
   return (
-    <header className="print:hidden sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 bg-gradient-to-r from-[#0E2666] via-[#13338A] to-[#0E2666] border-b border-blue-900/60 shadow-md text-white">
+    <header className="print:hidden sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] border-b border-blue-950/60 shadow-md text-white">
       {/* Left: Hamburger Menu + Back Button + Page Title */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         {!hideMenuButton && (

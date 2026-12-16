@@ -335,7 +335,7 @@ export const MarksEntryPage: React.FC = () => {
     <div className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 min-h-screen font-sans overflow-x-hidden flex flex-col pb-28 md:pb-0">
       
       {/* Header Section */}
-      <div className="bg-gradient-to-r from-indigo-900 via-blue-800 to-indigo-900 text-white p-4 md:p-6 shadow-md border-b border-indigo-900/50 flex flex-col md:flex-row md:items-center justify-between gap-4 z-10 sticky top-0 mb-6 relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] text-white p-4 md:p-6 shadow-md border-b border-blue-950/60 flex flex-col md:flex-row md:items-center justify-between gap-4 z-10 sticky top-0 mb-6 relative overflow-hidden">
         {/* Decorative Elements */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-white/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none"></div>
