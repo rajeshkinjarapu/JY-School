@@ -9,9 +9,9 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
-## చివరి సంభాషణ - Website Control Studio ఫుల్-విడ్త్ ఫిట్-టు-స్క్రీన్ రీడిజైన్ (December 16, 2026)
+## చివరి సంభాషణ - Website Control Studio ఫుల్-విడ్త్ & 10-Tabs సింగిల్ రో రీడిజైన్ (December 16, 2026)
 - **Website Control Studio రీడిజైన్ ([WebsiteManagerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteManagerPage.tsx)):**
-  - ఎడమవైపు రెండో వర్టికల్ సైడ్‌బార్ (`STUDIO SECTIONS` rail) తొలగించి, పైన కలర్‌ఫుల్ హారిజాంటల్ స్టూడియో ట్యాబ్ రిబ్బన్‌గా మార్చాము — దీనివల్ల అన్ని ఎడిటర్లకు మరియు Blueprint కు 100% ఫుల్-విడ్త్ లభించింది.
+  - ఎడమవైపు రెండో వర్టికల్ సైడ్‌బార్ (`STUDIO SECTIONS` rail) తొలగించి, పైన 10 ట్యాబ్‌లు అన్నీ డెస్క్‌టాప్‌లో ఒకే సమానమైన వరుసలో (`lg:grid-cols-10` — 10-across Dock Tiles, టాప్-రైట్ కౌంట్ బ్యాడ్జ్‌లతో) అమరేలా డిజైన్ చేశాము (టాబ్లెట్‌లో `5+5`).
   - `Interactive Website Blueprint` లో డార్క్ నేవీ Header ప్రివ్యూ, కలర్-కోడెడ్ 6 Dock Cards, 3-కాలమ్ Bottom Row (`Built-In Pages`, `Institutional Footer`, `Media & Circulars`) మరియు కాంపాక్ట్ Live URL + WhatsApp సెట్టింగ్స్ స్ట్రిప్‌తో 1 స్క్రీన్‌లో అందంగా ఫిట్ అయ్యేలా డిజైన్ చేశాము.
 
 ## చివరి సంభాషణ - ప్రాజెక్ట్ మొత్తం Header & Sidebar ఒకే డార్క్ నేవీ రంగు ఏకీకరణ (December 16, 2026)

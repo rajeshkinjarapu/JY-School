@@ -686,9 +686,11 @@ export const WebsiteManagerPage: React.FC = () => {
     items: {
       id: WebsiteTab;
       label: string;
+      shortLabel: string;
       icon: any;
       badge?: string;
       tone: string;
+      iconBg: string;
       activeGrad: string;
       idleChip: string;
     }[];
@@ -699,36 +701,44 @@ export const WebsiteManagerPage: React.FC = () => {
         {
           id: 'overview',
           label: 'Visual Blueprint',
+          shortLabel: 'Blueprint',
           icon: LayoutDashboard,
           tone: 'text-indigo-600',
+          iconBg: 'bg-indigo-100/80 border-indigo-200',
           activeGrad: 'from-indigo-600 via-violet-600 to-purple-600',
-          idleChip: 'hover:bg-indigo-50 hover:text-indigo-700',
+          idleChip: 'hover:bg-indigo-50/90 hover:border-indigo-300 hover:text-indigo-700',
         },
         {
           id: 'header',
           label: 'Header & Menus',
+          shortLabel: 'Header',
           icon: Layout,
           badge: `${headerConfig.navItems.filter((n) => n.visible !== false).length}`,
           tone: 'text-blue-600',
+          iconBg: 'bg-blue-100/80 border-blue-200',
           activeGrad: 'from-blue-600 to-indigo-600',
-          idleChip: 'hover:bg-blue-50 hover:text-blue-700',
+          idleChip: 'hover:bg-blue-50/90 hover:border-blue-300 hover:text-blue-700',
         },
         {
           id: 'footer',
           label: 'Footer Studio',
+          shortLabel: 'Footer',
           icon: PanelBottom,
           badge: `${footerConfig.columns.filter((c) => c.visible !== false).length}`,
           tone: 'text-sky-600',
+          iconBg: 'bg-sky-100/80 border-sky-200',
           activeGrad: 'from-sky-500 to-cyan-600',
-          idleChip: 'hover:bg-sky-50 hover:text-sky-700',
+          idleChip: 'hover:bg-sky-50/90 hover:border-sky-300 hover:text-sky-700',
         },
         {
           id: 'home_studio',
           label: 'Hero, Principal & Cards',
+          shortLabel: 'Hero & Cards',
           icon: Sparkles,
           tone: 'text-amber-600',
+          iconBg: 'bg-amber-100/80 border-amber-200',
           activeGrad: 'from-amber-500 to-orange-600',
-          idleChip: 'hover:bg-amber-50 hover:text-amber-800',
+          idleChip: 'hover:bg-amber-50/90 hover:border-amber-300 hover:text-amber-800',
         },
       ],
     },
@@ -738,36 +748,44 @@ export const WebsiteManagerPage: React.FC = () => {
         {
           id: 'builtin_pages',
           label: 'Built-In Pages & FAQs',
+          shortLabel: 'Built-In',
           icon: BookOpen,
           tone: 'text-emerald-600',
+          iconBg: 'bg-emerald-100/80 border-emerald-200',
           activeGrad: 'from-emerald-500 to-teal-600',
-          idleChip: 'hover:bg-emerald-50 hover:text-emerald-700',
+          idleChip: 'hover:bg-emerald-50/90 hover:border-emerald-300 hover:text-emerald-700',
         },
         {
           id: 'pages',
           label: 'Custom Pages',
+          shortLabel: 'Custom',
           icon: FileText,
           badge: customPages.length ? `${customPages.length}` : undefined,
           tone: 'text-violet-600',
+          iconBg: 'bg-violet-100/80 border-violet-200',
           activeGrad: 'from-violet-600 to-purple-600',
-          idleChip: 'hover:bg-violet-50 hover:text-violet-700',
+          idleChip: 'hover:bg-violet-50/90 hover:border-violet-300 hover:text-violet-700',
         },
         {
           id: 'media',
           label: 'Gallery & Circulars',
+          shortLabel: 'Gallery',
           icon: Video,
           badge: media.length + downloads.length ? `${media.length + downloads.length}` : undefined,
           tone: 'text-rose-600',
+          iconBg: 'bg-rose-100/80 border-rose-200',
           activeGrad: 'from-rose-500 to-pink-600',
-          idleChip: 'hover:bg-rose-50 hover:text-rose-700',
+          idleChip: 'hover:bg-rose-50/90 hover:border-rose-300 hover:text-rose-700',
         },
         {
           id: 'content',
           label: 'News, Programs & Reviews',
+          shortLabel: 'News & Info',
           icon: Newspaper,
           tone: 'text-teal-600',
+          iconBg: 'bg-teal-100/80 border-teal-200',
           activeGrad: 'from-teal-500 to-emerald-600',
-          idleChip: 'hover:bg-teal-50 hover:text-teal-700',
+          idleChip: 'hover:bg-teal-50/90 hover:border-teal-300 hover:text-teal-700',
         },
       ],
     },
@@ -777,18 +795,22 @@ export const WebsiteManagerPage: React.FC = () => {
         {
           id: 'results',
           label: 'Results & Toppers',
+          shortLabel: 'Toppers',
           icon: Award,
           tone: 'text-orange-600',
+          iconBg: 'bg-orange-100/80 border-orange-200',
           activeGrad: 'from-orange-500 to-amber-600',
-          idleChip: 'hover:bg-orange-50 hover:text-orange-700',
+          idleChip: 'hover:bg-orange-50/90 hover:border-orange-300 hover:text-orange-700',
         },
         {
           id: 'contact',
           label: 'Contact, Map & WhatsApp',
+          shortLabel: 'Contact',
           icon: Phone,
           tone: 'text-green-600',
+          iconBg: 'bg-green-100/80 border-green-200',
           activeGrad: 'from-emerald-600 to-green-600',
-          idleChip: 'hover:bg-emerald-50 hover:text-emerald-700',
+          idleChip: 'hover:bg-green-50/90 hover:border-green-300 hover:text-green-700',
         },
       ],
     },
@@ -871,7 +893,7 @@ export const WebsiteManagerPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+          <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-1.5 pt-1.5 border-t border-slate-100">
             {navGroups.flatMap((grp) => grp.items).map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -879,24 +901,35 @@ export const WebsiteManagerPage: React.FC = () => {
                 <button
                   key={item.id}
                   type="button"
+                  title={item.label}
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-3 py-1.5 rounded-xl text-[11.5px] font-extrabold flex items-center gap-1.5 transition-all cursor-pointer border ${
+                  className={`relative px-1.5 py-2 rounded-xl flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer border ${
                     active
-                      ? `bg-gradient-to-r ${item.activeGrad} text-white border-transparent shadow-sm`
+                      ? `bg-gradient-to-br ${item.activeGrad} text-white border-transparent shadow-md -translate-y-0.5`
                       : `bg-[#F8FAFF] border-slate-200/80 text-slate-700 ${item.idleChip}`
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : item.tone}`} />
-                  <span className="whitespace-nowrap">{item.label}</span>
                   {item.badge && (
                     <span
-                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-black shrink-0 ${
-                        active ? 'bg-white/25 text-white' : 'bg-white text-slate-700 border border-slate-200'
+                      className={`absolute top-1 right-1 px-1.5 py-0.2 rounded-full text-[9px] font-black leading-tight ${
+                        active
+                          ? 'bg-white/25 text-white'
+                          : 'bg-white text-slate-700 border border-slate-200 shadow-2xs'
                       }`}
                     >
                       {item.badge}
                     </span>
                   )}
+                  <span
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 transition-transform ${
+                      active ? 'bg-white/20 border-white/30' : item.iconBg
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 ${active ? 'text-white' : item.tone}`} />
+                  </span>
+                  <span className="text-[11px] font-extrabold leading-tight text-center truncate w-full">
+                    {item.shortLabel}
+                  </span>
                 </button>
               );
             })}
