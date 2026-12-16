@@ -192,7 +192,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         { to: '/leave', label: 'Leave', icon: UserCheck },
         ...(role === 'TEACHER'
           ? [{ to: '/salary', label: 'My Salary', icon: CreditCard }]
-          : [{ to: '/hr/salary', label: 'HR Salary', icon: Shield }]),
+          : role !== 'SUPER_ADMIN' && role !== 'ADMIN'
+            ? [{ to: '/hr/salary', label: 'HR Salary', icon: Shield }]
+            : []),
       );
     }
 
