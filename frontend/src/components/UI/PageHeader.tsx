@@ -4,17 +4,9 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 
 const HR_SUB_ROUTES = [
-  '/hr/staff',
   '/teacher-attendance',
   '/leave',
   '/hr/salary',
-  '/hr/setup',
-  '/hr/biometric',
-  '/hr/pf-esi',
-  '/hr/resignations',
-  '/hr/performance',
-  '/hr/communication',
-  '/hr/reports',
 ];
 
 interface PageHeaderProps {

@@ -18,6 +18,10 @@
 ## చివరి సంభాషణ - Question Paper Studio 40% Editor / 60% Live Preview (December 15, 2026)
 - **మార్పు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L4386-L4925)):** Question Paper Studio లో ఎడమ వైపు ఎడిటర్ (`<aside>`) పై ఉన్న `lg:max-w-[560px]` క్యాప్ తొలగించి **ఖచ్చితంగా 40% (`lg:w-[40%]`)**, మరియు కుడి వైపు Live A4 Print Preview (`<main>`) ను **60% (`lg:w-[60%] lg:flex-1 min-w-0`)** వెడల్పుకు మార్చాము; ఎడిటర్ పైభాగంలోని డూప్లికేట్ `Configure` సమ్మరీ బాక్స్, `Medium/Print Font` బాక్స్ & కింది `Studio Quick Tips` కార్డ్ తొలగించాము; `lg:h-[100dvh]` తో కింది 64px ఖాళీని తొలగించాము; మరియు **Manual ట్యాబ్‌ను** సింపుల్ **Step 1 (Section Dropdown) → Step 2 (Add Question #N Composer + Questions List)** గా రీ-డిజైన్ చేశాము.
 
+## చివరి సంభాషణ - డబుల్ HR Hub బటన్ ఫిక్స్ (December 16, 2026)
+- **యూజర్ అభ్యర్థన:** `/hr/pf-esi` వంటి పేజీలలో రెండు `← HR Hub` బటన్లు వస్తున్నాయని చూపించారు.
+- **చేసిన పని:** [PageHeader.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/UI/PageHeader.tsx) లో `HR_SUB_ROUTES` ను కేవలం బటన్ లేని `/teacher-attendance`, `/leave`, `/hr/salary` కు మాత్రమే పరిమితం చేసి డూప్లికేట్ బటన్ తొలగించాము.
+
 ## చివరి సంభాషణ - ప్రతి HR సబ్-పేజీ PageHeader లో ← HR Hub బటన్ (December 16, 2026)
 - **యూజర్ అభ్యర్థన:** ప్రతి HR సబ్-పేజీ పైన ఉన్న నీలం `PageHeader` లోనే కుడివైపున చిన్న `← HR Hub` బటన్ పెట్టమన్నారు.
 - **చేసిన పని:** [PageHeader.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/UI/PageHeader.tsx) లో HR సబ్-రూట్లన్నింటికీ ఆటోమేటిక్‌గా `← HR Hub` బటన్ కనిపించేలా అప్‌డేట్ చేశాము.
