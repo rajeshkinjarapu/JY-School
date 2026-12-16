@@ -195,17 +195,17 @@ export default function AttendanceDashboard() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Left Column */}
-            <div className="lg:col-span-2 space-y-5">
+            <div className="lg:col-span-2 flex flex-col space-y-5">
 
               {/* Class-wise Attendance Table */}
-              <div className="bg-white rounded-[20px] border border-[#DDD7F3] shadow-[0_12px_32px_-6px_rgba(91,33,182,0.08)] overflow-hidden">
+              <div className="bg-white rounded-[20px] border border-[#DDD7F3] shadow-[0_12px_32px_-6px_rgba(91,33,182,0.08)] overflow-hidden lg:flex lg:flex-col lg:flex-1">
                 <div className="px-5 py-3.5 border-b border-indigo-100/80 bg-[#FAF9FF] flex items-center justify-between">
                   <h3 className="text-xs font-black uppercase tracking-wider text-[#1E1B4B] flex items-center gap-2">
                     <BookOpen className="w-4 h-4 text-[#5B21B6]" />
                     Class-wise Attendance ({filteredClassWise.length})
                   </h3>
                 </div>
-                <div className="overflow-x-auto max-h-[380px] overflow-y-auto">
+                <div className="overflow-x-auto max-h-[380px] overflow-y-auto lg:max-h-none lg:flex-1 lg:min-h-0">
                   <table className="w-full text-left border-collapse text-xs student-grid-table">
                     <thead className="sticky top-0 z-10">
                       <tr className="bg-gradient-to-r from-[#7D3CEF] via-[#6D38EA] to-[#5B21B6] !text-white font-extrabold uppercase text-[11px] tracking-wider">
