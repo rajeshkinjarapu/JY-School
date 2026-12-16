@@ -9,7 +9,6 @@ import { PullToRefresh } from '../UI/PullToRefresh';
 import { TenantSubscriptionBanner, TenantSubscriptionLockScreen } from './TenantSubscriptionGuard';
 import { getSchoolBranding, setDocumentFavicon } from '../../config/branding';
 import { getPhotoUrl } from '../../utils/photo';
-import { getSchoolBranding } from '../../config/branding';
 
 export const DashboardLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
