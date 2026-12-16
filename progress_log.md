@@ -1,5 +1,26 @@
 # Progress Log
 
+## 2026-12-16 — Attendance Dashboard (Student) Audit & Cleanup + Empty-Space Fix
+
+యూజర్ అభ్యర్థన: Attendance Dashboard లో ఏది original, ఏది waste అని audit చేసి cleanup చేయాలి (pending item-3), తర్వాత ఎడమవైపు కనిపించే ఖాళీ (empty space) తీసేయాలి.
+
+### Backend ([attendance.controller.ts `getDashboardStats`](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/attendance.controller.ts#L300-L448))
+1. **Rate denominator fix** — `attendancePercentage = todayPresent / markedStudents` (మునుపు మొత్తం school roll వాడేది → unmarked students "absent" గా లెక్కపెట్టేది).
+2. `markedStudents` + `unmarkedStudents` కొత్త fields.
+3. **Class-wise % fix** — `prisma.class` నుంచి strength తెచ్చి `percentage = present / strength`; students ఉన్న ప్రతి class (records లేకున్నా) చూపిస్తుంది; `marked`/`strength` return.
+4. **Weekly Trend Sunday skip** — records లేని రోజులు skip (misleading 0% ఎరుపు పోయింది).
+5. Dead code **`recentActivities` తొలగింపు**.
+
+### Frontend ([AttendanceDashboard.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/attendance/AttendanceDashboard.tsx))
+1. **KPI row → 6 cards**: Total · Present · Absent · **On Leave** · **Unmarked (కొత్తది, real data)** · Rate (progress bar తో).
+2. **"School Attendance Overview" card తొలగించి** KPI row లో merge.
+3. **Quick Actions card పూర్తిగా తొలగింపు** (Mark Attendance header CTA + Nav tab; dup "Edit Register" తొలగింపు); **Shortcuts → unique 2** (Absentees List, Holiday Calendar).
+4. Class-wise table కి **Marked (`x/y`)** column; Weekly Trend కి empty state.
+5. **Empty-space fix** — left column `flex flex-col`, table card `lg:flex-1`, table wrapper `lg:max-h-none lg:flex-1 lg:min-h-0` → పెద్ద screen లో card కుడి column ఎత్తుకు stretch అవుతుంది (కింద బూడిద ఖాళీ పోయింది); mobile లో పాత `max-h-[380px]` scroll యథాతథం.
+
+### గమనిక
+GetDiagnostics క్లీన్ (0 errors). Env: Backend `:19998`, Frontend `:19999` (VPS). PROJECT_STATE.md sync చేయబడింది.
+
 ## 2026-12-16 — Sidebar Label: "Attendance" → "Student Attendance"
 
 యూజర్ అభ్యర్థన: sidebar లోని **Attendance** menu పేరును **Student Attendance** గా మార్చాలి.
