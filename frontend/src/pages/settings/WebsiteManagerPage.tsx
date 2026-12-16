@@ -828,7 +828,7 @@ export const WebsiteManagerPage: React.FC = () => {
       : builtInSiteUrl;
 
   return (
-    <div className="min-h-full bg-[#F4F7FC] text-slate-800 flex flex-col pb-6">
+    <div className="min-h-screen bg-[#F4F7FC] text-slate-800 flex flex-col">
       <PageHeader
         title="Website Control Studio"
         icon={<Globe className="w-5 h-5" />}
@@ -868,10 +868,10 @@ export const WebsiteManagerPage: React.FC = () => {
       />
 
       {/* FULL-WIDTH FIT-TO-SCREEN STUDIO WORKSPACE */}
-      <div className="max-w-7xl mx-auto w-full px-3 sm:px-5 pt-3.5 space-y-3.5">
+      <div className="flex-1 flex flex-col max-w-7xl mx-auto w-full px-3 sm:px-5 py-3.5 gap-3.5">
 
         {/* TOP HORIZONTAL STUDIO NAVIGATION RIBBON (Frees 100% Width!) */}
-        <div className="bg-white rounded-[20px] border border-indigo-100/90 shadow-sm p-2.5 space-y-2">
+        <div className="shrink-0 bg-white rounded-[20px] border border-indigo-100/90 shadow-sm p-2.5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-2">
               <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0E2666] to-[#1D4ED8] text-white flex items-center justify-center shadow-2xs shrink-0">
@@ -937,10 +937,10 @@ export const WebsiteManagerPage: React.FC = () => {
         </div>
 
         {/* ACTIVE SECTION EDITOR CANVAS (FULL WIDTH) */}
-        <main className="w-full space-y-3.5">
+        <main className="flex-1 flex flex-col w-full gap-3.5">
           {/* Active Workspace Context Header Strip */}
           {activeTab !== 'overview' && activeNavMeta && (
-            <div className="relative overflow-hidden bg-white rounded-2xl border border-indigo-100 shadow-sm py-3 pl-5 pr-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="shrink-0 relative overflow-hidden bg-white rounded-2xl border border-indigo-100 shadow-sm py-3 pl-5 pr-4 flex flex-wrap items-center justify-between gap-3">
               <span className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${activeNavMeta.activeGrad}`} />
               <div className="flex items-center gap-3 min-w-0">
                 <span className={`w-9 h-9 rounded-xl bg-gradient-to-br ${activeNavMeta.activeGrad} text-white flex items-center justify-center shadow-sm shrink-0`}>
@@ -967,9 +967,9 @@ export const WebsiteManagerPage: React.FC = () => {
 
           {/* TAB 1: VISUAL BLUEPRINT OVERVIEW */}
           {activeTab === 'overview' && (
-            <div className="space-y-3.5">
+            <div className="flex-1 flex flex-col gap-3.5">
               {/* Interactive Live Website Visual Skeleton Map */}
-              <div className="bg-white rounded-[22px] border border-indigo-100/90 shadow-sm p-4 sm:p-5 space-y-3.5">
+              <div className="flex-1 flex flex-col justify-between bg-white rounded-[22px] border border-indigo-100/90 shadow-sm p-4 sm:p-5 gap-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
@@ -1138,10 +1138,55 @@ export const WebsiteManagerPage: React.FC = () => {
                     </div>
                   </button>
                 </div>
+
+                {/* Quick Direct Jump Row: Remaining Content, Toppers & Contact */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('content')}
+                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-teal-200 bg-teal-50/60 hover:bg-teal-100/70 text-teal-900 transition cursor-pointer group"
+                  >
+                    <span className="inline-flex items-center gap-2 text-xs font-extrabold">
+                      <Newspaper className="w-3.5 h-3.5 text-teal-600" />
+                      <span>6. News, Programs &amp; Reviews</span>
+                    </span>
+                    <span className="text-[11px] font-black text-teal-700 group-hover:translate-x-0.5 transition-transform">
+                      {news.length} Items →
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('results')}
+                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-orange-200 bg-orange-50/60 hover:bg-orange-100/70 text-orange-900 transition cursor-pointer group"
+                  >
+                    <span className="inline-flex items-center gap-2 text-xs font-extrabold">
+                      <Award className="w-3.5 h-3.5 text-orange-600" />
+                      <span>7. Results &amp; Hall of Fame</span>
+                    </span>
+                    <span className="text-[11px] font-black text-orange-700 group-hover:translate-x-0.5 transition-transform">
+                      {toppers.length} Toppers →
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('contact')}
+                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-green-200 bg-green-50/60 hover:bg-green-100/70 text-green-900 transition cursor-pointer group"
+                  >
+                    <span className="inline-flex items-center gap-2 text-xs font-extrabold">
+                      <Phone className="w-3.5 h-3.5 text-green-600" />
+                      <span>8. Contact, Map &amp; WhatsApp</span>
+                    </span>
+                    <span className="text-[11px] font-black text-green-700 group-hover:translate-x-0.5 transition-transform">
+                      Edit →
+                    </span>
+                  </button>
+                </div>
               </div>
 
               {/* Site URL & Floating WhatsApp Config */}
-              <div className="bg-white rounded-[20px] border border-indigo-100/90 shadow-sm p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
+              <div className="shrink-0 bg-white rounded-[20px] border border-indigo-100/90 shadow-sm p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
                 <div className="md:col-span-5">
                   <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
                     Public Website URL (Live Link)
