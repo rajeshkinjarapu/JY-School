@@ -304,8 +304,13 @@ export const getDashboardStats = async (req: AuthRequest, res: Response, next: N
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
 
-    // Total Students
-    const totalStudents = await prisma.student.count();
+    // Total Students + class-wise strength (denominator for class %)
+    const [totalStudents, classes] = await Promise.all([
+      prisma.student.count(),
+      prisma.class.findMany({
+        select: { name: true, section: true, _count: { select: { students: true } } }
+      })
+    ]);
 
     // Today's attendance records
     const todayRecords = await prisma.attendance.findMany({
@@ -320,17 +325,25 @@ export const getDashboardStats = async (req: AuthRequest, res: Response, next: N
     let todayAbsent = 0;
     let todayLeave = 0;
 
-    const classStatsMap = new Map<string, { className: string; present: number; absent: number; total: number }>();
+    const classStatsMap = new Map<string, { className: string; present: number; absent: number; marked: number; strength: number }>();
     const studentsOnLeave: any[] = [];
     const studentsAbsent: any[] = [];
+
+    // Seed every class that has students so unmarked classes are visible too
+    sortClasses(classes).forEach(c => {
+      if (c._count.students > 0) {
+        const clsName = `${c.name}-${c.section}`;
+        classStatsMap.set(clsName, { className: clsName, present: 0, absent: 0, marked: 0, strength: c._count.students });
+      }
+    });
 
     todayRecords.forEach(record => {
       const clsName = `${record.class.name}-${record.class.section}`;
       if (!classStatsMap.has(clsName)) {
-        classStatsMap.set(clsName, { className: clsName, present: 0, absent: 0, total: 0 });
+        classStatsMap.set(clsName, { className: clsName, present: 0, absent: 0, marked: 0, strength: 0 });
       }
       const cStat = classStatsMap.get(clsName)!;
-      cStat.total++;
+      cStat.marked++;
 
       if (record.status === 'PRESENT' || record.status === 'LATE') {
         todayPresent++;
@@ -362,10 +375,19 @@ export const getDashboardStats = async (req: AuthRequest, res: Response, next: N
       className: c.className,
       present: c.present,
       absent: c.absent,
-      percentage: c.total > 0 ? Math.round((c.present / c.total) * 100) : 0
+      marked: c.marked,
+      strength: c.strength,
+      // % of the full class strength so unmarked students count against it
+      percentage: c.strength > 0
+        ? Math.round((c.present / c.strength) * 100)
+        : (c.marked > 0 ? Math.round((c.present / c.marked) * 100) : 0)
     }));
 
-    const attendancePercentage = totalStudents > 0 ? Math.round((todayPresent / totalStudents) * 100) : 0;
+    const markedStudents = todayRecords.length;
+    const unmarkedStudents = Math.max(0, totalStudents - markedStudents);
+
+    // Rate is out of students actually marked today (not the whole school roll)
+    const attendancePercentage = markedStudents > 0 ? Math.round((todayPresent / markedStudents) * 100) : 0;
 
     // Weekly trend (last 5 days)
     const weeklyTrend: any[] = [];
@@ -383,39 +405,34 @@ export const getDashboardStats = async (req: AuthRequest, res: Response, next: N
         where: { date: { gte: d, lt: nextD } }
       });
       
+      if (dRecords.length === 0) continue; // no records → skip instead of a misleading 0%
+
       let p = 0, a = 0;
       dRecords.forEach(r => {
         if (r.status === 'PRESENT' || r.status === 'LATE') p++;
         else a++;
       });
-      
-      const total = p + a || 1; // avoid div by 0
+
       weeklyTrend.push({
         day: dayNames[d.getDay()],
         present: p,
         absent: a,
-        percentage: dRecords.length > 0 ? Math.round((p / dRecords.length) * 100) : 0
+        percentage: Math.round((p / dRecords.length) * 100)
       });
     }
-
-    // Recent Activities (Mocked from latest marked records)
-    // In a real scenario you'd have an activity log. We'll generate from today's attendance grouping by class.
-    const recentActivities: string[] = [];
-    classWise.forEach(c => {
-      recentActivities.push(`Class ${c.className} Attendance Updated`);
-    });
 
     successResponse(res, {
       totalStudents,
       todayPresent,
       todayAbsent,
       todayLeave,
+      markedStudents,
+      unmarkedStudents,
       attendancePercentage,
       classWise,
       studentsOnLeave,
       studentsAbsent,
-      weeklyTrend,
-      recentActivities: recentActivities.slice(0, 5) // top 5
+      weeklyTrend
     });
 
   } catch (error) {

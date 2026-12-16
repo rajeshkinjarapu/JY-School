@@ -1,17 +1,16 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import {
-  Users, CheckCircle2, XCircle, Percent, PlusCircle, Edit, Calendar,
-  Download, Search, BookOpen, Clock, AlertTriangle, FileText
+  Users, CheckCircle2, XCircle, Percent, Calendar,
+  Search, BookOpen, Clock, AlertTriangle, FileText
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { AttendanceNavTabs } from './AttendanceNavTabs';
 
 export default function AttendanceDashboard() {
-  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -105,8 +104,8 @@ export default function AttendanceDashboard() {
             </span>
           </div>
 
-          {/* 4 Dashboard Glossy Pastel KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {/* Dashboard Glossy Pastel KPI Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
             <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#EAF2FF] to-[#CBE0FF] border-[#B6D2FF] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)]">
               <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
               <div className="relative z-10 flex items-center gap-3">
@@ -146,15 +145,49 @@ export default function AttendanceDashboard() {
               </div>
             </div>
 
-            <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border-[#CEC0FF] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)]">
+            <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#FFF7E6] to-[#FFE9BF] border-[#FFDFA3] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)]">
               <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
               <div className="relative z-10 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] flex items-center justify-center text-white shadow-md shrink-0">
-                  <Percent className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#F59E0B] to-[#D97706] flex items-center justify-center text-white shadow-md shrink-0">
+                  <Clock className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Attendance Rate</p>
-                  <p className="text-2xl font-black text-[#4C1D95] leading-tight">{stats.attendancePercentage}%</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">On Leave</p>
+                  <p className="text-2xl font-black text-[#92400E] leading-tight">{stats.todayLeave}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#F1F5F9] to-[#E2E8F0] border-[#CBD5E1] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)]">
+              <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+              <div className="relative z-10 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#64748B] to-[#475569] flex items-center justify-center text-white shadow-md shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Unmarked</p>
+                  <p className="text-2xl font-black text-slate-800 leading-tight">{stats.unmarkedStudents}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border-[#CEC0FF] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)]">
+              <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+              <div className="relative z-10">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] flex items-center justify-center text-white shadow-md shrink-0">
+                    <Percent className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Attendance Rate</p>
+                    <p className="text-2xl font-black text-[#4C1D95] leading-tight">{stats.attendancePercentage}%</p>
+                  </div>
+                </div>
+                <div className="mt-2.5 w-full bg-white/70 rounded-full h-1.5 overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-[#8B5CF6] to-[#6D28D9] h-full rounded-full transition-all"
+                    style={{ width: `${stats.attendancePercentage}%` }}
+                  />
                 </div>
               </div>
             </div>
@@ -163,87 +196,6 @@ export default function AttendanceDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Left Column */}
             <div className="lg:col-span-2 space-y-5">
-
-              {/* Quick Actions */}
-              <div className="bg-white rounded-[20px] border border-indigo-100/80 shadow-[0_6px_22px_-6px_rgba(91,33,182,0.08)] p-4 sm:p-5">
-                <h2 className="text-xs font-black text-[#1E1B4B] uppercase tracking-wider mb-3 flex items-center gap-2">
-                  <PlusCircle className="w-4 h-4 text-[#5B21B6]" />
-                  Quick Actions
-                </h2>
-                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
-                  <Link
-                    to="/attendance/mark"
-                    className="px-4 py-2.5 bg-gradient-to-r from-[#5B21B6] to-[#7C3AED] hover:opacity-95 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-sm"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Mark Attendance
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/attendance/mark')}
-                    className="px-4 py-2.5 bg-[#F8FAFF] hover:bg-[#EFEAFE] text-[#1E1B4B] border border-indigo-100 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <Edit className="w-3.5 h-3.5 text-[#5B21B6]" /> Edit Register
-                  </button>
-                  <Link
-                    to="/attendance/report"
-                    className="px-4 py-2.5 bg-[#F8FAFF] hover:bg-[#EFEAFE] text-[#1E1B4B] border border-indigo-100 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
-                  >
-                    <Calendar className="w-3.5 h-3.5 text-[#5B21B6]" /> Class Analytics
-                  </Link>
-                  <Link
-                    to="/attendance/daily-report"
-                    className="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Daily Print Report
-                  </Link>
-                </div>
-              </div>
-
-              {/* School Overview Card */}
-              <div className="bg-white rounded-[20px] border border-indigo-100/80 shadow-[0_6px_22px_-6px_rgba(91,33,182,0.08)] overflow-hidden flex flex-col md:flex-row">
-                <div className="p-5 bg-gradient-to-br from-[#F2EDFF] to-[#E6F0FF] md:w-1/3 flex flex-col justify-center border-b md:border-b-0 md:border-r border-indigo-100">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-indigo-500 mb-1">Today's Date</p>
-                  <p className="text-xl font-black text-[#1E1B4B] mb-0.5">
-                    {new Date().toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}
-                  </p>
-                  <p className="text-xs font-bold text-[#5B21B6]">
-                    {new Date().toLocaleDateString('en-US', { weekday: 'long' })}
-                  </p>
-                </div>
-                <div className="p-5 flex-1 flex flex-col justify-center">
-                  <div className="flex justify-between items-center mb-4">
-                    <h3 className="font-black text-[#1E1B4B] text-base">School Attendance Overview</h3>
-                    <span className="px-2.5 py-0.5 bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] text-[10px] font-black rounded-full">
-                      LIVE
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-end mb-2.5">
-                    <div className="flex gap-6">
-                      <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Present</p>
-                        <p className="text-2xl font-black text-emerald-600">{stats.todayPresent}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Absent</p>
-                        <p className="text-2xl font-black text-rose-600">{stats.todayAbsent}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Leave</p>
-                        <p className="text-2xl font-black text-amber-500">{stats.todayLeave}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-3xl font-black text-[#5B21B6]">{stats.attendancePercentage}%</p>
-                    </div>
-                  </div>
-                  <div className="w-full bg-indigo-50 rounded-full h-2.5 overflow-hidden">
-                    <div
-                      className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all"
-                      style={{ width: `${stats.attendancePercentage}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
 
               {/* Class-wise Attendance Table */}
               <div className="bg-white rounded-[20px] border border-[#DDD7F3] shadow-[0_12px_32px_-6px_rgba(91,33,182,0.08)] overflow-hidden">
@@ -260,6 +212,7 @@ export default function AttendanceDashboard() {
                         <th className="py-3 px-4 border-r border-white/20 !text-white">Class</th>
                         <th className="py-3 px-4 text-center border-r border-white/20 !text-white">Present</th>
                         <th className="py-3 px-4 text-center border-r border-white/20 !text-white">Absent</th>
+                        <th className="py-3 px-4 text-center border-r border-white/20 !text-white">Marked</th>
                         <th className="py-3 px-4 text-center !text-white">%</th>
                       </tr>
                     </thead>
@@ -270,6 +223,7 @@ export default function AttendanceDashboard() {
                             <td className="py-2.5 px-4 font-extrabold text-[#1E1B4B] border-r border-[#EAE7F6]">{c.className}</td>
                             <td className="py-2.5 px-4 font-black text-emerald-600 text-center font-mono border-r border-[#EAE7F6]">{c.present}</td>
                             <td className="py-2.5 px-4 font-black text-rose-600 text-center font-mono border-r border-[#EAE7F6]">{c.absent}</td>
+                            <td className="py-2.5 px-4 font-bold text-slate-500 text-center font-mono border-r border-[#EAE7F6]">{c.marked}/{c.strength}</td>
                             <td className="py-2.5 px-4 text-center">
                               <span
                                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-black font-mono border ${
@@ -287,7 +241,7 @@ export default function AttendanceDashboard() {
                         ))
                       ) : (
                         <tr>
-                          <td colSpan={4} className="py-10 text-center text-slate-400 font-bold">
+                          <td colSpan={5} className="py-10 text-center text-slate-400 font-bold">
                             No attendance records found.
                           </td>
                         </tr>
@@ -325,24 +279,30 @@ export default function AttendanceDashboard() {
                   Weekly Attendance Trend
                 </h3>
                 <div className="space-y-3.5">
-                  {stats.weeklyTrend.map((day: any, i: number) => (
-                    <div key={i} className="flex items-center gap-3">
-                      <div className="w-10 text-[11px] font-bold text-slate-500">{day.day}</div>
-                      <div className="flex-1 h-2.5 bg-indigo-50 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-700 ${
-                            day.percentage >= 90
-                              ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED]'
-                              : day.percentage >= 75
-                                ? 'bg-amber-400'
-                                : 'bg-rose-400'
-                          }`}
-                          style={{ width: `${day.percentage}%` }}
-                        />
+                  {stats.weeklyTrend.length > 0 ? (
+                    stats.weeklyTrend.map((day: any, i: number) => (
+                      <div key={i} className="flex items-center gap-3">
+                        <div className="w-10 text-[11px] font-bold text-slate-500">{day.day}</div>
+                        <div className="flex-1 h-2.5 bg-indigo-50 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-700 ${
+                              day.percentage >= 90
+                                ? 'bg-gradient-to-r from-[#5B21B6] to-[#7C3AED]'
+                                : day.percentage >= 75
+                                  ? 'bg-amber-400'
+                                  : 'bg-rose-400'
+                            }`}
+                            style={{ width: `${day.percentage}%` }}
+                          />
+                        </div>
+                        <div className="w-10 text-right text-xs font-black text-[#1E1B4B] font-mono">{day.percentage}%</div>
                       </div>
-                      <div className="w-10 text-right text-xs font-black text-[#1E1B4B] font-mono">{day.percentage}%</div>
-                    </div>
-                  ))}
+                    ))
+                  ) : (
+                    <p className="text-xs font-bold text-slate-400 text-center py-5 bg-[#FAF9FF] rounded-xl">
+                      No attendance marked in the last 5 days.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -417,10 +377,8 @@ export default function AttendanceDashboard() {
               {/* Shortcuts */}
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { to: '/attendance/mark', label: 'Mark Register', icon: Edit, color: 'text-[#5B21B6]', bg: 'bg-[#EFEAFE]' },
                   { to: '/attendance/absentees-today', label: 'Absentees List', icon: FileText, color: 'text-rose-600', bg: 'bg-rose-50' },
                   { to: '/attendance/holidays', label: 'Holiday Calendar', icon: Calendar, color: 'text-amber-600', bg: 'bg-amber-50' },
-                  { to: '/attendance/report', label: 'Class Analytics', icon: Clock, color: 'text-emerald-600', bg: 'bg-emerald-50' },
                 ].map((s, i) => (
                   <Link
                     key={i}
