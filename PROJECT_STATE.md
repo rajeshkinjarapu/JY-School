@@ -9,6 +9,30 @@
 > Tables/columns అన్నీ runtime లో `ensure*Tables()` raw DDL (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) ద్వారా మేనేజ్ అవుతాయి — [server.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/server.ts#L210-L213). Live DB లో `schema.prisma` లో లేని tables/columns ఉద్దేశపూర్వకంగా ఉన్నాయి (`db push` చేస్తే data పోతుంది).
 > **సరైన deploy:** `git pull` → `npx prisma generate` → `npm run build` (backend + frontend) → `pm2 restart all` — boot లో తప్పిపోయిన tables auto-create అవుతాయి.
 
+## చివరి సంభాషణ - Staff Attendance KPI Cards Information-Rich Improvement (December 16, 2026)
+- **ప్రశ్న & నిర్ణయం:** యూజర్ "KPI cards ఈ Staff Attendance పేజీకి అవసరమా?" అని అడిగారు. Professional analysis తర్వాత యూజర్ **"Improve, don't remove"** ఎంచుకున్నారు.
+- **Analysis:** Daily view KPI లు table marks నుంచి derive అయ్యేవి (saved data కాదు) → redundant; Monthly view KPI లు unique aggregated data → genuinely valuable. అందుకే remove కాదు, improve.
+- **మార్పు ([TeacherAttendancePage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/teacher-attendance/TeacherAttendancePage.tsx#L906-L1034)):** Daily "Total Staff" card కి `Saved in DB: X/Y` footer; "Present" card కి animated rate progress bar; "Absent Today" కి "All clear today / Needs attention" state; "Leave / Half Day" కి `Leave x • Half Day y` split footer; Monthly 4 cards కి icon tiles (CalendarDays/Award/XCircle/AlertCircle). ఏదీ remove చేయలేదు, ఏ data flow మార్చలేదు — ఇవన్నీ real data (`savedTodayCount`, `adminStats.*`, `monthlyMatrix.*`) తోనే.
+
+## చివరి సంభాషణ - Settings పేజీ ప్రీమియం విజువల్ రీడిజైన్ (December 16, 2026)
+- **Settings & Administration ప్రీమియం రీడిజైన్ ([SettingsPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/SettingsPage.tsx)):**
+  - Framer Motion యానిమేషన్స్ యథాతథంగా ఉంచి, "చాలా professional look" కోసం visual design ను premium స్థాయికి అప్‌గ్రేడ్ చేశాము. ఫంక్షనాలిటీ (branding save, users list, PDF export, modal, 4 tabs) ఏదీ మార్చలేదు.
+  - **Depth & Glass:** ఫ్లాట్ bg ను soft vertical gradient + రెండు blurred indigo/blue ambient glow orbs గా మార్చాము; segmented nav bar ను `bg-white/80 backdrop-blur-xl` + layered soft shadow గా, active sliding pill కి colored glow shadow జోడించాము.
+  - **Card System:** School Identity, Logo & Signatures, Live Brand Card కార్డులను uniform `rounded-2xl` + layered shadow + hover lift (indigo border glow, icon tile `group-hover:scale-105`) తో మార్చాము; Live Brand Card header ను indigo→blue gradient banner + glass year badge గా చేశాము.
+  - **Users Tab:** action header glass + shadow; table header gradient row; ప్రతి row కి staggered `motion.tr` fade-in + hover tint.
+  - **Modal & Inputs:** modal backdrop `backdrop-blur-sm` + deeper tint + large soft shadow + gradient title icon; అన్ని inputs/selects కి `transition-colors duration-200` smooth focus.
+
+## చివరి సంభాషణ - Settings పేజీకి Framer Motion "Live Website" యానిమేషన్స్ (December 16, 2026)
+- **Settings & Administration పేజీ యానిమేషన్ ([SettingsPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/SettingsPage.tsx)):**
+  - **Framer Motion** (`motion`, `AnimatePresence`) జోడించి live-website లాంటి smooth animations అందించాము — ఇప్పటి ఫంక్షనాలిటీ (branding save, users list, PDF export, modal, 4 tabs) ఏదీ మార్చలేదు.
+  - **Tab Nav Sliding Pill:** `layoutId="settings-active-tab"` + spring తో active tab pill ఒక ట్యాబ్ నుంచి మరొకదానికి జారేలా; ప్రతి nav బటన్‌కి `whileHover`/`whileTap`.
+  - **Tab Content Transition:** `<AnimatePresence mode="wait">` + keyed `<motion.div>` తో fade + slide in/out.
+  - **Staggered Entrance:** Branding form లో ఎడమ (forms) & కుడి (Live Brand Card) కాలమ్‌లు కొద్దీ delay తో `opacity + y` entrance.
+  - **Modal Animation:** User form modal backdrop fade + panel scale/fade entrance మరియు exit.
+  - **Buttons:** Refresh, Save Branding, Export Passwords, Create User బటన్లకి hover/tap micro-interactions.
+  - **Dependency:** `framer-motion` కొత్తగా install అవసరం (`frontend/` లో `npm install framer-motion`). Deploy లో frontend `npm install` + `npm run build` + `pm2 restart frontend`.
+  - **గమనిక:** [AcademicQuestionBankDashboardPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/AcademicQuestionBankDashboardPage.tsx) ను ఇంతకుముందు modern-premium శైలిలో రీడిజైన్ చేసి commit `fb35d1c5` గా push చేయబడింది.
+
 ## చివరి సంభాషణ - Website Control Studio ఫుల్-విడ్త్ & 10-Tabs సింగిల్ రో రీడిజైన్ (December 16, 2026)
 - **Website Control Studio రీడిజైన్ ([WebsiteManagerPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebsiteManagerPage.tsx)):**
   - ఎడమవైపు రెండో వర్టికల్ సైడ్‌బార్ (`STUDIO SECTIONS` rail) తొలగించి, పైన 10 ట్యాబ్‌లు అన్నీ డెస్క్‌టాప్‌లో ఒకే సమానమైన వరుసలో (`lg:grid-cols-10` — 10-across Dock Tiles, టాప్-రైట్ కౌంట్ బ్యాడ్జ్‌లతో) అమరేలా డిజైన్ చేశాము (టాబ్లెట్‌లో `5+5`).

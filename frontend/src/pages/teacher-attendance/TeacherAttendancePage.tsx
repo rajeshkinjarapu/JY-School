@@ -10,7 +10,7 @@ import {
   CalendarCheck, CheckCircle2, XCircle, AlertCircle,
   ChevronLeft, ChevronRight, Save, UserCheck, FileText,
   Search, CheckCheck, Users, Calendar, CalendarDays,
-  X, Download, Award
+  X, Download, Award, Database
 } from 'lucide-react';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { toast } from 'react-hot-toast';
@@ -907,7 +907,7 @@ export const TeacherAttendancePage: React.FC = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
                 {adminViewTab === 'daily' ? (
                   <>
-                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#EAF2FF] to-[#CBE0FF] border-[#B6D2FF] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex items-center justify-between gap-2">
+                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#EAF2FF] to-[#CBE0FF] border-[#B6D2FF] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex flex-col gap-2.5">
                       <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
                       <div className="relative z-10 flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] flex items-center justify-center text-white shadow-md shrink-0">
@@ -918,9 +918,13 @@ export const TeacherAttendancePage: React.FC = () => {
                           <p className="text-2xl font-black text-slate-900 leading-tight">{adminStats.total}</p>
                         </div>
                       </div>
+                      <div className="relative z-10 flex items-center gap-1.5 text-[10px] font-bold text-[#1D4ED8]">
+                        <Database className="w-3 h-3 shrink-0" />
+                        <span>Saved in DB: {savedTodayCount}/{adminStats.total}</span>
+                      </div>
                     </div>
 
-                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex items-center justify-between gap-2">
+                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex flex-col gap-2.5">
                       <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
                       <div className="relative z-10 flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center text-white shadow-md shrink-0">
@@ -931,9 +935,15 @@ export const TeacherAttendancePage: React.FC = () => {
                           <p className="text-2xl font-black text-[#065F46] leading-tight">{adminStats.present}</p>
                         </div>
                       </div>
+                      <div className="relative z-10 h-1.5 rounded-full bg-white/70 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#059669] transition-all duration-500"
+                          style={{ width: `${adminStats.rate}%` }}
+                        />
+                      </div>
                     </div>
 
-                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#FFEFEF] to-[#FFD2D7] border-[#FFC0C7] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex items-center justify-between gap-2">
+                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#FFEFEF] to-[#FFD2D7] border-[#FFC0C7] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex flex-col gap-2.5">
                       <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
                       <div className="relative z-10 flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#EF4444] to-[#DC2626] flex items-center justify-center text-white shadow-md shrink-0">
@@ -944,9 +954,22 @@ export const TeacherAttendancePage: React.FC = () => {
                           <p className="text-2xl font-black text-[#991B1B] leading-tight">{adminStats.absent}</p>
                         </div>
                       </div>
+                      <div className="relative z-10 flex items-center gap-1.5 text-[10px] font-bold text-[#991B1B]">
+                        {adminStats.absent === 0 ? (
+                          <>
+                            <CheckCircle2 className="w-3 h-3 shrink-0" />
+                            <span>All clear today</span>
+                          </>
+                        ) : (
+                          <>
+                            <AlertCircle className="w-3 h-3 shrink-0" />
+                            <span>Needs attention</span>
+                          </>
+                        )}
+                      </div>
                     </div>
 
-                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#FFF6E5] to-[#FFE4B8] border-[#FAD79B] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex items-center justify-between gap-2">
+                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#FFF6E5] to-[#FFE4B8] border-[#FAD79B] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex flex-col gap-2.5">
                       <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
                       <div className="relative z-10 flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#F59E0B] to-[#D97706] flex items-center justify-center text-white shadow-md shrink-0">
@@ -957,25 +980,54 @@ export const TeacherAttendancePage: React.FC = () => {
                           <p className="text-2xl font-black text-[#9A3412] leading-tight">{adminStats.leave + adminStats.halfDay}</p>
                         </div>
                       </div>
+                      <div className="relative z-10 flex items-center gap-1.5 text-[10px] font-bold text-[#9A3412]">
+                        <span>Leave {adminStats.leave}</span>
+                        <span className="opacity-40">•</span>
+                        <span>Half Day {adminStats.halfDay}</span>
+                      </div>
                     </div>
                   </>
                 ) : (
                   <>
-                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border-[#CEC0FF] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)]">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Working Days Marked</p>
-                      <p className="text-2xl font-black text-[#4C1D95] mt-1">{monthlyMatrix.totalMarkedDays} Days</p>
+                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border-[#CEC0FF] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex items-center gap-3">
+                      <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+                      <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-[#7C3AED] to-[#6D28D9] flex items-center justify-center text-white shadow-md shrink-0">
+                        <CalendarDays className="w-5 h-5" />
+                      </div>
+                      <div className="relative z-10">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Working Days Marked</p>
+                        <p className="text-2xl font-black text-[#4C1D95] leading-tight">{monthlyMatrix.totalMarkedDays} Days</p>
+                      </div>
                     </div>
-                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)]">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Monthly Avg Rate</p>
-                      <p className="text-2xl font-black text-[#065F46] mt-1">{monthlyMatrix.avgRate}%</p>
+                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border-[#ACEAD0] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex items-center gap-3">
+                      <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+                      <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center text-white shadow-md shrink-0">
+                        <Award className="w-5 h-5" />
+                      </div>
+                      <div className="relative z-10">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Monthly Avg Rate</p>
+                        <p className="text-2xl font-black text-[#065F46] leading-tight">{monthlyMatrix.avgRate}%</p>
+                      </div>
                     </div>
-                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#FFEFEF] to-[#FFD2D7] border-[#FFC0C7] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)]">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Total Absences</p>
-                      <p className="text-2xl font-black text-[#991B1B] mt-1">{monthlyMatrix.totalAbsentMarks}</p>
+                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#FFEFEF] to-[#FFD2D7] border-[#FFC0C7] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex items-center gap-3">
+                      <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+                      <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-[#EF4444] to-[#DC2626] flex items-center justify-center text-white shadow-md shrink-0">
+                        <XCircle className="w-5 h-5" />
+                      </div>
+                      <div className="relative z-10">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Total Absences</p>
+                        <p className="text-2xl font-black text-[#991B1B] leading-tight">{monthlyMatrix.totalAbsentMarks}</p>
+                      </div>
                     </div>
-                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#FFF6E5] to-[#FFE4B8] border-[#FAD79B] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)]">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Leaves &amp; Half Days</p>
-                      <p className="text-2xl font-black text-[#9A3412] mt-1">{monthlyMatrix.totalLeaveMarks}</p>
+                    <div className="relative overflow-hidden rounded-[20px] px-4 py-4 border bg-gradient-to-br from-[#FFF6E5] to-[#FFE4B8] border-[#FAD79B] shadow-[0_6px_18px_-6px_rgba(15,23,42,0.10)] flex items-center gap-3">
+                      <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/55 to-transparent pointer-events-none rounded-t-[20px]" />
+                      <div className="relative z-10 w-10 h-10 rounded-full bg-gradient-to-br from-[#F59E0B] to-[#D97706] flex items-center justify-center text-white shadow-md shrink-0">
+                        <AlertCircle className="w-5 h-5" />
+                      </div>
+                      <div className="relative z-10">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Leaves &amp; Half Days</p>
+                        <p className="text-2xl font-black text-[#9A3412] leading-tight">{monthlyMatrix.totalLeaveMarks}</p>
+                      </div>
                     </div>
                   </>
                 )}
