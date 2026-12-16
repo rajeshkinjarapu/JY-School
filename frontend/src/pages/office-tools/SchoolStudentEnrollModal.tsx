@@ -59,6 +59,20 @@ interface SchoolStudentEnrollModalProps {
   eventId: string;
   config: TalentTestConfigData;
   school: SchoolBrandingInfo;
+  onEnrolled: () => void;
+  asPage?: boolean;
+}
+
+export const SchoolStudentEnrollModal: React.FC<SchoolStudentEnrollModalProps> = ({
+  open,
+  onClose,
+  eventId,
+  config,
+  school,
+  onEnrolled,
+  asPage = false,
+}) => {
+  school: SchoolBrandingInfo;
   passLabel: string;
   onEnrolledSuccess: (newlyCreated: TalentTestRegistrationData[]) => void;
 }
@@ -279,9 +293,8 @@ export const SchoolStudentEnrollModal: React.FC<SchoolStudentEnrollModalProps> =
     config.isFreeEvent || paymentMode === 'FREE' ? 0 : Number(config.registrationFee ?? 50);
   const totalFee = perStudentFee * selectedIds.size;
 
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-600/35 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+  const cardContent = (
+      <div className={asPage ? 'w-full bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden' : 'bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden'}>
         {/* Top Modal Header */}
         <div className="px-5 py-4 bg-gradient-to-r from-[#EEF2FF] via-white to-[#ECFDF5] border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -560,6 +573,13 @@ export const SchoolStudentEnrollModal: React.FC<SchoolStudentEnrollModalProps> =
           </div>
         </div>
       </div>
+  );
+
+  if (asPage) return cardContent;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-600/35 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+      {cardContent}
     </div>
   );
 };

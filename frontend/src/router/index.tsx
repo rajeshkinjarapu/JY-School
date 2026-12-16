@@ -137,6 +137,7 @@ const TransferCertificatePage = lazy(() => import('../pages/office-tools/Transfe
 const AcademicProgressCardPage = lazy(() => import('../pages/office-tools/AcademicProgressCardPage'));
 const RamanujanTalentTestPage = lazy(() => import('../pages/office-tools/RamanujanTalentTestPage'));
 const EventRegistrationsPage = lazy(() => import('../pages/office-tools/EventRegistrationsPage'));
+const EnrollSchoolStudentsPage = lazy(() => import('../pages/office-tools/EnrollSchoolStudentsPage'));
 const PublicTalentTestPage = lazy(() => import('../pages/office-tools/PublicTalentTestPage'));
 const AdmissionsManagementPage = lazy(() => import('../pages/admissions/AdmissionsManagementPage'));
 const AdmissionRegistrationPage = lazy(() => import('../pages/admissions/AdmissionRegistrationPage').then(m => ({ default: m.default || m.AdmissionRegistrationPage })));
@@ -942,6 +943,10 @@ export const router = createBrowserRouter([
             <RamanujanTalentTestPage />
           </ProtectedRoute>
         ),
+      },
+      {
+        path: 'office-tools/ramanujan-talent-test/enroll',
+        element: withSuspense(<EnrollSchoolStudentsPage />),
       },
       {
         path: 'office-tools/ramanujan-talent-test/registrations',

@@ -786,7 +786,7 @@ export const EventRegistrationsPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowEnrollSchoolModal(true)}
+                  onClick={() => navigate(`/office-tools/ramanujan-talent-test/enroll?eventId=${encodeURIComponent(selectedEventId)}`)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition cursor-pointer"
                 >
                   <GraduationCap className="w-3.5 h-3.5" />
