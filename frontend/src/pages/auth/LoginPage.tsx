@@ -571,7 +571,8 @@ export const LoginPage: React.FC = () => {
               </div>
             )}
 
-            {/* Login Form */}
+            {/* Login Form (Hidden on Live Demo Sandbox since 1-click role buttons log in directly) */}
+            {!showQuickDemoLogin && (
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
 
               {/* Username Field */}
@@ -677,17 +678,20 @@ export const LoginPage: React.FC = () => {
                 )}
               </button>
             </form>
+            )}
 
             {/* Demo Portal Quick Login (Legacy Demo URL or SaaS /s/DEMO Isolated Tenant) */}
             {showQuickDemoLogin && (
-              <div className="mt-3 p-3 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-2">
+              <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-black uppercase text-slate-700">
                     {isDemoTenantActive ? 'Live Sandbox Quick Login' : 'Demo Quick Login'}
                   </span>
-                  <span className="text-xs font-bold text-slate-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">Pass: Demo@123</span>
+                  <span className="text-xs font-bold text-slate-600 bg-white px-2.5 py-0.5 rounded-full border border-slate-200">
+                    1-Click Access
+                  </span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-2 gap-2.5">
                   {[
                     { label: 'Admin', email: 'admin@demo.school', cls: 'bg-[#0b2b5e] hover:bg-[#123a80] text-white' },
                     { label: 'Principal', email: 'principal@demo.school', cls: 'bg-indigo-600 hover:bg-indigo-700 text-white' },
@@ -703,9 +707,9 @@ export const LoginPage: React.FC = () => {
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => handleQuickDemoLogin(acc.email)}
-                      className={`px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition ${acc.cls} disabled:opacity-50 truncate`}
+                      className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition shadow-sm ${acc.cls} disabled:opacity-50 truncate cursor-pointer`}
                     >
-                      {acc.label}
+                      {isSubmitting ? 'Signing in...' : acc.label}
                     </button>
                   ))}
                 </div>
