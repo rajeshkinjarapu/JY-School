@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -160,6 +161,7 @@ const getStatusBadgeConfig = (status: string) => {
 
 export const GatePassPage: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
   const isSecurity = user?.role === 'SECURITY';
   const isStudent = user?.role === 'STUDENT';
@@ -279,7 +281,7 @@ export const GatePassPage: React.FC = () => {
 
       const requests: Promise<any>[] = [
         api.get('/api/settings').catch(() => null),
-        api.get('/api/students?limit=500').catch(() => null),
+        api.get('/api/students?limit=5000').catch(() => null),
       ];
       if (isAdmin) {
         requests.push(api.get('/api/teachers?limit=500').catch(() => null));
@@ -675,7 +677,7 @@ export const GatePassPage: React.FC = () => {
 
             <button
               type="button"
-              onClick={handleOpenIssueModal}
+              onClick={() => navigate('/leave/gate-pass/new')}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-[#5B21B6] hover:bg-[#F5F3FF] text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />

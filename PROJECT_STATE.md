@@ -18,6 +18,12 @@
 ## చివరి సంభాషణ - Question Paper Studio 40% Editor / 60% Live Preview (December 15, 2026)
 - **మార్పు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L4386-L4925)):** Question Paper Studio లో ఎడమ వైపు ఎడిటర్ (`<aside>`) పై ఉన్న `lg:max-w-[560px]` క్యాప్ తొలగించి **ఖచ్చితంగా 40% (`lg:w-[40%]`)**, మరియు కుడి వైపు Live A4 Print Preview (`<main>`) ను **60% (`lg:w-[60%] lg:flex-1 min-w-0`)** వెడల్పుకు మార్చాము; ఎడిటర్ పైభాగంలోని డూప్లికేట్ `Configure` సమ్మరీ బాక్స్, `Medium/Print Font` బాక్స్ & కింది `Studio Quick Tips` కార్డ్ తొలగించాము; `lg:h-[100dvh]` తో కింది 64px ఖాళీని తొలగించాము; మరియు **Manual ట్యాబ్‌ను** సింపుల్ **Step 1 (Section Dropdown) → Step 2 (Add Question #N Composer + Questions List)** గా రీ-డిజైన్ చేశాము.
 
+## చివరి సంభాషణ - Dedicated Issue Gate Pass పేజీ & 10th Class Students Limit ఫిక్స్ (December 16, 2026)
+- **యూజర్ అభ్యర్థన:** Issue Gate Pass కోసం పాప్-అప్ మోడల్ కాకుండా ప్రత్యేక పేజీ కావాలని, అలాగే 10th క్లాస్ సెలెక్ట్ చేస్తే కేవలం 2 మంది విద్యార్థులే కనిపిస్తున్నారని తెలిపారు.
+- **మూల కారణం & పరిష్కారం:**
+  - [GatePassPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/gate-pass/GatePassPage.tsx) లో `/api/students?limit=500` ఉండటం వల్ల 529 మందిలో 10వ తరగతి విద్యార్థులు కట్ అయ్యారు; దీనిని `limit=5000` కు పెంచాము.
+  - కొత్తగా [IssueGatePassPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/gate-pass/IssueGatePassPage.tsx) (`/leave/gate-pass/new` & `/gate-pass/new`) ప్రత్యేక పేజీని నిర్మించి [router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx) మరియు [GatePassPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/gate-pass/GatePassPage.tsx) లో కనెక్ట్ చేశాము.
+
 ## చివరి సంభాషణ - Payment Receipt Print (2 ఖాళీ పేజీల సమస్య) ఫిక్స్ (December 16, 2026)
 - **యూజర్ అభ్యర్థన:** Student Profile లో పేమెంట్ రసీదు ప్రింట్ నొక్కినప్పుడు ప్రింట్ ప్రివ్యూలో 2 ఖాళీ తెల్ల పేజీలు వస్తున్నాయని స్క్రీన్‌షాట్ చూపించారు.
 - **మూల కారణం & పరిష్కారం:**

@@ -109,6 +109,7 @@ const StaffManagement = lazy(() => import('../pages/settings/StaffManagement'));
 const ProfilePage = lazy(() => import('../pages/profile/ProfilePage'));
 const LeaveDashboardPage = lazy(() => import('../pages/leave/LeaveDashboardPage'));
 const GatePassPage = lazy(routeImports['/leave/gate-pass']);
+const IssueGatePassPage = lazy(() => import('../pages/gate-pass/IssueGatePassPage'));
 const HomeworkPage = lazy(routeImports['/homework']);
 const AssignHomeworkPage = lazy(() => import('../pages/homework/AssignHomeworkPage'));
 const TeacherAttendancePage = lazy(routeImports['/teacher-attendance']);
@@ -1314,6 +1315,10 @@ export const router = createBrowserRouter([
         element: withSuspense(<ProfilePage />),
       },
       {
+        path: 'leave/gate-pass/new',
+        element: withSuspense(<IssueGatePassPage />),
+      },
+      {
         path: 'leave/gate-pass',
         element: withSuspense(<GatePassPage />),
       },
@@ -1322,6 +1327,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'STUDENT']}>
             <LeaveDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'gate-pass/new',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT']}>
+            <IssueGatePassPage />
           </ProtectedRoute>
         ),
       },
