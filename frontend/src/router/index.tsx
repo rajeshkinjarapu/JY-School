@@ -114,6 +114,7 @@ const HomeworkPage = lazy(routeImports['/homework']);
 const AssignHomeworkPage = lazy(() => import('../pages/homework/AssignHomeworkPage'));
 const TeacherAttendancePage = lazy(routeImports['/teacher-attendance']);
 const SalaryPage = lazy(routeImports['/hr/salary']);
+const AddSalarySlipPage = lazy(() => import('../pages/hr/AddSalarySlipPage'));
 const HRHubPage = lazy(routeImports['/hr']);
 const HRStaffDirectoryPage = lazy(routeImports['/hr/staff']);
 const HRMasterSetupPage = lazy(routeImports['/hr/setup']);
@@ -1375,6 +1376,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <TeacherAttendancePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hr/salary/new',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT']}>
+            <AddSalarySlipPage />
           </ProtectedRoute>
         ),
       },

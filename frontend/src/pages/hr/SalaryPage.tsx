@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
 import { SCHOOL_NAME, SCHOOL_SHORT_NAME, getSchoolBranding } from '../../config/branding';
@@ -44,6 +45,7 @@ interface TeacherOption {
 
 export const SalaryPage: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
 
   const [activeTab, setActiveTab] = useState<'PAYROLL' | 'PROFILES'>('PAYROLL');
@@ -711,7 +713,7 @@ export const SalaryPage: React.FC = () => {
               <Zap className="w-4 h-4" /> Process Payroll
             </button>
             <button
-              onClick={() => setShowAddModal(true)}
+              onClick={() => navigate('/hr/salary/new')}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm transition cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Add Record
