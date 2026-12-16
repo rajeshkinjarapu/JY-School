@@ -18,6 +18,12 @@
 ## చివరి సంభాషణ - Question Paper Studio 40% Editor / 60% Live Preview (December 15, 2026)
 - **మార్పు ([NavodayaPaperGeneratorPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/question-bank/NavodayaPaperGeneratorPage.tsx#L4386-L4925)):** Question Paper Studio లో ఎడమ వైపు ఎడిటర్ (`<aside>`) పై ఉన్న `lg:max-w-[560px]` క్యాప్ తొలగించి **ఖచ్చితంగా 40% (`lg:w-[40%]`)**, మరియు కుడి వైపు Live A4 Print Preview (`<main>`) ను **60% (`lg:w-[60%] lg:flex-1 min-w-0`)** వెడల్పుకు మార్చాము; ఎడిటర్ పైభాగంలోని డూప్లికేట్ `Configure` సమ్మరీ బాక్స్, `Medium/Print Font` బాక్స్ & కింది `Studio Quick Tips` కార్డ్ తొలగించాము; `lg:h-[100dvh]` తో కింది 64px ఖాళీని తొలగించాము; మరియు **Manual ట్యాబ్‌ను** సింపుల్ **Step 1 (Section Dropdown) → Step 2 (Add Question #N Composer + Questions List)** గా రీ-డిజైన్ చేశాము.
 
+## చివరి సంభాషణ - Student Profile Tab & Hero Banner Clipping ఫిక్స్ (December 16, 2026)
+- **యూజర్ అభ్యర్థన:** Student Profile లో `Family Details` ట్యాబ్ ఓపెన్ చేసినప్పుడు పైనున్న స్టూడెంట్ కార్డు సగం కట్ అయి ట్యాబ్ బార్ దగ్గర సమస్య వస్తోందని స్క్రీన్‌షాట్ పంపించారు.
+- **మూల కారణం & పరిష్కారం:**
+  - [StudentProfilePage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/students/StudentProfilePage.tsx) లోని `flex-col` స్క్రోల్ కంటైనర్‌లో Hero Identity Card (`overflow-hidden`) మరియు 6-Tab Bar (`overflow-x-auto`) లకు `shrink-0` లేకపోవడం వల్ల పొడవైన ట్యాబ్ కంటెంట్ వచ్చినప్పుడు Flexbox పై కార్డును నలిపివేసింది.
+  - Hero Card మరియు 6-Tab Bar రెండింటికీ `shrink-0` యాడ్ చేసి అన్ని ట్యాబ్‌లలో పూర్తి ప్రొఫైల్ కార్డు స్పష్టంగా కనిపించేలా సరిచేశాము.
+
 ## చివరి సంభాషణ - Browser Tab Favicon (JY School లో Rajesh SaaS Logo రాకుండా ఫిక్స్) (December 16, 2026)
 - **యూజర్ అభ్యర్థన:** `JY School` లాగిన్ ట్యాబ్‌లో టైటిల్ పక్కన Rajesh SaaS లోగో (`/saas-logo.jpg`) ఎందుకు కనిపిస్తోందో అడిగారు.
 - **మూల కారణం & పరిష్కారం:**

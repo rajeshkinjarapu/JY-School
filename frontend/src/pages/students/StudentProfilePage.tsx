@@ -600,7 +600,7 @@ export const StudentProfilePage: React.FC = () => {
         {/* ============================================================ */}
         {/* FULL-WIDTH TOP HERO IDENTITY BANNER CARD                     */}
         {/* ============================================================ */}
-        <div className="relative overflow-hidden bg-white rounded-[22px] border border-[#DCE6F7] shadow-[0_10px_30px_-12px_rgba(37,99,235,0.14)] p-4 sm:p-5">
+        <div className="shrink-0 relative overflow-hidden bg-white rounded-[22px] border border-[#DCE6F7] shadow-[0_10px_30px_-12px_rgba(37,99,235,0.14)] p-4 sm:p-5">
           {/* Soft Wavy Blue Decorative Backdrop */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute -bottom-16 -right-12 w-80 h-44 rounded-full bg-gradient-to-tr from-[#DBEAFE]/65 via-[#EFF6FF]/40 to-transparent blur-xl" />
@@ -795,7 +795,7 @@ export const StudentProfilePage: React.FC = () => {
         {/* ============================================================ */}
         {/* HORIZONTAL 6-TAB NAVIGATION BAR                              */}
         {/* ============================================================ */}
-        <div className="bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-1.5 flex items-center justify-between gap-1.5 overflow-x-auto scrollbar-none">
+        <div className="shrink-0 bg-white rounded-2xl border border-slate-200/85 shadow-2xs p-1.5 flex items-center justify-between gap-1.5 overflow-x-auto scrollbar-none">
           {[
             { id: 'personal', label: 'Personal Details', icon: User2 },
             { id: 'family', label: 'Family Details', icon: Users },
