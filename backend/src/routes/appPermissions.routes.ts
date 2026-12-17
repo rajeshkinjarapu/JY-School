@@ -13,7 +13,8 @@ export type AppPermissionRole =
   | 'ADMIN'
   | 'ACCOUNTANT'
   | 'TRANSPORT_MANAGER'
-  | 'SECURITY';
+  | 'SECURITY'
+  | 'FRONT_OFFICE';
 
 export type PlacementZone = 'DASHBOARD' | 'BOTTOM_NAV' | 'MORE' | 'HIDDEN';
 
@@ -29,6 +30,7 @@ const SUPPORTED_ROLES: AppPermissionRole[] = [
   'ACCOUNTANT',
   'TRANSPORT_MANAGER',
   'SECURITY',
+  'FRONT_OFFICE',
 ];
 
 const VALID_PLACEMENTS: PlacementZone[] = ['DASHBOARD', 'BOTTOM_NAV', 'MORE', 'HIDDEN'];
@@ -191,6 +193,21 @@ export const SECURITY_FEATURES: FeatureCatalogItem[] = [
   item('tab_more', 'More Tab', 'BOTTOM_NAV', 2),
 ];
 
+export const FRONT_OFFICE_FEATURES: FeatureCatalogItem[] = [
+  // Bottom Navigation
+  item('tab_home', 'Home Tab', 'BOTTOM_NAV', 1),
+  item('tab_more', 'More Tab', 'BOTTOM_NAV', 2),
+  // More & Modules
+  item('front_office_dashboard', 'Front Office Dashboard', 'MORE', 1),
+  item('admission_enquiry', 'Admission Enquiry', 'MORE', 2),
+  item('visitor_book', 'Visitor Book', 'MORE', 3),
+  item('phone_call_log', 'Phone Call Log', 'MORE', 4),
+  item('postal_receive', 'Postal Receive', 'MORE', 5),
+  item('postal_dispatch', 'Postal Dispatch', 'MORE', 6),
+  item('complaint_register', 'Complaint Register', 'MORE', 7),
+  item('front_office_setup', 'Front Office Setup', 'MORE', 8),
+];
+
 const ROLE_CATALOG_MAP: Record<AppPermissionRole, FeatureCatalogItem[]> = {
   TEACHER: TEACHER_FEATURES,
   STUDENT: STUDENT_FEATURES,
@@ -198,6 +215,7 @@ const ROLE_CATALOG_MAP: Record<AppPermissionRole, FeatureCatalogItem[]> = {
   ACCOUNTANT: ACCOUNTANT_FEATURES,
   TRANSPORT_MANAGER: TRANSPORT_MANAGER_FEATURES,
   SECURITY: SECURITY_FEATURES,
+  FRONT_OFFICE: FRONT_OFFICE_FEATURES,
 };
 
 interface AppPermissionsStore {
@@ -254,6 +272,7 @@ function readStore(): AppPermissionsStore {
       ACCOUNTANT: buildInitialDefaults(ACCOUNTANT_FEATURES),
       TRANSPORT_MANAGER: buildInitialDefaults(TRANSPORT_MANAGER_FEATURES),
       SECURITY: buildInitialDefaults(SECURITY_FEATURES),
+      FRONT_OFFICE: buildInitialDefaults(FRONT_OFFICE_FEATURES),
     },
     overrides: {},
     layoutDefaults: {
@@ -263,6 +282,7 @@ function readStore(): AppPermissionsStore {
       ACCOUNTANT: buildInitialLayoutDefaults(ACCOUNTANT_FEATURES),
       TRANSPORT_MANAGER: buildInitialLayoutDefaults(TRANSPORT_MANAGER_FEATURES),
       SECURITY: buildInitialLayoutDefaults(SECURITY_FEATURES),
+      FRONT_OFFICE: buildInitialLayoutDefaults(FRONT_OFFICE_FEATURES),
     },
     layoutOverrides: {},
   };

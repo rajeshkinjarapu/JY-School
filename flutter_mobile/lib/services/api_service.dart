@@ -67,6 +67,33 @@ class ApiService {
     return null;
   }
 
+  static Future<dynamic> put(String endpoint, Map<String, dynamic> body) async {
+    final token = await getToken();
+    final res = await http.put(Uri.parse('$baseUrl$endpoint'), headers: _getHeaders(token: token), body: jsonEncode(body));
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return jsonDecode(res.body);
+    }
+    return null;
+  }
+
+  static Future<dynamic> patch(String endpoint, Map<String, dynamic> body) async {
+    final token = await getToken();
+    final res = await http.patch(Uri.parse('$baseUrl$endpoint'), headers: _getHeaders(token: token), body: jsonEncode(body));
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return jsonDecode(res.body);
+    }
+    return null;
+  }
+
+  static Future<dynamic> delete(String endpoint) async {
+    final token = await getToken();
+    final res = await http.delete(Uri.parse('$baseUrl$endpoint'), headers: _getHeaders(token: token));
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return jsonDecode(res.body);
+    }
+    return null;
+  }
+
   static Future<http.StreamedResponse> uploadFile(String endpoint, dynamic file, {String fieldName = 'file'}) async {
     final token = await getToken();
     var request = http.MultipartRequest('POST', Uri.parse('$baseUrl$endpoint'));

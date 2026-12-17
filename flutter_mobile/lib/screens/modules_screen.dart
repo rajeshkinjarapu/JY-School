@@ -262,7 +262,18 @@ class _ModulesScreenState extends State<ModulesScreen> {
                       'announcements': 'MORE',
                       'leave_apply': 'MORE',
                     }
-                  : const {
+                  : _userRole == 'FRONT_OFFICE'
+                      ? const {
+                          'front_office_dashboard': 'MORE',
+                          'admission_enquiry': 'MORE',
+                          'visitor_book': 'MORE',
+                          'phone_call_log': 'MORE',
+                          'postal_receive': 'MORE',
+                          'postal_dispatch': 'MORE',
+                          'complaint_register': 'MORE',
+                          'front_office_setup': 'MORE',
+                        }
+                      : const {
                   'fees_collect': 'DASHBOARD',
                   'exams': 'DASHBOARD',
                   'student_fees': 'DASHBOARD',

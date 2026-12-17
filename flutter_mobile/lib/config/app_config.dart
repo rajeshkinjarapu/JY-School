@@ -7,6 +7,7 @@ enum AppFlavor {
   teacher,
   admin,
   security,
+  frontOffice,
 }
 
 class AppConfig {
@@ -56,6 +57,9 @@ class AppConfig {
       case AppFlavor.security:
         current = _securityConfig;
         break;
+      case AppFlavor.frontOffice:
+        current = _frontOfficeConfig;
+        break;
       case AppFlavor.universal:
       default:
         current = _universalConfig;
@@ -67,6 +71,7 @@ class AppConfig {
   static bool get isTeacher => current.flavor == AppFlavor.teacher;
   static bool get isAdmin => current.flavor == AppFlavor.admin;
   static bool get isSecurity => current.flavor == AppFlavor.security;
+  static bool get isFrontOffice => current.flavor == AppFlavor.frontOffice;
   static bool get isUniversal => current.flavor == AppFlavor.universal;
 
   // 🎓 Student & Parent App Configuration
@@ -151,6 +156,27 @@ class AppConfig {
     idFieldLabel: 'Employee ID / Phone',
     idFieldHint: 'Enter your Security ID or phone',
     roleIcon: Icons.security_rounded,
+  );
+
+  // 🏢 Front Office & Reception App Configuration
+  static const AppConfig _frontOfficeConfig = AppConfig(
+    flavor: AppFlavor.frontOffice,
+    appName: 'JY - Front Office',
+    appId: 'com.jyschool.erp.frontoffice',
+    primaryColor: Color(0xFF0F766E), // Teal
+    secondaryColor: Color(0xFFD97706), // Amber
+    brandGradient: LinearGradient(
+      colors: [Color(0xFF134E4A), Color(0xFF0F766E), Color(0xFFD97706)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    allowedRoles: ['FRONT_OFFICE', 'ADMIN', 'SUPER_ADMIN', 'ACCOUNTANT'],
+    defaultRole: 'FRONT_OFFICE',
+    welcomeTitle: 'Front Office & Reception',
+    welcomeSubtitle: 'Manage admission enquiries, visitor book, phone calls, postal register & complaints.',
+    idFieldLabel: 'Employee ID / Phone / Email',
+    idFieldHint: 'Enter your Front Office credentials',
+    roleIcon: Icons.support_agent_rounded,
   );
 
   // 🌐 Universal / Multi-Role Default

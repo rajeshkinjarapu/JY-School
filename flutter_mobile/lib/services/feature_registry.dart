@@ -57,6 +57,13 @@ import '../screens/security_lockdown_screen.dart';
 import '../screens/security_shift_screen.dart';
 import '../screens/security_analytics_screen.dart';
 import '../screens/security_cctv_screen.dart';
+import '../screens/front_office_dashboard_screen.dart';
+import '../screens/admission_enquiry_screen.dart';
+import '../screens/visitor_book_screen.dart';
+import '../screens/phone_call_log_screen.dart';
+import '../screens/postal_register_screen.dart';
+import '../screens/complaint_register_screen.dart';
+import '../screens/front_office_setup_screen.dart';
 
 class AppFeatureMeta {
   final String key;
@@ -572,6 +579,78 @@ class FeatureRegistry {
           icon: Icons.videocam_rounded,
           color: const Color(0xFF334155),
           pageBuilder: (_, __) => const SecurityCctvScreen(),
+        );
+      case 'front_office_dashboard':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Front Office',
+          subtitle: 'Reception dashboard',
+          icon: Icons.support_agent_rounded,
+          color: const Color(0xFF0F766E),
+          pageBuilder: (_, __) => const FrontOfficeDashboardScreen(),
+        );
+      case 'admission_enquiry':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Admission Enquiry',
+          subtitle: 'Enquiry desk',
+          icon: Icons.person_search_rounded,
+          color: const Color(0xFF4F46E5),
+          pageBuilder: (_, __) => const AdmissionEnquiryScreen(),
+        );
+      case 'visitor_book':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Visitor Book',
+          subtitle: 'Check-in & badges',
+          icon: Icons.how_to_reg_rounded,
+          color: const Color(0xFF0F766E),
+          pageBuilder: (_, __) => const VisitorBookScreen(),
+        );
+      case 'phone_call_log':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Phone Call Log',
+          subtitle: 'Reception calls',
+          icon: Icons.call_rounded,
+          color: const Color(0xFF0284C7),
+          pageBuilder: (_, __) => const PhoneCallLogScreen(),
+        );
+      case 'postal_receive':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Postal Receive',
+          subtitle: 'Inward register',
+          icon: Icons.mark_email_unread_rounded,
+          color: const Color(0xFF059669),
+          pageBuilder: (_, __) => const PostalRegisterScreen(initialTab: 'RECEIVE'),
+        );
+      case 'postal_dispatch':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Postal Dispatch',
+          subtitle: 'Outward register',
+          icon: Icons.outbox_rounded,
+          color: const Color(0xFFD97706),
+          pageBuilder: (_, __) => const PostalRegisterScreen(initialTab: 'DISPATCH'),
+        );
+      case 'complaint_register':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Complaint Register',
+          subtitle: 'Grievances',
+          icon: Icons.report_problem_rounded,
+          color: const Color(0xFFE11D48),
+          pageBuilder: (_, __) => const ComplaintRegisterScreen(),
+        );
+      case 'front_office_setup':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Front Office Setup',
+          subtitle: 'Master data',
+          icon: Icons.tune_rounded,
+          color: const Color(0xFF64748B),
+          pageBuilder: (_, __) => const FrontOfficeSetupScreen(),
         );
       default:
         return null;

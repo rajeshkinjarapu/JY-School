@@ -58,6 +58,11 @@ android {
             applicationIdSuffix = ".security"
             resValue("string", "app_name", "JY Security")
         }
+        create("frontOffice") {
+            dimension = "default"
+            applicationIdSuffix = ".frontoffice"
+            resValue("string", "app_name", "JY Front Office")
+        }
     }
 
     buildTypes {

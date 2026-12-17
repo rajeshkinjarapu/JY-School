@@ -17,11 +17,12 @@ import {
   ArrowUp,
   ArrowDown,
   EyeOff,
+  Briefcase,
 } from 'lucide-react';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 
-type AppRole = 'TEACHER' | 'STUDENT' | 'ADMIN' | 'ACCOUNTANT' | 'TRANSPORT_MANAGER' | 'SECURITY';
+type AppRole = 'TEACHER' | 'STUDENT' | 'ADMIN' | 'ACCOUNTANT' | 'TRANSPORT_MANAGER' | 'SECURITY' | 'FRONT_OFFICE';
 type PlacementZone = 'DASHBOARD' | 'BOTTOM_NAV' | 'MORE' | 'HIDDEN';
 
 interface FeaturePlacement {
@@ -61,6 +62,7 @@ const ROLE_TABS: Array<{
   { role: 'ACCOUNTANT', label: 'Accountant App', plural: 'Accountants', singular: 'Accountant', icon: <Wallet className="w-4 h-4" />, grad: 'from-emerald-500 to-teal-600', soft: 'text-emerald-600' },
   { role: 'TRANSPORT_MANAGER', label: 'Transport App', plural: 'Transport Managers', singular: 'Transport Manager', icon: <Bus className="w-4 h-4" />, grad: 'from-amber-500 to-orange-600', soft: 'text-amber-600' },
   { role: 'SECURITY', label: 'Security App', plural: 'Security Staff', singular: 'Security Staff', icon: <ShieldAlert className="w-4 h-4" />, grad: 'from-rose-500 to-pink-600', soft: 'text-rose-600' },
+  { role: 'FRONT_OFFICE', label: 'Front Office App', plural: 'Front Office Staff', singular: 'Front Office Staff', icon: <Briefcase className="w-4 h-4" />, grad: 'from-teal-500 to-emerald-600', soft: 'text-teal-600' },
 ];
 
 const ZONES: Array<{
@@ -117,6 +119,7 @@ const EMPTY_CATALOG: Record<AppRole, FeatureCatalogItem[]> = {
   ACCOUNTANT: [],
   TRANSPORT_MANAGER: [],
   SECURITY: [],
+  FRONT_OFFICE: [],
 };
 
 const EMPTY_DEFAULTS: Record<AppRole, Record<string, boolean>> = {
@@ -126,6 +129,7 @@ const EMPTY_DEFAULTS: Record<AppRole, Record<string, boolean>> = {
   ACCOUNTANT: {},
   TRANSPORT_MANAGER: {},
   SECURITY: {},
+  FRONT_OFFICE: {},
 };
 
 const EMPTY_LAYOUT_DEFAULTS: Record<AppRole, Record<string, FeaturePlacement>> = {
@@ -135,6 +139,7 @@ const EMPTY_LAYOUT_DEFAULTS: Record<AppRole, Record<string, FeaturePlacement>> =
   ACCOUNTANT: {},
   TRANSPORT_MANAGER: {},
   SECURITY: {},
+  FRONT_OFFICE: {},
 };
 
 const AppPermissionsPage: React.FC = () => {
@@ -154,6 +159,7 @@ const AppPermissionsPage: React.FC = () => {
     ACCOUNTANT: [],
     TRANSPORT_MANAGER: [],
     SECURITY: [],
+    FRONT_OFFICE: [],
   });
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -231,6 +237,7 @@ const AppPermissionsPage: React.FC = () => {
         ACCOUNTANT: byRole('ACCOUNTANT'),
         TRANSPORT_MANAGER: byRole('TRANSPORT_MANAGER'),
         SECURITY: byRole('SECURITY'),
+        FRONT_OFFICE: byRole('FRONT_OFFICE'),
       });
     } catch (err: any) {
       toast.error(err?.response?.data?.error || 'Failed to load app permissions');

@@ -12,6 +12,7 @@ import 'transport_screen.dart';
 import 'modules_screen.dart';
 import 'accountant_dashboard_screen.dart';
 import 'security_dashboard_screen.dart';
+import 'front_office_dashboard_screen.dart';
 import 'teacher_finance_hub_screen.dart';
 import 'teacher_quiz_hub_screen.dart';
 import '../services/app_permissions_service.dart';
@@ -86,6 +87,7 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
     final isStudent = _userRole == 'STUDENT';
     final isAccountant = _userRole == 'ACCOUNTANT';
     final isSecurity = _userRole == 'SECURITY';
+    final isFrontOffice = _userRole == 'FRONT_OFFICE';
     final isSuper = _userRole == 'SUPER_ADMIN' || _userRole == 'GROUP_CHAIRMAN';
 
     if (isSuper) {
@@ -188,7 +190,20 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
                             'announcements': 'MORE',
                             'leave_apply': 'MORE',
                           }
-                        : const {
+                        : isFrontOffice
+                            ? const {
+                                'tab_home': 'BOTTOM_NAV',
+                                'tab_more': 'BOTTOM_NAV',
+                                'front_office_dashboard': 'MORE',
+                                'admission_enquiry': 'MORE',
+                                'visitor_book': 'MORE',
+                                'phone_call_log': 'MORE',
+                                'postal_receive': 'MORE',
+                                'postal_dispatch': 'MORE',
+                                'complaint_register': 'MORE',
+                                'front_office_setup': 'MORE',
+                              }
+                            : const {
                             'tab_home': 'BOTTOM_NAV',
                             'tab_exam': 'BOTTOM_NAV',
                             'tab_finance': 'BOTTOM_NAV',
@@ -269,7 +284,9 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
           color: const Color(0xFF4F46E5),
           screen: isAccountant
               ? const AccountantDashboardScreen()
-              : (isSecurity ? const SecurityDashboardScreen() : const DashboardScreen()),
+              : (isSecurity
+                  ? const SecurityDashboardScreen()
+                  : (isFrontOffice ? const FrontOfficeDashboardScreen() : const DashboardScreen())),
         ));
       } else if (k == 'tab_more') {
         tabs.add(const _DynamicNavTab(
@@ -301,7 +318,9 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
         color: const Color(0xFF4F46E5),
         screen: isAccountant
             ? const AccountantDashboardScreen()
-            : (isSecurity ? const SecurityDashboardScreen() : const DashboardScreen()),
+            : (isSecurity
+                ? const SecurityDashboardScreen()
+                : (isFrontOffice ? const FrontOfficeDashboardScreen() : const DashboardScreen())),
       ));
       tabs.add(const _DynamicNavTab(
         key: 'tab_more',
