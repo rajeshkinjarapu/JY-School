@@ -596,11 +596,11 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildStudentHero(userName, metaLabel, metaValue),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 _buildStudentStatsRow(),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 _buildStudentAnnouncement(),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 Expanded(child: _buildStudentFavouritesGrid()),
               ],
             ),
@@ -657,14 +657,14 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(15),
+            padding: const EdgeInsets.all(14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Avatar with gradient ring
                 Container(
-                  width: 66,
-                  height: 66,
+                  width: 58,
+                  height: 58,
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -708,7 +708,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                             fontWeight: FontWeight.bold,
                             letterSpacing: 1),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
@@ -716,10 +716,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                           userName,
                           maxLines: 1,
                           style: GoogleFonts.outfit(
-                              color: const Color(0xFF132A54), fontSize: 22, fontWeight: FontWeight.bold),
+                              color: const Color(0xFF132A54), fontSize: 20, fontWeight: FontWeight.bold),
                         ),
                       ),
-                      const SizedBox(height: 9),
+                      const SizedBox(height: 7),
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
@@ -734,7 +734,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 const SizedBox(width: 8),
                 // School building (light, faded into the card)
                 SizedBox(
-                  width: 84,
+                  width: 74,
                   child: ShaderMask(
                     shaderCallback: (rect) => const LinearGradient(
                       begin: Alignment.centerLeft,
@@ -745,7 +745,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     blendMode: BlendMode.dstIn,
                     child: Image.asset(
                       'assets/images/school_building.jpg',
-                      height: 84,
+                      height: 74,
                       fit: BoxFit.cover,
                       alignment: Alignment.centerRight,
                       errorBuilder: (c, e, s) => const SizedBox.shrink(),
@@ -767,7 +767,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 
   Widget _heroChip(IconData icon, String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: const Color(0xFFEEF2FF),
         borderRadius: BorderRadius.circular(20),
@@ -808,13 +808,13 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       child: Row(
         children: [
           for (int i = 0; i < items.length; i++) ...[
             Expanded(child: _statCell(items[i])),
             if (i != items.length - 1)
-              Container(width: 1, height: 34, color: const Color(0xFFE2E8F0)),
+              Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
           ],
         ],
       ),
@@ -825,17 +825,17 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(it['icon'] as IconData, color: it['color'] as Color, size: 18),
-        const SizedBox(height: 4),
+        Icon(it['icon'] as IconData, color: it['color'] as Color, size: 20),
+        const SizedBox(height: 3),
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
             it['value'] as String,
             style: GoogleFonts.outfit(
-                color: const Color(0xFF0F172A), fontSize: 16, fontWeight: FontWeight.bold),
+                color: const Color(0xFF0F172A), fontSize: 17, fontWeight: FontWeight.bold),
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 1),
         Text(
           it['label'] as String,
           style: GoogleFonts.poppins(
@@ -874,7 +874,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       },
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           gradient: const LinearGradient(
@@ -928,22 +928,22 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 ),
               ],
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: 7),
             Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.outfit(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+              style: GoogleFonts.outfit(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 4),
             Text(
               content,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
-                  color: Colors.white.withOpacity(0.9), fontSize: 12, height: 1.4, fontWeight: FontWeight.w500),
+                  color: Colors.white.withOpacity(0.9), fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w500),
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: 7),
             Row(
               children: [
                 const Icon(Icons.schedule_rounded, color: Colors.white70, size: 13),
@@ -981,13 +981,13 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         children: [
           Text(
             'Quick Access',
-            style: GoogleFonts.poppins(color: const Color(0xFF1E293B), fontSize: 17, fontWeight: FontWeight.bold),
+            style: GoogleFonts.poppins(color: const Color(0xFF1E293B), fontSize: 16, fontWeight: FontWeight.bold),
           ),
           Text(
             'Everything at a glance',
-            style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 12, fontWeight: FontWeight.w500),
+            style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 11.5, fontWeight: FontWeight.w500),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Expanded(
             child: LayoutBuilder(
               builder: (context, c) {
@@ -1043,13 +1043,13 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.9)),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: hasImage ? Colors.transparent : color.withOpacity(0.55)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              color: const Color(0xFF64748B).withOpacity(0.10),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
             ),
           ],
         ),
@@ -1067,17 +1067,17 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   Expanded(
                     flex: 3,
                     child: Container(
-                      margin: const EdgeInsets.only(top: 6, left: 6, right: 6, bottom: 3),
+                      margin: const EdgeInsets.only(top: 7, left: 7, right: 7, bottom: 4),
                       decoration: BoxDecoration(
                         color: color,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(13),
                       ),
                       child: Center(
                         child: Padding(
                           padding: const EdgeInsets.all(6),
                           child: FittedBox(
                             fit: BoxFit.contain,
-                            child: Icon(icon, color: iconColor, size: 30),
+                            child: Icon(icon, color: iconColor, size: 34),
                           ),
                         ),
                       ),
@@ -1095,7 +1095,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.poppins(
                             color: const Color(0xFF334155),
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w600,
                             height: 1.1,
                           ),
@@ -1117,7 +1117,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           padding: const EdgeInsets.all(6),
           child: FittedBox(
             fit: BoxFit.contain,
-            child: Icon(icon, color: iconColor, size: 30),
+            child: Icon(icon, color: iconColor, size: 34),
           ),
         ),
       ),
