@@ -239,12 +239,15 @@ export const CustomizeDashboardModulesPage: React.FC<CustomizeDashboardModulesPa
 
       {embedded ? (
         <div className="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-black text-slate-700">
               Main Dashboard Modules ({selected.length} Pinned)
             </span>
             <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700">
               Auto WebP Optimized
+            </span>
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-[10.5px] font-extrabold text-indigo-700">
+              Card Image Size: 640 &times; 360 px (16:9)
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -487,7 +490,7 @@ export const CustomizeDashboardModulesPage: React.FC<CustomizeDashboardModulesPa
                 </h3>
               </div>
               <span className="text-[11px] font-bold text-indigo-600">
-                Upload Icon &bull; Rename &bull; Reorder
+                Upload Image &bull; Rename &bull; Reorder
               </span>
             </div>
 
@@ -569,7 +572,7 @@ export const CustomizeDashboardModulesPage: React.FC<CustomizeDashboardModulesPa
 
                     {/* Icon Upload & Pastel Color Controls */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           disabled={isUploading}
@@ -583,8 +586,15 @@ export const CustomizeDashboardModulesPage: React.FC<CustomizeDashboardModulesPa
                           ) : (
                             <ImagePlus className="w-3 h-3" />
                           )}
-                          <span>{isUploading ? 'Uploading...' : mod.customIconUrl ? 'Change Icon' : 'Upload Icon'}</span>
+                          <span>{isUploading ? 'Uploading...' : mod.customIconUrl ? 'Change Image' : 'Upload Image'}</span>
                         </button>
+
+                        <span
+                          title="Recommended dimensions to generate custom card image (16:9 aspect ratio)"
+                          className="px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-600"
+                        >
+                          640 &times; 360 px
+                        </span>
 
                         {mod.customIconUrl && (
                           <button
@@ -592,7 +602,7 @@ export const CustomizeDashboardModulesPage: React.FC<CustomizeDashboardModulesPa
                             onClick={() => updateSelectedItem(mod.slug, { customIconUrl: '' })}
                             className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10.5px] font-bold cursor-pointer"
                           >
-                            Reset Icon
+                            Reset
                           </button>
                         )}
                       </div>

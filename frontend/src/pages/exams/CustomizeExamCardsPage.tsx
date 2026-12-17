@@ -350,7 +350,7 @@ export const CustomizeExamCardsPage: React.FC<CustomizeExamCardsPageProps> = ({
 
                 {/* Controls */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       disabled={isUploading}
@@ -366,6 +366,12 @@ export const CustomizeExamCardsPage: React.FC<CustomizeExamCardsPageProps> = ({
                       )}
                       <span>{isUploading ? 'Uploading...' : customUrl ? 'Change Image' : 'Upload Full Image'}</span>
                     </button>
+                    <span
+                      title="Recommended dimensions to generate image cleanly for this card"
+                      className="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[10.5px] font-bold text-slate-600"
+                    >
+                      720 &times; 340 px
+                    </span>
                     {customUrl && (
                       <button
                         type="button"
