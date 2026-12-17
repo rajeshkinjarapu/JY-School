@@ -3,6 +3,7 @@ import { Briefcase, FileText, Database, Server, ChevronRight, Award } from 'luci
 
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 
 type ToolKey =
   | 'STUDY CERTIFICATE'
@@ -66,8 +67,16 @@ const tools: Tool[] = [
   },
 ];
 
+const visualKeyMap: Record<ToolKey, string> = {
+  'STUDY CERTIFICATE': 'study-certificate',
+  'ACADEMIC PROGRESS CARD': 'academic-progress-card',
+  'TRANSFER CERTIFICATE': 'transfer-certificate',
+  'SRINIVASA RAMANUJAN TALENT TEST': 'ramanujan-talent-test',
+};
+
 export const OfficeToolsDashboard = () => {
   const navigate = useNavigate();
+  const { getCustomUrl } = useModuleVisuals('office-tools');
 
   return (
     <div className="flex-1 overflow-auto bg-[#F4F7FC]" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -77,6 +86,26 @@ export const OfficeToolsDashboard = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {tools.map((tool, index) => {
               const Icon = tool.icon;
+              const customUrl = getCustomUrl(visualKeyMap[tool.title]);
+              if (customUrl) {
+                return (
+                  <button
+                    key={tool.title}
+                    type="button"
+                    title={tool.title}
+                    onClick={() => navigate(routeMap[tool.title])}
+                    className="group relative bg-white rounded-2xl shadow-sm hover:shadow-xl border border-slate-200/80 transition-all duration-300 hover:-translate-y-1 cursor-pointer overflow-hidden text-left min-h-[205px]"
+                    style={{ animationDelay: `${index * 60}ms` }}
+                  >
+                    <img
+                      src={customUrl}
+                      alt={tool.title}
+                      decoding="async"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </button>
+                );
+              }
               return (
                 <button
                   key={tool.title}

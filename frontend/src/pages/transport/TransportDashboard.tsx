@@ -19,9 +19,11 @@ import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
 import toast from 'react-hot-toast';
+import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 
 export const TransportDashboard: React.FC = () => {
   const { user } = useAuth();
+  const { getCustomUrl } = useModuleVisuals('transport');
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -50,6 +52,7 @@ export const TransportDashboard: React.FC = () => {
 
   const coreSections = [
     {
+      visualKey: 'vehicles',
       title: 'Buses & Vehicles',
       subtitle: 'Add buses, seating capacity & RC / Insurance dates',
       countLabel: `${stats?.totalVehicles ?? 0} Buses`,
@@ -59,6 +62,7 @@ export const TransportDashboard: React.FC = () => {
       to: '/transport/vehicles',
     },
     {
+      visualKey: 'routes',
       title: 'Routes & Bus Stops',
       subtitle: 'Create bus routes, pickup stops & monthly bus fee',
       countLabel: `${stats?.totalRoutes ?? 0} Routes · ${stats?.totalStops ?? 0} Stops`,
@@ -68,6 +72,7 @@ export const TransportDashboard: React.FC = () => {
       to: '/transport/routes',
     },
     {
+      visualKey: 'crew',
       title: 'Drivers & Helpers',
       subtitle: 'Manage driver names, phone numbers & licenses',
       countLabel: `${stats?.crewCount ?? 0} Staff`,
@@ -77,6 +82,7 @@ export const TransportDashboard: React.FC = () => {
       to: '/transport/crew',
     },
     {
+      visualKey: 'students',
       title: 'Student Bus Allocation',
       subtitle: 'Assign students to buses/stops & print bus pass',
       countLabel: `${stats?.totalStudents ?? 0} Students`,
@@ -200,6 +206,24 @@ export const TransportDashboard: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {coreSections.map(item => {
             const Icon = item.icon;
+            const customUrl = getCustomUrl(item.visualKey);
+            if (customUrl) {
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  title={item.title}
+                  className="group relative overflow-hidden bg-white border border-slate-200/80 hover:border-indigo-300 rounded-2xl shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all min-h-[154px]"
+                >
+                  <img
+                    src={customUrl}
+                    alt={item.title}
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                </Link>
+              );
+            }
             return (
               <Link
                 key={item.to}

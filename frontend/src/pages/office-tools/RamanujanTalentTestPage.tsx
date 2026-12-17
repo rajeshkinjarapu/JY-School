@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowUpDown,
@@ -54,7 +54,6 @@ import {
   type TalentTestRegistrationData,
 } from './talentTestPdf';
 import { PaymentProofLightboxModal } from './PaymentProofLightboxModal';
-import { SchoolStudentEnrollModal } from './SchoolStudentEnrollModal';
 import {
   buildActiveFilterSummary,
   buildRegistrationFacets,
@@ -158,12 +157,14 @@ const compressWalkInPhoto = async (
 type AdminTab = 'OVERVIEW' | 'REGISTRATIONS' | 'MARKS' | 'MERIT_LIST' | 'SETTINGS';
 
 export const RamanujanTalentTestPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const initialEventIdFromQuery = searchParams.get('eventId') || '1';
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('OVERVIEW');
 
   // Multi-Event State
   const [events, setEvents] = useState<TalentTestConfigData[]>([]);
-  const [selectedEventId, setSelectedEventId] = useState<string>('1');
+  const [selectedEventId, setSelectedEventId] = useState<string>(initialEventIdFromQuery);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   // Selected Event Data
@@ -188,7 +189,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
   const [previewStudentPhoto, setPreviewStudentPhoto] = useState<TalentTestRegistrationData | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
   const [showWalkInModal, setShowWalkInModal] = useState(false);
-  const [showEnrollSchoolModal, setShowEnrollSchoolModal] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [publishingLink, setPublishingLink] = useState(false);
 
@@ -329,7 +329,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
   };
 
   useEffect(() => {
-    refreshAll('1');
+    refreshAll(initialEventIdFromQuery);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1054,7 +1054,13 @@ export const RamanujanTalentTestPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setShowEnrollSchoolModal(true)}
+                    onClick={() =>
+                      navigate(
+                        `/office-tools/ramanujan-talent-test/enroll?eventId=${encodeURIComponent(
+                          selectedEventId
+                        )}&from=studio`
+                      )
+                    }
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-xs transition cursor-pointer whitespace-nowrap"
                   >
                     <GraduationCap className="w-4 h-4" />
@@ -1426,7 +1432,13 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setShowEnrollSchoolModal(true)}
+                    onClick={() =>
+                      navigate(
+                        `/office-tools/ramanujan-talent-test/enroll?eventId=${encodeURIComponent(
+                          selectedEventId
+                        )}&from=studio`
+                      )
+                    }
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition cursor-pointer"
                   >
                     <GraduationCap className="w-3.5 h-3.5" />
@@ -2592,18 +2604,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
           </div>
         </div>
       )}
-
-      <SchoolStudentEnrollModal
-        open={showEnrollSchoolModal}
-        onClose={() => setShowEnrollSchoolModal(false)}
-        eventId={selectedEventId}
-        config={config}
-        school={school}
-        passLabel={passLabel}
-        onEnrolledSuccess={() => {
-          fetchEventData(selectedEventId);
-        }}
-      />
     </div>
   );
 };

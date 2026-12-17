@@ -1167,7 +1167,7 @@ class ApiService {
     }
   }
 
-  /// Shared helper for POST, PUT, and DELETE mutations with auth retry & offline queueing.
+  /// Shared helper for POST, PUT, PATCH, and DELETE mutations with auth retry & offline queueing.
   static Future<Map<String, dynamic>> _performMutation(
     String method,
     String endpoint,
@@ -1183,6 +1183,9 @@ class ApiService {
         }
         if (method == 'PUT') {
           return http.put(uri, headers: headers, body: jsonEncode(payload ?? {})).timeout(const Duration(seconds: 15));
+        }
+        if (method == 'PATCH') {
+          return http.patch(uri, headers: headers, body: jsonEncode(payload ?? {})).timeout(const Duration(seconds: 15));
         }
         return http.delete(uri, headers: headers).timeout(const Duration(seconds: 15));
       });
@@ -1215,6 +1218,9 @@ class ApiService {
 
   static Future<Map<String, dynamic>> _performPut(String endpoint, Map<String, dynamic> payload, String errorMsg) =>
       _performMutation('PUT', endpoint, payload, errorMsg);
+
+  static Future<Map<String, dynamic>> _performPatch(String endpoint, Map<String, dynamic> payload, String errorMsg) =>
+      _performMutation('PATCH', endpoint, payload, errorMsg);
 
   static Future<Map<String, dynamic>> _performDelete(String endpoint, String errorMsg) =>
       _performMutation('DELETE', endpoint, null, errorMsg);
@@ -1988,5 +1994,200 @@ class ApiService {
     } catch (e) {
       return {'success': false, 'message': 'Network error during upload: $e'};
     }
+  }
+
+  // ==========================================
+  // HR & STAFF MANAGEMENT SUITE ENDPOINTS
+  // ==========================================
+  static Future<Map<String, dynamic>> getHrOverview() async {
+    return _performGet('/api/hr/overview', 'Failed to load HR overview');
+  }
+
+  static Future<Map<String, dynamic>> getHrDepartments() async {
+    return _performGet('/api/hr/departments', 'Failed to load departments');
+  }
+
+  static Future<Map<String, dynamic>> createHrDepartment(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/departments', body, 'Failed to create department');
+  }
+
+  static Future<Map<String, dynamic>> updateHrDepartment(String id, Map<String, dynamic> body) async {
+    return _performPut('/api/hr/departments/$id', body, 'Failed to update department');
+  }
+
+  static Future<Map<String, dynamic>> deleteHrDepartment(String id) async {
+    return _performDelete('/api/hr/departments/$id', 'Failed to delete department');
+  }
+
+  static Future<Map<String, dynamic>> getHrDesignations() async {
+    return _performGet('/api/hr/designations', 'Failed to load designations');
+  }
+
+  static Future<Map<String, dynamic>> createHrDesignation(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/designations', body, 'Failed to create designation');
+  }
+
+  static Future<Map<String, dynamic>> deleteHrDesignation(String id) async {
+    return _performDelete('/api/hr/designations/$id', 'Failed to delete designation');
+  }
+
+  static Future<Map<String, dynamic>> getHrStaff() async {
+    return _performGet('/api/hr/staff', 'Failed to load staff directory');
+  }
+
+  static Future<Map<String, dynamic>> createHrStaff(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/staff', body, 'Failed to add staff member');
+  }
+
+  static Future<Map<String, dynamic>> updateHrStaff(String id, Map<String, dynamic> body) async {
+    return _performPut('/api/hr/staff/$id', body, 'Failed to update staff member');
+  }
+
+  static Future<Map<String, dynamic>> deleteHrStaff(String id) async {
+    return _performDelete('/api/hr/staff/$id', 'Failed to delete staff member');
+  }
+
+  static Future<Map<String, dynamic>> getHrDocuments({String? staffId}) async {
+    final query = (staffId != null && staffId.isNotEmpty)
+        ? '?staffId=${Uri.encodeComponent(staffId)}'
+        : '';
+    return _performGet('/api/hr/documents$query', 'Failed to load staff documents');
+  }
+
+  static Future<Map<String, dynamic>> createHrDocument(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/documents', body, 'Failed to save staff document');
+  }
+
+  static Future<Map<String, dynamic>> verifyHrDocument(String id, bool isVerified) async {
+    return _performPatch(
+      '/api/hr/documents/$id/verify',
+      {'isVerified': isVerified},
+      'Failed to update document verification',
+    );
+  }
+
+  static Future<Map<String, dynamic>> deleteHrDocument(String id) async {
+    return _performDelete('/api/hr/documents/$id', 'Failed to delete document');
+  }
+
+  static Future<Map<String, dynamic>> getHrReports({
+    required String type,
+    required int month,
+    required int year,
+  }) async {
+    return _performGet(
+      '/api/hr/reports?type=${Uri.encodeComponent(type)}&month=$month&year=$year',
+      'Failed to load HR report',
+    );
+  }
+
+  static Future<Map<String, dynamic>> getHrStatutoryConfig() async {
+    return _performGet('/api/hr/statutory-config', 'Failed to load statutory config');
+  }
+
+  static Future<Map<String, dynamic>> updateHrStatutoryConfig(Map<String, dynamic> body) async {
+    return _performPut('/api/hr/statutory-config', body, 'Failed to save statutory config');
+  }
+
+  static Future<Map<String, dynamic>> getHrBiometricLogs({String? date, String? monthPrefix}) async {
+    String query = '';
+    if (date != null && date.isNotEmpty) {
+      query = '?date=${Uri.encodeComponent(date)}';
+    } else if (monthPrefix != null && monthPrefix.isNotEmpty) {
+      query = '?monthPrefix=${Uri.encodeComponent(monthPrefix)}';
+    }
+    return _performGet('/api/hr/biometric-logs$query', 'Failed to load biometric logs');
+  }
+
+  static Future<Map<String, dynamic>> createHrBiometricLog(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/biometric-logs', body, 'Failed to save punch log');
+  }
+
+  static Future<Map<String, dynamic>> deleteHrBiometricLog(String id) async {
+    return _performDelete('/api/hr/biometric-logs/$id', 'Failed to delete punch log');
+  }
+
+  static Future<Map<String, dynamic>> getHrPfEsiReport({required int month, required int year}) async {
+    return _performGet('/api/hr/pf-esi-report?month=$month&year=$year', 'Failed to load PF & ESI report');
+  }
+
+  static Future<Map<String, dynamic>> getHrResignations() async {
+    return _performGet('/api/hr/resignations', 'Failed to load resignations');
+  }
+
+  static Future<Map<String, dynamic>> createHrResignation(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/resignations', body, 'Failed to record resignation');
+  }
+
+  static Future<Map<String, dynamic>> updateHrResignation(String id, Map<String, dynamic> body) async {
+    return _performPatch('/api/hr/resignations/$id', body, 'Failed to update resignation status');
+  }
+
+  static Future<Map<String, dynamic>> deleteHrResignation(String id) async {
+    return _performDelete('/api/hr/resignations/$id', 'Failed to delete resignation');
+  }
+
+  static Future<Map<String, dynamic>> getHrPerformance() async {
+    return _performGet('/api/hr/performance', 'Failed to load HR performance data');
+  }
+
+  static Future<Map<String, dynamic>> createHrReview(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/performance/reviews', body, 'Failed to save performance evaluation');
+  }
+
+  static Future<Map<String, dynamic>> deleteHrReview(String id) async {
+    return _performDelete('/api/hr/performance/reviews/$id', 'Failed to delete evaluation');
+  }
+
+  static Future<Map<String, dynamic>> createHrWorkReport(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/performance/work-reports', body, 'Failed to save work report');
+  }
+
+  static Future<Map<String, dynamic>> updateHrWorkReport(String id, Map<String, dynamic> body) async {
+    return _performPatch('/api/hr/performance/work-reports/$id', body, 'Failed to update work report');
+  }
+
+  static Future<Map<String, dynamic>> deleteHrWorkReport(String id) async {
+    return _performDelete('/api/hr/performance/work-reports/$id', 'Failed to delete work report');
+  }
+
+  static Future<Map<String, dynamic>> createHrTraining(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/performance/trainings', body, 'Failed to save training record');
+  }
+
+  static Future<Map<String, dynamic>> deleteHrTraining(String id) async {
+    return _performDelete('/api/hr/performance/trainings/$id', 'Failed to delete training record');
+  }
+
+  static Future<Map<String, dynamic>> getHrNotices() async {
+    return _performGet('/api/hr/notices', 'Failed to load staff notices');
+  }
+
+  static Future<Map<String, dynamic>> createHrNotice(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/notices', body, 'Failed to publish notice');
+  }
+
+  static Future<Map<String, dynamic>> deleteHrNotice(String id) async {
+    return _performDelete('/api/hr/notices/$id', 'Failed to delete notice');
+  }
+
+  static Future<Map<String, dynamic>> getHrComplaints() async {
+    return _performGet('/api/hr/complaints', 'Failed to load grievances');
+  }
+
+  static Future<Map<String, dynamic>> createHrComplaint(Map<String, dynamic> body) async {
+    return _performPost('/api/hr/complaints', body, 'Failed to log grievance');
+  }
+
+  static Future<Map<String, dynamic>> updateHrComplaint(String id, Map<String, dynamic> body) async {
+    return _performPatch('/api/hr/complaints/$id', body, 'Failed to update grievance');
+  }
+
+  static Future<Map<String, dynamic>> deleteHrComplaint(String id) async {
+    return _performDelete('/api/hr/complaints/$id', 'Failed to delete grievance');
+  }
+
+  static Future<Map<String, dynamic>> getHrSchoolSettings() async {
+    return _performGet('/api/settings', 'Failed to load school settings');
   }
 }

@@ -117,7 +117,7 @@ class _StaffAttendanceReportScreenState extends State<StaffAttendanceReportScree
       final status = r['status']?.toString().toUpperCase();
       if (status == 'PRESENT') present++;
       if (status == 'ABSENT') absent++;
-      if (status == 'LATE') late++;
+      if (status == 'LATE' || status == 'LEAVE') late++;
       if (status == 'HALF_DAY') half++;
     }
 
@@ -181,7 +181,7 @@ class _StaffAttendanceReportScreenState extends State<StaffAttendanceReportScree
                   const SizedBox(width: 8),
                   _buildMiniStat('Absent', stats['absent']!, const Color(0xFFEF4444)),
                   const SizedBox(width: 8),
-                  _buildMiniStat('Late', stats['late']!, const Color(0xFFF59E0B)),
+                  _buildMiniStat('Leave', stats['late']!, const Color(0xFFF59E0B)),
                 ],
               ),
             ),
@@ -200,7 +200,7 @@ class _StaffAttendanceReportScreenState extends State<StaffAttendanceReportScree
                         
                         Color sColor = const Color(0xFF10B981);
                         if(status == 'ABSENT') sColor = const Color(0xFFEF4444);
-                        if(status == 'LATE') sColor = const Color(0xFFF59E0B);
+                        if(status == 'LATE' || status == 'LEAVE') sColor = const Color(0xFFF59E0B);
                         if(status == 'HALF_DAY') sColor = const Color(0xFF3B82F6);
 
                         return Container(

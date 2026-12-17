@@ -57,6 +57,7 @@ const AppPermissionsPage = lazy(() => import('../pages/settings/AppPermissionsPa
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
 const DashboardPage = lazy(routeImports['/dashboard']);
+const CustomizeDashboardModulesPage = lazy(() => import('../pages/dashboard/CustomizeDashboardModulesPage'));
 const AppInstallsPage = lazy(routeImports['/app-installs']);
 const AddressCollectionAdminPage = lazy(routeImports['/address-collection/admin']);
 const AddressCollectionTeacherPage = lazy(routeImports['/address-collection/teacher']);
@@ -90,6 +91,7 @@ const TodayAbsenteesPage = lazy(() => import('../pages/attendance/TodayAbsentees
 const AttendanceMissingDatesPage = lazy(() => import('../pages/attendance/AttendanceMissingDatesPage'));
 const HolidayCalendarPage = lazy(routeImports['/attendance/holidays']);
 const ExamListPage = lazy(routeImports['/exams']);
+const CustomizeExamCardsPage = lazy(() => import('../pages/exams/CustomizeExamCardsPage'));
 const CreateExamPage = lazy(routeImports['/exams/create']);
 const ProgressCardSettingsPage = lazy(() => import('../pages/exams/ProgressCardSettingsPage'));
 const MarksEntryPage = lazy(() => import('../pages/exams/MarksEntryPage'));
@@ -197,6 +199,9 @@ const PasteCompetitiveExamTextPage = lazy(() => import('../pages/exams/PasteComp
 const BulkImportQuestionsPage = lazy(() => import('../pages/exams/BulkImportQuestionsPage'));
 const CompetitiveExamPaperPage = lazy(() => import('../pages/exams/CompetitiveExamPaperPage'));
 const MasterAiStudioPage = lazy(() => import('../pages/exams/MasterAiStudioPage'));
+const WebUiControlsPage = lazy(() =>
+  import('../pages/settings/WebUiControlsPage').then((m) => ({ default: m.WebUiControlsPage }))
+);
 const UniversityDemoPage = lazy(() => import('../pages/university-demo/UniversityDemoPage'));
 const ChairmanDashboardPage = lazy(routeImports['/chairman']);
 const AttendanceWrapper = () => {
@@ -370,6 +375,14 @@ export const router = createBrowserRouter([
       {
         path: 'dashboard',
         element: withSuspense(<DashboardPage />),
+      },
+      {
+        path: 'dashboard/customize-modules',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <CustomizeDashboardModulesPage />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'chairman',
@@ -634,6 +647,14 @@ export const router = createBrowserRouter([
       {
         path: 'exams',
         element: withSuspense(<ExamListPage />),
+      },
+      {
+        path: 'exams/customize-cards',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <CustomizeExamCardsPage />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'exams/create',
@@ -946,7 +967,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'office-tools/ramanujan-talent-test/enroll',
-        element: withSuspense(<EnrollSchoolStudentsPage />),
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <EnrollSchoolStudentsPage />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'office-tools/ramanujan-talent-test/registrations',
@@ -1305,6 +1330,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
             <AppPermissionsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'settings/ui-controls',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <WebUiControlsPage />
           </ProtectedRoute>
         ),
       },

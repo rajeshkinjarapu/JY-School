@@ -17,6 +17,8 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { sortClasses } from '../../utils/sortClasses';
 import { SCHOOL_SHORT_NAME } from '../../config/branding';
+import { getPhotoUrl } from '../../utils/photo';
+import type { ExamHubCardCustomItem } from '../../config/examHubCardsCatalog';
 import { AdmitCardTab } from './AdmitCardTab';
 import { ProgressCardTab } from './ProgressCardTab';
 import { ResultsTab } from './ResultsTab';
@@ -41,6 +43,8 @@ const ExamCard: React.FC<{
   titleColor?: string;
   badgeText?: string;
   badgeClass?: string;
+  customImageUrl?: string;
+  showBadgeOnCustom?: boolean;
   onClick: () => void;
   sub?: string;
 }> = ({
@@ -52,13 +56,50 @@ const ExamCard: React.FC<{
   titleColor = 'text-[#1E1B4B]',
   badgeText,
   badgeClass = 'bg-white/80 text-indigo-700 border-indigo-100',
+  customImageUrl,
+  showBadgeOnCustom = false,
   onClick,
   sub,
 }) => {
+    const [imgFailed, setImgFailed] = useState(false);
+
+    useEffect(() => {
+      setImgFailed(false);
+    }, [customImageUrl]);
+
+    if (customImageUrl && !imgFailed) {
+      return (
+        <div
+          onClick={onClick}
+          title={label}
+          className={`group relative overflow-hidden rounded-[22px] min-h-[144px] sm:min-h-[164px] p-4 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
+        >
+          <img
+            src={customImageUrl}
+            alt={label}
+            onError={() => setImgFailed(true)}
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          {showBadgeOnCustom && (
+            <div className="relative z-10 flex items-center justify-end gap-1.5">
+              {badgeText && (
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-xs ${badgeClass}`}>
+                  {badgeText}
+                </span>
+              )}
+              <span className="w-7 h-7 rounded-full bg-white/95 text-slate-600 group-hover:text-indigo-700 flex items-center justify-center shadow-xs border border-white transition-all">
+                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     return (
       <div
         onClick={onClick}
-        className={`group relative overflow-hidden rounded-[22px] p-4 sm:p-5 min-h-[132px] sm:min-h-[148px] flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
+        className={`group relative overflow-hidden rounded-[22px] p-4 sm:p-5 min-h-[144px] sm:min-h-[164px] flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
       >
         {/* Subtle Light Gloss & Watermark */}
         <div className="absolute -right-3 -bottom-3 opacity-[0.07] group-hover:opacity-[0.13] transition-all duration-500 transform group-hover:scale-110 pointer-events-none text-indigo-950">
@@ -76,18 +117,18 @@ const ExamCard: React.FC<{
                 {badgeText}
               </span>
             )}
-            <span className="w-7 h-7 rounded-full bg-white/85 group-hover:bg-white text-slate-600 group-hover:text-indigo-700 flex items-center justify-center shadow-xs border border-white transition-all">
+            <span className="w-7 h-7 rounded-full bg-white/90 group-hover:bg-white text-slate-600 group-hover:text-indigo-700 flex items-center justify-center shadow-xs border border-white transition-all">
               <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>
           </div>
         </div>
 
         <div className="relative z-10 mt-3">
-          <h3 className={`text-sm sm:text-[15px] font-black tracking-tight leading-snug truncate ${titleColor}`}>{label}</h3>
+          <h3 className={`text-sm sm:text-[16px] font-black tracking-tight leading-snug truncate ${titleColor}`}>{label}</h3>
           {sub && (
-            <p className="text-[11px] sm:text-xs text-slate-600 font-bold flex items-center gap-1.5 truncate mt-0.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-current opacity-50 shrink-0" />
-              {sub}
+            <p className="text-[11px] sm:text-xs text-slate-700 font-bold flex items-center gap-1.5 truncate mt-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-current opacity-60 shrink-0" />
+              <span>{sub}</span>
             </p>
           )}
         </div>
@@ -103,6 +144,60 @@ export const ExamListPage: React.FC = () => {
   const isStudent = user?.role === 'STUDENT';
 
   const navigate = useNavigate();
+  const tenantScope = user?.tenant?.id || user?.tenant?.schoolCode || 'primary';
+  const examCardsCacheKey = `jy_exam_hub_cards_v1_${tenantScope}`;
+  const [customExamCardsMap, setCustomExamCardsMap] = useState<Record<string, ExamHubCardCustomItem>>(() => {
+    try {
+      const raw = localStorage.getItem(examCardsCacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const map: Record<string, ExamHubCardCustomItem> = {};
+          parsed.forEach((c: any) => {
+            if (c && typeof c.key === 'string') map[c.key] = c;
+          });
+          return map;
+        }
+      }
+    } catch { }
+    return {};
+  });
+
+  useEffect(() => {
+    let active = true;
+    api.get('/api/settings/exam-cards')
+      .then((res: any) => {
+        if (!active) return;
+        const list = res?.data?.cards;
+        const map: Record<string, ExamHubCardCustomItem> = {};
+        if (Array.isArray(list)) {
+          list.forEach((c: any) => {
+            if (c && typeof c.key === 'string') map[c.key] = c;
+          });
+          try {
+            localStorage.setItem(examCardsCacheKey, JSON.stringify(list));
+          } catch { }
+        } else {
+          try {
+            localStorage.removeItem(examCardsCacheKey);
+          } catch { }
+        }
+        setCustomExamCardsMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [examCardsCacheKey]);
+
+  const getCustomExamCard = (key: string) => {
+    const item = customExamCardsMap[key];
+    const url = item?.customImageUrl ? getPhotoUrl(item.customImageUrl) || item.customImageUrl : '';
+    return {
+      url,
+      showBadge: Boolean(item?.showBadge),
+    };
+  };
 
   // Search parameters for linking tabs from sidebar
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1431,13 +1526,15 @@ export const ExamListPage: React.FC = () => {
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
         {!activeTab && (
           <div className="space-y-6 animate-fade-in">
-            {/* Unified Light Pastel ERP Modules Grid (Zero Black / Dark Cards) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+            {/* Unified 3x3 Light Pastel ERP Modules Grid (with optional Custom Full-Card Images) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               {isAdmin && (
                 <ExamCard
                   label="Exam Streams"
                   sub="JEE, Board, Navodaya, FA & SA"
                   icon={ClipboardList}
+                  customImageUrl={getCustomExamCard('exam-streams').url}
+                  showBadgeOnCustom={getCustomExamCard('exam-streams').showBadge}
                   bgGradient="bg-gradient-to-br from-[#F2EDFF] via-[#EDE9FE] to-[#DDD6FE]"
                   iconGradient="bg-gradient-to-br from-[#6366F1] to-[#4F46E5]"
                   borderClass="border-[#D8CEF6]"
@@ -1453,6 +1550,8 @@ export const ExamListPage: React.FC = () => {
                     label="Admit Card"
                     sub="Generate & print hall tickets"
                     icon={FileText}
+                    customImageUrl={getCustomExamCard('admit-card').url}
+                    showBadgeOnCustom={getCustomExamCard('admit-card').showBadge}
                     bgGradient="bg-gradient-to-br from-[#FFF8EB] via-[#FFEDD5] to-[#FED7AA]/75"
                     iconGradient="bg-gradient-to-br from-[#F59E0B] to-[#EA580C]"
                     borderClass="border-amber-200/80"
@@ -1465,6 +1564,8 @@ export const ExamListPage: React.FC = () => {
                     label="Question Papers"
                     sub="Manage papers & answer keys"
                     icon={Layers}
+                    customImageUrl={getCustomExamCard('question-papers').url}
+                    showBadgeOnCustom={getCustomExamCard('question-papers').showBadge}
                     bgGradient="bg-gradient-to-br from-[#ECFEFF] via-[#E0F7FA] to-[#CFFAFE]"
                     iconGradient="bg-gradient-to-br from-[#0891B2] to-[#0284C7]"
                     borderClass="border-cyan-200/80"
@@ -1476,6 +1577,8 @@ export const ExamListPage: React.FC = () => {
                     label="Marks Upload"
                     sub="Enter grid marks or upload Excel"
                     icon={Edit3}
+                    customImageUrl={getCustomExamCard('marks-upload').url}
+                    showBadgeOnCustom={getCustomExamCard('marks-upload').showBadge}
                     bgGradient="bg-gradient-to-br from-[#ECFDF5] via-[#D1FAE5] to-[#A7F3D0]/70"
                     iconGradient="bg-gradient-to-br from-[#10B981] to-[#059669]"
                     borderClass="border-emerald-200/80"
@@ -1487,6 +1590,8 @@ export const ExamListPage: React.FC = () => {
                     label="Results & Ranks"
                     sub="Class merit lists & grade sheets"
                     icon={Award}
+                    customImageUrl={getCustomExamCard('results-ranks').url}
+                    showBadgeOnCustom={getCustomExamCard('results-ranks').showBadge}
                     bgGradient="bg-gradient-to-br from-[#EFF6FF] via-[#DBEAFE] to-[#BFDBFE]/80"
                     iconGradient="bg-gradient-to-br from-[#0EA5E9] to-[#2563EB]"
                     borderClass="border-blue-200/80"
@@ -1498,6 +1603,8 @@ export const ExamListPage: React.FC = () => {
                     label="Progress Card"
                     sub="Detailed A4 & JEE report cards"
                     icon={FileSpreadsheet}
+                    customImageUrl={getCustomExamCard('progress-card').url}
+                    showBadgeOnCustom={getCustomExamCard('progress-card').showBadge}
                     bgGradient="bg-gradient-to-br from-[#FFF1F2] via-[#FFE4E6] to-[#FECDD3]/80"
                     iconGradient="bg-gradient-to-br from-[#F43F5E] to-[#E11D48]"
                     borderClass="border-rose-200/80"
@@ -1514,6 +1621,8 @@ export const ExamListPage: React.FC = () => {
                     label="Send Marks SMS"
                     sub="Dispatch DLT marks alerts to parents"
                     icon={MessageSquare}
+                    customImageUrl={getCustomExamCard('send-marks-sms').url}
+                    showBadgeOnCustom={getCustomExamCard('send-marks-sms').showBadge}
                     bgGradient="bg-gradient-to-br from-[#FDF2F8] via-[#FCE7F3] to-[#FBCFE8]/80"
                     iconGradient="bg-gradient-to-br from-[#EC4899] to-[#DB2777]"
                     borderClass="border-pink-200/80"
@@ -1525,6 +1634,8 @@ export const ExamListPage: React.FC = () => {
                     label="Status Overview"
                     sub="Track class-wise marks completion"
                     icon={ShieldAlert}
+                    customImageUrl={getCustomExamCard('status-overview').url}
+                    showBadgeOnCustom={getCustomExamCard('status-overview').showBadge}
                     bgGradient="bg-gradient-to-br from-[#F5F3FF] via-[#EDE9FE] to-[#DDD6FE]"
                     iconGradient="bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9]"
                     borderClass="border-violet-200/80"
@@ -1536,6 +1647,8 @@ export const ExamListPage: React.FC = () => {
                     label="Exam Settings"
                     sub="Branding, grading scales & rules"
                     icon={Settings}
+                    customImageUrl={getCustomExamCard('exam-settings').url}
+                    showBadgeOnCustom={getCustomExamCard('exam-settings').showBadge}
                     bgGradient="bg-gradient-to-br from-[#F0FDFA] via-[#CCFBF1] to-[#99F6E4]/60"
                     iconGradient="bg-gradient-to-br from-[#0D9488] to-[#0F766E]"
                     borderClass="border-teal-200/80"
@@ -1552,6 +1665,8 @@ export const ExamListPage: React.FC = () => {
                     label="Admit Card"
                     sub="Download your hall ticket"
                     icon={FileText}
+                    customImageUrl={getCustomExamCard('admit-card').url}
+                    showBadgeOnCustom={getCustomExamCard('admit-card').showBadge}
                     bgGradient="bg-gradient-to-br from-[#FFF8EB] via-[#FFEDD5] to-[#FED7AA]/75"
                     iconGradient="bg-gradient-to-br from-[#F59E0B] to-[#EA580C]"
                     borderClass="border-amber-200/80"
@@ -1561,6 +1676,8 @@ export const ExamListPage: React.FC = () => {
                     label="Question Papers"
                     sub="Study material & past papers"
                     icon={Layers}
+                    customImageUrl={getCustomExamCard('question-papers').url}
+                    showBadgeOnCustom={getCustomExamCard('question-papers').showBadge}
                     bgGradient="bg-gradient-to-br from-[#ECFEFF] via-[#E0F7FA] to-[#CFFAFE]"
                     iconGradient="bg-gradient-to-br from-[#0891B2] to-[#0284C7]"
                     borderClass="border-cyan-200/80"
@@ -1570,6 +1687,8 @@ export const ExamListPage: React.FC = () => {
                     label="Results"
                     sub="View published exam results"
                     icon={Award}
+                    customImageUrl={getCustomExamCard('results-ranks').url}
+                    showBadgeOnCustom={getCustomExamCard('results-ranks').showBadge}
                     bgGradient="bg-gradient-to-br from-[#EFF6FF] via-[#DBEAFE] to-[#BFDBFE]/80"
                     iconGradient="bg-gradient-to-br from-[#0EA5E9] to-[#2563EB]"
                     borderClass="border-blue-200/80"
@@ -1579,6 +1698,8 @@ export const ExamListPage: React.FC = () => {
                     label="Progress Card"
                     sub="View detailed report card"
                     icon={FileSpreadsheet}
+                    customImageUrl={getCustomExamCard('progress-card').url}
+                    showBadgeOnCustom={getCustomExamCard('progress-card').showBadge}
                     bgGradient="bg-gradient-to-br from-[#FFF1F2] via-[#FFE4E6] to-[#FECDD3]/80"
                     iconGradient="bg-gradient-to-br from-[#F43F5E] to-[#E11D48]"
                     borderClass="border-rose-200/80"

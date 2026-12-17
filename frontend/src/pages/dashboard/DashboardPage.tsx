@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { formatExamOptionLabel } from '../../utils/formatters';
-import { createPortal } from 'react-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar } from '../../components/UI/Avatar';
@@ -29,6 +28,11 @@ import {
 } from 'recharts';
 import { getPhotoUrl } from '../../utils/photo';
 import { useAcademicYear } from '../../contexts/AcademicYearContext';
+import {
+  DEFAULT_DASHBOARD_MODULES,
+  type DashboardModuleItem,
+} from '../../config/dashboardModulesCatalog';
+import { DashboardModuleIconVisual } from '../../components/Dashboard/DashboardModuleIconVisual';
 
 /* ─────────────────────────────────────────────────────────── */
 export const DashboardPage: React.FC = () => {
@@ -281,6 +285,54 @@ interface ActionCardData {
 const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
   const shellRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const tenantScope = user?.tenant?.id || user?.tenant?.schoolCode || 'primary';
+  const modulesCacheKey = `jy_dashboard_modules_v1_${tenantScope}`;
+  const [customModules, setCustomModules] = useState<DashboardModuleItem[] | null>(() => {
+    try {
+      const raw = localStorage.getItem(modulesCacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch { }
+    return null;
+  });
+
+  useEffect(() => {
+    let active = true;
+    api.get('/api/settings/dashboard-modules')
+      .then((res: any) => {
+        if (!active) return;
+        const list = res?.data?.modules;
+        if (Array.isArray(list) && list.length > 0) {
+          setCustomModules(list);
+          try {
+            localStorage.setItem(modulesCacheKey, JSON.stringify(list));
+          } catch { }
+        } else {
+          setCustomModules(null);
+          try {
+            localStorage.removeItem(modulesCacheKey);
+          } catch { }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [modulesCacheKey]);
+
+  const schoolModules: DashboardModuleItem[] = useMemo(() => {
+    const base = customModules && customModules.length > 0 ? customModules : DEFAULT_DASHBOARD_MODULES;
+    return base.map((m) => ({
+      ...m,
+      link:
+        m.slug === 'question-bank' && user?.role !== 'SUPER_ADMIN'
+          ? '/question-bank/academic'
+          : m.link,
+    }));
+  }, [customModules, user?.role]);
+
   const [viewportLayout, setViewportLayout] = useState<{
     scale: number;
     canvasWidth: number | null;
@@ -355,7 +407,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
       resizeObserver?.disconnect();
       window.removeEventListener('resize', updateLayout);
     };
-  }, [data]);
+  }, [data, schoolModules.length]);
 
   const todayFormatted = new Date().toLocaleDateString('en-IN', {
     weekday: 'short',
@@ -437,23 +489,6 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
       gradient: 'from-[#BE123C] via-[#E11D48] to-[#F43F5E]',
       link: '/collect-payment',
     },
-  ];
-
-  const schoolModules = [
-    { label: 'Admissions', icon: UserPlus, bg: 'bg-[#EEF4FF] hover:bg-[#E0ECFF] border-[#D8E5FF]', iconColor: 'text-[#2563EB]', link: '/admissions' },
-    { label: 'Students', icon: Users, bg: 'bg-[#F3EEFF] hover:bg-[#E7DCFF] border-[#DFD2FF]', iconColor: 'text-[#6D28D9]', link: '/students' },
-    { label: 'Attendance', icon: CalendarCheck, bg: 'bg-[#EAFBF0] hover:bg-[#D5F7E1] border-[#C4F1D4]', iconColor: 'text-[#16A34A]', link: '/attendance' },
-    { label: 'Fee Details', icon: Wallet, bg: 'bg-[#FFF6E5] hover:bg-[#FFECC7] border-[#FDE2B0]', iconColor: 'text-[#D97706]', link: '/finance?tab=student-fee-details' },
-    { label: 'Examinations', icon: ClipboardList, bg: 'bg-[#FFF0F2] hover:bg-[#FFE0E5] border-[#FFD3DB]', iconColor: 'text-[#E11D48]', link: '/exams' },
-    { label: 'Timetable', icon: CalendarDays, bg: 'bg-[#E9F6FF] hover:bg-[#D3EEFF] border-[#BFE4FF]', iconColor: 'text-[#0284C7]', link: '/timetable' },
-    { label: 'Question Bank', icon: BookOpen, bg: 'bg-[#F5EEFF] hover:bg-[#E9DAFF] border-[#DFC7FF]', iconColor: 'text-[#7C3AED]', link: user?.role === 'SUPER_ADMIN' ? '/question-bank' : '/question-bank/academic' },
-    { label: 'Staff / HR', icon: UserCheck, bg: 'bg-[#EEF2FF] hover:bg-[#E0E7FF] border-[#CFD9FF]', iconColor: 'text-[#4F46E5]', link: '/hr' },
-    { label: 'Gate Pass', icon: BellRing, bg: 'bg-[#FFF3E8] hover:bg-[#FFE6D0] border-[#FAD7BA]', iconColor: 'text-[#EA580C]', link: '/gate-pass' },
-    { label: 'Transport', icon: Bus, bg: 'bg-[#E8F9FC] hover:bg-[#CFF3FA] border-[#BBEBF5]', iconColor: 'text-[#0891B2]', link: '/transport' },
-    { label: 'Hostel', icon: BedDouble, bg: 'bg-[#FAEFFF] hover:bg-[#F3DFFF] border-[#E9CAFF]', iconColor: 'text-[#9333EA]', link: '/hostel' },
-    { label: 'Finance', icon: TrendingUp, bg: 'bg-[#E9FCF2] hover:bg-[#D0F8E3] border-[#BDEFD5]', iconColor: 'text-[#059669]', link: '/finance' },
-    { label: 'Reports', icon: BarChart3, bg: 'bg-[#EFF5FF] hover:bg-[#DDEAFF] border-[#CBE0FF]', iconColor: 'text-[#1D4ED8]', link: '/reports' },
-    { label: 'Settings', icon: Settings, bg: 'bg-[#F1F5F9] hover:bg-[#E2E8F0] border-[#CBD5E1]', iconColor: 'text-[#475569]', link: '/settings' },
   ];
 
   const displaySchoolName =
@@ -585,7 +620,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
             })}
           </div>
 
-          {/* ── 3. School Modules (14 Pastel Quick-Launch Tiles in 7x2 Grid) ── */}
+          {/* ── 3. School Modules (Customizable Modules & Sub-Modules Grid) ── */}
           <div className="bg-white rounded-[20px] p-4 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.08)] border border-slate-200/80">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2.5">
@@ -600,20 +635,46 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
             </div>
 
             <div className="grid grid-cols-7 gap-2.5">
-              {schoolModules.map((mod) => (
-                <Link
-                  key={mod.label}
-                  to={mod.link}
-                  className={`group rounded-2xl border px-2 py-3 flex flex-col items-center justify-center gap-1.5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
-                >
-                  <div className="w-9 h-9 rounded-xl bg-white/85 border border-white shadow-2xs flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <mod.icon className={`w-5 h-5 ${mod.iconColor}`} strokeWidth={2.1} />
-                  </div>
-                  <span className="text-[12px] font-extrabold text-slate-800 tracking-tight leading-tight">
-                    {mod.label}
-                  </span>
-                </Link>
-              ))}
+              {schoolModules.map((mod) => {
+                const resolvedCustomImg = mod.customIconUrl
+                  ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
+                  : '';
+                if (resolvedCustomImg) {
+                  return (
+                    <Link
+                      key={mod.slug}
+                      to={mod.link}
+                      title={mod.label}
+                      className={`group relative overflow-hidden rounded-2xl border min-h-[82px] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
+                    >
+                      <img
+                        src={resolvedCustomImg}
+                        alt={mod.label}
+                        decoding="async"
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </Link>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={mod.slug}
+                    to={mod.link}
+                    className={`group rounded-2xl border min-h-[82px] px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
+                  >
+                    <DashboardModuleIconVisual
+                      slug={mod.slug}
+                      image={mod.image}
+                      customIconUrl={mod.customIconUrl}
+                      label={mod.label}
+                    />
+                    <span className="text-[12px] font-extrabold text-slate-800 tracking-tight leading-tight line-clamp-1">
+                      {mod.label}
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
 

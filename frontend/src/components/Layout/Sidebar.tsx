@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
   CalendarCheck, AlertCircle, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
-  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble
+  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Sliders
 } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 import {
@@ -17,6 +17,8 @@ import {
   type RbacModuleKey,
 } from '../../utils/rbac';
 import { SCHOOL_SHORT_NAME, getEffectiveSchoolShortName } from '../../config/branding';
+import { useGlobalVisuals } from '../../contexts/GlobalVisualsContext';
+import { resolveSidebarVisualKey } from '../../config/globalVisualsCatalog';
 
 interface SidebarProps { isOpen: boolean; setIsOpen: (v: boolean) => void; }
 
@@ -29,6 +31,7 @@ const roleLabels: Record<string, string> = {
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   const { user, logout } = useAuth();
+  const { getItemVisualUrl } = useGlobalVisuals();
   const location = useLocation();
   const navigate = useNavigate();
   const [schoolName, setSchoolName] = useState(() => getEffectiveSchoolShortName());
@@ -226,6 +229,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         { to: '/staff-management', label: 'Staff Roles', icon: Shield },
         { to: '/settings/app-permissions', label: 'App Controls', icon: Shield },
         ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
+          ? [{ to: '/settings/ui-controls', label: 'Dashboard Controls', icon: Sliders }]
+          : []),
+        ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
           ? [{ to: '/app-installs', label: 'Mobile App Monitoring', icon: Smartphone }]
           : []),
         { to: '/settings/website', label: 'Website Admin', icon: Target },
@@ -329,6 +335,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         ) : (
           filteredLinks.map(l => {
           const { to, label, icon: Icon } = l;
+          const sidebarVisualKey = resolveSidebarVisualKey(to);
+          const customSidebarIconUrl = getItemVisualUrl('sidebar', sidebarVisualKey);
           const hasMoreSpecificMatch = links.some(
             other => other.to !== to && other.to.startsWith(to + '/') && (location.pathname === other.to || location.pathname.startsWith(other.to + '/'))
           );
@@ -365,15 +373,26 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
               }`}
             >
               <span
-                className={`flex items-center justify-center w-7 h-7 rounded-lg shrink-0 transition-transform duration-200 group-hover:scale-105 ${
-                  isActive
-                    ? (role === 'STUDENT' || role === 'TEACHER' || role === 'ACCOUNTANT'
-                        ? 'bg-white/20 text-white'
-                        : 'bg-[#E8F0FF] text-[#143D99]')
-                    : 'bg-white/12 text-blue-100 group-hover:bg-white/20 group-hover:text-white'
+                className={`flex items-center justify-center w-7 h-7 rounded-lg shrink-0 overflow-hidden transition-transform duration-200 group-hover:scale-105 ${
+                  customSidebarIconUrl
+                    ? 'bg-transparent'
+                    : isActive
+                      ? (role === 'STUDENT' || role === 'TEACHER' || role === 'ACCOUNTANT'
+                          ? 'bg-white/20 text-white'
+                          : 'bg-[#E8F0FF] text-[#143D99]')
+                      : 'bg-white/12 text-blue-100 group-hover:bg-white/20 group-hover:text-white'
                 }`}
               >
-                <Icon className="w-4 h-4" strokeWidth={isActive ? 2.3 : 1.9} />
+                {customSidebarIconUrl ? (
+                  <img
+                    src={customSidebarIconUrl}
+                    alt={label}
+                    decoding="async"
+                    className="w-full h-full object-cover rounded-lg"
+                  />
+                ) : (
+                  <Icon className="w-4 h-4" strokeWidth={isActive ? 2.3 : 1.9} />
+                )}
               </span>
               <span className="flex-1 leading-tight whitespace-nowrap truncate tracking-[-0.01em]">
                 {label}

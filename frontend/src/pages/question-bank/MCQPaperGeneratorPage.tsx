@@ -1858,23 +1858,23 @@ export const MCQPaperGeneratorPage = () => {
         ) : undefined}
       />
 
-      {/* FULL-WIDTH SIMPLE & SOFT-COLORFUL PAPER SETTINGS PAGE */}
+      {/* FULL-WIDTH BALANCED 2-COLUMN PAPER SETTINGS STUDIO */}
       {isSettingsOpen && (
-        <div className="w-full flex-1 bg-slate-50 px-4 sm:px-6 lg:px-8 py-6 pb-20 print:hidden overflow-y-auto custom-scrollbar">
-          <div className="w-full space-y-5">
-            {/* Main Full-Width Grid (12 columns) */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-              {/* Left 8 Columns */}
-              <div className="xl:col-span-8 space-y-5">
+        <div className="w-full flex-1 bg-[#F4F7FC] px-4 sm:px-6 py-4 pb-10 print:hidden overflow-y-auto custom-scrollbar">
+          <div className="w-full space-y-4">
+            {/* Main 12-Column Responsive Grid */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+              {/* Left 8 Columns: Branding, Header Info, Subjects, Instructions */}
+              <div className="xl:col-span-8 space-y-4">
                 {/* Card 0: School Branding Header & Logo Customization */}
-                <div className="bg-white rounded-2xl border border-indigo-200/70 p-5 shadow-2xs space-y-4">
+                <div className="bg-white rounded-2xl border border-indigo-200/80 p-4 sm:p-5 shadow-xs space-y-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
                         <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><ImagePlus className="w-4 h-4" /></span>
                         School Header &amp; Logo Branding
                       </h3>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${paperId ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${paperId ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                         {paperId ? 'Applies to This Paper Only' : 'Draft Default'}
                       </span>
                     </div>
@@ -1887,194 +1887,194 @@ export const MCQPaperGeneratorPage = () => {
                     </button>
                   </div>
 
-                  <div className="space-y-4">
-                    {/* Header Type Switcher: Standard Text+Logo vs Full-Width Banner Image */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setHeaderMode('standard')}
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${headerMode === 'standard'
-                            ? 'bg-indigo-600 text-white shadow-2xs'
-                            : 'bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50'
-                            }`}
-                        >
-                          Standard Text + Logo
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setHeaderMode('banner')}
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${headerMode === 'banner'
-                            ? 'bg-indigo-600 text-white shadow-2xs'
-                            : 'bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50'
-                            }`}
-                        >
-                          Full Banner Image (Custom Design)
-                        </button>
-                      </div>
-                      {headerMode === 'banner' && (
-                        <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={bannerShowMetaRow}
-                            onChange={(e) => setBannerShowMetaRow(e.target.checked)}
-                            className="rounded border-slate-300 text-indigo-600"
-                          />
-                          Show Class / Date / Marks Row Below Banner
-                        </label>
-                      )}
+                  {/* Header Type Switcher */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-2 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setHeaderMode('standard')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${headerMode === 'standard'
+                          ? 'bg-indigo-600 text-white shadow-2xs'
+                          : 'bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50'
+                          }`}
+                      >
+                        Standard Text + Logo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHeaderMode('banner')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${headerMode === 'banner'
+                          ? 'bg-indigo-600 text-white shadow-2xs'
+                          : 'bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50'
+                          }`}
+                      >
+                        Full Banner Image (Custom Design)
+                      </button>
                     </div>
-
                     {headerMode === 'banner' && (
-                      <div className="p-4 rounded-2xl bg-indigo-50/40 border border-dashed border-indigo-300 space-y-3">
+                      <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer select-none pr-1">
                         <input
-                          ref={bannerInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleHeaderBannerUpload}
-                          className="hidden"
+                          type="checkbox"
+                          checked={bannerShowMetaRow}
+                          onChange={(e) => setBannerShowMetaRow(e.target.checked)}
+                          className="rounded border-slate-300 text-indigo-600"
                         />
-                        {headerBannerBase64 ? (
-                          <div className="space-y-2.5">
-                            <div className="bg-white rounded-xl border border-slate-200 p-2 overflow-hidden shadow-2xs">
-                              <img
-                                src={headerBannerBase64}
-                                alt="Full Header Banner Preview"
-                                className="w-full h-auto max-h-44 object-contain mx-auto"
-                              />
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-xs font-bold text-emerald-700">
-                                Full-Width Banner Active (Prints crisp on A4 Header)
-                              </span>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => bannerInputRef.current?.click()}
-                                  className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
-                                >
-                                  <Upload className="w-3.5 h-3.5" />
-                                  Change Banner Image
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setHeaderBannerBase64('');
-                                    setHeaderMode('standard');
-                                  }}
-                                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold cursor-pointer"
-                                >
-                                  Remove Banner
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div
-                            onClick={() => bannerInputRef.current?.click()}
-                            className="py-8 text-center cursor-pointer space-y-2"
-                          >
-                            <Upload className="w-8 h-8 text-indigo-500 mx-auto" />
-                            <div className="text-sm font-black text-slate-800">
-                              Click to Upload Full-Width Header Banner Image
-                            </div>
-                            <p className="text-xs font-medium text-slate-500">
-                              Recommended: Wide horizontal banner (PNG/JPG, e.g., 1400×320px). Replaces entire header text &amp; logo.
-                            </p>
-                          </div>
-                        )}
-                      </div>
+                        Show Class / Date / Marks Row Below Banner
+                      </label>
                     )}
+                  </div>
 
-                    {headerMode === 'standard' && (
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                        {/* Logo Upload Box */}
-                        <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 flex flex-col items-center text-center gap-2.5">
-                          <div className="w-20 h-20 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center overflow-hidden shadow-2xs">
+                  {headerMode === 'banner' && (
+                    <div className="p-3.5 rounded-2xl bg-indigo-50/40 border border-dashed border-indigo-300 space-y-2.5">
+                      <input
+                        ref={bannerInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleHeaderBannerUpload}
+                        className="hidden"
+                      />
+                      {headerBannerBase64 ? (
+                        <div className="space-y-2.5">
+                          <div className="bg-white rounded-xl border border-slate-200 p-2 overflow-hidden shadow-2xs">
                             <img
-                              src={logoBase64 || '/logo.png'}
-                              alt="School Header Logo"
-                              className="w-full h-full object-contain"
+                              src={headerBannerBase64}
+                              alt="Full Header Banner Preview"
+                              className="w-full h-auto max-h-32 object-contain mx-auto"
                             />
                           </div>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${logoBase64 ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
-                            {logoBase64 ? 'Custom Uploaded Logo' : 'Default School Logo Active'}
-                          </span>
-                          <input
-                            ref={schoolLogoInputRef}
-                            type="file"
-                            accept="image/*"
-                            onChange={handleSchoolLogoUpload}
-                            className="hidden"
-                          />
-                          <div className="flex flex-wrap items-center justify-center gap-1.5 w-full">
-                            <button
-                              type="button"
-                              onClick={() => schoolLogoInputRef.current?.click()}
-                              className="flex-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition shadow-2xs"
-                            >
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>{logoBase64 ? 'Change Logo' : 'Upload New Logo'}</span>
-                            </button>
-                            {logoBase64 && (
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-emerald-700">
+                              Full-Width Banner Active (Prints crisp on A4 Header)
+                            </span>
+                            <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={handleResetSchoolLogo}
-                                className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 text-[11px] font-bold cursor-pointer transition"
-                                title="Revert back to default school logo"
+                                onClick={() => bannerInputRef.current?.click()}
+                                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
                               >
-                                Reset
+                                <Upload className="w-3.5 h-3.5" />
+                                Change Banner Image
                               </button>
-                            )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setHeaderBannerBase64('');
+                                  setHeaderMode('standard');
+                                }}
+                                className="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold cursor-pointer"
+                              >
+                                Remove Banner
+                              </button>
+                            </div>
                           </div>
                         </div>
-
-                        {/* Editable School Details */}
-                        <div className="lg:col-span-8 space-y-3">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-600 mb-1">
-                              School / Institution Name
-                            </label>
-                            <input
-                              type="text"
-                              value={schoolName}
-                              onChange={(e) => setSchoolName(e.target.value)}
-                              placeholder={`e.g., ${SCHOOL_NAME}`}
-                              className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-bold text-slate-900 focus:border-indigo-400 outline-none"
-                            />
+                      ) : (
+                        <div
+                          onClick={() => bannerInputRef.current?.click()}
+                          className="py-6 text-center cursor-pointer space-y-1.5"
+                        >
+                          <Upload className="w-7 h-7 text-indigo-500 mx-auto" />
+                          <div className="text-sm font-black text-slate-800">
+                            Click to Upload Full-Width Header Banner Image
                           </div>
+                          <p className="text-xs font-medium text-slate-500">
+                            Recommended: Wide horizontal banner (PNG/JPG, e.g., 1400×320px). Replaces entire header text &amp; logo.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {headerMode === 'standard' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+                      {/* Logo Upload Box */}
+                      <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 flex flex-col items-center text-center gap-2">
+                        <div className="w-16 h-16 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center overflow-hidden shadow-2xs">
+                          <img
+                            src={logoBase64 || '/logo.png'}
+                            alt="School Header Logo"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${logoBase64 ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
+                          {logoBase64 ? 'Custom Uploaded Logo' : 'Default School Logo Active'}
+                        </span>
+                        <input
+                          ref={schoolLogoInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleSchoolLogoUpload}
+                          className="hidden"
+                        />
+                        <div className="flex flex-wrap items-center justify-center gap-1.5 w-full">
+                          <button
+                            type="button"
+                            onClick={() => schoolLogoInputRef.current?.click()}
+                            className="flex-1 px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition shadow-2xs"
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>{logoBase64 ? 'Change Logo' : 'Upload Logo'}</span>
+                          </button>
+                          {logoBase64 && (
+                            <button
+                              type="button"
+                              onClick={handleResetSchoolLogo}
+                              className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 text-[11px] font-bold cursor-pointer transition"
+                              title="Revert back to default school logo"
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Editable School Details */}
+                      <div className="lg:col-span-8 space-y-2.5">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                            School / Institution Name
+                          </label>
+                          <input
+                            type="text"
+                            value={schoolName}
+                            onChange={(e) => setSchoolName(e.target.value)}
+                            placeholder={`e.g., ${SCHOOL_NAME}`}
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-1.5 text-sm font-bold text-slate-900 focus:border-indigo-400 outline-none"
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 mb-1">
+                            <label className="block text-[11px] font-bold text-slate-600 mb-1">
                               Subtitle / Wing Line (Optional)
                             </label>
                             <input
                               type="text"
                               value={schoolSubtitle}
                               onChange={(e) => setSchoolSubtitle(e.target.value)}
-                              placeholder="e.g., (IIT-JEE/NEET Foundation – Olympiads)"
-                              className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-400 outline-none"
+                              placeholder="e.g., (IIT-JEE/NEET Foundation)"
+                              className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-400 outline-none"
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 mb-1">
+                            <label className="block text-[11px] font-bold text-slate-600 mb-1">
                               Campus Address / Tagline (Optional)
                             </label>
                             <input
                               type="text"
                               value={schoolAddress}
                               onChange={(e) => setSchoolAddress(e.target.value)}
-                              placeholder="Enter campus address or tagline"
-                              className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-400 outline-none"
+                              placeholder="Campus address or tagline"
+                              className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-400 outline-none"
                             />
                           </div>
                         </div>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
 
-                  {/* Header Text Size & Logo Size Controls */}
-                  <div className="bg-white rounded-2xl border border-indigo-200/80 p-4 shadow-2xs grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  {/* Header Text Size & Logo Size Sliders */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-700">Header Text Size</span>
                         <span className="text-[11px] font-black text-indigo-700 bg-white px-2 py-0.5 rounded-md border border-indigo-200">
@@ -2110,7 +2110,7 @@ export const MCQPaperGeneratorPage = () => {
                       </div>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-700">Logo Size</span>
                         <span className="text-[11px] font-black text-indigo-700 bg-white px-2 py-0.5 rounded-md border border-indigo-200">
@@ -2146,482 +2146,482 @@ export const MCQPaperGeneratorPage = () => {
                       </div>
                     </div>
                   </div>
+                </div>
 
-                  {/* Card 1: Exam & Paper Header Details */}
-                  <div className="bg-white rounded-2xl border border-blue-200/70 p-5 shadow-2xs space-y-4">
-                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-2.5 border-b border-slate-100">
-                      <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600"><FileText className="w-4 h-4" /></span>
-                      1. Paper Header Info
-                    </h3>
+                {/* Card 1: Exam & Paper Header Details */}
+                <div className="bg-white rounded-2xl border border-blue-200/80 p-4 sm:p-5 shadow-xs space-y-3.5">
+                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-2.5 border-b border-slate-100">
+                    <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600"><FileText className="w-4 h-4" /></span>
+                    1. Paper Header Info
+                  </h3>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      <div className="sm:col-span-2 lg:col-span-2">
-                        <label className="block text-xs font-bold text-slate-600 mb-1.5">Exam Name</label>
-                        <input
-                          type="text"
-                          value={examName}
-                          onChange={(e) => setExamName(e.target.value)}
-                          placeholder="e.g., BOARD OBJECTIVE EXAMINATION"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-blue-400 outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1.5">Class</label>
-                        <input
-                          type="text"
-                          value={examClass}
-                          onChange={(e) => setExamClass(e.target.value)}
-                          placeholder="e.g., 6th"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-blue-400 outline-none"
-                        />
-                      </div>
-
-                      <div className="sm:col-span-2 lg:col-span-3">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label className="text-xs font-bold text-slate-600">
-                            Subject (Shown on Question Paper only if entered)
-                          </label>
-                          {headerSubject.trim() && (
-                            <button
-                              type="button"
-                              onClick={() => setHeaderSubject('')}
-                              className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
-                            >
-                              Clear
-                            </button>
-                          )}
-                        </div>
-                        <input
-                          type="text"
-                          value={headerSubject}
-                          onChange={(e) => setHeaderSubject(e.target.value)}
-                          placeholder="Leave blank to hide Subject on paper header, or type Subject name"
-                          className="w-full rounded-xl border border-indigo-200 bg-indigo-50/30 focus:bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-indigo-400 outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label className="text-xs font-bold text-slate-600">Date</label>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const d = new Date();
-                              const formatted = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
-                              setExamDate(formatted);
-                            }}
-                            className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
-                          >
-                            Today
-                          </button>
-                        </div>
-                        <input
-                          type="text"
-                          value={examDate}
-                          onChange={(e) => setExamDate(e.target.value)}
-                          placeholder="DD-MM-YYYY"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-blue-400 outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1.5">Total Marks</label>
-                        <input
-                          type="text"
-                          value={maxMarks}
-                          onChange={(e) => setMaxMarks(e.target.value)}
-                          placeholder="100"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-blue-400 outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1.5">Time / Duration</label>
-                        <input
-                          type="text"
-                          value={time}
-                          onChange={(e) => setTime(e.target.value)}
-                          placeholder="3 Hours"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-blue-400 outline-none"
-                        />
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Exam Name</label>
+                      <input
+                        type="text"
+                        value={examName}
+                        onChange={(e) => setExamName(e.target.value)}
+                        placeholder="e.g., BOARD OBJECTIVE EXAMINATION"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-blue-400 outline-none"
+                      />
                     </div>
-                  </div>
 
-                  {/* Card 2: Subject Tabs */}
-                  <div className="bg-white rounded-2xl border border-purple-200/70 p-5 shadow-2xs space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                      <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-purple-50 text-purple-600"><BookOpen className="w-4 h-4" /></span>
-                        2. Subjects
-                      </h3>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={customSubjectInput}
-                          onChange={(e) => setCustomSubjectInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleAddCustomSubject();
-                            }
-                          }}
-                          placeholder="Add subject..."
-                          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:bg-white outline-none w-36 sm:w-44"
-                        />
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Class</label>
+                      <input
+                        type="text"
+                        value={examClass}
+                        onChange={(e) => setExamClass(e.target.value)}
+                        placeholder="e.g., 6th"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-blue-400 outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-xs font-bold text-slate-600">Date</label>
                         <button
                           type="button"
-                          onClick={handleAddCustomSubject}
-                          className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                          onClick={() => {
+                            const d = new Date();
+                            const formatted = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+                            setExamDate(formatted);
+                          }}
+                          className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
                         >
-                          <Plus className="w-3.5 h-3.5" /> Add
+                          Today
                         </button>
                       </div>
+                      <input
+                        type="text"
+                        value={examDate}
+                        onChange={(e) => setExamDate(e.target.value)}
+                        placeholder="DD-MM-YYYY"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-blue-400 outline-none"
+                      />
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
-                      {allSelectableSubjects.map((subj) => {
-                        const isChecked = selectedSubjects.includes(subj);
-                        return (
-                          <label
-                            key={subj}
-                            className={`flex items-center gap-2 cursor-pointer p-2.5 rounded-xl border transition-all select-none ${isChecked
-                              ? 'bg-indigo-50/80 border-indigo-400 text-indigo-900'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
-                              }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={() => toggleSubject(subj)}
-                              className="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500 shrink-0"
-                            />
-                            <span className="text-xs sm:text-sm font-bold truncate">{subj}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Card 3: Instructions */}
-                  <div className="bg-white rounded-2xl border border-amber-200/70 p-5 shadow-2xs space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                      <h3 className="text-sm font-black text-slate-900">3. Instructions (One per line)</h3>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {[
-                          { label: '+ OMR Rule', text: 'Fill only with Blue / Black Ball Pen. Fill the circle completely black.' },
-                          { label: '+ No Negative', text: 'Each question carries 1 Mark. There is no negative marking.' },
-                          { label: '+ JEE (+4/-1)', text: 'Each correct answer carries +4 marks and -1 mark for each wrong answer.' },
-                        ].map((chip) => (
+                    <div className="sm:col-span-2">
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-xs font-bold text-slate-600">
+                          Header Subject (Optional)
+                        </label>
+                        {headerSubject.trim() && (
                           <button
-                            key={chip.label}
                             type="button"
-                            onClick={() => setInstructions(prev => (prev.trim() ? `${prev.trim()}\n${chip.text}` : chip.text))}
-                            className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 transition cursor-pointer"
+                            onClick={() => setHeaderSubject('')}
+                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
                           >
-                            {chip.label}
+                            Clear
                           </button>
-                        ))}
+                        )}
                       </div>
+                      <input
+                        type="text"
+                        value={headerSubject}
+                        onChange={(e) => setHeaderSubject(e.target.value)}
+                        placeholder="Leave blank to hide Subject on header"
+                        className="w-full rounded-xl border border-indigo-200 bg-indigo-50/30 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-400 outline-none"
+                      />
                     </div>
 
-                    <textarea
-                      value={instructions}
-                      onChange={(e) => setInstructions(e.target.value)}
-                      rows={4}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white p-3.5 text-sm font-medium text-slate-800 focus:border-amber-400 outline-none resize-y"
-                      placeholder="Enter instructions..."
-                    />
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Total Marks</label>
+                      <input
+                        type="text"
+                        value={maxMarks}
+                        onChange={(e) => setMaxMarks(e.target.value)}
+                        placeholder="100"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-blue-400 outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Time / Duration</label>
+                      <input
+                        type="text"
+                        value={time}
+                        onChange={(e) => setTime(e.target.value)}
+                        placeholder="3 Hours"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-blue-400 outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                {/* Right 4 Columns */}
-                <div className="xl:col-span-4 space-y-5">
-                  {/* Live Mini Header Preview */}
-                  <div className="bg-gradient-to-br from-white to-emerald-50/50 rounded-2xl border border-emerald-200/80 p-5 shadow-2xs space-y-3">
+                {/* Card 2: Subject Tabs */}
+                <div className="bg-white rounded-2xl border border-purple-200/80 p-4 sm:p-5 shadow-xs space-y-3.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                     <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                      <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><Eye className="w-4 h-4" /></span>
-                      Header Preview
+                      <span className="p-1.5 rounded-lg bg-purple-50 text-purple-600"><BookOpen className="w-4 h-4" /></span>
+                      2. Subjects
                     </h3>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={customSubjectInput}
+                        onChange={(e) => setCustomSubjectInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddCustomSubject();
+                          }
+                        }}
+                        placeholder="Add custom subject..."
+                        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:bg-white outline-none w-40 sm:w-48"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCustomSubject}
+                        className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add
+                      </button>
+                    </div>
+                  </div>
 
-                    {showPaperHeader ? (
-                      headerMode === 'banner' && headerBannerBase64 ? (
-                        <div className="bg-white border border-slate-300 rounded-xl p-2 space-y-1.5">
-                          <img
-                            src={headerBannerBase64}
-                            alt="Banner Header Preview"
-                            className="w-full h-auto max-h-28 object-contain rounded-lg"
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2">
+                    {allSelectableSubjects.map((subj) => {
+                      const isChecked = selectedSubjects.includes(subj);
+                      return (
+                        <label
+                          key={subj}
+                          className={`flex items-center gap-2 cursor-pointer px-2.5 py-2 rounded-xl border transition-all select-none ${isChecked
+                            ? 'bg-indigo-50/85 border-indigo-400 text-indigo-900'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
+                            }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleSubject(subj)}
+                            className="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500 shrink-0"
                           />
-                          {bannerShowMetaRow && (
-                            <div className="flex justify-between items-center text-[10px] font-semibold px-1 pt-1 border-t border-slate-300">
-                              <span><strong>Class:</strong> {examClass || '___'}</span>
-                              <span><strong>Marks:</strong> {maxMarks || '100'}</span>
-                              <span><strong>Date:</strong> {examDate || '___'}</span>
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="bg-white border border-slate-300 rounded-xl p-3 text-black space-y-1.5">
-                          <div className="flex items-center gap-2.5 border-b border-black pb-1.5">
-                            <img
-                              src={logoBase64 || '/logo.png'}
-                              alt="Logo Preview"
-                              className="object-contain shrink-0" style={{ width: `${Math.round(headerLogoSize * 0.46)}px`, height: `${Math.round(headerLogoSize * 0.46)}px` }}
-                            />
-                            <div className="flex-1 text-center min-w-0">
-                              <div className="font-black uppercase truncate" style={{ fontSize: `${(11 * (headerTextScale / 100)).toFixed(1)}px` }}>
-                                {schoolName || SCHOOL_NAME}
-                              </div>
-                              {schoolSubtitle && (
-                                <div className="font-semibold truncate" style={{ fontSize: `${(9.5 * (headerTextScale / 100)).toFixed(1)}px` }}>{schoolSubtitle}</div>
-                              )}
-                              {schoolAddress && (
-                                <div className="text-slate-700 truncate" style={{ fontSize: `${(9 * (headerTextScale / 100)).toFixed(1)}px` }}>{schoolAddress}</div>
-                              )}
-                              <div className="font-bold uppercase mt-0.5" style={{ fontSize: `${(10.5 * (headerTextScale / 100)).toFixed(1)}px` }}>{examName || 'EXAMINATION'}</div>
-                            </div>
-                            <div className="w-9 shrink-0" />
+                          <span className="text-xs font-bold truncate">{subj}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Card 3: Instructions */}
+                <div className="bg-white rounded-2xl border border-amber-200/80 p-4 sm:p-5 shadow-xs space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                    <h3 className="text-sm font-black text-slate-900">3. Instructions (One per line)</h3>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[
+                        { label: '+ OMR Rule', text: 'Fill only with Blue / Black Ball Pen. Fill the circle completely black.' },
+                        { label: '+ No Negative', text: 'Each question carries 1 Mark. There is no negative marking.' },
+                        { label: '+ JEE (+4/-1)', text: 'Each correct answer carries +4 marks and -1 mark for each wrong answer.' },
+                      ].map((chip) => (
+                        <button
+                          key={chip.label}
+                          type="button"
+                          onClick={() => setInstructions(prev => (prev.trim() ? `${prev.trim()}\n${chip.text}` : chip.text))}
+                          className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 transition cursor-pointer"
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <textarea
+                    value={instructions}
+                    onChange={(e) => setInstructions(e.target.value)}
+                    rows={3}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white p-3 text-sm font-medium text-slate-800 focus:border-amber-400 outline-none resize-y"
+                    placeholder="Enter instructions..."
+                  />
+                </div>
+              </div>
+
+              {/* Right 4 Columns (Sticky Live Preview + Typography & Save) */}
+              <div className="xl:col-span-4 space-y-4 xl:sticky xl:top-0">
+                {/* Live Mini Header Preview */}
+                <div className="bg-gradient-to-br from-white to-emerald-50/50 rounded-2xl border border-emerald-200/80 p-4 sm:p-5 shadow-xs space-y-3">
+                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                    <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><Eye className="w-4 h-4" /></span>
+                    Live Header Preview
+                  </h3>
+
+                  {showPaperHeader ? (
+                    headerMode === 'banner' && headerBannerBase64 ? (
+                      <div className="bg-white border border-slate-300 rounded-xl p-2 space-y-1.5">
+                        <img
+                          src={headerBannerBase64}
+                          alt="Banner Header Preview"
+                          className="w-full h-auto max-h-28 object-contain rounded-lg"
+                        />
+                        {bannerShowMetaRow && (
+                          <div className="flex justify-between items-center text-[10px] font-semibold px-1 pt-1 border-t border-slate-300">
+                            <span><strong>Class:</strong> {examClass || '___'}</span>
+                            <span><strong>Marks:</strong> {maxMarks || '100'}</span>
+                            <span><strong>Date:</strong> {examDate || '___'}</span>
                           </div>
-                          <div className="text-[11px] font-semibold space-y-0.5">
-                            <div className="flex justify-between items-center gap-2 flex-wrap">
-                              <span><strong>Class:</strong> {examClass || '___'}</span>
-                              {headerSubject.trim() && (
-                                <span className="text-indigo-700"><strong>Subject:</strong> {headerSubject.trim()}</span>
-                              )}
-                              <span><strong>Marks:</strong> {maxMarks || '100'}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                              <span><strong>Date:</strong> {examDate || '___/___/20__'}</span>
-                              {time && <span><strong>Time:</strong> {time}</span>}
-                            </div>
-                          </div>
-                        </div>
-                      )
-                    ) : (
-                      <div className="p-4 text-center text-xs font-semibold text-slate-400 bg-white rounded-xl border border-slate-200">
-                        Header is OFF
+                        )}
                       </div>
+                    ) : (
+                      <div className="bg-white border border-slate-300 rounded-xl p-3 text-black space-y-1.5">
+                        <div className="flex items-center gap-2.5 border-b border-black pb-1.5">
+                          <img
+                            src={logoBase64 || '/logo.png'}
+                            alt="Logo Preview"
+                            className="object-contain shrink-0" style={{ width: `${Math.round(headerLogoSize * 0.46)}px`, height: `${Math.round(headerLogoSize * 0.46)}px` }}
+                          />
+                          <div className="flex-1 text-center min-w-0">
+                            <div className="font-black uppercase truncate" style={{ fontSize: `${(11 * (headerTextScale / 100)).toFixed(1)}px` }}>
+                              {schoolName || SCHOOL_NAME}
+                            </div>
+                            {schoolSubtitle && (
+                              <div className="font-semibold truncate" style={{ fontSize: `${(9.5 * (headerTextScale / 100)).toFixed(1)}px` }}>{schoolSubtitle}</div>
+                            )}
+                            {schoolAddress && (
+                              <div className="text-slate-700 truncate" style={{ fontSize: `${(9 * (headerTextScale / 100)).toFixed(1)}px` }}>{schoolAddress}</div>
+                            )}
+                            <div className="font-bold uppercase mt-0.5" style={{ fontSize: `${(10.5 * (headerTextScale / 100)).toFixed(1)}px` }}>{examName || 'EXAMINATION'}</div>
+                          </div>
+                          <div className="w-9 shrink-0" />
+                        </div>
+                        <div className="text-[11px] font-semibold space-y-0.5">
+                          <div className="flex justify-between items-center gap-2 flex-wrap">
+                            <span><strong>Class:</strong> {examClass || '___'}</span>
+                            {headerSubject.trim() && (
+                              <span className="text-indigo-700"><strong>Subject:</strong> {headerSubject.trim()}</span>
+                            )}
+                            <span><strong>Marks:</strong> {maxMarks || '100'}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span><strong>Date:</strong> {examDate || '___/___/20__'}</span>
+                            {time && <span><strong>Time:</strong> {time}</span>}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  ) : (
+                    <div className="p-4 text-center text-xs font-semibold text-slate-400 bg-white rounded-xl border border-slate-200">
+                      Header is OFF
+                    </div>
+                  )}
+                </div>
+
+                {/* Font Size, Spacing & Header Toggle */}
+                <div className="bg-white rounded-2xl border border-teal-200/80 p-4 sm:p-5 shadow-xs space-y-3.5">
+                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-2.5 border-b border-slate-100">
+                    <span className="p-1.5 rounded-lg bg-teal-50 text-teal-600"><Type className="w-4 h-4" /></span>
+                    4. Font &amp; Spacing
+                  </h3>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1.5">Font Size</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { val: 'small', label: 'Small (10pt)' },
+                        { val: 'medium', label: 'Medium (11pt)' },
+                        { val: 'large', label: 'Large (12pt)' },
+                        { val: 'xlarge', label: 'XL (14pt)' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.val}
+                          type="button"
+                          onClick={() => setFontSize(opt.val)}
+                          className={`p-2 rounded-xl border text-xs font-bold transition cursor-pointer ${fontSize === opt.val
+                            ? 'bg-indigo-50 border-indigo-400 text-indigo-800'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
+                            }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1.5">Question Spacing</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { val: 'compact', label: 'Compact' },
+                        { val: 'normal', label: 'Normal' },
+                        { val: 'relaxed', label: 'Relaxed' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.val}
+                          type="button"
+                          onClick={() => setQuestionSpacing(opt.val)}
+                          className={`py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${questionSpacing === opt.val
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
+                            }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <span className="text-xs font-bold text-slate-700">Show Paper Header</span>
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                      <input
+                        type="checkbox"
+                        className="sr-only peer"
+                        checked={showPaperHeader}
+                        onChange={(e) => {
+                          setShowPaperHeader(e.target.checked);
+                          if (!paperId) {
+                            localStorage.setItem('mcq_exam_show_header', e.target.checked ? 'true' : 'false');
+                          }
+                        }}
+                      />
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </label>
+                  </div>
+
+                  <div className="pt-2 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={closeSettingsPage}
+                      className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveSettingsPage}
+                      disabled={isSaving}
+                      className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer transition shadow-xs disabled:opacity-60"
+                    >
+                      {isSaving ? 'Saving...' : 'Save Settings'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom AI Configuration Card (Full 12 Columns) */}
+              <div className="xl:col-span-12 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
+                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-2.5 border-b border-slate-100">
+                  <span className="p-1.5 rounded-lg bg-purple-50 text-purple-600"><Sparkles className="w-4 h-4" /></span>
+                  5. AI Model Configuration
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                  <div className={`p-3.5 rounded-xl border transition-all ${activeAiModel === 'gemini' ? 'border-purple-400 bg-purple-50/50' : 'border-slate-200 bg-slate-50/50'}`}>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="ai_model"
+                        checked={activeAiModel === 'gemini'}
+                        onChange={() => {
+                          setActiveAiModel('gemini');
+                          localStorage.setItem('jy_active_ai_model', 'gemini');
+                        }}
+                        className="w-4 h-4 text-purple-600"
+                      />
+                      <span className="text-sm font-bold text-slate-800">Google Gemini</span>
+                    </label>
+                    {activeAiModel === 'gemini' && (
+                      <input
+                        type="password"
+                        value={geminiApiKey}
+                        onChange={(e) => {
+                          setGeminiApiKey(e.target.value);
+                          localStorage.setItem('jy_gemini_api_key', e.target.value);
+                        }}
+                        className="mt-2.5 w-full rounded-lg border-slate-200 bg-white border p-2 text-xs outline-none"
+                        placeholder="Gemini API Key (optional)"
+                      />
                     )}
                   </div>
 
-                  {/* Font Size, Spacing & Header Toggle */}
-                  <div className="bg-white rounded-2xl border border-teal-200/70 p-5 shadow-2xs space-y-4">
-                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-2.5 border-b border-slate-100">
-                      <span className="p-1.5 rounded-lg bg-teal-50 text-teal-600"><Type className="w-4 h-4" /></span>
-                      4. Font & Spacing
-                    </h3>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-2">Font Size</label>
-                      <div className="grid grid-cols-2 gap-2">
-                        {[
-                          { val: 'small', label: 'Small (10pt)' },
-                          { val: 'medium', label: 'Medium (11pt)' },
-                          { val: 'large', label: 'Large (12pt)' },
-                          { val: 'xlarge', label: 'XL (14pt)' },
-                        ].map((opt) => (
-                          <button
-                            key={opt.val}
-                            type="button"
-                            onClick={() => setFontSize(opt.val)}
-                            className={`p-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${fontSize === opt.val
-                              ? 'bg-indigo-50 border-indigo-400 text-indigo-800'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
-                              }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-2">Question Spacing</label>
-                      <div className="grid grid-cols-3 gap-2">
-                        {[
-                          { val: 'compact', label: 'Compact' },
-                          { val: 'normal', label: 'Normal' },
-                          { val: 'relaxed', label: 'Relaxed' },
-                        ].map((opt) => (
-                          <button
-                            key={opt.val}
-                            type="button"
-                            onClick={() => setQuestionSpacing(opt.val)}
-                            className={`py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${questionSpacing === opt.val
-                              ? 'bg-indigo-600 text-white border-indigo-600'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
-                              }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
-                      <span className="text-xs font-bold text-slate-700">Show Paper Header</span>
-                      <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                        <input
-                          type="checkbox"
-                          className="sr-only peer"
-                          checked={showPaperHeader}
-                          onChange={(e) => {
-                            setShowPaperHeader(e.target.checked);
-                            if (!paperId) {
-                              localStorage.setItem('mcq_exam_show_header', e.target.checked ? 'true' : 'false');
-                            }
-                          }}
-                        />
-                        <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-                      </label>
-                    </div>
-
-                    <div className="pt-2 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={closeSettingsPage}
-                        className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSaveSettingsPage}
-                        disabled={isSaving}
-                        className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer transition shadow-xs disabled:opacity-60"
-                      >
-                        {isSaving ? 'Saving...' : 'Save Settings'}
-                      </button>
-                    </div>
+                  <div className={`p-3.5 rounded-xl border transition-all ${activeAiModel === 'claude' ? 'border-orange-400 bg-orange-50/50' : 'border-slate-200 bg-slate-50/50'}`}>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="ai_model"
+                        checked={activeAiModel === 'claude'}
+                        onChange={() => {
+                          setActiveAiModel('claude');
+                          localStorage.setItem('jy_active_ai_model', 'claude');
+                        }}
+                        className="w-4 h-4 text-orange-600"
+                      />
+                      <span className="text-sm font-bold text-slate-800">Anthropic Claude</span>
+                    </label>
+                    {activeAiModel === 'claude' && (
+                      <input
+                        type="password"
+                        value={claudeApiKey}
+                        onChange={(e) => {
+                          setClaudeApiKey(e.target.value);
+                          localStorage.setItem('jy_claude_api_key', e.target.value);
+                        }}
+                        className="mt-2.5 w-full rounded-lg border-slate-200 bg-white border p-2 text-xs outline-none"
+                        placeholder="Claude API Key"
+                      />
+                    )}
                   </div>
-                </div>
-                </div>
 
-                {/* Bottom AI Configuration Card */}
-                <div className="xl:col-span-12 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-2.5 border-b border-slate-100">
-                    <span className="p-1.5 rounded-lg bg-purple-50 text-purple-600"><Sparkles className="w-4 h-4" /></span>
-                    5. AI Model Configuration
-                  </h3>
+                  <div className={`p-3.5 rounded-xl border transition-all ${activeAiModel === 'chatgpt' ? 'border-emerald-400 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/50'}`}>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="ai_model"
+                        checked={activeAiModel === 'chatgpt'}
+                        onChange={() => {
+                          setActiveAiModel('chatgpt');
+                          localStorage.setItem('jy_active_ai_model', 'chatgpt');
+                        }}
+                        className="w-4 h-4 text-emerald-600"
+                      />
+                      <span className="text-sm font-bold text-slate-800">OpenAI ChatGPT</span>
+                    </label>
+                    {activeAiModel === 'chatgpt' && (
+                      <input
+                        type="password"
+                        value={chatgptApiKey}
+                        onChange={(e) => {
+                          setChatgptApiKey(e.target.value);
+                          localStorage.setItem('jy_chatgpt_api_key', e.target.value);
+                        }}
+                        className="mt-2.5 w-full rounded-lg border-slate-200 bg-white border p-2 text-xs outline-none"
+                        placeholder="OpenAI API Key"
+                      />
+                    )}
+                  </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
-                    <div className={`p-3.5 rounded-xl border transition-all ${activeAiModel === 'gemini' ? 'border-purple-400 bg-purple-50/50' : 'border-slate-200 bg-slate-50/50'}`}>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="ai_model"
-                          checked={activeAiModel === 'gemini'}
-                          onChange={() => {
-                            setActiveAiModel('gemini');
-                            localStorage.setItem('jy_active_ai_model', 'gemini');
-                          }}
-                          className="w-4 h-4 text-purple-600"
-                        />
-                        <span className="text-sm font-bold text-slate-800">Google Gemini</span>
-                      </label>
-                      {activeAiModel === 'gemini' && (
-                        <input
-                          type="password"
-                          value={geminiApiKey}
-                          onChange={(e) => {
-                            setGeminiApiKey(e.target.value);
-                            localStorage.setItem('jy_gemini_api_key', e.target.value);
-                          }}
-                          className="mt-2.5 w-full rounded-lg border-slate-200 bg-white border p-2 text-xs outline-none"
-                          placeholder="Gemini API Key (optional)"
-                        />
-                      )}
-                    </div>
-
-                    <div className={`p-3.5 rounded-xl border transition-all ${activeAiModel === 'claude' ? 'border-orange-400 bg-orange-50/50' : 'border-slate-200 bg-slate-50/50'}`}>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="ai_model"
-                          checked={activeAiModel === 'claude'}
-                          onChange={() => {
-                            setActiveAiModel('claude');
-                            localStorage.setItem('jy_active_ai_model', 'claude');
-                          }}
-                          className="w-4 h-4 text-orange-600"
-                        />
-                        <span className="text-sm font-bold text-slate-800">Anthropic Claude</span>
-                      </label>
-                      {activeAiModel === 'claude' && (
-                        <input
-                          type="password"
-                          value={claudeApiKey}
-                          onChange={(e) => {
-                            setClaudeApiKey(e.target.value);
-                            localStorage.setItem('jy_claude_api_key', e.target.value);
-                          }}
-                          className="mt-2.5 w-full rounded-lg border-slate-200 bg-white border p-2 text-xs outline-none"
-                          placeholder="Claude API Key"
-                        />
-                      )}
-                    </div>
-
-                    <div className={`p-3.5 rounded-xl border transition-all ${activeAiModel === 'chatgpt' ? 'border-emerald-400 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/50'}`}>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="ai_model"
-                          checked={activeAiModel === 'chatgpt'}
-                          onChange={() => {
-                            setActiveAiModel('chatgpt');
-                            localStorage.setItem('jy_active_ai_model', 'chatgpt');
-                          }}
-                          className="w-4 h-4 text-emerald-600"
-                        />
-                        <span className="text-sm font-bold text-slate-800">OpenAI ChatGPT</span>
-                      </label>
-                      {activeAiModel === 'chatgpt' && (
-                        <input
-                          type="password"
-                          value={chatgptApiKey}
-                          onChange={(e) => {
-                            setChatgptApiKey(e.target.value);
-                            localStorage.setItem('jy_chatgpt_api_key', e.target.value);
-                          }}
-                          className="mt-2.5 w-full rounded-lg border-slate-200 bg-white border p-2 text-xs outline-none"
-                          placeholder="OpenAI API Key"
-                        />
-                      )}
-                    </div>
-
-                    <div className={`p-3.5 rounded-xl border transition-all ${activeAiModel === 'openrouter' ? 'border-blue-400 bg-blue-50/50' : 'border-slate-200 bg-slate-50/50'}`}>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="ai_model"
-                          checked={activeAiModel === 'openrouter'}
-                          onChange={() => {
-                            setActiveAiModel('openrouter');
-                            localStorage.setItem('jy_active_ai_model', 'openrouter');
-                          }}
-                          className="w-4 h-4 text-blue-600"
-                        />
-                        <span className="text-sm font-bold text-slate-800">OpenRouter</span>
-                      </label>
-                      {activeAiModel === 'openrouter' && (
-                        <input
-                          type="password"
-                          value={openRouterApiKey}
-                          onChange={(e) => {
-                            setOpenRouterApiKey(e.target.value);
-                            localStorage.setItem('jy_openrouter_api_key', e.target.value);
-                          }}
-                          className="mt-2.5 w-full rounded-lg border-slate-200 bg-white border p-2 text-xs outline-none"
-                          placeholder="sk-or-v1-..."
-                        />
-                      )}
-                    </div>
+                  <div className={`p-3.5 rounded-xl border transition-all ${activeAiModel === 'openrouter' ? 'border-blue-400 bg-blue-50/50' : 'border-slate-200 bg-slate-50/50'}`}>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="ai_model"
+                        checked={activeAiModel === 'openrouter'}
+                        onChange={() => {
+                          setActiveAiModel('openrouter');
+                          localStorage.setItem('jy_active_ai_model', 'openrouter');
+                        }}
+                        className="w-4 h-4 text-blue-600"
+                      />
+                      <span className="text-sm font-bold text-slate-800">OpenRouter</span>
+                    </label>
+                    {activeAiModel === 'openrouter' && (
+                      <input
+                        type="password"
+                        value={openRouterApiKey}
+                        onChange={(e) => {
+                          setOpenRouterApiKey(e.target.value);
+                          localStorage.setItem('jy_openrouter_api_key', e.target.value);
+                        }}
+                        className="mt-2.5 w-full rounded-lg border-slate-200 bg-white border p-2 text-xs outline-none"
+                        placeholder="sk-or-v1-..."
+                      />
+                    )}
                   </div>
                 </div>
               </div>
             </div>
           </div>
+        </div>
       )}
 
           {/* Actions Toolbar (Editor & Preview View) */}
