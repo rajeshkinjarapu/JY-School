@@ -179,3 +179,85 @@ export const getAcademicYears = async (req: AuthRequest, res: Response, next: Ne
     next(error);
   }
 };
+
+async function ensureDashboardConfigTable(): Promise<void> {
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "DashboardModuleConfig" (
+      "id" TEXT PRIMARY KEY DEFAULT 'default',
+      "modulesJson" JSONB NOT NULL DEFAULT '[]'::jsonb,
+      "updatedBy" TEXT,
+      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+export const getDashboardModules = async (_req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await ensureDashboardConfigTable();
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT "modulesJson", "updatedAt" FROM "DashboardModuleConfig" WHERE "id" = 'default' LIMIT 1`
+    )) as Array<{ modulesJson: any; updatedAt: Date }>;
+
+    const modules = rows?.[0]?.modulesJson ?? null;
+    successResponse(
+      res,
+      { modules: Array.isArray(modules) && modules.length > 0 ? modules : null },
+      'Dashboard modules fetched successfully'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateDashboardModules = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const rawModules = req.body?.modules;
+    if (!Array.isArray(rawModules) || rawModules.length === 0) {
+      res.status(400).json({ success: false, message: 'At least one dashboard module must be selected' });
+      return;
+    }
+
+    const sanitized = rawModules
+      .filter((m: any) => m && typeof m.slug === 'string' && typeof m.label === 'string' && typeof m.link === 'string')
+      .map((m: any) => ({
+        slug: String(m.slug).trim().slice(0, 80),
+        label: String(m.label).trim().slice(0, 60),
+        link: String(m.link).trim().slice(0, 200),
+        image: typeof m.image === 'string' ? m.image.trim().slice(0, 300) : '',
+        customIconUrl: typeof m.customIconUrl === 'string' ? m.customIconUrl.trim().slice(0, 100000) : '',
+        bg: typeof m.bg === 'string' ? m.bg.trim().slice(0, 200) : '',
+        category: typeof m.category === 'string' ? m.category.trim().slice(0, 60) : 'Custom',
+        isSubModule: Boolean(m.isSubModule),
+      }));
+
+    if (sanitized.length === 0) {
+      res.status(400).json({ success: false, message: 'Invalid dashboard module list' });
+      return;
+    }
+
+    await ensureDashboardConfigTable();
+    const updatedBy = req.user?.email || req.user?.id || 'ADMIN';
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "DashboardModuleConfig" ("id", "modulesJson", "updatedBy", "updatedAt")
+       VALUES ('default', $1::jsonb, $2, CURRENT_TIMESTAMP)
+       ON CONFLICT ("id")
+       DO UPDATE SET "modulesJson" = EXCLUDED."modulesJson", "updatedBy" = EXCLUDED."updatedBy", "updatedAt" = CURRENT_TIMESTAMP`,
+      JSON.stringify(sanitized),
+      String(updatedBy)
+    );
+
+    successResponse(res, { modules: sanitized }, 'Dashboard modules saved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetDashboardModules = async (_req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await ensureDashboardConfigTable();
+    await prisma.$executeRawUnsafe(`DELETE FROM "DashboardModuleConfig" WHERE "id" = 'default'`);
+    successResponse(res, { modules: null }, 'Dashboard modules reset to default');
+  } catch (error) {
+    next(error);
+  }
+};

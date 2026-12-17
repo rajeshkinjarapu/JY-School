@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { formatExamOptionLabel } from '../../utils/formatters';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../../hooks/useAuth';
@@ -29,7 +29,12 @@ import {
 } from 'recharts';
 import { getPhotoUrl } from '../../utils/photo';
 import { useAcademicYear } from '../../contexts/AcademicYearContext';
-import { SchoolModule3DIcon } from '../../components/Dashboard/SchoolModule3DIcons';
+import {
+  DEFAULT_DASHBOARD_MODULES,
+  type DashboardModuleItem,
+} from '../../config/dashboardModulesCatalog';
+import { DashboardModuleIconVisual } from '../../components/Dashboard/DashboardModuleIconVisual';
+import { CustomizeModulesModal } from '../../components/Dashboard/CustomizeModulesModal';
 
 /* ─────────────────────────────────────────────────────────── */
 export const DashboardPage: React.FC = () => {
@@ -267,39 +272,6 @@ const ChartCard: React.FC<{ children: React.ReactNode; className?: string }> = (
 const TT = { borderRadius: '14px', border: 'none', boxShadow: '0 8px 32px rgba(0,0,0,0.12)', fontSize: '12px', fontWeight: 600 };
 const COLORS = ['#6366f1', '#10b981', '#f43f5e', '#f59e0b', '#06b6d4'];
 
-interface ModuleIconVisualProps {
-  slug: string;
-  image: string;
-  label: string;
-}
-
-const ModuleIconVisual: React.FC<ModuleIconVisualProps> = ({ slug, image, label }) => {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  if (imgFailed) {
-    return (
-      <div className="w-11 h-11 flex items-center justify-center shrink-0">
-        <SchoolModule3DIcon
-          slug={slug}
-          className="w-11 h-11 drop-shadow-[0_3px_6px_rgba(15,23,42,0.14)] group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform duration-200"
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="w-11 h-11 flex items-center justify-center shrink-0">
-      <img
-        src={image}
-        alt={label}
-        loading="eager"
-        onError={() => setImgFailed(true)}
-        className="w-11 h-11 object-contain drop-shadow-[0_3px_6px_rgba(15,23,42,0.14)] group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform duration-200"
-      />
-    </div>
-  );
-};
-
 /* ── Admin View (100% Exact Match to Pastel Reference Design) ── */
 interface ActionCardData {
   label: string;
@@ -315,6 +287,55 @@ interface ActionCardData {
 const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
   const shellRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const tenantScope = user?.tenant?.id || user?.tenant?.schoolCode || 'primary';
+  const modulesCacheKey = `jy_dashboard_modules_v1_${tenantScope}`;
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [customModules, setCustomModules] = useState<DashboardModuleItem[] | null>(() => {
+    try {
+      const raw = localStorage.getItem(modulesCacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch { }
+    return null;
+  });
+
+  useEffect(() => {
+    let active = true;
+    api.get('/api/settings/dashboard-modules')
+      .then((res: any) => {
+        if (!active) return;
+        const list = res?.data?.modules;
+        if (Array.isArray(list) && list.length > 0) {
+          setCustomModules(list);
+          try {
+            localStorage.setItem(modulesCacheKey, JSON.stringify(list));
+          } catch { }
+        } else {
+          setCustomModules(null);
+          try {
+            localStorage.removeItem(modulesCacheKey);
+          } catch { }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [modulesCacheKey]);
+
+  const schoolModules: DashboardModuleItem[] = useMemo(() => {
+    const base = customModules && customModules.length > 0 ? customModules : DEFAULT_DASHBOARD_MODULES;
+    return base.map((m) => ({
+      ...m,
+      link:
+        m.slug === 'question-bank' && user?.role !== 'SUPER_ADMIN'
+          ? '/question-bank/academic'
+          : m.link,
+    }));
+  }, [customModules, user?.role]);
+
   const [viewportLayout, setViewportLayout] = useState<{
     scale: number;
     canvasWidth: number | null;
@@ -389,7 +410,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
       resizeObserver?.disconnect();
       window.removeEventListener('resize', updateLayout);
     };
-  }, [data]);
+  }, [data, schoolModules.length]);
 
   const todayFormatted = new Date().toLocaleDateString('en-IN', {
     weekday: 'short',
@@ -471,23 +492,6 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
       gradient: 'from-[#BE123C] via-[#E11D48] to-[#F43F5E]',
       link: '/collect-payment',
     },
-  ];
-
-  const schoolModules = [
-    { slug: 'admissions', label: 'Admissions', image: '/module-icons/admissions.png?v=2', bg: 'bg-[#EEF4FF] hover:bg-[#E0ECFF] border-[#D8E5FF]', link: '/admissions' },
-    { slug: 'students', label: 'Students', image: '/module-icons/students.png?v=2', bg: 'bg-[#F3EEFF] hover:bg-[#E7DCFF] border-[#DFD2FF]', link: '/students' },
-    { slug: 'attendance', label: 'Attendance', image: '/module-icons/attendance.png?v=2', bg: 'bg-[#EAFBF0] hover:bg-[#D5F7E1] border-[#C4F1D4]', link: '/attendance' },
-    { slug: 'fee-details', label: 'Fee Details', image: '/module-icons/fee-details.png?v=2', bg: 'bg-[#FFF6E5] hover:bg-[#FFECC7] border-[#FDE2B0]', link: '/finance?tab=student-fee-details' },
-    { slug: 'examinations', label: 'Examinations', image: '/module-icons/examinations.png?v=2', bg: 'bg-[#FFF0F2] hover:bg-[#FFE0E5] border-[#FFD3DB]', link: '/exams' },
-    { slug: 'timetable', label: 'Timetable', image: '/module-icons/timetable.png?v=2', bg: 'bg-[#E9F6FF] hover:bg-[#D3EEFF] border-[#BFE4FF]', link: '/timetable' },
-    { slug: 'question-bank', label: 'Question Bank', image: '/module-icons/question-bank.png?v=2', bg: 'bg-[#F5EEFF] hover:bg-[#E9DAFF] border-[#DFC7FF]', link: user?.role === 'SUPER_ADMIN' ? '/question-bank' : '/question-bank/academic' },
-    { slug: 'staff-hr', label: 'Staff / HR', image: '/module-icons/staff-hr.png?v=2', bg: 'bg-[#EEF2FF] hover:bg-[#E0E7FF] border-[#CFD9FF]', link: '/hr' },
-    { slug: 'gate-pass', label: 'Gate Pass', image: '/module-icons/gate-pass.png?v=2', bg: 'bg-[#FFF3E8] hover:bg-[#FFE6D0] border-[#FAD7BA]', link: '/gate-pass' },
-    { slug: 'transport', label: 'Transport', image: '/module-icons/transport.png?v=2', bg: 'bg-[#E8F9FC] hover:bg-[#CFF3FA] border-[#BBEBF5]', link: '/transport' },
-    { slug: 'hostel', label: 'Hostel', image: '/module-icons/hostel.png?v=2', bg: 'bg-[#FAEFFF] hover:bg-[#F3DFFF] border-[#E9CAFF]', link: '/hostel' },
-    { slug: 'finance', label: 'Finance', image: '/module-icons/finance.png?v=2', bg: 'bg-[#E9FCF2] hover:bg-[#D0F8E3] border-[#BDEFD5]', link: '/finance' },
-    { slug: 'reports', label: 'Reports', image: '/module-icons/reports.png?v=2', bg: 'bg-[#EFF5FF] hover:bg-[#DDEAFF] border-[#CBE0FF]', link: '/reports' },
-    { slug: 'settings', label: 'Settings', image: '/module-icons/settings.png?v=2', bg: 'bg-[#F1F5F9] hover:bg-[#E2E8F0] border-[#CBD5E1]', link: '/settings' },
   ];
 
   const displaySchoolName =
@@ -619,7 +623,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
             })}
           </div>
 
-          {/* ── 3. School Modules (14 Pastel Quick-Launch Tiles in 7x2 Grid) ── */}
+          {/* ── 3. School Modules (Customizable Modules & Sub-Modules Grid) ── */}
           <div className="bg-white rounded-[20px] p-4 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.08)] border border-slate-200/80">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2.5">
@@ -628,30 +632,57 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                 </div>
                 <h2 className="text-[15px] font-black text-slate-800 tracking-tight">School Modules</h2>
               </div>
-              <span className="px-3 py-1 rounded-full bg-[#EEF4FF] border border-[#D8E5FF] text-[11px] font-bold italic text-[#2563EB]">
-                Manage Your School Operations
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="hidden sm:inline-flex px-3 py-1 rounded-full bg-[#EEF4FF] border border-[#D8E5FF] text-[11px] font-bold italic text-[#2563EB]">
+                  Manage Your School Operations
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowCustomizeModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs cursor-pointer transition"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>Customize Modules</span>
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-7 gap-2.5">
               {schoolModules.map((mod) => (
                 <Link
-                  key={mod.label}
+                  key={mod.slug}
                   to={mod.link}
                   className={`group rounded-2xl border px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
                 >
-                  <ModuleIconVisual
+                  <DashboardModuleIconVisual
                     slug={mod.slug}
                     image={mod.image}
+                    customIconUrl={mod.customIconUrl}
                     label={mod.label}
                   />
-                  <span className="text-[12px] font-extrabold text-slate-800 tracking-tight leading-tight">
+                  <span className="text-[12px] font-extrabold text-slate-800 tracking-tight leading-tight line-clamp-1">
                     {mod.label}
                   </span>
                 </Link>
               ))}
             </div>
           </div>
+
+          {showCustomizeModal &&
+            createPortal(
+              <CustomizeModulesModal
+                open={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                currentModules={customModules && customModules.length > 0 ? customModules : DEFAULT_DASHBOARD_MODULES}
+                onSaved={(next) => {
+                  setCustomModules(next);
+                  try {
+                    localStorage.setItem(modulesCacheKey, JSON.stringify(next));
+                  } catch { }
+                }}
+              />,
+              document.body
+            )}
 
           {/* ── 4. Bottom 3 Executive Boxes (Compact Attendance + Wider Recent Payments + Campus Overview) ── */}
           <div

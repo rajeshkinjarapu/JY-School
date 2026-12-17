@@ -1,5 +1,12 @@
 import { Router } from 'express';
-import { getSettings, updateSettings, getAcademicYears } from '../controllers/settings.controller';
+import {
+  getSettings,
+  updateSettings,
+  getAcademicYears,
+  getDashboardModules,
+  updateDashboardModules,
+  resetDashboardModules,
+} from '../controllers/settings.controller';
 import { authenticate, authorize } from '../middlewares/auth';
 import { upload } from '../utils/upload';
 import { Role } from '../types/enums';
@@ -14,5 +21,8 @@ router.get('/school-profile', getSettings);
 router.put('/', authorize(Role.SUPER_ADMIN, Role.ADMIN), upload.single('qrCode'), updateSettings);
 router.post('/', authorize(Role.SUPER_ADMIN, Role.ADMIN), upload.single('qrCode'), updateSettings);
 router.get('/academic-years', getAcademicYears);
+router.get('/dashboard-modules', getDashboardModules);
+router.put('/dashboard-modules', authorize(Role.SUPER_ADMIN, Role.ADMIN), updateDashboardModules);
+router.delete('/dashboard-modules', authorize(Role.SUPER_ADMIN, Role.ADMIN), resetDashboardModules);
 
 export default router;
