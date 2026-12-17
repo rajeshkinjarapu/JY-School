@@ -94,7 +94,7 @@ export const OfficeToolsDashboard = () => {
                     type="button"
                     title={tool.title}
                     onClick={() => navigate(routeMap[tool.title])}
-                    className="group relative bg-white rounded-2xl shadow-sm hover:shadow-xl border border-slate-200/80 transition-all duration-300 hover:-translate-y-1 cursor-pointer overflow-hidden text-left min-h-[205px]"
+                    className="group relative bg-white rounded-3xl shadow-sm hover:shadow-2xl border border-slate-200/80 transition-all duration-300 hover:-translate-y-1.5 cursor-pointer overflow-hidden text-left min-h-[205px]"
                     style={{ animationDelay: `${index * 60}ms` }}
                   >
                     <img
@@ -110,13 +110,16 @@ export const OfficeToolsDashboard = () => {
                 <button
                   key={tool.title}
                   onClick={() => navigate(routeMap[tool.title])}
-                  className="group relative bg-white rounded-2xl shadow-sm hover:shadow-xl border border-slate-100 hover:border-transparent transition-all duration-300 hover:-translate-y-1 cursor-pointer overflow-hidden text-left flex flex-col"
+                  className="group relative bg-white rounded-3xl border border-slate-200/70 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.12)] hover:shadow-2xl hover:border-transparent transition-all duration-300 hover:-translate-y-1.5 cursor-pointer overflow-hidden text-left flex flex-col"
                   style={{ animationDelay: `${index * 60}ms` }}
                 >
-                  {/* Gradient banner header (image-like) */}
+                  {/* Gradient banner header */}
                   <div
-                    className={`relative h-24 md:h-28 bg-gradient-to-br ${tool.gradient} overflow-hidden`}
+                    className={`relative h-28 md:h-32 bg-gradient-to-br ${tool.gradient} overflow-hidden`}
                   >
+                    {/* Soft colour blobs */}
+                    <div className="absolute -top-10 -left-8 w-32 h-32 rounded-full bg-white/25 blur-2xl" />
+                    <div className="absolute -bottom-12 -right-6 w-36 h-36 rounded-full bg-white/20 blur-2xl" />
                     {/* Decorative light pattern */}
                     <div className="absolute inset-0" style={{ background: tool.pattern }} />
                     {/* Dot grid texture */}
@@ -131,30 +134,41 @@ export const OfficeToolsDashboard = () => {
                     {/* Icon badge */}
                     <div className="absolute inset-0 flex items-center justify-center">
                       <div
-                        className={`p-3 md:p-3.5 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/40 shadow-lg ${tool.shadow} group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300`}
+                        className={`relative p-4 rounded-[22px] bg-white/20 backdrop-blur-md border border-white/40 shadow-lg ${tool.shadow} group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300`}
                       >
-                        <Icon className="w-7 h-7 md:w-8 md:h-8 text-white" strokeWidth={2} />
+                        <div className="absolute inset-0 rounded-[22px] ring-1 ring-inset ring-white/30" />
+                        <Icon
+                          className="w-8 h-8 md:w-9 md:h-9 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.25)]"
+                          strokeWidth={1.9}
+                        />
                       </div>
                     </div>
-                    {/* Chevron */}
-                    <ChevronRight className="absolute top-3 right-3 w-4 h-4 text-white/70 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                    {/* Chevron pill */}
+                    <div className="absolute top-3 right-3 w-7 h-7 rounded-full bg-white/20 backdrop-blur border border-white/40 flex items-center justify-center group-hover:bg-white transition-colors duration-300">
+                      <ChevronRight className="w-4 h-4 text-white group-hover:text-slate-700 group-hover:translate-x-px transition-all" />
+                    </div>
                   </div>
 
                   {/* Body */}
-                  <div className="p-3.5 md:p-4 flex-1 flex flex-col">
+                  <div className="p-4 flex-1 flex flex-col">
                     {/* Title — never wraps, single line with ellipsis */}
                     <h3
-                      className="font-bold text-slate-800 text-sm md:text-[13px] leading-tight tracking-tight whitespace-nowrap overflow-hidden text-ellipsis"
+                      className="font-bold text-slate-800 text-[13px] leading-tight tracking-tight whitespace-nowrap overflow-hidden text-ellipsis"
                       title={tool.title}
                     >
                       {tool.title}
                     </h3>
                     {/* Description */}
-                    <p className="mt-1.5 text-slate-500 text-[11px] md:text-xs font-medium leading-snug line-clamp-2">
+                    <p className="mt-1.5 text-slate-500 text-[11px] font-medium leading-snug line-clamp-2 flex-1">
                       {tool.description}
                     </p>
-                    {/* Footer accent line */}
-                    <div className={`mt-3 h-0.5 w-10 rounded-full bg-gradient-to-r ${tool.gradient} opacity-70`} />
+                    {/* Footer accent + Open hint */}
+                    <div className="mt-3.5 flex items-center justify-between">
+                      <div className={`h-1 w-12 rounded-full bg-gradient-to-r ${tool.gradient}`} />
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 group-hover:text-slate-600 transition-colors">
+                        Open
+                      </span>
+                    </div>
                   </div>
                 </button>
               );
