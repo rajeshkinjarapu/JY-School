@@ -29,6 +29,7 @@ import {
 } from 'recharts';
 import { getPhotoUrl } from '../../utils/photo';
 import { useAcademicYear } from '../../contexts/AcademicYearContext';
+import { SchoolModule3DIcon } from '../../components/Dashboard/SchoolModule3DIcons';
 
 /* ─────────────────────────────────────────────────────────── */
 export const DashboardPage: React.FC = () => {
@@ -267,19 +268,21 @@ const TT = { borderRadius: '14px', border: 'none', boxShadow: '0 8px 32px rgba(0
 const COLORS = ['#6366f1', '#10b981', '#f43f5e', '#f59e0b', '#06b6d4'];
 
 interface ModuleIconVisualProps {
+  slug: string;
   image: string;
   label: string;
-  icon: React.ElementType;
-  iconColor: string;
 }
 
-const ModuleIconVisual: React.FC<ModuleIconVisualProps> = ({ image, label, icon: Icon, iconColor }) => {
+const ModuleIconVisual: React.FC<ModuleIconVisualProps> = ({ slug, image, label }) => {
   const [imgFailed, setImgFailed] = useState(false);
 
   if (imgFailed) {
     return (
-      <div className="w-9 h-9 rounded-xl bg-white/85 border border-white shadow-2xs flex items-center justify-center group-hover:scale-110 transition-transform">
-        <Icon className={`w-5 h-5 ${iconColor}`} strokeWidth={2.1} />
+      <div className="w-11 h-11 flex items-center justify-center shrink-0">
+        <SchoolModule3DIcon
+          slug={slug}
+          className="w-11 h-11 drop-shadow-[0_3px_6px_rgba(15,23,42,0.14)] group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform duration-200"
+        />
       </div>
     );
   }
@@ -471,20 +474,20 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
   ];
 
   const schoolModules = [
-    { label: 'Admissions', image: '/module-icons/admissions.png', icon: UserPlus, bg: 'bg-[#EEF4FF] hover:bg-[#E0ECFF] border-[#D8E5FF]', iconColor: 'text-[#2563EB]', link: '/admissions' },
-    { label: 'Students', image: '/module-icons/students.png', icon: Users, bg: 'bg-[#F3EEFF] hover:bg-[#E7DCFF] border-[#DFD2FF]', iconColor: 'text-[#6D28D9]', link: '/students' },
-    { label: 'Attendance', image: '/module-icons/attendance.png', icon: CalendarCheck, bg: 'bg-[#EAFBF0] hover:bg-[#D5F7E1] border-[#C4F1D4]', iconColor: 'text-[#16A34A]', link: '/attendance' },
-    { label: 'Fee Details', image: '/module-icons/fee-details.png', icon: Wallet, bg: 'bg-[#FFF6E5] hover:bg-[#FFECC7] border-[#FDE2B0]', iconColor: 'text-[#D97706]', link: '/finance?tab=student-fee-details' },
-    { label: 'Examinations', image: '/module-icons/examinations.png', icon: ClipboardList, bg: 'bg-[#FFF0F2] hover:bg-[#FFE0E5] border-[#FFD3DB]', iconColor: 'text-[#E11D48]', link: '/exams' },
-    { label: 'Timetable', image: '/module-icons/timetable.png', icon: CalendarDays, bg: 'bg-[#E9F6FF] hover:bg-[#D3EEFF] border-[#BFE4FF]', iconColor: 'text-[#0284C7]', link: '/timetable' },
-    { label: 'Question Bank', image: '/module-icons/question-bank.png', icon: BookOpen, bg: 'bg-[#F5EEFF] hover:bg-[#E9DAFF] border-[#DFC7FF]', iconColor: 'text-[#7C3AED]', link: user?.role === 'SUPER_ADMIN' ? '/question-bank' : '/question-bank/academic' },
-    { label: 'Staff / HR', image: '/module-icons/staff-hr.png', icon: UserCheck, bg: 'bg-[#EEF2FF] hover:bg-[#E0E7FF] border-[#CFD9FF]', iconColor: 'text-[#4F46E5]', link: '/hr' },
-    { label: 'Gate Pass', image: '/module-icons/gate-pass.png', icon: BellRing, bg: 'bg-[#FFF3E8] hover:bg-[#FFE6D0] border-[#FAD7BA]', iconColor: 'text-[#EA580C]', link: '/gate-pass' },
-    { label: 'Transport', image: '/module-icons/transport.png', icon: Bus, bg: 'bg-[#E8F9FC] hover:bg-[#CFF3FA] border-[#BBEBF5]', iconColor: 'text-[#0891B2]', link: '/transport' },
-    { label: 'Hostel', image: '/module-icons/hostel.png', icon: BedDouble, bg: 'bg-[#FAEFFF] hover:bg-[#F3DFFF] border-[#E9CAFF]', iconColor: 'text-[#9333EA]', link: '/hostel' },
-    { label: 'Finance', image: '/module-icons/finance.png', icon: TrendingUp, bg: 'bg-[#E9FCF2] hover:bg-[#D0F8E3] border-[#BDEFD5]', iconColor: 'text-[#059669]', link: '/finance' },
-    { label: 'Reports', image: '/module-icons/reports.png', icon: BarChart3, bg: 'bg-[#EFF5FF] hover:bg-[#DDEAFF] border-[#CBE0FF]', iconColor: 'text-[#1D4ED8]', link: '/reports' },
-    { label: 'Settings', image: '/module-icons/settings.png', icon: Settings, bg: 'bg-[#F1F5F9] hover:bg-[#E2E8F0] border-[#CBD5E1]', iconColor: 'text-[#475569]', link: '/settings' },
+    { slug: 'admissions', label: 'Admissions', image: '/module-icons/admissions.png', bg: 'bg-[#EEF4FF] hover:bg-[#E0ECFF] border-[#D8E5FF]', link: '/admissions' },
+    { slug: 'students', label: 'Students', image: '/module-icons/students.png', bg: 'bg-[#F3EEFF] hover:bg-[#E7DCFF] border-[#DFD2FF]', link: '/students' },
+    { slug: 'attendance', label: 'Attendance', image: '/module-icons/attendance.png', bg: 'bg-[#EAFBF0] hover:bg-[#D5F7E1] border-[#C4F1D4]', link: '/attendance' },
+    { slug: 'fee-details', label: 'Fee Details', image: '/module-icons/fee-details.png', bg: 'bg-[#FFF6E5] hover:bg-[#FFECC7] border-[#FDE2B0]', link: '/finance?tab=student-fee-details' },
+    { slug: 'examinations', label: 'Examinations', image: '/module-icons/examinations.png', bg: 'bg-[#FFF0F2] hover:bg-[#FFE0E5] border-[#FFD3DB]', link: '/exams' },
+    { slug: 'timetable', label: 'Timetable', image: '/module-icons/timetable.png', bg: 'bg-[#E9F6FF] hover:bg-[#D3EEFF] border-[#BFE4FF]', link: '/timetable' },
+    { slug: 'question-bank', label: 'Question Bank', image: '/module-icons/question-bank.png', bg: 'bg-[#F5EEFF] hover:bg-[#E9DAFF] border-[#DFC7FF]', link: user?.role === 'SUPER_ADMIN' ? '/question-bank' : '/question-bank/academic' },
+    { slug: 'staff-hr', label: 'Staff / HR', image: '/module-icons/staff-hr.png', bg: 'bg-[#EEF2FF] hover:bg-[#E0E7FF] border-[#CFD9FF]', link: '/hr' },
+    { slug: 'gate-pass', label: 'Gate Pass', image: '/module-icons/gate-pass.png', bg: 'bg-[#FFF3E8] hover:bg-[#FFE6D0] border-[#FAD7BA]', link: '/gate-pass' },
+    { slug: 'transport', label: 'Transport', image: '/module-icons/transport.png', bg: 'bg-[#E8F9FC] hover:bg-[#CFF3FA] border-[#BBEBF5]', link: '/transport' },
+    { slug: 'hostel', label: 'Hostel', image: '/module-icons/hostel.png', bg: 'bg-[#FAEFFF] hover:bg-[#F3DFFF] border-[#E9CAFF]', link: '/hostel' },
+    { slug: 'finance', label: 'Finance', image: '/module-icons/finance.png', bg: 'bg-[#E9FCF2] hover:bg-[#D0F8E3] border-[#BDEFD5]', link: '/finance' },
+    { slug: 'reports', label: 'Reports', image: '/module-icons/reports.png', bg: 'bg-[#EFF5FF] hover:bg-[#DDEAFF] border-[#CBE0FF]', link: '/reports' },
+    { slug: 'settings', label: 'Settings', image: '/module-icons/settings.png', bg: 'bg-[#F1F5F9] hover:bg-[#E2E8F0] border-[#CBD5E1]', link: '/settings' },
   ];
 
   const displaySchoolName =
@@ -638,10 +641,9 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                   className={`group rounded-2xl border px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
                 >
                   <ModuleIconVisual
+                    slug={mod.slug}
                     image={mod.image}
                     label={mod.label}
-                    icon={mod.icon}
-                    iconColor={mod.iconColor}
                   />
                   <span className="text-[12px] font-extrabold text-slate-800 tracking-tight leading-tight">
                     {mod.label}

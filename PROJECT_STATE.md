@@ -5,8 +5,8 @@
 > - **Shorebird స్థితి:** పూర్తిగా Dart కోడ్ (`flutter_mobile/lib/`) లోనే మార్పులు కాబట్టి **Shorebird Patch (OTA)** ద్వారా అప్‌డేట్ అవుతుంది (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చాల్సిన అవసరం లేదు).
 > - **Pre-Approval నియమం:** కోడ్ మొదలుపెట్టే ముందు **Shorebird Patch** పై యూజర్ నుండి మళ్ళీ కన్ఫర్మేషన్ తీసుకొని ప్రారంభించాలి.
 
-> ✅ **DONE (User Request — December 17, 2026): Dashboard "School Modules" — 3D Image Icons (Option A)**
-> [DashboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/DashboardPage.tsx) లోని 14 School Modules కార్డులు (`/module-icons/*.png`) తో పాటు సురక్షిత Fallback ఐకాన్ చూపించే `ModuleIconVisual` కంపోనెంట్ యాడ్ చేశాము. అలాగే యూజర్ పంపిన Image 2 నుండి ఆ 14 3D ఐకాన్లను పారదర్శక PNG (`128x128`) లుగా తీసేందుకు [extract-module-icons.ps1](file:///d:/JY%20School/JY-School-main/frontend/scripts/extract-module-icons.ps1) స్క్రిప్ట్ సిద్ధం చేశాము.
+> ✅ **DONE (User Request — December 17, 2026): Dashboard "School Modules" — 3D Image Icons (Option A + Built-In 3D Vector Set)**
+> [DashboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/DashboardPage.tsx) లోని 14 School Modules కార్డులకు `/module-icons/*.png` ([extract-module-icons.ps1](file:///d:/JY%20School/JY-School-main/frontend/scripts/extract-module-icons.ps1)) సపోర్ట్‌తో పాటు, PNG ఫైళ్ళు లేనప్పుడు కూడా వెంటనే Image 2 స్టైల్ 3D రంగుల ఐకాన్లు కనిపించేలా [SchoolModule3DIcons.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Dashboard/SchoolModule3DIcons.tsx) ను బిల్ట్-ఇన్‌గా జత చేశాము.
 
 > ✅ **DONE (User Request — December 16, 2026): Attendance Dashboard (Student) Audit & Cleanup**
 > **యూజర్:** "ఈ పేజీలో original గా ఉండాల్సినవి ఏమిటి, waste ఏమిటి?" అని అడిగారు → analysis ఆ తర్వాత **యూజర్ confirm చేసి implement చేయించారు (పూర్తయింది).**
