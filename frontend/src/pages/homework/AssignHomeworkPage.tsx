@@ -272,7 +272,7 @@ export const AssignHomeworkPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7">
+      <div className="px-4 sm:px-6 py-7">
         {error && (
           <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-3">
             <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" />

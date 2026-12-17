@@ -646,7 +646,7 @@ export const TransferCertificatePage: React.FC = () => {
       />
 
       {/* Main Split Workspace */}
-      <div className="flex-1 p-4 sm:p-5 max-w-[1680px] w-full mx-auto flex flex-col xl:flex-row gap-5">
+      <div className="flex-1 p-4 sm:p-5 w-full flex flex-col xl:flex-row gap-5">
         {/* LEFT CONTROL PANEL */}
         <div className="w-full xl:w-[445px] shrink-0 bg-white border border-indigo-100 rounded-[24px] shadow-sm flex flex-col overflow-hidden xl:max-h-[calc(100vh-108px)]">
           {/* Top Mode & Tab Strip */}

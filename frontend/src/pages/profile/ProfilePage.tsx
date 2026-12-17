@@ -213,7 +213,7 @@ export const ProfilePage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
-        <div className="max-w-7xl mx-auto space-y-5">
+        <div className="space-y-5">
 
           {/* ── 1. Light Colourful Hero Identity Banner (Matches Dashboard Hero Banner) ── */}
           <div className="relative overflow-hidden rounded-[22px] bg-gradient-to-r from-[#EBF3FF] via-[#F4EBFF] to-[#FFF0F6] border border-indigo-100/90 p-5 sm:p-6 shadow-[0_10px_28px_-8px_rgba(79,70,229,0.12)]">

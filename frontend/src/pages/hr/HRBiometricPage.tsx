@@ -279,7 +279,7 @@ export const HRBiometricPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-[1440px] mx-auto p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5">
         {/* 4 Pastel KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <button

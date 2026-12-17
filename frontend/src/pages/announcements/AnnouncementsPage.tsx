@@ -308,7 +308,7 @@ export const AnnouncementsPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
         {/* 4 Glossy Light Pastel KPI Cards (Role-Aware: Student sees Unread/Read instead of Admin Drafts) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <button

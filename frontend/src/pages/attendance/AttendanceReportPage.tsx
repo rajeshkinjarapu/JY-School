@@ -250,7 +250,7 @@ export const AttendanceReportPage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-auto p-4 sm:p-6">
-        <div className="w-full max-w-7xl mx-auto space-y-5 pb-10">
+        <div className="w-full space-y-5 pb-10">
 
           {/* Navigation + Class Selector Card */}
           <div className="flex flex-wrap items-center justify-between gap-3">

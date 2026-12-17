@@ -201,7 +201,7 @@ const SavedPapersPage = () => {
       />
       <div className="flex-1 overflow-auto p-4 sm:p-6 animate-fade-in pb-24 lg:pb-6">
 
-      <div className="max-w-7xl mx-auto">
+      <div>
         {/* Controls Bar */}
         <div className="flex flex-col gap-3 mb-6">
           <div className="relative w-full">

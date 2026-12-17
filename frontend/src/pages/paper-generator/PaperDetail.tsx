@@ -250,7 +250,7 @@ export const PaperDetail: React.FC = () => {
       </header>
 
       {/* Control Panel Grid (Hidden in print) */}
-      <div className="max-w-7xl mx-auto px-4 pt-6 grid grid-cols-1 lg:grid-cols-4 gap-6 print:hidden">
+      <div className="px-4 pt-6 grid grid-cols-1 lg:grid-cols-4 gap-6 print:hidden">
         
         {/* Toggle options bar */}
         <div className="lg:col-span-1 bg-white border border-slate-200 rounded-3xl p-5 space-y-5 h-fit shadow-sm">

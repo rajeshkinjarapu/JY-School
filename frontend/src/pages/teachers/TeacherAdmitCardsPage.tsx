@@ -54,7 +54,7 @@ export const TeacherAdmitCardsPage: React.FC = () => {
   if (initialLoading) return <LoadingSpinner size="lg" className="h-[50vh]" />;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 pb-24">
+    <div className="space-y-6 p-4 sm:p-6 pb-24">
       <div className="mb-2">
         <p className="text-gray-500 text-sm font-medium">Select an exam and class to view and download admit cards for your students.</p>
       </div>

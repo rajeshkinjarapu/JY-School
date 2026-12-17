@@ -120,7 +120,7 @@ export const TransportDashboard: React.FC = () => {
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* Optional Alert Banner: Only visible when any Bus Insurance/FC/License is actually expiring */}
         {complianceAlerts.length > 0 && (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">

@@ -587,7 +587,7 @@ export const SalaryPage: React.FC = () => {
           }
         />
 
-        <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-6">
+        <div className="p-4 sm:p-6 lg:p-8 w-full space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
               <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">FY {selectedYear} Total Earnings</span>
@@ -736,7 +736,7 @@ export const SalaryPage: React.FC = () => {
         }
       />
 
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+      <div className="p-4 sm:p-6 lg:p-8 w-full space-y-6">
         {/* Clean Light-Theme Workspace Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex p-1 rounded-2xl bg-white border border-slate-200 shadow-2xs gap-1">

@@ -125,7 +125,7 @@ export const RoutesPage = () => {
         }
       />
       <div className="flex-1 overflow-auto p-4 md:p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto space-y-6 animate-fade-in-up">
+        <div className="space-y-6 animate-fade-in-up">
         
         {loading ? <div className="py-20 flex justify-center"><LoadingSpinner size="lg" /></div> : (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden relative">

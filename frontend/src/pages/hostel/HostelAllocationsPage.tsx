@@ -123,7 +123,7 @@ export const HostelAllocationsPage: React.FC = () => {
       />
       <HostelNav />
 
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="px-4 sm:px-6 lg:px-8 pt-6">
         <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-5">
           {/* Left: filters */}
           <aside className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs h-fit lg:sticky lg:top-4">

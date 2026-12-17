@@ -256,7 +256,7 @@ export const AcademicQuestionBankPage: React.FC = () => {
       />
       <QuestionBankNav />
 
-      <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3">
+      <div className="flex-1 min-h-0 w-full px-3 sm:px-5 py-3 flex flex-col gap-3">
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">

@@ -154,7 +154,7 @@ export const AcademicPapersListPage: React.FC = () => {
       />
       <QuestionBankNav />
 
-      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* Filters */}
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
           <div className="flex items-center gap-2 mb-4">

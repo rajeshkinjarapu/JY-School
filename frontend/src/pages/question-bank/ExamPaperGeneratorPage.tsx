@@ -539,7 +539,7 @@ ${paperContent}`;
         {/* Navigation Tabs Removed */}
 
         {activeTab === 'landing' && (
-          <div className="flex-1 p-8 max-w-5xl mx-auto w-full flex flex-col items-center justify-center animate-fade-in">
+          <div className="flex-1 p-8 w-full flex flex-col items-center justify-center animate-fade-in">
             <div className="text-center mb-12">
               <h1 className="text-4xl font-black text-slate-800 tracking-tight">Exam Paper Hub</h1>
               <p className="text-slate-500 mt-3 text-lg font-medium">What would you like to do today?</p>
@@ -577,7 +577,7 @@ ${paperContent}`;
         )}
 
         {activeTab === 'saved' && (
-          <div className="flex-1 p-4 max-w-[1920px] mx-auto w-full">
+          <div className="flex-1 p-4 w-full">
             <div className="bg-white rounded-3xl shadow-sm border border-slate-200 h-full overflow-hidden">
               {/* @ts-ignore */}
               <SavedPapersPage isEmbedded={true} />
@@ -586,7 +586,7 @@ ${paperContent}`;
         )}
 
         {activeTab === 'answer-key' && (
-          <div className="flex-1 p-4 max-w-[1920px] mx-auto w-full">
+          <div className="flex-1 p-4 w-full">
             <AnswerKeyManager prefilledPaperId={paperId} />
           </div>
         )}
@@ -658,7 +658,7 @@ ${paperContent}`;
         </div>
 
         {/* Main Dual Layout Content */}
-        <div className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden h-[calc(100vh-140px)] print:h-auto max-w-[1920px] mx-auto w-full px-4 py-4 gap-4 print:p-0 print:gap-0 custom-scrollbar print:block print:overflow-visible">
+        <div className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden h-[calc(100vh-140px)] print:h-auto w-full px-4 py-4 gap-4 print:p-0 print:gap-0 custom-scrollbar print:block print:overflow-visible">
           
           {/* Left Side: Editor (Hidden on Print) */}
           <div className="w-full lg:w-5/12 min-h-[50vh] lg:min-h-0 flex-shrink-0 lg:flex-shrink bg-white rounded-3xl border border-slate-200/80 shadow-xl shadow-slate-200/20 flex flex-col print:hidden overflow-hidden transition-all z-10">

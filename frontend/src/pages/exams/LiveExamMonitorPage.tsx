@@ -125,7 +125,7 @@ const LiveExamMonitorPage = () => {
         }
       />
 
-      <div className="p-4 md:p-6 max-w-7xl w-full mx-auto space-y-5 flex-1">
+      <div className="p-4 md:p-6 w-full space-y-5 flex-1">
         {/* Pastel Live Status KPI Ribbon */}
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

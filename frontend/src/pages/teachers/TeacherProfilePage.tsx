@@ -182,7 +182,7 @@ export const TeacherProfilePage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 print:hidden">
-        <div className="max-w-6xl mx-auto space-y-4">
+        <div className="space-y-4">
 
           {/* ============================================================ */}
           {/* PROFILE OVERVIEW — IDENTITY • ATTENDANCE • CONTACT/DOCUMENTS  */}

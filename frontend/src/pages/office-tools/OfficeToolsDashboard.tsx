@@ -82,7 +82,7 @@ export const OfficeToolsDashboard = () => {
     <div className="flex-1 overflow-auto bg-[#F4F7FC]" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <PageHeader title="Office Tools" icon={<Briefcase className="w-5 h-5" />} />
       <div className="p-4 md:p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto">
+        <div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {tools.map((tool, index) => {
               const Icon = tool.icon;

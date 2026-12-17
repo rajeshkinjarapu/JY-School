@@ -868,7 +868,7 @@ export const WebsiteManagerPage: React.FC = () => {
       />
 
       {/* COMFORTABLE CENTERED STUDIO WORKSPACE (no edge-to-edge stretch on wide screens) */}
-      <div className="flex-1 flex flex-col w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 gap-3.5">
+      <div className="flex-1 flex flex-col w-full px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 gap-3.5">
 
         {/* TOP HORIZONTAL STUDIO NAVIGATION RIBBON (Frees 100% Width!) */}
         <div className="shrink-0 bg-white rounded-[20px] border border-indigo-100/90 shadow-sm p-2.5 space-y-2">

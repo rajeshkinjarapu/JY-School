@@ -565,7 +565,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
       <QuestionBankNav />
 
       {/* Stepper */}
-      <div className="w-full max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-4">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-1.5 flex items-stretch gap-1 overflow-x-auto">
           {steps.map((s, i) => {
             const Icon = s.icon;
@@ -591,7 +591,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="w-full max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-4">
         {/* STEP 1 — Paper details */}
         {step === 1 && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
@@ -1028,7 +1028,7 @@ export const AcademicPaperBuilderPage: React.FC = () => {
 
       {/* Footer nav (sticky to bottom of scroll viewport, never overlaps mid-page) */}
       <div className="sticky bottom-0 z-30 mt-auto bg-white/95 backdrop-blur-md border-t border-indigo-100 shadow-[0_-6px_20px_-6px_rgba(79,70,229,0.12)] print:hidden">
-        <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
           <button
             onClick={() => setStep((s) => Math.max(1, s - 1))}
             disabled={step === 1}

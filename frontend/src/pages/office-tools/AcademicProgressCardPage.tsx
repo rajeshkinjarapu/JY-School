@@ -1269,7 +1269,7 @@ export const AcademicProgressCardPage: React.FC = () => {
       />
 
       {/* Clean Focused 2-Column Studio (Zero Unnecessary KPI/Topper Clutter) */}
-      <div className="max-w-[1640px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col lg:flex-row gap-5">
+      <div className="w-full px-4 sm:px-6 py-5 flex-1 flex flex-col lg:flex-row gap-5">
         {/* LEFT CONTROL SIDEBAR */}
         <div className="w-full lg:w-[370px] xl:w-[395px] bg-white border border-indigo-100 rounded-[24px] shadow-sm flex flex-col shrink-0 overflow-hidden lg:max-h-[calc(100vh-115px)]">
           <div className="p-3 bg-[#F8FAFF] border-b border-indigo-100 flex gap-2">

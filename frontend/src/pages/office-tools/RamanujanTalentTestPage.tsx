@@ -861,7 +861,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-[1440px] mx-auto p-4 sm:p-6 space-y-4">
+      <div className="p-4 sm:p-6 space-y-4">
         {/* Optional Compact Multi-Event Switcher (Only when multiple events exist) */}
         {events.length > 1 && (
           <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-2.5 flex items-center gap-2 overflow-x-auto shadow-2xs">

@@ -5,6 +5,12 @@
 > **Shorebird స్థితి:** పూర్తిగా Dart కోడ్ (`flutter_mobile/lib/`) లోనే మార్పులు కాబట్టి **Shorebird Patch (OTA)** ద్వారా అప్‌డేట్ అవుతుంది (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చాల్సిన అవసరం లేదు).
 > - **Pre-Approval నియమం:** కోడ్ మొదలుపెట్టే ముందు **Shorebird Patch** పై యూజర్ నుండి మళ్ళీ కన్ఫర్మేషన్ తీసుకొని ప్రారంభించాలి.
 
+> ✅ **DONE (User Request — December 17, 2026): App-Wide Full-Width Layout Standardization (ఏ screen లోనైనా ఒకే view)**
+> - యూజర్ నిర్ణయం: **"Full width (no cap)"** — ప్రతి page పూర్తి screen width వాడాలి; పెద్ద monitor లో ఎడమ/కుడి ఖాళీ (empty space) ఉండకూడదు.
+> - [frontend/src/pages](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages) లోని **~50 page-level content wrappers** నుండి `max-w-[1440px]` / `max-w-[1600px]` / `max-w-[1920px]` / `max-w-[1400px]` / `max-w-7xl` / `max-w-6xl` / `max-w-5xl` caps మరియు అవి ఉన్నచోట `mx-auto` తొలగించాము (మొత్తం **102 files**, ప్రతిదీ ఒక్క line మార్పు).
+> - **జాగ్రత్తగా మార్చనివి:** modals/dialogs (`max-h-[...]`, `fixed inset-0`, `shadow-2xl`), inline `max-w-[120px]` వంటి spans/table cells, grid/flex లోపలి cards/columns, `.map()` children, print (`print:max-w-none`).
+> - **Verification:** frontend `npm run build` విజయవంతం (`✓ built in 8.07s`, 0 errors).
+
 > ✅ **DONE (User Request — December 17, 2026): Examination Hub Layout Consistency (ఏ screen లోనైనా 100% view లో ఒకేలా)**
 > - **తుది పరిష్కారం:** [ExamListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx) లో కంటెంట్ wrapper నుండి `max-w-[1440px]` cap తొలగించి **`w-full`** చేశాము, మరియు ప్రతి card కి **`aspect-[720/340]`** (recommended image ratio) యాక్టివ్ చేశాము.
 > - **కారణం (root cause):** మొదటి ప్రయత్నంలో `max-w-[1440px]` cap వేయడం వల్ల పెద్ద monitor లో ఎడమ/కుడి ఖాళీ వచ్చింది. Cap లేకుండా fixed `lg:grid-cols-3` ఉంచితే cards stretch అవుతాయి. రెండు సమస్యలకి పరిష్కారం: పూర్తి width (no empty space) + card aspect-ratio lock (distortion లేకుండా proportional scaling).

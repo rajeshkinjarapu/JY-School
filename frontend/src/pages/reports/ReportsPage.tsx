@@ -176,7 +176,7 @@ export const ReportsPage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto space-y-6">
+        <div className="space-y-6">
 
           {/* ══ COMMAND SEARCH & CATEGORY BAR ══ */}
           <div className="bg-white rounded-[22px] border border-[#DDD7F3] shadow-[0_6px_22px_-8px_rgba(79,70,229,0.1)] p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">

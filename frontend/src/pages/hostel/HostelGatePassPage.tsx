@@ -140,7 +140,7 @@ export const HostelGatePassPage: React.FC = () => {
       />
       <HostelNav />
 
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+      <div className="px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
         {/* Filter bar */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs flex flex-wrap items-center gap-3">
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={inputCls}>

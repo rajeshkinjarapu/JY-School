@@ -279,7 +279,7 @@ export const PasteCompetitiveExamTextPage: React.FC = () => {
         }
       />
 
-      <div className="p-4 md:p-8 max-w-7xl w-full mx-auto space-y-5 flex-1">
+      <div className="p-4 md:p-8 w-full space-y-5 flex-1">
       {/* Target Exam Picker Bar */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
         <div className="text-xs font-bold text-slate-600 flex items-center gap-2">

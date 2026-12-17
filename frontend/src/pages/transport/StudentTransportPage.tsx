@@ -241,7 +241,7 @@ export const StudentTransportPage = () => {
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+      <div className="px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
         <div className="bg-white rounded-[20px] border border-indigo-100 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

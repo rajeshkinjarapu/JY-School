@@ -193,7 +193,7 @@ export const AttendanceMarkingPage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-auto p-4 sm:p-6">
-        <div className={`w-full max-w-7xl mx-auto space-y-5 ${students.length > 0 && activeClassId ? 'pb-24' : 'pb-8'}`}>
+        <div className={`w-full space-y-5 ${students.length > 0 && activeClassId ? 'pb-24' : 'pb-8'}`}>
 
           {/* Top Navigation & Info Row */}
           <div className="flex flex-wrap items-center justify-between gap-3">

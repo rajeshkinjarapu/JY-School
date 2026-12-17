@@ -145,7 +145,7 @@ export const MasterQuestionBankPage = () => {
       />
       
       <div className="flex-1 p-6 overflow-auto">
-        <div className="max-w-[1600px] mx-auto flex flex-col xl:flex-row gap-6">
+        <div className="flex flex-col xl:flex-row gap-6">
           
           {/* LEFT SIDEBAR - FILTERS */}
           <div className="w-full xl:w-72 flex-shrink-0 space-y-5">

@@ -50,7 +50,7 @@ export const AcademicSettingsPage: React.FC = () => {
     <div className="min-h-full bg-slate-50">
       <PageHeader title="Question Bank Settings" icon={<Settings2 className="w-5 h-5" />} />
 
-      <div className="p-4 sm:p-6 max-w-[1000px] mx-auto space-y-4">
+      <div className="p-4 sm:p-6 space-y-4">
         {/* Module info */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-4">

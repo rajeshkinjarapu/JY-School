@@ -227,7 +227,7 @@ export const SubjectPage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-auto p-4 sm:p-6">
-        <div className="w-full max-w-7xl mx-auto space-y-5 pb-10">
+        <div className="w-full space-y-5 pb-10">
 
           {/* Clean Compact Workspace Control Strip (No KPI Clutter) */}
           <div className="bg-white/90 backdrop-blur-md border border-[#E2DDF5] rounded-[20px] p-3 sm:p-3.5 shadow-[0_6px_22px_rgba(91,33,182,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">

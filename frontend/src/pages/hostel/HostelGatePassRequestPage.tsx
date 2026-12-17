@@ -104,7 +104,7 @@ export const HostelGatePassRequestPage: React.FC = () => {
       />
       <HostelNav />
 
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="px-4 sm:px-6 lg:px-8 pt-6">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5">
           <div className="space-y-5">
             {/* Student */}

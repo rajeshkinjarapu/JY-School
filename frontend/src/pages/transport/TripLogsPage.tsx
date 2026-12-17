@@ -139,7 +139,7 @@ export const TripLogsPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-gradient-to-br from-[#EEF2FF] to-[#E0E7FF] border border-indigo-200 rounded-[22px] p-4 flex items-center justify-between">
             <div>

@@ -265,7 +265,7 @@ export const AddMasterQuestionPage = () => {
       />
 
       <div className="flex-1 p-6 overflow-auto">
-        <div className="max-w-[1400px] mx-auto flex flex-col xl:flex-row gap-6">
+        <div className="flex flex-col xl:flex-row gap-6">
 
           {/* LEFT SIDEBAR — Config */}
           <div className="w-full xl:w-64 flex-shrink-0">

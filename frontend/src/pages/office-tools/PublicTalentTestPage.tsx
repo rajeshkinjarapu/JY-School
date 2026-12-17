@@ -481,7 +481,7 @@ export const PublicTalentTestPage: React.FC = () => {
       </div>
 
       {/* Main Content Container */}
-      <div className="max-w-5xl mx-auto px-4 mt-6 space-y-6">
+      <div className="px-4 mt-6 space-y-6">
         {/* Optional Poster Banner */}
         {config.posterUrl && !submittedReg && activeMode === 'REGISTER' && (
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-3 overflow-hidden">

@@ -29,7 +29,7 @@ export const HostelNav: React.FC = () => {
 
   return (
     <nav className="bg-white border-b border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.06)] print:hidden">
-      <div className="w-full max-w-[1600px] mx-auto px-2 sm:px-6 flex items-stretch">
+      <div className="w-full px-2 sm:px-6 flex items-stretch">
         <div className="flex-1 flex items-stretch overflow-x-auto">
           {NAV_ITEMS.map(({ label, to, Icon }) => {
             const active = to === '/hostel' ? pathname === '/hostel' : pathname.startsWith(to);

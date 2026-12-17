@@ -465,7 +465,7 @@ export const StudentFeedbackAdminPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+      <div className="px-4 sm:px-6 pt-5 space-y-5">
         {/* 4 Vibrant Tap-to-Filter KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <button

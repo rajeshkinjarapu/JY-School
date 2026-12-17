@@ -250,7 +250,7 @@ export const IssueGatePassPage: React.FC = () => {
       <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
         <form
           onSubmit={(e) => handleIssue(e, false)}
-          className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
         >
           {/* Left Form Panel */}
           <div className="lg:col-span-8 bg-white rounded-3xl border border-[#DDD7F3] shadow-sm p-5 sm:p-6 space-y-5">

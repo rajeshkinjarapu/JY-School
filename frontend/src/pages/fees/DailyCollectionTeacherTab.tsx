@@ -708,7 +708,7 @@ export const DailyCollectionTeacherTab: React.FC<DailyCollectionTeacherTabProps>
   const latestDay = recentCollectionDates[0] || null;
 
   return (
-    <div className="space-y-4 animate-fade-in max-w-[1600px] mx-auto">
+    <div className="space-y-4 animate-fade-in">
       {/* ── 1. Compact Header & Toolbar Card ── */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         {/* Top Row: Title + Quick Date Switcher + View Mode + Export */}

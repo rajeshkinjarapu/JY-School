@@ -106,7 +106,7 @@ export const HostelTransferPage: React.FC = () => {
       />
       <HostelNav />
 
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="px-4 sm:px-6 lg:px-8 pt-6">
         {!allocation ? (
           <div className="bg-white border border-slate-200/80 rounded-2xl p-10 text-center shadow-xs">
             <p className="text-sm font-bold text-slate-500">Allocation not found</p>

@@ -170,7 +170,7 @@ export const HRReportsPage: React.FC = () => {
         />
       </div>
 
-      <div className="max-w-[1440px] mx-auto p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5">
         {/* 6 Report Selector Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 print:hidden">
           {REPORT_DEFS.map((r) => {

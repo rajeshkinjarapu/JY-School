@@ -29,7 +29,7 @@ export const StudentAdmitCardsPage: React.FC = () => {
   if (loading) return <LoadingSpinner size="lg" className="h-[50vh]" />;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 pb-24">
+    <div className="space-y-6 p-4 sm:p-6 pb-24">
       <div className="mb-2">
         <p className="text-gray-500 font-medium text-sm">View and download your admit cards for upcoming and past examinations.</p>
       </div>

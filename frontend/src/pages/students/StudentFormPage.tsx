@@ -159,7 +159,7 @@ export const StudentFormPage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-5">
-        <form onSubmit={handleSubmit(onSubmit)} className="max-w-7xl mx-auto">
+        <form onSubmit={handleSubmit(onSubmit)}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
             {/* ══ LEFT COLUMN (5 cols): Photo + Personal Info + Govt/UDISE+ IDs ══ */}

@@ -94,7 +94,7 @@ export default function AttendanceDashboard() {
       />
 
       <div className="flex-1 overflow-auto p-4 sm:p-6">
-        <div className="w-full max-w-7xl mx-auto space-y-5 pb-10">
+        <div className="w-full space-y-5 pb-10">
 
           {/* Unified Sub-Navigation */}
           <div className="flex flex-wrap items-center justify-between gap-3">

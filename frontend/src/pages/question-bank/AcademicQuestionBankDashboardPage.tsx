@@ -351,7 +351,7 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
       />
       <QuestionBankNav />
 
-      <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto p-4 md:p-6 flex flex-col gap-5">
+      <div className="flex-1 min-h-0 w-full p-4 md:p-6 flex flex-col gap-5">
         {/* KPI cards - refined premium tiles */}
         <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-4">
           {statCards.map((card) => (

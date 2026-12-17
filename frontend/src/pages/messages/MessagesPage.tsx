@@ -249,7 +249,7 @@ export const MessagesPage: React.FC = () => {
 
       {/* Split Workspace Container */}
       <div className="flex-1 p-3 sm:p-4 lg:p-5 overflow-hidden min-h-0">
-        <div className="h-full max-w-[1600px] mx-auto bg-white rounded-2xl border border-[#DDD7F3] shadow-sm flex overflow-hidden min-h-0">
+        <div className="h-full bg-white rounded-2xl border border-[#DDD7F3] shadow-sm flex overflow-hidden min-h-0">
           {/* LEFT SIDEBAR: Conversations */}
           <div
             className={`${

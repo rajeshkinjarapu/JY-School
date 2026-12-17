@@ -144,7 +144,7 @@ export const Dashboard: React.FC = () => {
       </nav>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 relative z-10">
+      <main className="px-4 sm:px-6 lg:px-8 pt-8 relative z-10">
         {/* Welcome Banner */}
         <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-md mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>

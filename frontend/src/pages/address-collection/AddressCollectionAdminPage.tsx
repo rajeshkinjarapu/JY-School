@@ -356,7 +356,7 @@ const AddressCollectionAdminPage: React.FC = () => {
       />
 
       <div className="flex-1 overflow-auto p-4 sm:p-6">
-        <div className="w-full max-w-7xl mx-auto space-y-5 pb-10">
+        <div className="w-full space-y-5 pb-10">
 
           {/* 4 Dashboard Glossy Pastel KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

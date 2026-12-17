@@ -60,7 +60,7 @@ export const AdmissionsListPage = () => {
       <PageHeader title="Admissions Inquiries" icon={<Book className="w-5 h-5" />} />
       
       <div className="p-4 md:p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
           {loading ? (
             <div className="p-10 text-center text-gray-500">Loading admissions...</div>
           ) : admissions.length === 0 ? (

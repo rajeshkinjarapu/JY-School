@@ -679,7 +679,7 @@ export const EventRegistrationsPage: React.FC = () => {
           }
         />
 
-        <div className="max-w-[1600px] mx-auto p-4 md:p-5 space-y-4">
+        <div className="p-4 md:p-5 space-y-4">
           {/* Event Switcher + Quick Export Bar */}
           {events.length > 1 && (
             <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-2.5 flex flex-wrap items-center gap-2 shadow-2xs">

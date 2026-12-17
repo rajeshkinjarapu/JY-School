@@ -1,5 +1,24 @@
 # Progress Log
 
+## 2026-12-17 — App-Wide Full-Width Layout Standardization (ఏ screen లోనైనా ఒకే view)
+
+యూజర్ అభ్యర్థన: "Examination Hub ఇప్పుడు బాగుంది — ఇలాగే project మొత్తం, ఏ screen లో చూసినా చిన్న/పెద్ద screen అయినా ఒకే view ఉండాలి."
+
+### యూజర్ నిర్ణయం
+AskUserQuestion ద్వారా మూడు options ఇచ్చాము → యూజర్ **"Full width (no cap)"** ఎంచుకున్నారు. అంటే ప్రతి page పూర్తి screen width వాడాలి, page చివర్లలో ఖాళీ ఉండకూడదు.
+
+### విశ్లేషణ
+App లో ఇప్పటివరకు వివిధ page wrappers వేర్వేరు `max-width` caps వాడుతున్నాయి: `max-w-[1440px]` (HR/Settings/కొన్ని office-tools), `max-w-[1600px]` (hostel/fees/announcements/question-bank), `max-w-[1920px]` (ExamPaperGenerator), `max-w-7xl` (1280px — students/teachers/transport/attendance), `max-w-6xl`/`max-w-5xl` (admissions/fees). దీనివల్ల ప్రతి page పెద్ద monitor లో వేర్వేరు width/ఖాళీతో కనిపించేది.
+
+### చేసిన పని
+- 5 parallel sub-agents ద్వారా [frontend/src/pages](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages) మొత్తం scan చేసి, ప్రతి page యొక్క **page-level content wrapper** నుండి max-width cap (+ `mx-auto`) తొలగించాము — **102 files** (ఒక్కొక్కటి ఒక్క className line మాత్రమే).
+- Group-wise scope: hr/leave, hostel/transport/gate-pass, attendance/fees, exams/question-bank/paper-generator/subjects/classes/timetable/homework, office-tools/reports/messages/announcements/idcards/address-collection/student-feedback/profile/students/teachers/admissions/settings/dashboard.
+- **మార్చనివి (strict exclusions):** modals/dialogs (`max-h-[...]`, `fixed inset-0`, `shadow-2xl`, `z-50`), inline `truncate max-w-[120px]`-style spans/table cells, grid/flex లోపలి cards, `.map()` children, print classes (`print:max-w-none`), మరియు marketing pages (`website/`, `saas/`, `university-demo/`, `forms/`).
+- ఖాళీగా మిగిలిన రెండు `className=""` లను (OfficeToolsDashboard, StudentFormPage) తొలగించి శుభ్రం చేశాము.
+
+### Verification
+frontend `npm run build` → **✓ built in 8.07s** (0 errors). `git diff --stat`: 102 files changed, 112 insertions / 112 deletions (అన్నీ className-only, logic/padding/spacing మారలేదు).
+
 ## 2026-12-17 — Examination Hub: ఏ screen లోనైనా 100% view లో ఒకేలా (Layout Consistency)
 
 యూజర్ అభ్యర్థన: "పెద్ద screen లో 100% view లో ఇలా వస్తుంది, చిన్న screen లో perfect — కారణం ఏమిటి? ఏ screen లోనైనా ఒకేలా ఉండాలి. ఈ page లో left and right empty space వచ్చింది."

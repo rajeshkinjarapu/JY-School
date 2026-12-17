@@ -417,7 +417,7 @@ const AppPermissionsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50/70 via-slate-50 to-cyan-50/60 p-4 md:p-6">
-      <div className="w-full max-w-[1440px] mx-auto space-y-5">
+      <div className="w-full space-y-5">
         {/* Header */}
         <div className="relative overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-r from-[#0B1F5B] via-[#1D4ED8] to-[#6366F1] p-5 shadow-[0_20px_50px_-20px_rgba(29,78,216,0.55)] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="pointer-events-none absolute -top-16 -right-8 w-56 h-56 rounded-full bg-white/10 blur-3xl" />

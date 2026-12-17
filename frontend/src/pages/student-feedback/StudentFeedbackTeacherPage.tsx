@@ -311,7 +311,7 @@ export const StudentFeedbackTeacherPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+      <div className="px-4 sm:px-6 pt-5 space-y-5">
         {/* Sub-Tabs Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-2 shadow-2xs">
           <div className="flex flex-wrap items-center gap-1.5">

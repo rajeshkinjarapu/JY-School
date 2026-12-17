@@ -89,7 +89,7 @@ const ManageOnlineExamPage = () => {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
         <button onClick={() => navigate('/online-exams')} className="p-2 hover:bg-gray-100 rounded-full transition-colors">

@@ -297,7 +297,7 @@ export const BulkImportQuestionsPage: React.FC = () => {
       />
 
       {/* ══ MAIN BODY ══ */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+      <div className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
         {/* Pastel Feature Summary Strip */}
         <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-xl px-4 py-3 bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-sm flex items-center gap-3">

@@ -124,7 +124,7 @@ export const AcademicReviewPage: React.FC = () => {
       <PageHeader title="Review & Approval" icon={<ShieldCheck className="w-5 h-5" />} />
       <QuestionBankNav />
 
-      <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto p-4 sm:p-6 space-y-4">
+      <div className="flex-1 min-h-0 w-full p-4 sm:p-6 space-y-4">
         {/* Tabs */}
         <div className="flex flex-wrap items-center gap-2">
           {tabs.map((t) => (

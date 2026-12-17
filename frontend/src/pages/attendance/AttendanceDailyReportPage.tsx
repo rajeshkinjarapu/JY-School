@@ -352,7 +352,7 @@ export default function AttendanceDailyReportPage() {
       />
 
       <div className="flex-1 overflow-auto p-4 sm:p-6">
-        <div className="w-full max-w-7xl mx-auto space-y-5 pb-14">
+        <div className="w-full space-y-5 pb-14">
 
           {/* Navigation Tabs & Date Controls Strip */}
           <div className="print:hidden flex flex-col lg:flex-row lg:items-center justify-between gap-3">

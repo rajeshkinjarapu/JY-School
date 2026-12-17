@@ -488,7 +488,7 @@ export const AdmissionRegistrationPage: React.FC = () => {
         ]}
       />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         
         {/* Modern Welcome Banner */}
         <div className="relative bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100 overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 z-10">

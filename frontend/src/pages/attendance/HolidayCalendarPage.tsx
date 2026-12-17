@@ -506,7 +506,7 @@ export const HolidayCalendarPage: React.FC = () => {
       {/* ============================================================ */}
       {/* ── 2. FILTER & CONTROLS TOOLBAR (HIDDEN IN PRINT) ──          */}
       {/* ============================================================ */}
-      <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 space-y-4 print:p-0 print:m-0 print:max-w-none">
+      <div className="w-full px-3 sm:px-6 py-4 space-y-4 print:p-0 print:m-0 print:max-w-none">
         
         <div className="bg-white rounded-3xl border border-slate-200/90 p-4 shadow-sm space-y-3.5 print:hidden">
           

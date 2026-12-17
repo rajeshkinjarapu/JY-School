@@ -206,7 +206,7 @@ export const AnswerKeyPage = () => {
     <div className="flex flex-col h-full bg-slate-50/50 w-full" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <PageHeader title="Answer Keys Master Entry" icon={<Key className="w-5 h-5 text-indigo-600" />} />
 
-      <div className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl mx-auto w-full">
+      <div className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 w-full">
         {/* Step 1: Selection Dropdowns */}
         <div className="bg-gradient-to-r from-slate-50 to-white dark:from-gray-900 dark:to-gray-800 p-8 rounded-3xl border border-slate-100 dark:border-gray-800 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-50/40 rounded-full translate-x-12 -translate-y-12 blur-xl"></div>

@@ -216,7 +216,7 @@ export default function TodayAbsenteesPage() {
         }
       />
 
-      <div className="p-3 sm:p-6 lg:p-7 space-y-4 max-w-7xl mx-auto w-full">
+      <div className="p-3 sm:p-6 lg:p-7 space-y-4 w-full">
         
         {/* Top 3 KPI Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">

@@ -263,7 +263,7 @@ export const SlipTestManualPage = () => {
           </button>
         }
       />
-      <div className="flex-1 overflow-auto p-4 md:p-6 lg:p-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10 max-w-7xl mx-auto w-full">
+      <div className="flex-1 overflow-auto p-4 md:p-6 lg:p-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10 w-full">
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
         {/* LEFT COLUMN: Controls & Input */}

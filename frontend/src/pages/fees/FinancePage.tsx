@@ -585,7 +585,7 @@ export const FinancePage: React.FC = () => {
         }
       />
 
-      <div className={`flex-1 overflow-auto ${activeTab === 'home' ? 'p-4 md:p-6 max-w-[1600px] w-full mx-auto' : 'p-0'}`}>
+      <div className={`flex-1 overflow-auto ${activeTab === 'home' ? 'p-4 md:p-6 w-full' : 'p-0'}`}>
       {/* ══ HOME GRID VIEW ══ */}
       {activeTab === 'home' && (
         <div className="w-full animate-fade-in space-y-6">

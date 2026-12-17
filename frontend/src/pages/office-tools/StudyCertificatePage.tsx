@@ -1028,7 +1028,7 @@ export const StudyCertificatePage: React.FC = () => {
       />
 
       {/* Top 4 Light Pastel KPI Cards */}
-      <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-4">
+      <div className="w-full px-4 sm:px-6 pt-4">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="bg-gradient-to-br from-[#EEF2FF] to-[#E0E7FF] border border-indigo-200 rounded-2xl p-3.5 flex items-center justify-between">
             <div>
@@ -1071,7 +1071,7 @@ export const StudyCertificatePage: React.FC = () => {
       </div>
 
       {/* Main Split Studio */}
-      <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-4 flex-1 flex flex-col lg:flex-row gap-5">
+      <div className="w-full px-4 sm:px-6 py-4 flex-1 flex flex-col lg:flex-row gap-5">
         {/* LEFT CONTROL SIDEBAR */}
         <div className="w-full lg:w-[430px] bg-white rounded-[24px] shadow-xs border border-indigo-100 flex flex-col overflow-hidden shrink-0">
           <div className="p-3 bg-gradient-to-r from-[#EEF2FF] to-[#F5F3FF] border-b border-indigo-100 flex gap-2">

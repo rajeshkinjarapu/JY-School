@@ -118,7 +118,7 @@ const LeaveDashboardPage: React.FC = () => {
       />
 
       <div className="flex-1 p-4 sm:p-6 lg:p-8 overflow-auto">
-        <div className="max-w-7xl mx-auto space-y-6">
+        <div className="space-y-6">
 
           {/* ══ 4 GLOSSY LIGHT PASTEL KPI CARDS ══ */}
           {isAdmin ? (

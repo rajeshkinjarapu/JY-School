@@ -136,7 +136,7 @@ export const AcademicPaperDetailPage: React.FC = () => {
         }
       />
 
-      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden w-full max-w-[1500px] mx-auto px-3 sm:px-6 py-4">
+      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden w-full px-3 sm:px-6 py-4">
         <div className="lg:h-full lg:min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4">
 
           {/* Paper preview */}

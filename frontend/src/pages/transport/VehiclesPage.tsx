@@ -181,7 +181,7 @@ export const VehiclesPage = () => {
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="px-4 sm:px-6 lg:px-8 pt-6">
         {loading ? (
           <div className="py-20 flex justify-center">
             <LoadingSpinner size="lg" />

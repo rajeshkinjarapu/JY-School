@@ -299,7 +299,7 @@ export const HRMasterSetupPage: React.FC = () => {
         }
       />
 
-      <div className="max-w-[1440px] mx-auto p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5">
         {/* Clean Sub-Nav Pills */}
         <div className="bg-white rounded-2xl border border-slate-200/90 p-2 shadow-2xs flex flex-wrap gap-2">
           {[

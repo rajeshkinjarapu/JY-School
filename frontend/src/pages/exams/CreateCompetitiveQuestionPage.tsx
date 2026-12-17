@@ -95,7 +95,7 @@ export const CreateCompetitiveQuestionPage = () => {
   };
 
   return (
-    <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-6">
+    <div className="p-4 md:p-8 space-y-6">
       <button onClick={() => navigate('/competitive-exams')} className="flex items-center gap-2 text-slate-500 hover:text-indigo-600 font-bold mb-4 cursor-pointer">
         <ChevronLeft size={20} /> Back to Competitive Exams
       </button>

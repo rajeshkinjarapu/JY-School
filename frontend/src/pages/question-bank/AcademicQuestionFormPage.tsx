@@ -308,7 +308,7 @@ export const AcademicQuestionFormPage: React.FC = () => {
         }
       />
 
-      <div className="w-full max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-6">
         {errors.length > 0 && (
           <div className="mb-4 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3">
             <p className="text-sm font-bold text-rose-700 mb-1">Please fix the following:</p>

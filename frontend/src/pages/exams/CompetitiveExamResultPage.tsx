@@ -331,7 +331,7 @@ export const CompetitiveExamResultPage = () => {
 
   return (
     <div className="min-h-screen bg-[#F4F7FC]">
-      <div className="p-4 md:p-8 space-y-5 max-w-7xl mx-auto">
+      <div className="p-4 md:p-8 space-y-5">
         {isStaffInteractivePreview && (
           <div className="bg-[#EFEAFE] border border-[#DDD4FE] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs font-bold text-[#4C1D95]">

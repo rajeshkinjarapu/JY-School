@@ -162,7 +162,7 @@ export const TeacherFormPage: React.FC = () => {
       <form
         id="teacher-onboarding-form"
         onSubmit={handleSubmit(onSubmit)}
-        className="p-3 sm:p-4 lg:p-5 max-w-7xl mx-auto w-full"
+        className="p-3 sm:p-4 lg:p-5 w-full"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
