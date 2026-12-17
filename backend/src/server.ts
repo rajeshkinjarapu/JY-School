@@ -70,6 +70,7 @@ import appPermissionsRoutes from './routes/appPermissions.routes';
 import visitorRoutes from './routes/visitors';
 import incidentRoutes from './routes/incidents';
 import academicQuestionBankRoutes from './routes/academicQuestionBank';
+import frontOfficeRoutes from './routes/frontOffice.routes';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -186,6 +187,7 @@ app.use('/api/app-permissions', appPermissionsRoutes);
 app.use('/api/visitors', visitorRoutes);
 app.use('/api/incidents', incidentRoutes);
 app.use('/api/academic-question-bank', academicQuestionBankRoutes);
+app.use('/api/front-office', frontOfficeRoutes);
 app.use('/api/saas', saasRoutes);
 app.get('/api/birthdays/today-poster', getTodayBirthdayPosters);
 
@@ -211,6 +213,7 @@ import { ensureHostelTables } from './utils/ensureHostelTables';
 import { ensureHRTables } from './utils/ensureHRTables';
 import { ensureSaasTables } from './utils/ensureSaasTables';
 import { ensureTimetableTemplateTables } from './utils/ensureTimetableTemplateTables';
+import { ensureFrontOfficeTables } from './utils/ensureFrontOfficeTables';
 import { syncExistingNonPrimaryTenants } from './utils/tenantDbProvisioner';
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -254,6 +257,7 @@ if (!process.env.VERCEL) {
     ensureHostelTables().catch(err => console.log('Auto-sync Hostel notice:', err?.message));
     ensureHRTables().catch(err => console.log('Auto-sync HR notice:', err?.message));
     ensureTimetableTemplateTables().catch(err => console.log('Auto-sync TimetableTemplate notice:', err?.message));
+    ensureFrontOfficeTables().catch(err => console.log('Auto-sync Front Office notice:', err?.message));
 ensureSaasTables()
       .then(() => syncExistingNonPrimaryTenants())
       .catch(err => console.log('Auto-sync SaaS notice:', err?.message));
