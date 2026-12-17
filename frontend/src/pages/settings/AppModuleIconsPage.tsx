@@ -260,7 +260,7 @@ export const AppModuleIconsPage: React.FC = () => {
           </button>
         ))}
         <span className="ml-auto text-[11px] font-bold text-slate-500">
-          {selected.length} icons pinned &bull; upload custom PNG/WebP (512&times;512)
+          {selected.length} icons pinned &bull; custom icon: square 512&times;512 px (PNG/WebP)
         </span>
       </div>
 
@@ -284,18 +284,21 @@ export const AppModuleIconsPage: React.FC = () => {
                   return (
                     <div
                       key={`preview-${mod.slug}`}
-                      className={`rounded-2xl border min-h-[96px] p-2 flex flex-col items-center justify-center gap-1.5 text-center ${mod.bg || APP_PASTEL_PRESETS[0].bg}`}
+                      className={`relative overflow-hidden rounded-2xl border min-h-[96px] p-2 flex flex-col items-center justify-center gap-1.5 text-center ${mod.bg || APP_PASTEL_PRESETS[0].bg}`}
                     >
                       {resolved ? (
-                        <img src={resolved} alt={mod.label} className="w-12 h-12 object-contain rounded-xl" />
+                        // Matches the app: the uploaded image fills the whole tile (label hidden).
+                        <img src={resolved} alt={mod.label} className="absolute inset-0 w-full h-full object-cover" />
                       ) : (
-                        <div className="w-12 h-12 rounded-xl bg-white/70 flex items-center justify-center">
-                          <Sparkles className="w-5 h-5 text-indigo-400" />
-                        </div>
+                        <>
+                          <div className="w-12 h-12 rounded-xl bg-white/70 flex items-center justify-center">
+                            <Sparkles className="w-5 h-5 text-indigo-400" />
+                          </div>
+                          <span className="text-[11px] font-extrabold text-slate-800 leading-tight line-clamp-2">
+                            {mod.label}
+                          </span>
+                        </>
                       )}
-                      <span className="text-[11px] font-extrabold text-slate-800 leading-tight line-clamp-2">
-                        {mod.label}
-                      </span>
                     </div>
                   );
                 })}
@@ -476,6 +479,13 @@ export const AppModuleIconsPage: React.FC = () => {
                                 Reset
                               </button>
                             )}
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-700"
+                              title="Square image works best — it fills the whole app tile"
+                            >
+                              <ImagePlus className="w-3 h-3" />
+                              Square 512 &times; 512 px
+                            </span>
                           </div>
 
                           <div className="flex items-center gap-1">
