@@ -27,42 +27,53 @@ function Get-ContiguousBands {
       $start = $i
     } elseif (-not $flags[$i] -and $start -ne -1) {
       if (($i - $start) -ge $minLen) {
-        [void]$bands.Add(@($start, $i - 1))
+        $endIdx = $i - 1
+        [void]$bands.Add(@($start, $endIdx))
       }
       $start = -1
     }
   }
   if ($start -ne -1 -and ($flags.Length - $start) -ge $minLen) {
-    [void]$bands.Add(@($start, $flags.Length - 1))
+    $lastIdx = $flags.Length - 1
+    [void]$bands.Add(@($start, $lastIdx))
   }
   return ,$bands
 }
 
-$bmp = [System.Drawing.Bitmap]::new($srcPath)
+$bmp = New-Object System.Drawing.Bitmap($srcPath)
 try {
   $W = $bmp.Width
   $H = $bmp.Height
+  Write-Host "Loaded Image 2: ${W}x${H}"
 
-  # Detect 2 card rows by scanning non-near-white horizontal pixels
+  # Step 1: Detect outer bounding box of all cards (ignoring white page margins)
   $rowHasCard = New-Object bool[] $H
   for ($y = 0; $y -lt $H; $y++) {
     $count = 0
-    for ($x = 0; $x -lt $W; $x += 4) {
+    for ($x = 0; $x -lt $W; $x += 3) {
       $c = $bmp.GetPixel($x, $y)
-      if ($c.R -lt 247 -or $c.G -lt 247 -or $c.B -lt 247) {
+      if ($c.R -lt 245 -or $c.G -lt 245 -or $c.B -lt 245) {
         $count++
-        if ($count -ge 6) {
+        if ($count -ge 8) {
           $rowHasCard[$y] = $true
           break
         }
       }
     }
   }
-  $rowBands = Get-ContiguousBands -flags $rowHasCard -minLen ([int]($H * 0.18))
+
+  $gridTop = 0; $gridBot = $H - 1
+  for ($y = 0; $y -lt $H; $y++) { if ($rowHasCard[$y]) { $gridTop = $y; break } }
+  for ($y = $H - 1; $y -ge 0; $y--) { if ($rowHasCard[$y]) { $gridBot = $y; break } }
+
+  $rowBands = Get-ContiguousBands -flags $rowHasCard -minLen ([int](($gridBot - $gridTop) * 0.25))
   if ($rowBands.Count -ne 2) {
+    $midY = [int](($gridTop + $gridBot) / 2)
+    $r1End = $midY - 2
+    $r2Start = $midY + 2
     $rowBands = New-Object System.Collections.ArrayList
-    [void]$rowBands.Add(@(0, [int]($H / 2) - 1))
-    [void]$rowBands.Add(@([int]($H / 2), $H - 1))
+    [void]$rowBands.Add(@($gridTop, $r1End))
+    [void]$rowBands.Add(@($r2Start, $gridBot))
   }
 
   $cardIndex = 0
@@ -70,29 +81,35 @@ try {
     $ry1 = [int]$rb[0]
     $ry2 = [int]$rb[1]
 
-    # Detect 7 card columns in this row
     $colHasCard = New-Object bool[] $W
-    $sampleTop = $ry1 + [int](($ry2 - $ry1) * 0.20)
-    $sampleBot = $ry1 + [int](($ry2 - $ry1) * 0.80)
+    $sampleTop = $ry1 + [int](($ry2 - $ry1) * 0.22)
+    $sampleBot = $ry1 + [int](($ry2 - $ry1) * 0.78)
     for ($x = 0; $x -lt $W; $x++) {
       $count = 0
-      for ($y = $sampleTop; $y -le $sampleBot; $y += 4) {
+      for ($y = $sampleTop; $y -le $sampleBot; $y += 3) {
         $c = $bmp.GetPixel($x, $y)
-        if ($c.R -lt 247 -or $c.G -lt 247 -or $c.B -lt 247) {
+        if ($c.R -lt 245 -or $c.G -lt 245 -or $c.B -lt 245) {
           $count++
-          if ($count -ge 4) {
+          if ($count -ge 5) {
             $colHasCard[$x] = $true
             break
           }
         }
       }
     }
-    $colBands = Get-ContiguousBands -flags $colHasCard -minLen ([int]($W * 0.06))
+
+    $gridLeft = 0; $gridRight = $W - 1
+    for ($x = 0; $x -lt $W; $x++) { if ($colHasCard[$x]) { $gridLeft = $x; break } }
+    for ($x = $W - 1; $x -ge 0; $x--) { if ($colHasCard[$x]) { $gridRight = $x; break } }
+
+    $colBands = Get-ContiguousBands -flags $colHasCard -minLen ([int](($gridRight - $gridLeft) * 0.08))
     if ($colBands.Count -ne 7) {
       $colBands = New-Object System.Collections.ArrayList
-      $cellW = $W / 7.0
+      $cellW = ($gridRight - $gridLeft + 1) / 7.0
       for ($ci = 0; $ci -lt 7; $ci++) {
-        [void]$colBands.Add(@([int]($ci * $cellW), [int](($ci + 1) * $cellW) - 1))
+        $xStart = $gridLeft + [int]($ci * $cellW)
+        $xEnd   = $gridLeft + [int](($ci + 1) * $cellW) - 1
+        [void]$colBands.Add(@($xStart, $xEnd))
       }
     }
 
@@ -106,18 +123,20 @@ try {
       $cw  = $cx2 - $cx1 + 1
       $ch  = $ry2 - $ry1 + 1
 
-      # Sample card pastel background from safe inner corner
-      $bgX = $cx1 + [int]([Math]::Min(14, $cw * 0.10))
-      $bgY = $ry1 + [int]([Math]::Min(14, $ch * 0.10))
+      # Sample card pastel background from safe upper-left interior
+      $offX = [int]($cw * 0.14)
+      $offY = [int]($ch * 0.14)
+      $bgX = $cx1 + [Math]::Max(8, $offX)
+      $bgY = $ry1 + [Math]::Max(8, $offY)
       $bgC = $bmp.GetPixel($bgX, $bgY)
       $bgR = [int]$bgC.R
       $bgG = [int]$bgC.G
       $bgB = [int]$bgC.B
 
-      # Find split row between 3D icon and text label (below 46% height)
-      $searchX1 = $cx1 + [int]($cw * 0.10)
-      $searchX2 = $cx2 - [int]($cw * 0.10)
-      $minGapY  = $ry1 + [int]($ch * 0.45)
+      # Find clear horizontal pastel band between 3D icon bottom and text label top
+      $searchX1 = $cx1 + [int]($cw * 0.12)
+      $searchX2 = $cx2 - [int]($cw * 0.12)
+      $minGapY  = $ry1 + [int]($ch * 0.48)
       $maxGapY  = $ry1 + [int]($ch * 0.78)
       $splitY   = $ry1 + [int]($ch * 0.68)
 
@@ -142,12 +161,16 @@ try {
 
       $cropX = $cx1 + [int]($cw * 0.08)
       $cropY = $ry1 + [int]($ch * 0.06)
-      $cropW = [Math]::Max(16, ($cx2 - [int]($cw * 0.08)) - $cropX + 1)
-      $cropH = [Math]::Max(16, $splitY - $cropY + 1)
+      $rawW  = ($cx2 - [int]($cw * 0.08)) - $cropX + 1
+      $rawH  = $splitY - $cropY + 1
+      $cropW = [Math]::Max(16, $rawW)
+      $cropH = [Math]::Max(16, $rawH)
 
-      $cropBmp = [System.Drawing.Bitmap]::new($cropW, $cropH, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+      $cropBmp = New-Object System.Drawing.Bitmap($cropW, $cropH, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
       $gCrop = [System.Drawing.Graphics]::FromImage($cropBmp)
-      $gCrop.DrawImage($bmp, [System.Drawing.Rectangle]::new(0, 0, $cropW, $cropH), [System.Drawing.Rectangle]::new($cropX, $cropY, $cropW, $cropH), [System.Drawing.GraphicsUnit]::Pixel)
+      $destRect = New-Object System.Drawing.Rectangle(0, 0, $cropW, $cropH)
+      $srcRect  = New-Object System.Drawing.Rectangle($cropX, $cropY, $cropW, $cropH)
+      $gCrop.DrawImage($bmp, $destRect, $srcRect, [System.Drawing.GraphicsUnit]::Pixel)
       $gCrop.Dispose()
 
       # Edge-connected BFS flood fill to make pastel card background transparent without erasing inner whites
@@ -202,7 +225,9 @@ try {
             if (-not $visited[$n]) { $visited[$n] = $true; $queue.Enqueue($n) }
           }
         } elseif ($dist -le 42) {
-          $alpha = [int]([Math]::Min(255, [Math]::Max(40, (($dist - 30) / 12.0) * 255)))
+          $alphaCalc = [int]((($dist - 30) / 12.0) * 255)
+          $alphaClamped = [Math]::Max(40, $alphaCalc)
+          $alpha = [Math]::Min(255, $alphaClamped)
           $cropBmp.SetPixel($px, $py, [System.Drawing.Color]::FromArgb($alpha, $pixel.R, $pixel.G, $pixel.B))
         }
       }
@@ -231,24 +256,23 @@ try {
       $outSize = 128
       $pad = 8
       $targetBox = $outSize - ($pad * 2)
-      $scale = [Math]::Min($targetBox / [double]$tightW, $targetBox / [double]$tightH)
+      $scaleX = $targetBox / [double]$tightW
+      $scaleY = $targetBox / [double]$tightH
+      $scale  = [Math]::Min($scaleX, $scaleY)
       $drawW = [int][Math]::Round($tightW * $scale)
       $drawH = [int][Math]::Round($tightH * $scale)
       $drawX = [int](($outSize - $drawW) / 2)
       $drawY = [int](($outSize - $drawH) / 2)
 
-      $outBmp = [System.Drawing.Bitmap]::new($outSize, $outSize, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+      $outBmp = New-Object System.Drawing.Bitmap($outSize, $outSize, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
       $gOut = [System.Drawing.Graphics]::FromImage($outBmp)
       $gOut.Clear([System.Drawing.Color]::Transparent)
       $gOut.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
       $gOut.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
       $gOut.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-      $gOut.DrawImage(
-        $cropBmp,
-        [System.Drawing.Rectangle]::new($drawX, $drawY, $drawW, $drawH),
-        [System.Drawing.Rectangle]::new($minX, $minY, $tightW, $tightH),
-        [System.Drawing.GraphicsUnit]::Pixel
-      )
+      $outDest = New-Object System.Drawing.Rectangle($drawX, $drawY, $drawW, $drawH)
+      $outSrc  = New-Object System.Drawing.Rectangle($minX, $minY, $tightW, $tightH)
+      $gOut.DrawImage($cropBmp, $outDest, $outSrc, [System.Drawing.GraphicsUnit]::Pixel)
       $gOut.Dispose()
 
       $outFile = Join-Path $outDir "$name.png"
@@ -256,7 +280,7 @@ try {
       $outBmp.Dispose()
       $cropBmp.Dispose()
 
-      Write-Host "Extracted: $outFile ($($tightW)x$($tightH) -> 128x128)"
+      Write-Host "Extracted: $name.png ($($tightW)x$($tightH) -> 128x128)"
     }
   }
 } finally {

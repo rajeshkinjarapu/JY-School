@@ -6,7 +6,7 @@
 > - **Pre-Approval నియమం:** కోడ్ మొదలుపెట్టే ముందు **Shorebird Patch** పై యూజర్ నుండి మళ్ళీ కన్ఫర్మేషన్ తీసుకొని ప్రారంభించాలి.
 
 > ✅ **DONE (User Request — December 17, 2026): Dashboard "School Modules" — 3D Image Icons (Option A + Built-In 3D Vector Set)**
-> [DashboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/DashboardPage.tsx) లోని 14 School Modules కార్డులకు `/module-icons/*.png` ([extract-module-icons.ps1](file:///d:/JY%20School/JY-School-main/frontend/scripts/extract-module-icons.ps1)) సపోర్ట్‌తో పాటు, PNG ఫైళ్ళు లేనప్పుడు కూడా వెంటనే Image 2 స్టైల్ 3D రంగుల ఐకాన్లు కనిపించేలా [SchoolModule3DIcons.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Dashboard/SchoolModule3DIcons.tsx) ను బిల్ట్-ఇన్‌గా జత చేశాము.
+> [DashboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/DashboardPage.tsx) లోని 14 School Modules కార్డులకు `/module-icons/*.png?v=2` ([extract-module-icons.ps1](file:///d:/JY%20School/JY-School-main/frontend/scripts/extract-module-icons.ps1) — మెరుగైన outer-grid detection తో) సపోర్ట్‌తో పాటు, PNG ఫైళ్ళు లేనప్పుడు fallback గా [SchoolModule3DIcons.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Dashboard/SchoolModule3DIcons.tsx) జత చేశాము. యూజర్ Windows లో `.ps1` రన్ చేసి push చేశాక Image 2 PNGలు లైవ్‌లో కనిపిస్తాయి.
 
 > ✅ **DONE (User Request — December 16, 2026): Attendance Dashboard (Student) Audit & Cleanup**
 > **యూజర్:** "ఈ పేజీలో original గా ఉండాల్సినవి ఏమిటి, waste ఏమిటి?" అని అడిగారు → analysis ఆ తర్వాత **యూజర్ confirm చేసి implement చేయించారు (పూర్తయింది).**

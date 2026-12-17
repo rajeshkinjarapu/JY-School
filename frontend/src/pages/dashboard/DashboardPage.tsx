@@ -474,20 +474,20 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
   ];
 
   const schoolModules = [
-    { slug: 'admissions', label: 'Admissions', image: '/module-icons/admissions.png', bg: 'bg-[#EEF4FF] hover:bg-[#E0ECFF] border-[#D8E5FF]', link: '/admissions' },
-    { slug: 'students', label: 'Students', image: '/module-icons/students.png', bg: 'bg-[#F3EEFF] hover:bg-[#E7DCFF] border-[#DFD2FF]', link: '/students' },
-    { slug: 'attendance', label: 'Attendance', image: '/module-icons/attendance.png', bg: 'bg-[#EAFBF0] hover:bg-[#D5F7E1] border-[#C4F1D4]', link: '/attendance' },
-    { slug: 'fee-details', label: 'Fee Details', image: '/module-icons/fee-details.png', bg: 'bg-[#FFF6E5] hover:bg-[#FFECC7] border-[#FDE2B0]', link: '/finance?tab=student-fee-details' },
-    { slug: 'examinations', label: 'Examinations', image: '/module-icons/examinations.png', bg: 'bg-[#FFF0F2] hover:bg-[#FFE0E5] border-[#FFD3DB]', link: '/exams' },
-    { slug: 'timetable', label: 'Timetable', image: '/module-icons/timetable.png', bg: 'bg-[#E9F6FF] hover:bg-[#D3EEFF] border-[#BFE4FF]', link: '/timetable' },
-    { slug: 'question-bank', label: 'Question Bank', image: '/module-icons/question-bank.png', bg: 'bg-[#F5EEFF] hover:bg-[#E9DAFF] border-[#DFC7FF]', link: user?.role === 'SUPER_ADMIN' ? '/question-bank' : '/question-bank/academic' },
-    { slug: 'staff-hr', label: 'Staff / HR', image: '/module-icons/staff-hr.png', bg: 'bg-[#EEF2FF] hover:bg-[#E0E7FF] border-[#CFD9FF]', link: '/hr' },
-    { slug: 'gate-pass', label: 'Gate Pass', image: '/module-icons/gate-pass.png', bg: 'bg-[#FFF3E8] hover:bg-[#FFE6D0] border-[#FAD7BA]', link: '/gate-pass' },
-    { slug: 'transport', label: 'Transport', image: '/module-icons/transport.png', bg: 'bg-[#E8F9FC] hover:bg-[#CFF3FA] border-[#BBEBF5]', link: '/transport' },
-    { slug: 'hostel', label: 'Hostel', image: '/module-icons/hostel.png', bg: 'bg-[#FAEFFF] hover:bg-[#F3DFFF] border-[#E9CAFF]', link: '/hostel' },
-    { slug: 'finance', label: 'Finance', image: '/module-icons/finance.png', bg: 'bg-[#E9FCF2] hover:bg-[#D0F8E3] border-[#BDEFD5]', link: '/finance' },
-    { slug: 'reports', label: 'Reports', image: '/module-icons/reports.png', bg: 'bg-[#EFF5FF] hover:bg-[#DDEAFF] border-[#CBE0FF]', link: '/reports' },
-    { slug: 'settings', label: 'Settings', image: '/module-icons/settings.png', bg: 'bg-[#F1F5F9] hover:bg-[#E2E8F0] border-[#CBD5E1]', link: '/settings' },
+    { slug: 'admissions', label: 'Admissions', image: '/module-icons/admissions.png?v=2', bg: 'bg-[#EEF4FF] hover:bg-[#E0ECFF] border-[#D8E5FF]', link: '/admissions' },
+    { slug: 'students', label: 'Students', image: '/module-icons/students.png?v=2', bg: 'bg-[#F3EEFF] hover:bg-[#E7DCFF] border-[#DFD2FF]', link: '/students' },
+    { slug: 'attendance', label: 'Attendance', image: '/module-icons/attendance.png?v=2', bg: 'bg-[#EAFBF0] hover:bg-[#D5F7E1] border-[#C4F1D4]', link: '/attendance' },
+    { slug: 'fee-details', label: 'Fee Details', image: '/module-icons/fee-details.png?v=2', bg: 'bg-[#FFF6E5] hover:bg-[#FFECC7] border-[#FDE2B0]', link: '/finance?tab=student-fee-details' },
+    { slug: 'examinations', label: 'Examinations', image: '/module-icons/examinations.png?v=2', bg: 'bg-[#FFF0F2] hover:bg-[#FFE0E5] border-[#FFD3DB]', link: '/exams' },
+    { slug: 'timetable', label: 'Timetable', image: '/module-icons/timetable.png?v=2', bg: 'bg-[#E9F6FF] hover:bg-[#D3EEFF] border-[#BFE4FF]', link: '/timetable' },
+    { slug: 'question-bank', label: 'Question Bank', image: '/module-icons/question-bank.png?v=2', bg: 'bg-[#F5EEFF] hover:bg-[#E9DAFF] border-[#DFC7FF]', link: user?.role === 'SUPER_ADMIN' ? '/question-bank' : '/question-bank/academic' },
+    { slug: 'staff-hr', label: 'Staff / HR', image: '/module-icons/staff-hr.png?v=2', bg: 'bg-[#EEF2FF] hover:bg-[#E0E7FF] border-[#CFD9FF]', link: '/hr' },
+    { slug: 'gate-pass', label: 'Gate Pass', image: '/module-icons/gate-pass.png?v=2', bg: 'bg-[#FFF3E8] hover:bg-[#FFE6D0] border-[#FAD7BA]', link: '/gate-pass' },
+    { slug: 'transport', label: 'Transport', image: '/module-icons/transport.png?v=2', bg: 'bg-[#E8F9FC] hover:bg-[#CFF3FA] border-[#BBEBF5]', link: '/transport' },
+    { slug: 'hostel', label: 'Hostel', image: '/module-icons/hostel.png?v=2', bg: 'bg-[#FAEFFF] hover:bg-[#F3DFFF] border-[#E9CAFF]', link: '/hostel' },
+    { slug: 'finance', label: 'Finance', image: '/module-icons/finance.png?v=2', bg: 'bg-[#E9FCF2] hover:bg-[#D0F8E3] border-[#BDEFD5]', link: '/finance' },
+    { slug: 'reports', label: 'Reports', image: '/module-icons/reports.png?v=2', bg: 'bg-[#EFF5FF] hover:bg-[#DDEAFF] border-[#CBE0FF]', link: '/reports' },
+    { slug: 'settings', label: 'Settings', image: '/module-icons/settings.png?v=2', bg: 'bg-[#F1F5F9] hover:bg-[#E2E8F0] border-[#CBD5E1]', link: '/settings' },
   ];
 
   const displaySchoolName =
