@@ -946,7 +946,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'office-tools/ramanujan-talent-test/enroll',
-        element: withSuspense(<EnrollSchoolStudentsPage />),
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <EnrollSchoolStudentsPage />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'office-tools/ramanujan-talent-test/registrations',

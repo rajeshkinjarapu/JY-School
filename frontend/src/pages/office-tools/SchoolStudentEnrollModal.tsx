@@ -282,7 +282,7 @@ export const SchoolStudentEnrollModal: React.FC<SchoolStudentEnrollModalProps> =
   const totalFee = perStudentFee * selectedIds.size;
 
   const cardContent = (
-      <div className={asPage ? 'w-full bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden' : 'bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden'}>
+      <div className={asPage ? 'w-full h-full flex-1 min-h-0 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col overflow-hidden' : 'bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden'}>
         {/* Top Modal Header */}
         <div className="px-5 py-4 bg-gradient-to-r from-[#EEF2FF] via-white to-[#ECFDF5] border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -298,13 +298,15 @@ export const SchoolStudentEnrollModal: React.FC<SchoolStudentEnrollModalProps> =
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+            {!asPage && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
         </div>
 
         {/* Immediate Post-Enroll Success & Bulk PDF Banner */}
@@ -422,7 +424,7 @@ export const SchoolStudentEnrollModal: React.FC<SchoolStudentEnrollModalProps> =
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div className={asPage ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5' : 'grid grid-cols-1 md:grid-cols-2 gap-2.5'}>
                 {students.map((s) => {
                   const isSelected = selectedIds.has(s.id);
                   return (
@@ -538,13 +540,15 @@ export const SchoolStudentEnrollModal: React.FC<SchoolStudentEnrollModalProps> =
           </div>
 
           <div className="flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-            >
-              Close
-            </button>
+            {!asPage && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+              >
+                Close
+              </button>
+            )}
             <button
               type="button"
               disabled={selectedIds.size === 0 || submitting}

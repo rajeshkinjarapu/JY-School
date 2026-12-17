@@ -13,6 +13,7 @@ export const EnrollSchoolStudentsPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const eventId = searchParams.get('eventId') || '1';
+  const fromTarget = searchParams.get('from') || '';
 
   const [loading, setLoading] = useState(true);
   const [config, setConfig] = useState<TalentTestConfigData>({
@@ -53,7 +54,11 @@ export const EnrollSchoolStudentsPage: React.FC = () => {
     };
   }, [eventId]);
 
-  const backToRegistrations = `/office-tools/ramanujan-talent-test/registrations?eventId=${encodeURIComponent(eventId)}&filter=ALL`;
+  const backUrl =
+    fromTarget === 'studio'
+      ? `/office-tools/ramanujan-talent-test?eventId=${encodeURIComponent(eventId)}`
+      : `/office-tools/ramanujan-talent-test/registrations?eventId=${encodeURIComponent(eventId)}&filter=ALL`;
+  const backLabel = fromTarget === 'studio' ? 'Back to Event Studio' : 'Back to Registrations';
 
   if (loading) {
     return (
@@ -64,35 +69,33 @@ export const EnrollSchoolStudentsPage: React.FC = () => {
   }
 
   return (
-    <div className="h-full flex flex-col bg-[#F4F7FC] text-slate-800 overflow-hidden">
+    <div className="h-[calc(100vh-64px)] flex flex-col bg-[#F4F7FC] text-slate-800 overflow-hidden">
       <PageHeader
         title="Enroll School Students"
         icon={<GraduationCap className="w-5 h-5" />}
         action={
           <button
             type="button"
-            onClick={() => navigate(backToRegistrations)}
+            onClick={() => navigate(backUrl)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-extrabold cursor-pointer transition"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Registrations</span>
+            <span>{backLabel}</span>
           </button>
         }
       />
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
-        <div className="max-w-6xl mx-auto">
-          <SchoolStudentEnrollModal
-            asPage
-            open
-            onClose={() => navigate(backToRegistrations)}
-            eventId={eventId}
-            config={config}
-            school={school}
-            passLabel={config.passTitle || 'Hall Ticket'}
-            onEnrolledSuccess={() => {}}
-          />
-        </div>
+      <div className="flex-1 min-h-0 flex flex-col p-3 sm:p-4 overflow-hidden">
+        <SchoolStudentEnrollModal
+          asPage
+          open
+          onClose={() => navigate(backUrl)}
+          eventId={eventId}
+          config={config}
+          school={school}
+          passLabel={config.passTitle || 'Hall Ticket'}
+          onEnrolledSuccess={() => {}}
+        />
       </div>
     </div>
   );

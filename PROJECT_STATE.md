@@ -348,3 +348,6 @@
     - `HrPerformanceScreen` (`hr_performance_screen.dart`): 4 ట్యాబ్‌లు — `Faculty Metrics`, `Evaluations & Appraisals`, `Work Reports`, `Training/FDP`.
     - `HrCommunicationScreen` (`hr_communication_screen.dart`): స్టాఫ్ నోటీసు బోర్డ్ & గ్రీవెన్స్ రిజల్యూషన్ డెస్క్ + Messages షార్ట్‌కట్.
     - `HrReportsScreen` (`hr_reports_screen.dart`): 6-in-1 HR రిపోర్ట్స్ + A4 Landscape PDF ప్రింట్.
+- ✅ **Dedicated `Enroll School Students` Page Fix (`RamanujanTalentTestPage.tsx`, `EventRegistrationsPage.tsx`, `EnrollSchoolStudentsPage.tsx`, `SchoolStudentEnrollModal.tsx`, `router/index.tsx`):**
+  - Event Studio (`RamanujanTalentTestPage.tsx`) లో `Enroll School Students` నొక్కినప్పుడు పాప్-అప్ మోడల్ ఓపెన్ కాకుండా నేరుగా `/office-tools/ramanujan-talent-test/enroll?eventId=...&from=studio` డెడికేటెడ్ ఫుల్ పేజీకి నావిగేట్ అయ్యేలా మార్చాము (`?eventId=` తిరిగి లోడ్ అయ్యేలా ఫిక్స్ చేశాము).
+  - `EnrollSchoolStudentsPage.tsx` & `SchoolStudentEnrollModal.tsx` (`asPage`) లను పూర్తి వెడల్పు (`xl:grid-cols-3`), `h-[calc(100vh-64px)]` ఫిక్స్‌డ్ హెడర్/ఫుటర్ స్క్రోలబుల్ ఫుల్ పేజీగా అప్‌గ్రేడ్ చేసి `ProtectedRoute` లోకి చేర్చాము; `EventRegistrationsPage.tsx` లోని పాత డెడ్ మోడల్ కోడ్ తొలగించాము.

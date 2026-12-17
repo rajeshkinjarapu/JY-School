@@ -38,7 +38,6 @@ import {
   type TalentTestRegistrationData,
 } from './talentTestPdf';
 import { PaymentProofLightboxModal } from './PaymentProofLightboxModal';
-import { SchoolStudentEnrollModal } from './SchoolStudentEnrollModal';
 import {
   buildActiveFilterSummary,
   buildRegistrationFacets,
@@ -122,7 +121,6 @@ export const EventRegistrationsPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [proofModalReg, setProofModalReg] = useState<TalentTestRegistrationData | null>(null);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
-  const [showEnrollSchoolModal, setShowEnrollSchoolModal] = useState(false);
   const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [signatureUrlInput, setSignatureUrlInput] = useState('');
   const [signatureLabelInput, setSignatureLabelInput] = useState('Exam Convenor');
@@ -1979,18 +1977,6 @@ export const EventRegistrationsPage: React.FC = () => {
           </div>
         </div>
       )}
-
-      <SchoolStudentEnrollModal
-        open={showEnrollSchoolModal}
-        onClose={() => setShowEnrollSchoolModal(false)}
-        eventId={selectedEventId}
-        config={config}
-        school={school}
-        passLabel={passLabel}
-        onEnrolledSuccess={() => {
-          loadData(selectedEventId);
-        }}
-      />
 
       {showSignatureModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
