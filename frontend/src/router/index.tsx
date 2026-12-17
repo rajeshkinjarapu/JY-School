@@ -118,6 +118,10 @@ const AssignHomeworkPage = lazy(() => import('../pages/homework/AssignHomeworkPa
 const FrontOfficeSetupPage = lazy(routeImports['/front-office/setup']);
 const AdmissionEnquiryPage = lazy(routeImports['/front-office/enquiries']);
 const VisitorBookPage = lazy(routeImports['/front-office/visitors']);
+const FrontOfficeDashboardPage = lazy(routeImports['/front-office']);
+const PhoneCallLogPage = lazy(routeImports['/front-office/calls']);
+const PostalRegisterPage = lazy(routeImports['/front-office/postal']);
+const ComplaintRegisterPage = lazy(routeImports['/front-office/complaints']);
 const TeacherAttendancePage = lazy(routeImports['/teacher-attendance']);
 const SalaryPage = lazy(routeImports['/hr/salary']);
 const AddSalarySlipPage = lazy(() => import('../pages/hr/AddSalarySlipPage'));
@@ -1418,6 +1422,38 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <AssignHomeworkPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'front-office',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'SECURITY', 'FRONT_OFFICE']}>
+            <FrontOfficeDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'front-office/calls',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'SECURITY', 'FRONT_OFFICE']}>
+            <PhoneCallLogPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'front-office/postal',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'SECURITY', 'FRONT_OFFICE']}>
+            <PostalRegisterPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'front-office/complaints',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'SECURITY', 'FRONT_OFFICE']}>
+            <ComplaintRegisterPage />
           </ProtectedRoute>
         ),
       },

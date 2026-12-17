@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
   CalendarCheck, AlertCircle, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
-  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Sliders, Grid3x3
+  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Sliders, Grid3x3, Building2, PhoneCall, Mailbox, MessageSquareWarning
 } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 import {
@@ -184,6 +184,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
 
     if (canAccessModule('gatePass')) {
       items.push({ to: '/leave/gate-pass', label: 'Gate Pass', icon: MapPin });
+    }
+
+    if (canAccessModule('frontOffice')) {
+      items.push(
+        { to: '/front-office', label: 'Front Office', icon: Building2 },
+        { to: '/front-office/enquiries', label: 'Admission Enquiry', icon: UserPlus },
+        { to: '/front-office/visitors', label: 'Visitor Book', icon: UserCheck },
+        { to: '/front-office/calls', label: 'Phone Call Log', icon: PhoneCall },
+        { to: '/front-office/postal', label: 'Postal Register', icon: Mailbox },
+        { to: '/front-office/complaints', label: 'Complaint Register', icon: MessageSquareWarning },
+        { to: '/front-office/setup', label: 'Front Office Setup', icon: Settings },
+      );
     }
 
     if (canAccessModule('hrSalary')) {
