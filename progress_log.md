@@ -1,5 +1,39 @@
 # Progress Log
 
+## 2026-12-17 — Student App Home Redesign + Web-Admin "App Module Icons" Upload (Design Image-2)
+
+యూజర్ అభ్యర్థన: "Student app design మొత్తం మార్చాలి — Image-2 లో ఉన్నట్లు. ప్రస్తుతం 6 icons ఉన్నాయి, ఇంకో 3 add చేయాలి (మొత్తం 9). Icons upload చేసే option webapp sidebar లో ఇవ్వాలి — అక్కడ upload చేస్తే mobile app లో అప్‌డేట్ అవ్వాలి."
+
+### యూజర్ నిర్ణయాలు (AskUserQuestion)
+- **9 tiles:** Image-2 exact set (`my-classes, attendance, homework, syllabus, exams, pay-fee, gallery, message-teacher, ptm`).
+- **Upload UI:** Sidebar లో కొత్త page **App Module Icons**.
+- **Scope:** Student + Teacher/Admin (Universal sync).
+- **Delivery:** **Shorebird Patch (OTA)** — `pubspec.yaml` version bump అవసరం లేదు.
+
+### Backend
+- [settings.controller.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/controllers/settings.controller.ts) — `ensureAppModuleConfigTable()` (table `AppModuleConfig`: `id`, `modulesJson` JSONB, `updatedBy`, `updatedAt`), `getAppModules`, `updateAppModules` (slug/label/link/image/customIconUrl/bg/category sanitize), `resetAppModules`; `APP_MODULE_SCOPES = ['student','teacher','admin']`.
+- [settings.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/backend/src/routes/settings.ts) — `/api/settings/app-modules`: `GET` (auth), `PUT`/`DELETE` (SUPER_ADMIN/ADMIN).
+- Image upload కోసం ఇప్పటికే ఉన్న `/api/uploads/document` endpoint ను తిరిగి వాడాము.
+
+### Web Admin
+- [appModulesCatalog.ts](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/config/appModulesCatalog.ts) — `DEFAULT_STUDENT_APP_MODULES` (Image-2 9 tiles), `STUDENT_APP_CATALOG`, teacher/admin defaults, `APP_PASTEL_PRESETS`.
+- [AppModuleIconsPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/settings/AppModuleIconsPage.tsx) — scope tabs, search + category filter, master catalog picker, pinned list (upload/reorder/rename/bg), live preview grid.
+- [router/index.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/router/index.tsx) — `settings/app-module-icons` route (SUPER_ADMIN/ADMIN).
+- [Sidebar.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/components/Layout/Sidebar.tsx) — `App Module Icons` (`Grid3x3`) item.
+
+### Flutter (Student App)
+- [api_service.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/services/api_service.dart) — `ApiService.getAppModules(scope)`.
+- [student_app_hub_screens.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/screens/student_app_hub_screens.dart) (కొత్తది) — `SyllabusScreen`, `GalleryScreen`, `PtmScreen` (real API data + empty states).
+- [dashboard_screen.dart](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/flutter_mobile/lib/screens/dashboard_screen.dart) — Student home పూర్తి రీడిజైన్:
+  - **Hero:** circular bordered avatar + `GOOD EVENING` + Name + `ID : <rollNo>` / `Class : <class>` chips.
+  - **Stats row:** Attendance % · Assignments (pending) · Last Result (grade) · Fee Due — real data (`_attendanceRate`, `_pendingHomeworkCount`, `_recentMarks`, `_feeDues`).
+  - **Announcement:** purple gradient PTM banner (megaphone + title/content + date + PTM badge).
+  - **3×3 grid:** `_appModules` (web-admin నుంచి upload అయినవి) నుంచి 9 tiles; ఏవీ లేకపోతే built-in 9 defaults; tile tap → సంబంధిత screen (`_openModule`).
+  - `_applyStudentStats` లో `recentHomework` నుంచి `_pendingHomeworkCount` parse.
+
+### Verification
+`flutter analyze` (dashboard_screen / student_app_hub_screens / api_service) → **0 errors** (lint infos/warnings మాత్రమే).
+
 ## 2026-12-17 — App-Wide Full-Width Layout Standardization (ఏ screen లోనైనా ఒకే view)
 
 యూజర్ అభ్యర్థన: "Examination Hub ఇప్పుడు బాగుంది — ఇలాగే project మొత్తం, ఏ screen లో చూసినా చిన్న/పెద్ద screen అయినా ఒకే view ఉండాలి."

@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, GraduationCap, School, BookOpen,
   CalendarCheck, AlertCircle, ClipboardList, PenTool, Calendar, CreditCard,
   Megaphone, MessageSquare, BarChart3, Settings, LogOut,
-  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Sliders
+  Shield, FileText, UserCheck, X, ChevronDown, Smartphone, MapPin, Target, Briefcase, Bus, Database, IdCard, UserPlus, Cake, Crown, Wallet, Receipt, Search, BedDouble, Sliders, Grid3x3
 } from 'lucide-react';
 import { getPhotoUrl } from '../../utils/photo';
 import {
@@ -230,6 +230,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         { to: '/settings/app-permissions', label: 'App Controls', icon: Shield },
         ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
           ? [{ to: '/settings/ui-controls', label: 'Dashboard Controls', icon: Sliders }]
+          : []),
+        ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
+          ? [{ to: '/settings/app-module-icons', label: 'App Module Icons', icon: Grid3x3 }]
           : []),
         ...(role === 'SUPER_ADMIN' || role === 'ADMIN'
           ? [{ to: '/app-installs', label: 'Mobile App Monitoring', icon: Smartphone }]

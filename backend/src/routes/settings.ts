@@ -6,6 +6,9 @@ import {
   getDashboardModules,
   updateDashboardModules,
   resetDashboardModules,
+  getAppModules,
+  updateAppModules,
+  resetAppModules,
   getExamHubCards,
   updateExamHubCards,
   resetExamHubCards,
@@ -30,6 +33,9 @@ router.get('/academic-years', getAcademicYears);
 router.get('/dashboard-modules', getDashboardModules);
 router.put('/dashboard-modules', authorize(Role.SUPER_ADMIN, Role.ADMIN), updateDashboardModules);
 router.delete('/dashboard-modules', authorize(Role.SUPER_ADMIN, Role.ADMIN), resetDashboardModules);
+router.get('/app-modules', getAppModules);
+router.put('/app-modules', authorize(Role.SUPER_ADMIN, Role.ADMIN), updateAppModules);
+router.delete('/app-modules', authorize(Role.SUPER_ADMIN, Role.ADMIN), resetAppModules);
 router.get('/exam-cards', getExamHubCards);
 router.put('/exam-cards', authorize(Role.SUPER_ADMIN, Role.ADMIN), updateExamHubCards);
 router.delete('/exam-cards', authorize(Role.SUPER_ADMIN, Role.ADMIN), resetExamHubCards);

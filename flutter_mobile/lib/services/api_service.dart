@@ -220,6 +220,11 @@ class ApiService {
     return _performGet('/api/homework', 'Failed to get homework');
   }
 
+  // Mobile app home module icons (per role/scope: student | teacher | admin)
+  static Future<Map<String, dynamic>> getAppModules(String scope) async {
+    return _performGet('/api/settings/app-modules?scope=$scope', 'Failed to get app modules');
+  }
+
   static Future<Map<String, dynamic>> getClasses() async {
     return _performGet('/api/classes', 'Failed to get classes');
   }

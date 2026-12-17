@@ -262,6 +262,103 @@ export const resetDashboardModules = async (_req: AuthRequest, res: Response, ne
   }
 };
 
+/* =========================================================================
+   APP MODULE ICONS (Mobile app home tiles — per role/scope)
+   Scope ids: student | teacher | admin
+   ========================================================================= */
+const APP_MODULE_SCOPES = ['student', 'teacher', 'admin'];
+
+async function ensureAppModuleConfigTable(): Promise<void> {
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "AppModuleConfig" (
+      "id" TEXT PRIMARY KEY,
+      "modulesJson" JSONB NOT NULL DEFAULT '[]'::jsonb,
+      "updatedBy" TEXT,
+      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+function normalizeAppScope(raw: unknown): string {
+  const scope = String(raw ?? 'student').trim().toLowerCase();
+  return APP_MODULE_SCOPES.includes(scope) ? scope : 'student';
+}
+
+export const getAppModules = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const scope = normalizeAppScope(req.query?.scope);
+    await ensureAppModuleConfigTable();
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT "modulesJson", "updatedAt" FROM "AppModuleConfig" WHERE "id" = $1 LIMIT 1`,
+      scope
+    )) as Array<{ modulesJson: any; updatedAt: Date }>;
+
+    const modules = rows?.[0]?.modulesJson ?? null;
+    successResponse(
+      res,
+      { scope, modules: Array.isArray(modules) && modules.length > 0 ? modules : null },
+      'App modules fetched successfully'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateAppModules = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const scope = normalizeAppScope(req.body?.scope ?? req.query?.scope);
+    const rawModules = req.body?.modules;
+    if (!Array.isArray(rawModules) || rawModules.length === 0) {
+      res.status(400).json({ success: false, message: 'At least one app module must be selected' });
+      return;
+    }
+
+    const sanitized = rawModules
+      .filter((m: any) => m && typeof m.slug === 'string' && typeof m.label === 'string')
+      .map((m: any) => ({
+        slug: String(m.slug).trim().slice(0, 80),
+        label: String(m.label).trim().slice(0, 60),
+        link: typeof m.link === 'string' ? m.link.trim().slice(0, 200) : '',
+        image: typeof m.image === 'string' ? m.image.trim().slice(0, 300) : '',
+        customIconUrl: typeof m.customIconUrl === 'string' ? m.customIconUrl.trim().slice(0, 100000) : '',
+        bg: typeof m.bg === 'string' ? m.bg.trim().slice(0, 200) : '',
+        category: typeof m.category === 'string' ? m.category.trim().slice(0, 60) : 'Custom',
+      }));
+
+    if (sanitized.length === 0) {
+      res.status(400).json({ success: false, message: 'Invalid app module list' });
+      return;
+    }
+
+    await ensureAppModuleConfigTable();
+    const updatedBy = req.user?.email || req.user?.id || 'ADMIN';
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "AppModuleConfig" ("id", "modulesJson", "updatedBy", "updatedAt")
+       VALUES ($1, $2::jsonb, $3, CURRENT_TIMESTAMP)
+       ON CONFLICT ("id")
+       DO UPDATE SET "modulesJson" = EXCLUDED."modulesJson", "updatedBy" = EXCLUDED."updatedBy", "updatedAt" = CURRENT_TIMESTAMP`,
+      scope,
+      JSON.stringify(sanitized),
+      String(updatedBy)
+    );
+
+    successResponse(res, { scope, modules: sanitized }, 'App modules saved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetAppModules = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const scope = normalizeAppScope(req.query?.scope ?? req.body?.scope);
+    await ensureAppModuleConfigTable();
+    await prisma.$executeRawUnsafe(`DELETE FROM "AppModuleConfig" WHERE "id" = $1`, scope);
+    successResponse(res, { scope, modules: null }, 'App modules reset to default');
+  } catch (error) {
+    next(error);
+  }
+};
+
 async function ensureExamCardsConfigTable(): Promise<void> {
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS "ExamHubCardConfig" (

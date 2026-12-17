@@ -53,6 +53,8 @@ import 'student_exams_dashboard_screen.dart';
 import 'salary_screen.dart';
 import 'competitive_exams_list_screen.dart';
 import 'teacher_talent_test_screen.dart';
+import 'student_app_hub_screens.dart';
+import 'student_feedback_screen.dart';
 import '../services/notification_service.dart';
 import '../widgets/birthday_poster_dialog.dart';
 class DashboardScreen extends StatefulWidget {
@@ -96,6 +98,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<dynamic> _recentMarks = [];
   Map<String, dynamic> _feeStatusData = {};
 
+  // Mobile app home module icons (uploaded from web admin, per role/scope)
+  List<dynamic> _appModules = [];
+  int _pendingHomeworkCount = 0;
+
   int _unreadNotifications = 0;
 
   @override
@@ -136,6 +142,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _refreshUserProfile(prefs),
         _fetchLiveStats(),
         _fetchUnreadNotifications(),
+        _fetchAppModules(),
       ]);
     } else {
       final res = await ApiService.getMe();
@@ -151,6 +158,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       await Future.wait([
         _fetchLiveStats(),
         _fetchUnreadNotifications(),
+        _fetchAppModules(),
       ]);
     }
 
@@ -245,6 +253,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _recentMarks = sData['recentMarks'] ?? [];
       _feeStatusData = feeMap;
       _recentAnnouncements = sData['announcements'] ?? [];
+      final hw = sData['recentHomework'];
+      _pendingHomeworkCount = hw is List
+          ? hw.length
+          : (int.tryParse(
+                  (sData['homeworkCount'] ?? sData['pendingHomework'] ?? sData['assignmentsCount'] ?? '0')
+                      .toString()) ??
+              0);
       _isLoading = false;
     });
   }
@@ -334,6 +349,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _applyNotifications(notifRes);
     } catch (_) {
       // Ignore network errors for notifications
+    }
+  }
+
+  // Fetch mobile-app home module icons configured from web admin (per role scope).
+  Future<void> _fetchAppModules() async {
+    final role = (_user?['role'] ?? 'STUDENT').toString();
+    final scope = role == 'STUDENT' ? 'student' : (role == 'TEACHER' ? 'teacher' : 'admin');
+    try {
+      final res = await ApiService.getAppModules(scope);
+      final list = res['data']?['modules'];
+      if (res['success'] == true && list is List && list.isNotEmpty && mounted) {
+        setState(() => _appModules = list);
+      }
+    } catch (_) {
+      // Silent — fall back to built-in defaults.
     }
   }
 
@@ -525,119 +555,294 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // =========================================================================
   
   Widget _buildStudentDashboard(String userName, String metaLabel, String metaValue) {
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    // Fit the entire student home (hero + stats + banner + 3x3 grid) into a
+    // single viewport (Image-2). The grid takes the remaining height and its
+    // tiles auto-size, so nothing overflows and no scrolling is required.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          child: SizedBox(
+            height: constraints.maxHeight,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildStudentHero(userName, metaLabel, metaValue),
+                const SizedBox(height: 10),
+                _buildStudentStatsRow(),
+                const SizedBox(height: 12),
+                _buildStudentAnnouncement(),
+                const SizedBox(height: 14),
+                Expanded(child: _buildStudentFavouritesGrid()),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStudentHero(String userName, String metaLabel, String metaValue) {
+    final String rollNo = (_user?['student']?['rollNo'] ?? '').toString();
+    final String avatar = (_user?['avatar'] ?? _user?['photoUrl'] ?? _user?['photo'] ?? '').toString();
+    final bool hasAvatar = avatar.isNotEmpty && avatar != 'null' && avatar != 'undefined';
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE4E4FB)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6B4CF0).withOpacity(0.12),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          _buildStudentHero(userName, metaLabel, metaValue),
-          const SizedBox(height: 16),
-          _buildStudentAnnouncement(),
-          const SizedBox(height: 16),
-          _buildStudentFavouritesGrid(),
-          const SizedBox(height: 30),
+          // Light base
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFFFFFFFF), Color(0xFFF4F2FF)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+            ),
+          ),
+          // Soft purple accent corner (top-left)
+          Positioned(
+            left: -40,
+            top: -50,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration: BoxDecoration(
+                color: const Color(0xFF6B4CF0).withOpacity(0.10),
+                borderRadius: BorderRadius.circular(71),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(15),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Avatar with gradient ring
+                Container(
+                  width: 66,
+                  height: 66,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF6B4CF0), Color(0xFFF5B301)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF6B4CF0).withOpacity(0.28),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    child: ClipOval(
+                      child: hasAvatar
+                          ? CustomNetworkImage(
+                              ApiService.getImageUrl(avatar),
+                              fit: BoxFit.cover,
+                              errorBuilder: (c, e, s) => _avatarFallback(),
+                            )
+                          : _avatarFallback(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${_getGreeting()} 👋',
+                        style: GoogleFonts.poppins(
+                            color: const Color(0xFF6B4CF0),
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1),
+                      ),
+                      const SizedBox(height: 5),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          userName,
+                          maxLines: 1,
+                          style: GoogleFonts.outfit(
+                              color: const Color(0xFF132A54), fontSize: 22, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          if (rollNo.isNotEmpty) _heroChip(Icons.badge_rounded, 'ID : $rollNo'),
+                          _heroChip(Icons.class_rounded, '$metaLabel : $metaValue'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // School building (light, faded into the card)
+                SizedBox(
+                  width: 84,
+                  child: ShaderMask(
+                    shaderCallback: (rect) => const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [Colors.transparent, Colors.white],
+                      stops: [0.0, 0.6],
+                    ).createShader(rect),
+                    blendMode: BlendMode.dstIn,
+                    child: Image.asset(
+                      'assets/images/school_building.jpg',
+                      height: 84,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerRight,
+                      errorBuilder: (c, e, s) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildStudentHero(String userName, String metaLabel, String metaValue) {
+  Widget _avatarFallback() => Container(
+        color: const Color(0xFFEEF2FF),
+        child: const Icon(Icons.person, color: Color(0xFF6B4CF0), size: 34),
+      );
+
+  Widget _heroChip(IconData icon, String text) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF6B4CF0), Color(0xFF4C30C7)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF6B4CF0).withOpacity(0.4),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ]
+        color: const Color(0xFFEEF2FF),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFC7D2FE)),
       ),
-      child: Stack(
-        clipBehavior: Clip.none,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 90),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(color: Color(0xFFD8B4FE), shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${_getGreeting()} 👋',
-                      style: GoogleFonts.poppins(color: const Color(0xFFD8B4FE), fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    userName,
-                    maxLines: 1,
-                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'STUDENT • ${Branding.schoolShortName}',
-                  style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 0,
-            child: Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: (() {
-                  final avatar = _user?['avatar'] ?? _user?['photo'] ?? _user?['photoUrl'];
-                  if (avatar != null && avatar.toString().isNotEmpty && avatar.toString() != 'null' && avatar.toString() != 'undefined') {
-                    return CustomNetworkImage(
-                      ApiService.getImageUrl(avatar.toString()),
-                      fit: BoxFit.cover,
-                      errorBuilder: (c, e, s) => const Icon(Icons.person, color: Colors.white, size: 40),
-                    );
-                  }
-                  return const Icon(Icons.person, color: Colors.white, size: 40);
-                })(),
-              ),
-            ),
+          Icon(icon, color: const Color(0xFF4F46E5), size: 12),
+          const SizedBox(width: 5),
+          Text(
+            text,
+            style: GoogleFonts.poppins(
+                color: const Color(0xFF3730A3), fontSize: 11, fontWeight: FontWeight.w600),
           ),
         ],
       ),
     );
+  }
+
+  // Quick stats band: Attendance | Assignments | Last Result | Fee Due
+  Widget _buildStudentStatsRow() {
+    final String grade = _recentMarks.isNotEmpty
+        ? ((_recentMarks[0]['grade'] ?? '-').toString().trim().isEmpty
+            ? '-'
+            : _recentMarks[0]['grade'].toString())
+        : '-';
+    final String att = _attendanceRate % 1 == 0
+        ? _attendanceRate.toStringAsFixed(0)
+        : _attendanceRate.toStringAsFixed(1);
+    final String due = _feeDues <= 0 ? 'Clear' : '₹${_formatCompact(_feeDues)}';
+
+    final List<Map<String, dynamic>> items = [
+      {'icon': Icons.event_available_rounded, 'value': '$att%', 'label': 'Attendance', 'color': const Color(0xFF10B981)},
+      {'icon': Icons.assignment_rounded, 'value': '$_pendingHomeworkCount', 'label': 'Assignments', 'color': const Color(0xFFF59E0B)},
+      {'icon': Icons.emoji_events_rounded, 'value': grade, 'label': 'Last Result', 'color': const Color(0xFF6366F1)},
+      {'icon': Icons.account_balance_wallet_rounded, 'value': due, 'label': 'Fee Due', 'color': const Color(0xFFF43F5E)},
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFEEF2FF)),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 8)),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (int i = 0; i < items.length; i++) ...[
+              Expanded(child: _statCell(items[i])),
+              if (i != items.length - 1)
+                Container(width: 1, height: 34, color: const Color(0xFFF1F5F9)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statCell(Map<String, dynamic> it) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(it['icon'] as IconData, color: it['color'] as Color, size: 18),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            it['value'] as String,
+            style: GoogleFonts.outfit(
+                color: const Color(0xFF0F172A), fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          it['label'] as String,
+          style: GoogleFonts.poppins(
+              color: const Color(0xFF94A3B8), fontSize: 10, fontWeight: FontWeight.w600),
+        ),
+      ],
+    );
+  }
+
+  String _formatCompact(double v) {
+    if (v >= 10000000) return '${(v / 10000000).toStringAsFixed(1)}Cr';
+    if (v >= 100000) return '${(v / 100000).toStringAsFixed(1)}L';
+    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}K';
+    return v.toStringAsFixed(0);
   }
 
   Widget _buildStudentAnnouncement() {
     final bool hasAnnouncements = _recentAnnouncements.isNotEmpty;
     final latest = hasAnnouncements ? _recentAnnouncements[0] : null;
-    
-    final title = latest?['title'] ?? 'No New Announcements';
-    final content = latest?['content'] ?? 'You are all caught up! Check back later for updates.';
+
+    final String title = (latest?['title'] ?? 'Latest Announcement').toString();
+    final String content = (latest?['content'] ??
+            'No new announcements. You are all caught up! Check back later for updates.')
+        .toString();
 
     return GestureDetector(
       onTap: () {
@@ -652,91 +857,105 @@ class _DashboardScreenState extends State<DashboardScreen> {
       },
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
           borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 20, offset: const Offset(0, 10)),
+            BoxShadow(color: const Color(0xFF7C3AED).withOpacity(0.3), blurRadius: 18, offset: const Offset(0, 10)),
           ],
-          border: Border.all(color: const Color(0xFFFDE68A), width: 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Icon(Icons.campaign_rounded, color: Color(0xFFD97706), size: 14),
-                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.18),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.campaign_rounded, color: Colors.white, size: 16),
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'LATEST ANNOUNCEMENT',
-                    style: GoogleFonts.poppins(color: const Color(0xFFD97706), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1),
+                    style: GoogleFonts.poppins(
+                        color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.event_rounded, size: 11, color: Color(0xFF7C3AED)),
+                      const SizedBox(width: 4),
+                      Text(
+                        'PTM',
+                        style: GoogleFonts.poppins(
+                            color: const Color(0xFF7C3AED), fontSize: 10, fontWeight: FontWeight.bold),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            if (content.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                content,
-                style: GoogleFonts.poppins(color: const Color(0xFF334155), fontSize: 13, height: 1.6, fontWeight: FontWeight.w500),
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+            const SizedBox(height: 9),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.outfit(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              content,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                  color: Colors.white.withOpacity(0.9), fontSize: 12, height: 1.4, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 9),
+            Row(
+              children: [
+                const Icon(Icons.schedule_rounded, color: Colors.white70, size: 13),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    _getFormattedDate(),
+                    style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11),
+                  ),
+                ),
+                Text(
+                  'View details',
+                  style: GoogleFonts.poppins(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(width: 3),
+                const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 13),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 
+  // 9-tile quick access grid — driven by uploaded modules (per role scope),
+  // falling back to the built-in student defaults (Image-2 exact set).
   Widget _buildStudentFavouritesGrid() {
-    final List<Map<String, dynamic>> favourites = [
-      {
-        'title': 'My Classes',
-        'color': const Color(0xFFD5F3CD),
-        'icon': Icons.co_present_rounded,
-        'iconColor': const Color(0xFF63B94E),
-        'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (context) => const MyClassesTimetableScreen())),
-      },
-      {
-        'title': 'Attendance',
-        'color': const Color(0xFFD6F6FF),
-        'icon': Icons.how_to_reg_rounded,
-        'iconColor': const Color(0xFF389ED0),
-        'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AttendanceScreen())),
-      },
-      {
-        'title': 'Home Work',
-        'color': const Color(0xFFFEF0B2),
-        'icon': Icons.edit_document,
-        'iconColor': const Color(0xFFD79F17),
-        'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (context) => const HomeworkScreen())),
-      },
-      {
-        'title': 'Assignment',
-        'color': const Color(0xFFFFD9E2),
-        'icon': Icons.assignment_rounded,
-        'iconColor': const Color(0xFFE26383),
-        'onTap': () {},
-      },
-      {
-        'title': 'Pay Fee',
-        'color': const Color(0xFFD6E2FB),
-        'icon': Icons.payments_rounded,
-        'iconColor': const Color(0xFF5B85E3),
-        'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (context) => const FeesScreen())),
-      },
-      {
-        'title': 'Exams Hub',
-        'color': const Color(0xFFF7D9FF),
-        'icon': Icons.school_rounded,
-        'iconColor': const Color(0xFFB14BC3),
-        'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (context) => StudentExamsDashboardScreen(user: _user ?? {}))),
-      },
-    ];
+    final List<dynamic> modules =
+        _appModules.isNotEmpty ? _appModules : _studentModuleFallback();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -744,34 +963,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'My Favourites',
-            style: GoogleFonts.poppins(color: const Color(0xFF1E293B), fontSize: 18, fontWeight: FontWeight.bold),
+            'Quick Access',
+            style: GoogleFonts.poppins(color: const Color(0xFF1E293B), fontSize: 17, fontWeight: FontWeight.bold),
           ),
           Text(
-            'Dashboards',
-            style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 13, fontWeight: FontWeight.w500),
+            'Everything at a glance',
+            style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 12, fontWeight: FontWeight.w500),
           ),
-          const SizedBox(height: 16),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 0.85,
+          const SizedBox(height: 10),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                const int crossAxis = 3;
+                const double spacing = 10;
+                final int rows = (modules.length / crossAxis).ceil();
+                final double tileW = (c.maxWidth - spacing * (crossAxis - 1)) / crossAxis;
+                final double tileH = (c.maxHeight - spacing * (rows - 1)) / rows;
+                final double ratio = (tileH <= 0) ? 1.0 : (tileW / tileH);
+                return GridView.builder(
+                  padding: EdgeInsets.zero,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: crossAxis,
+                    crossAxisSpacing: spacing,
+                    mainAxisSpacing: spacing,
+                    childAspectRatio: ratio,
+                  ),
+                  itemCount: modules.length,
+                  itemBuilder: (context, index) {
+                    final m = Map<String, dynamic>.from(modules[index] as Map);
+                    final slug = (m['slug'] ?? m['link'] ?? '').toString();
+                    return _buildFavouriteCard(
+                      title: (m['label'] ?? 'Module').toString(),
+                      color: _moduleBgColor(m['bg']?.toString()),
+                      icon: _moduleIcon(slug),
+                      iconColor: _moduleIconColor(slug),
+                      imageUrl: _moduleImageUrl(m),
+                      onTap: () => _openModule(slug, (m['link'] ?? slug).toString()),
+                    );
+                  },
+                );
+              },
             ),
-            itemCount: favourites.length,
-            itemBuilder: (context, index) {
-              final fav = favourites[index];
-              return _buildFavouriteCard(
-                title: fav['title'],
-                color: fav['color'],
-                icon: fav['icon'],
-                iconColor: fav['iconColor'],
-                onTap: fav['onTap'],
-              );
-            },
           ),
         ],
       ),
@@ -784,17 +1017,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required IconData icon,
     required Color iconColor,
     required VoidCallback onTap,
+    String? imageUrl,
   }) {
+    final bool hasImage = imageUrl != null && imageUrl.isNotEmpty;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.withOpacity(0.1)),
+          border: Border.all(color: color.withOpacity(0.9)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withOpacity(0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -805,13 +1040,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Expanded(
               flex: 3,
               child: Container(
-                margin: const EdgeInsets.only(top: 8, left: 8, right: 8, bottom: 4),
+                margin: const EdgeInsets.only(top: 6, left: 6, right: 6, bottom: 3),
                 decoration: BoxDecoration(
                   color: color,
                   borderRadius: BorderRadius.circular(12),
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: Center(
-                  child: Icon(icon, color: iconColor, size: 38),
+                  child: hasImage
+                      ? Padding(
+                          padding: const EdgeInsets.all(7),
+                          child: CustomNetworkImage(
+                            ApiService.getImageUrl(imageUrl),
+                            fit: BoxFit.contain,
+                            errorBuilder: (c, e, s) => FittedBox(
+                              fit: BoxFit.contain,
+                              child: Icon(icon, color: iconColor, size: 30),
+                            ),
+                          ),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: Icon(icon, color: iconColor, size: 30),
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -819,7 +1073,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               flex: 2,
               child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 3.0),
                   child: Text(
                     title,
                     textAlign: TextAlign.center,
@@ -827,7 +1081,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
                       color: const Color(0xFF334155),
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w600,
                       height: 1.1,
                     ),
@@ -841,50 +1095,208 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildStudentBottomBanner() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF5B21B6), Color(0xFF3B82F6)],
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-        ),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF3B82F6).withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8)),
-        ]
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Learning Today\nLeading Tomorrow', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold, height: 1.2)),
-                const SizedBox(height: 8),
-                Text('Let\'s build a better future together!', style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11)),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Explore More', style: GoogleFonts.poppins(color: const Color(0xFF3B82F6), fontSize: 12, fontWeight: FontWeight.bold)),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.arrow_forward_rounded, color: Color(0xFF3B82F6), size: 14),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.school, color: Colors.white24, size: 80),
-        ],
-      ),
-    );
+  // Built-in fallback: Image-2 exact 9 tiles.
+  List<Map<String, dynamic>> _studentModuleFallback() {
+    return const [
+      {'slug': 'my-classes', 'label': 'My Classes', 'bg': '#EAF1FF'},
+      {'slug': 'attendance', 'label': 'Attendance', 'bg': '#EAFBF0'},
+      {'slug': 'homework', 'label': 'Homework', 'bg': '#FFF6E5'},
+      {'slug': 'syllabus', 'label': 'Syllabus', 'bg': '#F3EEFF'},
+      {'slug': 'exams', 'label': 'Exams & Results', 'bg': '#FFF0F2'},
+      {'slug': 'pay-fee', 'label': 'Pay Fee', 'bg': '#E9F6FF'},
+      {'slug': 'gallery', 'label': 'Gallery', 'bg': '#FFF6E5'},
+      {'slug': 'message-teacher', 'label': 'Message to Teacher', 'bg': '#EEF2FF'},
+      {'slug': 'ptm', 'label': 'PTM', 'bg': '#F3EEFF'},
+    ].map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  // Parse a tailwind-ish `bg-[#RRGGBB] ...` token into a pastel Color.
+  Color _moduleBgColor(String? bg) {
+    if (bg == null || bg.isEmpty) return const Color(0xFFEEF2FF);
+    final m = RegExp(r'#([0-9A-Fa-f]{6})').firstMatch(bg);
+    if (m != null) {
+      return Color(int.parse('FF${m.group(1)!}', radix: 16));
+    }
+    return const Color(0xFFEEF2FF);
+  }
+
+  String? _moduleImageUrl(Map<String, dynamic> m) {
+    final custom = (m['customIconUrl'] ?? '').toString();
+    if (custom.isNotEmpty && custom != 'null' && custom != 'undefined') return custom;
+    final img = (m['image'] ?? '').toString();
+    if (img.isNotEmpty && img != 'null' && img != 'undefined') {
+      if (img.startsWith('http') || img.startsWith('data:')) return img;
+      return ApiService.getAppIconUrl(img);
+    }
+    return null;
+  }
+
+  IconData _moduleIcon(String slug) {
+    switch (slug) {
+      case 'my-classes':
+        return Icons.co_present_rounded;
+      case 'attendance':
+        return Icons.how_to_reg_rounded;
+      case 'homework':
+      case 'assignment':
+        return Icons.edit_document;
+      case 'syllabus':
+        return Icons.menu_book_rounded;
+      case 'exams':
+        return Icons.school_rounded;
+      case 'pay-fee':
+      case 'fees':
+        return Icons.payments_rounded;
+      case 'gallery':
+        return Icons.collections_rounded;
+      case 'message-teacher':
+        return Icons.forum_rounded;
+      case 'ptm':
+        return Icons.groups_rounded;
+      case 'transport':
+        return Icons.directions_bus_rounded;
+      case 'notices':
+      case 'announcements':
+        return Icons.campaign_rounded;
+      case 'id-card':
+        return Icons.badge_rounded;
+      case 'leave':
+      case 'leave-apply':
+        return Icons.event_busy_rounded;
+      case 'mark-attendance':
+        return Icons.fact_check_rounded;
+      case 'my-students':
+      case 'students':
+        return Icons.groups_2_rounded;
+      case 'teachers':
+        return Icons.school_rounded;
+      case 'timetable':
+        return Icons.calendar_month_rounded;
+      case 'marks-entry':
+        return Icons.upload_file_rounded;
+      case 'results':
+        return Icons.emoji_events_rounded;
+      case 'question-papers':
+        return Icons.description_rounded;
+      case 'reports':
+        return Icons.insights_rounded;
+      default:
+        return Icons.apps_rounded;
+    }
+  }
+
+  Color _moduleIconColor(String slug) {
+    switch (slug) {
+      case 'my-classes':
+        return const Color(0xFF3B82F6);
+      case 'attendance':
+        return const Color(0xFF10B981);
+      case 'homework':
+      case 'assignment':
+        return const Color(0xFFF59E0B);
+      case 'syllabus':
+        return const Color(0xFF8B5CF6);
+      case 'exams':
+        return const Color(0xFFF43F5E);
+      case 'pay-fee':
+      case 'fees':
+        return const Color(0xFF0EA5E9);
+      case 'gallery':
+        return const Color(0xFFF59E0B);
+      case 'message-teacher':
+        return const Color(0xFF6366F1);
+      case 'ptm':
+        return const Color(0xFF9333EA);
+      case 'transport':
+        return const Color(0xFF0EA5E9);
+      case 'notices':
+      case 'announcements':
+        return const Color(0xFFF59E0B);
+      case 'id-card':
+        return const Color(0xFF6366F1);
+      case 'leave':
+      case 'leave-apply':
+        return const Color(0xFF10B981);
+      default:
+        return const Color(0xFF6366F1);
+    }
+  }
+
+  void _openModule(String slug, String link) {
+    final String key = slug.isNotEmpty ? slug : link;
+    Widget? target;
+    switch (key) {
+      case 'my-classes':
+        target = const MyClassesTimetableScreen();
+        break;
+      case 'attendance':
+        target = const AttendanceScreen();
+        break;
+      case 'homework':
+      case 'assignment':
+        target = const HomeworkScreen();
+        break;
+      case 'syllabus':
+        target = const SyllabusScreen();
+        break;
+      case 'exams':
+        target = StudentExamsDashboardScreen(user: _user ?? {});
+        break;
+      case 'pay-fee':
+      case 'fees':
+        target = const FeesScreen();
+        break;
+      case 'gallery':
+        target = const GalleryScreen();
+        break;
+      case 'message-teacher':
+        target = const StudentFeedbackScreen();
+        break;
+      case 'ptm':
+        target = const PtmScreen();
+        break;
+      case 'transport':
+        target = const TransportScreen();
+        break;
+      case 'notices':
+      case 'announcements':
+        target = const AnnouncementsScreen();
+        break;
+      case 'leave':
+      case 'leave-apply':
+        target = const LeaveScreen();
+        break;
+      case 'timetable':
+        target = const TimetableScreen();
+        break;
+      case 'mark-attendance':
+        target = const TeacherAttendanceScreen();
+        break;
+      case 'my-students':
+      case 'students':
+        target = const StudentsScreen();
+        break;
+      case 'teachers':
+        target = const TeachersScreen();
+        break;
+      case 'marks-entry':
+        target = const MarksUploadScreen();
+        break;
+      case 'results':
+        target = const ResultsScreen();
+        break;
+      case 'question-papers':
+        target = const QuestionPapersScreen();
+        break;
+      case 'reports':
+        target = const FinanceScreen();
+        break;
+      default:
+        break;
+    }
+    if (target != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => target!));
+    }
   }
 
   String _getFormattedDate() {
