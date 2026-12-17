@@ -808,26 +808,15 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFEEF2FF)),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 8)),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          for (int i = 0; i < items.length; i++) ...[
+            Expanded(child: _statCell(items[i])),
+            if (i != items.length - 1)
+              Container(width: 1, height: 34, color: const Color(0xFFE2E8F0)),
           ],
-        ),
-        child: Row(
-          children: [
-            for (int i = 0; i < items.length; i++) ...[
-              Expanded(child: _statCell(items[i])),
-              if (i != items.length - 1)
-                Container(width: 1, height: 34, color: const Color(0xFFF1F5F9)),
-            ],
-          ],
-        ),
+        ],
       ),
     );
   }
