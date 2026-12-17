@@ -136,6 +136,15 @@ const ROLE_META: Record<
     avatarBg: 'from-rose-500 to-pink-600',
     desc: 'Campus gate pass verification & visitor entry logs',
   },
+  FRONT_OFFICE: {
+    label: 'Front Office',
+    badge: 'bg-teal-50 text-teal-700 border-teal-200',
+    cardBg: 'from-[#E0F7F4] to-[#C2EFE8] border-[#9FE3D8]',
+    chipIdle: 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100',
+    chipActive: 'bg-gradient-to-r from-teal-500 to-cyan-600 text-white border-transparent shadow-sm',
+    avatarBg: 'from-teal-500 to-cyan-600',
+    desc: 'Enquiries, visitors, phone calls, postal, complaints & reception desk',
+  },
 };
 
 const formatWhatsAppHref = (phone?: string | null) => {
@@ -1138,11 +1147,12 @@ export const StaffManagement: React.FC = () => {
                         TEACHER: 'None',
                         TRANSPORT_MANAGER: 'None',
                         SECURITY: 'None',
+                        FRONT_OFFICE: 'None',
                       };
                       return (
                         <tr key={mod.key} className="hover:bg-indigo-50/35 transition-colors">
                           <td className="py-3 px-5 font-extrabold text-slate-800 whitespace-nowrap">{mod.label}</td>
-                          {(['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'TRANSPORT_MANAGER', 'SECURITY'] as RbacRole[]).map(roleKey => {
+                          {(['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'TRANSPORT_MANAGER', 'SECURITY', 'FRONT_OFFICE'] as RbacRole[]).map(roleKey => {
                             const level: AccessLevel = roleKey === 'SUPER_ADMIN' ? 'Full' : (rowPerms[roleKey] || 'None');
                             if (roleKey === 'SUPER_ADMIN') {
                               return (
@@ -1363,6 +1373,7 @@ export const StaffManagement: React.FC = () => {
                   <option value="TEACHER">Teacher (Teaching Faculty)</option>
                   <option value="TRANSPORT_MANAGER">Transport Manager (Fleet &amp; Routes)</option>
                   <option value="SECURITY">Security (Gate Pass &amp; Campus)</option>
+                  <option value="FRONT_OFFICE">Front Office (Reception &amp; Enquiries)</option>
                   <option value="SUPER_ADMIN">Super Admin (Unrestricted Access)</option>
                 </select>
               </div>

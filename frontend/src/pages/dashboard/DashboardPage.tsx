@@ -82,7 +82,7 @@ export const DashboardPage: React.FC = () => {
       }
     },
     initialDataUpdatedAt: 0, // Immediately render cached dashboard while background refresh updates seamlessly
-    enabled: !!user && user.role !== 'ACCOUNTANT' && user.role !== 'TRANSPORT_MANAGER' && user.role !== 'SECURITY',
+    enabled: !!user && user.role !== 'ACCOUNTANT' && user.role !== 'TRANSPORT_MANAGER' && user.role !== 'SECURITY' && user.role !== 'FRONT_OFFICE',
     staleTime: 1000 * 60 * 2, // 2 minutes fresh cache
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
@@ -133,7 +133,7 @@ const WelcomeBanner: React.FC<{ name: string; role: string; photoUrl?: string; s
     weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
   });
   const roleLabel: Record<string, string> = {
-    TEACHER: 'Teacher', STUDENT: 'Student', ACCOUNTANT: 'Accountant',
+    TEACHER: 'Teacher', STUDENT: 'Student', ACCOUNTANT: 'Accountant', FRONT_OFFICE: 'Front Office',
   };
 
   const displayRole = roleLabel[role] || role;

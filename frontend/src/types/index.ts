@@ -33,7 +33,7 @@ export interface User {
   tenant?: TenantBranding | null;
 }
 
-export type Role = 'GROUP_CHAIRMAN' | 'SUPER_ADMIN' | 'ADMIN' | 'TEACHER' | 'STUDENT' | 'ACCOUNTANT' | 'TRANSPORT_MANAGER' | 'SECURITY';
+export type Role = 'GROUP_CHAIRMAN' | 'SUPER_ADMIN' | 'ADMIN' | 'TEACHER' | 'STUDENT' | 'ACCOUNTANT' | 'TRANSPORT_MANAGER' | 'SECURITY' | 'FRONT_OFFICE';
 
 export interface Student {
   id: string;

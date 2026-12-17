@@ -26,7 +26,7 @@ const roleLabels: Record<string, string> = {
   GROUP_CHAIRMAN: 'Group Chairman',
   SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', TEACHER: 'Teacher',
   STUDENT: 'Student', ACCOUNTANT: 'Accountant',
-  TRANSPORT_MANAGER: 'Transport Mgr', SECURITY: 'Security',
+  TRANSPORT_MANAGER: 'Transport Mgr', SECURITY: 'Security', FRONT_OFFICE: 'Front Office',
 };
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {

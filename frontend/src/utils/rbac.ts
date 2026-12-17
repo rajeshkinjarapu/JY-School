@@ -1,7 +1,7 @@
 import api from '../api/axios';
 
 export type AccessLevel = 'Full' | 'Manage' | 'View' | 'None';
-export type RbacRole = 'SUPER_ADMIN' | 'ADMIN' | 'ACCOUNTANT' | 'TEACHER' | 'TRANSPORT_MANAGER' | 'SECURITY';
+export type RbacRole = 'SUPER_ADMIN' | 'ADMIN' | 'ACCOUNTANT' | 'TEACHER' | 'TRANSPORT_MANAGER' | 'SECURITY' | 'FRONT_OFFICE';
 export type RbacModuleKey =
   | 'students'
   | 'finance'
@@ -12,6 +12,7 @@ export type RbacModuleKey =
   | 'transport'
   | 'hostel'
   | 'gatePass'
+  | 'frontOffice'
   | 'settings';
 
 export type RbacMatrixMap = Record<RbacModuleKey, Record<RbacRole, AccessLevel>>;
@@ -26,20 +27,22 @@ export const RBAC_MODULES: { key: RbacModuleKey; label: string }[] = [
   { key: 'transport', label: 'Transport & Fleet' },
   { key: 'hostel', label: 'Hostel & Mess' },
   { key: 'gatePass', label: 'Gate Pass Verification' },
+  { key: 'frontOffice', label: 'Front Office & Reception' },
   { key: 'settings', label: 'Website CMS & Settings' },
 ];
 
 export const DEFAULT_RBAC_MATRIX: RbacMatrixMap = {
-  students:     { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'Manage', TRANSPORT_MANAGER: 'View', SECURITY: 'None' },
-  finance:      { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'Full',   TEACHER: 'None',   TRANSPORT_MANAGER: 'None', SECURITY: 'None' },
-  exams:        { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'None',   TEACHER: 'Manage', TRANSPORT_MANAGER: 'None', SECURITY: 'None' },
-  questionBank: { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'None',   TEACHER: 'Manage', TRANSPORT_MANAGER: 'None', SECURITY: 'None' },
-  attendance:   { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'Full',   TRANSPORT_MANAGER: 'None', SECURITY: 'None' },
-  hrSalary:     { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'Manage', TEACHER: 'View',   TRANSPORT_MANAGER: 'None', SECURITY: 'None' },
-  transport:    { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'None',   TRANSPORT_MANAGER: 'Full', SECURITY: 'None' },
-  hostel:       { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'View',   TRANSPORT_MANAGER: 'None', SECURITY: 'View' },
-  gatePass:     { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'None',   TEACHER: 'Manage', TRANSPORT_MANAGER: 'None', SECURITY: 'Manage' },
-  settings:     { SUPER_ADMIN: 'Full', ADMIN: 'Manage', ACCOUNTANT: 'None',   TEACHER: 'None',   TRANSPORT_MANAGER: 'None', SECURITY: 'None' },
+  students:     { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'Manage', TRANSPORT_MANAGER: 'View', SECURITY: 'None', FRONT_OFFICE: 'View' },
+  finance:      { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'Full',   TEACHER: 'None',   TRANSPORT_MANAGER: 'None', SECURITY: 'None', FRONT_OFFICE: 'View' },
+  exams:        { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'None',   TEACHER: 'Manage', TRANSPORT_MANAGER: 'None', SECURITY: 'None', FRONT_OFFICE: 'None' },
+  questionBank: { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'None',   TEACHER: 'Manage', TRANSPORT_MANAGER: 'None', SECURITY: 'None', FRONT_OFFICE: 'None' },
+  attendance:   { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'Full',   TRANSPORT_MANAGER: 'None', SECURITY: 'None', FRONT_OFFICE: 'None' },
+  hrSalary:     { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'Manage', TEACHER: 'View',   TRANSPORT_MANAGER: 'None', SECURITY: 'None', FRONT_OFFICE: 'None' },
+  transport:    { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'None',   TRANSPORT_MANAGER: 'Full', SECURITY: 'None', FRONT_OFFICE: 'None' },
+  hostel:       { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'View',   TRANSPORT_MANAGER: 'None', SECURITY: 'View', FRONT_OFFICE: 'None' },
+  gatePass:     { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'None',   TEACHER: 'Manage', TRANSPORT_MANAGER: 'None', SECURITY: 'Manage', FRONT_OFFICE: 'View' },
+  frontOffice:  { SUPER_ADMIN: 'Full', ADMIN: 'Full',   ACCOUNTANT: 'View',   TEACHER: 'View',   TRANSPORT_MANAGER: 'None', SECURITY: 'View', FRONT_OFFICE: 'Full' },
+  settings:     { SUPER_ADMIN: 'Full', ADMIN: 'Manage', ACCOUNTANT: 'None',   TEACHER: 'None',   TRANSPORT_MANAGER: 'None', SECURITY: 'None', FRONT_OFFICE: 'None' },
 };
 
 const STORAGE_KEY = 'jy_rbac_matrix_v1';
@@ -85,6 +88,7 @@ export const resolveModuleFromRoutePath = (pathname: string): RbacModuleKey | nu
   if (p.startsWith('/hr/salary') || p.startsWith('/salary') || p.startsWith('/leave')) return 'hrSalary';
   if (p.startsWith('/transport')) return 'transport';
   if (p.startsWith('/hostel')) return 'hostel';
+  if (p.startsWith('/front-office')) return 'frontOffice';
   if (p.startsWith('/settings') || p.startsWith('/staff-management') || p.startsWith('/office-tools') || p.startsWith('/id-cards')) return 'settings';
   return null;
 };

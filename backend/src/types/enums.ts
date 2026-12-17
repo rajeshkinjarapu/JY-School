@@ -6,7 +6,8 @@ export const Role = {
   STUDENT: 'STUDENT',
   ACCOUNTANT: 'ACCOUNTANT',
   TRANSPORT_MANAGER: 'TRANSPORT_MANAGER',
-  SECURITY: 'SECURITY'
+  SECURITY: 'SECURITY',
+  FRONT_OFFICE: 'FRONT_OFFICE'
 } as const;
 export type Role = typeof Role[keyof typeof Role];
 
