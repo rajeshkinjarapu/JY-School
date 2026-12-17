@@ -9,6 +9,9 @@ import {
   getExamHubCards,
   updateExamHubCards,
   resetExamHubCards,
+  getGlobalVisuals,
+  updateGlobalVisuals,
+  resetGlobalVisuals,
 } from '../controllers/settings.controller';
 import { authenticate, authorize } from '../middlewares/auth';
 import { upload } from '../utils/upload';
@@ -30,5 +33,8 @@ router.delete('/dashboard-modules', authorize(Role.SUPER_ADMIN, Role.ADMIN), res
 router.get('/exam-cards', getExamHubCards);
 router.put('/exam-cards', authorize(Role.SUPER_ADMIN, Role.ADMIN), updateExamHubCards);
 router.delete('/exam-cards', authorize(Role.SUPER_ADMIN, Role.ADMIN), resetExamHubCards);
+router.get('/visuals', getGlobalVisuals);
+router.put('/visuals/:scope', authorize(Role.SUPER_ADMIN, Role.ADMIN), updateGlobalVisuals);
+router.delete('/visuals/:scope', authorize(Role.SUPER_ADMIN, Role.ADMIN), resetGlobalVisuals);
 
 export default router;

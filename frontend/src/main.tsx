@@ -7,6 +7,7 @@ import { queryClient, idbPersister } from './utils/queryClient';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AcademicYearProvider } from './contexts/AcademicYearContext';
+import { GlobalVisualsProvider } from './contexts/GlobalVisualsContext';
 import { Toaster } from 'react-hot-toast';
 
 import { registerSW } from 'virtual:pwa-register';
@@ -86,8 +87,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <ThemeProvider>
         <AuthProvider>
           <AcademicYearProvider>
-            <App />
-            <Toaster position="top-right" reverseOrder={false} />
+            <GlobalVisualsProvider>
+              <App />
+              <Toaster position="top-right" reverseOrder={false} />
+            </GlobalVisualsProvider>
           </AcademicYearProvider>
         </AuthProvider>
       </ThemeProvider>

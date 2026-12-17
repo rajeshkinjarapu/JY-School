@@ -333,3 +333,125 @@ export const resetExamHubCards = async (_req: AuthRequest, res: Response, next: 
     next(error);
   }
 };
+
+const VALID_VISUAL_SCOPES = new Set([
+  'sidebar',
+  'finance-hub',
+  'question-bank',
+  'online-exams',
+  'office-tools',
+  'transport',
+  'hostel',
+  'hr-hub',
+  'reports-hub',
+  'teacher-dashboard',
+  'student-dashboard',
+]);
+
+async function ensureModuleVisualsTable(): Promise<void> {
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "GlobalModuleVisualConfig" (
+      "scope" TEXT PRIMARY KEY,
+      "itemsJson" JSONB NOT NULL DEFAULT '[]'::jsonb,
+      "updatedBy" TEXT,
+      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+export const getGlobalVisuals = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await ensureModuleVisualsTable();
+    const scopeParam = typeof req.query?.scope === 'string' ? req.query.scope.trim().toLowerCase() : '';
+    if (scopeParam) {
+      if (!VALID_VISUAL_SCOPES.has(scopeParam)) {
+        res.status(400).json({ success: false, message: 'Invalid visual scope' });
+        return;
+      }
+      const rows = (await prisma.$queryRawUnsafe(
+        `SELECT "itemsJson" FROM "GlobalModuleVisualConfig" WHERE "scope" = $1 LIMIT 1`,
+        scopeParam
+      )) as Array<{ itemsJson: any }>;
+      const items = rows?.[0]?.itemsJson ?? [];
+      successResponse(
+        res,
+        { scope: scopeParam, items: Array.isArray(items) ? items : [] },
+        'Module visuals fetched successfully'
+      );
+      return;
+    }
+
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT "scope", "itemsJson" FROM "GlobalModuleVisualConfig"`
+    )) as Array<{ scope: string; itemsJson: any }>;
+
+    const visuals: Record<string, any[]> = {};
+    for (const row of rows || []) {
+      if (row?.scope && Array.isArray(row.itemsJson)) {
+        visuals[row.scope] = row.itemsJson;
+      }
+    }
+
+    successResponse(res, { visuals }, 'Global module visuals fetched successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateGlobalVisuals = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const scope = String(req.params.scope || '').trim().toLowerCase().slice(0, 60);
+    if (!VALID_VISUAL_SCOPES.has(scope)) {
+      res.status(400).json({ success: false, message: 'Invalid visual scope' });
+      return;
+    }
+
+    const rawItems = req.body?.items;
+    if (!Array.isArray(rawItems)) {
+      res.status(400).json({ success: false, message: 'Invalid visuals items payload' });
+      return;
+    }
+
+    const sanitized = rawItems
+      .filter((item: any) => item && typeof item.key === 'string' && item.key.trim() !== '')
+      .map((item: any) => ({
+        key: String(item.key).trim().slice(0, 80),
+        customImageUrl:
+          typeof item.customImageUrl === 'string' ? item.customImageUrl.trim().slice(0, 100000) : '',
+        showBadge: Boolean(item.showBadge),
+        displayMode: item.displayMode === 'icon-only' ? 'icon-only' : 'full-card',
+      }))
+      .filter((item) => item.customImageUrl !== '');
+
+    await ensureModuleVisualsTable();
+    const updatedBy = req.user?.email || req.user?.id || 'ADMIN';
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "GlobalModuleVisualConfig" ("scope", "itemsJson", "updatedBy", "updatedAt")
+       VALUES ($1, $2::jsonb, $3, CURRENT_TIMESTAMP)
+       ON CONFLICT ("scope")
+       DO UPDATE SET "itemsJson" = EXCLUDED."itemsJson", "updatedBy" = EXCLUDED."updatedBy", "updatedAt" = CURRENT_TIMESTAMP`,
+      scope,
+      JSON.stringify(sanitized),
+      String(updatedBy)
+    );
+
+    successResponse(res, { scope, items: sanitized }, 'Module visuals saved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetGlobalVisuals = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const scope = String(req.params.scope || '').trim().toLowerCase().slice(0, 60);
+    if (!VALID_VISUAL_SCOPES.has(scope)) {
+      res.status(400).json({ success: false, message: 'Invalid visual scope' });
+      return;
+    }
+    await ensureModuleVisualsTable();
+    await prisma.$executeRawUnsafe(`DELETE FROM "GlobalModuleVisualConfig" WHERE "scope" = $1`, scope);
+    successResponse(res, { scope, items: [] }, 'Module visuals reset to default');
+  } catch (error) {
+    next(error);
+  }
+};
