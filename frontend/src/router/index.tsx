@@ -199,6 +199,9 @@ const PasteCompetitiveExamTextPage = lazy(() => import('../pages/exams/PasteComp
 const BulkImportQuestionsPage = lazy(() => import('../pages/exams/BulkImportQuestionsPage'));
 const CompetitiveExamPaperPage = lazy(() => import('../pages/exams/CompetitiveExamPaperPage'));
 const MasterAiStudioPage = lazy(() => import('../pages/exams/MasterAiStudioPage'));
+const WebUiControlsPage = lazy(() =>
+  import('../pages/settings/WebUiControlsPage').then((m) => ({ default: m.WebUiControlsPage }))
+);
 const UniversityDemoPage = lazy(() => import('../pages/university-demo/UniversityDemoPage'));
 const ChairmanDashboardPage = lazy(routeImports['/chairman']);
 const AttendanceWrapper = () => {
@@ -1327,6 +1330,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
             <AppPermissionsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'settings/ui-controls',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <WebUiControlsPage />
           </ProtectedRoute>
         ),
       },

@@ -2,8 +2,15 @@
 
 > ⏳ **PENDING REMINDER (User Request — December 14, 2026):**
 > **SaaS Phase 4 — Universal SaaS Flutter App (`School Code Login & Dynamic Branding`):** దీనిని తర్వాత బిల్డ్ చేయాలని యూజర్ చెప్పారు — **మర్చిపోకుండా యూజర్‌కు గుర్తు చేయాలి!**
-> - **Shorebird స్థితి:** పూర్తిగా Dart కోడ్ (`flutter_mobile/lib/`) లోనే మార్పులు కాబట్టి **Shorebird Patch (OTA)** ద్వారా అప్‌డేట్ అవుతుంది (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చాల్సిన అవసరం లేదు).
+> **Shorebird స్థితి:** పూర్తిగా Dart కోడ్ (`flutter_mobile/lib/`) లోనే మార్పులు కాబట్టి **Shorebird Patch (OTA)** ద్వారా అప్‌డేట్ అవుతుంది (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చాల్సిన అవసరం లేదు).
 > - **Pre-Approval నియమం:** కోడ్ మొదలుపెట్టే ముందు **Shorebird Patch** పై యూజర్ నుండి మళ్ళీ కన్ఫర్మేషన్ తీసుకొని ప్రారంభించాలి.
+
+> ✅ **DONE (User Request — December 17, 2026): Unified Sidebar "Dashboard Controls" & WebP స్పీడ్ ఆప్టిమైజేషన్**
+> - Main Dashboard లోని `School Modules` పక్కన ఉన్న `Customize Modules` బటన్ ([DashboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/DashboardPage.tsx)) మరియు `Examination Hub` పైన ఉన్న `Customize Cards` బటన్ ([ExamListPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamListPage.tsx)) తొలగించి హెడర్‌లను శుభ్రం చేశాము.
+> - [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx) లో `App Controls` పక్కన **`Dashboard Controls`** (`/settings/ui-controls`, `SUPER_ADMIN` & `ADMIN` లకు) కొత్త సైడ్‌బార్ ఆప్షన్‌గా జత చేసి [WebUiControlsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebUiControlsPage.tsx) ని నిర్మించాము ([router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx), [routeImports.ts](file:///d:/JY%20School/JY-School-main/frontend/src/router/routeImports.ts)).
+> - ఇందులోనే రెండు ట్యాబ్‌లుగా **Main Dashboard Modules** ([CustomizeDashboardModulesPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/CustomizeDashboardModulesPage.tsx)) మరియు **Examination Hub Cards** ([CustomizeExamCardsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/CustomizeExamCardsPage.tsx)) అందుబాటులో ఉంటాయి.
+> - పేజీ వేగంగా లోడ్ అవ్వడానికి [compressWebpIcon.ts](file:///d:/JY%20School/JY-School-main/frontend/src/utils/compressWebpIcon.ts) ద్వారా అప్‌లోడ్ చేసే కస్టమ్ ఇమేజ్‌లను ఆటోమేటిక్‌గా తేలికపాటి **WebP** (`quality: 0.85`, PNG ఫాల్‌బ్యాక్) ఫార్మాట్‌కు కంప్రెస్ చేస్తూ `decoding="async"` జోడించాము.
+> - ఇంతకుముందు చేసిన `MCQPaperGeneratorPage.tsx` Paper Settings 2-కాలమ్ లేఅవుట్ ఫిక్స్ (Live Print & `LiveLatexPreview` 100% సేఫ్) మరియు Backend `/api/settings/dashboard-modules` & `/api/settings/exam-cards` API లు సిద్ధంగా ఉన్నాయి.
 
 > ✅ **DONE (User Request — December 17, 2026): Flutter Admin Staff Attendance Bug Fix & Live API Sync (Shorebird Patch)**
 > - [app_drawer.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/widgets/app_drawer.dart#L327-L333) లో Admin `Staff Attendance` ను తప్పుగా ఓపెన్ అవుతున్న `TeacherAttendanceScreen` (Student Attendance) నుండి `StaffAttendanceDashboardScreen` కి ఫిక్స్ చేసి, డూప్లికేట్ `Gate Pass` తొలగించాము ([feature_registry.dart](file:///d:/JY%20School/JY-School-main/flutter_mobile/lib/services/feature_registry.dart#L106-L115) కూడా).

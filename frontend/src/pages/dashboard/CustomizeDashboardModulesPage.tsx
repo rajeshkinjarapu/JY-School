@@ -31,47 +31,15 @@ import {
   type DashboardModuleItem,
 } from '../../config/dashboardModulesCatalog';
 import { DashboardModuleIconVisual } from '../../components/Dashboard/DashboardModuleIconVisual';
+import { compressImageToWebp } from '../../utils/compressWebpIcon';
 
-const resizeIconToPngFile = async (file: File): Promise<File> => {
-  try {
-    const objectUrl = URL.createObjectURL(file);
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = reject;
-      el.src = objectUrl;
-    });
-    URL.revokeObjectURL(objectUrl);
+interface CustomizeDashboardModulesPageProps {
+  embedded?: boolean;
+}
 
-    const maxW = 640;
-    const maxH = 360;
-    const natW = img.naturalWidth || maxW;
-    const natH = img.naturalHeight || maxH;
-    const scale = Math.min(1, maxW / natW, maxH / natH);
-    const w = Math.max(1, Math.round(natW * scale));
-    const h = Math.max(1, Math.round(natH * scale));
-
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return file;
-
-    ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0, w, h);
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/png', 0.94)
-    );
-    if (!blob) return file;
-    const cleanBase = (file.name || 'module-card').replace(/\.[^.]+$/, '');
-    return new File([blob], `${cleanBase}.png`, { type: 'image/png' });
-  } catch {
-    return file;
-  }
-};
-
-export const CustomizeDashboardModulesPage: React.FC = () => {
+export const CustomizeDashboardModulesPage: React.FC<CustomizeDashboardModulesPageProps> = ({
+  embedded = false,
+}) => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -185,7 +153,7 @@ export const CustomizeDashboardModulesPage: React.FC = () => {
 
     try {
       setUploadingSlug(targetSlug);
-      const optimizedFile = await resizeIconToPngFile(rawFile);
+      const optimizedFile = await compressImageToWebp(rawFile, 640, 360, 0.85, 'module-card');
       const fd = new FormData();
       fd.append('file', optimizedFile);
       const res: any = await api.post('/api/uploads/document', fd, {
@@ -218,7 +186,9 @@ export const CustomizeDashboardModulesPage: React.FC = () => {
         localStorage.setItem(modulesCacheKey, JSON.stringify(savedList));
       } catch { }
       toast.success('Main Dashboard modules saved to database!');
-      navigate('/dashboard');
+      if (!embedded) {
+        navigate('/dashboard');
+      }
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to save dashboard modules');
     } finally {
@@ -252,7 +222,13 @@ export const CustomizeDashboardModulesPage: React.FC = () => {
   }
 
   return (
-    <div className="h-[calc(100vh-64px)] flex flex-col bg-[#F4F7FC] text-slate-800 overflow-hidden">
+    <div
+      className={
+        embedded
+          ? 'flex-1 min-h-0 flex flex-col bg-[#F4F7FC] text-slate-800 overflow-hidden'
+          : 'h-[calc(100vh-64px)] flex flex-col bg-[#F4F7FC] text-slate-800 overflow-hidden'
+      }
+    >
       <input
         ref={fileInputRef}
         type="file"
@@ -261,15 +237,21 @@ export const CustomizeDashboardModulesPage: React.FC = () => {
         onChange={handleFileChosen}
       />
 
-      <PageHeader
-        title="Customize Main Dashboard Modules & Sub-Modules"
-        icon={<LayoutGrid className="w-5 h-5" />}
-        action={
+      {embedded ? (
+        <div className="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-black text-slate-700">
+              Main Dashboard Modules ({selected.length} Pinned)
+            </span>
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700">
+              Auto WebP Optimized
+            </span>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowLivePreview((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold cursor-pointer transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-extrabold cursor-pointer transition"
             >
               {showLivePreview ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               <span>{showLivePreview ? 'Hide Preview' : 'Live Preview'}</span>
@@ -278,31 +260,66 @@ export const CustomizeDashboardModulesPage: React.FC = () => {
               type="button"
               disabled={resetting || saving}
               onClick={handleResetToDefault}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-rose-500/80 text-white border border-white/25 text-xs font-extrabold cursor-pointer disabled:opacity-50 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer disabled:opacity-50 transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{resetting ? 'Resetting...' : 'Reset Default 14'}</span>
             </button>
             <button
               type="button"
-              onClick={() => navigate('/dashboard')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold cursor-pointer transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Dashboard</span>
-            </button>
-            <button
-              type="button"
               disabled={saving || resetting}
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60 transition"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60 transition"
             >
               {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               <span>{saving ? 'Saving...' : 'Save to Dashboard'}</span>
             </button>
           </div>
-        }
-      />
+        </div>
+      ) : (
+        <PageHeader
+          title="Customize Main Dashboard Modules & Sub-Modules"
+          icon={<LayoutGrid className="w-5 h-5" />}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowLivePreview((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold cursor-pointer transition"
+              >
+                {showLivePreview ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{showLivePreview ? 'Hide Preview' : 'Live Preview'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={resetting || saving}
+                onClick={handleResetToDefault}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-rose-500/80 text-white border border-white/25 text-xs font-extrabold cursor-pointer disabled:opacity-50 transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{resetting ? 'Resetting...' : 'Reset Default 14'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold cursor-pointer transition"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Dashboard</span>
+              </button>
+              <button
+                type="button"
+                disabled={saving || resetting}
+                onClick={handleSave}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60 transition"
+              >
+                {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                <span>{saving ? 'Saving...' : 'Save to Dashboard'}</span>
+              </button>
+            </div>
+          }
+        />
+      )}
 
       {/* Optional Collapsible Live 7-Column Dashboard Preview */}
       {showLivePreview && (

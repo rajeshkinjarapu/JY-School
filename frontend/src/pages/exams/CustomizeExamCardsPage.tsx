@@ -21,47 +21,15 @@ import {
   EXAM_HUB_CARDS_META,
   type ExamHubCardCustomItem,
 } from '../../config/examHubCardsCatalog';
+import { compressImageToWebp } from '../../utils/compressWebpIcon';
 
-const resizeCardBannerToPng = async (file: File): Promise<File> => {
-  try {
-    const objectUrl = URL.createObjectURL(file);
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = reject;
-      el.src = objectUrl;
-    });
-    URL.revokeObjectURL(objectUrl);
+interface CustomizeExamCardsPageProps {
+  embedded?: boolean;
+}
 
-    const maxW = 900;
-    const maxH = 440;
-    const natW = img.naturalWidth || maxW;
-    const natH = img.naturalHeight || maxH;
-    const scale = Math.min(1, maxW / natW, maxH / natH);
-    const w = Math.max(1, Math.round(natW * scale));
-    const h = Math.max(1, Math.round(natH * scale));
-
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return file;
-
-    ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0, w, h);
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/png', 0.94)
-    );
-    if (!blob) return file;
-    const cleanBase = (file.name || 'exam-card').replace(/\.[^.]+$/, '');
-    return new File([blob], `${cleanBase}.png`, { type: 'image/png' });
-  } catch {
-    return file;
-  }
-};
-
-export const CustomizeExamCardsPage: React.FC = () => {
+export const CustomizeExamCardsPage: React.FC<CustomizeExamCardsPageProps> = ({
+  embedded = false,
+}) => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -124,7 +92,7 @@ export const CustomizeExamCardsPage: React.FC = () => {
 
     try {
       setUploadingKey(cardKey);
-      const optimized = await resizeCardBannerToPng(rawFile);
+      const optimized = await compressImageToWebp(rawFile, 900, 440, 0.85, 'exam-card');
       const fd = new FormData();
       fd.append('file', optimized);
       const res: any = await api.post('/api/uploads/document', fd, {
@@ -166,7 +134,9 @@ export const CustomizeExamCardsPage: React.FC = () => {
         localStorage.setItem(cacheKey, JSON.stringify(list));
       } catch { }
       toast.success('Examination Hub card designs saved to database!');
-      navigate('/exams');
+      if (!embedded) {
+        navigate('/exams');
+      }
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to save card designs');
     } finally {
@@ -199,7 +169,13 @@ export const CustomizeExamCardsPage: React.FC = () => {
   }
 
   return (
-    <div className="h-[calc(100vh-64px)] flex flex-col bg-[#F4F7FC] text-slate-800 overflow-hidden">
+    <div
+      className={
+        embedded
+          ? 'flex-1 min-h-0 flex flex-col bg-[#F4F7FC] text-slate-800 overflow-hidden'
+          : 'h-[calc(100vh-64px)] flex flex-col bg-[#F4F7FC] text-slate-800 overflow-hidden'
+      }
+    >
       <input
         ref={fileInputRef}
         type="file"
@@ -208,40 +184,73 @@ export const CustomizeExamCardsPage: React.FC = () => {
         onChange={handleFileChosen}
       />
 
-      <PageHeader
-        title="Customize Examination Hub Cards"
-        icon={<LayoutGrid className="w-5 h-5" />}
-        action={
+      {embedded ? (
+        <div className="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-black text-slate-700">
+              Examination Hub Cards ({Object.values(cardsMap).filter((c) => c.customImageUrl).length} / {EXAM_HUB_CARDS_META.length} Custom)
+            </span>
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700">
+              Auto WebP Optimized
+            </span>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={resetting || saving}
               onClick={handleResetAll}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-rose-500/80 text-white border border-white/25 text-xs font-extrabold cursor-pointer disabled:opacity-50 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer disabled:opacity-50 transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{resetting ? 'Resetting...' : 'Reset All Default'}</span>
             </button>
             <button
               type="button"
-              onClick={() => navigate('/exams')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold cursor-pointer transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Examination Hub</span>
-            </button>
-            <button
-              type="button"
               disabled={saving || resetting}
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60 transition"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60 transition"
             >
               {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               <span>{saving ? 'Saving...' : 'Save & Apply'}</span>
             </button>
           </div>
-        }
-      />
+        </div>
+      ) : (
+        <PageHeader
+          title="Customize Examination Hub Cards"
+          icon={<LayoutGrid className="w-5 h-5" />}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={resetting || saving}
+                onClick={handleResetAll}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-rose-500/80 text-white border border-white/25 text-xs font-extrabold cursor-pointer disabled:opacity-50 transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{resetting ? 'Resetting...' : 'Reset All Default'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/exams')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold cursor-pointer transition"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Examination Hub</span>
+              </button>
+              <button
+                type="button"
+                disabled={saving || resetting}
+                onClick={handleSave}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-60 transition"
+              >
+                {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                <span>{saving ? 'Saving...' : 'Save & Apply'}</span>
+              </button>
+            </div>
+          }
+        />
+      )}
 
       <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
         {/* Helpful Size & Behavior Banner */}

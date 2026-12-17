@@ -629,18 +629,9 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                 </div>
                 <h2 className="text-[15px] font-black text-slate-800 tracking-tight">School Modules</h2>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="hidden sm:inline-flex px-3 py-1 rounded-full bg-[#EEF4FF] border border-[#D8E5FF] text-[11px] font-bold italic text-[#2563EB]">
-                  Manage Your School Operations
-                </span>
-                <Link
-                  to="/dashboard/customize-modules"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs cursor-pointer transition"
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                  <span>Customize Modules</span>
-                </Link>
-              </div>
+              <span className="px-3 py-1 rounded-full bg-[#EEF4FF] border border-[#D8E5FF] text-[11px] font-bold italic text-[#2563EB]">
+                Manage Your School Operations
+              </span>
             </div>
 
             <div className="grid grid-cols-7 gap-2.5">
@@ -659,6 +650,7 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                       <img
                         src={resolvedCustomImg}
                         alt={mod.label}
+                        decoding="async"
                         className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     </Link>

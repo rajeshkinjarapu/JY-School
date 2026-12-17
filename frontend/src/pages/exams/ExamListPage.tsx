@@ -1504,14 +1504,6 @@ export const ExamListPage: React.FC = () => {
               <>
                 <button
                   type="button"
-                  onClick={() => navigate('/exams/customize-cards')}
-                  className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                  <span>Customize Cards</span>
-                </button>
-                <button
-                  type="button"
                   onClick={() => setShowTemplatesModal(true)}
                   className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer"
                 >
