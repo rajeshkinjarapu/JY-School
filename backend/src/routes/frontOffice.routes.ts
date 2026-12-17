@@ -9,6 +9,14 @@ import {
   visitorPurposes,
   frontOfficeDashboard,
 } from '../controllers/frontOffice.controller';
+import {
+  listVisitors,
+  getVisitorById,
+  createVisitor,
+  checkOutVisitor,
+  deleteVisitor,
+  visitorStats,
+} from '../controllers/visitor.controller';
 
 /**
  * Front Office & Reception routes.
@@ -50,5 +58,14 @@ for (const { base, handlers } of crudRoutes) {
     router.patch(`/${base}/:id/status`, frontOfficeGuard, handlers.updateStatus);
   }
 }
+
+// Visitor Book — exposed under the Front Office module (so the FRONT_OFFICE role
+// gets full desk access) while reusing the Security module's "Visitor" table.
+router.get('/visitors/stats', frontOfficeGuard, visitorStats);
+router.get('/visitors', frontOfficeGuard, listVisitors);
+router.post('/visitors', frontOfficeGuard, createVisitor);
+router.get('/visitors/:id', frontOfficeGuard, getVisitorById);
+router.patch('/visitors/:id/checkout', frontOfficeGuard, checkOutVisitor);
+router.delete('/visitors/:id', authorize('SUPER_ADMIN', 'ADMIN'), deleteVisitor);
 
 export default router;

@@ -115,6 +115,9 @@ const GatePassPage = lazy(routeImports['/leave/gate-pass']);
 const IssueGatePassPage = lazy(() => import('../pages/gate-pass/IssueGatePassPage'));
 const HomeworkPage = lazy(routeImports['/homework']);
 const AssignHomeworkPage = lazy(() => import('../pages/homework/AssignHomeworkPage'));
+const FrontOfficeSetupPage = lazy(routeImports['/front-office/setup']);
+const AdmissionEnquiryPage = lazy(routeImports['/front-office/enquiries']);
+const VisitorBookPage = lazy(routeImports['/front-office/visitors']);
 const TeacherAttendancePage = lazy(routeImports['/teacher-attendance']);
 const SalaryPage = lazy(routeImports['/hr/salary']);
 const AddSalarySlipPage = lazy(() => import('../pages/hr/AddSalarySlipPage'));
@@ -1415,6 +1418,30 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'TEACHER']}>
             <AssignHomeworkPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'front-office/setup',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'SECURITY', 'FRONT_OFFICE']}>
+            <FrontOfficeSetupPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'front-office/enquiries',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'SECURITY', 'FRONT_OFFICE']}>
+            <AdmissionEnquiryPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'front-office/visitors',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'TEACHER', 'SECURITY', 'FRONT_OFFICE']}>
+            <VisitorBookPage />
           </ProtectedRoute>
         ),
       },
