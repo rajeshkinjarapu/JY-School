@@ -17,10 +17,12 @@ import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import api from '../../api/axios';
 import { HostelNav } from './HostelNav';
 import toast from 'react-hot-toast';
+import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 
 const unwrap = (res: any) => (res?.data?.data !== undefined ? res.data.data : res?.data);
 
 export const HostelDashboardPage: React.FC = () => {
+  const { getCustomUrl } = useModuleVisuals('hostel');
   const [loading, setLoading] = useState(true);
   const [hostels, setHostels] = useState<any[]>([]);
   const [allocations, setAllocations] = useState<any[]>([]);
@@ -100,6 +102,7 @@ export const HostelDashboardPage: React.FC = () => {
 
   const sections = [
     {
+      visualKey: 'allocations',
       title: 'Allocations & Rooms',
       subtitle: 'Allocate students, manage rooms, beds & transfers',
       countLabel: `${activeStudents} Active`,
@@ -108,6 +111,7 @@ export const HostelDashboardPage: React.FC = () => {
       to: '/hostel/allocations',
     },
     {
+      visualKey: 'attendance',
       title: 'Hostel Attendance',
       subtitle: 'Mark morning / evening roll call for every hostel',
       countLabel: 'Daily',
@@ -116,6 +120,7 @@ export const HostelDashboardPage: React.FC = () => {
       to: '/hostel/attendance',
     },
     {
+      visualKey: 'gate-pass',
       title: 'Gate Pass',
       subtitle: 'Approve leave passes and track entry / exit of students',
       countLabel: `${pendingPasses.length} Pending`,
@@ -171,6 +176,24 @@ export const HostelDashboardPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {sections.map((item) => {
             const Icon = item.icon;
+            const customUrl = getCustomUrl(item.visualKey);
+            if (customUrl) {
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  title={item.title}
+                  className="group relative overflow-hidden bg-white border border-slate-200/80 hover:border-indigo-300 rounded-2xl shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all min-h-[154px]"
+                >
+                  <img
+                    src={customUrl}
+                    alt={item.title}
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                </Link>
+              );
+            }
             return (
               <Link
                 key={item.to}

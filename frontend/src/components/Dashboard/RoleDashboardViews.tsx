@@ -11,6 +11,7 @@ import api from '../../api/axios';
 import { getPhotoUrl } from '../../utils/photo';
 import { formatExamOptionLabel } from '../../utils/formatters';
 import { LoadingSpinner } from '../UI/LoadingSpinner';
+import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 
 /* ── Shared Architectural School Campus Illustration + Curved Gold Ribbon Banner ── */
 export interface CampusHeroBannerProps {
@@ -215,10 +216,12 @@ export const PastelKpiCard: React.FC<PastelKpiProps> = ({
 
 /* ── Shared Quick Action White Tile ── */
 interface ShortcutTileProps {
+  visualKey: string;
   label: string;
   icon: React.FC<{ className?: string }>;
   iconColorCls: string;
   onClick: () => void;
+  customUrl?: string;
 }
 
 const ActionShortcutTile: React.FC<ShortcutTileProps> = ({
@@ -226,26 +229,47 @@ const ActionShortcutTile: React.FC<ShortcutTileProps> = ({
   icon: Icon,
   iconColorCls,
   onClick,
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="w-full bg-white hover:bg-blue-50/35 border border-slate-200/85 hover:border-blue-300 rounded-2xl px-3 py-4 sm:py-5 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_24px_-8px_rgba(12,46,122,0.16)] hover:-translate-y-0.5 transition-all flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer group"
-  >
-    <div className={`transition-transform duration-200 group-hover:scale-110 ${iconColorCls}`}>
-      <Icon className="w-7 h-7 sm:w-8 sm:h-8" />
-    </div>
-    <span className="text-xs sm:text-[13px] font-extrabold text-slate-800 tracking-tight leading-tight">
-      {label}
-    </span>
-  </button>
-);
+  customUrl,
+}) => {
+  if (customUrl) {
+    return (
+      <button
+        type="button"
+        title={label}
+        onClick={onClick}
+        className="group relative overflow-hidden w-full bg-white border border-slate-200/85 hover:border-blue-300 rounded-2xl shadow-[0_4px_14px_-4px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_24px_-8px_rgba(12,46,122,0.16)] hover:-translate-y-0.5 transition-all min-h-[104px] sm:min-h-[116px] cursor-pointer"
+      >
+        <img
+          src={customUrl}
+          alt={label}
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+        />
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full bg-white hover:bg-blue-50/35 border border-slate-200/85 hover:border-blue-300 rounded-2xl px-3 py-4 sm:py-5 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_24px_-8px_rgba(12,46,122,0.16)] hover:-translate-y-0.5 transition-all flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer group"
+    >
+      <div className={`transition-transform duration-200 group-hover:scale-110 ${iconColorCls}`}>
+        <Icon className="w-7 h-7 sm:w-8 sm:h-8" />
+      </div>
+      <span className="text-xs sm:text-[13px] font-extrabold text-slate-800 tracking-tight leading-tight">
+        {label}
+      </span>
+    </button>
+  );
+};
 
 /* ═════════════════════════════════════════════════════════════════════════════
    1. STUDENT EXECUTIVE DASHBOARD (Exact Match to Student Reference Mockup)
 ═════════════════════════════════════════════════════════════════════════════ */
 export const StudentExecutiveDashboard: React.FC<{ data: any; user: any }> = ({ data, user }) => {
   const navigate = useNavigate();
+  const { getCustomUrl } = useModuleVisuals('student-dashboard');
   const student = data?.student || {};
   const displayName = student?.user?.name || user?.name || 'Student';
   const photoUrl = student?.user?.photoUrl || user?.photoUrl;
@@ -265,16 +289,16 @@ export const StudentExecutiveDashboard: React.FC<{ data: any; user: any }> = ({ 
     : null;
 
   const studentShortcuts: Array<ShortcutTileProps> = [
-    { label: 'Timetable', icon: Calendar, iconColorCls: 'text-blue-600', onClick: () => navigate('/timetable') },
-    { label: 'Syllabus', icon: Layers, iconColorCls: 'text-amber-500', onClick: () => navigate('/exams') },
-    { label: 'Study Material', icon: Download, iconColorCls: 'text-emerald-600', onClick: () => navigate('/homework') },
-    { label: 'Class Test', icon: ClipboardList, iconColorCls: 'text-purple-600', onClick: () => navigate('/competitive-exams') },
-    { label: 'Results', icon: BarChart3, iconColorCls: 'text-sky-600', onClick: () => navigate('/exams') },
-    { label: 'Progress Card', icon: Award, iconColorCls: 'text-rose-600', onClick: () => navigate('/exams') },
-    { label: 'Gatepass', icon: IdCard, iconColorCls: 'text-blue-500', onClick: () => navigate('/leave/gate-pass') },
-    { label: 'Apply Leave', icon: CalendarPlus, iconColorCls: 'text-amber-600', onClick: () => navigate('/leave') },
-    { label: 'Message to Teacher', icon: MessageSquare, iconColorCls: 'text-pink-600', onClick: () => navigate('/messages') },
-    { label: 'PTM & Notices', icon: Users, iconColorCls: 'text-indigo-600', onClick: () => navigate('/announcements') },
+    { visualKey: 'timetable', label: 'Timetable', icon: Calendar, iconColorCls: 'text-blue-600', onClick: () => navigate('/timetable') },
+    { visualKey: 'syllabus', label: 'Syllabus', icon: Layers, iconColorCls: 'text-amber-500', onClick: () => navigate('/exams') },
+    { visualKey: 'study-material', label: 'Study Material', icon: Download, iconColorCls: 'text-emerald-600', onClick: () => navigate('/homework') },
+    { visualKey: 'class-test', label: 'Class Test', icon: ClipboardList, iconColorCls: 'text-purple-600', onClick: () => navigate('/competitive-exams') },
+    { visualKey: 'results', label: 'Results', icon: BarChart3, iconColorCls: 'text-sky-600', onClick: () => navigate('/exams') },
+    { visualKey: 'progress-card', label: 'Progress Card', icon: Award, iconColorCls: 'text-rose-600', onClick: () => navigate('/exams') },
+    { visualKey: 'gatepass', label: 'Gatepass', icon: IdCard, iconColorCls: 'text-blue-500', onClick: () => navigate('/leave/gate-pass') },
+    { visualKey: 'apply-leave', label: 'Apply Leave', icon: CalendarPlus, iconColorCls: 'text-amber-600', onClick: () => navigate('/leave') },
+    { visualKey: 'message-teacher', label: 'Message to Teacher', icon: MessageSquare, iconColorCls: 'text-pink-600', onClick: () => navigate('/messages') },
+    { visualKey: 'ptm-notices', label: 'PTM & Notices', icon: Users, iconColorCls: 'text-indigo-600', onClick: () => navigate('/announcements') },
   ];
 
   return (
@@ -333,7 +357,11 @@ export const StudentExecutiveDashboard: React.FC<{ data: any; user: any }> = ({ 
       {/* Row 3: 5x2 Quick Module Action Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         {studentShortcuts.map((item) => (
-          <ActionShortcutTile key={item.label} {...item} />
+          <ActionShortcutTile
+            key={item.label}
+            {...item}
+            customUrl={getCustomUrl(item.visualKey)}
+          />
         ))}
       </div>
 
@@ -414,6 +442,7 @@ export const StudentExecutiveDashboard: React.FC<{ data: any; user: any }> = ({ 
 ═════════════════════════════════════════════════════════════════════════════ */
 export const TeacherExecutiveDashboard: React.FC<{ data: any; user: any }> = ({ data, user }) => {
   const navigate = useNavigate();
+  const { getCustomUrl } = useModuleVisuals('teacher-dashboard');
   const [showMarksModal, setShowMarksModal] = useState(false);
   const [exams, setExams] = useState<any[]>([]);
   const [selectedExamId, setSelectedExamId] = useState('');
@@ -459,15 +488,15 @@ export const TeacherExecutiveDashboard: React.FC<{ data: any; user: any }> = ({ 
   };
 
   const teacherShortcuts: Array<ShortcutTileProps> = [
-    { label: 'Mark Attendance', icon: CalendarCheck, iconColorCls: 'text-blue-600', onClick: () => navigate('/attendance') },
-    { label: 'Add Homework', icon: BookOpen, iconColorCls: 'text-amber-500', onClick: () => navigate('/homework/create') },
-    { label: 'Upload Material', icon: CloudUpload, iconColorCls: 'text-purple-600', onClick: () => navigate('/homework') },
-    { label: 'Syllabus', icon: Layers, iconColorCls: 'text-emerald-600', onClick: () => navigate('/competitive-exams') },
-    { label: 'Class Test', icon: FileCheck2, iconColorCls: 'text-rose-600', onClick: () => navigate('/competitive-exams') },
-    { label: 'Marks Entry', icon: BarChart3, iconColorCls: 'text-sky-600', onClick: handleOpenMarksModal },
-    { label: 'Timetable', icon: Calendar, iconColorCls: 'text-indigo-600', onClick: () => navigate('/timetable') },
-    { label: 'Leave Request', icon: CalendarPlus, iconColorCls: 'text-blue-500', onClick: () => navigate('/leave') },
-    { label: 'My Students', icon: Users, iconColorCls: 'text-pink-600', onClick: () => navigate('/teachers/students') },
+    { visualKey: 'mark-attendance', label: 'Mark Attendance', icon: CalendarCheck, iconColorCls: 'text-blue-600', onClick: () => navigate('/attendance') },
+    { visualKey: 'add-homework', label: 'Add Homework', icon: BookOpen, iconColorCls: 'text-amber-500', onClick: () => navigate('/homework/create') },
+    { visualKey: 'upload-material', label: 'Upload Material', icon: CloudUpload, iconColorCls: 'text-purple-600', onClick: () => navigate('/homework') },
+    { visualKey: 'syllabus', label: 'Syllabus', icon: Layers, iconColorCls: 'text-emerald-600', onClick: () => navigate('/competitive-exams') },
+    { visualKey: 'class-test', label: 'Class Test', icon: FileCheck2, iconColorCls: 'text-rose-600', onClick: () => navigate('/competitive-exams') },
+    { visualKey: 'marks-entry', label: 'Marks Entry', icon: BarChart3, iconColorCls: 'text-sky-600', onClick: handleOpenMarksModal },
+    { visualKey: 'timetable', label: 'Timetable', icon: Calendar, iconColorCls: 'text-indigo-600', onClick: () => navigate('/timetable') },
+    { visualKey: 'leave-request', label: 'Leave Request', icon: CalendarPlus, iconColorCls: 'text-blue-500', onClick: () => navigate('/leave') },
+    { visualKey: 'my-students', label: 'My Students', icon: Users, iconColorCls: 'text-pink-600', onClick: () => navigate('/teachers/students') },
   ];
 
   const formatNoticeAge = (dateStr: string) => {
@@ -535,7 +564,11 @@ export const TeacherExecutiveDashboard: React.FC<{ data: any; user: any }> = ({ 
         {/* Left 7 Cols: 3x3 Quick Action Grid */}
         <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
           {teacherShortcuts.map((item) => (
-            <ActionShortcutTile key={item.label} {...item} />
+            <ActionShortcutTile
+              key={item.label}
+              {...item}
+              customUrl={getCustomUrl(item.visualKey)}
+            />
           ))}
         </div>
 

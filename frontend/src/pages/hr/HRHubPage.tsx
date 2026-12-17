@@ -26,6 +26,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { getPhotoUrl } from '../../utils/photo';
+import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 
 interface HROverviewData {
   totalStaff: number;
@@ -50,19 +51,20 @@ const MONTH_NAMES = [
 ];
 
 const HR_NAV_LINKS = [
-  { label: 'Staff Directory', path: '/hr/staff', icon: Users, badgeCls: 'bg-indigo-100 text-indigo-700', hoverCls: 'hover:border-indigo-300 hover:bg-indigo-50/70' },
-  { label: 'Attendance', path: '/teacher-attendance', icon: CalendarCheck, badgeCls: 'bg-emerald-100 text-emerald-700', hoverCls: 'hover:border-emerald-300 hover:bg-emerald-50/70' },
-  { label: 'Leaves', path: '/leave', icon: ClipboardCheck, badgeCls: 'bg-amber-100 text-amber-700', hoverCls: 'hover:border-amber-300 hover:bg-amber-50/70' },
-  { label: 'Payroll', path: '/hr/salary', icon: Wallet, badgeCls: 'bg-violet-100 text-violet-700', hoverCls: 'hover:border-violet-300 hover:bg-violet-50/70' },
-  { label: 'Depts & Docs', path: '/hr/setup', icon: FolderOpen, badgeCls: 'bg-sky-100 text-sky-700', hoverCls: 'hover:border-sky-300 hover:bg-sky-50/70' },
-  { label: 'Biometric', path: '/hr/biometric', icon: UserCheck, badgeCls: 'bg-teal-100 text-teal-700', hoverCls: 'hover:border-teal-300 hover:bg-teal-50/70' },
-  { label: 'PF & ESI', path: '/hr/pf-esi', icon: ShieldCheck, badgeCls: 'bg-rose-100 text-rose-700', hoverCls: 'hover:border-rose-300 hover:bg-rose-50/70' },
-  { label: 'Performance', path: '/hr/performance', icon: TrendingUp, badgeCls: 'bg-purple-100 text-purple-700', hoverCls: 'hover:border-purple-300 hover:bg-purple-50/70' },
-  { label: 'HR Reports', path: '/hr/reports', icon: BarChart3, badgeCls: 'bg-blue-100 text-blue-700', hoverCls: 'hover:border-blue-300 hover:bg-blue-50/70' },
+  { visualKey: 'staff-directory', label: 'Staff Directory', path: '/hr/staff', icon: Users, badgeCls: 'bg-indigo-100 text-indigo-700', hoverCls: 'hover:border-indigo-300 hover:bg-indigo-50/70' },
+  { visualKey: 'attendance', label: 'Attendance', path: '/teacher-attendance', icon: CalendarCheck, badgeCls: 'bg-emerald-100 text-emerald-700', hoverCls: 'hover:border-emerald-300 hover:bg-emerald-50/70' },
+  { visualKey: 'leaves', label: 'Leaves', path: '/leave', icon: ClipboardCheck, badgeCls: 'bg-amber-100 text-amber-700', hoverCls: 'hover:border-amber-300 hover:bg-amber-50/70' },
+  { visualKey: 'payroll', label: 'Payroll', path: '/hr/salary', icon: Wallet, badgeCls: 'bg-violet-100 text-violet-700', hoverCls: 'hover:border-violet-300 hover:bg-violet-50/70' },
+  { visualKey: 'depts-docs', label: 'Depts & Docs', path: '/hr/setup', icon: FolderOpen, badgeCls: 'bg-sky-100 text-sky-700', hoverCls: 'hover:border-sky-300 hover:bg-sky-50/70' },
+  { visualKey: 'biometric', label: 'Biometric', path: '/hr/biometric', icon: UserCheck, badgeCls: 'bg-teal-100 text-teal-700', hoverCls: 'hover:border-teal-300 hover:bg-teal-50/70' },
+  { visualKey: 'pf-esi', label: 'PF & ESI', path: '/hr/pf-esi', icon: ShieldCheck, badgeCls: 'bg-rose-100 text-rose-700', hoverCls: 'hover:border-rose-300 hover:bg-rose-50/70' },
+  { visualKey: 'performance', label: 'Performance', path: '/hr/performance', icon: TrendingUp, badgeCls: 'bg-purple-100 text-purple-700', hoverCls: 'hover:border-purple-300 hover:bg-purple-50/70' },
+  { visualKey: 'hr-reports', label: 'HR Reports', path: '/hr/reports', icon: BarChart3, badgeCls: 'bg-blue-100 text-blue-700', hoverCls: 'hover:border-blue-300 hover:bg-blue-50/70' },
 ];
 
 export const HRHubPage: React.FC = () => {
   const navigate = useNavigate();
+  const { getCustomUrl } = useModuleVisuals('hr-hub');
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [staffList, setStaffList] = useState<any[]>([]);
@@ -151,6 +153,7 @@ export const HRHubPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 p-2 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2 shadow-2xs">
           {HR_NAV_LINKS.map((nav) => {
             const Icon = nav.icon;
+            const customIconUrl = getCustomUrl(nav.visualKey);
             return (
               <button
                 key={nav.path}
@@ -158,9 +161,18 @@ export const HRHubPage: React.FC = () => {
                 onClick={() => navigate(nav.path)}
                 className={`w-full flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-xl text-xs font-extrabold text-slate-700 border border-slate-100 bg-slate-50/60 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-xs cursor-pointer ${nav.hoverCls}`}
               >
-                <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${nav.badgeCls}`}>
-                  <Icon className="w-3.5 h-3.5" />
-                </span>
+                {customIconUrl ? (
+                  <img
+                    src={customIconUrl}
+                    alt={nav.label}
+                    decoding="async"
+                    className="w-6 h-6 rounded-lg object-cover shrink-0 border border-slate-200"
+                  />
+                ) : (
+                  <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${nav.badgeCls}`}>
+                    <Icon className="w-3.5 h-3.5" />
+                  </span>
+                )}
                 <span className="truncate">{nav.label}</span>
               </button>
             );
