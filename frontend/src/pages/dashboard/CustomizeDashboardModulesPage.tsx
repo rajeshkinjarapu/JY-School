@@ -23,6 +23,7 @@ import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
+import { getPhotoUrl } from '../../utils/photo';
 import {
   DEFAULT_DASHBOARD_MODULES,
   MASTER_DASHBOARD_CATALOG,
@@ -42,27 +43,28 @@ const resizeIconToPngFile = async (file: File): Promise<File> => {
     });
     URL.revokeObjectURL(objectUrl);
 
-    const size = 160;
+    const maxW = 640;
+    const maxH = 360;
+    const natW = img.naturalWidth || maxW;
+    const natH = img.naturalHeight || maxH;
+    const scale = Math.min(1, maxW / natW, maxH / natH);
+    const w = Math.max(1, Math.round(natW * scale));
+    const h = Math.max(1, Math.round(natH * scale));
+
     const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext('2d');
     if (!ctx) return file;
 
-    const scale = Math.min(size / (img.naturalWidth || size), size / (img.naturalHeight || size));
-    const w = Math.max(1, Math.round((img.naturalWidth || size) * scale));
-    const h = Math.max(1, Math.round((img.naturalHeight || size) * scale));
-    const x = Math.round((size - w) / 2);
-    const y = Math.round((size - h) / 2);
-
-    ctx.clearRect(0, 0, size, size);
-    ctx.drawImage(img, x, y, w, h);
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
 
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/png', 0.92)
+      canvas.toBlob(resolve, 'image/png', 0.94)
     );
     if (!blob) return file;
-    const cleanBase = (file.name || 'module-icon').replace(/\.[^.]+$/, '');
+    const cleanBase = (file.name || 'module-card').replace(/\.[^.]+$/, '');
     return new File([blob], `${cleanBase}.png`, { type: 'image/png' });
   } catch {
     return file;
@@ -312,23 +314,43 @@ export const CustomizeDashboardModulesPage: React.FC = () => {
             </span>
           </div>
           <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 gap-2.5">
-            {selected.map((mod) => (
-              <div
-                key={`preview-${mod.slug}`}
-                className={`group rounded-2xl border px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-center ${mod.bg}`}
-              >
-                <DashboardModuleIconVisual
-                  slug={mod.slug}
-                  image={mod.image}
-                  customIconUrl={mod.customIconUrl}
-                  label={mod.label}
-                  sizeClass="w-10 h-10"
-                />
-                <span className="text-[11.5px] font-extrabold text-slate-800 tracking-tight leading-tight line-clamp-1">
-                  {mod.label}
-                </span>
-              </div>
-            ))}
+            {selected.map((mod) => {
+              const resolvedCustomImg = mod.customIconUrl
+                ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
+                : '';
+              if (resolvedCustomImg) {
+                return (
+                  <div
+                    key={`preview-${mod.slug}`}
+                    title={mod.label}
+                    className={`relative overflow-hidden rounded-2xl border min-h-[82px] ${mod.bg}`}
+                  >
+                    <img
+                      src={resolvedCustomImg}
+                      alt={mod.label}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                  </div>
+                );
+              }
+              return (
+                <div
+                  key={`preview-${mod.slug}`}
+                  className={`group rounded-2xl border min-h-[82px] px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-center ${mod.bg}`}
+                >
+                  <DashboardModuleIconVisual
+                    slug={mod.slug}
+                    image={mod.image}
+                    customIconUrl={mod.customIconUrl}
+                    label={mod.label}
+                    sizeClass="w-10 h-10"
+                  />
+                  <span className="text-[11.5px] font-extrabold text-slate-800 tracking-tight leading-tight line-clamp-1">
+                    {mod.label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -465,15 +487,25 @@ export const CustomizeDashboardModulesPage: React.FC = () => {
                         {idx + 1}
                       </span>
 
-                      <div className={`p-1.5 rounded-xl border ${mod.bg || PASTEL_BG_PRESETS[0].bg} shrink-0`}>
-                        <DashboardModuleIconVisual
-                          slug={mod.slug}
-                          image={mod.image}
-                          customIconUrl={mod.customIconUrl}
-                          label={mod.label}
-                          sizeClass="w-9 h-9"
-                        />
-                      </div>
+                      {mod.customIconUrl ? (
+                        <div className="w-16 h-10 rounded-xl border border-slate-200 overflow-hidden shrink-0 relative bg-slate-100">
+                          <img
+                            src={getPhotoUrl(mod.customIconUrl) || mod.customIconUrl}
+                            alt={mod.label}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className={`p-1.5 rounded-xl border ${mod.bg || PASTEL_BG_PRESETS[0].bg} shrink-0`}>
+                          <DashboardModuleIconVisual
+                            slug={mod.slug}
+                            image={mod.image}
+                            customIconUrl={mod.customIconUrl}
+                            label={mod.label}
+                            sizeClass="w-9 h-9"
+                          />
+                        </div>
+                      )}
 
                       <div className="flex-1 min-w-0">
                         <input

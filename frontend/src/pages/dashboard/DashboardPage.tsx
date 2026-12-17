@@ -644,23 +644,45 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
             </div>
 
             <div className="grid grid-cols-7 gap-2.5">
-              {schoolModules.map((mod) => (
-                <Link
-                  key={mod.slug}
-                  to={mod.link}
-                  className={`group rounded-2xl border px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
-                >
-                  <DashboardModuleIconVisual
-                    slug={mod.slug}
-                    image={mod.image}
-                    customIconUrl={mod.customIconUrl}
-                    label={mod.label}
-                  />
-                  <span className="text-[12px] font-extrabold text-slate-800 tracking-tight leading-tight line-clamp-1">
-                    {mod.label}
-                  </span>
-                </Link>
-              ))}
+              {schoolModules.map((mod) => {
+                const resolvedCustomImg = mod.customIconUrl
+                  ? getPhotoUrl(mod.customIconUrl) || mod.customIconUrl
+                  : '';
+                if (resolvedCustomImg) {
+                  return (
+                    <Link
+                      key={mod.slug}
+                      to={mod.link}
+                      title={mod.label}
+                      className={`group relative overflow-hidden rounded-2xl border min-h-[82px] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
+                    >
+                      <img
+                        src={resolvedCustomImg}
+                        alt={mod.label}
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </Link>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={mod.slug}
+                    to={mod.link}
+                    className={`group rounded-2xl border min-h-[82px] px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
+                  >
+                    <DashboardModuleIconVisual
+                      slug={mod.slug}
+                      image={mod.image}
+                      customIconUrl={mod.customIconUrl}
+                      label={mod.label}
+                    />
+                    <span className="text-[12px] font-extrabold text-slate-800 tracking-tight leading-tight line-clamp-1">
+                      {mod.label}
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
