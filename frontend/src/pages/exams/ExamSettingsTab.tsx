@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 import { 
   Settings, Award, CheckSquare, ShieldAlert, Save, Upload, 
   Building, MapPin, Image as ImageIcon, PenTool, Clock, 
   FileText, MessageSquare, Check, Eye, HelpCircle, Lock,
-  GraduationCap, Smartphone
+  GraduationCap, Smartphone, LayoutGrid, ArrowRight
 } from 'lucide-react';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import { getApiUrl } from '../../api/axios';
 import { SCHOOL_NAME, getSchoolBranding } from '../../config/branding';
 
 export const ExamSettingsTab: React.FC = () => {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -200,6 +202,31 @@ export const ExamSettingsTab: React.FC = () => {
         >
           {saving ? <LoadingSpinner size="sm" /> : <Save className="w-4 h-4" />}
           <span>Save Master Settings</span>
+        </button>
+      </div>
+
+      {/* Shortcut Card: Customize Examination Hub Card Designs */}
+      <div className="bg-gradient-to-r from-[#EEF2FF] via-white to-[#ECFDF5] p-4 sm:p-5 rounded-[22px] border border-indigo-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <LayoutGrid className="w-5 h-5" />
+          </div>
+          <div>
+            <h4 className="text-sm font-black text-slate-900">
+              Examination Hub Full-Card Images
+            </h4>
+            <p className="text-xs font-semibold text-slate-500">
+              Upload custom full-card designs for Exam Streams, Admit Card, Question Papers, Marks Upload &amp; more.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/exams/customize-cards')}
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs cursor-pointer transition shrink-0"
+        >
+          <span>Customize Hub Cards</span>
+          <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
 

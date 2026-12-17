@@ -261,3 +261,75 @@ export const resetDashboardModules = async (_req: AuthRequest, res: Response, ne
     next(error);
   }
 };
+
+async function ensureExamCardsConfigTable(): Promise<void> {
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "ExamHubCardConfig" (
+      "id" TEXT PRIMARY KEY DEFAULT 'default',
+      "cardsJson" JSONB NOT NULL DEFAULT '[]'::jsonb,
+      "updatedBy" TEXT,
+      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+export const getExamHubCards = async (_req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await ensureExamCardsConfigTable();
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT "cardsJson", "updatedAt" FROM "ExamHubCardConfig" WHERE "id" = 'default' LIMIT 1`
+    )) as Array<{ cardsJson: any; updatedAt: Date }>;
+
+    const cards = rows?.[0]?.cardsJson ?? null;
+    successResponse(
+      res,
+      { cards: Array.isArray(cards) ? cards : null },
+      'Exam Hub card customizations fetched successfully'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateExamHubCards = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const rawCards = req.body?.cards;
+    if (!Array.isArray(rawCards)) {
+      res.status(400).json({ success: false, message: 'Invalid cards payload' });
+      return;
+    }
+
+    const sanitized = rawCards
+      .filter((c: any) => c && typeof c.key === 'string')
+      .map((c: any) => ({
+        key: String(c.key).trim().slice(0, 80),
+        customImageUrl: typeof c.customImageUrl === 'string' ? c.customImageUrl.trim().slice(0, 100000) : '',
+        showBadge: Boolean(c.showBadge),
+      }));
+
+    await ensureExamCardsConfigTable();
+    const updatedBy = req.user?.email || req.user?.id || 'ADMIN';
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "ExamHubCardConfig" ("id", "cardsJson", "updatedBy", "updatedAt")
+       VALUES ('default', $1::jsonb, $2, CURRENT_TIMESTAMP)
+       ON CONFLICT ("id")
+       DO UPDATE SET "cardsJson" = EXCLUDED."cardsJson", "updatedBy" = EXCLUDED."updatedBy", "updatedAt" = CURRENT_TIMESTAMP`,
+      JSON.stringify(sanitized),
+      String(updatedBy)
+    );
+
+    successResponse(res, { cards: sanitized }, 'Exam Hub card designs saved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetExamHubCards = async (_req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    await ensureExamCardsConfigTable();
+    await prisma.$executeRawUnsafe(`DELETE FROM "ExamHubCardConfig" WHERE "id" = 'default'`);
+    successResponse(res, { cards: null }, 'Exam Hub cards reset to default');
+  } catch (error) {
+    next(error);
+  }
+};
