@@ -266,6 +266,37 @@ const ChartCard: React.FC<{ children: React.ReactNode; className?: string }> = (
 const TT = { borderRadius: '14px', border: 'none', boxShadow: '0 8px 32px rgba(0,0,0,0.12)', fontSize: '12px', fontWeight: 600 };
 const COLORS = ['#6366f1', '#10b981', '#f43f5e', '#f59e0b', '#06b6d4'];
 
+interface ModuleIconVisualProps {
+  image: string;
+  label: string;
+  icon: React.ElementType;
+  iconColor: string;
+}
+
+const ModuleIconVisual: React.FC<ModuleIconVisualProps> = ({ image, label, icon: Icon, iconColor }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (imgFailed) {
+    return (
+      <div className="w-9 h-9 rounded-xl bg-white/85 border border-white shadow-2xs flex items-center justify-center group-hover:scale-110 transition-transform">
+        <Icon className={`w-5 h-5 ${iconColor}`} strokeWidth={2.1} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-11 h-11 flex items-center justify-center shrink-0">
+      <img
+        src={image}
+        alt={label}
+        loading="eager"
+        onError={() => setImgFailed(true)}
+        className="w-11 h-11 object-contain drop-shadow-[0_3px_6px_rgba(15,23,42,0.14)] group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform duration-200"
+      />
+    </div>
+  );
+};
+
 /* ── Admin View (100% Exact Match to Pastel Reference Design) ── */
 interface ActionCardData {
   label: string;
@@ -440,20 +471,20 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
   ];
 
   const schoolModules = [
-    { label: 'Admissions', icon: UserPlus, bg: 'bg-[#EEF4FF] hover:bg-[#E0ECFF] border-[#D8E5FF]', iconColor: 'text-[#2563EB]', link: '/admissions' },
-    { label: 'Students', icon: Users, bg: 'bg-[#F3EEFF] hover:bg-[#E7DCFF] border-[#DFD2FF]', iconColor: 'text-[#6D28D9]', link: '/students' },
-    { label: 'Attendance', icon: CalendarCheck, bg: 'bg-[#EAFBF0] hover:bg-[#D5F7E1] border-[#C4F1D4]', iconColor: 'text-[#16A34A]', link: '/attendance' },
-    { label: 'Fee Details', icon: Wallet, bg: 'bg-[#FFF6E5] hover:bg-[#FFECC7] border-[#FDE2B0]', iconColor: 'text-[#D97706]', link: '/finance?tab=student-fee-details' },
-    { label: 'Examinations', icon: ClipboardList, bg: 'bg-[#FFF0F2] hover:bg-[#FFE0E5] border-[#FFD3DB]', iconColor: 'text-[#E11D48]', link: '/exams' },
-    { label: 'Timetable', icon: CalendarDays, bg: 'bg-[#E9F6FF] hover:bg-[#D3EEFF] border-[#BFE4FF]', iconColor: 'text-[#0284C7]', link: '/timetable' },
-    { label: 'Question Bank', icon: BookOpen, bg: 'bg-[#F5EEFF] hover:bg-[#E9DAFF] border-[#DFC7FF]', iconColor: 'text-[#7C3AED]', link: user?.role === 'SUPER_ADMIN' ? '/question-bank' : '/question-bank/academic' },
-    { label: 'Staff / HR', icon: UserCheck, bg: 'bg-[#EEF2FF] hover:bg-[#E0E7FF] border-[#CFD9FF]', iconColor: 'text-[#4F46E5]', link: '/hr' },
-    { label: 'Gate Pass', icon: BellRing, bg: 'bg-[#FFF3E8] hover:bg-[#FFE6D0] border-[#FAD7BA]', iconColor: 'text-[#EA580C]', link: '/gate-pass' },
-    { label: 'Transport', icon: Bus, bg: 'bg-[#E8F9FC] hover:bg-[#CFF3FA] border-[#BBEBF5]', iconColor: 'text-[#0891B2]', link: '/transport' },
-    { label: 'Hostel', icon: BedDouble, bg: 'bg-[#FAEFFF] hover:bg-[#F3DFFF] border-[#E9CAFF]', iconColor: 'text-[#9333EA]', link: '/hostel' },
-    { label: 'Finance', icon: TrendingUp, bg: 'bg-[#E9FCF2] hover:bg-[#D0F8E3] border-[#BDEFD5]', iconColor: 'text-[#059669]', link: '/finance' },
-    { label: 'Reports', icon: BarChart3, bg: 'bg-[#EFF5FF] hover:bg-[#DDEAFF] border-[#CBE0FF]', iconColor: 'text-[#1D4ED8]', link: '/reports' },
-    { label: 'Settings', icon: Settings, bg: 'bg-[#F1F5F9] hover:bg-[#E2E8F0] border-[#CBD5E1]', iconColor: 'text-[#475569]', link: '/settings' },
+    { label: 'Admissions', image: '/module-icons/admissions.png', icon: UserPlus, bg: 'bg-[#EEF4FF] hover:bg-[#E0ECFF] border-[#D8E5FF]', iconColor: 'text-[#2563EB]', link: '/admissions' },
+    { label: 'Students', image: '/module-icons/students.png', icon: Users, bg: 'bg-[#F3EEFF] hover:bg-[#E7DCFF] border-[#DFD2FF]', iconColor: 'text-[#6D28D9]', link: '/students' },
+    { label: 'Attendance', image: '/module-icons/attendance.png', icon: CalendarCheck, bg: 'bg-[#EAFBF0] hover:bg-[#D5F7E1] border-[#C4F1D4]', iconColor: 'text-[#16A34A]', link: '/attendance' },
+    { label: 'Fee Details', image: '/module-icons/fee-details.png', icon: Wallet, bg: 'bg-[#FFF6E5] hover:bg-[#FFECC7] border-[#FDE2B0]', iconColor: 'text-[#D97706]', link: '/finance?tab=student-fee-details' },
+    { label: 'Examinations', image: '/module-icons/examinations.png', icon: ClipboardList, bg: 'bg-[#FFF0F2] hover:bg-[#FFE0E5] border-[#FFD3DB]', iconColor: 'text-[#E11D48]', link: '/exams' },
+    { label: 'Timetable', image: '/module-icons/timetable.png', icon: CalendarDays, bg: 'bg-[#E9F6FF] hover:bg-[#D3EEFF] border-[#BFE4FF]', iconColor: 'text-[#0284C7]', link: '/timetable' },
+    { label: 'Question Bank', image: '/module-icons/question-bank.png', icon: BookOpen, bg: 'bg-[#F5EEFF] hover:bg-[#E9DAFF] border-[#DFC7FF]', iconColor: 'text-[#7C3AED]', link: user?.role === 'SUPER_ADMIN' ? '/question-bank' : '/question-bank/academic' },
+    { label: 'Staff / HR', image: '/module-icons/staff-hr.png', icon: UserCheck, bg: 'bg-[#EEF2FF] hover:bg-[#E0E7FF] border-[#CFD9FF]', iconColor: 'text-[#4F46E5]', link: '/hr' },
+    { label: 'Gate Pass', image: '/module-icons/gate-pass.png', icon: BellRing, bg: 'bg-[#FFF3E8] hover:bg-[#FFE6D0] border-[#FAD7BA]', iconColor: 'text-[#EA580C]', link: '/gate-pass' },
+    { label: 'Transport', image: '/module-icons/transport.png', icon: Bus, bg: 'bg-[#E8F9FC] hover:bg-[#CFF3FA] border-[#BBEBF5]', iconColor: 'text-[#0891B2]', link: '/transport' },
+    { label: 'Hostel', image: '/module-icons/hostel.png', icon: BedDouble, bg: 'bg-[#FAEFFF] hover:bg-[#F3DFFF] border-[#E9CAFF]', iconColor: 'text-[#9333EA]', link: '/hostel' },
+    { label: 'Finance', image: '/module-icons/finance.png', icon: TrendingUp, bg: 'bg-[#E9FCF2] hover:bg-[#D0F8E3] border-[#BDEFD5]', iconColor: 'text-[#059669]', link: '/finance' },
+    { label: 'Reports', image: '/module-icons/reports.png', icon: BarChart3, bg: 'bg-[#EFF5FF] hover:bg-[#DDEAFF] border-[#CBE0FF]', iconColor: 'text-[#1D4ED8]', link: '/reports' },
+    { label: 'Settings', image: '/module-icons/settings.png', icon: Settings, bg: 'bg-[#F1F5F9] hover:bg-[#E2E8F0] border-[#CBD5E1]', iconColor: 'text-[#475569]', link: '/settings' },
   ];
 
   const displaySchoolName =
@@ -604,11 +635,14 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                 <Link
                   key={mod.label}
                   to={mod.link}
-                  className={`group rounded-2xl border px-2 py-3 flex flex-col items-center justify-center gap-1.5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
+                  className={`group rounded-2xl border px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${mod.bg}`}
                 >
-                  <div className="w-9 h-9 rounded-xl bg-white/85 border border-white shadow-2xs flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <mod.icon className={`w-5 h-5 ${mod.iconColor}`} strokeWidth={2.1} />
-                  </div>
+                  <ModuleIconVisual
+                    image={mod.image}
+                    label={mod.label}
+                    icon={mod.icon}
+                    iconColor={mod.iconColor}
+                  />
                   <span className="text-[12px] font-extrabold text-slate-800 tracking-tight leading-tight">
                     {mod.label}
                   </span>
