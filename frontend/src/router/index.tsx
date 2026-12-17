@@ -57,6 +57,7 @@ const AppPermissionsPage = lazy(() => import('../pages/settings/AppPermissionsPa
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
 const DashboardPage = lazy(routeImports['/dashboard']);
+const CustomizeDashboardModulesPage = lazy(() => import('../pages/dashboard/CustomizeDashboardModulesPage'));
 const AppInstallsPage = lazy(routeImports['/app-installs']);
 const AddressCollectionAdminPage = lazy(routeImports['/address-collection/admin']);
 const AddressCollectionTeacherPage = lazy(routeImports['/address-collection/teacher']);
@@ -370,6 +371,14 @@ export const router = createBrowserRouter([
       {
         path: 'dashboard',
         element: withSuspense(<DashboardPage />),
+      },
+      {
+        path: 'dashboard/customize-modules',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <CustomizeDashboardModulesPage />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'chairman',

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { formatExamOptionLabel } from '../../utils/formatters';
-import { createPortal } from 'react-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar } from '../../components/UI/Avatar';
@@ -34,7 +33,6 @@ import {
   type DashboardModuleItem,
 } from '../../config/dashboardModulesCatalog';
 import { DashboardModuleIconVisual } from '../../components/Dashboard/DashboardModuleIconVisual';
-import { CustomizeModulesModal } from '../../components/Dashboard/CustomizeModulesModal';
 
 /* ─────────────────────────────────────────────────────────── */
 export const DashboardPage: React.FC = () => {
@@ -289,7 +287,6 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
   const canvasRef = useRef<HTMLDivElement>(null);
   const tenantScope = user?.tenant?.id || user?.tenant?.schoolCode || 'primary';
   const modulesCacheKey = `jy_dashboard_modules_v1_${tenantScope}`;
-  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [customModules, setCustomModules] = useState<DashboardModuleItem[] | null>(() => {
     try {
       const raw = localStorage.getItem(modulesCacheKey);
@@ -636,14 +633,13 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
                 <span className="hidden sm:inline-flex px-3 py-1 rounded-full bg-[#EEF4FF] border border-[#D8E5FF] text-[11px] font-bold italic text-[#2563EB]">
                   Manage Your School Operations
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setShowCustomizeModal(true)}
+                <Link
+                  to="/dashboard/customize-modules"
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shadow-xs cursor-pointer transition"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>Customize Modules</span>
-                </button>
+                </Link>
               </div>
             </div>
 
@@ -667,22 +663,6 @@ const AdminView: React.FC<{ data: any; user?: any }> = ({ data, user }) => {
               ))}
             </div>
           </div>
-
-          {showCustomizeModal &&
-            createPortal(
-              <CustomizeModulesModal
-                open={showCustomizeModal}
-                onClose={() => setShowCustomizeModal(false)}
-                currentModules={customModules && customModules.length > 0 ? customModules : DEFAULT_DASHBOARD_MODULES}
-                onSaved={(next) => {
-                  setCustomModules(next);
-                  try {
-                    localStorage.setItem(modulesCacheKey, JSON.stringify(next));
-                  } catch { }
-                }}
-              />,
-              document.body
-            )}
 
           {/* ── 4. Bottom 3 Executive Boxes (Compact Attendance + Wider Recent Payments + Campus Overview) ── */}
           <div
