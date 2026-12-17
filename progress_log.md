@@ -2,20 +2,21 @@
 
 ## 2026-12-17 — Examination Hub: ఏ screen లోనైనా 100% view లో ఒకేలా (Layout Consistency)
 
-యూజర్ అభ్యర్థన: "పెద్ద screen లో 100% view లో ఇలా వస్తుంది, చిన్న screen లో perfect — కారణం ఏమిటి? ఏ screen లోనైనా ఒకేలా ఉండాలి."
+యూజర్ అభ్యర్థన: "పెద్ద screen లో 100% view లో ఇలా వస్తుంది, చిన్న screen లో perfect — కారణం ఏమిటి? ఏ screen లోనైనా ఒకేలా ఉండాలి. ఈ page లో left and right empty space వచ్చింది."
 
 ### విశ్లేషణ (root cause)
-[ExamListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx#L1526-L1530) లో కంటెంట్ wrapper కి **`max-width` cap లేదు** + grid fixed **`lg:grid-cols-3`**. కాబట్టి పెద్ద monitor లో అదనపు width మొత్తం 3 columns లోకి పోయి card ~330px → ~510px వెడల్పుకు stretch అయ్యేది; card కి fixed height లేక `min-h` మాత్రమే కావడంతో aspect ratio 2:1 → 3:1 అయ్యి `object-cover` ఇమేజ్‌లు zoom/blur గా కనిపించేవి. 9 cards=3 rows మాత్రమే కావడంతో `flex-1 overflow-y-auto` లో కింద ఖాళీ మిగిలేది.
+[ExamListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx#L1526-L1530) లో grid fixed **`lg:grid-cols-3`**. మొదట `max-w-[1440px] mx-auto` cap వేయగా పెద్ద monitor లో ఎడమ/కుడి **empty space** ఏర్పడింది; cap లేకుండా ఉంచితే cards stretch అయ్యి `object-cover` ఇమేజ్‌లు zoom/blur అవుతాయి. రెండూ కలిసి ఉండకూడదు.
 
-### యూజర్ నిర్ణయం
-"ఒకేలా ఉండాలి" అనే దానికి రెండు అర్థాలు ఉన్నాయి → యూజర్ **Option A** ఎంచుకున్నారు: **App-standard 1440px cap** (Settings/Staff/Website పేజీలతో consistency).
+### తుది పరిష్కారం (two-part)
+1. **Full width (no empty space):** wrapper నుండి `max-w-[1440px] mx-auto` తొలగించి **`w-full`** — grid పూర్తి width వాడుతుంది, page చివర్లలో ఖాళీ ఉండదు.
+2. **Proportional scaling (no distortion):** [ExamCard](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx#L70-L102) రెండు variants కి `min-h-[144px] sm:min-h-[164px]` స్థానంలో **`aspect-[720/340]`** (recommended image size, 720×340) — card వెడల్పుతో పాటు ఎత్తు proportionally scale అవుతుంది, ఇమేజ్‌లు crop/blur లేకుండా సరిగ్గా కనిపిస్తాయి.
 
-### చేసిన మార్పు
-- [L1526](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx#L1526) — `flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6` → **`flex-1 overflow-y-auto w-full max-w-[1440px] mx-auto p-4 sm:p-6 lg:p-8 space-y-6`**.
-- ఫలితం: పెద్ద monitor లో కంటెంట్ 1440px కి cap అయి మధ్యలో center అవుతుంది → cards అమితంగా stretch అవ్వవు; చిన్న screen ప్రవర్తన యథాతథం.
+### చేసిన మార్పులు
+- [L1526](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx#L1526) — wrapper: `w-full` (cap తొలగింపు).
+- [L75](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx#L75) & [L102](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx#L102) — card: `aspect-[720/340]` జోడింపు.
 
 ### గమనిక
-GetDiagnostics క్లీన్ (0 errors). మిగిలిన పేజీలతో (`max-w-[1440px] mx-auto`) ఇప్పుడు ఈ పేజీ కూడా consistent.
+GetDiagnostics క్లీన్ (0 errors).
 
 ## 2026-12-16 — Attendance Dashboard (Student) Audit & Cleanup + Empty-Space Fix
 

@@ -72,7 +72,7 @@ const ExamCard: React.FC<{
         <div
           onClick={onClick}
           title={label}
-          className={`group relative overflow-hidden rounded-[22px] min-h-[144px] sm:min-h-[164px] p-4 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
+          className={`group relative overflow-hidden rounded-[22px] aspect-[720/340] min-h-[144px] p-4 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
         >
           <img
             src={customImageUrl}
@@ -99,7 +99,7 @@ const ExamCard: React.FC<{
     return (
       <div
         onClick={onClick}
-        className={`group relative overflow-hidden rounded-[22px] p-4 sm:p-5 min-h-[144px] sm:min-h-[164px] flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
+        className={`group relative overflow-hidden rounded-[22px] aspect-[720/340] p-4 sm:p-5 min-h-[144px] flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 cursor-pointer border shadow-[0_6px_22px_-8px_rgba(79,70,229,0.14)] hover:shadow-[0_14px_30px_-8px_rgba(79,70,229,0.22)] ${bgGradient} ${borderClass}`}
       >
         {/* Subtle Light Gloss & Watermark */}
         <div className="absolute -right-3 -bottom-3 opacity-[0.07] group-hover:opacity-[0.13] transition-all duration-500 transform group-hover:scale-110 pointer-events-none text-indigo-950">
@@ -1523,7 +1523,7 @@ export const ExamListPage: React.FC = () => {
         }
       />
 
-      <div className="flex-1 overflow-y-auto w-full max-w-[1440px] mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="flex-1 overflow-y-auto w-full p-4 sm:p-6 lg:p-8 space-y-6">
         {!activeTab && (
           <div className="space-y-6 animate-fade-in">
             {/* Unified 3x3 Light Pastel ERP Modules Grid (with optional Custom Full-Card Images) */}

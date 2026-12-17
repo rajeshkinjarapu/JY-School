@@ -6,9 +6,9 @@
 > - **Pre-Approval నియమం:** కోడ్ మొదలుపెట్టే ముందు **Shorebird Patch** పై యూజర్ నుండి మళ్ళీ కన్ఫర్మేషన్ తీసుకొని ప్రారంభించాలి.
 
 > ✅ **DONE (User Request — December 17, 2026): Examination Hub Layout Consistency (ఏ screen లోనైనా 100% view లో ఒకేలా)**
-> - [ExamListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx#L1526) కంటెంట్ wrapper కి **`w-full max-w-[1440px] mx-auto`** జోడించాము — Settings/Staff/Website పేజీలతో consistent cap.
-> - **కారణం (root cause):** ఈ పేజీకి `max-width` cap లేకపోవడం + fixed `lg:grid-cols-3` వల్ల పెద్ద monitor లో 3 cards మాత్రమే అన్ని అదనపు width తీసుకుని చాలా వెడల్పుగా stretch అయ్యేవి (`object-cover` ఇమేజ్‌లు zoom/blur), 9 cards=3 rows మాత్రమే కావడంతో కింద ఖాళీ మిగిలేది. చిన్న screen లో design intent కి దగ్గరగా ఉండేది.
-> - **యూజర్ ఎంపిక:** Option A — App-standard 1440px cap (app-wide consistency కోసం).
+> - **తుది పరిష్కారం:** [ExamListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx) లో కంటెంట్ wrapper నుండి `max-w-[1440px]` cap తొలగించి **`w-full`** చేశాము, మరియు ప్రతి card కి **`aspect-[720/340]`** (recommended image ratio) యాక్టివ్ చేశాము.
+> - **కారణం (root cause):** మొదటి ప్రయత్నంలో `max-w-[1440px]` cap వేయడం వల్ల పెద్ద monitor లో ఎడమ/కుడి ఖాళీ వచ్చింది. Cap లేకుండా fixed `lg:grid-cols-3` ఉంచితే cards stretch అవుతాయి. రెండు సమస్యలకి పరిష్కారం: పూర్తి width (no empty space) + card aspect-ratio lock (distortion లేకుండా proportional scaling).
+> - **ఫలితం:** ఏ screen లోనైనా grid పూర్తి width వాడుతుంది (left/right empty space లేదు), cards proportionally scale అవుతాయి మరియు `object-cover` ఇమేజ్‌లు crop/blur లేకుండా సరిగ్గా కనిపిస్తాయి.
 
 > ✅ **DONE (User Request — December 17, 2026): Unified Sidebar "Dashboard Controls" & WebP స్పీడ్ ఆప్టిమైజేషన్**
 > - Main Dashboard లోని `School Modules` పక్కన ఉన్న `Customize Modules` బటన్ ([DashboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/DashboardPage.tsx)) మరియు `Examination Hub` పైన ఉన్న `Customize Cards` బటన్ ([ExamListPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamListPage.tsx)) తొలగించి హెడర్‌లను శుభ్రం చేశాము.
