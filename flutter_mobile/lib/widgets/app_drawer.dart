@@ -20,6 +20,7 @@ import '../screens/leave_screen.dart';
 import '../screens/transport_screen.dart';
 import '../screens/events_screen.dart';
 import '../screens/staff_attendance_dashboard_screen.dart';
+import '../screens/hr/hr_hub_screen.dart';
 import '../screens/messages_screen.dart';
 import '../screens/gate_pass_screen.dart';
 import '../screens/teacher_gate_pass_screen.dart';
@@ -238,7 +239,7 @@ class _AppDrawerState extends State<AppDrawer> {
                         title: 'Staff HR',
                         routeName: 'hr_dashboard',
                         isActive: widget.currentRoute == 'hr_dashboard',
-                        onTap: () => _navigateTo(const StaffAttendanceDashboardScreen(currentRoute: 'hr_dashboard'), 'hr_dashboard'),
+                        onTap: () => _navigateTo(const HrHubScreen(), 'hr_dashboard'),
                       ),
                       _buildDrawerItem(
                         icon: Icons.domain_rounded,

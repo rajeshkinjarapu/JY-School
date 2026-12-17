@@ -332,3 +332,19 @@
   - `frontend/src/pages/auth/LoginPage.tsx`: DEMO లాగిన్ పేజీలో మాన్యువల్ Username/Password ఫారమ్ తొలగించి కేవలం 8 రోల్స్ 1-క్లిక్ Sandbox Quick Login బటన్లు మాత్రమే కనిపించేలా మార్చాము.
   - `frontend/src/pages/auth/LoginPage.tsx`: DEMO శాండ్‌బాక్స్ బటన్ల ఎత్తు (`py-4 text-sm`) మరియు వాటి మధ్య స్పేస్ (`gap-3.5`) పెంచాము.
   - `frontend/src/router/index.tsx`, `frontend/src/components/Layout/Sidebar.tsx`: `/gate-pass` `allowedRoles` లో `'SECURITY'` యాడ్ చేసి రీడైరెక్ట్ లూప్ (వైట్ స్క్రీన్) ఫిక్స్ చేశాము, అలాగే Security కు ప్రత్యేక సైడ్‌బార్ మెనూ (`Gate Pass & Visitors`, `Hostel Gate Pass`, `Announcements`, `Messages`, `My Profile`) పెట్టాము.
+
+## చివరి సంభాషణ - Flutter Full Web-Parity HR Suite (Option 2 — December 17, 2026)
+- ✅ **Flutter Admin App / Universal App లో Staff HR బగ్ ఫిక్స్ & Full HR Suite (Shorebird Patch Ready):**
+  - **Root Cause Fixed (`app_drawer.dart`):** Admin సైడ్‌బార్‌లో **Staff HR** (`hr_dashboard`) బటన్ పొరపాటున `StaffAttendanceDashboardScreen` కి లింక్ అయి ఉండటాన్ని సరిచేసి కొత్త `HrHubScreen` కు కనెక్ట్ చేశాము (`Staff Attendance` యథావిధిగా `StaffAttendanceDashboardScreen` కు లింక్ అయి ఉంటుంది). `feature_registry.dart` లోనూ `hr_dashboard` / `hr_hub` రిజిస్టర్ చేశాము.
+  - **`api_service.dart`:** `_performMutation` కు `PATCH` (`_performPatch`) సపోర్ట్ జోడించి Web & Backend `/api/hr/*` ఎండ్‌పాయింట్లు అన్నీ (`overview`, `departments`, `designations`, `staff`, `documents`, `reports`, `statutory-config`, `biometric-logs`, `pf-esi-report`, `resignations`, `performance`, `notices`, `complaints`, `/api/settings`) కలిపాము.
+  - **కొత్త HR ఫ్లట్టర్ స్క్రీన్లు (`flutter_mobile/lib/screens/hr/`):**
+    - `HrUiHelpers` (`hr_ui_helpers.dart`): షేర్డ్ KPI టైల్స్, స్టేటస్ బ్యాడ్జ్‌లు, స్టాఫ్ అవతార్లు, సెర్చబుల్ స్టాఫ్ పికర్ షీట్, WhatsApp/Call/URL లాంచర్లు & `SafeArea` బాటమ్ షీట్లు.
+    - `HrHubScreen` (`hr_hub_screen.dart`): లైవ్ `/api/hr/overview` 4 KPI కార్డులు, 12-మాడ్యూల్స్ HR గ్రిడ్, Dept/Role/Docs స్ట్రిప్ & సెర్చబుల్ Active Faculty రోస్టర్.
+    - `HrStaffDirectoryScreen` (`hr_staff_directory_screen.dart`): Teaching + Non-Teaching/Support/Transport CRUD, Docs కౌంట్ లింక్ & WhatsApp/Call యాక్షన్లు.
+    - `HrSetupScreen` (`hr_setup_screen.dart`): 3 ట్యాబ్‌లు — `Departments`, `Designations`, `Staff Documents Vault` (Gallery Image Upload via `/api/uploads/document` + Verification Toggle).
+    - `HrBiometricScreen` (`hr_biometric_screen.dart`): రోజువారీ పంచ్ లాగ్స్, Shift & Grace Time Rules, CSV Batch Import & A4 PDF Export.
+    - `HrPfEsiScreen` (`hr_pf_esi_screen.dart`): నెలవారీ PF & ESI Statutory గణన, రూల్స్ ఎడిటర్ & Landscape Challan PDF Export.
+    - `HrExitCertScreen` (`hr_exit_cert_screen.dart`): రాజీనామా వర్క్‌ఫ్లో (`Approve`/`Reject`/`Complete Exit`) & అఫీషియల్ Experience Certificate PDF జనరేషన్.
+    - `HrPerformanceScreen` (`hr_performance_screen.dart`): 4 ట్యాబ్‌లు — `Faculty Metrics`, `Evaluations & Appraisals`, `Work Reports`, `Training/FDP`.
+    - `HrCommunicationScreen` (`hr_communication_screen.dart`): స్టాఫ్ నోటీసు బోర్డ్ & గ్రీవెన్స్ రిజల్యూషన్ డెస్క్ + Messages షార్ట్‌కట్.
+    - `HrReportsScreen` (`hr_reports_screen.dart`): 6-in-1 HR రిపోర్ట్స్ + A4 Landscape PDF ప్రింట్.

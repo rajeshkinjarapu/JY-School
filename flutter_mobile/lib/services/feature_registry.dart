@@ -16,6 +16,7 @@ import '../screens/announcements_screen.dart';
 import '../screens/attendance_screen.dart';
 import '../screens/teacher_attendance_screen.dart';
 import '../screens/staff_attendance_dashboard_screen.dart';
+import '../screens/hr/hr_hub_screen.dart';
 import '../screens/transport_screen.dart';
 import '../screens/fee_reminder_search_screen.dart';
 import '../screens/leave_screen.dart';
@@ -112,6 +113,17 @@ class FeatureRegistry {
           assetIcon: 'app icons/mark attendance.png',
           color: const Color(0xFF4F46E5),
           pageBuilder: (_, __) => const StaffAttendanceDashboardScreen(currentRoute: 'staff_attendance'),
+        );
+      case 'hr_dashboard':
+      case 'hr_hub':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Staff HR',
+          subtitle: 'HR suite & workforce',
+          icon: Icons.badge_rounded,
+          assetIcon: 'app icons/teachers.png',
+          color: const Color(0xFF4F46E5),
+          pageBuilder: (_, __) => const HrHubScreen(),
         );
       case 'my_students':
       case 'students':
