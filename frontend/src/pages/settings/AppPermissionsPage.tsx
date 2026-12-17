@@ -52,13 +52,15 @@ const ROLE_TABS: Array<{
   plural: string;
   singular: string;
   icon: React.ReactNode;
+  grad: string;
+  soft: string;
 }> = [
-  { role: 'TEACHER', label: 'Teacher App', plural: 'Teachers', singular: 'Teacher', icon: <Users className="w-4 h-4" /> },
-  { role: 'STUDENT', label: 'Student App', plural: 'Students', singular: 'Student', icon: <GraduationCap className="w-4 h-4" /> },
-  { role: 'ADMIN', label: 'Admin App', plural: 'Admins', singular: 'Admin', icon: <UserCog className="w-4 h-4" /> },
-  { role: 'ACCOUNTANT', label: 'Accountant App', plural: 'Accountants', singular: 'Accountant', icon: <Wallet className="w-4 h-4" /> },
-  { role: 'TRANSPORT_MANAGER', label: 'Transport App', plural: 'Transport Managers', singular: 'Transport Manager', icon: <Bus className="w-4 h-4" /> },
-  { role: 'SECURITY', label: 'Security App', plural: 'Security Staff', singular: 'Security Staff', icon: <ShieldAlert className="w-4 h-4" /> },
+  { role: 'TEACHER', label: 'Teacher App', plural: 'Teachers', singular: 'Teacher', icon: <Users className="w-4 h-4" />, grad: 'from-indigo-500 to-blue-600', soft: 'text-indigo-600' },
+  { role: 'STUDENT', label: 'Student App', plural: 'Students', singular: 'Student', icon: <GraduationCap className="w-4 h-4" />, grad: 'from-sky-500 to-cyan-600', soft: 'text-sky-600' },
+  { role: 'ADMIN', label: 'Admin App', plural: 'Admins', singular: 'Admin', icon: <UserCog className="w-4 h-4" />, grad: 'from-violet-500 to-purple-600', soft: 'text-violet-600' },
+  { role: 'ACCOUNTANT', label: 'Accountant App', plural: 'Accountants', singular: 'Accountant', icon: <Wallet className="w-4 h-4" />, grad: 'from-emerald-500 to-teal-600', soft: 'text-emerald-600' },
+  { role: 'TRANSPORT_MANAGER', label: 'Transport App', plural: 'Transport Managers', singular: 'Transport Manager', icon: <Bus className="w-4 h-4" />, grad: 'from-amber-500 to-orange-600', soft: 'text-amber-600' },
+  { role: 'SECURITY', label: 'Security App', plural: 'Security Staff', singular: 'Security Staff', icon: <ShieldAlert className="w-4 h-4" />, grad: 'from-rose-500 to-pink-600', soft: 'text-rose-600' },
 ];
 
 const ZONES: Array<{
@@ -66,35 +68,45 @@ const ZONES: Array<{
   title: string;
   subtitle: string;
   icon: React.ReactNode;
-  badgeCls: string;
+  grad: string;
+  chip: string;
+  rowHover: string;
 }> = [
   {
     zone: 'DASHBOARD',
     title: 'Dashboard Grid (Home Screen)',
     subtitle: 'Icons shown directly on the main Home dashboard grid',
-    icon: <LayoutGrid className="w-4 h-4 text-amber-600" />,
-    badgeCls: 'bg-amber-50 text-amber-700 border-amber-200',
+    icon: <LayoutGrid className="w-4 h-4" />,
+    grad: 'from-amber-500 via-orange-500 to-amber-500',
+    chip: 'from-amber-500 to-orange-500',
+    rowHover: 'hover:border-amber-300 hover:bg-amber-50/50',
   },
   {
     zone: 'BOTTOM_NAV',
     title: 'Bottom Navigation Bar',
     subtitle: 'Tabs pinned at the bottom bar (recommended: up to 5 tabs including Home & More)',
-    icon: <Navigation className="w-4 h-4 text-indigo-600" />,
-    badgeCls: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    icon: <Navigation className="w-4 h-4" />,
+    grad: 'from-indigo-500 via-blue-600 to-indigo-500',
+    chip: 'from-indigo-500 to-blue-600',
+    rowHover: 'hover:border-indigo-300 hover:bg-indigo-50/50',
   },
   {
     zone: 'MORE',
     title: 'More & Hubs Menu',
     subtitle: 'Modules listed inside the More tab',
-    icon: <Layers className="w-4 h-4 text-emerald-600" />,
-    badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    icon: <Layers className="w-4 h-4" />,
+    grad: 'from-emerald-500 via-teal-600 to-emerald-500',
+    chip: 'from-emerald-500 to-teal-600',
+    rowHover: 'hover:border-emerald-300 hover:bg-emerald-50/50',
   },
   {
     zone: 'HIDDEN',
     title: 'Hidden / Disabled',
     subtitle: 'Not visible anywhere in the app',
-    icon: <EyeOff className="w-4 h-4 text-slate-500" />,
-    badgeCls: 'bg-slate-100 text-slate-600 border-slate-200',
+    icon: <EyeOff className="w-4 h-4" />,
+    grad: 'from-slate-500 via-slate-600 to-slate-500',
+    chip: 'from-slate-500 to-slate-600',
+    rowHover: 'hover:border-slate-300 hover:bg-slate-50',
   },
 ];
 
@@ -404,30 +416,32 @@ const AppPermissionsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-6">
-      <div className="max-w-7xl mx-auto space-y-5">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50/70 via-slate-50 to-cyan-50/60 p-4 md:p-6">
+      <div className="w-full max-w-[1440px] mx-auto space-y-5">
         {/* Header */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0">
-              <Smartphone className="w-6 h-6 text-indigo-600" />
+        <div className="relative overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-r from-[#0B1F5B] via-[#1D4ED8] to-[#6366F1] p-5 shadow-[0_20px_50px_-20px_rgba(29,78,216,0.55)] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="pointer-events-none absolute -top-16 -right-8 w-56 h-56 rounded-full bg-white/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-1/3 w-56 h-56 rounded-full bg-fuchsia-400/25 blur-3xl" />
+          <div className="relative flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
+              <Smartphone className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">Mobile App Layout & Icon Control</h1>
-              <p className="text-sm text-slate-500">
+              <h1 className="text-xl font-black text-white">Mobile App Layout &amp; Icon Control</h1>
+              <p className="text-sm text-white/80">
                 Move icons between Dashboard, Bottom Navigation, More menu, or Hide them — per role or per user.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex flex-wrap items-center gap-2">
             {scopeMode === 'INDIVIDUAL' &&
               selectedUserId &&
               (overrides[selectedUserId] || layoutOverrides[selectedUserId]) && (
                 <button
                   onClick={handleResetUser}
                   disabled={saving}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-semibold transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/30 bg-white/10 text-white hover:bg-white/20 text-sm font-semibold backdrop-blur-sm transition"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Reset to Default
@@ -436,7 +450,7 @@ const AppPermissionsPage: React.FC = () => {
             <button
               onClick={handleSave}
               disabled={saving || (scopeMode === 'INDIVIDUAL' && !selectedUserId)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 text-sm font-bold shadow-lg transition"
             >
               <Save className="w-4 h-4" />
               {saving ? 'Saving...' : 'Save Changes'}
@@ -457,11 +471,13 @@ const AppPermissionsPage: React.FC = () => {
                     setSelectedUserId('');
                     setSearchQuery('');
                   }}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition ${
-                    active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'
+                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition ${
+                    active
+                      ? `bg-gradient-to-br ${tab.grad} text-white shadow-md`
+                      : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  {tab.icon}
+                  <span className={active ? 'text-white' : tab.soft}>{tab.icon}</span>
                   <span className="truncate">{tab.label}</span>
                 </button>
               );
@@ -474,9 +490,9 @@ const AppPermissionsPage: React.FC = () => {
           <div className="bg-white rounded-2xl border border-slate-200 p-1.5 flex gap-2 shadow-sm flex-1 max-w-xl">
             <button
               onClick={() => setScopeMode('ROLE_DEFAULT')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-semibold transition ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-bold transition ${
                 scopeMode === 'ROLE_DEFAULT'
-                  ? 'bg-emerald-600 text-white shadow-sm'
+                  ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -485,9 +501,9 @@ const AppPermissionsPage: React.FC = () => {
             </button>
             <button
               onClick={() => setScopeMode('INDIVIDUAL')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-semibold transition ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-bold transition ${
                 scopeMode === 'INDIVIDUAL'
-                  ? 'bg-emerald-600 text-white shadow-sm'
+                  ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -555,7 +571,7 @@ const AppPermissionsPage: React.FC = () => {
                           onClick={() => setSelectedUserId(u.id)}
                           className={`w-full text-left p-3 rounded-xl border transition flex items-center justify-between ${
                             isSelected
-                              ? 'bg-indigo-50 border-indigo-300'
+                              ? 'bg-gradient-to-r from-indigo-50 to-violet-50 border-indigo-300 shadow-sm'
                               : 'bg-white border-slate-100 hover:bg-slate-50'
                           }`}
                         >
@@ -579,31 +595,37 @@ const AppPermissionsPage: React.FC = () => {
             {/* Right Placement Zones */}
             <div className={`${scopeMode === 'INDIVIDUAL' ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-5`}>
               {scopeMode === 'INDIVIDUAL' && !selectedUserId ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
-                  <Users className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                <div className="bg-white rounded-2xl border border-dashed border-indigo-200 p-12 text-center">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-100 to-violet-100 flex items-center justify-center mx-auto mb-3">
+                    <Users className="w-7 h-7 text-indigo-500" />
+                  </div>
                   <h3 className="text-base font-bold text-slate-800">Select a {activeRoleMeta.singular}</h3>
                   <p className="text-sm text-slate-500 mt-1">
                     Choose a user from the left list to move or hide their app icons and navigation tabs.
                   </p>
                 </div>
               ) : (
-                ZONES.map(({ zone, title, subtitle, icon, badgeCls }) => {
+                ZONES.map(({ zone, title, subtitle, icon, grad, chip, rowHover }) => {
                   const list = zoneItems[zone];
                   return (
-                    <div key={zone} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
-                        <div className="flex items-center gap-2.5">
-                          {icon}
+                    <div key={zone} className="group bg-white rounded-2xl border border-slate-200/80 shadow-[0_10px_40px_-24px_rgba(15,23,42,0.3)] hover:shadow-[0_20px_50px_-26px_rgba(79,70,229,0.4)] transition-all duration-300 overflow-hidden">
+                      <div className={`relative overflow-hidden bg-gradient-to-r ${grad} px-5 py-3.5 flex flex-wrap items-center justify-between gap-2`}>
+                        <div className="pointer-events-none absolute -top-10 -right-6 w-40 h-40 rounded-full bg-white/10 blur-2xl" />
+                        <div className="relative flex items-center gap-2.5">
+                          <span className="w-9 h-9 rounded-xl bg-white/20 border border-white/25 text-white flex items-center justify-center shrink-0">
+                            {icon}
+                          </span>
                           <div>
-                            <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">{title}</h2>
-                            <p className="text-xs text-slate-500">{subtitle}</p>
+                            <h2 className="text-sm font-black text-white uppercase tracking-wider">{title}</h2>
+                            <p className="text-[11px] text-white/85 font-medium">{subtitle}</p>
                           </div>
                         </div>
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${badgeCls}`}>
+                        <span className="relative px-2.5 py-1 rounded-full text-xs font-black bg-white/20 text-white border border-white/25">
                           {list.length} {list.length === 1 ? 'item' : 'items'}
                         </span>
                       </div>
 
+                      <div className="p-5">
                       {zone === 'BOTTOM_NAV' && list.length > 5 && (
                         <div className="mb-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
                           Tip: Mobile Bottom Navigation looks best with up to 5 tabs. Extra tabs beyond 5 will be trimmed on mobile.
@@ -619,10 +641,10 @@ const AppPermissionsPage: React.FC = () => {
                           {list.map((item, idx) => (
                             <div
                               key={item.key}
-                              className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex items-center justify-between gap-2 hover:border-indigo-300 transition"
+                              className={`rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-2 shadow-sm transition ${rowHover}`}
                             >
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600 flex items-center justify-center shrink-0">
+                                <span className={`w-6 h-6 rounded-lg bg-gradient-to-br ${chip} text-white text-[11px] font-black flex items-center justify-center shrink-0 shadow-sm`}>
                                   {idx + 1}
                                 </span>
                                 <span className="text-sm font-semibold text-slate-800 truncate">{item.label}</span>
@@ -663,6 +685,7 @@ const AppPermissionsPage: React.FC = () => {
                           ))}
                         </div>
                       )}
+                      </div>
                     </div>
                   );
                 })

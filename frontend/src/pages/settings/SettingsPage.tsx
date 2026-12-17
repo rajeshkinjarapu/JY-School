@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/UI/LoadingSpinner';
 import {
@@ -16,6 +17,10 @@ import { PaymentSettingsTab } from './PaymentSettingsTab';
 import { SCHOOL_NAME, SCHOOL_SHORT_NAME } from '../../config/branding';
 
 type SettingsSection = 'system' | 'users' | 'payments' | 'delete';
+
+// Framer Motion easing for smooth, "live website" style entrances.
+const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const tabTransition = { duration: 0.28, ease: EASE_OUT };
 
 export const SettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SettingsSection>('system');
@@ -390,7 +395,11 @@ export const SettingsPage: React.FC = () => {
   if (loadingSettings) return <LoadingSpinner size="lg" className="h-[50vh]" />;
 
   return (
-    <div className="flex flex-col min-h-full bg-[#F5F7FB] text-slate-800 font-sans">
+    <div className="relative flex flex-col min-h-full bg-gradient-to-br from-slate-100 via-indigo-50/50 to-blue-50/60 text-slate-800 font-sans overflow-hidden">
+
+      {/* Decorative ambient glow — subtle "live" background depth */}
+      <div className="pointer-events-none absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full bg-indigo-400/25 blur-3xl" />
+      <div className="pointer-events-none absolute top-32 -right-24 w-[380px] h-[380px] rounded-full bg-blue-400/20 blur-3xl" />
 
       {/* Unified Top Bar */}
       <PageHeader
@@ -405,80 +414,113 @@ export const SettingsPage: React.FC = () => {
               <Globe className="w-3.5 h-3.5" />
               <span>Website CMS</span>
             </Link>
-            <button
+            <motion.button
               type="button"
               onClick={() => {
                 fetchSettings();
                 fetchUsers();
                 toast.success('Settings refreshed');
               }}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.95 }}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold shadow-sm transition-all cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Refresh</span>
-            </button>
+            </motion.button>
           </div>
         }
       />
 
-      <div className="p-3 sm:p-5 lg:p-6 w-full space-y-5">
+      <div className="relative p-3 sm:p-5 lg:p-6 w-full space-y-5">
 
         {/* ── HORIZONTAL SEGMENTED NAVIGATION BAR (FULL-WIDTH MODERN DESIGN) ── */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-1.5 flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: EASE_OUT }}
+          className="bg-white/85 backdrop-blur-xl rounded-2xl border border-white/60 ring-1 ring-slate-200/70 shadow-[0_12px_40px_-18px_rgba(79,70,229,0.4)] p-2 flex items-center gap-2 overflow-x-auto scrollbar-none"
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             const isDanger = item.id === 'delete';
             return (
-              <button
+              <motion.button
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex-1 min-w-fit px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap ${
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.97 }}
+                className={`relative flex-1 min-w-fit px-4 py-2.5 rounded-xl flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap transition-colors duration-200 ${
                   isActive
-                    ? isDanger
-                      ? 'bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-sm'
-                      : 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-sm'
+                    ? 'text-white'
                     : isDanger
                     ? 'text-rose-700 hover:bg-rose-50'
                     : 'text-slate-700 hover:bg-slate-50 hover:text-indigo-700'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : isDanger ? 'text-rose-500' : 'text-indigo-600'}`} />
-                <span className="text-xs sm:text-sm font-extrabold">{item.label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="settings-active-tab"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className={`absolute inset-0 rounded-xl ${
+                      isDanger
+                        ? 'bg-gradient-to-r from-rose-600 to-pink-600 shadow-md shadow-rose-500/30'
+                        : 'bg-gradient-to-r from-indigo-600 to-blue-600 shadow-md shadow-indigo-500/30'
+                    }`}
+                  />
+                )}
+                <Icon className={`relative z-10 w-4 h-4 shrink-0 ${isActive ? 'text-white' : isDanger ? 'text-rose-500' : 'text-indigo-600'}`} />
+                <span className="relative z-10 text-xs sm:text-sm font-extrabold">{item.label}</span>
                 {item.badge && (
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                  <span className={`relative z-10 px-2 py-0.5 rounded-full text-[10px] font-black ${
                     isActive ? 'bg-white/25 text-white' : 'bg-indigo-50 text-indigo-700 border border-indigo-200/70'
                   }`}>
                     {item.badge}
                   </span>
                 )}
-              </button>
+              </motion.button>
             );
           })}
-        </div>
+        </motion.div>
 
         {/* ── FULL-WIDTH SETTINGS WORKSPACE ── */}
-        <div className="w-full space-y-5">
+        <div className="w-full">
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={tabTransition}
+            className="w-full space-y-5"
+          >
 
             {/* ── TAB 1: BRANDING, CONTACT & ASSETS (2-COLUMN STUDIO WITH LIVE PREVIEW) ── */}
             {activeTab === 'system' && (
-              <form
+              <motion.form
                 onSubmit={(e) => handleSaveSettings(e, 'Branding & system settings saved!')}
-                className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-fade-in"
+                className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
               >
                 {/* LEFT 8 COLS: Forms */}
-                <div className="lg:col-span-8 space-y-5">
+                <motion.div
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.04 }}
+                  className="lg:col-span-8 space-y-5"
+                >
                 {/* School Branding & Session Card */}
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                  <div className="bg-gradient-to-r from-indigo-50/90 via-blue-50/70 to-sky-50/60 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-xs">
+                <div className="group bg-white rounded-2xl border border-slate-200/80 shadow-[0_4px_24px_-16px_rgba(15,23,42,0.25)] hover:shadow-[0_18px_50px_-24px_rgba(79,70,229,0.35)] hover:border-indigo-200/80 transition-all duration-300 overflow-hidden">
+                  <div className="relative overflow-hidden bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-500 px-6 py-4 flex items-center justify-between">
+                    <div className="pointer-events-none absolute -top-10 -right-6 w-40 h-40 rounded-full bg-white/10 blur-2xl" />
+                    <div className="relative flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 text-white flex items-center justify-center backdrop-blur-sm group-hover:scale-105 transition-transform duration-300">
                         <School className="w-5 h-5" />
                       </div>
                       <div>
-                        <h2 className="text-base font-black text-slate-900">School Identity &amp; Academic Session</h2>
-                        <p className="text-xs text-slate-500">Appears across Report Cards, Admit Cards, Receipts &amp; Certificates</p>
+                        <h2 className="text-base sm:text-lg font-black text-white">School Identity &amp; Academic Session</h2>
+                        <p className="text-xs text-white/80 font-medium">Appears across Report Cards, Admit Cards, Receipts &amp; Certificates</p>
                       </div>
                     </div>
                   </div>
@@ -496,7 +538,7 @@ export const SettingsPage: React.FC = () => {
                           placeholder={`e.g. ${SCHOOL_NAME}`}
                           value={schoolName}
                           onChange={(e) => setSchoolName(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
                         />
                       </div>
                     </div>
@@ -510,7 +552,7 @@ export const SettingsPage: React.FC = () => {
                         placeholder="e.g. (IIT-JEE / NEET Foundation – Olympiads)"
                         value={schoolSubtitle}
                         onChange={(e) => setSchoolSubtitle(e.target.value)}
-                        className="w-full px-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                        className="w-full px-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
                       />
                     </div>
 
@@ -523,7 +565,7 @@ export const SettingsPage: React.FC = () => {
                         <select
                           value={currentYear}
                           onChange={(e) => setCurrentYear(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-extrabold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none cursor-pointer"
+                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-extrabold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none cursor-pointer"
                         >
                           {academicYearsList.map(yr => (
                             <option key={yr} value={yr}>{yr}</option>
@@ -543,7 +585,7 @@ export const SettingsPage: React.FC = () => {
                           placeholder="https://yourschool.edu.in"
                           value={realWebsite}
                           onChange={(e) => setRealWebsite(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
                         />
                       </div>
                     </div>
@@ -559,7 +601,7 @@ export const SettingsPage: React.FC = () => {
                           placeholder="+91 98765 43210"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
                         />
                       </div>
                     </div>
@@ -575,7 +617,7 @@ export const SettingsPage: React.FC = () => {
                           placeholder="admin@yourschool.edu.in"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
                         />
                       </div>
                     </div>
@@ -591,7 +633,7 @@ export const SettingsPage: React.FC = () => {
                           placeholder="Full campus address..."
                           value={address}
                           onChange={(e) => setAddress(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none resize-none"
+                          className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none resize-none"
                         />
                       </div>
                     </div>
@@ -599,17 +641,19 @@ export const SettingsPage: React.FC = () => {
                 </div>
 
                 {/* Institution Logo & Signatures Card */}
-                <div className="bg-white rounded-[24px] border border-slate-200/80 shadow-sm p-6 space-y-4">
-                  <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-                    <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
-                      <ImageIcon className="w-4 h-4" />
+                <div className="group bg-white rounded-2xl border border-slate-200/80 shadow-[0_4px_24px_-16px_rgba(15,23,42,0.25)] hover:shadow-[0_18px_50px_-24px_rgba(79,70,229,0.35)] hover:border-indigo-200/80 transition-all duration-300 overflow-hidden">
+                  <div className="relative overflow-hidden bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 px-6 py-4 flex items-center gap-3">
+                    <div className="pointer-events-none absolute -top-10 -right-6 w-40 h-40 rounded-full bg-white/10 blur-2xl" />
+                    <div className="relative w-11 h-11 rounded-2xl bg-white/15 border border-white/25 text-white flex items-center justify-center backdrop-blur-sm group-hover:scale-105 transition-transform duration-300">
+                      <ImageIcon className="w-5 h-5" />
                     </div>
-                    <div>
-                      <h3 className="text-sm font-black text-slate-900">Official Logo &amp; Signature URLs</h3>
-                      <p className="text-[11px] text-slate-400 font-medium">Printed on Admit Cards, ID Cards &amp; Official Progress Reports</p>
+                    <div className="relative">
+                      <h3 className="text-base font-black text-white">Official Logo &amp; Signature URLs</h3>
+                      <p className="text-xs text-white/85 font-medium">Printed on Admit Cards, ID Cards &amp; Official Progress Reports</p>
                     </div>
                   </div>
 
+                  <div className="p-6 space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
@@ -620,7 +664,7 @@ export const SettingsPage: React.FC = () => {
                         placeholder="/uploads/logo.png or https://..."
                         value={logoUrl}
                         onChange={(e) => setLogoUrl(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20"
                       />
                     </div>
 
@@ -633,7 +677,7 @@ export const SettingsPage: React.FC = () => {
                         placeholder="/uploads/principal-sign.png"
                         value={principalSignatureUrl}
                         onChange={(e) => setPrincipalSignatureUrl(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20"
                       />
                     </div>
 
@@ -646,36 +690,50 @@ export const SettingsPage: React.FC = () => {
                         placeholder="/uploads/teacher-sign.png"
                         value={teacherSignatureUrl}
                         onChange={(e) => setTeacherSignatureUrl(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20"
                       />
                     </div>
                   </div>
 
                   <div className="pt-3 border-t border-slate-100 flex justify-end">
-                    <button
+                    <motion.button
                       type="submit"
                       disabled={isSaving}
+                      whileHover={isSaving ? undefined : { scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
                       className="inline-flex items-center gap-2 px-7 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:opacity-95 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-sm transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Save className="w-4 h-4" />
                       <span>{isSaving ? 'Saving...' : 'Save Branding & System Config'}</span>
-                    </button>
+                    </motion.button>
+                  </div>
                   </div>
                 </div>
-                </div>
+                </motion.div>
 
                 {/* RIGHT 4 COLS: Live Institution Identity Card Preview */}
-                <div className="lg:col-span-4 lg:sticky lg:top-4 space-y-4">
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-600">Live Brand Card</span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">
+                <motion.div
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.12 }}
+                  className="lg:col-span-4 lg:sticky lg:top-4 space-y-4"
+                >
+                  <div className="group bg-white rounded-2xl border border-slate-200/80 shadow-[0_4px_24px_-16px_rgba(15,23,42,0.25)] hover:shadow-[0_18px_50px_-24px_rgba(79,70,229,0.35)] hover:border-indigo-200/80 transition-all duration-300 overflow-hidden">
+                    <div className="px-5 py-3 border-b border-indigo-100/70 bg-gradient-to-r from-indigo-600 to-blue-600 flex items-center justify-between">
+                      <span className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-white/90">
+                        <span className="relative flex h-2 w-2">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                        </span>
+                        Live Brand Card
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white border border-white/25 text-[10px] font-black backdrop-blur-sm">
                         {currentYear}
                       </span>
                     </div>
                     <div className="p-5 space-y-4">
                       <div className="flex items-center gap-3.5">
-                        <div className="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                        <div className="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center shrink-0 overflow-hidden group-hover:scale-105 transition-transform duration-300">
                           <img
                             src={logoUrl || '/logo.png'}
                             alt="School Logo"
@@ -712,15 +770,15 @@ export const SettingsPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                </div>
-              </form>
+                </motion.div>
+              </motion.form>
             )}
 
             {/* ── TAB 3: ROLES, USERS & CREDENTIALS ── */}
             {activeTab === 'users' && (
               <div className="space-y-4 animate-fade-in">
                 {/* Action Header */}
-                <div className="bg-white p-4 rounded-[22px] border border-indigo-100/90 shadow-sm flex flex-col lg:flex-row gap-3 justify-between items-center">
+                <div className="bg-white/85 backdrop-blur-xl p-4 rounded-2xl border border-indigo-100/80 shadow-[0_8px_30px_-16px_rgba(79,70,229,0.22)] flex flex-col lg:flex-row gap-3 justify-between items-center">
                   <div className="relative w-full lg:w-80">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
@@ -728,7 +786,7 @@ export const SettingsPage: React.FC = () => {
                       placeholder="Search by name, email or ID..."
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
-                      className="w-full pl-9 pr-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                      className="w-full pl-9 pr-4 py-2.5 bg-[#F8FAFF] border border-indigo-100 rounded-xl text-xs font-bold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 outline-none"
                     />
                   </div>
 
@@ -739,7 +797,7 @@ export const SettingsPage: React.FC = () => {
                         setUsersPage(1);
                         setUserRoleFilter(e.target.value);
                       }}
-                      className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3.5 py-2 text-xs font-extrabold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
+                      className="bg-[#F8FAFF] border border-indigo-100 rounded-xl px-3.5 py-2 text-xs font-extrabold text-slate-700 outline-none transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
                     >
                       <option value="">All Roles</option>
                       <option value="SUPER_ADMIN">Super Admin</option>
@@ -749,24 +807,28 @@ export const SettingsPage: React.FC = () => {
                       <option value="STUDENT">Student</option>
                     </select>
 
-                    <button
+                    <motion.button
                       type="button"
                       onClick={handleExportPasswordsPDF}
                       disabled={isExportingPDF}
+                      whileHover={isExportingPDF ? undefined : { scale: 1.03 }}
+                      whileTap={{ scale: 0.97 }}
                       className="bg-[#ECFDF5] hover:bg-[#D1FAE5] text-emerald-700 border border-emerald-200 font-extrabold py-2 px-4 rounded-xl text-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <FileText className="w-4 h-4" />
                       <span>{isExportingPDF ? 'Exporting PDF...' : 'Export Passwords PDF'}</span>
-                    </button>
+                    </motion.button>
 
-                    <button
+                    <motion.button
                       type="button"
                       onClick={handleOpenCreateModal}
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.97 }}
                       className="bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] hover:opacity-95 text-white font-extrabold py-2 px-4 rounded-xl text-xs shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Create User</span>
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
 
@@ -776,11 +838,11 @@ export const SettingsPage: React.FC = () => {
                     <LoadingSpinner size="lg" />
                   </div>
                 ) : (
-                  <div className="bg-white border border-indigo-100/90 rounded-[24px] shadow-sm overflow-hidden">
+                  <div className="bg-white border border-indigo-100/80 rounded-2xl shadow-[0_10px_40px_-22px_rgba(79,70,229,0.28)] overflow-hidden">
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs sm:text-sm text-left border-collapse">
                         <thead>
-                          <tr className="bg-[#EFF6FF] border-b border-slate-200 text-[#1E293B] font-black text-[11px] uppercase tracking-wider">
+                          <tr className="bg-gradient-to-r from-indigo-50 via-blue-50 to-sky-50 border-b border-slate-200 text-[#1E293B] font-black text-[11px] uppercase tracking-wider">
                             <th className="px-5 py-3.5">Name</th>
                             <th className="px-5 py-3.5">Login Details</th>
                             <th className="px-5 py-3.5">Password</th>
@@ -797,8 +859,14 @@ export const SettingsPage: React.FC = () => {
                               </td>
                             </tr>
                           ) : (
-                            users.map((user) => (
-                              <tr key={user.id} className="hover:bg-[#F8FAFF] transition-colors">
+                            users.map((user, rowIdx) => (
+                              <motion.tr
+                                key={user.id}
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.3, ease: EASE_OUT, delay: Math.min(rowIdx * 0.03, 0.25) }}
+                                className="hover:bg-indigo-50/50 transition-colors"
+                              >
                                 <td className="px-5 py-3.5 font-extrabold text-slate-900">{user.name}</td>
                                 <td className="px-5 py-3.5 text-xs text-slate-600 font-semibold">{user.email}</td>
                                 <td className="px-5 py-3.5">
@@ -852,7 +920,7 @@ export const SettingsPage: React.FC = () => {
                                     </button>
                                   </div>
                                 </td>
-                              </tr>
+                              </motion.tr>
                             ))
                           )}
                         </tbody>
@@ -902,17 +970,34 @@ export const SettingsPage: React.FC = () => {
               </div>
             )}
 
-          </div>
+          </motion.div>
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* ── USER FORM MODAL (LIGHT THEME) ── */}
+      <AnimatePresence>
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-indigo-950/35 backdrop-blur-xs animate-in fade-in duration-200">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-indigo-950/40 backdrop-blur-sm"
+        >
           <div className="fixed inset-0" onClick={() => setShowModal(false)} />
-          <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-7 border border-indigo-100 z-10">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            transition={{ duration: 0.24, ease: EASE_OUT }}
+            className="relative w-full max-w-md bg-white rounded-3xl shadow-[0_40px_80px_-20px_rgba(30,27,75,0.45)] p-6 sm:p-7 border border-indigo-100 z-10"
+          >
             <div className="mb-5 pb-3 border-b border-slate-100">
               <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                <Shield className="w-5 h-5 text-indigo-600" />
+                <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25">
+                  <Shield className="w-4 h-4" />
+                </span>
                 <span>{selectedUser ? 'Edit User Account' : 'Create User Account'}</span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5 font-medium">
@@ -930,7 +1015,7 @@ export const SettingsPage: React.FC = () => {
                   required
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 outline-none"
                   placeholder="e.g. Principal John Doe"
                 />
               </div>
@@ -944,7 +1029,7 @@ export const SettingsPage: React.FC = () => {
                   required
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 outline-none"
                   placeholder="e.g. principal@yourschool.edu.in"
                 />
               </div>
@@ -960,7 +1045,7 @@ export const SettingsPage: React.FC = () => {
                     required={!selectedUser}
                     value={formPassword}
                     onChange={(e) => setFormPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                    className="w-full pl-10 pr-10 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 outline-none"
                     placeholder="e.g. Student2026"
                   />
                   <button
@@ -981,7 +1066,7 @@ export const SettingsPage: React.FC = () => {
                   <select
                     value={formRole}
                     onChange={(e) => setFormRole(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-extrabold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer"
+                    className="w-full px-3 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-extrabold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer"
                   >
                     <option value="SUPER_ADMIN">Super Admin</option>
                     <option value="ADMIN">Admin</option>
@@ -999,7 +1084,7 @@ export const SettingsPage: React.FC = () => {
                     type="text"
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                    className="w-full px-3 py-2.5 bg-[#F8FAFF] border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white transition-colors duration-200 focus:ring-2 focus:ring-indigo-500/20 outline-none"
                     placeholder="+91-XXXXXXXXXX"
                   />
                 </div>
@@ -1023,9 +1108,10 @@ export const SettingsPage: React.FC = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

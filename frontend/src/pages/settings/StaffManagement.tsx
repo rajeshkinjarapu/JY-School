@@ -531,7 +531,7 @@ export const StaffManagement: React.FC = () => {
         }
       />
 
-      <div className="p-3 sm:p-4 lg:p-5 max-w-7xl mx-auto w-full space-y-4">
+      <div className="p-3 sm:p-4 lg:p-5 lg:px-6 w-full max-w-[1440px] mx-auto space-y-4">
 
         {/* ── COLOURFUL COMMAND TAB BAR & QUICK INSIGHTS ── */}
         <div className="bg-white rounded-[22px] p-2 shadow-sm border border-indigo-100/90 flex flex-wrap items-center justify-between gap-2.5">
