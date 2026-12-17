@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import '../config/branding.dart';
 import '../widgets/custom_network_image.dart';
@@ -64,7 +65,7 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   static bool _hasCheckedBirthdayPosterThisLaunch = false;
   Map<String, dynamic>? _user;
@@ -100,6 +101,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // Mobile app home module icons (uploaded from web admin, per role/scope)
   List<dynamic> _appModules = [];
+  String _appModulesSignature = '';
+  Timer? _appModulesTimer;
   int _pendingHomeworkCount = 0;
 
   int _unreadNotifications = 0;
@@ -108,11 +111,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     AppPermissionsService.instance.version.addListener(_onPermissionsChanged);
+    WidgetsBinding.instance.addObserver(this);
+    _startAppModulesAutoRefresh();
     _loadDashboardData();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _fetchAppModules();
+    }
+  }
+
+  // Poll for web-admin icon updates so the app reflects changes within seconds.
+  void _startAppModulesAutoRefresh() {
+    _appModulesTimer?.cancel();
+    _appModulesTimer = Timer.periodic(const Duration(seconds: 10), (_) => _fetchAppModules());
+  }
+
+  @override
   void dispose() {
+    _appModulesTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     AppPermissionsService.instance.version.removeListener(_onPermissionsChanged);
     super.dispose();
   }
@@ -354,13 +374,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // Fetch mobile-app home module icons configured from web admin (per role scope).
   Future<void> _fetchAppModules() async {
-    final role = (_user?['role'] ?? 'STUDENT').toString();
+    final role = _user?['role']?.toString();
+    if (role == null || role.isEmpty) return; // wait until the user profile is loaded
     final scope = role == 'STUDENT' ? 'student' : (role == 'TEACHER' ? 'teacher' : 'admin');
     try {
       final res = await ApiService.getAppModules(scope);
       final list = res['data']?['modules'];
       if (res['success'] == true && list is List && list.isNotEmpty && mounted) {
-        setState(() => _appModules = list);
+        // Only rebuild when the configuration actually changed.
+        final signature = jsonEncode(list);
+        if (signature != _appModulesSignature) {
+          setState(() {
+            _appModulesSignature = signature;
+            _appModules = list;
+          });
+        }
       }
     } catch (_) {
       // Silent — fall back to built-in defaults.
@@ -1023,6 +1051,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -1035,61 +1064,72 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ],
         ),
-        child: Column(
-          children: [
-            Expanded(
-              flex: 3,
-              child: Container(
-                margin: const EdgeInsets.only(top: 6, left: 6, right: 6, bottom: 3),
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(12),
+        // Uploaded image fills the whole tile; the label is hidden.
+        child: hasImage
+            ? SizedBox.expand(
+                child: CustomNetworkImage(
+                  ApiService.getImageUrl(imageUrl),
+                  fit: BoxFit.cover,
+                  errorBuilder: (c, e, s) => _favIconTile(color, icon, iconColor),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: Center(
-                  child: hasImage
-                      ? Padding(
-                          padding: const EdgeInsets.all(7),
-                          child: CustomNetworkImage(
-                            ApiService.getImageUrl(imageUrl),
-                            fit: BoxFit.contain,
-                            errorBuilder: (c, e, s) => FittedBox(
-                              fit: BoxFit.contain,
-                              child: Icon(icon, color: iconColor, size: 30),
-                            ),
-                          ),
-                        )
-                      : Padding(
+              )
+            : Column(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 6, left: 6, right: 6, bottom: 3),
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Center(
+                        child: Padding(
                           padding: const EdgeInsets.all(6),
                           child: FittedBox(
                             fit: BoxFit.contain,
                             child: Icon(icon, color: iconColor, size: 30),
                           ),
                         ),
-                ),
-              ),
-            ),
-            Expanded(
-              flex: 2,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3.0),
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      color: const Color(0xFF334155),
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      height: 1.1,
+                      ),
                     ),
                   ),
-                ),
+                  Expanded(
+                    flex: 2,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3.0),
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            color: const Color(0xFF334155),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+      ),
+    );
+  }
+
+  Widget _favIconTile(Color color, IconData icon, Color iconColor) {
+    return Container(
+      color: color,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: FittedBox(
+            fit: BoxFit.contain,
+            child: Icon(icon, color: iconColor, size: 30),
+          ),
         ),
       ),
     );

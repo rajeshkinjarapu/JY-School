@@ -152,8 +152,15 @@ export const AppModuleIconsPage: React.FC = () => {
       });
       const url = res?.data?.url || res?.url || '';
       if (!url) throw new Error('No uploaded icon URL returned');
-      updateSelectedItem(targetSlug, { customIconUrl: url });
-      toast.success('Icon uploaded! Click "Save" to apply to the mobile app.');
+      const nextSelected = selected.map((m) => (m.slug === targetSlug ? { ...m, customIconUrl: url } : m));
+      setSelected(nextSelected);
+      // Auto-apply immediately so the mobile app picks up the new icon within seconds.
+      try {
+        await api.put('/api/settings/app-modules', { scope: activeScope, modules: nextSelected });
+        toast.success('Icon uploaded & applied to the mobile app!');
+      } catch {
+        toast('Icon uploaded. Click "Save" to apply.');
+      }
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Failed to upload icon');
     } finally {
