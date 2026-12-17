@@ -254,8 +254,8 @@ export const ScopeVisualCustomizer: React.FC<ScopeVisualCustomizerProps> = ({ sc
                   )}
                 </div>
 
-                {/* Live Sidebar Pill Preview */}
-                {scope === 'sidebar' && (
+                {/* Preview Stage: Sidebar Pill, Icon Card, or Full-Card */}
+                {scope === 'sidebar' ? (
                   <div className="rounded-xl bg-gradient-to-r from-[#0E2666] via-[#0B1F54] to-[#081742] p-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
@@ -288,6 +288,61 @@ export const ScopeVisualCustomizer: React.FC<ScopeVisualCustomizerProps> = ({ sc
                       <span className="text-[10px] font-bold text-blue-200/80 shrink-0">
                         Default Icon
                       </span>
+                    )}
+                  </div>
+                ) : scopeMeta.mode === 'icon-only' ? (
+                  <div
+                    className={`rounded-2xl border border-slate-200 bg-gradient-to-br ${meta.bgGradient} p-4 flex items-center gap-3`}
+                  >
+                    <div
+                      className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden border border-white shadow-xs"
+                      style={{ backgroundColor: customUrl ? '#ffffff' : meta.accentColor }}
+                    >
+                      {customUrl ? (
+                        <img
+                          src={customUrl}
+                          alt={meta.label}
+                          decoding="async"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-white font-black text-sm">{idx + 1}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-black text-slate-900 truncate">{meta.label}</div>
+                      <div className="text-[10.5px] font-semibold text-slate-600 truncate">{meta.sub}</div>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className={`relative overflow-hidden rounded-[18px] min-h-[144px] border border-slate-200 bg-gradient-to-br ${meta.bgGradient} flex flex-col justify-between p-4`}
+                  >
+                    {customUrl ? (
+                      <img
+                        src={customUrl}
+                        alt={meta.label}
+                        decoding="async"
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    ) : (
+                      <>
+                        <div className="flex items-start justify-between">
+                          <span
+                            className="w-9 h-9 rounded-xl text-white flex items-center justify-center shadow-sm text-xs font-black"
+                            style={{ backgroundColor: meta.accentColor }}
+                          >
+                            {idx + 1}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase bg-white/90 text-slate-600 border border-white">
+                            Default
+                          </span>
+                        </div>
+                        <div>
+                          <div className="text-sm font-black text-slate-900">{meta.label}</div>
+                          <div className="text-[11px] font-bold text-slate-600 truncate">{meta.sub}</div>
+                        </div>
+                      </>
                     )}
                   </div>
                 )}

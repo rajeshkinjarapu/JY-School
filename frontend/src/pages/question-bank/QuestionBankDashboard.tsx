@@ -10,12 +10,15 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { PageHeader } from '../../components/UI/PageHeader';
+import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 
 export const QuestionBankDashboard = () => {
   const navigate = useNavigate();
+  const { getCustomUrl } = useModuleVisuals('question-bank');
 
   const tools = [
     {
+      visualKey: 'saved-papers',
       title: 'Saved AI Papers',
       description: 'Browse, edit, re-export, and print previously saved examination papers.',
       badge: 'Archive',
@@ -26,6 +29,7 @@ export const QuestionBankDashboard = () => {
       badgeCls: 'bg-sky-50 text-sky-700 border-sky-200',
     },
     {
+      visualKey: 'question-paper-generator',
       title: 'Question Paper Generator',
       description: 'Dynamic 80M / Board & Academic paper studio with MCQs, 2M/4M/8M, Blanks, Assertion-Reason & Diagrams.',
       badge: 'Print Ready',
@@ -36,6 +40,7 @@ export const QuestionBankDashboard = () => {
       badgeCls: 'bg-amber-50 text-amber-800 border-amber-200',
     },
     {
+      visualKey: 'mcq-generator',
       title: 'MCQ Paper Generator',
       description: 'Custom A4 LaTeX math-enabled MCQ question papers with live print preview.',
       badge: 'LaTeX + A4',
@@ -46,6 +51,7 @@ export const QuestionBankDashboard = () => {
       badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     },
     {
+      visualKey: 'academic-qb',
       title: 'Academic Question Bank',
       description: 'Subject-wise multi-type question bank — MCQ, 2M/4M/8M, Assertion-Reason, Match, Passage & more. Build reusable question libraries.',
       badge: 'Multi-Type',
@@ -78,6 +84,25 @@ export const QuestionBankDashboard = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {tools.map((tool) => {
             const Icon = tool.icon;
+            const customUrl = getCustomUrl(tool.visualKey);
+            if (customUrl) {
+              return (
+                <button
+                  key={tool.title}
+                  type="button"
+                  title={tool.title}
+                  onClick={() => navigate(tool.route)}
+                  className="group relative rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden min-h-[180px] text-left bg-white"
+                >
+                  <img
+                    src={customUrl}
+                    alt={tool.title}
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                </button>
+              );
+            }
             return (
               <button
                 key={tool.title}

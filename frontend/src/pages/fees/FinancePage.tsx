@@ -23,9 +23,11 @@ import { FeeStructurePage } from './FeeStructurePage';
 import { FeeSettingsTabs } from './FeeSettingsTabs';
 import { SCHOOL_SHORT_NAME } from '../../config/branding';
 import { printFeeReceipt } from '../../components/fees/FeeReceiptPrint';
+import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 
 export const FinancePage: React.FC = () => {
   const { user } = useAuth();
+  const { getCustomUrl } = useModuleVisuals('finance-hub');
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN' || user?.role === 'ACCOUNTANT';
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -645,16 +647,37 @@ export const FinancePage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5 mt-6">
             {FINANCE_MENU.map((item, idx) => {
               const Icon = item.icon;
+              const customCardUrl = getCustomUrl(item.key);
+              const handleItemClick = () => {
+                if ((item as any).isRoute) {
+                  navigate(`/${item.key}`);
+                } else {
+                  setTab(item.key);
+                }
+              };
+              if (customCardUrl) {
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    title={item.label}
+                    onClick={handleItemClick}
+                    className="group relative overflow-hidden rounded-2xl min-h-[126px] text-left bg-white border border-[#DDD7F3] shadow-sm hover:shadow-lg hover:border-[#C4B5FD] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+                    style={{ animationDelay: `${idx * 50}ms` }}
+                  >
+                    <img
+                      src={customCardUrl}
+                      alt={item.label}
+                      decoding="async"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </button>
+                );
+              }
               return (
                 <button
                   key={item.key}
-                  onClick={() => {
-                    if ((item as any).isRoute) {
-                      navigate(`/${item.key}`);
-                    } else {
-                      setTab(item.key);
-                    }
-                  }}
+                  onClick={handleItemClick}
                   className="group relative overflow-hidden rounded-2xl p-5 text-left bg-white border border-[#DDD7F3] shadow-sm hover:shadow-lg hover:border-[#C4B5FD] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
                   style={{ animationDelay: `${idx * 50}ms` }}
                 >

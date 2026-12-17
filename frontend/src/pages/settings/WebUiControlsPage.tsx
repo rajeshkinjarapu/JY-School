@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  BarChart3,
+  Briefcase,
   ClipboardList,
   Compass,
+  Database,
   LayoutGrid,
   Lock,
   PanelLeft,
+  PenTool,
   Sliders,
   Sparkles,
+  Wallet,
 } from 'lucide-react';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { CustomizeDashboardModulesPage } from '../dashboard/CustomizeDashboardModulesPage';
@@ -26,12 +31,13 @@ interface WebUiControlsPageProps {
   initialTab?: StudioSectionId;
 }
 
-const ACTIVE_STUDIO_TABS: {
-  id: 'dashboard' | 'exam-cards' | 'sidebar';
+const LIVE_STUDIO_TABS: {
+  id: StudioSectionId;
   label: string;
   sub: string;
   sizeBadge: string;
   icon: React.ElementType;
+  scopeKey?: VisualScopeId;
 }[] = [
   {
     id: 'dashboard',
@@ -53,10 +59,53 @@ const ACTIVE_STUDIO_TABS: {
     sub: 'All Navigation Links',
     sizeBadge: '128 × 128 px',
     icon: PanelLeft,
+    scopeKey: 'sidebar',
+  },
+  {
+    id: 'finance-hub',
+    label: 'Finance Hub Cards',
+    sub: '14 Cards • 5-Col Grid',
+    sizeBadge: '520 × 300 px',
+    icon: Wallet,
+    scopeKey: 'finance-hub',
+  },
+  {
+    id: 'question-bank',
+    label: 'Question Bank & AI Studio',
+    sub: '9 Cards • Hub & Quick Actions',
+    sizeBadge: '680 × 360 px',
+    icon: Database,
+    scopeKey: 'question-bank',
+  },
+  {
+    id: 'online-exams',
+    label: 'Online Exam Module',
+    sub: '12 Tiles • Actions & Subjects',
+    sizeBadge: '480 × 320 px',
+    icon: PenTool,
+    scopeKey: 'online-exams',
+  },
+  {
+    id: 'office-tools',
+    label: 'Office Tools Cards',
+    sub: '4 Cards • 4-Col Grid',
+    sizeBadge: '600 × 360 px',
+    icon: Briefcase,
+    scopeKey: 'office-tools',
+  },
+  {
+    id: 'reports-hub',
+    label: 'Reports Hub Icons',
+    sub: '9 Export Cards • 1:1 Icons',
+    sizeBadge: '256 × 256 px',
+    icon: BarChart3,
+    scopeKey: 'reports-hub',
   },
 ];
 
-const UPCOMING_SCOPES = GLOBAL_VISUAL_SCOPES.filter((s) => s.phase > 1);
+const UPCOMING_SCOPES = GLOBAL_VISUAL_SCOPES.filter((s) => s.phase > 2);
+
+const LIVE_SCOPE_SET = new Set<string>(LIVE_STUDIO_TABS.map((t) => t.id));
 
 export const WebUiControlsPage: React.FC<WebUiControlsPageProps> = ({
   initialTab = 'dashboard',
@@ -86,11 +135,15 @@ export const WebUiControlsPage: React.FC<WebUiControlsPageProps> = ({
     setSearchParams({ tab: id }, { replace: true });
   };
 
-  const sidebarCustomCount = Object.keys(visualsByScope.sidebar || {}).length;
-  const upcomingMeta =
+  const isLiveScope =
     activeSection !== 'dashboard' &&
     activeSection !== 'exam-cards' &&
-    activeSection !== 'sidebar'
+    LIVE_SCOPE_SET.has(activeSection);
+
+  const upcomingMeta =
+    !isLiveScope &&
+    activeSection !== 'dashboard' &&
+    activeSection !== 'exam-cards'
       ? getVisualScopeMeta(activeSection)
       : undefined;
 
@@ -103,7 +156,7 @@ export const WebUiControlsPage: React.FC<WebUiControlsPageProps> = ({
           <div className="flex items-center gap-2">
             <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 text-white text-xs font-extrabold">
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Phase 1 Live: Dashboard • Exam Hub • Sidebar Icons</span>
+              <span>Phase 2 Live: 8 Modules Active</span>
             </span>
           </div>
         }
@@ -115,14 +168,17 @@ export const WebUiControlsPage: React.FC<WebUiControlsPageProps> = ({
           <div className="p-2.5 lg:p-3 overflow-x-auto lg:overflow-y-auto flex lg:flex-col gap-2 lg:gap-1.5">
             <div className="hidden lg:flex items-center justify-between px-2 pt-1 pb-1.5">
               <span className="text-[10.5px] font-black uppercase tracking-wider text-emerald-700">
-                Live Modules (Phase 1)
+                Live Modules ({LIVE_STUDIO_TABS.length})
               </span>
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             </div>
 
-            {ACTIVE_STUDIO_TABS.map((item) => {
+            {LIVE_STUDIO_TABS.map((item) => {
               const Icon = item.icon;
               const isSelected = activeSection === item.id;
+              const customCount = item.scopeKey
+                ? Object.keys(visualsByScope[item.scopeKey] || {}).length
+                : 0;
               return (
                 <button
                   key={item.id}
@@ -144,13 +200,13 @@ export const WebUiControlsPage: React.FC<WebUiControlsPageProps> = ({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1.5">
                       <span className="text-xs font-black truncate">{item.label}</span>
-                      {item.id === 'sidebar' && sidebarCustomCount > 0 && (
+                      {customCount > 0 && (
                         <span
-                          className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-black ${
+                          className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-black shrink-0 ${
                             isSelected ? 'bg-white text-indigo-700' : 'bg-emerald-100 text-emerald-700'
                           }`}
                         >
-                          {sidebarCustomCount}
+                          {customCount}
                         </span>
                       )}
                     </div>
@@ -168,7 +224,7 @@ export const WebUiControlsPage: React.FC<WebUiControlsPageProps> = ({
 
             <div className="hidden lg:flex items-center justify-between px-2 pt-3 pb-1 border-t border-slate-100 mt-1">
               <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-400">
-                Phase 2 &amp; 3 Roadmap
+                Phase 3 Roadmap ({UPCOMING_SCOPES.length})
               </span>
             </div>
 
@@ -210,7 +266,7 @@ export const WebUiControlsPage: React.FC<WebUiControlsPageProps> = ({
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {activeSection === 'dashboard' && <CustomizeDashboardModulesPage embedded />}
           {activeSection === 'exam-cards' && <CustomizeExamCardsPage embedded />}
-          {activeSection === 'sidebar' && <ScopeVisualCustomizer scope="sidebar" />}
+          {isLiveScope && <ScopeVisualCustomizer scope={activeSection as VisualScopeId} />}
 
           {upcomingMeta && (
             <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8 flex items-center justify-center">

@@ -16,6 +16,7 @@ import { printPaper } from '../question-bank/MCQPaperGeneratorPage';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { MasterQuestionBankWorkspace } from '../../components/Exams/MasterQuestionBankWorkspace';
 import { SCHOOL_SHORT_NAME } from '../../config/branding';
+import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 
 // ═══════════════════════════════════════════════════════════════
 // KATEX LATEX MATH FORMULA RENDERER
@@ -161,6 +162,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
   // Teacher CANNOT: Answer Keys, Results, Students, Reports
   // ══════════════════════════════════════════════════════
   const isTeacher = (user?.role || '').toUpperCase() === 'TEACHER';
+  const { getCustomUrl } = useModuleVisuals('online-exams');
 
   // If teacher tries to access restricted tab via URL, redirect to dashboard
   const restrictedPaths = ['/competitive-exams/answer-keys', '/competitive-exams/results', '/competitive-exams/students', '/competitive-exams/reports'];
@@ -718,9 +720,9 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                       setShowInlineCreate(true);
                       navigate('/competitive-exams/exams?create=true');
                     }}
-                    className="rounded-2xl p-4 bg-[#F2EDFF] hover:bg-[#EAE1FF] border border-[#E4DAFE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
+                    className="group relative overflow-hidden rounded-2xl p-4 bg-[#F2EDFF] hover:bg-[#EAE1FF] border border-[#E4DAFE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                   >
-                    <FilePlus className="w-7 h-7 text-[#6D28D9]" />
+                    {getCustomUrl('create-exam') && <img src={getCustomUrl('create-exam')} alt="Create New Exam" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<FilePlus className="w-7 h-7 text-[#6D28D9]" />
                     <span className="text-xs font-extrabold text-slate-800 leading-tight">
                       Create<br />New Exam
                     </span>
@@ -730,9 +732,9 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                   <button
                     type="button"
                     onClick={() => navigate('/competitive-exams/question-bank')}
-                    className="rounded-2xl p-4 bg-[#EAF2FE] hover:bg-[#DCEAFE] border border-[#D5E4FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
+                    className="group relative overflow-hidden rounded-2xl p-4 bg-[#EAF2FE] hover:bg-[#DCEAFE] border border-[#D5E4FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                   >
-                    <Layers className="w-7 h-7 text-[#2563EB]" />
+                    {getCustomUrl('add-questions') && <img src={getCustomUrl('add-questions')} alt="Add Questions" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<Layers className="w-7 h-7 text-[#2563EB]" />
                     <span className="text-xs font-extrabold text-slate-800 leading-tight">
                       Add Questions<br />(Question Bank)
                     </span>
@@ -757,9 +759,9 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/bulk-import')}
-                      className="rounded-2xl p-4 bg-[#E8F9EF] hover:bg-[#D7F4E3] border border-[#CBEFD9] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5"
+                      className="group relative overflow-hidden rounded-2xl p-4 bg-[#E8F9EF] hover:bg-[#D7F4E3] border border-[#CBEFD9] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5"
                     >
-                      <Upload className="w-7 h-7 text-[#16A34A]" />
+                      {getCustomUrl('import-questions') && <img src={getCustomUrl('import-questions')} alt="Import Questions" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<Upload className="w-7 h-7 text-[#16A34A]" />
                       <div className="leading-tight">
                         <div className="text-xs font-extrabold text-slate-800">Import<br />Questions</div>
                         <div className="text-[10px] font-bold text-[#16A34A] mt-0.5">(Excel / CSV)</div>
@@ -772,9 +774,9 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/answer-keys')}
-                      className="rounded-2xl p-4 bg-[#FFF3E2] hover:bg-[#FFE9CB] border border-[#FDE2BE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
+                      className="group relative overflow-hidden rounded-2xl p-4 bg-[#FFF3E2] hover:bg-[#FFE9CB] border border-[#FDE2BE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     >
-                      <KeyRound className="w-7 h-7 text-[#D97706]" />
+                      {getCustomUrl('answer-keys') && <img src={getCustomUrl('answer-keys')} alt="Answer Keys" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<KeyRound className="w-7 h-7 text-[#D97706]" />
                       <span className="text-xs font-extrabold text-slate-800 leading-tight">
                         Answer<br />Keys
                       </span>
@@ -786,9 +788,9 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/results')}
-                      className="rounded-2xl p-4 bg-[#FEEBF1] hover:bg-[#FDDCE7] border border-[#FCD2E0] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
+                      className="group relative overflow-hidden rounded-2xl p-4 bg-[#FEEBF1] hover:bg-[#FDDCE7] border border-[#FCD2E0] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     >
-                      <BarChart3 className="w-7 h-7 text-[#E11D48]" />
+                      {getCustomUrl('view-results') && <img src={getCustomUrl('view-results')} alt="View Results" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<BarChart3 className="w-7 h-7 text-[#E11D48]" />
                       <span className="text-xs font-extrabold text-slate-800 leading-tight">
                         View<br />Results
                       </span>
@@ -800,9 +802,9 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/reports')}
-                      className="rounded-2xl p-4 bg-[#EBF4FF] hover:bg-[#DCEBFF] border border-[#D4E6FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
+                      className="group relative overflow-hidden rounded-2xl p-4 bg-[#EBF4FF] hover:bg-[#DCEBFF] border border-[#D4E6FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     >
-                      <FileBarChart2 className="w-7 h-7 text-[#2563EB]" />
+                      {getCustomUrl('reports') && <img src={getCustomUrl('reports')} alt="Reports" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<FileBarChart2 className="w-7 h-7 text-[#2563EB]" />
                       <span className="text-xs font-extrabold text-slate-800 leading-tight">
                         Reports
                       </span>
@@ -880,9 +882,9 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                       onClick={() =>
                         navigate(`/competitive-exams/question-bank?subject=${encodeURIComponent(sub.name)}`)
                       }
-                      className={`rounded-2xl p-4 border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5 ${sub.bg}`}
+                      className={`group relative overflow-hidden rounded-2xl p-4 border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5 ${sub.bg}`}
                     >
-                      <div className="h-8 flex items-center justify-center">{sub.icon}</div>
+                      {(() => { const k = sub.name === 'Social Studies' ? 'subj-social' : `subj-${sub.name.toLowerCase()}`; const u = getCustomUrl(k); return u ? <img src={u} alt={sub.name} decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" /> : null; })()}<div className="h-8 flex items-center justify-center">{sub.icon}</div>
                       <div>
                         <div className="text-xs font-black text-slate-900 leading-tight">{sub.name}</div>
                         <div className="text-[11px] font-semibold text-slate-500 mt-0.5">

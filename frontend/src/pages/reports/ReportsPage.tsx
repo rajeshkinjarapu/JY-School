@@ -19,10 +19,32 @@ import {
 import toast from "react-hot-toast";
 import { PageHeader } from "../../components/UI/PageHeader";
 import { sortClasses } from "../../utils/sortClasses";
+import { useModuleVisuals } from "../../contexts/GlobalVisualsContext";
 
 type ReportCategory = "ALL" | "ACADEMIC" | "ATTENDANCE" | "FINANCE" | "ADMIN";
 
+const ReportIconBox: React.FC<{
+  customUrl?: string;
+  label: string;
+  fallbackClass: string;
+  Icon: React.ElementType;
+}> = ({ customUrl, label, fallbackClass, Icon }) => {
+  if (customUrl) {
+    return (
+      <div className="w-11 h-11 rounded-2xl overflow-hidden border border-slate-200 shadow-2xs shrink-0 bg-white">
+        <img src={customUrl} alt={label} decoding="async" className="w-full h-full object-cover" />
+      </div>
+    );
+  }
+  return (
+    <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br flex items-center justify-center shrink-0 ${fallbackClass}`}>
+      <Icon className="w-5 h-5" />
+    </div>
+  );
+};
+
 export const ReportsPage: React.FC = () => {
+  const { getCustomUrl } = useModuleVisuals("reports-hub");
   const [classes, setClasses] = useState<any[]>([]);
   const [exams, setExams] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -202,9 +224,12 @@ export const ReportsPage: React.FC = () => {
                 <div className="h-1.5 w-full bg-gradient-to-r from-teal-500 to-emerald-500" />
                 <div className="p-5 sm:p-6 flex-1 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#E5FAEF] to-[#C2F2D9] border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-                      <CalendarDays className="w-5 h-5" />
-                    </div>
+                    <ReportIconBox
+                      customUrl={getCustomUrl("attendance")}
+                      label="Attendance Ledger"
+                      fallbackClass="from-[#E5FAEF] to-[#C2F2D9] border border-emerald-200 text-emerald-700"
+                      Icon={CalendarDays}
+                    />
                     <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase tracking-wider">
                       Attendance
                     </span>
@@ -255,9 +280,12 @@ export const ReportsPage: React.FC = () => {
                 <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 to-orange-500" />
                 <div className="p-5 sm:p-6 flex-1 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FFF6E5] to-[#FFE4B8] border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-                      <ClipboardCheck className="w-5 h-5" />
-                    </div>
+                    <ReportIconBox
+                      customUrl={getCustomUrl("grades")}
+                      label="Grades Sheet"
+                      fallbackClass="from-[#FFF6E5] to-[#FFE4B8] border border-amber-200 text-amber-700"
+                      Icon={ClipboardCheck}
+                    />
                     <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-black uppercase tracking-wider">
                       Academic
                     </span>
@@ -316,9 +344,12 @@ export const ReportsPage: React.FC = () => {
                 <div className="h-1.5 w-full bg-gradient-to-r from-[#5B21B6] to-[#7C3AED]" />
                 <div className="p-5 sm:p-6 flex-1 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F2EDFF] to-[#DDD2FF] border border-[#D8CEF6] text-[#5B21B6] flex items-center justify-center shrink-0">
-                      <Award className="w-5 h-5" />
-                    </div>
+                    <ReportIconBox
+                      customUrl={getCustomUrl("toppers")}
+                      label="School Toppers & Merit List"
+                      fallbackClass="from-[#F2EDFF] to-[#DDD2FF] border border-[#D8CEF6] text-[#5B21B6]"
+                      Icon={Award}
+                    />
                     <span className="px-2.5 py-0.5 rounded-full bg-[#F2EDFF] text-[#5B21B6] border border-[#DDD7F3] text-[10px] font-black uppercase tracking-wider">
                       Academic
                     </span>
@@ -370,9 +401,12 @@ export const ReportsPage: React.FC = () => {
                 <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 to-blue-600" />
                 <div className="p-5 sm:p-6 flex-1 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#EAF2FF] to-[#CBE0FF] border border-blue-200 text-blue-700 flex items-center justify-center shrink-0">
-                      <Wallet className="w-5 h-5" />
-                    </div>
+                    <ReportIconBox
+                      customUrl={getCustomUrl("fees")}
+                      label="Fees Transaction History"
+                      fallbackClass="from-[#EAF2FF] to-[#CBE0FF] border border-blue-200 text-blue-700"
+                      Icon={Wallet}
+                    />
                     <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-black uppercase tracking-wider">
                       Finance
                     </span>
@@ -427,9 +461,12 @@ export const ReportsPage: React.FC = () => {
                 <div className="h-1.5 w-full bg-gradient-to-r from-rose-500 to-pink-500" />
                 <div className="p-5 sm:p-6 flex-1 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FFEFEF] to-[#FFD2D7] border border-rose-200 text-rose-700 flex items-center justify-center shrink-0">
-                      <AlertCircle className="w-5 h-5" />
-                    </div>
+                    <ReportIconBox
+                      customUrl={getCustomUrl("defaulters")}
+                      label="Fee Defaulters & Pending Dues"
+                      fallbackClass="from-[#FFEFEF] to-[#FFD2D7] border border-rose-200 text-rose-700"
+                      Icon={AlertCircle}
+                    />
                     <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-black uppercase tracking-wider">
                       Finance
                     </span>
@@ -476,9 +513,12 @@ export const ReportsPage: React.FC = () => {
                 <div className="h-1.5 w-full bg-gradient-to-r from-cyan-500 to-teal-500" />
                 <div className="p-5 sm:p-6 flex-1 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ECFEFF] to-[#CFFAFE] border border-cyan-200 text-cyan-700 flex items-center justify-center shrink-0">
-                      <Users className="w-5 h-5" />
-                    </div>
+                    <ReportIconBox
+                      customUrl={getCustomUrl("students")}
+                      label="Students Roster Directory"
+                      fallbackClass="from-[#ECFEFF] to-[#CFFAFE] border border-cyan-200 text-cyan-700"
+                      Icon={Users}
+                    />
                     <span className="px-2.5 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200 text-[10px] font-black uppercase tracking-wider">
                       Directory
                     </span>
@@ -525,9 +565,12 @@ export const ReportsPage: React.FC = () => {
                 <div className="h-1.5 w-full bg-gradient-to-r from-orange-500 to-amber-500" />
                 <div className="p-5 sm:p-6 flex-1 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#FED7AA] border border-orange-200 text-orange-700 flex items-center justify-center shrink-0">
-                      <UserCheck className="w-5 h-5" />
-                    </div>
+                    <ReportIconBox
+                      customUrl={getCustomUrl("staff-att")}
+                      label="Staff Attendance Ledger"
+                      fallbackClass="from-[#FFF7ED] to-[#FED7AA] border border-orange-200 text-orange-700"
+                      Icon={UserCheck}
+                    />
                     <span className="px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-black uppercase tracking-wider">
                       HR & Staff
                     </span>
@@ -581,9 +624,12 @@ export const ReportsPage: React.FC = () => {
                 <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 to-green-600" />
                 <div className="p-5 sm:p-6 flex-1 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-                      <UserPlus className="w-5 h-5" />
-                    </div>
+                    <ReportIconBox
+                      customUrl={getCustomUrl("admissions")}
+                      label="Admission Summary Report"
+                      fallbackClass="from-[#ECFDF5] to-[#D1FAE5] border border-emerald-200 text-emerald-700"
+                      Icon={UserPlus}
+                    />
                     <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase tracking-wider">
                       Admissions
                     </span>
@@ -627,9 +673,12 @@ export const ReportsPage: React.FC = () => {
                 <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 to-indigo-500" />
                 <div className="p-5 sm:p-6 flex-1 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] border border-sky-200 text-sky-700 flex items-center justify-center shrink-0">
-                      <ShieldCheck className="w-5 h-5" />
-                    </div>
+                    <ReportIconBox
+                      customUrl={getCustomUrl("gatepass")}
+                      label="Gate Pass Activity Log"
+                      fallbackClass="from-[#EFF6FF] to-[#DBEAFE] border border-sky-200 text-sky-700"
+                      Icon={ShieldCheck}
+                    />
                     <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-black uppercase tracking-wider">
                       Campus Log
                     </span>

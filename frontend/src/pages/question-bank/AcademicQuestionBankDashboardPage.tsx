@@ -23,6 +23,7 @@ import api from '../../api/axios';
 import { PageHeader } from '../../components/UI/PageHeader';
 import { QuestionBankNav } from '../../components/UI/QuestionBankNav';
 import { useAuth } from '../../hooks/useAuth';
+import { useModuleVisuals } from '../../contexts/GlobalVisualsContext';
 import toast from 'react-hot-toast';
 
 interface Summary {
@@ -99,6 +100,7 @@ const activityIcon = (row: ActivityRow) => {
 export const AcademicQuestionBankDashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { getCustomUrl } = useModuleVisuals('question-bank');
   const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
 
   const [summary, setSummary] = useState<Summary>({
@@ -303,15 +305,16 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
 
   const quickActions = [
     {
+      visualKey: 'aqb-add',
       label: 'Add New Question',
       Icon: PlusCircle,
       to: '/question-bank/academic/add',
       primary: true,
     },
-    { label: 'Create Question Paper', Icon: FilePlus2, to: '/question-bank/academic/builder', primary: false },
-    { label: 'Import Questions', Icon: Upload, to: '/question-bank/academic/bulk-import', primary: false },
-    { label: 'View Question Bank', Icon: BookOpen, to: '/question-bank/academic', primary: false },
-    { label: 'Manage Question Types', Icon: Settings2, to: '/question-bank/academic/settings', primary: false },
+    { visualKey: 'aqb-builder', label: 'Create Question Paper', Icon: FilePlus2, to: '/question-bank/academic/builder', primary: false },
+    { visualKey: 'aqb-import', label: 'Import Questions', Icon: Upload, to: '/question-bank/academic/bulk-import', primary: false },
+    { visualKey: 'aqb-browse', label: 'View Question Bank', Icon: BookOpen, to: '/question-bank/academic', primary: false },
+    { visualKey: 'aqb-types', label: 'Manage Question Types', Icon: Settings2, to: '/question-bank/academic/settings', primary: false },
   ];
 
   const sectionHeader = (
@@ -379,7 +382,26 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
             <h2 className="text-[15px] font-semibold text-slate-900">Quick Actions</h2>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-            {quickActions.map((action) => (
+            {quickActions.map((action) => {
+              const customUrl = getCustomUrl(action.visualKey);
+              if (customUrl) {
+                return (
+                  <Link
+                    key={action.label}
+                    to={action.to}
+                    title={action.label}
+                    className="group relative overflow-hidden rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all min-h-[68px]"
+                  >
+                    <img
+                      src={customUrl}
+                      alt={action.label}
+                      decoding="async"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </Link>
+                );
+              }
+              return (
               <Link
                 key={action.label}
                 to={action.to}
@@ -400,7 +422,8 @@ export const AcademicQuestionBankDashboardPage: React.FC = () => {
                 </div>
                 <span className="text-[13px] font-semibold leading-tight">{action.label}</span>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </div>
 
