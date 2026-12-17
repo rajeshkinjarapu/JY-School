@@ -5,6 +5,11 @@
 > **Shorebird స్థితి:** పూర్తిగా Dart కోడ్ (`flutter_mobile/lib/`) లోనే మార్పులు కాబట్టి **Shorebird Patch (OTA)** ద్వారా అప్‌డేట్ అవుతుంది (`pubspec.yaml` వెర్షన్ `1.0.4+5` మార్చాల్సిన అవసరం లేదు).
 > - **Pre-Approval నియమం:** కోడ్ మొదలుపెట్టే ముందు **Shorebird Patch** పై యూజర్ నుండి మళ్ళీ కన్ఫర్మేషన్ తీసుకొని ప్రారంభించాలి.
 
+> ✅ **DONE (User Request — December 17, 2026): Examination Hub Layout Consistency (ఏ screen లోనైనా 100% view లో ఒకేలా)**
+> - [ExamListPage.tsx](file:///c:/Users/Admin/Desktop/JY%20School/JY%20ERP/JY-School/frontend/src/pages/exams/ExamListPage.tsx#L1526) కంటెంట్ wrapper కి **`w-full max-w-[1440px] mx-auto`** జోడించాము — Settings/Staff/Website పేజీలతో consistent cap.
+> - **కారణం (root cause):** ఈ పేజీకి `max-width` cap లేకపోవడం + fixed `lg:grid-cols-3` వల్ల పెద్ద monitor లో 3 cards మాత్రమే అన్ని అదనపు width తీసుకుని చాలా వెడల్పుగా stretch అయ్యేవి (`object-cover` ఇమేజ్‌లు zoom/blur), 9 cards=3 rows మాత్రమే కావడంతో కింద ఖాళీ మిగిలేది. చిన్న screen లో design intent కి దగ్గరగా ఉండేది.
+> - **యూజర్ ఎంపిక:** Option A — App-standard 1440px cap (app-wide consistency కోసం).
+
 > ✅ **DONE (User Request — December 17, 2026): Unified Sidebar "Dashboard Controls" & WebP స్పీడ్ ఆప్టిమైజేషన్**
 > - Main Dashboard లోని `School Modules` పక్కన ఉన్న `Customize Modules` బటన్ ([DashboardPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/dashboard/DashboardPage.tsx)) మరియు `Examination Hub` పైన ఉన్న `Customize Cards` బటన్ ([ExamListPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/exams/ExamListPage.tsx)) తొలగించి హెడర్‌లను శుభ్రం చేశాము.
 > - [Sidebar.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/components/Layout/Sidebar.tsx) లో `App Controls` పక్కన **`Dashboard Controls`** (`/settings/ui-controls`, `SUPER_ADMIN` & `ADMIN` లకు) కొత్త సైడ్‌బార్ ఆప్షన్‌గా జత చేసి [WebUiControlsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/settings/WebUiControlsPage.tsx) ని నిర్మించాము ([router/index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx), [routeImports.ts](file:///d:/JY%20School/JY-School-main/frontend/src/router/routeImports.ts)).
