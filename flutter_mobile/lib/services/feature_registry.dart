@@ -15,6 +15,7 @@ import '../screens/messages_screen.dart';
 import '../screens/announcements_screen.dart';
 import '../screens/attendance_screen.dart';
 import '../screens/teacher_attendance_screen.dart';
+import '../screens/staff_attendance_dashboard_screen.dart';
 import '../screens/transport_screen.dart';
 import '../screens/fee_reminder_search_screen.dart';
 import '../screens/leave_screen.dart';
@@ -93,7 +94,6 @@ class FeatureRegistry {
         );
       case 'my_attendance':
       case 'attendance':
-      case 'teacher_attendance':
         return AppFeatureMeta(
           key: key,
           title: isStudent ? 'My Attendance' : 'Attendance',
@@ -102,6 +102,16 @@ class FeatureRegistry {
           assetIcon: 'app icons/mark attendance.png',
           color: const Color(0xFF6366F1),
           pageBuilder: (_, __) => const AttendanceScreen(),
+        );
+      case 'teacher_attendance':
+        return AppFeatureMeta(
+          key: key,
+          title: 'Staff Attendance',
+          subtitle: 'Faculty attendance & logs',
+          icon: Icons.co_present_rounded,
+          assetIcon: 'app icons/mark attendance.png',
+          color: const Color(0xFF4F46E5),
+          pageBuilder: (_, __) => const StaffAttendanceDashboardScreen(currentRoute: 'staff_attendance'),
         );
       case 'my_students':
       case 'students':

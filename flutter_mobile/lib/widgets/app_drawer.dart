@@ -238,7 +238,7 @@ class _AppDrawerState extends State<AppDrawer> {
                         title: 'Staff HR',
                         routeName: 'hr_dashboard',
                         isActive: widget.currentRoute == 'hr_dashboard',
-                        onTap: () => _navigateTo(const StaffAttendanceDashboardScreen(), 'hr_dashboard'),
+                        onTap: () => _navigateTo(const StaffAttendanceDashboardScreen(currentRoute: 'hr_dashboard'), 'hr_dashboard'),
                       ),
                       _buildDrawerItem(
                         icon: Icons.domain_rounded,
@@ -277,13 +277,6 @@ class _AppDrawerState extends State<AppDrawer> {
                     ),
                     _buildDrawerItem(
                       icon: Icons.qr_code_2_rounded,
-                      title: 'Gate Pass',
-                      routeName: 'gatepass',
-                      isActive: widget.currentRoute == 'gatepass',
-                      onTap: () => _navigateTo(const TeacherGatePassScreen(), 'gatepass'),
-                    ),
-                    _buildDrawerItem(
-                      icon: Icons.location_on_outlined,
                       title: 'Gate Pass',
                       routeName: 'gatepass',
                       isActive: widget.currentRoute == 'gatepass',
@@ -336,7 +329,7 @@ class _AppDrawerState extends State<AppDrawer> {
                       title: 'Staff Attendance',
                       routeName: 'staff_attendance',
                       isActive: widget.currentRoute == 'staff_attendance',
-                      onTap: () => _navigateTo(const TeacherAttendanceScreen(), 'staff_attendance'),
+                      onTap: () => _navigateTo(const StaffAttendanceDashboardScreen(currentRoute: 'staff_attendance'), 'staff_attendance'),
                     ),
                     _buildDrawerItem(
                       icon: Icons.menu_book_outlined,
