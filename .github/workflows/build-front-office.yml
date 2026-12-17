@@ -1,0 +1,50 @@
+name: Build Front Office APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'flutter_mobile/lib/**'
+      - 'flutter_mobile/pubspec.yaml'
+      - 'flutter_mobile/android/**'
+      - '.github/workflows/build-front-office.yml'
+  workflow_dispatch:
+
+jobs:
+  build_front_office:
+    name: Build Front Office APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./flutter_mobile
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Get Dependencies
+        run: flutter pub get
+
+      - name: Build Front Office APK
+        run: flutter build apk --flavor frontOffice -t lib/main_front_office.dart --release
+
+      - name: Upload Front Office APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: front-office-release-apk
+          path: flutter_mobile/build/app/outputs/flutter-apk/app-frontOffice-release.apk
+          retention-days: 30
+          if-no-files-found: error
