@@ -39,11 +39,12 @@ export const ScopeVisualCustomizer: React.FC<ScopeVisualCustomizerProps> = ({ sc
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const serverScopeMap = getScopeMap(scope);
+  const serverScopeSignature = useMemo(() => JSON.stringify(serverScopeMap), [serverScopeMap]);
 
   useEffect(() => {
     setDraftMap({ ...serverScopeMap });
     setSearch('');
-  }, [scope, serverScopeMap]);
+  }, [scope, serverScopeSignature]);
 
   const filteredItems = useMemo(() => {
     if (!scopeMeta) return [];

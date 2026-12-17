@@ -248,16 +248,16 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
               const subKey = s.includes('math')
                 ? 'Mathematics'
                 : s.includes('phys')
-                ? 'Physics'
-                : s.includes('chem')
-                ? 'Chemistry'
-                : s.includes('bio') || s.includes('botan') || s.includes('zool')
-                ? 'Biology'
-                : s.includes('eng')
-                ? 'English'
-                : s.includes('soc') || s.includes('hist') || s.includes('geog') || s.includes('civ')
-                ? 'Social Studies'
-                : 'Other';
+                  ? 'Physics'
+                  : s.includes('chem')
+                    ? 'Chemistry'
+                    : s.includes('bio') || s.includes('botan') || s.includes('zool')
+                      ? 'Biology'
+                      : s.includes('eng')
+                        ? 'English'
+                        : s.includes('soc') || s.includes('hist') || s.includes('geog') || s.includes('civ')
+                          ? 'Social Studies'
+                          : 'Other';
               dashboardSubjectCounts[subKey] = (dashboardSubjectCounts[subKey] || 0) + 1;
               subSet.add((q.subjectName || q.subject?.name || subKey).toLowerCase());
               chSet.add((q.topicName || q.chapterName || 'General').toLowerCase());
@@ -269,7 +269,7 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
               uniqueTopicCount: chSet.size,
             };
           }
-        } catch {}
+        } catch { }
       }
       setMasterQuestionStats(statsData);
       const stTotal = stRes?.data?.pagination?.total || stRes?.data?.meta?.total || (Array.isArray(stRes?.data?.data) ? stRes.data.data.length : 0);
@@ -574,11 +574,10 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
       />
 
       <div
-        className={`w-full mx-auto flex-1 ${
-          activeTab === 'QUESTIONS'
-            ? 'px-3 sm:px-5 lg:px-7 py-4 max-w-[1680px] space-y-4'
-            : 'p-4 md:p-6 max-w-7xl space-y-5'
-        }`}
+        className={`w-full mx-auto flex-1 ${activeTab === 'QUESTIONS'
+          ? 'px-3 sm:px-5 lg:px-7 py-4 max-w-[1680px] space-y-4'
+          : 'p-4 md:p-6 max-w-7xl space-y-5'
+          }`}
       >
         {/* 100% EXACT PROFESSIONAL PASTEL DASHBOARD UI */}
         {activeTab === 'DASHBOARD' && (
@@ -720,8 +719,10 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                       setShowInlineCreate(true);
                       navigate('/competitive-exams/exams?create=true');
                     }}
+                    className="rounded-2xl p-4 bg-[#F2EDFF] hover:bg-[#EAE1FF] border border-[#E4DAFE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     className="group relative overflow-hidden rounded-2xl p-4 bg-[#F2EDFF] hover:bg-[#EAE1FF] border border-[#E4DAFE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                   >
+                    <FilePlus className="w-7 h-7 text-[#6D28D9]" />
                     {getCustomUrl('create-exam') && <img src={getCustomUrl('create-exam')} alt="Create New Exam" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<FilePlus className="w-7 h-7 text-[#6D28D9]" />
                     <span className="text-xs font-extrabold text-slate-800 leading-tight">
                       Create<br />New Exam
@@ -732,8 +733,10 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                   <button
                     type="button"
                     onClick={() => navigate('/competitive-exams/question-bank')}
+                    className="rounded-2xl p-4 bg-[#EAF2FE] hover:bg-[#DCEAFE] border border-[#D5E4FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     className="group relative overflow-hidden rounded-2xl p-4 bg-[#EAF2FE] hover:bg-[#DCEAFE] border border-[#D5E4FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                   >
+                    <Layers className="w-7 h-7 text-[#2563EB]" />
                     {getCustomUrl('add-questions') && <img src={getCustomUrl('add-questions')} alt="Add Questions" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<Layers className="w-7 h-7 text-[#2563EB]" />
                     <span className="text-xs font-extrabold text-slate-800 leading-tight">
                       Add Questions<br />(Question Bank)
@@ -759,8 +762,10 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/bulk-import')}
+                      className="rounded-2xl p-4 bg-[#E8F9EF] hover:bg-[#D7F4E3] border border-[#CBEFD9] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5"
                       className="group relative overflow-hidden rounded-2xl p-4 bg-[#E8F9EF] hover:bg-[#D7F4E3] border border-[#CBEFD9] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5"
                     >
+                      <Upload className="w-7 h-7 text-[#16A34A]" />
                       {getCustomUrl('import-questions') && <img src={getCustomUrl('import-questions')} alt="Import Questions" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<Upload className="w-7 h-7 text-[#16A34A]" />
                       <div className="leading-tight">
                         <div className="text-xs font-extrabold text-slate-800">Import<br />Questions</div>
@@ -774,8 +779,10 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/answer-keys')}
+                      className="rounded-2xl p-4 bg-[#FFF3E2] hover:bg-[#FFE9CB] border border-[#FDE2BE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                       className="group relative overflow-hidden rounded-2xl p-4 bg-[#FFF3E2] hover:bg-[#FFE9CB] border border-[#FDE2BE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     >
+                      <KeyRound className="w-7 h-7 text-[#D97706]" />
                       {getCustomUrl('answer-keys') && <img src={getCustomUrl('answer-keys')} alt="Answer Keys" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<KeyRound className="w-7 h-7 text-[#D97706]" />
                       <span className="text-xs font-extrabold text-slate-800 leading-tight">
                         Answer<br />Keys
@@ -788,8 +795,10 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/results')}
+                      className="rounded-2xl p-4 bg-[#FEEBF1] hover:bg-[#FDDCE7] border border-[#FCD2E0] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                       className="group relative overflow-hidden rounded-2xl p-4 bg-[#FEEBF1] hover:bg-[#FDDCE7] border border-[#FCD2E0] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     >
+                      <BarChart3 className="w-7 h-7 text-[#E11D48]" />
                       {getCustomUrl('view-results') && <img src={getCustomUrl('view-results')} alt="View Results" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<BarChart3 className="w-7 h-7 text-[#E11D48]" />
                       <span className="text-xs font-extrabold text-slate-800 leading-tight">
                         View<br />Results
@@ -802,8 +811,10 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/competitive-exams/reports')}
+                      className="rounded-2xl p-4 bg-[#EBF4FF] hover:bg-[#DCEBFF] border border-[#D4E6FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                       className="group relative overflow-hidden rounded-2xl p-4 bg-[#EBF4FF] hover:bg-[#DCEBFF] border border-[#D4E6FE] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2.5 min-h-[126px] hover:-translate-y-0.5"
                     >
+                      <FileBarChart2 className="w-7 h-7 text-[#2563EB]" />
                       {getCustomUrl('reports') && <img src={getCustomUrl('reports')} alt="Reports" decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}<FileBarChart2 className="w-7 h-7 text-[#2563EB]" />
                       <span className="text-xs font-extrabold text-slate-800 leading-tight">
                         Reports
@@ -882,8 +893,10 @@ const AdminCompetitiveDashboard = ({ navigate }: { navigate: any }) => {
                       onClick={() =>
                         navigate(`/competitive-exams/question-bank?subject=${encodeURIComponent(sub.name)}`)
                       }
+                      className={`rounded-2xl p-4 border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5 ${sub.bg}`}
                       className={`group relative overflow-hidden rounded-2xl p-4 border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 min-h-[126px] hover:-translate-y-0.5 ${sub.bg}`}
                     >
+                      <div className="h-8 flex items-center justify-center">{sub.icon}</div>
                       {(() => { const k = sub.name === 'Social Studies' ? 'subj-social' : `subj-${sub.name.toLowerCase()}`; const u = getCustomUrl(k); return u ? <img src={u} alt={sub.name} decoding="async" className="absolute inset-0 z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" /> : null; })()}<div className="h-8 flex items-center justify-center">{sub.icon}</div>
                       <div>
                         <div className="text-xs font-black text-slate-900 leading-tight">{sub.name}</div>
@@ -1222,11 +1235,10 @@ const ManageExamsTab = ({
                 <button
                   type="button"
                   onClick={handleTogglePublish}
-                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
-                    ex.isPublished !== false
-                      ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
-                      : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${ex.isPublished !== false
+                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200'
+                    }`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${ex.isPublished !== false ? 'bg-emerald-600' : 'bg-amber-600'}`} />
                   {ex.isPublished !== false ? 'Published' : 'Draft'}
@@ -1266,11 +1278,10 @@ const ManageExamsTab = ({
                   key={tab.id}
                   type="button"
                   onClick={() => onChangeWorkspaceTab && onChangeWorkspaceTab(tab.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
-                    active
-                      ? 'bg-[#EFEAFE] text-[#5B3DF5]'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
-                  }`}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${active
+                    ? 'bg-[#EFEAFE] text-[#5B3DF5]'
+                    : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                    }`}
                 >
                   <Icon size={14} />
                   <span>{tab.label}</span>
@@ -1370,7 +1381,7 @@ const ManageExamsTab = ({
                   let opts: string[] = [];
                   try {
                     opts = typeof q.options === 'string' ? JSON.parse(q.options) : (q.options || []);
-                  } catch {}
+                  } catch { }
                   return (
                     <div
                       key={q.id || idx}
@@ -1432,11 +1443,10 @@ const ManageExamsTab = ({
                             return (
                               <div
                                 key={oIdx}
-                                className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 ${
-                                  isAns
-                                    ? 'bg-[#EAFAEE] border-[#86EFAC] text-[#15803D]'
-                                    : 'bg-slate-50 border-slate-200/80 text-slate-700'
-                                }`}
+                                className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 ${isAns
+                                  ? 'bg-[#EAFAEE] border-[#86EFAC] text-[#15803D]'
+                                  : 'bg-slate-50 border-slate-200/80 text-slate-700'
+                                  }`}
                               >
                                 <span className="font-black shrink-0">({letter})</span>
                                 <span className="min-w-0 truncate">
@@ -1846,8 +1856,8 @@ const ManageExamsTab = ({
                     type="button"
                     onClick={() => onChangeFilter(pill.key)}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${normalizedFilter === pill.key
-                        ? 'bg-[#5B3DF5] text-white shadow-2xs'
-                        : 'text-slate-600 hover:bg-white'
+                      ? 'bg-[#5B3DF5] text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-white'
                       }`}
                   >
                     {pill.label}
@@ -1958,8 +1968,8 @@ const ManageExamsTab = ({
                         type="button"
                         onClick={handleTogglePublish}
                         className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border cursor-pointer transition ${exam.isPublished !== false
-                            ? 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6] hover:bg-emerald-100'
-                            : 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA] hover:bg-amber-100'
+                          ? 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6] hover:bg-emerald-100'
+                          : 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA] hover:bg-amber-100'
                           }`}
                         title="Click to toggle Published / Draft"
                       >
@@ -1969,8 +1979,8 @@ const ManageExamsTab = ({
                     ) : (
                       <span
                         className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border ${qCount > 0
-                            ? 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6]'
-                            : 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]'
+                          ? 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6]'
+                          : 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]'
                           }`}
                       >
                         <span className={`w-2 h-2 rounded-full ${qCount > 0 ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
@@ -2718,14 +2728,14 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
             type="button"
             onClick={() => setWizardStep('PATTERNS')}
             className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer inline-flex items-center gap-2 ${wizardStep === 'PATTERNS'
-                ? 'bg-[#EFEAFE] text-[#5B21B6]'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+              ? 'bg-[#EFEAFE] text-[#5B21B6]'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
               }`}
           >
             <span
               className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${wizardStep === 'PATTERNS'
-                  ? 'bg-[#6D28D9] text-white'
-                  : 'bg-[#10B981] text-white'
+                ? 'bg-[#6D28D9] text-white'
+                : 'bg-[#10B981] text-white'
                 }`}
             >
               {wizardStep === 'SETTINGS' ? '✓' : '1'}
@@ -2742,14 +2752,14 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
             type="button"
             onClick={() => setWizardStep('SETTINGS')}
             className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer inline-flex items-center gap-2 ${wizardStep === 'SETTINGS'
-                ? 'bg-[#EFEAFE] text-[#5B21B6]'
-                : 'bg-[#F1F5F9] text-slate-600 hover:bg-slate-200/70'
+              ? 'bg-[#EFEAFE] text-[#5B21B6]'
+              : 'bg-[#F1F5F9] text-slate-600 hover:bg-slate-200/70'
               }`}
           >
             <span
               className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${wizardStep === 'SETTINGS'
-                  ? 'bg-[#6D28D9] text-white'
-                  : 'bg-[#94A3B8] text-white'
+                ? 'bg-[#6D28D9] text-white'
+                : 'bg-[#94A3B8] text-white'
                 }`}
             >
               2
@@ -3076,19 +3086,17 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                                       key={cls.id}
                                       type="button"
                                       onClick={() => handleToggleTargetClassId(cls.id)}
-                                      className={`w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition cursor-pointer ${
-                                        isChecked
-                                          ? 'bg-[#F3EEFF] text-[#5B3DF5]'
-                                          : 'hover:bg-slate-50 text-slate-700'
-                                      }`}
+                                      className={`w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition cursor-pointer ${isChecked
+                                        ? 'bg-[#F3EEFF] text-[#5B3DF5]'
+                                        : 'hover:bg-slate-50 text-slate-700'
+                                        }`}
                                     >
                                       <div className="flex items-center gap-2.5 min-w-0">
                                         <span
-                                          className={`w-4 h-4 rounded flex items-center justify-center text-[11px] border shrink-0 ${
-                                            isChecked
-                                              ? 'bg-[#5B3DF5] border-[#5B3DF5] text-white'
-                                              : 'bg-white border-slate-300 text-transparent'
-                                          }`}
+                                          className={`w-4 h-4 rounded flex items-center justify-center text-[11px] border shrink-0 ${isChecked
+                                            ? 'bg-[#5B3DF5] border-[#5B3DF5] text-white'
+                                            : 'bg-white border-slate-300 text-transparent'
+                                            }`}
                                         >
                                           ✓
                                         </span>
@@ -3218,8 +3226,8 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                         type="button"
                         onClick={() => setFormData(prev => ({ ...prev, duration: mins }))}
                         className={`px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer ${isAct
-                            ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-2xs'
-                            : 'bg-[#F4F7FC] text-slate-600 hover:bg-[#EFEAFE] hover:text-[#5B3DF5]'
+                          ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-2xs'
+                          : 'bg-[#F4F7FC] text-slate-600 hover:bg-[#EFEAFE] hover:text-[#5B3DF5]'
                           }`}
                       >
                         {label}
@@ -3261,8 +3269,8 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                         type="button"
                         onClick={() => setFormData(prev => ({ ...prev, negativeMarks: 0 }))}
                         className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center justify-between ${formData.negativeMarks === 0
-                            ? 'bg-[#EAFAEE] border-[#16A34A] text-[#15803D]'
-                            : 'bg-[#F8FAFD] border-slate-200 text-slate-700 hover:bg-white'
+                          ? 'bg-[#EAFAEE] border-[#16A34A] text-[#15803D]'
+                          : 'bg-[#F8FAFD] border-slate-200 text-slate-700 hover:bg-white'
                           }`}
                       >
                         <span className="text-xs font-black">No Negative (0)</span>
@@ -3276,8 +3284,8 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                           }
                         }}
                         className={`p-3 rounded-xl border transition cursor-pointer flex flex-col justify-between ${formData.negativeMarks > 0
-                            ? 'bg-[#FEECEF] border-[#E11D48] text-[#BE123C]'
-                            : 'bg-[#F8FAFD] border-slate-200 text-slate-700 hover:bg-white'
+                          ? 'bg-[#FEECEF] border-[#E11D48] text-[#BE123C]'
+                          : 'bg-[#F8FAFD] border-slate-200 text-slate-700 hover:bg-white'
                           }`}
                       >
                         <div className="flex items-center justify-between">
@@ -3296,8 +3304,8 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                                   setFormData(prev => ({ ...prev, negativeMarks: pen }));
                                 }}
                                 className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer ${formData.negativeMarks === pen
-                                    ? 'bg-[#E11D48] text-white'
-                                    : 'bg-white text-[#E11D48] border border-rose-200'
+                                  ? 'bg-[#E11D48] text-white'
+                                  : 'bg-white text-[#E11D48] border border-rose-200'
                                   }`}
                               >
                                 -{pen}
@@ -3395,8 +3403,8 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                     type="button"
                     onClick={() => setEnableSections(v => !v)}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${enableSections
-                        ? 'bg-[#F3EEFF] text-[#5B3DF5] border-[#DDD4FE]'
-                        : 'bg-[#F8FAFD] text-slate-700 border-slate-200 hover:bg-[#F3EEFF] hover:text-[#5B3DF5]'
+                      ? 'bg-[#F3EEFF] text-[#5B3DF5] border-[#DDD4FE]'
+                      : 'bg-[#F8FAFD] text-slate-700 border-slate-200 hover:bg-[#F3EEFF] hover:text-[#5B3DF5]'
                       }`}
                   >
                     {enableSections ? '✓ Multi-Section Enabled' : '+ Enable Sections (Optional)'}
@@ -3422,8 +3430,8 @@ const EduracleCreateExamWizard = ({ onClose, onCreated }: { onClose: () => void;
                           type="button"
                           onClick={() => handleTargetQuestionsChange(cnt)}
                           className={`px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition ${questionCountTarget === cnt
-                              ? 'bg-[#5B3DF5] text-white'
-                              : 'bg-[#F4F7FC] text-slate-600 hover:bg-[#F3EEFF] hover:text-[#5B3DF5]'
+                            ? 'bg-[#5B3DF5] text-white'
+                            : 'bg-[#F4F7FC] text-slate-600 hover:bg-[#F3EEFF] hover:text-[#5B3DF5]'
                             }`}
                         >
                           {cnt} Qs
@@ -3952,8 +3960,8 @@ const ExamPaperPreviewModal: React.FC<{ exam: any; isTeacher?: boolean; onClose:
               <button
                 onClick={() => setActiveSection('ALL')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${activeSection === 'ALL'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200'
                   }`}
               >
                 All Sections ({questions.length})
@@ -3963,8 +3971,8 @@ const ExamPaperPreviewModal: React.FC<{ exam: any; isTeacher?: boolean; onClose:
                   key={idx}
                   onClick={() => setActiveSection(sec)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${activeSection === sec
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200'
                     }`}
                 >
                   {sec}
@@ -4368,8 +4376,8 @@ const QuestionBankTab = ({
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${selectedCategory === cat
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                 >
                   {cat === 'ALL' ? 'All' : cat === 'NAVODAYA' ? 'Navodaya' : cat === 'SCHOOL' ? 'School' : cat}
@@ -4644,8 +4652,8 @@ const QuestionBankTab = ({
                       <div
                         key={oIdx}
                         className={`p-3 rounded-xl border flex items-start gap-2.5 transition ${isCorrect
-                            ? 'bg-emerald-50/90 border-emerald-400 text-emerald-950 font-black ring-1 ring-emerald-400 shadow-xs'
-                            : 'bg-slate-50/70 border-slate-200 text-slate-700 font-medium'
+                          ? 'bg-emerald-50/90 border-emerald-400 text-emerald-950 font-black ring-1 ring-emerald-400 shadow-xs'
+                          : 'bg-slate-50/70 border-slate-200 text-slate-700 font-medium'
                           }`}
                       >
                         <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
@@ -6122,8 +6130,8 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
       const titleSuffix = isCompact
         ? 'Official Answer Key (Single-Page A4)'
         : showExplanations
-        ? 'Answer Key & Detailed Solutions'
-        : 'Questions & Official Answer Key';
+          ? 'Answer Key & Detailed Solutions'
+          : 'Questions & Official Answer Key';
 
       doc.open();
       doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${activeExam.title || 'Answer Key'} - ${titleSuffix}</title>${inlineStyles}
@@ -6375,11 +6383,10 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
                   type="button"
                   onClick={handleToggleAnswerKeyPublish}
                   disabled={togglingKey}
-                  className={`px-3 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-60 ${
-                    isKeyPublished
-                      ? 'bg-[#EAFAEE] hover:bg-emerald-100 text-[#15803D] border-[#CBEFD6]'
-                      : 'bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border-[#FDE2BA]'
-                  }`}
+                  className={`px-3 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-60 ${isKeyPublished
+                    ? 'bg-[#EAFAEE] hover:bg-emerald-100 text-[#15803D] border-[#CBEFD6]'
+                    : 'bg-[#FFF4E5] hover:bg-amber-100 text-[#D97706] border-[#FDE2BA]'
+                    }`}
                 >
                   <span className={`w-2 h-2 rounded-full ${isKeyPublished ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
                   <span>{isKeyPublished ? 'Published' : 'Hidden'}</span>
@@ -6660,11 +6667,10 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
                 <button
                   type="button"
                   onClick={() => setKeySubjectFilter('ALL')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition ${
-                    keySubjectFilter === 'ALL'
-                      ? 'bg-[#5B3DF5] text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition ${keySubjectFilter === 'ALL'
+                    ? 'bg-[#5B3DF5] text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
                 >
                   All ({numberedQuestions.length})
                 </button>
@@ -6673,11 +6679,10 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
                     key={sub.name}
                     type="button"
                     onClick={() => setKeySubjectFilter(sub.name)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition ${
-                      keySubjectFilter === sub.name
-                        ? 'bg-[#5B3DF5] text-white shadow-2xs'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition ${keySubjectFilter === sub.name
+                      ? 'bg-[#5B3DF5] text-white shadow-2xs'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
                   >
                     {sub.name} ({sub.count})
                   </button>
@@ -6777,7 +6782,7 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
                 let opts: string[] = [];
                 try {
                   opts = typeof editingKeyQ.options === 'string' ? JSON.parse(editingKeyQ.options) : (editingKeyQ.options || []);
-                } catch {}
+                } catch { }
                 if (opts.length === 0) return null;
                 return (
                   <div className="space-y-1.5">
@@ -6791,9 +6796,8 @@ const OnlineAnswerKeysTab = ({ exams, navigate, onRefresh }: { exams: any[]; nav
                             key={idx}
                             type="button"
                             onClick={() => setEditCorrectAnswer(editingKeyQ.questionType === 'MCQ_MULTI' ? (editCorrectAnswer ? `${editCorrectAnswer},${letter}` : letter) : opt)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition ${
-                              isPicked ? 'bg-[#EAFAEE] border-[#86EFAC] text-[#15803D]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                            }`}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer transition ${isPicked ? 'bg-[#EAFAEE] border-[#86EFAC] text-[#15803D]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                              }`}
                           >
                             ({letter}) {opt.slice(0, 24)}{opt.length > 24 ? '...' : ''}
                           </button>
@@ -6982,8 +6986,8 @@ const StudentCompetitivePortal = ({ navigate }: { navigate: any }) => {
                   type="button"
                   onClick={() => setFilter(t.key as any)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${filter === t.key
-                      ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                   {t.label}
@@ -7489,8 +7493,8 @@ const DedicatedAiParserView = ({ exam, onBack, onParsedAndAdded }: any) => {
                         <div
                           key={oIdx}
                           className={`p-2.5 rounded-xl border flex items-start gap-2 ${isCorrect
-                              ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold'
-                              : 'bg-white border-slate-200 text-slate-700'
+                            ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold'
+                            : 'bg-white border-slate-200 text-slate-700'
                             }`}
                         >
                           <span className={`w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0 ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
@@ -7971,13 +7975,12 @@ const OnlineExamReportsTab: React.FC<{ exams: any[]; masterQuestionCount: number
                         )}
                       </div>
                       <div className="flex items-center gap-2 text-[11px] font-black">
-                        <span className={`px-2.5 py-1 rounded-lg border ${
-                          it.accuracyPct >= 70
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : it.accuracyPct >= 40
-                              ? 'bg-amber-50 text-amber-700 border-amber-200'
-                              : 'bg-rose-50 text-rose-700 border-rose-200'
-                        }`}>
+                        <span className={`px-2.5 py-1 rounded-lg border ${it.accuracyPct >= 70
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : it.accuracyPct >= 40
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }`}>
                           Accuracy: {it.accuracyPct}%
                         </span>
                         <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
@@ -8256,8 +8259,8 @@ const TabButton = ({ active, onClick, icon, label }: any) => (
   <button
     onClick={onClick}
     className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-xs transition-all whitespace-nowrap cursor-pointer ${active
-        ? 'bg-indigo-600 text-white shadow-md'
-        : 'bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+      ? 'bg-indigo-600 text-white shadow-md'
+      : 'bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800'
       }`}
   >
     {icon} {label}

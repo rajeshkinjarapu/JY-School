@@ -16,6 +16,8 @@ interface GlobalVisualsContextValue {
   resetScopeVisuals: (scope: VisualScopeId) => Promise<void>;
 }
 
+const EMPTY_SCOPE_MAP: Record<string, GlobalVisualItem> = {};
+
 const GlobalVisualsContext = createContext<GlobalVisualsContextValue | undefined>(undefined);
 
 const normalizeRawPayload = (raw: Record<string, any> | null | undefined): VisualsByScope => {
@@ -105,7 +107,7 @@ export const GlobalVisualsProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [isAuthenticated, refreshVisuals]);
 
   const getScopeMap = useCallback(
-    (scope: VisualScopeId): Record<string, GlobalVisualItem> => visualsByScope[scope] || {},
+    (scope: VisualScopeId): Record<string, GlobalVisualItem> => visualsByScope[scope] || EMPTY_SCOPE_MAP,
     [visualsByScope]
   );
 
@@ -175,8 +177,8 @@ export const useGlobalVisuals = (): GlobalVisualsContextValue => {
 };
 
 export const useModuleVisuals = (scope: VisualScopeId) => {
-  const { getScopeMap, getItemVisualUrl, visualsByScope } = useGlobalVisuals();
-  const scopeMap = useMemo(() => getScopeMap(scope), [getScopeMap, scope, visualsByScope]);
+  const { getScopeMap, getItemVisualUrl } = useGlobalVisuals();
+  const scopeMap = getScopeMap(scope);
   const getCustomUrl = useCallback((key: string) => getItemVisualUrl(scope, key), [getItemVisualUrl, scope]);
   return { scopeMap, getCustomUrl };
 };
