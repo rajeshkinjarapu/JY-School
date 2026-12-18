@@ -1,5 +1,27 @@
 # Progress Log
 
+## 2026-12-18 — Talent Test Studio: కొత్త "Hall Tickets" Page (Class-wise + Tick & Download)
+
+యూజర్ అభ్యర్థన: "New Registration / Registrations buttons ఇప్పటికే ఉన్నాయి — కొత్త option కావాలి. Hall Tickets కి ఒక page కావాలి, class-wise గా open అవ్వాలి, tick చేసుకుని download చేసే option కూడా కావాలి."
+
+### ఏమి జోడించాము
+- **కొత్త page** [HallTicketsPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/HallTicketsPage.tsx) — route `/office-tools/ramanujan-talent-test/hall-tickets?eventId=…`.
+  - Candidates ను **class-wise accordion cards** గా చూపిస్తుంది (class header లో count, verified count, collapse/expand).
+  - ప్రతి class header లో **indeterminate select-all checkbox** + **"Download Class Hall Tickets"** button.
+  - ప్రతి candidate row లో **checkbox**, hall ticket no, name, S/O father, payment badge, mobile, మరియు single **PDF** download button.
+  - **Search** (hall ticket / name / class / mobile), **Select All**, **Expand/Collapse All**.
+  - ఏదైనా select చేసినప్పుడు **sticky bottom bar** → "N selected" + **"Download Selected Hall Tickets (N)"** + Clear.
+  - Hall ticket PDFs ను ఇప్పటికే ఉన్న `downloadHallTicketsPDF()` (jsPDF) తో generate చేస్తుంది — ఏదీ లేకపోతే toast error.
+- **Studio tile** — [RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx#L1107-L1120) లోని action strip కి కొత్త violet **"Hall Tickets"** tile (Registrations పక్కన, `Ticket` icon). Grid `sm:grid-cols-4 lg:grid-cols-7` గా మార్చారు.
+- **Router** — [index.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/router/index.tsx#L1001-L1008) లో lazy import + protected route (`SUPER_ADMIN`, `ADMIN`).
+
+### టెక్నికల్ వివరాలు
+- List **hall ticket serial ascending** order లో (`filterAndSortRegistrations(..., sortBy:'HALL_TICKET')`) → class-wise grouping `groupRegistrationsByMode(..., 'CLASS')` తో.
+- ఏ DB/schema మార్పు లేదు — ఇప్పటికే ఉన్న registrations API + hall ticket PDF generator reuse.
+
+### Verification
+`GetDiagnostics` → **0 errors**; `npm run build` విజయవంతం.
+
 ## 2026-12-18 — Registered Candidates: Class-wise PDF Export (S.No / Name / Class / Hall Ticket / Mobile)
 
 యూజర్ అభ్యర్థన: "class wise ga pdf generate chese option kavali — drop down lo classes ravali, select cheste pdf generate avvali, columns: S.No, Student Name, Class, Hall Ticket No, Mobile Number."

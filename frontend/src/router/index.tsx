@@ -147,6 +147,7 @@ const TransferCertificatePage = lazy(() => import('../pages/office-tools/Transfe
 const AcademicProgressCardPage = lazy(() => import('../pages/office-tools/AcademicProgressCardPage'));
 const RamanujanTalentTestPage = lazy(() => import('../pages/office-tools/RamanujanTalentTestPage'));
 const EventRegistrationsPage = lazy(() => import('../pages/office-tools/EventRegistrationsPage'));
+const HallTicketsPage = lazy(() => import('../pages/office-tools/HallTicketsPage'));
 const EnrollSchoolStudentsPage = lazy(() => import('../pages/office-tools/EnrollSchoolStudentsPage'));
 const PublicTalentTestPage = lazy(() => import('../pages/office-tools/PublicTalentTestPage'));
 const AdmissionsManagementPage = lazy(() => import('../pages/admissions/AdmissionsManagementPage'));
@@ -994,6 +995,14 @@ export const router = createBrowserRouter([
         element: withSuspense(
           <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
             <EventRegistrationsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'office-tools/ramanujan-talent-test/hall-tickets',
+        element: withSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+            <HallTicketsPage />
           </ProtectedRoute>
         ),
       },

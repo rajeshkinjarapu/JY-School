@@ -34,6 +34,7 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  Ticket,
   Trash2,
   Trophy,
   Users,
@@ -1077,8 +1078,8 @@ export const RamanujanTalentTestPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 3. Horizontal 6-Action Navigation Strip */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs grid grid-cols-2 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
+            {/* 3. Horizontal Action Navigation Strip */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
               <button
                 type="button"
                 onClick={() => setShowWalkInModal(true)}
@@ -1101,6 +1102,21 @@ export const RamanujanTalentTestPage: React.FC = () => {
               >
                 <Users className="w-6 h-6 text-[#0B63CE] group-hover:scale-110 transition-transform" />
                 <span className="text-xs sm:text-sm font-bold text-[#1E293B]">Registrations</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/office-tools/ramanujan-talent-test/hall-tickets?eventId=${encodeURIComponent(
+                      selectedEventId
+                    )}`
+                  )
+                }
+                className="py-4 px-3 flex flex-col items-center justify-center gap-2 hover:bg-violet-50/70 transition cursor-pointer group"
+              >
+                <Ticket className="w-6 h-6 text-violet-600 group-hover:scale-110 transition-transform" />
+                <span className="text-xs sm:text-sm font-bold text-[#1E293B]">Hall Tickets</span>
               </button>
 
               <button
