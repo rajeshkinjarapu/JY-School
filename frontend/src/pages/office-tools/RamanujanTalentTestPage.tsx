@@ -1047,28 +1047,6 @@ export const RamanujanTalentTestPage: React.FC = () => {
                 <div className="flex flex-wrap items-center sm:justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setShowWalkInModal(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 text-white text-xs sm:text-sm font-black shadow-xs transition cursor-pointer whitespace-nowrap"
-                  >
-                    <Plus className="w-4 h-4" />
-                    New Registration
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate(
-                        `/office-tools/ramanujan-talent-test/enroll?eventId=${encodeURIComponent(
-                          selectedEventId
-                        )}&from=studio`
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-xs transition cursor-pointer whitespace-nowrap"
-                  >
-                    <GraduationCap className="w-4 h-4" />
-                    Enroll School Students
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => setActiveTab('SETTINGS')}
                     className="px-5 py-2.5 rounded-xl bg-[#0B63CE] hover:bg-[#0952AD] text-white text-xs sm:text-sm font-black shadow-xs transition cursor-pointer whitespace-nowrap"
                   >

@@ -8,6 +8,7 @@
 - [RamanujanTalentTestPage.tsx](file:///d:/JY%20School/JY-School-main/frontend/src/pages/office-tools/RamanujanTalentTestPage.tsx#L1092-L1105) — action strip లో **"New Registration" పక్కన కొత్త emerald "Enroll School Students" tile** (`GraduationCap` icon). ఇప్పుడు strip లో 8 tiles.
   - Grid `grid-cols-2 sm:grid-cols-4 xl:grid-cols-8` గా మార్చారు (పెద్ద screens లో ఒక row లో 8 boxes).
 - **"Recent Registrations" table card పూర్తిగా తొలగించారు** (studio OVERVIEW లో ఇక కనిపించదు). Registrations కోసం "Registrations" tile / page అలాగే ఉంది.
+- Event card header లోని **"New Registration" + "Enroll School Students" buttons తొలగించారు** (ఇవి కింద box strip లో ఇప్పటికే ఉన్నాయి). ఇప్పుడు header లో **"View / Manage"** మాత్రమే ఉంది.
 
 ### Verification
 `GetDiagnostics` → **0 errors**; `npm run build` విజయవంతం.
