@@ -11,6 +11,22 @@ import { Role } from '../types/enums';
 import { sendSMS } from '../utils/sms';
 import { createSystemNotification } from './notifications.controller';
 import { SCHOOL_SHORT_NAME } from '../config/branding';
+import { clearCache } from '../middlewares/cacheMiddleware';
+
+/**
+ * The student profile (GET /api/students/:id) is cached in memory for 5 minutes and
+ * in Redis for 3 minutes, so any fee change must evict those entries — otherwise the
+ * profile refetch right after saving returns stale fee/discount numbers.
+ */
+const invalidateStudentFeeCaches = async () => {
+  clearCache('/api/students');
+  clearDashboardCache();
+  await Promise.allSettled([
+    cache.delPattern('student:*'),
+    cache.delPattern('students:list:*'),
+    cache.delPattern('fee-structures:*'),
+  ]);
+};
 
 export const bulkImportFees = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   if (!req.file) return next(createError('No file uploaded', 400));
@@ -730,6 +746,7 @@ export const applyFeeDiscount = async (req: AuthRequest, res: Response, next: Ne
     });
 
     clearDashboardCache();
+    await invalidateStudentFeeCaches();
     successResponse(res, discount, 'Fee discount applied successfully');
   } catch (error) {
     next(error);
