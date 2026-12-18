@@ -1903,8 +1903,22 @@ const ManageExamsTab = ({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {visibleExams.map((exam: any) => {
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200">
+                <th className="py-3 px-4 text-[10px] font-black uppercase tracking-wider text-slate-500 w-10 rounded-tl-2xl">#</th>
+                <th className="py-3 px-4 text-[10px] font-black uppercase tracking-wider text-slate-500">Exam</th>
+                <th className="py-3 px-4 text-[10px] font-black uppercase tracking-wider text-slate-500 hidden sm:table-cell">Class</th>
+                <th className="py-3 px-4 text-[10px] font-black uppercase tracking-wider text-slate-500 text-center hidden sm:table-cell">Questions</th>
+                <th className="py-3 px-4 text-[10px] font-black uppercase tracking-wider text-slate-500 text-center hidden lg:table-cell">Submissions</th>
+                <th className="py-3 px-4 text-[10px] font-black uppercase tracking-wider text-slate-500 text-center hidden xl:table-cell">Marks</th>
+                <th className="py-3 px-4 text-[10px] font-black uppercase tracking-wider text-slate-500 hidden md:table-cell">Status</th>
+                <th className="py-3 px-4 text-[10px] font-black uppercase tracking-wider text-slate-500 text-right rounded-tr-2xl">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+          {visibleExams.map((exam: any, examIdx: number) => {
             const qCount = exam._count?.questions || exam.questions?.length || 0;
             const subCount = exam._count?.submissions || exam.submissions?.length || 0;
             const mpq = Number(exam.marksPerQuestion || 2);
@@ -1932,6 +1946,14 @@ const ManageExamsTab = ({
               patternBadgeBg = 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]';
             }
 
+            const win = getExamScheduleWindow(exam, Date.now());
+            const winChipCls =
+              win.status === 'UPCOMING'
+                ? 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]'
+                : win.status === 'ENDED'
+                  ? 'bg-slate-100 text-slate-600 border-slate-200'
+                  : 'bg-[#EAFAEE] text-[#15803D] border-[#CBEFD6]';
+
             const handleTogglePublish = async () => {
               try {
                 await api.put(`/api/competitive-exams/${exam.id}`, { isPublished: !exam.isPublished });
@@ -1945,209 +1967,201 @@ const ManageExamsTab = ({
             const isMenuOpen = openCardMenuId === exam.id;
 
             return (
-              <div
-                key={exam.id}
-                className="bg-white rounded-2xl p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)] border border-slate-200/80 hover:shadow-md transition-all flex flex-col justify-between group relative"
-              >
-                <div>
-                  {/* Header row */}
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <span className={`text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full border ${patternBadgeBg}`}>
+              <tr key={exam.id} className="hover:bg-slate-50/70 transition-colors align-middle">
+                <td className="py-3.5 px-4 text-xs font-bold text-slate-400">{examIdx + 1}</td>
+
+                {/* Exam */}
+                <td className="py-3.5 px-4">
+                  <div className="flex flex-col gap-1.5 min-w-0">
+                    <span className={`w-fit text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${patternBadgeBg}`}>
                       {patternTag}
                     </span>
-                    {!isTeacher ? (
-                      <button
-                        type="button"
-                        onClick={handleTogglePublish}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border cursor-pointer transition ${exam.isPublished !== false
-                          ? 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6] hover:bg-emerald-100'
-                          : 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA] hover:bg-amber-100'
-                          }`}
-                        title="Click to toggle Published / Draft"
-                      >
-                        <span className={`w-2 h-2 rounded-full ${exam.isPublished !== false ? 'bg-[#16A34A] animate-pulse' : 'bg-[#D97706]'}`} />
-                        <span>{exam.isPublished !== false ? 'Published' : 'Draft'}</span>
-                      </button>
-                    ) : (
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border ${qCount > 0
-                          ? 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6]'
-                          : 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]'
-                          }`}
-                      >
-                        <span className={`w-2 h-2 rounded-full ${qCount > 0 ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
-                        <span>{qCount > 0 ? 'Paper Ready' : 'Needs Questions'}</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Exam Title */}
-                  <h3
-                    onClick={() => onSelectExam && onSelectExam(exam.id, 'questions')}
-                    className="text-lg font-black text-slate-900 group-hover:text-[#5B3DF5] transition-colors line-clamp-2 cursor-pointer"
-                  >
-                    {exam.title}
-                  </h3>
-
-                  {/* Meta Tags */}
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 mt-2.5">
-                    <span className="bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg">
-                      Class: {exam.class?.name || 'All'}
-                    </span>
-                    {!isTeacher && (
-                      <span className="bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg">
-                        Submissions: {subCount}
-                      </span>
-                    )}
-                    {(() => {
-                      const win = getExamScheduleWindow(exam, Date.now());
-                      const chipCls =
-                        win.status === 'UPCOMING'
-                          ? 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]'
-                          : win.status === 'ENDED'
-                            ? 'bg-slate-100 text-slate-600 border-slate-200'
-                            : 'bg-[#EAFAEE] text-[#15803D] border-[#CBEFD6]';
-                      return (
-                        <span className={`px-2.5 py-1 rounded-lg border text-[11px] font-extrabold ${chipCls}`}>
-                          {win.label}
-                        </span>
-                      );
-                    })()}
-                  </div>
-
-                  {/* Stats Grid */}
-                  <div className="grid grid-cols-4 gap-2 my-4 p-3 rounded-2xl bg-slate-50 border border-slate-100 text-center">
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Duration</div>
-                      <div className="text-sm font-black text-slate-800">{exam.duration}m</div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Total Marks</div>
-                      <div className="text-sm font-black text-indigo-600">{exam.totalMarks}</div>
-                      {qCount > 0 && syncedMarks !== Number(exam.totalMarks) && (
-                        <div className="text-[9.5px] font-bold text-amber-600">({syncedMarks}M added)</div>
-                      )}
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Questions</div>
-                      <div className="text-sm font-black text-emerald-600">{qCount}</div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Marking</div>
-                      <div className="text-sm font-black text-rose-600">+{mpq} / -{exam.negativeMarks || 0}</div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Clean 3-Action Card Footer (Clutter-Free) */}
-                <div className="flex items-center gap-2 pt-3 border-t border-slate-100 relative">
-                  <button
-                    type="button"
-                    onClick={() => onSelectExam && onSelectExam(exam.id, 'questions')}
-                    className="flex-1 py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
-                  >
-                    <span>{isTeacher ? `Manage Questions (${qCount})` : 'Open Exam'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-
-                  {isTeacher ? (
                     <button
                       type="button"
-                      onClick={() => navigate(`/competitive-exams/${exam.id}/paper`)}
-                      className="py-2.5 px-3.5 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-800 hover:text-[#5B3DF5] font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
+                      onClick={() => onSelectExam && onSelectExam(exam.id, 'questions')}
+                      className="text-sm font-black text-slate-900 hover:text-[#5B3DF5] transition-colors line-clamp-1 text-left cursor-pointer"
+                      title={exam.title}
                     >
-                      <Printer className="w-3.5 h-3.5 text-[#5B3DF5]" />
-                      <span>Print Paper</span>
+                      {exam.title}
+                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={`px-2 py-0.5 rounded-lg border text-[10px] font-extrabold ${winChipCls}`}>
+                        {win.label}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-lg border border-slate-200 bg-slate-50 text-[10px] font-extrabold text-slate-500 sm:hidden">
+                        {exam.class?.name || 'All'} · {qCount}Q
+                      </span>
+                    </div>
+                  </div>
+                </td>
+
+                {/* Class */}
+                <td className="py-3.5 px-4 hidden sm:table-cell">
+                  <span className="bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 whitespace-nowrap">
+                    {exam.class?.name || 'All'}
+                  </span>
+                </td>
+
+                {/* Questions */}
+                <td className="py-3.5 px-4 text-center hidden sm:table-cell">
+                  <span className="text-sm font-black text-emerald-600">{qCount}</span>
+                </td>
+
+                {/* Submissions */}
+                <td className="py-3.5 px-4 text-center hidden lg:table-cell">
+                  <span className="text-sm font-black text-slate-700">{isTeacher ? '—' : subCount}</span>
+                </td>
+
+                {/* Marks */}
+                <td className="py-3.5 px-4 text-center hidden xl:table-cell">
+                  <div className="text-sm font-black text-indigo-600">{exam.totalMarks}</div>
+                  <div className="text-[10px] font-bold text-slate-400">{exam.duration}m · +{mpq}/-{exam.negativeMarks || 0}</div>
+                  {qCount > 0 && syncedMarks !== Number(exam.totalMarks) && (
+                    <div className="text-[9.5px] font-bold text-amber-600">({syncedMarks}M added)</div>
+                  )}
+                </td>
+
+                {/* Status */}
+                <td className="py-3.5 px-4 hidden md:table-cell">
+                  {!isTeacher ? (
+                    <button
+                      type="button"
+                      onClick={handleTogglePublish}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border cursor-pointer transition ${exam.isPublished !== false
+                        ? 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6] hover:bg-emerald-100'
+                        : 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA] hover:bg-amber-100'
+                        }`}
+                      title="Click to toggle Published / Draft"
+                    >
+                      <span className={`w-2 h-2 rounded-full ${exam.isPublished !== false ? 'bg-[#16A34A] animate-pulse' : 'bg-[#D97706]'}`} />
+                      <span>{exam.isPublished !== false ? 'Published' : 'Draft'}</span>
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/take-competitive-exam/${exam.id}`)}
-                      className="py-2.5 px-3.5 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-800 hover:text-[#5B3DF5] font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0"
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border ${qCount > 0
+                        ? 'bg-[#EAFAEE] text-[#16A34A] border-[#CBEFD6]'
+                        : 'bg-[#FFF4E5] text-[#D97706] border-[#FDE2BA]'
+                        }`}
                     >
-                      <Play className="w-3.5 h-3.5 text-[#5B3DF5]" />
-                      <span>Preview Test</span>
-                    </button>
+                      <span className={`w-2 h-2 rounded-full ${qCount > 0 ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
+                      <span>{qCount > 0 ? 'Paper Ready' : 'Needs Questions'}</span>
+                    </span>
                   )}
+                </td>
 
-                  <div className="relative">
+                {/* Actions */}
+                <td className="py-3.5 px-4">
+                  <div className="flex items-center justify-end gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setOpenCardMenuId(isMenuOpen ? null : exam.id)}
-                      className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer transition"
-                      title="More Exam Actions"
+                      onClick={() => onSelectExam && onSelectExam(exam.id, 'questions')}
+                      className="py-2 px-3 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7B3DF5] hover:opacity-95 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer whitespace-nowrap"
                     >
-                      <MoreVertical className="w-4 h-4" />
+                      <span className="hidden md:inline">{isTeacher ? `Manage Questions (${qCount})` : 'Open Exam'}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
 
-                    {isMenuOpen && (
-                      <>
-                        <div className="fixed inset-0 z-30" onClick={() => setOpenCardMenuId(null)} />
-                        <div className="absolute right-0 bottom-full mb-2 w-52 bg-white rounded-2xl border border-slate-200 shadow-xl p-1.5 z-40 space-y-0.5 text-xs font-bold">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenCardMenuId(null);
-                              navigate(`/competitive-exams/${exam.id}/paper`);
-                            }}
-                            className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5 text-[#5B3DF5]" /> View / Print Paper
-                          </button>
-                          {!isTeacher && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenCardMenuId(null);
-                                  onSelectExam && onSelectExam(exam.id, 'results');
-                                }}
-                                className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
-                              >
-                                <BarChart3 className="w-3.5 h-3.5 text-[#2563EB]" /> Results &amp; Ranks ({subCount})
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenCardMenuId(null);
-                                  navigate(`/live-exam-monitor/${exam.id}`);
-                                }}
-                                className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
-                              >
-                                <Activity className="w-3.5 h-3.5 text-[#E11D48]" /> Live Monitor
-                              </button>
-                              {onEditExam && (
+                    {isTeacher ? (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/competitive-exams/${exam.id}/paper`)}
+                        className="p-2 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-800 hover:text-[#5B3DF5] transition cursor-pointer"
+                        title="Print Paper"
+                      >
+                        <Printer className="w-3.5 h-3.5 text-[#5B3DF5]" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/take-competitive-exam/${exam.id}`)}
+                        className="p-2 rounded-xl bg-white hover:bg-[#EFEAFE] border border-slate-200 hover:border-[#DDD4FE] text-slate-800 hover:text-[#5B3DF5] transition cursor-pointer"
+                        title="Preview Test"
+                      >
+                        <Play className="w-3.5 h-3.5 text-[#5B3DF5]" />
+                      </button>
+                    )}
+
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setOpenCardMenuId(isMenuOpen ? null : exam.id)}
+                        className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer transition"
+                        title="More Exam Actions"
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
+
+                      {isMenuOpen && (
+                        <>
+                          <div className="fixed inset-0 z-30" onClick={() => setOpenCardMenuId(null)} />
+                          <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-slate-200 shadow-xl p-1.5 z-40 space-y-0.5 text-xs font-bold">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenCardMenuId(null);
+                                navigate(`/competitive-exams/${exam.id}/paper`);
+                              }}
+                              className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-[#5B3DF5]" /> View / Print Paper
+                            </button>
+                            {!isTeacher && (
+                              <>
                                 <button
                                   type="button"
                                   onClick={() => {
                                     setOpenCardMenuId(null);
-                                    onEditExam(exam);
+                                    onSelectExam && onSelectExam(exam.id, 'results');
                                   }}
                                   className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
                                 >
-                                  <Edit className="w-3.5 h-3.5 text-[#D97706]" /> Edit Settings
+                                  <BarChart3 className="w-3.5 h-3.5 text-[#2563EB]" /> Results &amp; Ranks ({subCount})
                                 </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenCardMenuId(null);
-                                  onDelete(exam.id, exam.title);
-                                }}
-                                className="w-full px-3 py-2 rounded-xl hover:bg-rose-50 text-rose-600 flex items-center gap-2 text-left cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" /> Delete Exam
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </>
-                    )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenCardMenuId(null);
+                                    navigate(`/live-exam-monitor/${exam.id}`);
+                                  }}
+                                  className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
+                                >
+                                  <Activity className="w-3.5 h-3.5 text-[#E11D48]" /> Live Monitor
+                                </button>
+                                {onEditExam && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenCardMenuId(null);
+                                      onEditExam(exam);
+                                    }}
+                                    className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 text-slate-700 flex items-center gap-2 text-left cursor-pointer"
+                                  >
+                                    <Edit className="w-3.5 h-3.5 text-[#D97706]" /> Edit Settings
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenCardMenuId(null);
+                                    onDelete(exam.id, exam.title);
+                                  }}
+                                  className="w-full px-3 py-2 rounded-xl hover:bg-rose-50 text-rose-600 flex items-center gap-2 text-left cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" /> Delete Exam
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </div>
+                </td>
+              </tr>
             );
           })}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
