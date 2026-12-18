@@ -661,10 +661,12 @@ export const RamanujanTalentTestPage: React.FC = () => {
     });
   };
 
-  // Downloads a pre-filled Excel sheet (Hall Ticket No + Name + Class + Maths + Science).
+  // Downloads a pre-filled Excel sheet for the currently selected class only
+  // (Hall Ticket No + Candidate Name + Class + Maths + Science).
   const handleDownloadMarksTemplate = async () => {
-    if (registrations.length === 0) {
-      toast.error('No candidates to export');
+    const classBucket = marksClassBuckets.find((b) => b.groupKey === selectedMarksClass);
+    if (!classBucket) {
+      toast.error('Select a class first');
       return;
     }
     try {
@@ -676,25 +678,24 @@ export const RamanujanTalentTestPage: React.FC = () => {
         `Maths (Max ${subjectMax('maths')})`,
         `Science (Max ${subjectMax('science')})`,
       ];
-      const rows = marksClassBuckets.flatMap((bucket) =>
-        bucket.items.map((r) => {
-          const entry = marksDraft[r.id];
-          return [
-            r.hallTicketNo,
-            r.studentName,
-            r.classStudying,
-            entry?.maths ?? '',
-            entry?.science ?? '',
-          ];
-        })
-      );
+      const rows = classBucket.items.map((r) => {
+        const entry = marksDraft[r.id];
+        return [
+          r.hallTicketNo,
+          r.studentName,
+          r.classStudying,
+          entry?.maths ?? '',
+          entry?.science ?? '',
+        ];
+      });
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
       ws['!cols'] = [{ wch: 16 }, { wch: 28 }, { wch: 12 }, { wch: 16 }, { wch: 18 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Marks Entry');
       const fileSlug = (config.slug || 'event').replace(/[^a-z0-9-_]/gi, '_');
-      XLSX.writeFile(wb, `${fileSlug}_Marks_Template.xlsx`);
-      toast.success('Marks template downloaded! Fill it and upload.')
+      const classSlug = classBucket.groupLabel.replace(/[^a-z0-9-_]/gi, '');
+      XLSX.writeFile(wb, `${fileSlug}_${classSlug}_Marks_Template.xlsx`);
+      toast.success(`${classBucket.groupLabel} marks template downloaded! Fill it and upload.`);
     } catch {
       toast.error('Failed to download template');
     }
@@ -2328,7 +2329,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                         <thead>
                           <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-500">
                             <th className="px-4 py-3 w-32">{passLabel} No</th>
-                            <th className="px-4 py-3">Candidate &amp; School</th>
+                            <th className="px-4 py-3">Candidate Name</th>
                             <th className="px-4 py-3 text-center w-32">Maths /{subjectMax('maths')}</th>
                             <th className="px-4 py-3 text-center w-32">Science /{subjectMax('science')}</th>
                             <th className="px-4 py-3 text-center w-32">Total /{TOTAL_MAX_MARKS}</th>
@@ -2352,10 +2353,7 @@ export const RamanujanTalentTestPage: React.FC = () => {
                                         className="w-8 h-9 rounded-lg object-cover border border-violet-200 shrink-0"
                                       />
                                     )}
-                                    <div>
-                                      <div className="font-extrabold text-slate-900">{reg.studentName}</div>
-                                      <div className="text-[11px] text-slate-500">{reg.schoolName}</div>
-                                    </div>
+                                    <span className="font-extrabold text-slate-900">{reg.studentName}</span>
                                   </div>
                                 </td>
                                 <td className="px-4 py-3 text-center">
